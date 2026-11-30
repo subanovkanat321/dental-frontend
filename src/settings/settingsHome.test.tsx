@@ -17,7 +17,7 @@ type Me = Schemas['BookingViewsMe']
 
 afterEach(() => { window.location.hash = '' })
 
-function autoBackend(start: Auto = { enabled: true, hour: 18, minute: 0, hours: [12, 15, 18] }) {
+function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19] }) {
   const sent: Schemas['AutoRemindersControllerAutoRemindersRequest'][] = []
   let now = start
   server.use(
@@ -60,7 +60,7 @@ test('«Напоминания пациентам»: переключатель 
   const box = await screen.findByRole('region', { name: 'Напоминания пациентам' })
   const toggle = await within(box).findByRole('switch', { name: 'Напоминать накануне приёма' })
   expect(toggle).toBeChecked()
-  expect(within(box).getByRole('button', { name: '18:00' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(box).getByRole('button', { name: '19:00' })).toHaveAttribute('aria-pressed', 'true')
 
   await userEvent.click(within(box).getByRole('button', { name: '15:00' }))
   await waitFor(() => expect(sent).toEqual([{ enabled: true, hour: 15 }]))
