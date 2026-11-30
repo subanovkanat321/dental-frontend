@@ -379,7 +379,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     })
   }
   const closeSheet = useCallback(() => setSheet(null), [])
-  const nav: NavApi = { openSheet: setSheet, sheet, subs: (key) => subsBy[key] ?? [], active: activeSub, go: goSub, counts, loud, tabsSlot, helpSlot, setHelpSlot }
+  const nav: NavApi = { openSheet: setSheet, sheet, subs: (key) => subsBy[key] ?? [], active: activeSub, go: goSub, counts, loud, tabsSlot, helpSlot, setHelpSlot,
+    openBell: () => { setMore(false); setBell(true) }, unread }
   const sheetSection = sheet ? sections.find((s) => s.key === sheet) : undefined
   const { name } = useWhoAmI(me)
   const meHead = <><Avatar me={me} size="lg" /><p className="menu-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></p></>

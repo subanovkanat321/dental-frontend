@@ -50,3 +50,15 @@
   .more-item[data-section="bell"] .icon { display: grid; color: var(--ico-stock); }
   .more-item[data-section="bell"] .icon svg { width: 22px; height: 22px; }
 }
+/* Телефон: 🔔 справа от выбора врача на главном экране (schedule/PhoneBell) — круглая, как «📅» рядом */
+.phone-switch-row { display: flex; align-items: center; gap: 8px; }
+.phone-switch-row > :not(.phone-bell) { flex: 1; min-width: 0; }
+.phone-switch-row > .phone-bell { margin-left: auto; }
+.phone-bell { width: 48px; height: 48px; border-radius: 50%; background: var(--v2-card, var(--card)); box-shadow: var(--v2-shadow, none); color: var(--text); }
+.phone-bell svg { width: 24px; height: 24px; }
+/* Лист уведомлений на телефоне — над нижним меню, низ списка не прячется под ним */
+@media (max-width: 760px) {
+  .bell-card.more-card { top: calc(env(safe-area-inset-top) + 8px); max-height: none; display: flex; flex-direction: column;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .bell-card .bell-body { flex: 1; min-height: 0; overflow-y: auto; }
+}

@@ -31,6 +31,9 @@ export type NavApi = {
   helpSlot: HTMLElement | null
   /** Панель вкладок отдаёт это место (ref) */
   setHelpSlot: (el: HTMLElement | null) => void
+  /** 🔔 Открыть уведомления (кнопка на главном экране телефона) и сколько непрочитанных */
+  openBell?: () => void
+  unread?: number
 }
 export const NavContext = createContext<NavApi | null>(null)
 

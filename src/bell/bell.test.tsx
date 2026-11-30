@@ -114,10 +114,11 @@ test('телефон: число на «Ещё», в «Ещё» — «Уведо
   withNotices()
   renderApp()
   expect(await screen.findByLabelText('Ещё: непрочитанных уведомлений — 2')).toBeInTheDocument()
-  // На телефоне кнопки у логотипа нет
-  expect(screen.queryByRole('button', { name: /^Уведомления: непрочитанных/ })).not.toBeInTheDocument()
+  // На телефоне у логотипа кнопки нет, зато 🔔 на главном экране справа от врачей (2026-11-30) — с числом
+  const quick = await screen.findByRole('button', { name: 'Уведомления: непрочитанных 2' })
+  expect(quick).toHaveClass('phone-bell')
   await userEvent.click(screen.getByRole('button', { name: /^Ещё/ }))
-  await userEvent.click(await screen.findByRole('button', { name: /Уведомления/ }))
+  await userEvent.click(await within(screen.getByRole('dialog', { name: 'Ещё разделы' })).findByRole('button', { name: /Уведомления/ }))
   const panel = await screen.findByRole('dialog', { name: 'Уведомления' })
   expect(panel).toHaveClass('more-card')
   expect(await within(panel).findByText('Перезвонить по плану лечения')).toBeInTheDocument()

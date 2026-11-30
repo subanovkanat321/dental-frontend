@@ -22,6 +22,7 @@ import { DateInput } from '../layout/DateInput'
 import { useFreeDays } from '../lib/freeDays'
 import { useMedia } from '../lib/useMedia'
 import { DoctorPicker } from './DoctorPicker'
+import { PhoneBell } from './PhoneBell'
 import { DoctorOrderDialog } from './DoctorOrderDialog'
 import { orderDoctors, useDoctorOrder } from './doctorOrder'
 import { useHiddenDoctors, visibleDoctors } from './doctorVisibility'
@@ -642,7 +643,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                 )}
               </div>
             )}
-            {doctorSwitch}
+            {/* Телефон: врачи и 🔔 уведомлений одной строкой (владелец 2026-11-30: «пуши — на главной, колокольчик») */}
+            <div className="phone-switch-row">{doctorSwitch}<PhoneBell /></div>
           </>
         ) : (
           // Компьютер: врачи, полоса «Сегодня» и «Отменено: N» — одной строкой над сеткой (врачи слева,
