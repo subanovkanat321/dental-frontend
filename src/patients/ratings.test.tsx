@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -17,8 +17,8 @@ type Row = Schemas['RatingRow']
 const LONG = 'Ждали в коридоре почти сорок минут, никто не предупредил о задержке, а потом врач торопился и толком не объяснил, что делать дальше дома.'
 
 const ROWS: Row[] = [
-  { appointmentId: 7, patientId: 2, patientName: 'Айгуль Т.', doctorId: 1, doctorName: 'Айгерим Садыкова', startAt: '2026-11-18T04:00:00Z', rating: 5, via: 'BOT' },
-  { appointmentId: 8, patientId: 3, patientName: 'Бакыт М.', doctorId: 2, doctorName: 'Дастан Т.', startAt: '2026-11-10T05:00:00Z', rating: 2, via: 'PAGE', comment: LONG },
+  { appointmentId: 7, patientId: 2, patientName: 'Айгуль Т.', doctorId: 1, doctorName: 'Айгерим Садыкова', startAt: '2026-11-18T04:00:00Z', rating: 5, via: 'BOT', published: false, hidden: false },
+  { appointmentId: 8, patientId: 3, patientName: 'Бакыт М.', doctorId: 2, doctorName: 'Дастан Т.', startAt: '2026-11-10T05:00:00Z', rating: 2, via: 'PAGE', comment: LONG, published: false, hidden: false },
 ]
 
 function page(items: Row[], extra: Partial<Schemas['RatingList']> = {}): Schemas['RatingList'] {
@@ -136,4 +136,25 @@ test('«Касса → Статистика»: ссылка «Все оценк�
   expect(link).toHaveAttribute('href', '#/patients/ratings')
   await userEvent.click(link)
   expect(await findSub('Оценки')).toHaveAttribute('aria-current', 'page')
+})
+
+test('отзыв словами: где виден (на сайте / только клинике), ответ клиники уходит на сервер', async () => {
+  const sent: unknown[] = []
+  backend([], () => page([{ ...ROWS[0]!, comment: 'Всё понравилось', published: true }, { ...ROWS[1]!, published: false }]))
+  server.use(http.put('*/api/appointments/7/review-reply', async ({ request }) => {
+    sent.push(await request.json())
+    return HttpResponse.json({ text: 'Спасибо!' })
+  }))
+  window.location.hash = '/patients/ratings'
+  renderApp()
+  const list = await screen.findByRole('list', { name: 'Оценки пациентов' })
+  const [aigul, bakyt] = within(list).getAllByRole('listitem')
+  expect(aigul).toHaveTextContent('🌐 На сайте')
+  expect(bakyt).toHaveTextContent('🔒 Только клинике')
+  await userEvent.click(within(aigul!).getByRole('button', { name: 'Ответить' }))
+  await userEvent.type(within(aigul!).getByRole('textbox', { name: /Ответ клиники/ }), 'Спасибо!')
+  await userEvent.click(within(aigul!).getByRole('button', { name: 'Сохранить ответ' }))
+  await waitFor(() => expect(sent).toEqual([{ text: 'Спасибо!' }]))
+  // Ответ не открывает карточку приёма
+  expect(screen.queryByRole('complementary', { name: 'Карточка приёма' })).toBeNull()
 })

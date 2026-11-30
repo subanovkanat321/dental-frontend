@@ -4,6 +4,7 @@ import { ContactLinks } from '../lib/ContactLinks'
 import { SiteHeader } from './SiteHeader'
 import { clinicCode, getJson, inAppBrowser, initials, channelSlug, promoCode, tgLink, useSiteLang, withChannel, withPromo, type ClinicPage } from './web'
 import { Loading } from '../layout/Loading'
+import { RatingBadge, ReviewList } from './Reviews'
 
 // Форма записи на сайте — отдельным чанком: страницу клиники открывают с телефона, а форма нужна не всем
 const WebBooking = lazy(() => import('./WebBooking'))
@@ -120,7 +121,9 @@ export function ClinicSite() {
       <SiteHeader back={t.back}><LangSwitch lang={lang} onChange={setLang} /></SiteHeader>
       <div className="site-hero">
         <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} />
-        <div><h1>{name}</h1>{d.settingUp ? <p role="status">{t.settingUp}</p> : <p>{t.tagline}</p>}</div>
+        <div><h1>{name}</h1>
+          <RatingBadge rating={d.rating} lang={lang} className="site-hero-rating" />
+          {d.settingUp ? <p role="status">{t.settingUp}</p> : <p>{t.tagline}</p>}</div>
       </div>
       <div className="site-cols clinic-cols">
         <div className="site-col clinic-main">
@@ -142,7 +145,7 @@ export function ClinicSite() {
             </section>
           )}
         </div>
-        {(d.doctors.length > 0 || d.services.length > 0) && (
+        {(d.doctors.length > 0 || d.services.length > 0 || (d.reviews?.length ?? 0) > 0) && (
           <div className="site-col">
             {d.doctors.length > 0 && (
               <section className="site-card clinic-doctors">
@@ -166,6 +169,7 @@ export function ClinicSite() {
                 </ul>
               </section>
             )}
+            <ReviewList reviews={d.reviews} rating={d.rating} lang={lang} />
           </div>
         )}
       </div>

@@ -235,3 +235,27 @@ body.site {
 .site-hits li:last-child { border-bottom: none; }
 .site-hits strong { flex: none; color: var(--text); }
 .site-hits .hint { font-weight: 400; font-size: .85rem; }
+
+/* Рейтинг и отзывы (V281 бэкенда): средняя — от 3 оценок, отзывы — только с согласия пациента */
+.site-rating { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.site-rating-star { color: #C98A00; }
+.site-rating .hint { font-weight: 400; }
+.site-reviews-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.site-reviews-head h2 { margin: 0; }
+.site-review-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.site-review { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--separator); }
+.site-review:first-child { padding-top: 4px; }
+.site-review:last-child { border-bottom: none; padding-bottom: 0; }
+.site-review p { margin: 0; }
+.site-review-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.site-review-stars { color: #C98A00; letter-spacing: 1px; white-space: nowrap; }
+.site-review-stars .off { color: var(--line-strong); }
+.site-review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.site-review-meta .site-badge { font-size: .78rem; padding: 1px 8px; }
+.site-review-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.site-review-reply { margin-left: 12px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--sunken); border-radius: var(--r-sm); }
+.site-review-reply p:last-child { white-space: pre-wrap; overflow-wrap: anywhere; }
+.site-hero-rating { display: flex; margin: 2px 0 4px; }
+.review-publish { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--sunken); cursor: pointer; line-height: 1.4; }
+.review-publish input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
+.review-publish .hint { display: block; margin-top: 2px; }

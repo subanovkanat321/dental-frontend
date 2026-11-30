@@ -1,0 +1,104 @@
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+
+import { api, unwrap, type ApiError, type Schemas } from '../api/client'
+import { ask } from '../lib/confirm'
+import { EmptyState } from '../layout/EmptyState'
+import { Loading, Spinner } from '../layout/Loading'
+import { HeadTools, SubHelp } from '../layout/PageHead'
+import { Segments } from '../layout/Segments'
+import { shortDate } from '../lib/time'
+
+type Row = Schemas['PublicReviewQueryPlatformRow']
+type Page = Schemas['PublicReviewControllerPlatformList']
+
+/**
+ * «Обратная связь → Отзывы пациентов» (владелец платформы): отзывы, которые пациенты разрешили показать на страницах
+ * клиник в Tish (V281 бэкенда). Скрыть может только владелец — по жалобе клиники, за мат или личные данные в тексте;
+ * клиника скрыть не может (только ответить). Скрытый не виден на сайте и не входит в среднюю оценку; «Вернуть» — снова
+ * виден. Подпись — как на сайте («Айгуль Т.»): полного имени и телефона здесь нет.
+ */
+export function ReviewsTab() {
+  const [hidden, setHidden] = useState('shown')
+  const list = useInfiniteQuery<Page, ApiError>({
+    queryKey: ['platform-reviews', hidden],
+    queryFn: ({ pageParam }) => unwrap(api.GET('/api/platform/reviews', {
+      params: { query: { hidden: hidden === 'hidden', page: pageParam as number } },
+    })),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => (last.more ? pages.length : undefined),
+    placeholderData: keepPreviousData,
+  })
+  const rows = list.data?.pages.flatMap((p) => p.items) ?? []
+  return (
+    <div className="calm-stack platform-reviews">
+      <SubHelp title="Отзывы пациентов">Отзывы, которые пациенты разрешили показать на странице клиники в Tish. Отзыв оставляет только тот,
+        кто был на приёме. Скрыть — за мат, личные данные в тексте или по обоснованной жалобе клиники: отзыв пропадёт с сайта и из
+        средней оценки. Клиника скрыть отзыв не может — только ответить.</SubHelp>
+      <HeadTools>
+        <Segments label="Какие" value={hidden} onChange={setHidden}
+          options={[{ value: 'shown', label: 'На сайте' }, { value: 'hidden', label: 'Скрытые' }]} />
+      </HeadTools>
+      {list.error && <p className="error" role="alert">{list.error.message}</p>}
+      {list.isPending ? <Loading /> : !rows.length ? (
+        <EmptyState fill title={hidden === 'hidden' ? 'Скрытых отзывов нет' : 'Опубликованных отзывов пока нет'} />
+      ) : (
+        <ul className="calm-list" aria-label="Отзывы пациентов">
+          {rows.map((r) => <ReviewRow key={r.appointmentId} row={r} />)}
+        </ul>
+      )}
+      {list.hasNextPage && (
+        <button type="button" className="btn" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+          {list.isFetchingNextPage ? <><Spinner />Загрузка…</> : 'Показать ещё'}</button>
+      )}
+    </div>
+  )
+}
+
+function ReviewRow({ row: r }: { row: Row }) {
+  const client = useQueryClient()
+  const [reason, setReason] = useState('')
+  const [hiding, setHiding] = useState(false)
+  const change = useMutation<unknown, ApiError, boolean>({
+    mutationFn: (hide) => unwrap(api.PUT('/api/platform/reviews/{id}/hidden', {
+      params: { path: { id: r.appointmentId } }, body: { hidden: hide, reason: hide ? reason : undefined },
+    })),
+    onSuccess: () => {
+      setHiding(false)
+      void client.invalidateQueries({ queryKey: ['platform-reviews'] })
+    },
+  })
+  const restore = async () => {
+    if (await ask('Вернуть отзыв на страницу клиники? Он снова войдёт в среднюю оценку.', { ok: 'Вернуть' })) change.mutate(false)
+  }
+  return (
+    <li className="calm-row platform-review">
+      <span className="calm-main">
+        <span className="calm-title"><strong className="calm-name">{r.clinicName}</strong>
+          <span className={`rating-stars${r.rating <= 3 ? ' low' : ''}`} aria-label={`Оценка ${r.rating} из 5`}>
+            {'★'.repeat(r.rating)}<span className="rating-off">{'★'.repeat(5 - r.rating)}</span></span></span>
+        <span className="calm-sub">{[r.author, r.startAt ? shortDate(r.startAt) : null].filter(Boolean).join(' · ')}</span>
+      </span>
+      <div className="calm-extra review-reply">
+        <p className={`rating-complaint${r.rating >= 4 ? ' good' : ''}`}>{r.text}</p>
+        {r.reply && <p className="hint small">Ответ клиники: {r.reply}</p>}
+        {r.hiddenAt && <p className="tone-bad small">Скрыт {shortDate(r.hiddenAt)}{r.hiddenReason ? ` — ${r.hiddenReason}` : ''}</p>}
+        {r.hiddenAt ? (
+          <button type="button" className="btn small" disabled={change.isPending} onClick={() => void restore()}>Вернуть на сайт</button>
+        ) : hiding ? (
+          <form className="review-reply-form" onSubmit={(e) => { e.preventDefault(); change.mutate(true) }}>
+            <label className="field"><span>Почему скрываем (видно только команде Tish)</span>
+              <input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="Мат, личные данные, жалоба клиники…" /></label>
+            <div className="actions">
+              <button type="submit" className="btn danger" disabled={change.isPending}>Скрыть отзыв</button>
+              <button type="button" className="btn ghost" onClick={() => setHiding(false)}>Отмена</button>
+            </div>
+          </form>
+        ) : (
+          <button type="button" className="btn small ghost" onClick={() => setHiding(true)}>Скрыть…</button>
+        )}
+        {change.error && <p className="error" role="alert">{change.error.message}</p>}
+      </div>
+    </li>
+  )
+}

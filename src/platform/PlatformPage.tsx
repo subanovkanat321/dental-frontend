@@ -10,6 +10,7 @@ import { HealthTab } from './HealthTab'
 import { OutreachTab } from './OutreachTab'
 import { SettingsTab } from './SettingsTab'
 import { SurveysTab } from './surveys/SurveysTab'
+import { ReviewsTab } from './ReviewsTab'
 import { ModeSwitch } from './ModeSwitch'
 import { usePlatformMode } from './modes'
 import { HeadSlotProvider, PageHead } from '../layout/PageHead'
@@ -20,13 +21,13 @@ import { useSection } from '../layout/useSection'
 type Me = Schemas['BookingViewsMe']
 type Tab = 'clinics' | 'analytics' | 'finance' | 'feedback' | 'mailing' | 'health' | 'ai' | 'settings'
 
-const FEEDBACK = [{ value: 'tickets', label: 'Обращения' }, { value: 'surveys', label: 'Опросы' }] as const
+const FEEDBACK = [{ value: 'tickets', label: 'Обращения' }, { value: 'surveys', label: 'Опросы' }, { value: 'reviews', label: 'Отзывы пациентов' }] as const
 const MAILING = [{ value: 'one', label: 'По одной (WhatsApp и Instagram)' }, { value: 'all', label: 'Всем сразу (руководителям)' }] as const
 
 /**
  * «Платформа» — команда Tish (2026-11-14 — 9 вкладок вместо 14; «Маркетинг» убран 2026-11-27): «Клиники» и опросы —
  * менеджеры и владелец; остальное — только владелец: аналитика, финансы, «Обратная связь» (обращения клиник | опросы
- * сотрудников), «Рассылка клиникам» (по одной в WhatsApp | всем сразу руководителям в бот), здоровье сервера,
+ * сотрудников | отзывы пациентов — скрыть с сайта), «Рассылка клиникам» (по одной в WhatsApp | всем сразу руководителям в бот), здоровье сервера,
  * расход ИИ и «Настройки» (тарифы, договор с клиниками, оплата, менеджеры…). Права проверяет сервер (/api/platform/*).
  */
 export function PlatformPage({ me }: { me: Me }) {
@@ -62,7 +63,8 @@ export function PlatformPage({ me }: { me: Me }) {
     <HeadSlotProvider slot={slot}>
     <div className={panel ? 'schedule with-panel' : 'schedule'}>
       {tab === 'clinics' && <ClinicsTab me={me} header={header} onPanel={setPanel} />}
-      {tab === 'feedback' && (feedback === 'tickets' ? <TicketsTab header={header} onPanel={setPanel} /> : inMain(<SurveysTab />))}
+      {tab === 'feedback' && (feedback === 'tickets' ? <TicketsTab header={header} onPanel={setPanel} />
+        : feedback === 'reviews' ? inMain(<ReviewsTab />) : inMain(<SurveysTab />))}
       {tab === 'settings' && <SettingsTab header={header} onPanel={setPanel} />}
       {tab === 'analytics' && inMain(<AnalyticsTab />)}
       {tab === 'finance' && inMain(<FinanceTab />)}

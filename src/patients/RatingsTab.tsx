@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
@@ -56,7 +56,9 @@ export function RatingsTab({ me, onOpenAppointment, onOpenPatient }: {
   return (
     <div className="calm-stack ratings">
       <SubHelp title="Оценки">Оценки пациентов после приёма: из бота и по ссылке из WhatsApp. «Только 1–3 ★» — жалобы, на которые стоит
-        ответить: позвоните пациенту. Нажмите на строку — откроется приём.</SubHelp>
+        ответить: позвоните пациенту. Нажмите на строку — откроется приём. Отзыв словами пациент может разрешить показать на странице
+        клиники в Tish («🌐 На сайте») — ответьте на него: ответ виден под отзывом. Удалить отзыв клиника не может — если в нём мат или
+        неправда, напишите в поддержку Tish.</SubHelp>
       <HeadTools>
         <Segments label="Период" value={days} onChange={setDays} options={PERIODS.map(([value, label]) => ({ value, label }))} />
         {doctors.length > 1 && (
@@ -85,7 +87,8 @@ export function RatingsTab({ me, onOpenAppointment, onOpenPatient }: {
                 <CalmRow key={r.appointmentId} open={() => open(r)} name={r.patientName}
                   sub={[r.startAt ? shortDate(r.startAt) : null, r.doctorName, r.via === 'PAGE' ? 'по ссылке' : 'в боте'].filter(Boolean).join(' · ')}
                   meta={<Stars rating={r.rating} />}>
-                  {r.comment && <Complaint text={r.comment} />}
+                  {r.comment && <Complaint text={r.comment} good={r.rating >= 4} />}
+                  {r.comment && <ReviewReply row={r} />}
                 </CalmRow>
               ))}
             </ul>
@@ -113,7 +116,7 @@ function Stars({ rating }: { rating: number }) {
  * Помещается ли — меряем в браузере (на широком экране длинный текст бывает в одну строку — тогда без «полностью»);
  * где мерить нечем (тесты, jsdom) — по длине текста.
  */
-function Complaint({ text }: { text: string }) {
+function Complaint({ text, good = false }: { text: string; good?: boolean }) {
   const [open, setOpen] = useState(false)
   const [long, setLong] = useState(text.length > LONG_COMPLAINT)
   const box = useRef<HTMLSpanElement>(null)
@@ -128,12 +131,62 @@ function Complaint({ text }: { text: string }) {
     return () => observer.disconnect()
   }, [open, text, long])
   const body = <span ref={box} className="rating-complaint-text">{text}</span>
-  if (!long && !open) return <p className="rating-complaint">{body}</p>
+  const tone = good ? ' good' : ''
+  if (!long && !open) return <p className={`rating-complaint${tone}`}>{body}</p>
   return (
-    <button type="button" className={`rating-complaint long${open ? ' open' : ''}`} aria-expanded={open}
+    <button type="button" className={`rating-complaint${tone} long${open ? ' open' : ''}`} aria-expanded={open}
       title={open ? 'Свернуть' : 'Показать полностью'} onClick={() => setOpen(!open)}>
       {body}
       <span className="link">{open ? 'свернуть' : 'полностью'}</span>
     </button>
+  )
+}
+
+/**
+ * Под отзывом словами: где он виден (на странице клиники в Tish — если пациент разрешил; скрыт платформой) и ответ
+ * клиники — «Ответить» / «Изменить ответ». Ответ публичный: виден под отзывом на сайте, если отзыв опубликован.
+ */
+function ReviewReply({ row }: { row: Schemas['RatingRow'] }) {
+  const client = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(row.reply ?? '')
+  const save = useMutation<unknown, ApiError, string>({
+    mutationFn: (value) => unwrap(api.PUT('/api/appointments/{id}/review-reply', {
+      params: { path: { id: row.appointmentId } }, body: { text: value },
+    })),
+    onSuccess: () => {
+      setEditing(false)
+      void client.invalidateQueries({ queryKey: ['ratings', 'list'] })
+    },
+  })
+  const where = row.hidden ? <span className="tone-bad">Скрыт платформой Tish — на сайте не виден</span>
+    : row.published ? <span className="tone-ok">🌐 На сайте — на странице клиники в Tish</span>
+      : <span className="hint">🔒 Только клинике — пациент не разрешил показывать</span>
+  return (
+    <div className="review-reply" data-row-skip>
+      <p className="small">{where}</p>
+      {row.reply && !editing && (
+        <div className="review-reply-text">
+          <p className="hint small">Ответ клиники{row.repliedAt ? ` · ${shortDate(row.repliedAt)}` : ''}</p>
+          <p>{row.reply}</p>
+        </div>
+      )}
+      {editing ? (
+        <form className="review-reply-form" onSubmit={(e) => { e.preventDefault(); save.mutate(text) }}>
+          <label className="field"><span>Ответ клиники{row.published ? ' — виден на сайте под отзывом' : ''}</span>
+            <textarea rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}
+              placeholder="Спасибо за отзыв! Будем рады видеть вас снова." /></label>
+          <div className="actions">
+            <button type="submit" className="btn primary" disabled={save.isPending || (!text.trim() && !row.reply)}>
+              {save.isPending ? <><Spinner />Сохраняем…</> : 'Сохранить ответ'}</button>
+            <button type="button" className="btn ghost" onClick={() => { setEditing(false); setText(row.reply ?? '') }}>Отмена</button>
+            {row.reply && <button type="button" className="btn ghost tone-bad" disabled={save.isPending} onClick={() => save.mutate('')}>Убрать ответ</button>}
+          </div>
+          {save.error && <p className="error" role="alert">{save.error.message}</p>}
+        </form>
+      ) : (
+        <button type="button" className="btn small" onClick={() => setEditing(true)}>{row.reply ? 'Изменить ответ' : 'Ответить'}</button>
+      )}
+    </div>
   )
 }

@@ -8,13 +8,30 @@ import { getJson, postJson, useSiteLang } from './web'
 
 type Page = Schemas['ReviewLinksPage']
 
+/** Тексты отзыва словами после 4–5 ⭐ и согласия на публикацию (V281) — свои, чтобы не трогать словарь Mini App. */
+const MORE = {
+  ru: {
+    good: 'Напишите пару слов о приёме (необязательно)', goodHint: 'Врач прочитает. Без галочки ниже отзыв видит только клиника.',
+    publish: 'Можно показать отзыв на странице клиники в Tish', publishHint: 'Подпишем именем и первой буквой фамилии, телефон не показываем.',
+    published: 'Отзыв появится на странице клиники в Tish.', private: 'Отзыв видит только клиника.',
+    saved: 'Спасибо за добрые слова! 🙏 Передали врачу.',
+  },
+  ky: {
+    good: 'Кабыл алуу тууралуу бир-эки сөз жазыңыз (милдеттүү эмес)', goodHint: 'Дарыгер окуйт. Төмөнкү белгисиз пикирди клиника гана көрөт.',
+    publish: 'Пикирди Tish’теги клиниканын барагында көрсөтсөк болот', publishHint: 'Атыңыз жана фамилияңыздын биринчи тамгасы менен кол коебуз, телефон көрсөтүлбөйт.',
+    published: 'Пикир Tish’теги клиниканын барагында чыгат.', private: 'Пикирди клиника гана көрөт.',
+    saved: 'Жылуу сөздөрүңүз үчүн рахмат! 🙏 Дарыгерге жеткирдик.',
+  },
+}
+
 /**
  * Оценка приёма по ссылке из WhatsApp (V222 бэкенда): /r/<секрет> — для пациентов без Telegram. Логика — как у
- * бота: 4–5 ⭐ — большие кнопки «Оставить отзыв в 2ГИС» и «Google»; 1–3 ⭐ — «Что было не так?» (текст уходит
- * врачу и руководителю в карточку приёма, не публично), а под полем мелко и спокойно — «Можно также оставить отзыв
+ * бота: 4–5 ⭐ — большие кнопки «Оставить отзыв в 2ГИС» и «Google» и «Напишите пару слов (необязательно)»; 1–3 ⭐ —
+ * «Что было не так?» (текст уходит врачу и руководителю в карточку приёма), а под полем мелко и спокойно — «Можно также оставить отзыв
  * в 2ГИС / Google». Ссылку на публичный отзыв видят при любой оценке: звать только довольных (review gating)
  * запрещает Google; бонусов за отзыв нет. Ссылки 2ГИС/Google сервер отдаёт после оценки, если они есть в «О клинике».
- * Имени пациента на странице нет — клиника, врач и дата.
+ * Под полем — галочка «Можно показать отзыв на странице клиники в Tish» (V281, по умолчанию выключена): без неё текст
+ * видит только клиника. Имени пациента на странице нет — клиника, врач и дата.
  * Открыть ссылку — ничего не тратит: оценку ставит только нажатие на звезду.
  */
 export function ReviewPage() {
@@ -26,6 +43,9 @@ export function ReviewPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [text, setText] = useState('')
+  // Согласие на публикацию — по умолчанию нет: без галочки текст видит только клиника
+  const [published, setPublished] = useState(false)
+  const more = MORE[lang]
 
   useEffect(() => {
     if (!token) return
@@ -96,14 +116,18 @@ export function ReviewPage() {
               )}
               {page.rating <= 3 && !page.commented && <p>{t('reviewBad')}</p>}
               {page.canComment && (
-                <form className="review-comment-form" onSubmit={(e) => { e.preventDefault(); void send('/comment', { text }) }}>
-                  <label className="field"><span>{t('reviewWhat')}</span>
+                <form className="review-comment-form" onSubmit={(e) => { e.preventDefault(); void send('/comment', { text, published }) }}>
+                  <label className="field"><span>{page.rating >= 4 ? more.good : t('reviewWhat')}</span>
                     <textarea rows={4} maxLength={1000} value={text} onChange={(e) => { setError(null); setText(e.target.value) }} /></label>
-                  <p className="hint small">{t('reviewWhatHint')}</p>
+                  <p className="hint small">{page.rating >= 4 ? more.goodHint : t('reviewWhatHint')}</p>
+                  <label className="check review-publish">
+                    <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />
+                    <span>{more.publish}<span className="hint small"> {more.publishHint}</span></span>
+                  </label>
                   <button type="submit" className="btn primary" disabled={busy || !text.trim()}>{t('reviewSend')}</button>
                 </form>
               )}
-              {page.commented && <p className="tone-ok" role="status">{t('reviewSaved')}</p>}
+              {page.commented && <p className="tone-ok" role="status">{page.rating >= 4 ? more.saved : t('reviewSaved')} {page.published ? more.published : more.private}</p>}
               {page.rating <= 3 && (page.mapUrl || page.googleUrl) && (
                 <p className="review-also hint small">
                   {t('reviewAlsoPublic')}{' '}

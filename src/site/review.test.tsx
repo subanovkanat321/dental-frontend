@@ -11,7 +11,7 @@ type Page = Schemas['ReviewLinksPage']
 
 const TOKEN = 'b'.repeat(43)
 const START = '2026-11-16T05:00:00Z' // 11:00 по Бишкеку
-const BASE: Page = { clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', startAt: START, canComment: false, commented: false }
+const BASE: Page = { clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', startAt: START, canComment: false, commented: false, published: false }
 
 afterEach(() => {
   window.history.replaceState(null, '', '/')
@@ -92,7 +92,7 @@ test('2 ⭐ — сначала «Что было не так?», ниже спо
   // Написал руководителю — ссылки остаются
   await user.type(field, 'Долго ждала')
   await user.click(screen.getByRole('button', { name: 'Отправить' }))
-  expect(calls).toEqual([{ rating: 2 }, { text: 'Долго ждала' }])
+  expect(calls).toEqual([{ rating: 2 }, { text: 'Долго ждала', published: false }])
   expect(await screen.findByText(/Передали врачу/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'в 2ГИС' })).toBeInTheDocument()
 })
@@ -111,7 +111,7 @@ test('2 ⭐ без ссылок в «О клинике» — «Что было �
   expect(screen.queryByRole('link', { name: /2ГИС/ })).not.toBeInTheDocument()
   await user.type(screen.getByLabelText('Что было не так?'), 'Долго ждала в коридоре')
   await user.click(screen.getByRole('button', { name: 'Отправить' }))
-  expect(calls).toEqual([{ rating: 2 }, { text: 'Долго ждала в коридоре' }])
+  expect(calls).toEqual([{ rating: 2 }, { text: 'Долго ждала в коридоре', published: false }])
   expect(await screen.findByText(/Передали врачу/)).toBeInTheDocument()
   expect(localStorage.getItem('clinic.lang')).toBe('ru')
 })
@@ -121,4 +121,20 @@ test('ссылка устарела или чужая — «позвоните �
   server.use(http.get(`*/web/review/${TOKEN}`, () => HttpResponse.json({ detail: 'нет' }, { status: 404 })))
   render(<ReviewPage />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Ссылка не найдена или устарела')
+})
+
+test('5 ⭐ — «пару слов (необязательно)» и галочка «можно показать», по умолчанию выключена', async () => {
+  window.history.replaceState(null, '', `/r/${TOKEN}`)
+  const calls = backend((rating) => ({ ...BASE, rating, canComment: true }))
+  const user = userEvent.setup()
+  render(<ReviewPage />)
+  await user.click(await screen.findByRole('button', { name: '5 из 5' }))
+  const box = await screen.findByLabelText('Напишите пару слов о приёме (необязательно)')
+  const publish = screen.getByRole('checkbox', { name: /Можно показать отзыв на странице клиники/ })
+  expect(publish).not.toBeChecked()
+  await user.type(box, 'Всё понравилось')
+  await user.click(publish)
+  await user.click(screen.getByRole('button', { name: 'Отправить' }))
+  expect(calls).toEqual([{ rating: 5 }, { text: 'Всё понравилось', published: true }])
+  expect(await screen.findByRole('status')).toHaveTextContent('Спасибо за добрые слова!')
 })

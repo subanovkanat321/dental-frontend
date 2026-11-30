@@ -5,6 +5,7 @@ import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { fromPrice, searchClinic, sortedHits } from '../lib/serviceSearch'
 import { FreeToday } from './FreeToday'
 import { InAppHint, LangSwitch } from './ClinicSite'
+import { RatingBadge } from './Reviews'
 import { SiteHeader } from './SiteHeader'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic } from './web'
 import { Loading } from '../layout/Loading'
@@ -163,6 +164,7 @@ export function Directory() {
               {found.map(({ c, hits }) => (
                 <article key={c.pageUrl} className="site-card">
                   <h2>{c.name || t.clinic}</h2>
+                  <RatingBadge rating={c.rating} lang={lang} />
                   {(c.openNow || c.kids) && (
                     <p className="site-badges">
                       {c.openNow && <span className="site-badge ok">{t.openNow}</span>}

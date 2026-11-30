@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/reviews/{id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["hide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/pay-settings": {
         parameters: {
             query?: never;
@@ -524,7 +540,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["hide"];
+        put: operations["hide_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1924,6 +1940,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/review-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reply"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/promo-code": {
         parameters: {
             query?: never;
@@ -3021,7 +3053,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reply"];
+        post: operations["reply_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3037,7 +3069,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reply_1"];
+        post: operations["reply_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6788,6 +6820,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platformList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/pay-requests": {
         parameters: {
             query?: never;
@@ -9674,6 +9722,10 @@ export interface components {
             createdAt?: string;
             questions?: components["schemas"]["SurveyQuestion"][];
         };
+        PublicReviewControllerHide: {
+            hidden?: boolean;
+            reason?: string;
+        };
         PayControllerSettingsRequest: {
             details?: string;
             requisites?: string;
@@ -11308,6 +11360,9 @@ export interface components {
             /** Format: int64 */
             serviceTypeId?: number;
         };
+        PublicReviewControllerReply: {
+            text?: string;
+        };
         AppointmentRequestsPromoCode: {
             promoCode?: string;
         };
@@ -11445,9 +11500,11 @@ export interface components {
             commented: boolean;
             mapUrl?: string;
             googleUrl?: string;
+            published: boolean;
         };
         ReviewLinkControllerComment: {
             text?: string;
+            published?: boolean;
         };
         PlanOffersItem: {
             /** Format: int32 */
@@ -13247,6 +13304,11 @@ export interface components {
             priceSom?: number;
             pageUrl: string;
             bookingUrl: string;
+            clinicCode: string;
+            /** Format: int64 */
+            doctorId: number;
+            /** Format: int64 */
+            serviceTypeId: number;
         };
         DemoControllerInfo: {
             enabled: boolean;
@@ -13271,6 +13333,7 @@ export interface components {
             openNow?: boolean;
             weekends?: boolean;
             kids?: boolean;
+            rating?: components["schemas"]["PublicRating"];
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -13283,6 +13346,11 @@ export interface components {
             priceSom?: number;
             /** @enum {string} */
             group: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+        };
+        PublicRating: {
+            average?: number;
+            /** Format: int64 */
+            count: number;
         };
         ClinicPageControllerDoctor: {
             fullName: string;
@@ -13302,6 +13370,8 @@ export interface components {
             services: components["schemas"]["ClinicPageControllerService"][];
             settingUp: boolean;
             bookingUrl?: string;
+            rating?: components["schemas"]["PublicRating"];
+            reviews?: components["schemas"]["PublicReview"][];
         };
         ClinicPageControllerService: {
             name: string;
@@ -13309,6 +13379,18 @@ export interface components {
             durationMinutes: number;
             /** Format: int32 */
             priceSom?: number;
+        };
+        PublicReview: {
+            author: string;
+            /** Format: int32 */
+            rating: number;
+            text: string;
+            /** Format: date */
+            visitedOn: string;
+            doctorName?: string;
+            reply?: string;
+            /** Format: date */
+            repliedOn?: string;
         };
         PatientSourcesChoice: {
             /** Format: int64 */
@@ -13812,6 +13894,25 @@ export interface components {
             roles?: ("ADMIN" | "DOCTOR" | "RECEPTION" | "ASSISTANT")[];
             /** Format: date-time */
             createdAt?: string;
+        };
+        PublicReviewControllerPlatformList: {
+            items: components["schemas"]["PublicReviewQueryPlatformRow"][];
+            more: boolean;
+        };
+        PublicReviewQueryPlatformRow: {
+            /** Format: int64 */
+            appointmentId: number;
+            clinicName?: string;
+            author?: string;
+            /** Format: int32 */
+            rating: number;
+            text?: string;
+            /** Format: date-time */
+            startAt?: string;
+            reply?: string;
+            /** Format: date-time */
+            hiddenAt?: string;
+            hiddenReason?: string;
         };
         ClinicOutreachCounts: {
             /** Format: int64 */
@@ -14762,6 +14863,7 @@ export interface components {
             name?: string;
             address?: string;
             city?: string;
+            code?: string;
         };
         RelativesRelative: {
             /** Format: int64 */
@@ -15546,6 +15648,11 @@ export interface components {
             rating: number;
             via?: string;
             comment?: string;
+            published: boolean;
+            reply?: string;
+            /** Format: date-time */
+            repliedAt?: string;
+            hidden: boolean;
         };
         PromoReportControllerPromoReport: {
             rows?: components["schemas"]["PromoReportControllerRow"][];
@@ -16643,6 +16750,30 @@ export interface operations {
             };
         };
     };
+    hide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicReviewControllerHide"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     settings: {
         parameters: {
             query?: never;
@@ -16997,7 +17128,7 @@ export interface operations {
             };
         };
     };
-    hide: {
+    hide_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -20208,6 +20339,32 @@ export interface operations {
             };
         };
     };
+    reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicReviewControllerReply"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReviewControllerReply"];
+                };
+            };
+        };
+    };
     promoCode: {
         parameters: {
             query?: never;
@@ -22340,7 +22497,7 @@ export interface operations {
             };
         };
     };
-    reply: {
+    reply_1: {
         parameters: {
             query?: {
                 text?: string;
@@ -22371,7 +22528,7 @@ export interface operations {
             };
         };
     };
-    reply_1: {
+    reply_2: {
         parameters: {
             query?: {
                 text?: string;
@@ -29035,6 +29192,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    platformList: {
+        parameters: {
+            query?: {
+                hidden?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReviewControllerPlatformList"];
                 };
             };
         };

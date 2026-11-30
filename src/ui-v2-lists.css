@@ -183,3 +183,4 @@
   .ui-v2 .table[aria-label="Расходы"] tbody tr > td:last-child:has(button) { position: absolute; top: 8px; right: 0; padding: 0; }
   .ui-v2 .table[aria-label="Расходы"] tbody tr > td:last-child:has(button)::before { content: none; }
 }
+.ui-v2 .rating-complaint.good { background: color-mix(in srgb, var(--ok-bg, #D3F0DE) 55%, var(--v2-card)); }

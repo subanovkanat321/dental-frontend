@@ -1056,6 +1056,36 @@
         }
       }
     },
+    "/api/platform/reviews/{id}/hidden" : {
+      "put" : {
+        "tags" : [ "public-review-controller" ],
+        "operationId" : "hide",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicReviewControllerHide"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/platform/pay-settings" : {
       "get" : {
         "tags" : [ "pay-controller" ],
@@ -1495,7 +1525,7 @@
     "/api/platform/clinics/{id}/hidden" : {
       "put" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "hide",
+        "operationId" : "hide_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5394,6 +5424,43 @@
         }
       }
     },
+    "/api/appointments/{id}/review-reply" : {
+      "put" : {
+        "tags" : [ "public-review-controller" ],
+        "operationId" : "reply",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicReviewControllerReply"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicReviewControllerReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/promo-code" : {
       "put" : {
         "tags" : [ "appointment-controller" ],
@@ -8021,7 +8088,7 @@
     "/api/support/tickets/{id}/messages" : {
       "post" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "reply",
+        "operationId" : "reply_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8070,7 +8137,7 @@
     "/api/platform/support/tickets/{id}/messages" : {
       "post" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "reply_1",
+        "operationId" : "reply_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16525,6 +16592,42 @@
         }
       }
     },
+    "/api/platform/reviews" : {
+      "get" : {
+        "tags" : [ "public-review-controller" ],
+        "operationId" : "platformList",
+        "parameters" : [ {
+          "name" : "hidden",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicReviewControllerPlatformList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/pay-requests" : {
       "get" : {
         "tags" : [ "pay-controller" ],
@@ -22261,6 +22364,16 @@
         },
         "required" : [ "active", "announce", "id", "invited", "responses" ]
       },
+      "PublicReviewControllerHide" : {
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
       "PayControllerSettingsRequest" : {
         "properties" : {
           "details" : {
@@ -26296,6 +26409,13 @@
           }
         }
       },
+      "PublicReviewControllerReply" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
       "AppointmentRequestsPromoCode" : {
         "properties" : {
           "promoCode" : {
@@ -26642,14 +26762,20 @@
           },
           "googleUrl" : {
             "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "canComment", "clinicName", "commented", "startAt" ]
+        "required" : [ "canComment", "clinicName", "commented", "published", "startAt" ]
       },
       "ReviewLinkControllerComment" : {
         "properties" : {
           "text" : {
             "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
           }
         }
       },
@@ -31103,9 +31229,20 @@
           },
           "bookingUrl" : {
             "type" : "string"
+          },
+          "clinicCode" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "bookingUrl", "clinicName", "doctorName", "durationMinutes", "pageUrl", "serviceName", "startAt" ]
+        "required" : [ "bookingUrl", "clinicCode", "clinicName", "doctorId", "doctorName", "durationMinutes", "pageUrl", "serviceName", "serviceTypeId", "startAt" ]
       },
       "DemoControllerInfo" : {
         "properties" : {
@@ -31178,6 +31315,9 @@
           },
           "kids" : {
             "type" : "boolean"
+          },
+          "rating" : {
+            "$ref" : "#/components/schemas/PublicRating"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -31211,6 +31351,18 @@
           }
         },
         "required" : [ "group", "name" ]
+      },
+      "PublicRating" : {
+        "properties" : {
+          "average" : {
+            "type" : "number"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "count" ]
       },
       "ClinicPageControllerDoctor" : {
         "properties" : {
@@ -31272,6 +31424,15 @@
           },
           "bookingUrl" : {
             "type" : "string"
+          },
+          "rating" : {
+            "$ref" : "#/components/schemas/PublicRating"
+          },
+          "reviews" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicReview"
+            }
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]
@@ -31291,6 +31452,35 @@
           }
         },
         "required" : [ "durationMinutes", "name" ]
+      },
+      "PublicReview" : {
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "visitedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "reply" : {
+            "type" : "string"
+          },
+          "repliedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "author", "rating", "text", "visitedOn" ]
       },
       "PatientSourcesChoice" : {
         "properties" : {
@@ -32619,6 +32809,56 @@
             "format" : "date-time"
           }
         }
+      },
+      "PublicReviewControllerPlatformList" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicReviewQueryPlatformRow"
+            }
+          },
+          "more" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "items", "more" ]
+      },
+      "PublicReviewQueryPlatformRow" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "author" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reply" : {
+            "type" : "string"
+          },
+          "hiddenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hiddenReason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "appointmentId", "rating" ]
       },
       "ClinicOutreachCounts" : {
         "properties" : {
@@ -35050,6 +35290,9 @@
           },
           "city" : {
             "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
           }
         },
         "required" : [ "id" ]
@@ -36963,9 +37206,22 @@
           },
           "comment" : {
             "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "reply" : {
+            "type" : "string"
+          },
+          "repliedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hidden" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "appointmentId", "doctorId", "patientId", "rating" ]
+        "required" : [ "appointmentId", "doctorId", "hidden", "patientId", "published", "rating" ]
       },
       "PromoReportControllerPromoReport" : {
         "properties" : {

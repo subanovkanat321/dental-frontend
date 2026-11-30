@@ -156,3 +156,10 @@
   .with-panel .calm-list.patients-table.with-money { grid-template-columns: minmax(150px, 1.4fr) 136px minmax(110px, 1fr) max-content max-content max-content; }
   .with-panel .patients-table :is(.pl-tags, .pl-h-tags) { display: none; }
 }
+.rating-complaint.good { border-left-color: var(--ok-ink); }
+.ui-v2 .review-reply-text { border-radius: 12px; }
+.review-reply { display: grid; gap: 6px; justify-items: start; margin-top: 6px; }
+.review-reply p { margin: 0; }
+.review-reply-text { width: 100%; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--sunken); border-radius: var(--r-sm); }
+.review-reply-text p:last-child { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+.review-reply-form { display: grid; gap: 8px; width: 100%; }

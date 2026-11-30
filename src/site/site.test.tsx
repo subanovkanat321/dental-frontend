@@ -41,6 +41,37 @@ test('страница клиники: запись в Telegram, WhatsApp, зв�
   expect(localStorage.getItem('clinic.lang')).toBe('ky')
 })
 
+test('страница клиники: средняя оценка и отзывы с подписью «Айгуль Т.», «проверенный визит» и ответ клиники', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({
+    name: 'Улыбка', doctors: [], services: [], settingUp: false, rating: { average: 4.7, count: 12 },
+    reviews: [{ author: 'Айгуль Т.', rating: 5, text: 'Очень бережно лечили', visitedOn: '2026-11-20', doctorName: 'Айгерим Садыкова',
+      reply: 'Спасибо, ждём снова!', repliedOn: '2026-11-21' }],
+  } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  expect(await screen.findByRole('heading', { name: 'Улыбка' })).toBeInTheDocument()
+  expect(screen.getAllByText('4,7')[0]).toBeInTheDocument()
+  expect(screen.getAllByText(/12 оценок/)[0]).toBeInTheDocument()
+  const reviews = screen.getByRole('region', { name: 'Отзывы пациентов' })
+  expect(reviews).toHaveTextContent('Айгуль Т.')
+  expect(reviews).toHaveTextContent('✓ Проверенный визит')
+  expect(reviews).toHaveTextContent('20 ноября 2026 · Врач: Айгерим Садыкова')
+  expect(within(reviews).getByRole('img', { name: 'Оценка 5 из 5' })).toBeInTheDocument()
+  expect(reviews).toHaveTextContent('Ответ клиники · 21 ноября 2026')
+  expect(reviews).toHaveTextContent('Спасибо, ждём снова!')
+})
+
+test('страница клиники: меньше трёх оценок — средней нет', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({
+    name: 'Улыбка', doctors: [], services: [], settingUp: false, rating: { count: 2 }, reviews: [],
+  } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  expect(await screen.findByRole('heading', { name: 'Улыбка' })).toBeInTheDocument()
+  expect(screen.queryByText(/оценки/)).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Отзывы пациентов' })).toBeNull()
+})
+
 test('страница клиники с ?promo= из рекламы: код уходит в ссылку бота, кириллица и мусор — нет', async () => {
   server.use(http.get('*/web/clinic', () => HttpResponse.json({
     name: 'Улыбка', telegramUrl: 'https://t.me/tish_bot?start=c_abc123', doctors: [], services: [], settingUp: false
