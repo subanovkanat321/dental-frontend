@@ -74,7 +74,13 @@ const depth = () => (window.history.state as { tishBack?: number } | null)?.tish
 
 const tabs = (title: string) => screen.findByRole('navigation', { name: `Подразделы: ${title}` })
 /** Открытый подраздел — подсвеченная вкладка над страницей (aria-current) */
-const current = async (title: string) => within(await tabs(title)).getAllByRole('link').find((a) => a.getAttribute('aria-current') === 'page')?.textContent
+const current = async (title: string) => {
+  // Телефон — строка «Раздел · Подраздел ▾» (кнопка), компьютер — подсвеченная вкладка
+  const bar = await tabs(title)
+  const button = within(bar).queryByRole('button', { name: /выбрать подраздел/ })
+  if (button) return button.getAttribute('aria-label')?.match(/ · (.+?): выбрать/)?.[1]
+  return within(bar).getAllByRole('link').find((a) => a.getAttribute('aria-current') === 'page')?.textContent
+}
 
 /** Лист подразделов из нижнего меню: «Касса» — кнопкой внизу, «Настройки» — из «Ещё». */
 async function openSheet(title: string) {

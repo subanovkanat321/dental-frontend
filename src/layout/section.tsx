@@ -49,7 +49,9 @@ export function SectionTitle({ page, title, subTitle, hint }: { page: Page; titl
       <>
         <h1 className="sr-only sect-h1">{subTitle}</h1>
         {/* Все вкладки на виду — и на телефоне (с 2026-11-30); строка «‹ Пункт» — только экраны «внутрь» UI v2 на компьютере */}
-        {visible && nav.tabsSlot && createPortal(drillPage(page) && !phone
+        {/* Телефон — снова строка «Пациенты · Все ▾» (владелец 2026-11-30: «это же было в дропдауне»): нажатие открывает
+            список подразделов на весь экран в постоянном порядке (NavSheet); компьютер — все вкладки строками */}
+        {visible && nav.tabsSlot && createPortal((drillPage(page) && !phone) || phone
           ? <SubTitleBar nav={nav} page={page} title={title} subTitle={subTitle} hint={hint} />
           : <SubTabs nav={nav} page={page} title={title} hint={hint} />, nav.tabsSlot)}
       </>

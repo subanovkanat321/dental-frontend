@@ -2678,6 +2678,8 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
   .nav-sheet-card.more-card { bottom: 0; gap: 2px; padding: 12px 10px 10px; max-height: calc(100dvh - 60px - env(safe-area-inset-bottom) - 24px);
     animation: none; box-shadow: 0 -10px 28px rgba(15, 42, 48, .18); }
   .nav-sheet-card .sub-sheet-head { margin: 0 6px 4px; }
+  /* Список подразделов — на весь экран над нижним меню (владелец 2026-11-30: «показывать на всю страницу, не менять места») */
+  .nav-sheet-card.more-card { top: calc(env(safe-area-inset-top) + 8px); max-height: none; overflow-y: auto; border-radius: var(--radius) var(--radius) 0 0; }
   .nav-sheet-item { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 12px; border-radius: var(--r-md);
     color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .nav-sheet-item:active { background: var(--sunken); }

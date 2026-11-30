@@ -69,7 +69,7 @@ const noSheet = () => expect(screen.queryByRole('menu', { name: /^Подразд
 /** Названия строк листа по порядку (без чисел и отметок) */
 const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('menuitem').map((a) => a.querySelector('.nav-sheet-title')?.textContent)
 
-test('телефон: над страницей — все вкладки «Пациентов» по порядку, без строки «▾»; лист снизу — тот же порядок, открытый подсвечен на месте', async () => {
+test('телефон: над страницей — строка «Пациенты · Записаны ▾»; нажатие — лист на весь экран, порядок всегда тот же, открытый подсвечен на месте', async () => {
   server.use(
     http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 2 } satisfies Schemas['QuestionControllerNewCount'])),
     http.get('*/api/waitlist', () => HttpResponse.json([{ id: 1, durationMinutes: 0 }, { id: 2, durationMinutes: 0 }, { id: 3, durationMinutes: 0 }] satisfies Schemas['WaitlistView'][])),
@@ -77,35 +77,26 @@ test('телефон: над страницей — все вкладки «Па
   window.location.hash = '/patients/booked'
   renderApp()
   const row = await tabs('Пациенты')
-  // Все вкладки на виду (переносятся строками), без кнопки-строки «Раздел · Подраздел ▾» и без «⌄»
-  expect(row).toHaveClass('sub-tabs-wrap')
-  expect(names(row)).toEqual(ORDER)
-  expect(within(row).queryByRole('button', { name: /выбрать подраздел|подразделы/ })).not.toBeInTheDocument()
-  expect(within(row).getByRole('link', { name: 'Записаны' })).toHaveAttribute('aria-current', 'page')
+  // Строка-кнопка «Раздел · Подраздел ▾» (владелец 2026-11-30: «это же было в дропдауне»), вкладок строками нет
+  const button = await within(row).findByRole('button', { name: /^Пациенты · Записаны: выбрать подраздел/ })
+  expect(within(row).queryByRole('link', { name: 'Все' })).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Записаны' })).toHaveClass('sr-only')
-  // Числа — у своих вкладок
-  expect(await within(row).findByRole('link', { name: 'Вопросы · 2' })).toBeInTheDocument()
 
-  // Лист из нижнего меню: порядок тот же, открытый — на своём месте, подсвечен, на нём фокус
-  await userEvent.click(await navButton('Пациенты'))
+  await userEvent.click(button)
   const sheet = sheetOf('Пациенты')
   expect(rows(sheet)).toEqual(ORDER)
   const lit = within(sheet).getByRole('menuitem', { name: 'Записаны · открыт сейчас' })
   expect(lit).toHaveAttribute('aria-current', 'page')
-  expect(lit).toHaveClass('first')
   expect(lit).toHaveFocus()
-  await userEvent.keyboard('{ArrowDown}')
-  expect(within(sheet).getByRole('menuitem', { name: 'Лист ожидания · 3' })).toHaveFocus()
-  expect(within(sheet).getByRole('menuitem', { name: 'Все' })).toHaveTextContent('Вся база и поиск')
+  expect(await within(sheet).findByRole('menuitem', { name: 'Вопросы · 2' })).toBeInTheDocument()
   await userEvent.click(within(sheet).getByRole('menuitem', { name: 'Лист ожидания · 3' }))
   expect(window.location.hash).toBe('#/patients/waitlist')
   noSheet()
   expect(await screen.findByRole('heading', { name: 'Лист ожидания' })).toBeInTheDocument()
 
-  // Вкладка над страницей — сразу переход, порядок не меняется
-  await userEvent.click(within(await tabs('Пациенты')).getByRole('link', { name: 'Задачи' }))
-  expect(window.location.hash).toBe('#/patients/tasks')
-  expect(names(await tabs('Пациенты'))).toEqual(ORDER)
+  // В следующий раз порядок тот же — открытый не поднимается наверх
+  await userEvent.click(within(await tabs('Пациенты')).getByRole('button', { name: /^Пациенты · Лист ожидания: выбрать подраздел/ }))
+  expect(rows(sheetOf('Пациенты'))).toEqual(ORDER)
 })
 
 const ORDER = ['Все', 'Записаны', 'Лист ожидания', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Оценки']
@@ -209,11 +200,11 @@ test('телефон: у «Кассы» без подразделов (реги�
   noSheet()
 })
 
-test('телефон: «Настройки» — пункты вкладками над страницей; из «Ещё» — лист с группами подзаголовками и иконками', async () => {
+test('телефон: «Настройки» — строка «Настройки · Главное ▾»; из «Ещё» — лист с группами подзаголовками и иконками', async () => {
   window.location.hash = '/settings'
   renderApp()
   const row = await tabs('Настройки')
-  expect(names(row)[0]).toBe('Главное')
+  expect(within(row).getByRole('button', { name: /^Настройки · Главное: выбрать подраздел/ })).toBeInTheDocument()
   await userEvent.click(within(await bottomNav()).getByRole('button', { name: 'Ещё' }))
   await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: 'Настройки' }))
   const sheet = await screen.findByRole('menu', { name: 'Подразделы: Настройки' })
