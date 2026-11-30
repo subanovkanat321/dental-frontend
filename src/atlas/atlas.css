@@ -63,6 +63,8 @@
   position: absolute; right: 20px; top: 12px; width: min(380px, 40vw); padding: 18px 20px;
   background: var(--a-panel); border: 1px solid var(--a-line); border-radius: 12px; backdrop-filter: blur(6px);
 }
+/* Цвет — свой: в UI v2 общее «.ui-v2 h2» красило заголовок тёмным на тёмной плашке */
+.atlas .atlas-info h2 { color: var(--a-text); }
 .atlas-info h2 { margin: 0 0 8px; font-family: 'Tish Display', 'Golos Text', sans-serif; font-weight: 600; font-size: 1.5rem; letter-spacing: -.01em; }
 .atlas-info p { margin: 0; color: var(--a-muted); font-size: 1.1rem; line-height: 1.5; }
 

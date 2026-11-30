@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import { existsSync } from 'node:fs'
 
 import { About } from './About'
 import { FREE_LINE } from '../lib/brand'
@@ -12,9 +13,9 @@ test('сайт-визитка /about: герой, части ролика, за�
     /помогает зарабатывать больше/]) {
     expect(screen.getByText(point, { selector: 'strong' })).toBeInTheDocument()
   }
-  // Части из ролика v4 — сверху вниз
-  for (const title of [/не только на лечении/, /Пациент записывается сам/, /Вся клиника — на одном экране/, /Врач не печатает/,
-    /настоящие зубы/, /Зуб в разрезе/, /Вся история/, /деньги, которые уже ваши/, /В цифрах/, /свои права/, /частному врачу/]) {
+  // Части — сверху вниз (2026-11-30: «Быстрая запись» и «Приём» вместо ИИ-диктовки, карты зубов и «Вся история»)
+  for (const title of [/не только на лечении/, /Пациент записывается сам/, /Вся клиника — на одном экране/, /за пять секунд/,
+    /ещё до осмотра/, /Зуб в разрезе/, /деньги, которые уже ваши/, /В цифрах/, /свои права/, /частному врачу/]) {
     expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument()
   }
   // «Начать бесплатно» — регистрация клиники самой (/start): вверху, в «Как начать» и внизу
@@ -34,8 +35,8 @@ test('сайт-визитка /about: герой, части ролика, за�
   // Оффер — одна фраза, как на /go, /start и /join: под кнопкой вверху, внизу и в «Сколько стоит?»
   expect(screen.getByText('Tish бесплатный — без оплаты и пробного срока, клиника готова за 5 минут, с телефона или компьютера')).toBeInTheDocument()
   expect(screen.getAllByText(new RegExp(`^${FREE_LINE}`)).length).toBeGreaterThanOrEqual(1)
-  // Сегодняшние функции: кресла, «Что сделали сегодня?», ИИ-сообщение, общие расходы
-  for (const point of [/Два врача на одном кресле/, /Что сделали сегодня\?/, /После приёма ИИ готовит/, /Общие расходы клиники/]) {
+  // Сегодняшние функции: кресла, «Что сделали сегодня?», напоминание в WhatsApp, «позвать автоматически», общие расходы
+  for (const point of [/Два врача на одном кресле/, /Что сделали сегодня\?/, /напоминание уходит в WhatsApp/, /звать автоматически/, /Общие расходы клиники/]) {
     expect(screen.getByText(point)).toBeInTheDocument()
   }
   // «Как начать за 5 минут» — три шага; частые вопросы
@@ -66,6 +67,8 @@ test('сайт-визитка: ролика нет — первый экран �
   const imgs = [...container.querySelectorAll('img')].filter((i) => i.getAttribute('src')?.includes('/about/'))
   expect(imgs.length).toBeGreaterThan(10)
   for (const img of imgs) expect(img.getAttribute('alt')).not.toBe('')
+  // Каждая картинка есть в public/about (старые снимки удалены 2026-11-30)
+  for (const img of imgs) expect(existsSync(`public${img.getAttribute('src')}`)).toBe(true)
   expect(container.querySelectorAll('.hero-vis img')).toHaveLength(2)
   for (const img of imgs.filter((i) => !i.closest('.hero-vis'))) expect(img).toHaveAttribute('loading', 'lazy')
 })

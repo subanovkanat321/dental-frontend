@@ -82,7 +82,7 @@
 .mock-desktop img { display: block; width: 100%; height: auto; border-radius: 11px; background: #fff; }
 .mock-phone { position: relative; width: 100%; padding: 7px; border-radius: 34px; background: var(--frame);
   box-shadow: 0 2px 4px rgba(15, 42, 48, .1), 0 24px 50px -10px rgba(15, 42, 48, .35); }
-.mock-phone::before { content: ''; position: absolute; z-index: 1; top: 14px; left: 50%; translate: -50% 0; width: 30%; height: 16px; border-radius: 10px; background: var(--frame); }
+/* Без «чёлки»: снимки — без строки состояния, вырез закрывал заголовок экрана (2026-11-30) */
 .mock-phone img { display: block; width: 100%; height: auto; aspect-ratio: 600 / 1298; object-fit: cover; object-position: top; border-radius: 27px; background: #fff; }
 
 /* Композиции: компьютер + телефон поверх справа внизу; три телефона веером; два экрана лесенкой */

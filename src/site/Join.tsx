@@ -119,7 +119,7 @@ export function Join() {
           <ul className="site-features">
             {FEATURES.map(([icon, title, text]) => <li key={title}><span className="ico" aria-hidden="true">{icon}</span><span><strong>{title}</strong><span>{text}</span></span></li>)}
           </ul>
-          <a className="btn site-tour-btn" href="/tour"><span className="tour-ico" aria-hidden="true">▶</span><span className="tour-txt">Тур по Tish — 2 минуты<small>как выглядит программа: 10 шагов со скриншотами</small></span></a>
+          <a className="btn site-tour-btn" href="/tour"><span className="tour-ico" aria-hidden="true">▶</span><span className="tour-txt">Тур по Tish — 2 минуты<small>как выглядит программа: 9 шагов со скриншотами</small></span></a>
           {/* Tish бесплатный для всех (владелец, 2026-11-25): вместо цен — что входит. Якорь #tariffs — для старых ссылок */}
           <section id="tariffs" className="site-promo site-free" aria-label="Бесплатно">
             <h2>🎁 Бесплатно</h2>
