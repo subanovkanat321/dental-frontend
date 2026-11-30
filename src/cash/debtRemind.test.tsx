@@ -193,10 +193,16 @@ test('«Настройки → Сообщения пациентам → Нап�
   expect(preview.textContent).toContain(['Здравствуйте, Айгуль!', 'Напоминаем об оплате за лечение — Стоматология «Тест».',
     'Врач: Айгерим Садыкова', 'К оплате: 5 000 сом.', 'Оплатить можно в клинике или переводом: Мбанк 0555 000 111 (Тест)',
     'Если вы уже оплатили — спасибо, просто не обращайте внимания 🙏'].join('\n'))
-  expect(screen.getByRole('button', { name: '{врач}' })).toHaveAttribute('title', 'Врач(и) приёмов с долгом')
+  expect(screen.getByRole('button', { name: '＋ врач' })).toHaveAttribute('title', 'Врач(и) приёмов с долгом — вставится {врач}')
   await userEvent.clear(field)
   await userEvent.type(field, 'Добрый день! За лечение — {{сумма}.')
   expect(screen.getByRole('figure', { name: 'Сообщение пациенту' })).toHaveTextContent('За лечение — 5 000 сом.')
+  // «Вернуть стандартный текст» — одной кнопкой; потом снова свой
+  await userEvent.click(screen.getByRole('button', { name: 'Вернуть стандартный текст' }))
+  expect(field.value).toContain('{сумма}')
+  expect(screen.getByRole('button', { name: 'Вернуть стандартный текст' })).toBeDisabled()
+  await userEvent.clear(field)
+  await userEvent.type(field, 'Добрый день! За лечение — {{сумма}.')
   await userEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
   await screen.findByText('Текст напоминания о долге сохранён')
   expect(saved).toEqual([{ debtTemplate: 'Добрый день! За лечение — {сумма}.' }])

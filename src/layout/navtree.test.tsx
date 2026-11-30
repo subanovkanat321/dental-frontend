@@ -251,9 +251,10 @@ test('«Настройки» — пунктами над страницей (в�
   window.location.hash = '/settings'
   renderApp()
   const bar = await findSubs('Настройки')
-  expect(bar.get('Сообщения пациентам')).toHaveAttribute('aria-current', 'page')
-  // 2026-11-26: 20 пунктов → 6 с вкладками внутри (владелец: «слишком много подвкладок»)
-  expect(bar.titles()).toEqual(['Сообщения пациентам', 'Привлечение пациентов', 'Документы для пациента', 'Приём', 'Пациенты и скидки', 'Клиника в Tish'])
+  // 2026-11-30: первым — «Главное» (часы, цены, напоминания); 2026-11-26: 20 пунктов → 6 с вкладками внутри
+  expect(bar.get('Главное')).toHaveAttribute('aria-current', 'page')
+  expect(await screen.findByRole('region', { name: 'Напоминания пациентам' })).toBeInTheDocument()
+  expect(bar.titles()).toEqual(['Главное', 'Сообщения пациентам', 'Привлечение пациентов', 'Документы для пациента', 'Приём', 'Пациенты и скидки', 'Клиника в Tish'])
   expect(within(nav()).queryByRole('group', { name: 'Настройки' })).not.toBeInTheDocument()
   expect(within(nav()).getByRole('button', { name: 'Раскрыть подразделы: Настройки' })).toHaveAttribute('aria-expanded', 'false')
   await userEvent.click(bar.get('Документы для пациента'))
@@ -279,10 +280,11 @@ test('«Настройки» у ассистента: только его пун
   window.location.hash = '/settings/plan'
   renderApp()
   const bar = await findSubs('Настройки')
-  // Тарифа ассистенту нет — открыт первый его пункт
-  expect(bar.titles()).toEqual(['Привлечение пациентов', 'Документы для пациента'])
-  expect(bar.get('Привлечение пациентов')).toHaveAttribute('aria-current', 'page')
+  // Тарифа ассистенту нет — открыт первый его пункт («Главное»)
+  expect(bar.titles()).toEqual(['Главное', 'Привлечение пациентов', 'Документы для пациента'])
+  expect(bar.get('Главное')).toHaveAttribute('aria-current', 'page')
   // Видна одна вкладка («Откуда узнают»: промокодов ассистенту нет) — без ряда вкладок
+  go('/settings/attract')
   expect(await screen.findByRole('heading', { name: 'Привлечение пациентов' })).toBeInTheDocument()
   expect(screen.queryByRole('tablist', { name: 'Привлечение пациентов' })).not.toBeInTheDocument()
 })

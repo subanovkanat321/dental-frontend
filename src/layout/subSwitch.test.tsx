@@ -108,7 +108,7 @@ test('телефон: над страницей — все вкладки «Па
   expect(names(await tabs('Пациенты'))).toEqual(ORDER)
 })
 
-const ORDER = ['Все', 'Записаны', 'Лист ожидания', 'Обращения', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Оценки']
+const ORDER = ['Все', 'Записаны', 'Лист ожидания', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Оценки']
 
 test('телефон: нажатие на «Касса» внизу — лист подразделов, раздел не меняется до выбора; в следующий раз последний подсвечен на своём месте', async () => {
   window.location.hash = '/schedule'
@@ -213,11 +213,11 @@ test('телефон: «Настройки» — пункты вкладками
   window.location.hash = '/settings'
   renderApp()
   const row = await tabs('Настройки')
-  expect(names(row)[0]).toBe('Сообщения пациентам')
+  expect(names(row)[0]).toBe('Главное')
   await userEvent.click(within(await bottomNav()).getByRole('button', { name: 'Ещё' }))
   await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: 'Настройки' }))
   const sheet = await screen.findByRole('menu', { name: 'Подразделы: Настройки' })
-  expect(rows(sheet)[0]).toBe('Сообщения пациентам')
+  expect(rows(sheet)[0]).toBe('Главное')
   expect([...sheet.querySelectorAll('.nav-group')].map((p) => p.textContent)).toEqual(['Пациентам', 'Работа клиники', 'Аккаунт'])
   for (const a of within(sheet).getAllByRole('menuitem')) expect(a.querySelector('svg.sub-ico')).toHaveAttribute('aria-hidden', 'true')
   // Подсказки — из пунктов «Настроек»: что внутри, вкладками

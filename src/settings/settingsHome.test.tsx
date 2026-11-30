@@ -1,0 +1,98 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import type { Schemas } from '../api/client'
+import { me, openItem, renderApp } from '../test/fixtures'
+import { server } from '../test/server'
+
+/**
+ * «Настройки → Главное» (2026-11-30, владелец: «настройки — удобнее, для пользования — просто»): первый экран — часы работы,
+ * услуги и цены, напоминания пациентам (вкл/выкл и когда), сообщения пациентам; остальное — свёрнуто в «Дополнительно».
+ * Данные вымышленные.
+ */
+
+type Auto = Schemas['AutoRemindersControllerAutoRemindersView']
+type Me = Schemas['BookingViewsMe']
+
+afterEach(() => { window.location.hash = '' })
+
+function autoBackend(start: Auto = { enabled: true, hour: 18, minute: 0, hours: [12, 15, 18] }) {
+  const sent: Schemas['AutoRemindersControllerAutoRemindersRequest'][] = []
+  let now = start
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/auto-reminders', () => HttpResponse.json(now)),
+    http.put('*/api/clinic/auto-reminders', async ({ request }) => {
+      const body = await request.json() as Schemas['AutoRemindersControllerAutoRemindersRequest']
+      sent.push(body)
+      now = { ...now, enabled: body.enabled, hour: body.hour ?? now.hour }
+      return HttpResponse.json(now)
+    }),
+  )
+  return sent
+}
+
+test('#/settings — «Главное»: часы, прайс, напоминания, сообщения пациентам; остальное — в «Дополнительно»', async () => {
+  autoBackend()
+  window.location.hash = '/settings'
+  renderApp()
+  expect(await screen.findByRole('heading', { name: 'Главное' })).toBeInTheDocument()
+  expect(await screen.findByRole('form', { name: 'Часы клиники' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Прайс клиники/ })).toHaveAttribute('href', '#/clinic/services')
+  const messages = screen.getByRole('region', { name: 'Сообщения пациентам' })
+  expect(await within(messages).findByRole('link', { name: /Оценка приёма.*через 2 часа после приёма/ }))
+    .toHaveAttribute('href', '#/settings/messages/reviews')
+  expect(within(messages).getByRole('link', { name: /Напоминание о долге/ })).toHaveAttribute('href', '#/settings/messages/debt')
+  expect(await within(messages).findByRole('link', { name: /Позвать снова автоматически.*выключено/ })).toBeInTheDocument()
+
+  const more = screen.getByRole('region', { name: 'Дополнительно' })
+  expect(within(more).queryByRole('link', { name: /Документы для пациента/ })).not.toBeInTheDocument()
+  await userEvent.click(within(more).getByRole('button', { name: /Дополнительно/ }))
+  expect(within(more).getByRole('link', { name: /Документы для пациента/ })).toHaveAttribute('href', '#/settings/documents')
+  expect(within(more).queryByRole('link', { name: /^Главное/ })).not.toBeInTheDocument()
+})
+
+test('«Напоминания пациентам»: переключатель и время накануне — сохраняются сразу', async () => {
+  const sent = autoBackend()
+  openItem('main')
+  renderApp()
+  const box = await screen.findByRole('region', { name: 'Напоминания пациентам' })
+  const toggle = await within(box).findByRole('switch', { name: 'Напоминать накануне приёма' })
+  expect(toggle).toBeChecked()
+  expect(within(box).getByRole('button', { name: '18:00' })).toHaveAttribute('aria-pressed', 'true')
+
+  await userEvent.click(within(box).getByRole('button', { name: '15:00' }))
+  await waitFor(() => expect(sent).toEqual([{ enabled: true, hour: 15 }]))
+  await waitFor(() => expect(within(box).getByRole('button', { name: '15:00' })).toHaveAttribute('aria-pressed', 'true'))
+
+  await userEvent.click(toggle)
+  await waitFor(() => expect(sent.at(-1)).toEqual({ enabled: false }))
+  expect(await within(box).findByRole('status')).toHaveTextContent('Бот сам не напоминает')
+  expect(within(box).queryByRole('button', { name: '15:00' })).not.toBeInTheDocument()
+})
+
+test('не руководитель: напоминания видно, но не меняются; сообщений пациентам нет', async () => {
+  autoBackend()
+  const doctor: Me = { ...me, admin: false, doctorId: 2 }
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(doctor)))
+  openItem('main')
+  renderApp()
+  const box = await screen.findByRole('region', { name: 'Напоминания пациентам' })
+  expect(await within(box).findByRole('switch', { name: 'Напоминать накануне приёма' })).toBeDisabled()
+  expect(box).toHaveTextContent('Меняет руководитель клиники.')
+  expect(screen.queryByRole('region', { name: 'Сообщения пациентам' })).not.toBeInTheDocument()
+})
+
+test('частная практика: в «Пациенты и скидки» нет «Скидок» — врач один, решает сам', async () => {
+  const solo: Me = { ...me, doctors: [me.doctors![0]!] }
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(solo)))
+  openItem('patients')
+  renderApp()
+  expect(await screen.findByRole('heading', { name: 'Пациенты и скидки' }, { timeout: 5000 })).toBeInTheDocument()
+  // Видна одна вкладка («Метки») — ряда вкладок нет
+  await waitFor(() => expect(screen.queryByRole('tab', { name: 'Скидки' })).not.toBeInTheDocument())
+  // По адресу — открывается
+  openItem('patients/discounts')
+  expect(await screen.findByRole('tab', { name: 'Скидки' })).toHaveAttribute('aria-selected', 'true')
+})

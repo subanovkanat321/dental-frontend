@@ -29,7 +29,11 @@ import { OffDaysHint } from './OffDaysHint'
 import './doctorChips.css'
 import { colorOf as doctorColor, initials, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
-import { BookedToast } from './BookedToast'
+import { BookedToast, NoteToast } from './BookedToast'
+import { CallbacksDialog, CallbacksLine } from './Callbacks'
+import { callbacksOn } from './callbacksModel'
+import { useLeads, type Lead } from '../patients/leadsApi'
+import { itemOf } from '../lib/route'
 import { QuickMenu } from './QuickMenu'
 import { DoctorCalendar } from './DoctorCalendar'
 import { PaintSwitch } from './PaintSwitch'
@@ -164,6 +168,27 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   // «Записано: … — Открыть» после новой записи (форма закрыта, сетка на виду)
   const [booked, setBooked] = useState<Appointment | null>(null)
   const hideBooked = useCallback(() => setBooked(null), [])
+  // «Не записался» в «Новой записи» — тост «Сохранено: перезвонить завтра»
+  const [note, setNote] = useState<string | null>(null)
+  const hideNote = useCallback(() => setNote(null), [])
+  // «📞 Перезвонить» (2026-11-30, вместо «Пациенты → Обращения»): кому перезвонить в этот день — строкой внизу дня.
+  // Ассистенту обращений нет (сервер — 403); врачу сервер отдаёт только его обращения
+  const leads = useLeads(!isAssistant(me))
+  const calls = callbacksOn(leads.data ?? [], date, today)
+  const [callsOpen, setCallsOpen] = useState(false)
+  // #/schedule/calls — кнопка «Открыть» под «📞 Пора перезвонить» и старая закладка «Пациенты → Обращения»: сегодня и
+  // список открыт; адрес — обратно на #/schedule (обновление страницы список снова не откроет)
+  useEffect(() => {
+    const check = () => {
+      if (itemOf('schedule') !== 'calls') return
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/schedule`)
+      setDate(todayIn())
+      setCallsOpen(true)
+    }
+    check()
+    window.addEventListener('hashchange', check)
+    return () => window.removeEventListener('hashchange', check)
+  }, [])
   // Ассистент видит только своих врачей (V68): чужие расписания ему не нужны
   const clinicDoctors = (me.doctors ?? []).filter((d) => d.active !== false && (!isAssistant(me) || me.assistantOf!.includes(d.id)))
   // Порядок колонок, чипов и выбора врача: свой на устройстве (окно «Порядок врачей»), а если его нет —
@@ -410,6 +435,18 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
     // На «Все врачи» врач — по умолчанию: выберут пациента — подставим лечащего
     if (first) setSide({ kind: 'new', slot: { doctorId: first.id, date, minutes: null, soft: view === 'all' } })
   }
+  // «Записать» из списка «📞 Перезвонить»: «Новая запись» на карточку обращения (или имя и номер); после записи сервер
+  // отметит обращение «Записан» (fromLeadId)
+  const bookLead = (l: Lead) => {
+    const first = firstBookable()
+    if (!first) return
+    setCallsOpen(false)
+    const slot: Slot = { doctorId: first.id, date: date < today ? today : date, minutes: null, soft: true }
+    if (l.patientId != null) {
+      setSide({ kind: 'new', slot, leadId: l.id, patient: { id: l.patientId, fullName: l.patientName ?? l.fullName ?? '', phone: l.phone, telegram: false } })
+    } else setSide({ kind: 'new', slot, leadId: l.id, contact: { fullName: l.fullName ?? '', phone: l.phone ?? '' } })
+  }
+  const callsLine = calls.length > 0 ? <CallbacksLine count={calls.length} onOpen={() => setCallsOpen(true)} /> : null
 
   // Широкий экран: справа от сетки — сводка дня (кто следующий, что требует внимания, свободное время).
   // Открыли карточку приёма — она встаёт на это место; ноутбук поуже — сводка рядом над сеткой, как была
@@ -677,7 +714,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             onNewHere={bookable.length > 0 && !listMode ? newHere : undefined}
             onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onQuick={openQuick}
             onNew={(doctorId, minutes) => setSide({ kind: 'new', slot: { doctorId, date, minutes } })}
-            windows={inlineWindows} onWindows={() => setWindowsOpen(true)}
+            windows={inlineWindows} onWindows={() => setWindowsOpen(true)} bottom={callsLine}
             emptyActions={listMode ? <>
               {bookable.length > 0 && date >= today && <button type="button" className="btn" onClick={newHere}>＋ Новая запись</button>}
               <button type="button" className="btn" onClick={() => setDate(addDays(date, 1))}>{date === today ? 'Открыть завтра' : 'Следующий день'} ›</button>
@@ -824,6 +861,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
           </div>
         )}
         {!weekMode && !monthMode && reviewLine}
+        {/* Сетка «Дня» (компьютер): «📞 Перезвонить» — в конце дня, как в списке */}
+        {!dayList && !weekMode && !monthMode && callsLine && <div className="day-bottom grid-bottom">{callsLine}</div>}
         {!dayList && !monthMode && doctors.length > 0 && (
           <div className="schedule-legend">
             <BadgesLegend chair={Boolean(chairs.data?.some((c) => (c.doctorIds?.length ?? 0) > 1))} money={!isAssistant(me)} />
@@ -858,8 +897,11 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
               setSide(null)
               setBooked(a)
             }
-          }} onOpenAppointment={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} />
+          }} onOpenAppointment={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })}
+          onLeadSaved={(text) => { setSide(null); setNote(text) }} />
       )}
+      {note && <NoteToast text={note} onClose={hideNote} />}
+      {callsOpen && <CallbacksDialog leads={leads.data ?? []} date={date} onBook={bookLead} onClose={() => setCallsOpen(false)} />}
       {booked && <BookedToast appointment={booked} onClose={hideBooked}
         onOpen={() => { setSide({ kind: 'appointment', id: booked.id, fallback: booked }); setBooked(null) }} />}
       {quick && (

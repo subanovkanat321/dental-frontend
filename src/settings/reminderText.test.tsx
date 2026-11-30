@@ -46,10 +46,10 @@ test('«Текст напоминания»: стандартный текст, 
   await userEvent.type(field, 'Ждём вас  у врача {{врач}.')
   // Курсор между «вас» и «у»: вставка {когда} туда
   field.setSelectionRange(9, 9)
-  await userEvent.click(within(screen.getByRole('group', { name: 'Вставить переменную' })).getByRole('button', { name: '{когда}' }))
+  await userEvent.click(within(screen.getByRole('group', { name: 'Вставить переменную' })).getByRole('button', { name: '＋ когда' }))
   expect(field.value).toBe('Ждём вас {когда} у врача {врач}.')
   expect(telegram).toHaveTextContent('Ждём вас завтра в 10:00 у врача Айгерим Садыкова.')
-  const whatsapp = screen.getByRole('figure', { name: 'WhatsApp и SMS' })
+  const whatsapp = screen.getByRole('figure', { name: 'WhatsApp' })
   expect(whatsapp).toHaveTextContent('Ответьте 1 — приду, 2 — перенести.')
   expect(whatsapp).toHaveTextContent('https://t.me/test_bot?start=c_test')
   expect(telegram).not.toHaveTextContent('t.me')
@@ -65,8 +65,7 @@ test('«Напоминание о приёме»: для справки — по
   openItem('reminder')
   expect(await screen.findByRole('heading', { name: 'Сообщения пациентам' })).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: 'Напоминание о приёме' })).toHaveAttribute('aria-selected', 'true')
-  expect(await screen.findByText(/за 2 часа до приёма бот сам пишет/)).toBeInTheDocument()
-  const others = screen.getByRole('region', { name: 'Другие сообщения о приёме' })
+  const others = await screen.findByRole('region', { name: 'Другие сообщения о приёме' })
   expect(within(others).getByRole('figure', { name: 'За 2 часа до приёма' }))
     .toHaveTextContent('⏰ Ждём вас сегодня в 10:00 на приёме у стоматолога 😊 📍 Адрес: Бишкек, ул. Тестовая 1')
   expect(within(others).getByRole('figure', { name: 'Повторное напоминание' }))
@@ -80,10 +79,25 @@ test('неизвестная переменная — ошибка и сохра
   const field = await screen.findByRole('textbox', { name: 'Текст по-русски' })
   await userEvent.clear(field)
   await userEvent.type(field, 'Привет, {{name}!')
-  expect(screen.getByRole('alert')).toHaveTextContent('Неизвестная переменная {name}')
+  expect(screen.getByRole('alert')).toHaveTextContent('Tish не знает переменную {name}')
   expect(field).toHaveAttribute('aria-invalid', 'true')
   expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
   expect(screen.getByText(/пациент не узнает, когда приём/)).toBeInTheDocument()
+  // Незакрытая скобка — понятным сообщением, сохранить нельзя
+  await userEvent.clear(field)
+  await userEvent.type(field, 'Ждём {{когда} у {{врач')
+  expect(screen.getByRole('alert')).toHaveTextContent('Скобка не закрыта: «{врач»')
+  expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
+})
+
+test('«Как увидит пациент» — сразу под полем, на вымышленном пациенте', async () => {
+  backend()
+  renderApp()
+  openItem('reminder')
+  const preview = await screen.findByRole('region', { name: 'Как увидит пациент' })
+  expect(within(preview).getByRole('figure', { name: 'Telegram' })).toHaveTextContent('Здравствуйте, Айгуль!')
+  expect(preview).toHaveTextContent('{имя} → «Айгуль»')
+  expect(screen.getByRole('button', { name: 'Вернуть стандартный текст' })).toBeDisabled()
 })
 
 test('«Вернуть стандартный текст» — сохраняется пусто; кыргызский пустой — уйдёт русский текст клиники', async () => {
@@ -133,7 +147,7 @@ test('«Номер в напоминаниях»: по умолчанию кли
   expect(sent).toEqual([{ reminderContact: 'DOCTOR' }])
   await waitFor(() => expect(within(box).getByRole('status')).toHaveTextContent('+996 700 123 456 — номер врача Айгерим Садыкова.'))
   expect(screen.getByRole('figure', { name: 'Telegram' })).toHaveTextContent('Телефон: +996 700 123 456')
-  expect(screen.getByRole('figure', { name: 'WhatsApp и SMS' })).toHaveTextContent('Телефон: +996 700 123 456')
+  expect(screen.getByRole('figure', { name: 'WhatsApp' })).toHaveTextContent('Телефон: +996 700 123 456')
   expect(screen.getByRole('figure', { name: 'За 2 часа до приёма' })).toHaveTextContent('позвоните, пожалуйста: +996 700 123 456')
   // У второго врача номера нет — подсказка, что его пациентам уйдёт номер клиники
   expect(box).toHaveTextContent('Без «Телефона для пациентов»: Дастан Т. — их пациентам уйдёт номер клиники.')

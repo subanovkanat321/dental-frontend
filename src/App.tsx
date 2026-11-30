@@ -159,7 +159,7 @@ function Screens() {
   const section = (p: Page) => {
     const l = linkOf(p)
     switch (p) {
-      case 'patients': return <PatientsPage me={me.data} initialPatient={l?.patientId} initialQuestion={l?.questionId} initialTask={l?.taskId} initialTaskDraft={l?.taskDraft} initialBooked={l?.tab === 'booked' ? { date: l.date, unconfirmed: l.unconfirmed, unmarked: l.unmarked, doctorId: l.doctorId } : undefined} onOpenAppointment={openAppointment} onBookLead={(lead) => linkTo({ page: 'schedule', bookLeadId: lead.id })} onBook={(x, preset) => linkTo({ page: 'schedule', bookPatientId: x.id, ...(preset && { bookDoctorId: preset.doctorId, bookServiceId: preset.serviceId, bookDuration: preset.duration }) })} />
+      case 'patients': return <PatientsPage me={me.data} initialPatient={l?.patientId} initialQuestion={l?.questionId} initialTask={l?.taskId} initialTaskDraft={l?.taskDraft} initialBooked={l?.tab === 'booked' ? { date: l.date, unconfirmed: l.unconfirmed, unmarked: l.unmarked, doctorId: l.doctorId } : undefined} onOpenAppointment={openAppointment} onBook={(x, preset) => linkTo({ page: 'schedule', bookPatientId: x.id, ...(preset && { bookDoctorId: preset.doctorId, bookServiceId: preset.serviceId, bookDuration: preset.duration }) })} />
       case 'cash': return <CashPage me={me.data} onOpenPatient={openPatient} />
       case 'stock': return <StockPage me={me.data} initialSupply={l?.supplyId} initialLabOrder={l?.labOrderId} onOpenPatient={openPatient} />
       case 'learn': return <LearnPage />
@@ -324,7 +324,7 @@ function LinkedSchedule({ link, me, onNavigate, onOpenPatient }: {
     enabled: link.appointmentId != null,
     retry: false,
   })
-  // «Записать» из «Обращений»: связано с карточкой — на неё, иначе — имя и номер, как контакт из бота
+  // «Записать» по обращению: связано с карточкой — на неё, иначе — имя и номер, как контакт из бота
   const lead = useQuery({
     queryKey: ['leads', 'one', link.bookLeadId],
     queryFn: () => unwrap(api.GET('/api/leads/{id}', { params: { path: { id: link.bookLeadId! } } })),
@@ -356,7 +356,7 @@ function LinkedSchedule({ link, me, onNavigate, onOpenPatient }: {
     }
   }, [contact.error])
   if (appointment.isLoading || patient.isLoading || contact.isLoading || lead.isLoading) return <Loading />
-  const leadContact = lead.data && lead.data.patientId == null ? { fullName: lead.data.fullName ?? '', phone: lead.data.phone } : null
+  const leadContact = lead.data && lead.data.patientId == null ? { fullName: lead.data.fullName ?? '', phone: lead.data.phone ?? '' } : null
   return <SchedulePage me={me} openAppointment={appointment.data} bookPatient={patient.data?.patient ?? null} bookContact={contact.data ?? leadContact}
     bookLeadId={lead.data && lead.data.status !== 'BOOKED' ? lead.data.id : undefined}
     bookPreset={{ doctorId: link.bookDoctorId, serviceId: link.bookServiceId, duration: link.bookDuration }} onNavigate={onNavigate} onOpenPatient={onOpenPatient} />

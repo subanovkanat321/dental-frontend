@@ -62,7 +62,7 @@ export const P = {
 
 /** Рисунок каждого подраздела: раздел → ключ подраздела (как в `subsOf`). Новый подраздел — сюда же (тест `subIcons.test`). */
 export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
-  patients: { all: P.list, booked: P.calendarCheck, waitlist: P.hourglass, leads: P.phoneIn, comeback: P.comeback, dropped: P.dropped, groups: P.people, nobot: P.plane, recall: P.tooth, questions: P.chat, tasks: P.checkList, ratings: P.star },
+  patients: { all: P.list, booked: P.calendarCheck, waitlist: P.hourglass, comeback: P.comeback, dropped: P.dropped, groups: P.people, nobot: P.plane, recall: P.tooth, questions: P.chat, tasks: P.checkList, ratings: P.star },
   cash: { money: P.banknote, day: P.coins, earnings: P.wallet, analytics: P.trend, expenses: P.receipt, debtors: P.debtor, salary: P.envelope, stats: P.bars, report: P.doc },
   stock: { materials: P.box, spending: P.cart, purchase: P.receipt, lab: P.tooth },
   platform: {
@@ -71,7 +71,7 @@ export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
   },
   clinic: { about: P.clinic, staff: P.people, services: P.tag, hours: P.clock, chairs: P.chair },
   // С 2026-11-26 — 6 пунктов с вкладками (settings/items)
-  settings: { messages: P.bell, attract: P.megaphone, documents: P.clipList, visits: P.layers, patients: P.tag, account: P.sliders },
+  settings: { main: P.checkList, messages: P.bell, attract: P.megaphone, documents: P.clipList, visits: P.layers, patients: P.tag, account: P.sliders },
 }
 
 
@@ -81,7 +81,7 @@ export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
  * оттенок раздела. Разделы с ярким своим цветом (Пациенты, Касса, Склад) — одним оттенком: там он и так виден.
  */
 export const SUB_TONES: Partial<Record<Page, Record<string, string>>> = {
-  settings: { messages: 'stock', attract: 'instagram', documents: 'memo', visits: 'schedule', patients: 'patients', account: 'settings' },
+  settings: { main: 'clinic', messages: 'stock', attract: 'instagram', documents: 'memo', visits: 'schedule', patients: 'patients', account: 'settings' },
   clinic: { about: 'clinic', staff: 'patients', services: 'stock', hours: 'schedule', chairs: 'learn' },
   platform: {
     clinics: 'platform', analytics: 'patients', finance: 'finance', feedback: 'support', mailing: 'schedule',

@@ -13,6 +13,8 @@ import { InstallApp } from '../pwa/InstallApp'
 import { Notifications } from '../pwa/Notifications'
 import { Loading } from '../layout/Loading'
 import { useSub } from '../lib/sub'
+import { hiddenLeanSetting, leanOf } from '../layout/nav'
+import { useAssignees } from '../tasks/api'
 import { useMedia } from '../lib/useMedia'
 import { CLINIC_ITEMS, HELP_ITEMS, ME_ITEMS, SETTINGS_ALIAS, SETTINGS_GROUPS, type SettingsItem } from './items'
 import { ItemChrome, ItemHost, type ItemHostKind } from './itemHost'
@@ -43,6 +45,7 @@ const TagsPage = lazy(() => import('./TagsPage').then((m) => ({ default: m.TagsP
 const DiscountsPage = lazy(() => import('./DiscountsPage').then((m) => ({ default: m.DiscountsPage })))
 const VisitEditPage = lazy(() => import('./VisitEditPage').then((m) => ({ default: m.VisitEditPage })))
 const ChairsPage = lazy(() => import('./ChairsPage').then((m) => ({ default: m.ChairsPage })))
+const SettingsHome = lazy(() => import('./SettingsHome').then((m) => ({ default: m.SettingsHome })))
 const SurveyPage = lazy(() => import('../survey/SurveyPage').then((m) => ({ default: m.SurveyPage })))
 
 type Me = Schemas['BookingViewsMe']
@@ -59,6 +62,7 @@ const account = (only: AccountTab, title: string): Render => (me, back, extra) =
  * их же показывает меню).
  */
 const RENDER: Record<string, (title: string) => Render> = {
+  main: () => (me, back) => <SettingsHome me={me} onBack={back} />,
   about: (t) => clinic('about', t),
   staff: (t) => team('doctors', t),
   services: (t) => clinic('services', t),
@@ -123,8 +127,11 @@ function ItemScreen({ host, item, me, back, ticketId, tab }: { host: ItemHostKin
  * На телефоне названия вкладок короче (`short`): четыре полных в 390px не помещаются.
  */
 function TabbedItem({ item, me, back, initial }: { item: SettingsItem; me: Me; back: () => void; initial?: string }) {
-  const tabs = (item.tabs ?? []).filter((t) => t.show(me) && RENDER[t.key])
   const [chosen, setChosen] = useState(() => settingsTabInHash(item.key) ?? initial)
+  // Частная практика (nav.ts, leanOf): без вкладок, нужных только команде («Скидки» — кто из сотрудников даёт, «Правка
+  // приёмов» — что можно врачам); пришли по адресу на такую вкладку — она на месте
+  const lean = leanOf(me, useAssignees(leanOf(me, null) === 'solo').data?.length)
+  const tabs = (item.tabs ?? []).filter((t) => t.show(me) && RENDER[t.key] && (t.key === chosen || !hiddenLeanSetting(lean, t.key)))
   useEffect(() => {
     const onHash = () => {
       const t = settingsTabInHash(item.key)

@@ -38,6 +38,10 @@ const TELEGRAM_CONTACT_HINT = 'В Telegram: Контакты → контакт 
  */
 export function useContactButton(onContact: (name: string, raw: string) => boolean | Promise<boolean>, nameRef?: RefObject<HTMLInputElement | null>): { button: ReactNode; hint: ReactNode } {
   const [hint, setHint] = useState('')
+  // Каждое нажатие — заново (iPhone, 2026-11-30: «сработало один раз, потом нет»): подсказка перерисовывается (key),
+  // а курсор в имени ставится заново — снять фокус и вернуть, иначе уже стоящий в поле курсор не будит
+  // «Автозаполнение контакта» над клавиатурой
+  const [tap, setTap] = useState(0)
   const android = contactsSupported()
   if (!android && !(typeof navigator !== 'undefined' && isIos())) return { button: null, hint: null }
   const click = () => {
@@ -45,8 +49,15 @@ export function useContactButton(onContact: (name: string, raw: string) => boole
       void selectContact(onContact)
       return
     }
-    nameRef?.current?.focus()
+    const name = nameRef?.current
+    if (name) {
+      if (document.activeElement === name) name.blur()
+      name.focus()
+      // Имя уже введено — выделить: «Автозаполнение» заменит его, а не допишет
+      if (name.value) name.select()
+    }
     setHint(telegram() ? TELEGRAM_CONTACT_HINT : IOS_CONTACT_HINT)
+    setTap((n) => n + 1)
   }
   return {
     button: (
@@ -56,6 +67,6 @@ export function useContactButton(onContact: (name: string, raw: string) => boole
         </svg>
       </button>
     ),
-    hint: hint ? <p className="hint small contact-hint" role="status">{hint}</p> : null,
+    hint: hint ? <p key={tap} className="hint small contact-hint" role="status">{hint}</p> : null,
   }
 }
