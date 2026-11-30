@@ -10212,7 +10212,7 @@ export interface components {
         };
         PatientRequest: {
             fullName: string;
-            phone: string;
+            phone?: string;
             allowDuplicate: boolean;
             workplace?: string;
             /** Format: date */
@@ -14410,7 +14410,7 @@ export interface components {
         PatientDuplicatesMatch: {
             patient: components["schemas"]["PatientView"];
             /** @enum {string} */
-            reason: "PHONE" | "NAME_BIRTH";
+            reason: "PHONE" | "NAME_BIRTH" | "NAME";
         };
         DebtRemindersDraft: {
             text?: string;
@@ -14497,7 +14497,7 @@ export interface components {
             a: components["schemas"]["PatientView"];
             b: components["schemas"]["PatientView"];
             /** @enum {string} */
-            reason: "PHONE" | "NAME_BIRTH";
+            reason: "PHONE" | "NAME_BIRTH" | "NAME";
         };
         PatientReferralsPatientLink: {
             enabled: boolean;

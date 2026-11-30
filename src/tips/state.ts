@@ -12,7 +12,7 @@ export function useTipsState(enabled: boolean) {
   return useQuery({ queryKey: TIPS_KEY, queryFn: () => unwrap(api.GET('/api/me/tips')), enabled, staleTime: 10 * 60_000, retry: false })
 }
 
-/** «Не показывать советы» (true) / «Показывать советы снова» (false) — одно и то же в карточке и в «Помощи». Сразу на сервер. */
+/** «Не показывать советы» (true) / «Показывать советы» (false; по умолчанию советы выключены — V275) — одно и то же в карточке и в «Помощи». Сразу на сервер. */
 export function useTipsOff() {
   const client = useQueryClient()
   return useMutation({

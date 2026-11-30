@@ -37,6 +37,29 @@ export function nowMinutes5(now = new Date()): number {
   return Math.floor(minutesOf(now.toISOString()) / 5) * 5
 }
 
+/** Запас «в прошлое» для записи сотрудником — как на сервере (AppointmentService.PAST_GRACE): «⚡ Сейчас» и пациент с порога. */
+export const PAST_GRACE_MINUTES = 15
+
+/**
+ * Раньше какого времени нельзя записать или перенести на этот день (2026-11-30, ошибка «запись в прошлое»): сегодня —
+ * «сейчас минус 15 минут» с округлением вниз до 5 минут, прошедший день — '24:00' (ничего нельзя), будущий — undefined.
+ */
+export function earliestTime(date: string, now = new Date()): string | undefined {
+  const today = todayIn(now)
+  if (date > today) return undefined
+  if (date < today) return '24:00'
+  const m = Math.max(0, Math.floor((minutesOf(now.toISOString()) - PAST_GRACE_MINUTES) / 5) * 5)
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
+/** Начало раньше «сейчас минус 15 минут» — записать (перенести) сюда нельзя. */
+export function startInPast(startAt: string, now = new Date()): boolean {
+  return Date.parse(startAt) < now.getTime() - PAST_GRACE_MINUTES * 60_000
+}
+
+/** Текст ошибки — тот же, что у сервера (422 у startAt). */
+export const PAST_START_TEXT = 'Это время уже прошло — выберите время позже'
+
 /**
  * Что подставить в «Другое время», пока поле пустое: сегодня — ближайшее к «сейчас» время, вверх до
  * шага (22:43 → 22:45), но не раньше начала работы врача; другой день — начало работы врача или 09:00.

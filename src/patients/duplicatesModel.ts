@@ -4,7 +4,8 @@ import { api, unwrap, type Schemas } from '../api/client'
 
 /** Почему похожи — серой строкой. */
 export function reasonText(reason: Schemas['PatientDuplicatesMatch']['reason']): string {
-  return reason === 'PHONE' ? 'тот же номер, похожее имя' : 'то же имя и дата рождения'
+  // NAME — одна из карточек без номера (V274: записали по имени, потом пациент записался сам)
+  return reason === 'PHONE' ? 'тот же номер, похожее имя' : reason === 'NAME' ? 'то же имя, у одной карточки нет номера' : 'то же имя и дата рождения'
 }
 
 /** Похожие карточки пациента — для шапки карточки и окна объединения. */

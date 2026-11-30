@@ -298,7 +298,9 @@ describe('свайп вправо — тот же путь напоминани�
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     renderApp()
     const row = await rowOf('Бакыт М.')
-    await screen.findByRole('button', { name: /Напомнить в WhatsApp: Бакыт М\./ }) // настройки загружены
+    // Номера нет (V274) — вместо «WA» в строке «нет номера» (откроет карточку, там «＋ Добавить номер»)
+    await within(row).findByRole('button', { name: 'Нет номера: Бакыт М. — добавить в карточке' })
+    expect(within(row).queryByRole('button', { name: /Напомнить в WhatsApp/ })).not.toBeInTheDocument()
     swipe(row, 100, 300, 200)
     const note = within(row).getByRole('status')
     expect(note).toHaveTextContent('Нет Telegram и номера — позвоните или добавьте номер в карточке')

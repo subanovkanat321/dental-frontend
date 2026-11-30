@@ -18,8 +18,10 @@ function endText(time: string, duration: number): string {
  * врача в этот день и строка «Свободно» с теми же началами. При переносе
  * старое время самого приёма считается свободным (exclude). Время из сетки не помещается —
  * сразу ручной ввод с этим временем. «Время занято» (error) — сетка перечитывается.
+ * {@code notBefore} — раньше нельзя (2026-11-30: запись и перенос в прошлое — нет, earliestTime): прошедшие начала не
+ * предлагаем ни сеткой, ни в «Другом времени»; '24:00' — день прошёл, выбрать нечего.
  */
-export function TimePicker({ date, doctorId, duration, exclude, value, onChange, error }: {
+export function TimePicker({ date, doctorId, duration, exclude, value, onChange, error, notBefore }: {
   date: string
   doctorId: number
   duration: number
@@ -27,6 +29,8 @@ export function TimePicker({ date, doctorId, duration, exclude, value, onChange,
   value: string
   onChange: (time: string) => void
   error?: string | null
+  /** 'HH:MM' — раньше выбрать нельзя; '24:00' — день уже прошёл */
+  notBefore?: string
 }) {
   const slots = useQuery({
     queryKey: ['slots', date, doctorId, duration, exclude ?? null],
@@ -37,7 +41,8 @@ export function TimePicker({ date, doctorId, duration, exclude, value, onChange,
   useEffect(() => {
     if (error) void refetch()
   }, [error, refetch])
-  const starts = (slots.data?.starts ?? []).map(timeOf)
+  const starts = (slots.data?.starts ?? []).map(timeOf).filter((t) => !notBefore || t >= notBefore)
+  const dayPast = notBefore === '24:00'
   const [manualChoice, setManual] = useState<boolean | null>(null)
   // Подставленное время не в сетке — показываем его в поле и дальше остаёмся в ручном вводе
   // (стерли время — поле не пропадает). Состояние меняем при отрисовке, без эффекта и мигания
@@ -48,7 +53,8 @@ export function TimePicker({ date, doctorId, duration, exclude, value, onChange,
     <div className="field">
       <span>Время</span>
       {error && <p className="error" role="alert">{error}</p>}
-      {!manual && (
+      {dayPast && <p className="hint past-day">День уже прошёл — выберите сегодня или позже</p>}
+      {!manual && !dayPast && (
         slots.isPending ? <Loading />
           : slots.error ? <p className="error">{slots.error.message}</p>
             : starts.length === 0 ? <p className="hint">{slots.data?.workingDay === false ? (slots.data.dayOff?.title ?? 'Выходной') : 'Свободного времени нет'}</p> : (
@@ -59,17 +65,17 @@ export function TimePicker({ date, doctorId, duration, exclude, value, onChange,
               </div>
             )
       )}
-      {manual && (
+      {manual && !dayPast && (
         // Часы врача в этот день — сразу, остальные — «Другие часы»; свободные начала — чипами сверху листа
-        <TimeInput aria-label="Время" value={value} required onChange={onChange}
+        <TimeInput aria-label="Время" value={value} required onChange={onChange} min={notBefore}
           hours={slots.data?.workingDay === false ? undefined : workHours(slots.data?.workStart, slots.data?.workEnd)} free={starts} />
       )}
-      <button type="button" className="link" onClick={() => {
+      {!dayPast && <button type="button" className="link" onClick={() => {
         // Своё время, а поле пустое — не текущая минута (как у системного поля: «22:43»), а ближайшие
         // 5 минут сегодня или начало работы врача в другой день
         if (!manual && !value) onChange(suggestTime(date, slots.data?.workStart))
         setManual(!manual)
-      }}>{manual ? 'Выбрать свободное время' : 'Другое время'}</button>
+      }}>{manual ? 'Выбрать свободное время' : 'Другое время'}</button>}
       {value && <p className="hint appt-end">Приём: {value}–{endText(value, duration)}</p>}
     </div>
   )

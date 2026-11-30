@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { contactPhone } from '../lib/guardian'
+import { NoPhone } from './NoPhone'
 import { whatsappUrl } from '../lib/texts'
 import { openLink } from '../lib/telegram'
 import { timeOf } from '../lib/time'
@@ -116,6 +117,7 @@ function BirthdayRow({ r, lang, onOpen }: { r: Row; lang: Lang; onOpen?: (patien
             <button type="button" className={r.patient.telegram ? 'btn small' : 'btn small primary'} disabled={greet.isPending}
               aria-label={`Поздравить в WhatsApp: ${r.patient.fullName}`} onClick={() => greet.mutate('WHATSAPP')}>💬 WhatsApp</button>
           )}
+          {!r.patient.telegram && !contactPhone(r.patient) && <NoPhone onOpen={onOpen ? () => onOpen(r.patient.id) : undefined} />}
         </span>
       )}
     </li>

@@ -1,5 +1,5 @@
 import { somText } from '../lib/time'
-import { goalShare, monthName, number, todayOf, type Earnings } from './earnings'
+import { goalShare, monthName, todayOf, type Earnings } from './earnings'
 
 /** Сегодня — заработок по проценту или (без процента) принятое от пациентов. */
 function byPercent(e: Earnings): boolean {
@@ -32,16 +32,6 @@ export function EarningsSummary({ e, onOpen }: { e: Earnings; onOpen?: () => voi
       <span className="earn-month">За {monthName(e.month)}: <b className="num">{somText(e.monthSom)}</b></span>
       <GoalBar e={e} />
       {left != null && <span className="hint small">{left > 0 ? `до цели ${somText(left)}` : 'цель месяца достигнута'}</span>}
-    </button>
-  )
-}
-
-/** Чип в полосе «Сегодня» (ноутбук поуже и телефон): «12 400 сом мой день». */
-export function EarningsChip({ e, onOpen, compact }: { e: Earnings; onOpen?: () => void; compact?: boolean }) {
-  return (
-    <button type="button" className="stat s-quiet" onClick={onOpen}
-      title={`Мой заработок: за ${monthName(e.month)} ${somText(e.monthSom)}`} aria-label={`Мой заработок сегодня: ${somText(todayOf(e))}`}>
-      <b>{number(todayOf(e))}</b> {compact ? 'сом мой день' : `сом мой день · ${monthName(e.month)} ${number(e.monthSom)}`}
     </button>
   )
 }

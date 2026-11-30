@@ -173,15 +173,15 @@ export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => vo
 }
 
 /**
- * «Показывать советы снова» — только если «Совет дня» отключили («Не показывать советы» в карточке). Сразу на сервер:
- * следующий совет — на первом входе завтра (сегодняшний, если уже был, не повторится).
+ * «Показывать советы» — пока «Совет дня» выключен: с 2026-11-30 он выключен у всех по умолчанию (V275 бэкенда, окно
+ * поверх расписания мешало), включает сам человек здесь. Сразу на сервер: совет — сегодня, если сегодня ещё не было.
  */
 function TipsAgainItem({ me, onPick }: { me: Me; onPick: () => void }) {
   const state = useTipsState(Boolean(me.doctor))
   const again = useTipsOff()
   if (!state.data?.off) return null
   return (
-    <Item icon={ME_ICON.tips} tone="tips" title="Показывать советы снова" hint="«Совет дня» над расписанием — раз в день"
+    <Item icon={ME_ICON.tips} tone="tips" title="Показывать советы" hint="«Совет дня» над расписанием — раз в день, короткая подсказка"
       onClick={() => { onPick(); again.mutate(false) }} />
   )
 }

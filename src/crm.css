@@ -741,6 +741,7 @@ details.agreement-box { max-height: none; }
 .remind-quick.tg { color: #2AABEE; }
 .remind-pair { display: flex; flex: none; align-self: center; }
 .remind-pair .remind-quick + .remind-quick { margin-left: -2px; }
+.row-no-phone { flex: none; align-self: center; padding: 0 10px; min-height: 44px; color: var(--hint); font-size: .8rem; white-space: nowrap; }
 .remind-quick:disabled { opacity: .5; cursor: default; }
 /* «✓ Состоялся» одним нажатием в строке дня (2026-11-30): вторичная кнопка-пилюля, высота пальца 44px */
 .row-done { flex: none; align-self: center; min-height: 44px; margin-right: 8px; padding: 0 14px; border: 1px solid var(--line-strong);
@@ -3731,3 +3732,7 @@ button.history-link:hover .history-text { color: var(--link); }
 .money-summary .money-balance.tone-ok { background: var(--ok-bg); color: var(--ok-ink); }
 .money-summary .money-closed, .money-summary .money-word { font-size: .8rem; font-weight: 400; }
 .money-summary .hint { margin: 0; }
+/* Пациент без номера (V274): «＋ Добавить номер» в шапке карточки — ссылкой, не кнопкой с рамкой; «Нет номера — добавьте» вместо WhatsApp */
+.patient-add-phone, .appt-add-phone { font: inherit; }
+.no-phone { white-space: nowrap; }
+.no-phone-hint { margin: 2px 0 0; }

@@ -596,6 +596,10 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             ? <ContactMenu items={contacts.items} className="link appt-phone"
                 content={a.patient.phone ? <span className="num">{formatPhone(a.patient.phone)}</span> : <><span aria-hidden="true">📞 </span>Связаться</>} />
             : a.patient.phone && <span className="num">{formatPhone(a.patient.phone)}</span>}
+          {/* Записали без номера (V274): добавить — в карточке пациента */}
+          {!contactPhone(a.patient) && !a.patient.telegram && (onOpenPatient && a.patient.id
+            ? <button type="button" className="link appt-add-phone" onClick={() => onOpenPatient(a.patient.id)}>＋ Добавить номер</button>
+            : <span className="hint">без номера</span>)}
         </div>
         {/* Метки пациента одной строкой, по важности: ⚠ аллергия из анкеты (кто видит медкарту; нажать — весь список и
             «Анкета ›»), ❗ важно для врача (кому анкета закрыта), 🧾 долг, ⭐ ВИП, своя метка клиники словом (V239) */}

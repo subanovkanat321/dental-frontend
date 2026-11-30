@@ -44,7 +44,6 @@ import { GhostBlock, WeekGrid } from './week/WeekGrid'
 import { canDrag } from './week/weekModel'
 import { useDayDrag } from './useDayDrag'
 import { useEarnings } from '../earnings/earnings'
-import { EarningsChip } from '../earnings/EarningsWidgets'
 import { canEditDoctor, isAssistant, myDoctorDefault, seesMoneyOf, seesToPay, seesAllMoney } from '../lib/roles'
 import { HelpHint } from '../help/HelpHint'
 import { Icon } from '../layout/Icon'
@@ -580,16 +579,16 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                   <b>{somText(revenue.data!.totalSom).replace(' сом', '')}</b> сом {date === today ? 'сегодня' : 'за день'}
                 </button>
               )}
-              {earnings.data && <EarningsChip e={earnings.data} onOpen={openEarnings} />}
             </>} />
         )}>
         {/* «Что настроить» и «Заполните профиль» — с 2026-11-30 в «Настройках», не над расписанием (владелец: на главном
             экране — ни одной настроечной плашки, расписание сразу) */}
         {dayList && !listMode ? (
           <>
-            {/* Телефон: только то, что нужно сделать сейчас, — заявки и оплата на кассе (и «мой день» врача). «Ждём ответа» видно в строках
-                дня, «склад: мало» — в «Складе» и сообщением бота: на главной это было лишнее */}
-            {(requests.length > 0 || (toPay.data?.length ?? 0) > 0 || earnings.data || overdueTasks > 0
+            {/* Телефон: только то, что нужно сделать сейчас, — заявки и оплата на кассе. «Ждём ответа» видно в строках
+                дня, «склад: мало» — в «Складе» и сообщением бота: на главной это было лишнее. Деньги — одной суммой «За день» в
+                шапке дня (2026-11-30: чип «… сом мой день» убрали, он — в «Касса → Мой заработок») */}
+            {(requests.length > 0 || (toPay.data?.length ?? 0) > 0 || overdueTasks > 0
               || (shownBirthdays?.length ?? 0) > 0) && (
               <div className="today-strip compact" role="group" aria-label="Требует внимания">
                 {tasksChip(true)}
@@ -604,7 +603,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                 {(toPay.data?.length ?? 0) > 0 && (
                   <button type="button" className="stat s-cashier" onClick={() => onNavigate?.('cash')}><b>{toPay.data!.length}</b> к оплате</button>
                 )}
-                {earnings.data && <EarningsChip compact e={earnings.data} onOpen={openEarnings} />}
               </div>
             )}
             {doctorSwitch}
@@ -638,12 +636,12 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                     <b>{toPay.data!.length}</b> к оплате
                   </button>
                 )}
-                {revenue.data && (
+                {/* «Список» на компьютере: сумма — «За день» в шапке дня (DayList), второй такой же плашки не нужно */}
+                {revenue.data && !dayList && (
                   <button type="button" className="stat s-quiet" onClick={() => onNavigate?.('cash')}>
                     <b>{somText(revenue.data.totalSom).replace(' сом', '')}</b> сом {date === today ? 'сегодня' : 'за день'}
                   </button>
                 )}
-                {earnings.data && <EarningsChip e={earnings.data} onOpen={openEarnings} />}
                 {low > 0 && (
                   <button type="button" className="stat s-wait" onClick={() => onNavigate?.('stock')}
                     aria-label={`${low} на складе заканчивается`} title="На складе заканчивается">

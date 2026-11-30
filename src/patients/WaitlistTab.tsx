@@ -16,6 +16,8 @@ import { dueText, monthsText } from '../clinic/services'
 import { Loading, Spinner } from '../layout/Loading'
 import { HeadTools, SubHelp } from '../layout/PageHead'
 import { CalmRow, RowMenu } from './CalmList'
+import { NoPhone } from './NoPhone'
+import { contactPhone } from '../lib/guardian'
 import { DAY_PARTS, dayPartOf, hhmm, WEEKDAYS, wishText, type Wish } from './wish'
 import { EditButton } from '../layout/EditButton'
 import { CloseButton } from '../layout/SheetHead'
@@ -120,7 +122,7 @@ export function RecallTab({ onOpen, onBook }: { onOpen: (patientId: number) => v
         client.setQueriesData<Schemas['RecallView'][]>({ queryKey: ['recall'] }, (list) =>
           list?.map((r) => (r.patient?.id === p.id ? { ...r, invitedAt: now } : r)))
       })
-    openLink(whatsappUrl(p.phone!, recallText(p.fullName, settings.data?.clinicSignature, months, { invitedAt })))
+    openLink(whatsappUrl(contactPhone(p) ?? '', recallText(p.fullName, settings.data?.clinicSignature, months, { invitedAt })))
   }
 
   if (due.isPending) return <Loading />
@@ -138,7 +140,8 @@ export function RecallTab({ onOpen, onBook }: { onOpen: (patientId: number) => v
             sub={[r.lastVisit ? `был ${shortDate(r.lastVisit)}` : null, r.serviceName,
               r.dueOn ? `пора с ${dueText(r.dueOn)}${r.months != null ? ` (через ${monthsText(r.months)})` : ''}` : null].filter(Boolean).join(' · ')}
             meta={r.invitedAt ? `звали ${agoText(r.invitedAt)}` : 'ещё не звали'}
-            action={<button type="button" className="btn" onClick={() => void invite(r.patient!, r.months, r.invitedAt)}>WhatsApp</button>}
+            action={contactPhone(r.patient) ? <button type="button" className="btn" onClick={() => void invite(r.patient!, r.months, r.invitedAt)}>WhatsApp</button>
+              : <NoPhone onOpen={() => onOpen(r.patient!.id)} />}
             menu={<RowMenu label={`Ещё: ${r.patient?.fullName ?? 'пациент'}`} items={[{ label: 'Записать', onSelect: () => onBook(r.patient!) }]} />} />
         ))}
       </ul>

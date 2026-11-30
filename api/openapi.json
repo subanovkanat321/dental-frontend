@@ -23688,7 +23688,8 @@
           },
           "phone" : {
             "type" : "string",
-            "minLength" : 1
+            "maxLength" : 32,
+            "minLength" : 0
           },
           "allowDuplicate" : {
             "type" : "boolean"
@@ -23707,7 +23708,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "allowDuplicate", "fullName", "phone" ]
+        "required" : [ "allowDuplicate", "fullName" ]
       },
       "PatientVipControllerVipRequest" : {
         "properties" : {
@@ -34212,7 +34213,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "PHONE", "NAME_BIRTH" ]
+            "enum" : [ "PHONE", "NAME_BIRTH", "NAME" ]
           }
         },
         "required" : [ "patient", "reason" ]
@@ -34438,7 +34439,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "PHONE", "NAME_BIRTH" ]
+            "enum" : [ "PHONE", "NAME_BIRTH", "NAME" ]
           }
         },
         "required" : [ "a", "b", "reason" ]

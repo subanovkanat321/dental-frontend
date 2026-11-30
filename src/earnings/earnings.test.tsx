@@ -124,16 +124,24 @@ test('админ без кресла и ассистент «Мой зарабо
   expect(asked).toBe(false)
 })
 
-test('«Расписание»: чип «мой день» в полосе «Сегодня» ведёт в «Кассу → Мой заработок»', async () => {
+test('«Расписание»: одна сумма денег — «… сом сегодня» (свои у врача), чипа «мой день» нет; заработок — в «Кассе»', async () => {
   backend(doctorOnly, NOVEMBER)
-  server.use(http.get('*/api/appointments', () => HttpResponse.json([])))
-  const user = userEvent.setup()
+  let scope: string | null = 'не спрашивали'
+  server.use(
+    http.get('*/api/appointments', () => HttpResponse.json([])),
+    http.get('*/api/appointments/revenue', ({ request }) => {
+      scope = new URL(request.url).searchParams.get('doctorId')
+      return HttpResponse.json({ totalSom: 9000 } as Schemas['RevenueView'])
+    }),
+  )
   renderApp()
-  const chip = await screen.findByRole('button', { name: /Мой заработок сегодня: 12\s400 сом/ })
-  expect(chip).toHaveTextContent(/12\s400 сом мой день · ноябрь 186\s000/)
-  await user.click(chip)
+  const strip = await screen.findByRole('group', { name: 'Требует внимания' })
+  expect(await within(strip).findByRole('button', { name: /9\s000 сом сегодня/ })).toBeInTheDocument()
+  expect(scope).toBe('1')
+  expect(screen.queryByText(/мой день/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Мой заработок сегодня/ })).not.toBeInTheDocument()
+  window.location.hash = '/cash/earnings'
   expect(await findSub('Мой заработок')).toHaveAttribute('aria-current', 'page')
-  expect(await screen.findByRole('region', { name: 'Цель на месяц' })).toBeInTheDocument()
 })
 
 test('карточка своего оплаченного приёма: «+3 000 сом к вашему дню», у коллеги — нет', async () => {
