@@ -15,6 +15,7 @@ import { NavCount } from './NavCount'
 import { useWaitlistNew } from './waitlistSeen'
 import { NavContext, type NavApi } from './useSection'
 import { AdminNotices } from './AdminNotices'
+import { SetupHint } from '../clinic/SetupChecklist'
 import { OfflineNotice } from './OfflineNotice'
 import { ProfileNotice } from './ProfileNotice'
 import { Icon } from './Icon'
@@ -487,8 +488,9 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
           remembered={chosen[sheetSection.key] != null} current={sheetSection.key === page} counts={counts} loud={loud}
           card={subCard} onPick={(sub) => goSub(sheetSection.key, sub)} onClose={closeSheet} />
       )}
-      {/* Напоминания админу и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе */}
-      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner /><div className="sub-tabs-slot" ref={setTabsSlot} /><OfflineNotice />{page === 'schedule' && <>{!demo && <ProfileNotice me={me} />}<AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{children}</NavContext.Provider></main>
+      {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
+          «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}
+      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner /><div className="sub-tabs-slot" ref={setTabsSlot} /><OfflineNotice />{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider></main>
       {/* «💬 Помощь» — спросить помощника Tish, не уходя с экрана (ИИ по базе знаний; не знает — команде Tish) */}
       {me.doctor && phone && HELP_PAGES.includes(page) && !help && (
         <button type="button" className="help-fab" onClick={() => openHelpChat()} aria-label="Помощь: спросить помощника Tish">

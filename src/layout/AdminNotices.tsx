@@ -9,7 +9,8 @@ type Me = Schemas['BookingViewsMe']
 /**
  * Напоминания админу клиники над рабочей областью — только когда пора что-то делать:
  * вышел договор (адресованный клинике или назначенный ей), который она ещё не
- * подписала; «О клинике» не заполнено (пациенты не видят адреса, согласие без названия клиники).
+ * подписала. «О клинике» не заполнено — с 2026-11-30 пункт строки «Что настроить» (clinic/SetupChecklist), а не вторая
+ * плашка над расписанием.
  * Напоминание можно скрыть ✕ до конца сеанса (sessionStorage: только ключ напоминания, без личных
  * данных); новая версия договора — новый ключ, напоминание вернётся. Об оплате не напоминаем: с 2026-11-25 Tish
  * бесплатный.
@@ -17,19 +18,13 @@ type Me = Schemas['BookingViewsMe']
 export function AdminNotices({ me }: { me: Me }) {
   const admin = Boolean(me.doctor && me.admin)
   const agreement = useQuery({ queryKey: ['clinic-agreement'], queryFn: () => unwrap(api.GET('/api/clinic/agreement')), enabled: admin, staleTime: 10 * 60_000 })
-  const clinic = useQuery({ queryKey: ['clinic'], queryFn: () => unwrap(api.GET('/api/clinic')), enabled: admin, staleTime: 10 * 60_000 })
   const [hidden, setHidden] = useState(readHidden)
   if (!admin) return null
   const a = agreement.data
-  const c = clinic.data
-  const empty = c && (!c.legalName || (!c.address && !c.mapUrl && !c.supportUrl && !c.supportPhone))
   const notes: { key: string; tone: string; text: string; item: string }[] = []
   if (a?.current && !a.accepted) {
     notes.push({ key: `agreement:${a.current.version}`, tone: 'wait', text: a.last ? `Договор с платформой обновился (версия ${a.current.version}) — прочитайте и подпишите.`
       : 'Договор с платформой — прочитайте и подпишите.', item: 'agreement' })
-  }
-  if (empty) {
-    notes.push({ key: 'clinic', tone: 'wait', text: 'Заполните «О клинике»: название клиники или ИП (для согласия пациентов), и адрес.', item: 'about' })
   }
   const shown = notes.filter((n) => !hidden.includes(n.key))
   if (!shown.length) return null

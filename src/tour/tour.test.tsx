@@ -158,7 +158,7 @@ test('телефон, регистратура: нижнее меню — «Ка
   expect(within(d).getByRole('button', { name: 'Готово' })).toBeInTheDocument()
 })
 
-test('тур — первым: плашки «Заполните профиль» нет, пока тур не пройден; прошли — плашка появилась', async () => {
+test('тур — первым: плашки «Заполните профиль» нет, пока тур не пройден; прошли — плашка в «Я» (над расписанием её нет с 2026-11-30)', async () => {
   localStorage.removeItem('crm.profile-notice.hidden')
   unseen(reception)
   server.use(http.get('*/api/me/name', () => HttpResponse.json({ fullName: '', editable: true } satisfies Schemas['StaffMembersOwnName'])))
@@ -167,7 +167,11 @@ test('тур — первым: плашки «Заполните профиль�
   expect(titleOf(d)).toBe('Расписание — здесь день клиники')
   expect(screen.queryByRole('region', { name: 'Заполните профиль' })).not.toBeInTheDocument()
   await userEvent.click(within(d).getByRole('button', { name: 'Пропустить' }))
+  await new Promise((r) => setTimeout(r, 300))
+  expect(screen.queryByRole('region', { name: 'Заполните профиль' })).not.toBeInTheDocument()
+  window.location.hash = '/me'
   expect(await screen.findByRole('region', { name: 'Заполните профиль' })).toBeInTheDocument()
+  window.location.hash = '/schedule'
 })
 
 test('команде платформы без клиники тур не показываем', async () => {

@@ -75,6 +75,7 @@ test('«Мой профиль» у врача: карточка с раздел�
 test('подсказка «Заполните свой профиль»: врачу без фото и «о себе» — ведёт в профиль; ✕ — больше не показываем', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
   const user = userEvent.setup()
+  window.location.hash = '/me' // «Заполните профиль» и «Добавьте почту» — с 2026-11-30 в «Я» и «Настройках», не над расписанием
   const { unmount } = renderApp()
   const notice = await screen.findByRole('region', { name: 'Заполните профиль' })
   expect(notice).toHaveTextContent('Заполните свой профиль — его видят пациенты')
@@ -83,6 +84,7 @@ test('подсказка «Заполните свой профиль»: вра�
   // Запомнили без личных данных
   expect(localStorage.getItem('crm.profile-notice.hidden')).toBe('1')
   unmount()
+  window.location.hash = '/me'
   renderApp()
   await screen.findByRole('button', { name: /^Расписание/ }) // меню; «Подсказка: Расписание» на странице — не она
   expect(screen.queryByRole('region', { name: 'Заполните профиль' })).not.toBeInTheDocument()
@@ -91,6 +93,7 @@ test('подсказка «Заполните свой профиль»: вра�
 test('подсказки нет, когда профиль заполнен; сотруднику без имени — «укажите имя» → «Изменить профиль»', async () => {
   const filled = { ...me, doctors: [{ id: 1, fullName: 'Айгерим Садыкова', active: true, about: 'терапевт', photoUrl: '/doctors/1/photo?v=1' }] }
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(filled)))
+  window.location.hash = '/me'
   const { unmount } = renderApp()
   await screen.findByRole('button', { name: /^Расписание/ }) // меню; «Подсказка: Расписание» на странице — не она
   expect(screen.queryByRole('region', { name: 'Заполните профиль' })).not.toBeInTheDocument()
@@ -101,6 +104,7 @@ test('подсказки нет, когда профиль заполнен; с�
     http.get('*/api/me/name', () => HttpResponse.json({ editable: true } satisfies Schemas['StaffMembersOwnName'])),
   )
   const user = userEvent.setup()
+  window.location.hash = '/me'
   renderApp()
   const notice = await screen.findByRole('region', { name: 'Заполните профиль' })
   expect(notice).toHaveTextContent('укажите имя')
@@ -116,6 +120,7 @@ test('профиль заполнен, а почты нет — один раз 
     http.get('*/api/me/email', () => HttpResponse.json(email)),
   )
   const user = userEvent.setup()
+  window.location.hash = '/me'
   let view = renderApp()
   const notice = await screen.findByRole('region', { name: 'Добавьте почту' })
   expect(notice).toHaveTextContent('Добавьте почту в «Мой профиль»: забудете пароль — код для нового придёт на неё.')
@@ -127,7 +132,7 @@ test('профиль заполнен, а почты нет — один раз 
   for (const state of [{ email: 'a@example.kg', phoneLogin: true, available: true }, { phoneLogin: true, available: false },
     { phoneLogin: false, available: true }] satisfies Schemas['MyEmailControllerMyEmail'][]) {
     email = state
-    window.location.hash = ''
+    window.location.hash = '/me'
     view = renderApp()
     await screen.findByRole('button', { name: /^Расписание/ })
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Добавьте почту' })).not.toBeInTheDocument())
@@ -135,11 +140,12 @@ test('профиль заполнен, а почты нет — один раз 
   }
 
   email = { phoneLogin: true, available: true }
-  window.location.hash = ''
+  window.location.hash = '/me'
   view = renderApp()
   await user.click(within(await screen.findByRole('region', { name: 'Добавьте почту' })).getByRole('button', { name: 'Скрыть подсказку' }))
   expect(localStorage.getItem('crm.email-notice.hidden')).toBe('1')
   view.unmount()
+  window.location.hash = '/me'
   renderApp()
   await screen.findByRole('button', { name: /^Расписание/ })
   expect(screen.queryByRole('region', { name: 'Добавьте почту' })).not.toBeInTheDocument()

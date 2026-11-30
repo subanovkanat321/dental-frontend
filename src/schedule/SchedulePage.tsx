@@ -4,7 +4,6 @@ import { useTaskSummary } from '../tasks/api'
 import { openSub } from '../lib/sub'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { SetupHint } from '../clinic/SetupChecklist'
 import { openClinic, type Page } from '../lib/route'
 import { addDays, dateOf, dayMinutes, dayTitle, emptyDayText, minutesOf, minutesOfTime, somText, timeOf, todayIn, weekLabel, weekStart, ZONE } from '../lib/time'
 import { EmptyState } from '../layout/EmptyState'
@@ -584,7 +583,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
               {earnings.data && <EarningsChip e={earnings.data} onOpen={openEarnings} />}
             </>} />
         )}>
-        <SetupHint me={me} />
+        {/* «Что настроить» и «Заполните профиль» — с 2026-11-30 в «Настройках», не над расписанием (владелец: на главном
+            экране — ни одной настроечной плашки, расписание сразу) */}
         {dayList && !listMode ? (
           <>
             {/* Телефон: только то, что нужно сделать сейчас, — заявки и оплата на кассе (и «мой день» врача). «Ждём ответа» видно в строках

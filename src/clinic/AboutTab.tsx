@@ -140,8 +140,8 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
     save.mutate()
   }
   const page = c.code ? `${window.location.origin}/c/${c.code}` : null
-  // Что заполнено — по введённому сейчас, не по сохранённому. Обязательные — те же, что в жёлтой подсказке
-  // «Заполните „О клинике“» (AdminNotices): название клиники или ИП (для согласия) и адрес
+  // Что заполнено — по введённому сейчас, не по сохранённому. Обязательные — те же, что в
+  // пункте «О клинике» строки «Что настроить» (clinic/setupSteps): название клиники или ИП (для согласия) и адрес
   const fill: Fill[] = [
     { key: 'brandName', title: 'Название', done: Boolean(f.brandName.trim()) },
     { key: 'legalName', title: 'Клиника или ИП', done: Boolean(f.legalName.trim()), required: true },

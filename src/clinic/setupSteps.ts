@@ -46,11 +46,18 @@ export function useSetupSteps(me: Me) {
     { key: 'hours', done: hours, title: 'Часы работы', hint: hours ? `${hoursText(clinic.data)} — поменяйте, если работаете иначе` : 'Сейчас — часы по умолчанию: проверьте дни и время', open: () => openSettings('hours') },
     { key: 'services', done: prices, title: 'Услуги с ценами', hint: prices ? `Услуг: ${active.length}` : 'Типовой список без цен: уберите лишнее, поставьте цены', open: () => openSettings('services') },
   ]
+  // «О клинике» (с 2026-11-30 — пункт здесь, а не отдельная плашка над расписанием): название клиники или ИП — для
+  // согласия пациентов, адрес или контакт — чтобы пациенты нашли. Пока «О клинике» грузится — не ✗
+  const c = clinic.data
+  const about = !c || Boolean(c.legalName && (c.address || c.mapUrl || c.supportUrl || c.supportPhone))
+  steps.push({ key: 'about', done: about, title: 'О клинике', hint: about ? 'Название и адрес заполнены' : 'Название клиники или ИП (для согласия пациентов) и адрес', open: () => openSettings('about') })
   if (!doctors) steps.push({ key: 'doctors', done: false, title: 'Врачи', hint: 'Добавьте хотя бы одного врача — иначе записать не к кому', open: () => openSettings('doctors') })
   steps.push({ key: 'staff', done: colleagues, optional: true, title: 'Пригласите коллег (если есть)', hint: colleagues ? `Врачей: ${working.length}` : 'Врачи, регистратура, ассистенты — «+ Добавить сотрудника»', open: () => openSettings('staff') })
   if (telegram() == null) {
     const app = appInstalled()
-    steps.push({ key: 'app', done: app, title: 'Установите приложение', hint: app ? 'Tish уже на экране' : 'Значок Tish на экране телефона или компьютера', open: () => openMine('me', 'install') })
+    steps.push({ key: 'app', done: app, optional: true, title: 'Установите приложение', hint: app ? 'Tish уже на экране' : 'Значок Tish на экране телефона или компьютера', open: () => openMine('me', 'install') })
   }
-  return { shown, steps, done: steps.filter((s) => s.done).length, clinic, doctors }
+  // Осталось — только обязательные: «по желанию» (коллеги, приложение) строку над расписанием не держат
+  const left = steps.filter((s) => !s.done && !s.optional).length
+  return { shown, steps, done: steps.filter((s) => s.done).length, left, clinic, doctors }
 }

@@ -195,17 +195,12 @@ test('не поверх тура: пока тур не пройден, сове�
   expect(fake.calls).toEqual([])
 })
 
-test('не поверх плашки «Заполните профиль»: пока она на экране, совета нет', async () => {
+test('плашки «Заполните профиль» над расписанием нет (с 2026-11-30 — в «Я» и «Настройках»): совет не ждёт её', async () => {
   localStorage.clear()
-  // Врач без фото и «о себе» — плашка видна
+  // Врач без фото и «о себе» — раньше плашка закрывала место совета
   const fake = fakeTips()
   renderApp()
-  await screen.findByRole('region', { name: 'Заполните профиль' }, { timeout: 5000 })
-  await new Promise((r) => setTimeout(r, 1300))
-  expect(screen.queryByRole('dialog', { name: 'Совет дня' })).not.toBeInTheDocument()
-  expect(fake.calls).toEqual([])
-  // Закрыли плашку — совет появится
-  await userEvent.click(screen.getByRole('button', { name: 'Скрыть подсказку' }))
   await card()
+  expect(screen.queryByRole('region', { name: 'Заполните профиль' })).not.toBeInTheDocument()
   expect(fake.calls).toEqual(['shown:drag'])
 })
