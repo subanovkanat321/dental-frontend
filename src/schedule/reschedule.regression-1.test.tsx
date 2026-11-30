@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { addDays, shortDayTitle, todayIn } from '../lib/time'
-import { appointment, me, renderApp } from '../test/fixtures'
+import { appointment, me, renderApp, freeLoaded } from '../test/fixtures'
 import { pickDate } from '../test/date'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
@@ -40,7 +40,7 @@ test('перенос на другой день: карточка остаётс
   const day = within(form).getByLabelText('День')
   await pickDate(day, tomorrow)
   // Сетки свободного времени у завтра нет (нет /api/slots) — время руками
-  if (!within(form).queryByLabelText('Время')) await userEvent.click(within(form).getByRole('button', { name: 'Другое время' }))
+  await freeLoaded(form)
   await userEvent.clear(await within(form).findByLabelText('Время'))
   await userEvent.type(within(form).getByLabelText('Время'), '11:00')
   await userEvent.click(within(form).getByRole('button', { name: 'Перенести' }))

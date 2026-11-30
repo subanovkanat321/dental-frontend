@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { addDays, shortDate, shortDay, todayIn } from '../lib/time'
-import { appointment, me, renderApp, chosenDoctor, servicesChosen } from '../test/fixtures'
+import { appointment, me, renderApp, chosenDoctor, servicesChosen, timeField, pickTime } from '../test/fixtures'
 import { server } from '../test/server'
 import { choose } from '../test/select'
 
@@ -83,7 +83,7 @@ test('из карточки пациента: уже записан на это�
   // Подсказка «начните вводить…» и «(необязательно) — длительность подставится сама» больше не занимают строк
   expect(form).not.toHaveTextContent('длительность подставится сама')
 
-  await user.click(await within(form).findByRole('button', { name: '16:00' }))
+  await pickTime(form, '16:00')
   // Кнопка называет итог и прилипает к низу панели
   const submit = within(form).getByRole('button', { name: `Записать · ${shortDay(today)}, 16:00` })
   expect(submit.closest('.new-appt-bar')).not.toBeNull()
@@ -135,7 +135,7 @@ test('«Записать на следующий визит»: услуга и �
   expect(within(form).getByRole('combobox', { name: /Длительность/ })).toHaveAttribute('data-value', '60')
   // Ближайшее свободное у врача этапа — а не 10:00 вне окон с ручным полем
   expect(await within(form).findByRole('button', { name: `Записать · ${shortDay(week)}, 11:00` })).toBeInTheDocument()
-  expect(within(form).getByRole('button', { name: '11:00' })).toHaveAttribute('aria-pressed', 'true')
+  expect(timeField(form)).toHaveValue('11:00')
   expect(asked).toContain(`${week}|2|60`)
   // Услуги из плана — карточками: несделанный этап (коронка) уже выбран, сделанный (пломба) не предлагаем; нажатие убирает
   const fromPlan = within(form).getByRole('group', { name: 'Из плана лечения' })
@@ -291,7 +291,7 @@ test('«Позвать снова» → «Бросили лечение» → «
   expect(chosenDoctor(form)).toBe('Дастан Т.')
   expect(within(form).getByRole('combobox', { name: /Длительность/ })).toHaveAttribute('data-value', '60')
   expect(within(form).getByTestId('services-sum')).toHaveTextContent('Пломба × 2 · 1 ч')
-  await user.click(await within(form).findByRole('button', { name: '16:00' }))
+  await pickTime(form, '16:00')
   await user.click(within(form).getByRole('button', { name: /^Записать · / }))
   await waitFor(() => expect(created).toEqual([expect.objectContaining({
     doctorId: 2, serviceTypeId: 5, durationMinutes: 60, lines: [{ serviceTypeId: 5, qty: 2, teeth: [16, 26], planStepIds: [11, 12] }],
@@ -317,7 +317,7 @@ test('карточка плана × 2 вручную: коронка добав
   expect(fill).toHaveAttribute('aria-pressed', 'true')
   // 30 × 2 + 60 = 2 ч
   expect(within(form).getByRole('combobox', { name: /Длительность/ })).toHaveAttribute('data-value', '120')
-  await user.click(await within(form).findByRole('button', { name: '16:00' }))
+  await pickTime(form, '16:00')
   await user.click(within(form).getByRole('button', { name: /^Записать · / }))
   await waitFor(() => expect(created).toEqual([expect.objectContaining({
     serviceTypeIds: [5, 7], lines: [{ serviceTypeId: 5, qty: 2, teeth: [16, 26], planStepIds: [11, 12] }, { serviceTypeId: 7, qty: 1, teeth: [46], planStepIds: [14] }],
@@ -376,7 +376,7 @@ test('пустой поиск — недавние; найденные — с в
   expect(within(form).queryByLabelText('Промокод')).not.toBeInTheDocument()
   await user.click(within(within(form).getByRole('region', { name: /^Ещё: промокод/ })).getByRole('button', { name: /Ещё/ }))
   await choose(within(form).getByLabelText('Промокод'), '🎟 ЛЕТО')
-  await user.click(await within(form).findByRole('button', { name: '22:00' }))
+  await pickTime(form, '22:00')
   await user.click(within(form).getByRole('button', { name: /^Записать · / }))
   // Форма закрылась, внизу — «Записано: … · Бакыт Т. — Открыть»
   expect(await screen.findByText(`Записано: ${shortDay(today)}, 22:00 · Бакыт Т.`)).toBeInTheDocument()

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { todayIn } from '../lib/time'
-import { appointment, me, openPay, renderApp } from '../test/fixtures'
+import { appointment, me, openPay, pickTime, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 
@@ -101,7 +101,7 @@ describe('«Новая запись» → «Метки:»', () => {
     // Две метки со скидкой — подсказка о большей
     expect(row).toHaveTextContent('Родственник: скидка 15 % при оплате')
     expect(log).toEqual([])
-    await userEvent.click(await within(form).findByRole('button', { name: '23:00' }))
+    await pickTime(form, '23:00')
     await userEvent.click(within(form).getByRole('button', { name: /^Записать( ·|$)/ }))
     await waitForSlow(() => expect(log).toContain('POST appointment 77'))
     expect(log).toEqual(['POST patient Вымышленный Новый', 'PUT 77/2 true', 'PUT 77/3 true', 'POST appointment 77'])

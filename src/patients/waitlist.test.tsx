@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { todayIn } from '../lib/time'
-import { appointment, me, renderApp, findSub, openBooked, openNewMore } from '../test/fixtures'
+import { appointment, me, renderApp, findSub, openBooked, openNewMore, pickTime } from '../test/fixtures'
 import { server } from '../test/server'
 import { choose } from '../test/select'
 import { waitForSlow } from '../test/wait'
@@ -108,7 +108,7 @@ test('«Хочет раньше»: запись создана, а в лист �
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  await userEvent.click(await within(panel).findByRole('button', { name: '23:00' }))
+  await pickTime(panel, '23:00')
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Айг')
   await userEvent.click(await within(panel).findByRole('button', { name: /Айгуль Т\./ }))
   await openNewMore(panel)
@@ -180,8 +180,8 @@ test('«Новая запись»: выбрали время в сетке — �
   http.get('*/api/waitlist/fits', () => HttpResponse.json([{ entryId: 7, patient: aigul, startAt: nine, durationMinutes: 30, declined: false }])))
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
-  // Время не подставлено: окно выбирают в сетке, и тогда — кто его ждёт
-  await userEvent.click(await screen.findByRole('button', { name: '09:00' }))
+  // Время не подставлено: окно выбирают в панели времени, и тогда — кто его ждёт
+  await pickTime(screen.getByRole('complementary', { name: 'Новая запись' }), '09:00')
   const box = await screen.findByRole('region', { name: 'Подходит из листа ожидания' })
   expect(box).toHaveTextContent('Айгуль Т.')
   // WhatsApp — через openLink (в Telegram откроется снаружи); вне Telegram — window.open

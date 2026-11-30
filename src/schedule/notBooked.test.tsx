@@ -5,7 +5,7 @@ import { afterEach, expect, test } from 'vitest'
 
 import type { Schemas } from '../api/client'
 import { addDays, slotInstant, todayIn } from '../lib/time'
-import { appointment, me, openBooked, renderApp } from '../test/fixtures'
+import { appointment, me, openBooked, renderApp, pickTime } from '../test/fixtures'
 import { server } from '../test/server'
 import { callbacksOn, savedText } from './callbacksModel'
 import { linkHash, readDeepLink } from '../lib/deepLink'
@@ -161,7 +161,7 @@ test('«Записать» из списка — «Новая запись» н�
   expect(form).toHaveTextContent('Нурлан Тестов')
   // Из обращения «Не записался» не предлагаем — для этого есть список
   expect(within(form).queryByRole('switch', { name: /Не записался/ })).toBeNull()
-  await userEvent.click(await within(form).findByRole('button', { name: /^23:00/ }))
+  await pickTime(form, '23:00')
   await userEvent.click(within(form).getByRole('button', { name: /^Записать( ·|$)/ }))
   expect(await openBooked()).toBeInTheDocument()
   expect(created).toEqual([expect.objectContaining({ patientId: 7, fromLeadId: 5 })])
@@ -213,7 +213,7 @@ test('цепочка фокуса: имя → «Далее» → номер → 
   const service = within(panel).getByRole('combobox', { name: 'Услуга' })
   await waitFor(() => expect(service).toHaveFocus())
   // Выбрали время — фокус на «Записать»
-  await userEvent.click(await within(panel).findByRole('button', { name: /^23:00/ }))
+  await pickTime(panel, '23:00')
   expect(within(panel).getByRole('button', { name: /^Записать( ·|$)/ })).toHaveFocus()
 })
 

@@ -72,7 +72,7 @@ export function WelcomeScene() {
       <g className="ws-thumb">
         <path className="ws-patient-sleeve" d="M214 209v-6q0-7 7-7" />
         <rect className="ws-skin" x="211" y="183" width="20" height="15" rx="5" />
-        <rect className="ws-skin" x="211" y="167" width="7.5" height="20" rx="3.75" />
+        <rect className="ws-skin" x="211.5" y="173" width="6.5" height="14" rx="3.25" />
         <path className="ws-knuckles" d="M218 187h10M218 191h10M218 195h9" />
       </g>
       <path className="ws-sweat" d="M124 120q-5 8 0 10.5q5-2.5 0-10.5z" />

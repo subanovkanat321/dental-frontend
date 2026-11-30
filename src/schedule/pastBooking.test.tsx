@@ -7,6 +7,7 @@ import { createQueryClient } from '../api/queryClient'
 import { addDays, earliestTime, startInPast, todayIn } from '../lib/time'
 import { fixNow } from '../test/now'
 import { server } from '../test/server'
+import { freeTimes } from '../test/fixtures'
 import { TimePicker } from './TimePicker'
 
 /**
@@ -41,17 +42,14 @@ test('сегодня в 12:00: свободные 10:00 и 11:00 уже прош
   server.use(http.get('*/api/slots', () => HttpResponse.json({
     workingDay: true, starts: ['10:00', '11:00', '13:00'].map((t) => at(today, t)),
   } satisfies Partial<Schemas['SlotsView']>)))
-  renderPicker(today)
-  expect(await screen.findByRole('button', { name: '13:00' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '10:00' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '11:00' })).not.toBeInTheDocument()
+  const { container } = renderPicker(today)
+  expect(await freeTimes(container)).toEqual(['13:00'])
 })
 
-test('прошедший день: «День уже прошёл», ни сетки, ни «Другого времени»', async () => {
+test('прошедший день: «День уже прошёл», поля времени нет', async () => {
   const today = todayIn()
   server.use(http.get('*/api/slots', () => HttpResponse.json({ workingDay: true, starts: [at(addDays(today, -1), '10:00')] })))
   renderPicker(addDays(today, -1))
   expect(await screen.findByText('День уже прошёл — выберите сегодня или позже')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Другое время' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '10:00' })).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Время', { selector: 'input' })).not.toBeInTheDocument()
 })

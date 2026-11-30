@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { slotInstant, todayIn } from '../lib/time'
-import { appointment, me, renderApp, openBooked } from '../test/fixtures'
+import { appointment, me, renderApp, openBooked, freeLoaded } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { fixNow } from '../test/now'
@@ -114,7 +114,7 @@ test('никто из листа не помещается — блока нет
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Свободно с 10:00 до 12:00, записать/ }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  expect(await within(panel).findByRole('group', { name: 'Свободное время' })).toBeInTheDocument()
+  await freeLoaded(panel)
   await waitForSlow(() => expect(asked).toBeGreaterThan(0))
   expect(within(panel).queryByRole('region', { name: 'Подходит из листа ожидания' })).not.toBeInTheDocument()
   expect(panel).not.toHaveTextContent(/Чынара|Дина/)

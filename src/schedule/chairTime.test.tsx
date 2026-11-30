@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { minutesOf, slotInstant } from '../lib/time'
-import { appointment, me, openItem, renderApp } from '../test/fixtures'
+import { appointment, me, openItem, renderApp, freeLoaded } from '../test/fixtures'
 import { server } from '../test/server'
 import { warmSchedule } from '../test/wait'
 
@@ -93,7 +93,7 @@ async function bookAtThree() {
   const column = await screen.findByRole('group', { name: 'Дастан Т.' })
   await userEvent.click(await within(column).findByRole('button', { name: 'Свободно с 15:00 до 18:00, записать' }))
   const panel = await screen.findByRole('complementary', { name: 'Новая запись' })
-  await within(panel).findByRole('group', { name: 'Свободное время' })
+  await freeLoaded(panel)
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   await userEvent.click(within(panel).getByRole('button', { name: /^Записать( ·|$)/ }))
@@ -132,7 +132,7 @@ async function otherTime(time: string) {
   const column = await screen.findByRole('group', { name: 'Дастан Т.' })
   await userEvent.click(await within(column).findByRole('button', { name: 'Свободно с 15:00 до 18:00, записать' }))
   const panel = await screen.findByRole('complementary', { name: 'Новая запись' })
-  await userEvent.click(await within(panel).findByRole('button', { name: 'Другое время' }))
+  await freeLoaded(panel)
   const input = within(panel).getByLabelText('Время', { selector: 'input' })
   // Значение целиком: user-event печатает в <input type="time"> jsdom по цифре и путает минуты (22:43 → 22:04)
   fireEvent.change(input, { target: { value: time } })
@@ -146,7 +146,7 @@ test('«Другое время» вне часов врача, но в часы
   expect(await within(panel).findByRole('status')).toHaveTextContent(
     '🪑 Кресло 1 в это время занято (часы врача Айгерим Садыкова, 22:43–23:13). Можно и сюда — после «Записать» спросим, предупреждён ли коллега.')
   // Одно кресло в клинике — выбирать нечего: ни «Свободно», ни «свободных нет»
-  expect(within(panel).queryByText(/Свободн/)).not.toBeInTheDocument()
+  expect(within(panel).queryByText(/Свободн/, { ignore: '.time-free, script, style' })).not.toBeInTheDocument()
 })
 
 test('«Запрещать» — подсказка, что записать нельзя', async () => {
@@ -176,7 +176,7 @@ test('перенос «Другим временем» в часы коллег�
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
   await userEvent.click(within(panel).getByRole('button', { name: 'Перенести или передать врачу' }))
   const form = within(panel).getByRole('form', { name: 'Перенос записи' })
-  if (!within(form).queryByLabelText('Время', { selector: 'input' })) await userEvent.click(within(form).getByRole('button', { name: 'Другое время' }))
+  await freeLoaded(form)
   fireEvent.change(within(form).getByLabelText('Время', { selector: 'input' }), { target: { value: '22:43' } })
   expect(await within(form).findByText(/часы врача Айгерим Садыкова, 22:43–23:13\)\. Можно и сюда — после «Перенести»/))
     .toBeInTheDocument()

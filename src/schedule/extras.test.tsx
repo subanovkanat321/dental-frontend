@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { todayIn } from '../lib/time'
-import { appointment, expand, me, renderApp } from '../test/fixtures'
+import { appointment, expand, me, renderApp, freeLoaded, timeField, pickTime } from '../test/fixtures'
 import { server } from '../test/server'
 import { choose } from '../test/select'
 import { waitForSlow } from '../test/wait'
@@ -67,10 +67,10 @@ test('перенос по сетке свободного времени: ста
   const panel = await openCard(/Бакыт М\./)
   await userEvent.click(within(panel).getByRole('button', { name: 'Перенести или передать врачу' }))
   const form = within(panel).getByRole('form', { name: 'Перенос записи' })
-  const grid = await within(form).findByRole('group', { name: 'Свободное время' })
-  expect(within(grid).getByRole('button', { name: '15:00' })).toHaveAttribute('aria-pressed', 'true')
+  await freeLoaded(form)
+  expect(timeField(form)).toHaveValue('15:00')
   expect(asked.some((q) => q.get('exclude') === '10')).toBe(true)
-  await userEvent.click(within(grid).getByRole('button', { name: '16:30' }))
+  await pickTime(form, '16:30')
   expect(within(form).getByText('Приём: 16:30–17:00')).toBeInTheDocument()
   await userEvent.click(within(form).getByRole('button', { name: 'Перенести' }))
 
@@ -87,7 +87,7 @@ test('передать другому врачу — /transfer с врачом',
   await userEvent.click(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: 'Дастан Т.' }))
   expect(within(form).getByText(/Новому врачу придёт уведомление/)).toBeInTheDocument()
   // Другой врач — время выбирают заново, по его сетке свободного
-  await userEvent.click(await within(form).findByRole('button', { name: '15:00' }))
+  await pickTime(form, '15:00')
   await userEvent.click(within(form).getByRole('button', { name: 'Передать' }))
   await waitForSlow(() => expect(sent.map((x) => x.path)).toEqual(['transfer']))
   expect(sent[0]!.body).toMatchObject({ doctorId: 2, durationMinutes: 30 })

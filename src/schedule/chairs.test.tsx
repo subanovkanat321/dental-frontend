@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { slotInstant } from '../lib/time'
-import { me, renderApp } from '../test/fixtures'
+import { me, renderApp, freeLoaded } from '../test/fixtures'
 import { server } from '../test/server'
 import { warmSchedule } from '../test/wait'
 
@@ -76,7 +76,7 @@ test('сервер ответил «кресло занято» (409) — тек
   const column = await screen.findByRole('group', { name: 'Дастан Т.' })
   await userEvent.click(await within(column).findByRole('button', { name: 'Свободно с 09:00 до 10:00, записать' }))
   const panel = await screen.findByRole('complementary', { name: 'Новая запись' })
-  await within(panel).findByRole('group', { name: 'Свободное время' })
+  await freeLoaded(panel)
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   await userEvent.click(within(panel).getByRole('button', { name: /^Записать( ·|$)/ }))

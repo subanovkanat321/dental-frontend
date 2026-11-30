@@ -125,9 +125,13 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
   }
   /** Выбрано время — применить, закрыть и (в форме с data-advance) перейти к следующему полю. */
   const finish = (t: string) => {
+    const before = document.activeElement
     commit(t)
-    close()
-    focusNext(input.current)
+    // Форма сама перевела фокус дальше (например, на «Записать» в «Новой записи») — не перебиваем
+    const after = document.activeElement
+    const moved = after !== before && after !== document.body && !pop.current?.contains(after)
+    close(!moved)
+    if (!moved) focusNext(input.current)
   }
   const pickHour = (h: string) => {
     setHour(h)

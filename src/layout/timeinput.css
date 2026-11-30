@@ -30,9 +30,10 @@
 .ti-more { font-size: .85rem; padding: 0; }
 .ti-pop.sheet .ti-more { min-height: 32px; padding: 0 2px; font-size: .9rem; }
 /* «Свободно» — строка чипов, не влезла — листается вбок */
-.ti-free { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
-.ti-free::-webkit-scrollbar { display: none; }
-.ti-free .ti-chip { flex: none; padding: 0 10px; border-color: var(--accent-soft); background: var(--accent-soft); color: var(--link); font-weight: 600; }
+/* Свободное — сеткой с переносом, не лентой вправо (владелец 2026-11-30: «уходит направо»); много — прокрутка вниз */
+.ti-free { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px; max-height: 148px; overflow-y: auto;
+  overscroll-behavior: contain; padding-bottom: 2px; }
+.ti-free .ti-chip { padding: 0 6px; border-color: var(--accent-soft); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 .ti-free .ti-chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 .ti-actions { position: sticky; bottom: 0; display: grid; margin-top: 6px; padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--card); }
 .ti-actions .btn { min-height: 46px; font-size: 1rem; }

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { addDays, slotInstant, todayIn } from '../lib/time'
-import { appointment, me, openItem, renderApp } from '../test/fixtures'
+import { appointment, me, openItem, renderApp, freeLoaded } from '../test/fixtures'
 import { choose } from '../test/select'
 import { server } from '../test/server'
 import { warmSchedule } from '../test/wait'
@@ -106,7 +106,7 @@ async function openNew() {
   const column = await screen.findByRole('group', { name: 'Дастан Т.' })
   await userEvent.click(await within(column).findByRole('button', { name: 'Свободно с 09:00 до 18:00, записать' }))
   const panel = await screen.findByRole('complementary', { name: 'Новая запись' })
-  await within(panel).findByRole('group', { name: 'Свободное время' })
+  await freeLoaded(panel)
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   return panel

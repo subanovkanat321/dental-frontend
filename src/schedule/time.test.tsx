@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import { slotInstant, todayIn } from '../lib/time'
-import { appointment, me, renderApp, chosenDoctor, pickDoctorChip } from '../test/fixtures'
+import { appointment, me, renderApp, chosenDoctor, pickDoctorChip, freeLoaded, freeTimes, timeField } from '../test/fixtures'
 import { fixNow } from '../test/now'
 import { server } from '../test/server'
 
@@ -69,37 +69,26 @@ test('«⚡ Сейчас» подставляет сегодня и время, 
   expect(now).toHaveAttribute('aria-pressed', 'true')
   expect(within(panel).getByLabelText('Время')).toHaveValue('10:45')
   expect(chosenDoctor(panel)).toBe('Дастан Т.')
-  expect(within(panel).queryByRole('group', { name: 'Свободное время' })).not.toBeInTheDocument()
+  expect(within(panel).queryByText(/^Свободно: /)).not.toBeInTheDocument()
   expect(within(panel).getByRole('button', { name: 'Начать приём' })).toBeInTheDocument()
   // Передумали — снова выбор свободного времени, кнопка «Записать»
   await userEvent.click(now)
   expect(now).toHaveAttribute('aria-pressed', 'false')
-  expect(await within(panel).findByRole('group', { name: 'Свободное время' })).toBeInTheDocument()
+  expect(await within(panel).findByText('Свободно: 11:00 … 11:30 — нажмите на время')).toBeInTheDocument()
   expect(within(panel).getByRole('button', { name: /^Записать( ·|$)/ })).toBeInTheDocument()
 })
 
-test('«＋ Новая запись» — время не подставлено (не 09:00, которое прошло): сетка свободного', async () => {
+test('«＋ Новая запись» — время не подставлено (не 09:00, которое прошло): маленькое поле, свободное — в его панели', async () => {
   backend()
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  const grid = await within(panel).findByRole('group', { name: 'Свободное время' })
-  expect(within(grid).getAllByRole('button').map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false'])
-  expect(within(panel).queryByLabelText('Время', { selector: 'input' })).not.toBeInTheDocument()
+  expect(await freeTimes(panel)).toEqual(['11:00', '11:30'])
+  expect(timeField(panel)).toHaveValue('')
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   await userEvent.click(within(panel).getByRole('button', { name: /^Записать( ·|$)/ }))
   expect(within(panel).getByRole('alert')).toHaveTextContent('Выберите время')
-})
-
-test('«Другое время» в 10:47 — подставлено 10:50 (вверх до 5 минут), а не текущая минута', async () => {
-  backend()
-  renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
-  const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  await userEvent.click(await within(panel).findByRole('button', { name: 'Другое время' }))
-  expect(within(panel).getByLabelText('Время', { selector: 'input' })).toHaveValue('10:50')
-  expect(within(panel).getByText('Приём: 10:50–11:20')).toBeInTheDocument()
 })
 
 test('время не кратно 5 (окно после приёма в 10:47) — ручной ввод цифрами принимает его', async () => {
@@ -107,8 +96,8 @@ test('время не кратно 5 (окно после приёма в 10:47)
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  await userEvent.click(await within(panel).findByRole('button', { name: 'Другое время' }))
-  const time = within(panel).getByLabelText('Время', { selector: 'input' }) as HTMLInputElement
+  await freeLoaded(panel)
+  const time = timeField(panel)
   await userEvent.clear(time)
   await userEvent.type(time, '12:47')
   expect(time).toHaveValue('12:47')
@@ -116,13 +105,13 @@ test('время не кратно 5 (окно после приёма в 10:47)
   expect(within(panel).getByText(/Приём: 12:47–/)).toBeInTheDocument()
 })
 
-test('«Другое время»: в листе часы врача в этот день (08:00–20:00 → 08…19) и «Свободно» — те же начала, что в сетке', async () => {
+test('панель времени: часы врача в этот день (08:00–20:00 → 08…19) и «Свободно» — те же начала, что в сетке', async () => {
   backend(['11:00', '11:30'], { workStart: '08:00:00', workEnd: '20:00:00' })
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  await userEvent.click(await within(panel).findByRole('button', { name: 'Другое время' }))
-  await userEvent.click(within(panel).getByLabelText('Время', { selector: 'input' }))
+  await freeLoaded(panel)
+  await userEvent.click(timeField(panel))
   const pick = screen.getByRole('dialog', { name: 'Время: выбор времени' })
   expect(within(within(pick).getByRole('group', { name: 'Час' })).getAllByRole('button').map((b) => b.textContent)).toEqual(
     ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'])
@@ -134,13 +123,13 @@ test('«Другое время»: в листе часы врача в этот
   expect(within(panel).getByText('Приём: 11:30–12:00')).toBeInTheDocument()
 })
 
-test('«Другое время» у ночной смены 18:00–08:00: часы 18…23 и 00…07', async () => {
+test('панель времени у ночной смены 18:00–08:00: часы 18…23 и 00…07', async () => {
   backend([], { workStart: '18:00:00', workEnd: '08:00:00' })
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  await userEvent.click(await within(panel).findByRole('button', { name: 'Другое время' }))
-  await userEvent.click(within(panel).getByLabelText('Время', { selector: 'input' }))
+  await freeLoaded(panel)
+  await userEvent.click(timeField(panel))
   const pick = screen.getByRole('dialog', { name: 'Время: выбор времени' })
   expect(within(within(pick).getByRole('group', { name: 'Час' })).getAllByRole('button').map((b) => b.textContent)).toEqual(
     ['18', '19', '20', '21', '22', '23', '00', '01', '02', '03', '04', '05', '06', '07'])

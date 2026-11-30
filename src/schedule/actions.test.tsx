@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { todayIn } from '../lib/time'
-import { appointment, me, renderApp, expand, openPay, pickStatus, statusMenu, chosenDoctor, pickDoctorChip, openBooked, openNewMore, serviceField, servicesChosen, pickService, serviceOptionsShown } from '../test/fixtures'
+import { appointment, me, renderApp, expand, openPay, pickStatus, statusMenu, chosenDoctor, pickDoctorChip, openBooked, openNewMore, serviceField, servicesChosen, pickService, serviceOptionsShown, freeLoaded, timeField, pickTime } from '../test/fixtures'
 import { server } from '../test/server'
 import { fixNow } from '../test/now'
 
@@ -131,8 +131,8 @@ test('нажать на пустое место у врача — «Новая �
   // В jsdom у колонки нет размеров: нажатие приходится на верх — начало дня клиники, 09:00
   await userEvent.click(await screen.findByRole('group', { name: 'Дастан Т.' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  const grid = await within(panel).findByRole('group', { name: 'Свободное время' })
-  expect(within(grid).getByRole('button', { name: '09:00' })).toHaveAttribute('aria-pressed', 'true')
+  await freeLoaded(panel)
+  expect(timeField(panel)).toHaveValue('09:00')
   expect(chosenDoctor(panel)).toBe('Дастан Т.')
 
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
@@ -181,12 +181,12 @@ test('новый пациент с номером, который уже ест�
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveFocus()
   await userEvent.type(within(panel).getByLabelText('Телефон'), '555 000 111')
   // Время не подставлено — выбрать в сетке свободного
-  await userEvent.click(await within(panel).findByRole('button', { name: '23:00' }))
+  await pickTime(panel, '23:00')
   // Выбрали время — фокус на «Записать» (с телефона дальше сам прокрутит к ней)
   expect(within(panel).getByRole('button', { name: /^Записать( ·|$)/ })).toHaveFocus()
   // Услуга — до времени: от неё длительность, а от длительности — свободное время
   const service = within(panel).queryByRole('combobox', { name: 'Услуга' })
-  if (service) expect(service.compareDocumentPosition(within(panel).getByRole('button', { name: '23:00' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  if (service) expect(service.compareDocumentPosition(timeField(panel)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   await userEvent.click(within(panel).getByRole('button', { name: /^Записать( ·|$)/ }))
 
   expect(await within(panel).findByText(/Пациент с этим номером уже есть: Айжан Б\./)).toBeInTheDocument()
@@ -245,7 +245,7 @@ test('время успели занять (409 time-taken) — «Время з�
   renderApp()
   await userEvent.click(await screen.findByRole('group', { name: 'Дастан Т.' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  await within(panel).findByRole('group', { name: 'Свободное время' })
+  await freeLoaded(panel)
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   const before = slotCalls

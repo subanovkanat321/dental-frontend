@@ -239,3 +239,29 @@ export async function serviceOptionsShown(scope: HTMLElement): Promise<string[]>
   await userEvent.keyboard('{Escape}')
   return texts
 }
+
+/** Поле времени приёма (TimePicker → TimeInput) — одно маленькое поле, свободное — в его панели (2026-11-30). */
+export const timeField = (scope: HTMLElement) => within(scope).getByLabelText<HTMLInputElement>('Время', { selector: 'input' })
+
+/** Свободное время подгрузилось: подсказка под полем «Свободно: 09:00 … 17:30» (или «нет»). */
+export const freeLoaded = (scope: HTMLElement) =>
+  within(scope).findByText(/^Свободно: |Свободного времени нет|время можно поставить вручную/)
+
+/** Открыть панель времени, прочитать «Свободно» и закрыть без изменений. */
+export async function freeTimes(scope: HTMLElement): Promise<string[]> {
+  await freeLoaded(scope)
+  await userEvent.click(timeField(scope))
+  const pick = await screen.findByRole('dialog', { name: 'Время: выбор времени' })
+  const group = within(pick).queryByRole('group', { name: 'Свободно' })
+  const out = group ? within(group).getAllByRole('button').map((b) => b.textContent ?? '') : []
+  await userEvent.keyboard('{Escape}')
+  return out
+}
+
+/** Выбрать свободное начало: поле «Время» → панель → «Свободно» → время. */
+export async function pickTime(scope: HTMLElement, time: string) {
+  await freeLoaded(scope)
+  await userEvent.click(timeField(scope))
+  const pick = await screen.findByRole('dialog', { name: 'Время: выбор времени' })
+  await userEvent.click(within(within(pick).getByRole('group', { name: 'Свободно' })).getByRole('button', { name: time }))
+}
