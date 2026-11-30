@@ -48,6 +48,7 @@ const TEXTS = {
     error: 'Не удалось загрузить страницу — обновите её через минуту.', loading: 'Загрузка…',
     inApp: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или', openTg: 'открыть приложение Telegram',
     promo: 'Промокод {code} подставится при записи в боте. Скидку применяет клиника на приёме.',
+    profile: 'Профиль и запись', experience: (n: number) => `опыт ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'год' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'года' : 'лет'}`,
   },
   ky: {
     title: 'Стоматология', tagline: 'Бир мүнөттө онлайн жазылыңыз — бот кабыл алуу тууралуу эскертет 😊', book: 'Telegram аркылуу онлайн жазылуу',
@@ -59,6 +60,7 @@ const TEXTS = {
     error: 'Барак жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.', loading: 'Жүктөлүүдө…',
     inApp: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» басыңыз же', openTg: 'Telegram колдонмосун ачыңыз',
     promo: '{code} промокоду боттогу жазылууда өзү коюлат. Арзандатууну клиника кабыл алууда колдонот.',
+    profile: 'Профиль жана жазылуу', experience: (n: number) => `тажрыйбасы ${n} жыл`,
   },
 }
 
@@ -150,12 +152,22 @@ export function ClinicSite() {
             {d.doctors.length > 0 && (
               <section className="site-card clinic-doctors">
                 <h2>{t.doctors}</h2>
-                {d.doctors.map((doc) => (
-                  <div key={doc.fullName} className="site-doctor">
-                    {doc.photoUrl ? <img src={doc.photoUrl} alt="" width={52} height={52} /> : <span className="initials" aria-hidden="true">{initials(doc.fullName)}</span>}
-                    <span><strong>{doc.fullName}</strong>{doc.about && <span className="hint">{doc.about}</span>}</span>
-                  </div>
-                ))}
+                {d.doctors.map((doc) => {
+                  // Профиль врача (V282): специализация, опыт, языки, рейтинг — и ссылка на его страницу
+                  const facts = [doc.specialty, doc.experienceYears ? t.experience(doc.experienceYears) : null].filter(Boolean).join(' · ')
+                  const body = (
+                    <>
+                      {doc.photoUrl ? <img src={doc.photoUrl} alt="" width={52} height={52} /> : <span className="initials" aria-hidden="true">{initials(doc.fullName)}</span>}
+                      <span><strong>{doc.fullName}</strong>{facts && <span className="hint">{facts}</span>}
+                        {doc.about && <span className="hint">{doc.about}</span>}
+                        <RatingBadge rating={doc.rating} lang={lang} />
+                        {doc.pageUrl && <span className="site-doctor-more">{t.profile} ›</span>}</span>
+                    </>
+                  )
+                  return doc.pageUrl
+                    ? <a key={doc.fullName} className="site-doctor site-doctor-link" href={doc.pageUrl}>{body}</a>
+                    : <div key={doc.fullName} className="site-doctor">{body}</div>
+                })}
               </section>
             )}
             {d.services.length > 0 && (

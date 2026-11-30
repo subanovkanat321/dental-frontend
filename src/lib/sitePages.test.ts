@@ -4,6 +4,7 @@ test('npm run dev: короткие адреса сайта открывают �
   expect(sitePageFor('/clinics')).toBe('/site/clinics.html')
   expect(sitePageFor('/clinics/')).toBe('/site/clinics.html')
   expect(sitePageFor('/c/demo-1')).toBe('/site/clinic.html')
+  expect(sitePageFor('/c/demo-1/d/12')).toBe('/site/doctor.html')
   expect(sitePageFor('/prices')).toBe('/site/prices.html')
   expect(sitePageFor('/prices/udalenie-zuba')).toBe('/site/prices.html')
   expect(sitePageFor('/prices/udalenie-zuba/bishkek')).toBe('/site/prices.html')

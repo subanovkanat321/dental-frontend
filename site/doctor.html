@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Профиль врача /c/<код>/d/<id> (DoctorPages бэкенда): nginx (SSI) заменяет блок «seo» тегами врача — имя, специализация,
+         canonical, JSON-LD «Physician» (SeoController). Без SSI (npm run dev) и если приложение не ответило — общие теги -->
+    <!--# block name="seo" -->
+    <title>Стоматолог — запись онлайн | Tish</title>
+    <meta name="description" content="Врач-стоматолог: опыт, языки, услуги и цены, отзывы пациентов — запись онлайн без звонков." />
+    <meta property="og:title" content="Стоматолог — запись онлайн" />
+    <meta property="og:description" content="Опыт, услуги и цены, отзывы пациентов — запишитесь за минуту." />
+    <meta property="og:type" content="profile" />
+    <meta property="og:image" content="https://tish.kg/assets/og-tish-1.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!--# endblock -->
+    <!--# include virtual="/seo/doctor/$clinic_code/$doctor_id" stub="seo" -->
+    <link rel="icon" href="/tishka-icon.svg" />
+  </head>
+  <body class="site">
+    <div id="root"></div>
+    <script type="module" src="/src/site/entry/doctor.tsx"></script>
+  </body>
+</html>

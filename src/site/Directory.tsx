@@ -22,6 +22,7 @@ const TEXTS = {
     inAppTop: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или «📲 открыть Telegram» у клиники.', openTg: 'открыть Telegram',
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
     openNow: 'Открыто сейчас', weekends: 'Работают в выходные', kids: 'Детский врач', noPrice: 'цену уточните в клинике',
+    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча',
     prices: 'Цены на услуги', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
   ky: {
@@ -34,6 +35,7 @@ const TEXTS = {
     inAppTop: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» же клиниканын «📲 Telegram’ды ачуу» баскычын басыңыз.', openTg: 'Telegram’ды ачуу',
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
     openNow: 'Азыр ачык', weekends: 'Дем алыш күндөрү иштейт', kids: 'Балдар дарыгери', noPrice: 'баасын клиникадан сураңыз',
+    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча',
     // Страницы цен пока по-русски
     prices: 'Кызматтардын баалары', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
@@ -44,7 +46,10 @@ const PRICE_CHIPS = [2000, 5000]
 
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
 
-type Flag = 'open' | 'weekend' | 'kids'
+type Flag = 'open' | 'weekend' | 'kids' | 'ky'
+
+/** В клинике есть врач, который принимает на кыргызском (профиль врача, V282). */
+const kyrgyz = (c: DirectoryClinic) => c.doctors.some((d) => d.languages?.includes('ky'))
 
 /**
  * Фильтры каталога в адресе (?q=удаление&max=3000&open=1&weekend=1&kids=1) — ссылкой можно поделиться. Только
@@ -55,7 +60,7 @@ function fromUrl() {
   const max = Number(p.get('max'))
   return {
     q: (p.get('q') ?? '').slice(0, 100), max: Number.isInteger(max) && max > 0 ? max : null,
-    flags: new Set<Flag>((['open', 'weekend', 'kids'] as Flag[]).filter((f) => p.get(f) === '1')),
+    flags: new Set<Flag>((['open', 'weekend', 'kids', 'ky'] as Flag[]).filter((f) => p.get(f) === '1')),
   }
 }
 
@@ -64,14 +69,14 @@ function toUrl(q: string, max: number | null, flags: Set<Flag>) {
   const set = (key: string, value: string | null) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key))
   set('q', q.trim() || null)
   set('max', max ? String(max) : null)
-  for (const f of ['open', 'weekend', 'kids'] as Flag[]) set(f, flags.has(f) ? '1' : null)
+  for (const f of ['open', 'weekend', 'kids', 'ky'] as Flag[]) set(f, flags.has(f) ? '1' : null)
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
 }
 
 /**
  * Общий каталог /clinics: клиники и врачи, к кому можно записаться. Без Telegram и входа. Сверху — «Болит зуб? Свободно
  * сегодня»; поиск понимает услугу («удаление», «чистка», «детский») — тогда у клиники цена «от» и фильтр «до N сом»,
- * клиники с услугой — первыми, дешевле — выше; фильтры «Открыто сейчас», «Работают в выходные», «Детский врач».
+ * клиники с услугой — первыми, дешевле — выше; фильтры «Открыто сейчас», «Работают в выходные», «Детский врач», «Кыргызча» (язык приёма в профиле врача); ссылки на страницы цен.
  */
 export function Directory() {
   const [lang, setLang] = useSiteLang()
@@ -108,7 +113,8 @@ export function Directory() {
   // Нашлась услуга — фильтр цены и сортировка: с услугой первыми, дешевле выше, без цены — после
   const byService = rows.some((r) => r.hits.length)
   const found = rows
-    .filter((r) => (!flags.has('open') || r.c.openNow) && (!flags.has('weekend') || r.c.weekends) && (!flags.has('kids') || r.c.kids))
+    .filter((r) => (!flags.has('open') || r.c.openNow) && (!flags.has('weekend') || r.c.weekends) && (!flags.has('kids') || r.c.kids)
+      && (!flags.has('ky') || kyrgyz(r.c)))
     .filter((r) => !byService || !max || (r.price != null && r.price <= max))
     .sort((a, b) => byService ? (Number(b.hits.length > 0) - Number(a.hits.length > 0)) || ((a.price ?? Infinity) - (b.price ?? Infinity)) || a.index - b.index : 0)
   const toggle = (f: Flag) => setFlags((now) => {
@@ -120,6 +126,9 @@ export function Directory() {
   // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки)
   const flagChips = ([['open', t.openNow, 'openNow'], ['weekend', t.weekends, 'weekends'], ['kids', t.kids, 'kids']] as const)
     .filter(([f, , key]) => flags.has(f) || (list.length > 1 && list.some((c) => c[key])))
+    .map(([f, label]) => [f, label] as [Flag, string])
+  // «Кыргызча» — врачи отметили язык приёма в профиле (V282); чип — когда хоть у одного врача отмечен
+  if (flags.has('ky') || list.some(kyrgyz)) flagChips.push(['ky', t.kyrgyz])
   const topic = priceTopicFor(query, topics)
   const topicCity = topic?.cities.find((c) => c.name === filter.city)
   const topicLink = topic && (topicCity && topic.cities.length > 1
@@ -200,7 +209,9 @@ export function Directory() {
                       {c.doctors.map((d) => (
                         <li key={d.fullName} className="site-doctor small">
                           {d.photoUrl ? <img src={d.photoUrl} alt="" width={40} height={40} /> : <span className="initials" aria-hidden="true">{initials(d.fullName)}</span>}
-                          <span><strong>{d.fullName}</strong>{d.about && <span className="hint">{d.about}</span>}</span>
+                          <span>{d.pageUrl ? <a className="site-doctor-name" href={d.pageUrl}><strong>{d.fullName}</strong></a> : <strong>{d.fullName}</strong>}
+                            {(d.specialty || d.about) && <span className="hint">{d.specialty ?? d.about}</span>}
+                            {d.languages?.includes('ky') && <span className="hint small">🗣 {t.speaksKy}</span>}</span>
                         </li>
                       ))}
                     </ul>

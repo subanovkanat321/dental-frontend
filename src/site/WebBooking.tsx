@@ -8,7 +8,7 @@ import { translator, whenAt, type Lang, type T } from '../patient/i18n'
 import { stripLength } from '../patient/slots'
 import { BookingWizard, type ContactsArgs } from '../patient/Wizard'
 import '../patient/patient.css'
-import { presetFromUrl } from './bookingPreset'
+import { doctorFromUrl, presetFromUrl } from './bookingPreset'
 import { channelSlug, getJson, postJson, referralCode, withChannel, type SiteProblem, type WebBooked, type WebBookingInfo } from './web'
 import { Loading } from '../layout/Loading'
 
@@ -41,6 +41,8 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
   const [info, setInfo] = useState<WebBookingInfo | null | 'error'>(null)
   const [booked, setBooked] = useState<WebBooked | null>(null)
   const [preset] = useState(() => presetFromUrl())
+  // «Записаться к врачу» со страницы врача: /c/<код>?doctor=<id>#book — врач уже выбран
+  const [initialDoctor] = useState(() => doctorFromUrl())
 
   useEffect(() => {
     const ref = referralCode()
@@ -102,7 +104,7 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
     <div className="web-book" aria-label={t('webTitle')} role="region">
       {back}
       <BookingWizard t={t} lang={lang} services={info.services} doctors={info.doctors} doctorServices={info.doctorServices}
-        length={stripLength(info.daysAhead)} initial={preset} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
+        length={stripLength(info.daysAhead)} initial={preset} initialDoctor={initialDoctor} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
         noneSoon={`${t('noFreeSoon')} ${callText(t, info.phones)}`} errorText={() => t('noConnection')}
         intro={<div><h2>{t('webTitle')}</h2><p className="hint">{t('webSub')}</p>
           {(lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) && (

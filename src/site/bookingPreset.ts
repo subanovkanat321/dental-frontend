@@ -13,3 +13,9 @@ export function presetFromUrl(search = window.location.search): { serviceId: num
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?Z$/.test(at) || Number.isNaN(Date.parse(at))) return null
   return { serviceId, doctorId, date: dateOf(at), time: timeOf(at) }
 }
+
+/** Врач из ссылки «Записаться к врачу» профиля (/c/<код>?doctor=<id>#book): запись сразу к нему; нет или мусор — null. */
+export function doctorFromUrl(search = window.location.search): number | null {
+  const id = Number(new URLSearchParams(search).get('doctor'))
+  return Number.isInteger(id) && id > 0 ? id : null
+}

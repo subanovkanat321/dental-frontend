@@ -3660,6 +3660,68 @@
         }
       }
     },
+    "/api/doctors/{id}/site-profile" : {
+      "get" : {
+        "tags" : [ "doctor-controller" ],
+        "operationId" : "siteProfile",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorProfile"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "doctor-controller" ],
+        "operationId" : "saveSiteProfile",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoctorProfile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/doctors/{id}/service-types" : {
       "put" : {
         "tags" : [ "doctor-services-controller" ],
@@ -15649,6 +15711,40 @@
         }
       }
     },
+    "/web/doctor" : {
+      "get" : {
+        "tags" : [ "doctor-page-controller" ],
+        "operationId" : "page_4",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "id",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorPagesPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/demo" : {
       "get" : {
         "tags" : [ "demo-controller" ],
@@ -25025,6 +25121,27 @@
         },
         "required" : [ "amountSom", "doctorId" ]
       },
+      "DoctorProfile" : {
+        "properties" : {
+          "specialty" : {
+            "type" : "string"
+          },
+          "careerStartYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "education" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "languages" ]
+      },
       "DoctorServicesControllerRequest" : {
         "properties" : {
           "serviceTypeIds" : {
@@ -31509,6 +31626,124 @@
         },
         "required" : [ "bookingUrl", "clinicCode", "clinicName", "doctorId", "doctorName", "durationMinutes", "pageUrl", "serviceName", "serviceTypeId", "startAt" ]
       },
+      "DoctorPagesPage" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "photoUrl" : {
+            "type" : "string"
+          },
+          "specialty" : {
+            "type" : "string"
+          },
+          "experienceYears" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "education" : {
+            "type" : "string"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DoctorPagesSvc"
+            }
+          },
+          "rating" : {
+            "$ref" : "#/components/schemas/PublicRating"
+          },
+          "reviews" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicReview"
+            }
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "clinicUrl" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "bookingUrl" : {
+            "type" : "string"
+          },
+          "telegramUrl" : {
+            "type" : "string"
+          },
+          "clinicListed" : {
+            "type" : "boolean"
+          },
+          "pageUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicListed", "clinicName", "clinicUrl", "fullName", "id", "languages", "pageUrl", "rating", "reviews", "services" ]
+      },
+      "DoctorPagesSvc" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "durationMinutes", "name" ]
+      },
+      "PublicReview" : {
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "visitedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "reply" : {
+            "type" : "string"
+          },
+          "repliedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "author", "rating", "text", "visitedOn" ]
+      },
       "DemoControllerInfo" : {
         "properties" : {
           "enabled" : {
@@ -31597,6 +31832,18 @@
           },
           "photoUrl" : {
             "type" : "string"
+          },
+          "pageUrl" : {
+            "type" : "string"
+          },
+          "specialty" : {
+            "type" : "string"
+          },
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
         "required" : [ "fullName" ]
@@ -31627,6 +31874,29 @@
           },
           "photoUrl" : {
             "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pageUrl" : {
+            "type" : "string"
+          },
+          "specialty" : {
+            "type" : "string"
+          },
+          "experienceYears" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "rating" : {
+            "$ref" : "#/components/schemas/PublicRating"
           }
         },
         "required" : [ "fullName" ]
@@ -31705,35 +31975,6 @@
           }
         },
         "required" : [ "durationMinutes", "name" ]
-      },
-      "PublicReview" : {
-        "properties" : {
-          "author" : {
-            "type" : "string"
-          },
-          "rating" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "visitedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "doctorName" : {
-            "type" : "string"
-          },
-          "reply" : {
-            "type" : "string"
-          },
-          "repliedOn" : {
-            "type" : "string",
-            "format" : "date"
-          }
-        },
-        "required" : [ "author", "rating", "text", "visitedOn" ]
       },
       "PatientSourcesChoice" : {
         "properties" : {

@@ -12,6 +12,7 @@ import { HoursLink } from './HoursLink'
 import { DoctorPatientPhone } from './DoctorPatientPhone'
 import { DoctorPay } from './DoctorPay'
 import { DoctorServices } from './DoctorServices'
+import { DoctorSiteProfile } from './DoctorSiteProfile'
 import { InviteLink } from './InviteLink'
 import { DoctorPhone, StaffPhone, type Doctor } from './PhoneParts'
 import { isPhoneLogin } from './texts'
@@ -47,7 +48,8 @@ export const SELF_PROFILE_HINT = 'Фото, имя и «о себе» врач �
  * <li>«Для пациентов» — фото, имя, «Кратко»: их видят пациенты в боте, ведёт сам врач. Админ у чужого
  * вошедшего врача видит их только для чтения; пока врач не вошёл («ждём входа») — заполняет черновик,
  * иначе бот покажет пациентам пустую карточку. Под ними «Телефон для пациентов» ({@link DoctorPatientPhone}, сам врач или
- * админ — и после входа врача): его номер в напоминаниях, если клиника выбрала «Номер врача приёма»;</li>
+ * админ — и после входа врача): его номер в напоминаниях, если клиника выбрала «Номер врача приёма»; ниже — «Профиль на
+ * сайте» ({@link DoctorSiteProfile}, V282: специализация, опыт, языки, образование — сам врач или руководитель);</li>
  * <li>«Работа» — услуги (админ или сам врач), часы работы строкой-ссылкой в «Рабочее время → График» (менять — там), кресло,
  * «Как оплатить мне» — реквизиты и QR врача ({@link DoctorPay}, админ или сам врач);</li>
  * <li>«Вход» — Telegram подключён или «ждём входа», приглашение, телефон.</li>
@@ -86,8 +88,16 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
     ? <ProfileForm key={d.id} doctor={d} draft={!self} onSaved={refresh} who={inline ? <><strong>{d.fullName}</strong><span className="hint">{who}</span></> : undefined} />
     : <ProfileView doctor={d} />
   // «Телефон для пациентов» — сам врач и руководитель (и после входа врача), регистратуре сервер ответит 403
+  // «Профиль на сайте» (V282) — сам врач и руководитель, и после входа врача: страница /c/<код>/d/<id>
+  const siteProfile = editsWork && (
+    <section className="doctor-site" aria-label="Профиль на сайте">
+      <h4 className="group-title small">Профиль на сайте</h4>
+      <DoctorSiteProfile key={`site-${d.id}`} doctorId={d.id} self={self}
+        pageUrl={me.clinic?.code && d.active !== false ? `/c/${me.clinic.code}/d/${d.id}` : null} />
+    </section>
+  )
   const forPatients = editsWork
-    ? <>{profile}<DoctorPatientPhone key={`phone-${d.id}`} doctorId={d.id} self={self} /></>
+    ? <>{profile}<DoctorPatientPhone key={`phone-${d.id}`} doctorId={d.id} self={self} />{siteProfile}</>
     : profile
   const work = (
     <>

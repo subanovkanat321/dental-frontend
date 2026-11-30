@@ -3804,3 +3804,9 @@ button.history-link:hover .history-text { color: var(--link); }
     flex-wrap: nowrap; margin: 0; }
   .day-bottom .waiting-line { box-shadow: 0 2px 12px rgb(15 42 48 / .14); }
 }
+/* «Профиль на сайте» врача (V282 бэкенда) */
+.doctor-site { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--separator); }
+.doctor-site .group-title { margin: 0; }
+.doctor-site-profile fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.doctor-site-profile legend { padding: 0; margin-bottom: 4px; }
+.check-row { display: grid; }

@@ -1284,6 +1284,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/doctors/{id}/site-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["siteProfile"];
+        put: operations["saveSiteProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/doctors/{id}/service-types": {
         parameters: {
             query?: never;
@@ -6292,6 +6308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/doctor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["page_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/demo": {
         parameters: {
             query?: never;
@@ -10825,6 +10857,13 @@ export interface components {
             /** Format: int64 */
             amountSom: number;
         };
+        DoctorProfile: {
+            specialty?: string;
+            /** Format: int32 */
+            careerStartYear?: number;
+            languages: string[];
+            education?: string;
+        };
         DoctorServicesControllerRequest: {
             serviceTypeIds: number[];
         };
@@ -13413,6 +13452,48 @@ export interface components {
             /** Format: int64 */
             serviceTypeId: number;
         };
+        DoctorPagesPage: {
+            /** Format: int64 */
+            id: number;
+            fullName: string;
+            about?: string;
+            photoUrl?: string;
+            specialty?: string;
+            /** Format: int32 */
+            experienceYears?: number;
+            languages: string[];
+            education?: string;
+            services: components["schemas"]["DoctorPagesSvc"][];
+            rating: components["schemas"]["PublicRating"];
+            reviews: components["schemas"]["PublicReview"][];
+            clinicName: string;
+            clinicUrl: string;
+            address?: string;
+            city?: string;
+            bookingUrl?: string;
+            telegramUrl?: string;
+            clinicListed: boolean;
+            pageUrl: string;
+        };
+        DoctorPagesSvc: {
+            name: string;
+            /** Format: int32 */
+            durationMinutes: number;
+            /** Format: int32 */
+            priceSom?: number;
+        };
+        PublicReview: {
+            author: string;
+            /** Format: int32 */
+            rating: number;
+            text: string;
+            /** Format: date */
+            visitedOn: string;
+            doctorName?: string;
+            reply?: string;
+            /** Format: date */
+            repliedOn?: string;
+        };
         DemoControllerInfo: {
             enabled: boolean;
         };
@@ -13442,6 +13523,9 @@ export interface components {
             fullName: string;
             about?: string;
             photoUrl?: string;
+            pageUrl?: string;
+            specialty?: string;
+            languages?: string[];
         };
         DirectoryControllerService: {
             name: string;
@@ -13454,6 +13538,14 @@ export interface components {
             fullName: string;
             about?: string;
             photoUrl?: string;
+            /** Format: int64 */
+            id?: number;
+            pageUrl?: string;
+            specialty?: string;
+            /** Format: int32 */
+            experienceYears?: number;
+            languages?: string[];
+            rating?: components["schemas"]["PublicRating"];
         };
         ClinicPageControllerPage: {
             name?: string;
@@ -13477,18 +13569,6 @@ export interface components {
             durationMinutes: number;
             /** Format: int32 */
             priceSom?: number;
-        };
-        PublicReview: {
-            author: string;
-            /** Format: int32 */
-            rating: number;
-            text: string;
-            /** Format: date */
-            visitedOn: string;
-            doctorName?: string;
-            reply?: string;
-            /** Format: date */
-            repliedOn?: string;
         };
         PatientSourcesChoice: {
             /** Format: int64 */
@@ -18908,6 +18988,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    siteProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorProfile"];
+                };
+            };
+        };
+    };
+    saveSiteProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctorProfile"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorProfile"];
+                };
             };
         };
     };
@@ -28554,6 +28682,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FreeTodayWindow"][];
+                };
+            };
+        };
+    };
+    page_4: {
+        parameters: {
+            query: {
+                code: string;
+                id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorPagesPage"];
                 };
             };
         };
