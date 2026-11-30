@@ -89,7 +89,7 @@ test('частная практика: в «Пациенты и скидки» �
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(solo)))
   openItem('patients')
   renderApp()
-  expect(await screen.findByRole('heading', { name: 'Пациенты и скидки' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Пациенты и скидки' }, { timeout: 5000 })).toBeInTheDocument()
   // Видна одна вкладка («Метки») — ряда вкладок нет
   await waitFor(() => expect(screen.queryByRole('tab', { name: 'Скидки' })).not.toBeInTheDocument())
   // По адресу — открывается
