@@ -83,5 +83,12 @@
 @keyframes ws-eye-wink { 0% { opacity: 0; } 82% { opacity: 1; } }
 
 /* Без движения: последний кадр (лампа горит, «класс», искорки, врач подмигивает), приветствие сразу */
+/* «Уменьшение движения» на телефоне (владелец 2026-11-30: «анимация не двигается, как картинка»): без тряски и наклона,
+   но сценка живая — лампа загорается, «З-з-з!» проявляются и гаснут, затем 👍 и искорки (только прозрачность) */
 @media (prefers-reduced-motion: reduce) {
-  .welcome-logo, .welcome-hello, .welcome-scene, .welcome-scene * { animation: none !important; } }
+  .welcome-logo, .welcome-hello, .welcome-scene, .ws-dentist, .ws-tool, .ws-head, .ws-sweat, .ws-bang { animation: none !important; }
+  .ws-bubble { animation-name: ws-fade-blink !important; }
+  .ws-thumb, .ws-spark { animation-name: ws-fade-in !important; }
+}
+@keyframes ws-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ws-fade-blink { 0% { opacity: 0; } 25%, 70% { opacity: 1; } 100% { opacity: 0; } }
