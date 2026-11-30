@@ -20,6 +20,7 @@ import { hasUnsaved } from './lib/unsaved'
 import { UpdateToast } from './pwa/UpdateToast'
 import { closeAtlas, useAtlasRoute } from './atlas/route'
 import { AtlasBoot, Loading } from './layout/Loading'
+import { Welcome } from './welcome/Welcome'
 import { UpdatingScreen } from './layout/OfflineNotice'
 import { PlatformPasswordHint } from './platform/PlatformPasswordHint'
 
@@ -180,6 +181,7 @@ function Screens() {
   }
   return (
     <Suspense fallback={<Loading className="screen" />}>
+      <Welcome name={me.data.fullName} clinic={me.data.clinic?.brandName} />
       <Shell me={me.data} page={shown} onNavigate={go}>
         <Sections shown={shown} sections={sections} onVisit={setVisited}>
           {(p) => (

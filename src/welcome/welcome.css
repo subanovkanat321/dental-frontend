@@ -1,0 +1,13 @@
+/* Приветствие при входе (Welcome.tsx): на весь экран поверх приложения, светлый фон темы, Тишка и крупное имя */
+.welcome { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px;
+  background: var(--v2-page, var(--page)); color: var(--text); text-align: center; cursor: pointer; transition: opacity .45s ease; }
+/* Фон — сразу (приложение под ним не мигает), появляется только содержимое */
+.welcome > * { animation: welcome-in .35s ease both; }
+.welcome.leaving { opacity: 0; pointer-events: none; }
+.welcome img { margin-bottom: 14px; animation: welcome-in .35s ease both, welcome-wave 1.4s ease-in-out .3s both; }
+.welcome-word { margin: 0; color: var(--hint); font: 600 clamp(1.4rem, 4vw, 2rem)/1.2 var(--display); }
+.welcome-name { margin: 0; font: 700 clamp(2.2rem, 7vw, 3.6rem)/1.15 var(--display); letter-spacing: -.01em; }
+.welcome-clinic { margin: 10px 0 0; color: var(--hint); font-size: 1rem; }
+@keyframes welcome-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes welcome-wave { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 60% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .welcome > *, .welcome img { animation: none; } }
