@@ -213,11 +213,11 @@ test('телефон: «Настройки» — пункты вкладками
   window.location.hash = '/settings'
   renderApp()
   const row = await tabs('Настройки')
-  expect(names(row)[0]).toBe('Сообщения пациентам')
+  expect(names(row)[0]).toBe('Главное')
   await userEvent.click(within(await bottomNav()).getByRole('button', { name: 'Ещё' }))
   await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: 'Настройки' }))
   const sheet = await screen.findByRole('menu', { name: 'Подразделы: Настройки' })
-  expect(rows(sheet)[0]).toBe('Сообщения пациентам')
+  expect(rows(sheet)[0]).toBe('Главное')
   expect([...sheet.querySelectorAll('.nav-group')].map((p) => p.textContent)).toEqual(['Пациентам', 'Работа клиники', 'Аккаунт'])
   for (const a of within(sheet).getAllByRole('menuitem')) expect(a.querySelector('svg.sub-ico')).toHaveAttribute('aria-hidden', 'true')
   // Подсказки — из пунктов «Настроек»: что внутри, вкладками

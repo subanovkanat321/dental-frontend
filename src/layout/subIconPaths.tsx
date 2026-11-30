@@ -71,7 +71,7 @@ export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
   },
   clinic: { about: P.clinic, staff: P.people, services: P.tag, hours: P.clock, chairs: P.chair },
   // С 2026-11-26 — 6 пунктов с вкладками (settings/items)
-  settings: { messages: P.bell, attract: P.megaphone, documents: P.clipList, visits: P.layers, patients: P.tag, account: P.sliders },
+  settings: { main: P.checkList, messages: P.bell, attract: P.megaphone, documents: P.clipList, visits: P.layers, patients: P.tag, account: P.sliders },
 }
 
 
@@ -81,7 +81,7 @@ export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
  * оттенок раздела. Разделы с ярким своим цветом (Пациенты, Касса, Склад) — одним оттенком: там он и так виден.
  */
 export const SUB_TONES: Partial<Record<Page, Record<string, string>>> = {
-  settings: { messages: 'stock', attract: 'instagram', documents: 'memo', visits: 'schedule', patients: 'patients', account: 'settings' },
+  settings: { main: 'clinic', messages: 'stock', attract: 'instagram', documents: 'memo', visits: 'schedule', patients: 'patients', account: 'settings' },
   clinic: { about: 'clinic', staff: 'patients', services: 'stock', hours: 'schedule', chairs: 'learn' },
   platform: {
     clinics: 'platform', analytics: 'patients', finance: 'finance', feedback: 'support', mailing: 'schedule',

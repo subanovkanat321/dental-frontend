@@ -1,5 +1,5 @@
 import { howToPay, STANDARD_DEBT } from './debt'
-import { applyTemplate, DEBT_VARIABLES, unknownVariables, usesVariable } from './reminderTemplate'
+import { applyTemplate, brokenBraces, DEBT_VARIABLES, unknownVariables, usesVariable } from './reminderTemplate'
 import { appointmentPhone, forAppointment, quoteClinic, reminderText, soonText, whenAt } from './texts'
 
 /**
@@ -127,4 +127,11 @@ test('название уже в кавычках — «{клиника}» ша�
   expect(quoteClinic('Улыбка')).toBe('«Улыбка»')
   expect(quoteClinic('Стоматология «Улыбка»')).toBe('Стоматология «Улыбка»')
   expect(quoteClinic('ООО "Дент"')).toBe('ООО "Дент"')
+})
+
+test('незакрытая или лишняя скобка — кусок вокруг неё; правильные переменные и «{ }» — не ошибка', () => {
+  expect(brokenBraces('Здравствуйте, {имя}! Ждём {когда}')).toBeNull()
+  expect(brokenBraces('Скобки { } и {a b} — просто текст')).toBeNull()
+  expect(brokenBraces('Здравствуйте, {имя! Ждём')).toBe('{имя! Ждём')
+  expect(brokenBraces('Ждём вас когда}')).toBe('когда}')
 })

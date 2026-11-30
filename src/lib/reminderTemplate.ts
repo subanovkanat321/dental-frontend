@@ -60,6 +60,19 @@ export function unknownVariables(template: string, names: readonly string[] = NA
   return [...found]
 }
 
+/**
+ * Незакрытая или лишняя скобка: «{имя» или «имя}» — пациент увидел бы скобку. Возвращает кусок вокруг неё (для
+ * сообщения) или null. Правильные {переменные} и пустые «{ }» не трогаем.
+ */
+export function brokenBraces(template: string): string | null {
+  const blank = (m: string) => ' '.repeat(m.length)
+  const rest = template.replace(VARIABLE, blank).replace(/\{[^{}]*\}/g, blank)
+  const at = rest.search(/[{}]/)
+  if (at < 0) return null
+  const start = rest[at] === '{' ? at : template.lastIndexOf(' ', at - 1) + 1
+  return template.slice(start, start + 14).trim()
+}
+
 /** Есть ли в шаблоне переменная ({адрес} — адрес отдельной строкой не дописываем). */
 export function usesVariable(template: string, variable: Variable | DebtVariable): boolean {
   return [...template.matchAll(VARIABLE)].some((m) => m[1]!.toLowerCase() === variable)
@@ -105,4 +118,12 @@ function tidy(line: string): string {
     .replace(/([,;:])(?=[,.!?;:])/g, '')
     .replace(/^[ \t]*[,;:.][ \t]*/, '')
     .trim()
+}
+
+/** Что не так с текстом: неизвестные переменные, незакрытая скобка, длина. invalid — сохранить нельзя. */
+export function templateProblems(text: string, names: readonly string[]): { unknown: string[]; broken: string | null; tooLong: boolean; invalid: boolean } {
+  const unknown = unknownVariables(text, names)
+  const broken = brokenBraces(text)
+  const tooLong = text.trim().length > MAX_LENGTH
+  return { unknown, broken, tooLong, invalid: unknown.length > 0 || broken != null || tooLong }
 }

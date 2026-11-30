@@ -4908,6 +4908,50 @@
         }
       }
     },
+    "/api/clinic/auto-reminders" : {
+      "get" : {
+        "tags" : [ "auto-reminders-controller" ],
+        "operationId" : "autoReminders",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutoRemindersControllerAutoRemindersView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "auto-reminders-controller" ],
+        "operationId" : "updateAutoReminders",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AutoRemindersControllerAutoRemindersRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutoRemindersControllerAutoRemindersView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/audit/settings" : {
       "get" : {
         "tags" : [ "audit-controller" ],
@@ -25713,6 +25757,41 @@
           }
         },
         "required" : [ "active", "preset", "previewKy", "previewRu", "validDays", "validUntil" ]
+      },
+      "AutoRemindersControllerAutoRemindersRequest" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "enabled" ]
+      },
+      "AutoRemindersControllerAutoRemindersView" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minute" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hours" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "enabled", "hour", "hours", "minute" ]
       },
       "AuditControllerSettingsChange" : {
         "properties" : {

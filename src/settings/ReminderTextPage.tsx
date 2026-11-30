@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useSettings } from '../api/settings'
 import { SaveBar } from '../layout/SaveBar'
-import { applyTemplate, MAX_LENGTH, unknownVariables, usesVariable, VARIABLES, type Variable } from '../lib/reminderTemplate'
+import { applyTemplate, templateProblems, usesVariable, VARIABLES, type Variable } from '../lib/reminderTemplate'
 import { appointmentPhone, forAppointment, reminderText, repeatReminderText, soonText, type ReminderSettings } from '../lib/texts'
 import { addDays, todayIn } from '../lib/time'
 import { useDirty } from '../lib/unsaved'
 import { SubHeader } from './SubHeader'
+import { TemplateEditor } from './TemplateEditor'
 import './reminder.css'
 import { Loading } from '../layout/Loading'
 
@@ -33,6 +34,8 @@ const STANDARD_BOT: Record<Lang, string> = {
 const BUTTONS: Record<Lang, [string, string]> = { ru: ['👍 Приду', '🔄 Нужно перенести'], ky: ['👍 Келем', '🔄 Жылдыруу керек'] }
 
 const ADDRESS: Record<Lang, string> = { ru: '📍 Адрес: ', ky: '📍 Дарек: ' }
+
+const NAMES = VARIABLES.map(([name]) => name)
 
 /** Вымышленный пациент предпросмотра: завтра в 10:00. */
 const SAMPLE = { name: 'Айгуль', service: 'Осмотр и консультация', when: { ru: 'завтра в 10:00', ky: 'эртең саат 10:00' } }
@@ -86,7 +89,6 @@ function Editor({ me, settings }: { me: Me; settings: Settings }) {
     ru: settings.reminderTemplate ?? STANDARD_RU,
     ky: settings.reminderTemplateKy ?? '',
   })
-  const field = useRef<HTMLTextAreaElement>(null)
   const ru = own('ru', texts.ru)
   const ky = own('ky', texts.ky)
   const { dirty, commit } = useDirty({ ru, ky })
@@ -102,93 +104,59 @@ function Editor({ me, settings }: { me: Me; settings: Settings }) {
     save.reset()
     setTexts((t) => ({ ...t, [lang]: value }))
   }
-  const insert = (variable: Variable) => {
-    const el = field.current
-    const token = `{${variable}}`
-    const start = el?.selectionStart ?? text.length
-    const end = el?.selectionEnd ?? text.length
-    change(text.slice(0, start) + token + text.slice(end))
-    // Курсор — сразу после вставленной переменной: можно печатать дальше
-    requestAnimationFrame(() => {
-      el?.focus()
-      el?.setSelectionRange(start + token.length, start + token.length)
-    })
-  }
-  const unknown = unknownVariables(text)
-  const tooLong = text.trim().length > MAX_LENGTH
-  const noWhen = text.trim() !== '' && !usesVariable(text, 'когда')
   const active = (me.doctors ?? []).filter((d) => d.active !== false)
   // Предпросмотр «номер врача» — на враче, который указал «Телефон для пациентов» (если такой есть)
   const sample = (settings.reminderContact === 'DOCTOR' ? active.find((d) => settings.doctorPhones?.[String(d.id)]) : null) ?? active[0]
   const doctor = sample?.fullName ?? 'Айгерим Садыкова'
   const preview = forAppointment(settings, sample?.id)
-  // Неизвестная переменная в любом из двух текстов: сервер всё равно не сохранит (422)
-  const invalid = tooLong || unknownVariables(texts.ru).length > 0 || unknownVariables(texts.ky).length > 0
+  // Неизвестная переменная или незакрытая скобка в любом из двух текстов: сервер всё равно не сохранит (422)
+  const invalid = templateProblems(texts.ru, NAMES).invalid || templateProblems(texts.ky, NAMES).invalid
   const serverError = save.error && (save.error.fieldErrors.reminderTemplate ?? save.error.fieldErrors.reminderTemplateKy ?? save.error.message)
   const tomorrow10 = `${addDays(todayIn(), 1)}T04:00:00Z` // 10:00 по Бишкеку
   const whatsapp = reminderText({ startAt: tomorrow10, serviceName: SAMPLE.service, patient: { fullName: SAMPLE.name, telegram: false } },
     { ...preview, reminderTemplate: ru ?? undefined }, doctor)
+  const values: Record<string, string | null | undefined> = {
+    имя: SAMPLE.name, когда: SAMPLE.when[lang], врач: doctor, услуга: SAMPLE.service,
+    клиника: preview.clinicName, адрес: preview.clinicAddress, телефон: preview.clinicPhone, бот: 't.me/…',
+  }
 
   return (
     <form className="form reminder-text" aria-label="Текст напоминания" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       <section className="card-block">
         <p className="hint">
-          Это сообщение получает пациент перед приёмом: от бота клиники — накануне или по кнопке «Напомнить в Telegram», и из
-          карточки приёма — в WhatsApp и SMS (пока своего текста нет — там короткая карточка: дата, врач, адрес, карта, телефон). Кнопки «Приду» и «Нужно перенести» бот добавит сам, к своему тексту в WhatsApp и SMS — строку
-          «Ответьте 1 — приду, 2 — перенести», адрес, телефон («Номер в напоминаниях»), ссылку на карту из «О клинике» и ссылку на бота. Это текст первого напоминания: нажали «Напомнить» ещё раз —
-          уходит стандартный текст повтора. А за 2 часа до приёма бот сам пишет записавшимся через него короткое «⏰ Ждём вас» —
-          этот текст не меняется (он ниже, для справки).
+          Пациент получает его накануне приёма от бота клиники (когда — «Настройки → Главное → Напоминания пациентам») и по кнопке
+          «Напомнить» в карточке приёма — в Telegram или WhatsApp. Кнопки «Приду» и «Нужно перенести», адрес и телефон Tish добавит сам.
         </p>
         <div className="segments" role="group" aria-label="Язык текста">
           <button type="button" aria-pressed={lang === 'ru'} onClick={() => setLang('ru')}>Русский</button>
           <button type="button" aria-pressed={lang === 'ky'} onClick={() => setLang('ky')}>Кыргызский</button>
         </div>
-        <label className="field">
-          <span>{lang === 'ru' ? 'Текст по-русски' : 'Текст по-кыргызски'}</span>
-          <textarea ref={field} rows={6} value={text}
-            placeholder={lang === 'ky' ? (ru ? 'Пусто — уйдёт русский текст клиники' : STANDARD_KY) : STANDARD_RU}
-            aria-invalid={unknown.length > 0 || tooLong} onChange={(e) => change(e.target.value)} />
-        </label>
-        <div className="reminder-vars" role="group" aria-label="Вставить переменную">
-          {VARIABLES.map(([name, title]) => (
-            <button key={name} type="button" className="chip" title={title} onClick={() => insert(name)}>{`{${name}}`}</button>
-          ))}
-        </div>
-        <p className={`hint num${tooLong ? ' error' : ''}`}>{text.trim().length} / {MAX_LENGTH}</p>
-        {unknown.length > 0 && (
-          <p className="error" role="alert">
-            {unknown.length === 1 ? 'Неизвестная переменная ' : 'Неизвестные переменные '}{unknown.map((v) => `{${v}}`).join(', ')} —
-            пациент увидит её как есть. Можно: {VARIABLES.map(([v]) => `{${v}}`).join(', ')}.
-          </p>
-        )}
-        {noWhen && <p className="reminder-warning" role="status">Нет {'{когда}'} — пациент не узнает, когда приём.</p>}
+        <TemplateEditor key={lang} label={lang === 'ru' ? 'Текст по-русски' : 'Текст по-кыргызски'} value={text} onChange={change}
+          standard={lang === 'ru' ? STANDARD_RU : STANDARD_KY} resetTo={lang === 'ru' ? STANDARD_RU : ''}
+          placeholder={lang === 'ky' ? (ru ? 'Пусто — уйдёт русский текст клиники' : STANDARD_KY) : STANDARD_RU}
+          variables={VARIABLES} sample={values}
+          required={[{ name: 'когда', warning: 'Нет «＋ когда» — пациент не узнает, когда приём.' }]}
+          preview={(
+            <div className="reminder-previews">
+              <figure className="reminder-preview" aria-label="Telegram">
+                <figcaption>Telegram</figcaption>
+                <p className="reminder-bubble">{botPreview(lang, ru, ky, preview, doctor)}</p>
+                <div className="reminder-buttons" aria-hidden="true">
+                  {BUTTONS[lang].map((b) => <span key={b}>{b}</span>)}
+                </div>
+              </figure>
+              <figure className="reminder-preview" aria-label="WhatsApp">
+                <figcaption>WhatsApp</figcaption>
+                <p className="reminder-bubble">{whatsapp}</p>
+                {lang === 'ky' && <p className="hint">В WhatsApp уходит русский текст: язык пациента CRM не знает.</p>}
+              </figure>
+            </div>
+          )} />
         {lang === 'ky' && !text.trim() && (
           <p className="hint">{ru ? 'Кыргызоязычным пациентам уйдёт русский текст клиники.' : 'Кыргызоязычным пациентам уйдёт стандартный текст на кыргызском.'}</p>
         )}
-        <div className="actions">
-          <button type="button" className="btn" disabled={lang === 'ru' ? texts.ru.trim() === STANDARD_RU : !texts.ky.trim()}
-            onClick={() => change(lang === 'ru' ? STANDARD_RU : '')}>Вернуть стандартный текст</button>
-        </div>
       </section>
       <ReminderContact settings={settings} doctors={active} sample={sample} />
-      <section className="card-block" aria-label="Предпросмотр">
-        <h2>Предпросмотр</h2>
-        <p className="hint">Вымышленный пациент «{SAMPLE.name}», приём завтра в 10:00.</p>
-        <div className="reminder-previews">
-          <figure className="reminder-preview" aria-label="Telegram">
-            <figcaption>Telegram</figcaption>
-            <p className="reminder-bubble">{botPreview(lang, ru, ky, preview, doctor)}</p>
-            <div className="reminder-buttons" aria-hidden="true">
-              {BUTTONS[lang].map((b) => <span key={b}>{b}</span>)}
-            </div>
-          </figure>
-          <figure className="reminder-preview" aria-label="WhatsApp и SMS">
-            <figcaption>WhatsApp и SMS</figcaption>
-            <p className="reminder-bubble">{whatsapp}</p>
-            {lang === 'ky' && <p className="hint">В WhatsApp и SMS уходит русский текст: язык пациента CRM не знает.</p>}
-          </figure>
-        </div>
-      </section>
       <section className="card-block" aria-label="Другие сообщения о приёме">
         <h2>Другие сообщения о приёме</h2>
         <p className="hint">Их клиника не меняет — показаны по-русски на том же вымышленном пациенте.</p>
@@ -255,12 +223,13 @@ function ReminderContact({ settings, doctors, sample }: { settings: Settings; do
           профиле» → «Для пациентов», руководитель — в карточке врача в «Персонале».
         </p>
       )}
-      <p className="hint small">
+      <details className="hint small">
+        <summary>Где ещё уходит номер врача</summary>
         Номер врача уходит только в сообщениях о его приёме и его работе: напоминание ({'{телефон}'}), ответ на «Нужно
         перенести», «⏰ Ждём вас», «Запись подтверждена», напоминание о долге (если весь долг — за приёмы этого врача),
         памятка после процедуры («Телефон врача»), квитанция, план лечения и приглашение вернуться. Помощь бота,
         «Позвонить в клинику» и поздравления — всегда с номером клиники.
-      </p>
+      </details>
       {change.error && <p className="error" role="alert">{change.error.fieldErrors.reminderContact ?? change.error.message}</p>}
     </section>
   )

@@ -27,13 +27,14 @@ async function groups(who: Me): Promise<[string, string[]][]> {
   const result: [string, string[]][] = []
   for (const el of within(nav).getByRole('group', { name: 'Настройки' }).children) {
     if (el.classList.contains('nav-group')) result.push([el.textContent ?? '', []])
-    else result.at(-1)![1].push(el.querySelector('.nav-sub-title')?.textContent ?? '')
+    else (result.at(-1) ?? result[result.push(['', []]) - 1]!)[1].push(el.querySelector('.nav-sub-title')?.textContent ?? '')
   }
   return result
 }
 
-test('порядок: в «Настройках» 6 пунктов с вкладками (2026-11-26, было 20) — пациентам, работа клиники, аккаунт; «Для пациента» — только раздел меню, без дубля', async () => {
+test('порядок: «Главное» первым (2026-11-30), дальше 6 пунктов с вкладками (2026-11-26, было 20) — пациентам, работа клиники, аккаунт; «Для пациента» — только раздел меню, без дубля', async () => {
   expect(await groups(me)).toEqual([
+    ['', ['Главное']],
     ['Пациентам', ['Сообщения пациентам', 'Привлечение пациентов', 'Документы для пациента']],
     ['Работа клиники', ['Приём', 'Пациенты и скидки']],
     ['Аккаунт', ['Клиника в Tish']],
@@ -55,7 +56,7 @@ async function clinicItems(who: Me): Promise<string[]> {
 test('роли: каждый видит те же пункты, что и раньше (с учётом переезда в «Клинику»)', async () => {
   const flat = async (who: Me) => (await groups(who)).flatMap(([, items]) => items)
   // Врач без прав админа: без сообщений пациентам, меток и скидок, «Клиники в Tish»; внутри пунктов — только его вкладки
-  expect(await flat(doctor)).toEqual(['Привлечение пациентов', 'Документы для пациента', 'Приём'])
+  expect(await flat(doctor)).toEqual(['Главное', 'Привлечение пациентов', 'Документы для пациента', 'Приём'])
   document.body.innerHTML = ''
   expect(await clinicItems(doctor)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время'])
   document.body.innerHTML = ''
@@ -64,11 +65,11 @@ test('роли: каждый видит те же пункты, что и ран
 
 test('роли: ассистенту — без цен услуг и анкеты; регистратуре — услуги без анкеты', async () => {
   const flat = async (who: Me) => (await groups(who)).flatMap(([, items]) => items)
-  expect(await flat(assistant)).toEqual(['Привлечение пациентов', 'Документы для пациента'])
+  expect(await flat(assistant)).toEqual(['Главное', 'Привлечение пациентов', 'Документы для пациента'])
   document.body.innerHTML = ''
   expect(await clinicItems(assistant)).toEqual(['О клинике', 'Персонал', 'Рабочее время'])
   document.body.innerHTML = ''
-  expect(await flat(reception)).toEqual(['Привлечение пациентов', 'Документы для пациента'])
+  expect(await flat(reception)).toEqual(['Главное', 'Привлечение пациентов', 'Документы для пациента'])
   document.body.innerHTML = ''
   expect(await clinicItems(reception)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время'])
 })
