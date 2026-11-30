@@ -1,0 +1,52 @@
+/* 🔔 Колокольчик (src/bell): кнопка вверху меню (компьютер) и пункт «Ещё» (телефон), список уведомлений за 30 дней */
+.bell-btn { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
+  border-radius: var(--radius); background: none; color: var(--hint); cursor: pointer; }
+.bell-btn svg { width: 22px; height: 22px; }
+.bell-btn:hover, .bell-btn.active { background: var(--sunken); color: var(--text); }
+.bell-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bell-btn .bell-badge { position: absolute; top: 3px; right: 2px; min-width: 16px; padding: 0 4px; border-radius: 99px; background: var(--count-new);
+  color: #fff; font-size: .68rem; font-weight: 600; line-height: 16px; text-align: center; box-shadow: 0 0 0 2px var(--card); }
+.brand-row .bell-btn { margin-left: auto; }
+.brand-row .bell-btn + .sidebar-toggle { margin-left: 0; }
+.shell.narrow .brand-row .bell-btn { margin-left: 0; }
+
+.bell-card.pop-menu { width: 360px; max-width: calc(100vw - 16px); max-height: min(560px, calc(100vh - 80px)); padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden; }
+.bell-head { display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 14px; border-bottom: 1px solid var(--line); }
+.bell-head h2 { margin: 0; font-size: 1.05rem; }
+.bell-head .bell-all { margin-left: auto; font-size: .85rem; white-space: nowrap; }
+.bell-head .x-btn { flex: none; }
+.bell-head .bell-all + .x-btn { margin-left: 0; }
+.bell-head h2 + .x-btn { margin-left: auto; }
+.bell-body { overflow-y: auto; overscroll-behavior: contain; }
+.bell-pad { padding: 12px 14px; }
+.bell-body > .empty-state { margin: 12px; }
+.bell-list { list-style: none; margin: 0; padding: 4px; display: grid; gap: 1px; }
+.bell-item { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: var(--r-md); background: none;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .bell-item:hover { background: var(--sunken); } }
+.bell-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.bell-item.unread { background: var(--accent-soft); }
+.bell-item.unread .bell-ico { background: var(--card); }
+@media (hover: hover) { .bell-item.unread:hover { background: color-mix(in srgb, var(--accent-soft) 70%, var(--sunken)); } }
+.bell-ico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sunken);
+  font-size: 1rem; line-height: 1; }
+.bell-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bell-title { display: flex; align-items: baseline; gap: 8px; font-size: .9rem; }
+.bell-title strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.bell-item:not(.unread) .bell-title strong { font-weight: 500; }
+.bell-title time { margin-left: auto; flex: none; color: var(--hint); font-size: .75rem; }
+.bell-msg { color: var(--hint); font-size: .85rem; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bell-dot { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.bell-more { display: block; margin: 4px auto 12px; }
+
+@media (max-width: 760px) {
+  .bell-card.more-card { display: flex; flex-direction: column; gap: 0; padding: 10px 6px 6px; overflow: hidden; }
+  .bell-card.more-card::before { align-self: center; flex: none; }
+  .bell-card .bell-head { padding: 0 4px 8px 10px; }
+  .bell-card .bell-head h2 { font-size: 1.1rem; }
+  .bell-item { padding: 12px 10px; }
+  .more-item[data-section="bell"] .nav-count { margin-left: auto; }
+  .more-item[data-section="bell"] .icon { display: grid; color: var(--ico-stock); }
+  .more-item[data-section="bell"] .icon svg { width: 22px; height: 22px; }
+}

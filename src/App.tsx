@@ -182,7 +182,12 @@ function Screens() {
   return (
     <Suspense fallback={<Loading className="screen" />}>
       <Welcome name={me.data.fullName} clinic={me.data.clinic?.brandName} />
-      <Shell me={me.data} page={shown} onNavigate={go}>
+      <Shell me={me.data} page={shown} onNavigate={go} onOpenLink={(q) => {
+        // 🔔 Уведомление из колокольчика — тот же адрес, что у кнопки бота и push (lib/deepLink)
+        const found = readDeepLink(q)
+        if (found) linkTo(found)
+        else go('schedule')
+      }}>
         <Sections shown={shown} sections={sections} onVisit={setVisited}>
           {(p) => (
             // Предохранитель на раздел: упал один экран — остальное работает

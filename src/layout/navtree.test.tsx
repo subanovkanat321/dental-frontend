@@ -219,7 +219,7 @@ test('старые адреса пунктов «Клиники»: #/settings/st
   }
 })
 
-test('телефон: внизу четыре раздела и «Ещё»; в «Ещё» — свой аватар, «Клиника», «Для пациента», «Настройки», «Помощь»; «Клиника» — лист подразделов', async () => {
+test('телефон: внизу четыре раздела и «Ещё»; в «Ещё» — свой аватар, «🔔 Уведомления», «Клиника», «Для пациента», «Настройки», «Помощь»; «Клиника» — лист подразделов', async () => {
   phone()
   server.use(http.get('*/api/clinic', () => HttpResponse.json({ brandName: 'Стоматология «Тест»', workDays: [] })))
   window.location.hash = '/schedule'
@@ -231,7 +231,7 @@ test('телефон: внизу четыре раздела и «Ещё»; в �
   await userEvent.click(within(nav()).getByRole('button', { name: 'Ещё' }))
   const more = screen.getByRole('dialog', { name: 'Ещё разделы' })
   expect(within(more).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
-    expect.stringContaining('Айгерим Садыкова'), 'Для пациента', 'Клиника', 'Настройки', 'Помощь',
+    expect.stringContaining('Айгерим Садыкова'), 'Уведомления', 'Для пациента', 'Клиника', 'Настройки', 'Помощь',
   ])
   // «Клиника» в «Ещё» — сразу лист её подразделов, как у вкладок внизу (2026-11-21), а не переход в первый пункт
   await userEvent.click(within(more).getByRole('button', { name: 'Клиника' }))

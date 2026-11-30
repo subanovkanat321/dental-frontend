@@ -11671,6 +11671,51 @@
         }
       }
     },
+    "/api/me/notifications/{id}/read" : {
+      "post" : {
+        "tags" : [ "bell-controller" ],
+        "operationId" : "read",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BellControllerUnreadView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/notifications/read-all" : {
+      "post" : {
+        "tags" : [ "bell-controller" ],
+        "operationId" : "readAll",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BellControllerUnreadView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/logout-all" : {
       "post" : {
         "tags" : [ "web-auth-controller" ],
@@ -18135,6 +18180,51 @@
         }
       }
     },
+    "/api/me/notifications" : {
+      "get" : {
+        "tags" : [ "bell-controller" ],
+        "operationId" : "list_20",
+        "parameters" : [ {
+          "name" : "before",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BellControllerNotificationsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/notifications/unread" : {
+      "get" : {
+        "tags" : [ "bell-controller" ],
+        "operationId" : "unread",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BellControllerUnreadView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
@@ -19110,7 +19200,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29222,6 +29312,15 @@
           }
         }
       },
+      "BellControllerUnreadView" : {
+        "properties" : {
+          "unread" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "unread" ]
+      },
       "MyEmailControllerEmailCode" : {
         "properties" : {
           "email" : {
@@ -35083,6 +35182,52 @@
           }
         },
         "required" : [ "pending", "resendSeconds", "secondsLeft" ]
+      },
+      "BellControllerNotificationView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "read" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "read" ]
+      },
+      "BellControllerNotificationsView" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BellControllerNotificationView"
+            }
+          },
+          "unread" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasMore" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hasMore", "unread" ]
       },
       "ExpensesCategorySum" : {
         "properties" : {
