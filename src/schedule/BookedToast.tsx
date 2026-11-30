@@ -32,3 +32,17 @@ export function BookedToast({ appointment, onOpen, onClose }: { appointment: App
     </div>
   )
 }
+
+/** Тот же тост без записи: «Сохранено: перезвонить завтра» после «Не записался» в «Новой записи». */
+export function NoteToast({ text, onClose }: { text: string; onClose: () => void }) {
+  useEffect(() => {
+    const t = window.setTimeout(onClose, SHOW_MS)
+    return () => window.clearTimeout(t)
+  }, [text, onClose])
+  return (
+    <div className="booked-toast" role="status">
+      <span className="booked-toast-text">{text}</span>
+      <button type="button" className="btn ghost small" aria-label="Скрыть" onClick={onClose}>✕</button>
+    </div>
+  )
+}

@@ -40,6 +40,10 @@ import { contactPhone, GUARDIAN_RELATION } from '../lib/guardian'
 import { activeUpcoming, treatingDoctorId, usePatientCard } from './patientCard'
 import type { QueryClient } from '@tanstack/react-query'
 import { BookingTags } from '../tags/BookingTags'
+import { CHANNELS, LEADS, type LeadChannel } from '../patients/leadsApi'
+import { CallbackDay, ReasonChips } from './Callbacks'
+import { defaultCallbackDay, NEW_LEAD_REASONS, outcome, savedText, type Reason } from './callbacksModel'
+import '../patients/leads.css'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -142,7 +146,7 @@ function initialTime(slot: Slot): string {
  * сегодня, время — эта минута вниз до 5, врач — тот, к кому записывает кнопка шапки; вместо сетки
  * свободного — поле времени, главная кнопка — «Начать приём». Сервер walk-in не отличает: это та же запись.
  */
-export function NewAppointmentPanel({ slot, me, initialPatient = null, initialContact = null, fromLeadId, nowDoctorId, onClose, onCreated, onOpenAppointment }: {
+export function NewAppointmentPanel({ slot, me, initialPatient = null, initialContact = null, fromLeadId, nowDoctorId, onClose, onCreated, onOpenAppointment, onLeadSaved }: {
   slot: Slot
   me: Me
   /** К кому «⚡ Сейчас»: выбранный в расписании врач, иначе свой, иначе первый доступный. Нет — врач формы. */
@@ -159,6 +163,11 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   onCreated: (a: Appointment, how?: { walkIn: boolean }) => void
   /** «Уже записан: … Открыть ›» — карточка той записи. */
   onOpenAppointment?: (a: Appointment) => void
+  /**
+   * «Не записался — сохранить как обращение» (2026-11-30): есть — внизу формы переключатель; сохранили — форма
+   * закрывается, текст — для тоста («Сохранено: перезвонить завтра»).
+   */
+  onLeadSaved?: (text: string) => void
 }) {
   useClose(onClose)
 
@@ -202,6 +211,14 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   const [problem, setProblem] = useState('')
   // «Записать сюда» в подсказке листа ожидания: после записи сервер уберёт эту строку листа
   const [fromWaitlist, setFromWaitlist] = useState<WaitlistEntry | null>(null)
+  // «Не записался» (2026-11-30): вместо записи — обращение на этого пациента: что ответил, когда перезвонить, откуда.
+  // По умолчанию — обычная запись. Ассистенту обращений нет (сервер — 403); из «Записать» по обращению — не нужно:
+  // там «Не записался» — в списке «📞 Перезвонить»
+  const canNotBook = onLeadSaved != null && !isAssistant(me) && fromLeadId == null
+  const [notBooked, setNotBooked] = useState(false)
+  const [reason, setReason] = useState<Reason | null>(null)
+  const [callbackDay, setCallbackDay] = useState(() => defaultCallbackDay())
+  const [channel, setChannel] = useState<LeadChannel>('CALL')
 
   // Новый слот (нажали в другое место) — новое время и врач, введённое о пациенте остаётся.
   // Меняем состояние прямо при отрисовке, а не в эффекте: React перерисует сразу, без мигания
@@ -225,6 +242,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     setWalkIn(false)
     setTouched(UNTOUCHED)
     setSnap(null)
+    // Ошибка прошлой попытки («Выберите время») к новому слоту не относится
+    setProblem('')
   }
   useEffect(() => { touchedNow.current = UNTOUCHED }, [shown])
 
@@ -387,10 +406,71 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     },
   })
 
+  // «Не записался»: обращение на пациента — что ответил и когда перезвонить; номер возьмёт сервер из карточки (если есть)
+  const saveLead = useMutation<Schemas['LeadView'], ApiError, Patient>({
+    mutationFn: (p) => {
+      const o = outcome(reason!, callbackDay, comment)
+      return unwrap(api.POST('/api/leads', {
+        body: { patientId: p.id, fullName: p.fullName || undefined, channel, wish: o.wish, callbackAt: o.callbackAt, status: o.status, reason: o.reason },
+      }))
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: LEADS })
+      void client.invalidateQueries({ queryKey: ['patient-timeline'] })
+      onLeadSaved?.(savedText(reason!, callbackDay))
+    },
+  })
+
+  /** Пациент формы: выбранный или новый (заводим сейчас — с метками). null — не вышло (ошибка уже на экране). */
+  const ensurePatient = async (allowDuplicate: boolean): Promise<Patient | null> => {
+    if (patient) return patient
+    if (!adding) {
+      setProblem(query.trim() ? 'Выберите пациента из списка или «＋ Новый пациент»' : 'Введите имя или номер пациента')
+      return null
+    }
+    let who: Patient
+    try {
+      who = await createPatient.mutateAsync({ allowDuplicate })
+      setDuplicate(null)
+    } catch (error) {
+      // Номер уже есть — скорее всего, тот же человек: предлагаем выбрать его (D19 бэкенда)
+      if (error instanceof ApiError && error.code === 'duplicate-patient') {
+        setDuplicate((error.problem.patient as Patient | undefined) ?? null)
+      }
+      return null
+    }
+    if (newTags.length) {
+      // Тот же PUT, что строка меток в карточке пациента; не поставилась — запись всё равно создаём, но скажем
+      const failed = (await Promise.all(newTags.map((tagId) => unwrap(api.PUT('/api/patients/{id}/tags/{tagId}', {
+        params: { path: { id: who.id, tagId } }, body: { on: true },
+      })).then(() => false, () => true)))).some(Boolean)
+      void client.invalidateQueries({ queryKey: ['patient-tags'] })
+      if (failed) void notify('Пациент добавлен, но не все метки поставились — поставьте их в карточке пациента.')
+      setNewTags([])
+    }
+    setPatient(who)
+    setAdding(false)
+    return who
+  }
+
+  const submitLead = async (allowDuplicate: boolean) => {
+    if (!reason) {
+      setProblem('Выберите, что ответил пациент')
+      return
+    }
+    const who = await ensurePatient(allowDuplicate)
+    if (who) saveLead.mutate(who)
+  }
+
   const submit = async (e: FormEvent, allowDuplicate = false) => {
     e.preventDefault()
     setProblem('')
     create.reset()
+    saveLead.reset()
+    if (notBooked) {
+      await submitLead(allowDuplicate)
+      return
+    }
     if (!time) {
       setProblem('Выберите время')
       return
@@ -403,35 +483,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     // Уже записан на этот день (строка «Уже записан на этот день» под именем) — переспросить: двойная запись чаще ошибка
     const same = patient && !walkIn ? activeUpcoming(card.data).find((a) => a.startAt.length > 0 && dateOfInstant(a.startAt) === date) : undefined
     if (same && !(await ask(`${patient!.fullName} уже записан на этот день: ${timeOf(same.startAt)}. Записать ещё одну запись?`, { ok: 'Записать ещё' }))) return
-    let who = patient
-    if (!who) {
-      if (!adding) {
-        setProblem('Выберите пациента или добавьте нового')
-        return
-      }
-      try {
-        who = await createPatient.mutateAsync({ allowDuplicate })
-        setDuplicate(null)
-      } catch (error) {
-        // Номер уже есть — скорее всего, тот же человек: предлагаем выбрать его (D19 бэкенда)
-        if (error instanceof ApiError && error.code === 'duplicate-patient') {
-          setDuplicate((error.problem.patient as Patient | undefined) ?? null)
-        }
-        return
-      }
-      if (newTags.length) {
-        // Тот же PUT, что строка меток в карточке пациента; не поставилась — запись всё равно создаём, но скажем
-        const failed = (await Promise.all(newTags.map((tagId) => unwrap(api.PUT('/api/patients/{id}/tags/{tagId}', {
-          params: { path: { id: who!.id, tagId } }, body: { on: true },
-        })).then(() => false, () => true)))).some(Boolean)
-        void client.invalidateQueries({ queryKey: ['patient-tags'] })
-        if (failed) void notify('Пациент добавлен, но не все метки поставились — поставьте их в карточке пациента.')
-        setNewTags([])
-      }
-      setPatient(who)
-      setAdding(false)
-    }
-    create.mutate(who)
+    const who = await ensurePatient(allowDuplicate)
+    if (who) create.mutate(who)
   }
 
   /**
@@ -477,22 +530,33 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     // Только при открытии: дальше форма — в руках сотрудника
   }, [initialContact])
 
-  // «＋ Новый пациент»: что ввели в поиск — подставим (номер — в телефон, иначе — в имя)
+  // «＋ Новый пациент «…»»: что ввели в поиск — подставим (номер — в телефон, иначе — в имя)
   const startAdding = () => {
     if (adding) return
     setAdding(true)
+    setProblem('')
     const number = query.replace(/\D/g, '').length >= 9 ? phoneFromText(query) : null
     if (number) setPhone(number)
     else if (query.trim()) setName(query.trim())
   }
+  // «← назад к поиску»: введённое в поиск остаётся — список найденных снова на месте
+  const backToSearch = () => {
+    setAdding(false)
+    setName('')
+    setPhone('')
+    setDuplicate(null)
+    createPatient.reset()
+  }
 
   const fieldError = (field: string) =>
     create.error?.fieldErrors[field] ?? createPatient.error?.fieldErrors[field]
-  const error = problem
+  // «Выберите время» — только пока время и правда не выбрано (выбрали потом нажатием в свободное окно — ошибки нет)
+  const error = (problem === 'Выберите время' && time ? '' : problem)
+    || (notBooked && saveLead.error?.message)
     || (create.error && !create.error.fieldErrors.startAt && (walkIn || create.error.code !== 'time-taken') && create.error.message)
     || (createPatient.error && !Object.keys(createPatient.error.fieldErrors).length && createPatient.error.code !== 'duplicate-patient'
       && createPatient.error.message)
-  const busy = create.isPending || createPatient.isPending
+  const busy = create.isPending || createPatient.isPending || saveLead.isPending
   const offeredCodes = (promoCodes.data ?? []).filter((p) => p.active !== false && !expired(p, todayIn()))
   // Длительность врач может поставить сам (2026-11-21, владелец: коронки на 3 зуба — 90 минут, а у услуги 30): выбрал
   // вручную — выбор услуг его больше не перетирает; по умолчанию — сумма длительностей услуг
@@ -554,8 +618,9 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     // Длительность — сумма длительностей услуг × количество (дальше её можно поправить), до 8 часов
     const minutes = minutesOf(next, activeServices, (id) => qtyOf(id, kept))
     if (minutes > 0 && !touchedNow.current.duration) setDuration(minutes)
-    // Первую услугу выбрали — дальше время (на телефоне сам прокрутим к нему)
-    if (added && next.length === 1) reveal(walkIn ? submitRef.current : timeRef.current, walkIn)
+    // Первую услугу выбрали — дальше время (на телефоне сам прокрутим к нему); время уже стоит (нажали в свободное окно,
+    // «⚡ Сейчас») — сразу к «Записать»
+    if (added && next.length === 1) reveal(walkIn || time ? submitRef.current : timeRef.current, walkIn || Boolean(time))
   }
   /**
    * Строки записи с количеством, зубами и этапами плана — если выбрана хоть одна карточка плана; иначе — как раньше,
@@ -601,20 +666,15 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
       <header className="panel-head">
         <div>
           <div className="with-hint"><h2>Новая запись</h2><HelpHint hint="newAppointment" /></div>
-          <span className="hint new-appt-where">{[time, shortDay(date), doctors.length > 1 ? doctorFull : null].filter(Boolean).join(' · ')}</span>
+          <span className="hint new-appt-where">{notBooked ? 'Без записи — обращение' : [time, shortDay(date), doctors.length > 1 ? doctorFull : null].filter(Boolean).join(' · ')}</span>
         </div>
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
       <form className="form" onSubmit={(e) => void submit(e)} data-advance onKeyDown={advanceOnEnter}>
         <fieldset className="field">
           <legend>Пациент</legend>
-          {/* Два пути явно: уже есть в «Пациентах» — найти; впервые — завести (номер — можно потом) */}
-          {!patient && (
-            <div className="segments patient-mode" role="group" aria-label="Пациент">
-              <button type="button" aria-pressed={!adding} onClick={() => { setAdding(false); createPatient.reset() }}>🔍 Из пациентов</button>
-              <button type="button" aria-pressed={adding} onClick={startAdding}>＋ Новый пациент</button>
-            </div>
-          )}
+          {/* Одно поле «Имя или номер» (2026-11-30, владелец): нашли — выбрать; нет — «＋ Новый пациент «…»» в конце списка.
+              Переключателя «Из пациентов | Новый пациент» больше нет: выбирать путь заранее не нужно */}
           {patient ? (
             <>
               <div className="chosen">
@@ -631,6 +691,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
             </>
           ) : adding ? (
             <>
+              <button type="button" className="link back-to-search" onClick={backToSearch}>← назад к поиску</button>
               {/* key: иначе React взял бы <input> поиска и поменял ему свойства — autoFocus срабатывает только
                   у нового поля, и на телефоне после «＋ Новый пациент» курсора в имени не было */}
               <input key="name" ref={nameRef} aria-label="Имя и фамилия" placeholder="Имя и фамилия" value={name} required autoFocus={!name} enterKeyHint="next"
@@ -676,8 +737,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
             </>
           ) : (
             <>
-              {/* Подсказка «начните вводить имя…» не нужна: её говорят плейсхолдер и сегменты над полем */}
-              <input key="search" type="search" aria-label="Найти пациента" placeholder="Имя или номер" value={query} autoFocus
+              <input key="search" type="search" aria-label="Имя или номер" placeholder="Имя или номер" value={query} autoFocus
                 onChange={(e) => setQuery(e.target.value)}
                 onPaste={(e) => {
                   // Вставили номер (скопированный в Контактах, с именем или без) — как «📋 Вставить номер»
@@ -713,18 +773,34 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
                 </ul>
               )}
               {/* «Как в блокноте» (2026-11-30): ввели имя — нет в списке (или не тот) — одно нажатие, и имя уже в новом
-                  пациенте, курсор — в номере. Режим «＋ Новый пациент» выбирать заранее не нужно */}
-              {search.length >= 2 && found.data && (
-                <>
-                  <button type="button" className="btn new-from-search" onClick={startAdding}>
-                    ＋ Новый пациент{query.trim() ? ` «${query.trim()}»` : ''}</button>
-                </>
+                  пациенте, курсор — в номере (ввели номер — он в телефоне, курсор — в имени). Ничего не нашлось — она одна */}
+              {query.trim() && (search.length < 2 || !found.isFetching || found.data) && (
+                <button type="button" className="btn new-from-search" onClick={startAdding}>
+                  ＋ Новый пациент «{query.trim()}»</button>
               )}
               <ContactPick onContact={applyContact} />
             </>
           )}
         </fieldset>
 
+        {notBooked ? (
+          // «Не записался»: без дня, времени и врача — что ответил, когда перезвонить, откуда, комментарий
+          <section className="not-booked" aria-label="Обращение без записи">
+            <div className="field"><span>Что ответил</span>
+              <ReasonChips reasons={NEW_LEAD_REASONS} value={reason} onChange={(r) => { setReason(r); setProblem('') }} /></div>
+            {reason === 'callback' && <CallbackDay value={callbackDay} onChange={setCallbackDay} />}
+            <label className="field"><span>{reason === 'refused' ? 'Почему' : 'Комментарий'} <span className="hint">— необязательно</span></span>
+              <textarea rows={2} maxLength={300} placeholder={reason === 'refused' ? 'Например: дорого, далеко' : 'Например: цена импланта, перезвонить после зарплаты'}
+                value={comment} onChange={(e) => setComment(e.target.value)} /></label>
+            <div className="field"><span id="lead-channel-label">Откуда <span className="hint">— если знаете</span></span>
+              <div className="chips-pick" role="group" aria-labelledby="lead-channel-label">
+                {CHANNELS.filter(([key]) => key !== 'SITE' && key !== 'RECOMMENDATION').map(([key, title]) => (
+                  <button key={key} type="button" className="chip" aria-pressed={channel === key} onClick={() => setChannel(key)}>{title}</button>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : <>
         {activeServices.length > 0 && (
           <div className="field"><span>Услуга</span>
             {planGroups.groups.length > 0 && (
@@ -845,11 +921,19 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
             </div>
           </Fold>
         )}
+        </>}
+        {canNotBook && (
+          <label className="not-booked-switch">
+            <input type="checkbox" role="switch" checked={notBooked} onChange={(e) => { setNotBooked(e.target.checked); setProblem(''); saveLead.reset() }} />
+            Не записался — сохранить как обращение
+          </label>
+        )}
         {/* Кнопка прилипает к низу панели (и на компьютере 1440×900, и на телефоне) и называет итог */}
         <div className="new-appt-bar">
           {error && <p className="error" role="alert">{error}</p>}
           <button ref={submitRef} type="submit" className="btn primary" disabled={busy}>
-            {busy ? <><Spinner />Записываем…</> : walkIn ? 'Начать приём' : <>Записать{time && <>{' · '}<span className="new-appt-when">{when}</span></>}</>}
+            {busy ? <><Spinner />{notBooked ? 'Сохраняем…' : 'Записываем…'}</> : notBooked ? 'Сохранить обращение'
+              : walkIn ? 'Начать приём' : <>Записать{time && <>{' · '}<span className="new-appt-when">{when}</span></>}</>}
           </button>
         </div>
       </form>

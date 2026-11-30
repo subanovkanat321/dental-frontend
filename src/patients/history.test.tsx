@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
-import { timelineText, timelineWho, type TimelineItem } from './timeline'
+import { timelineSub, timelineText, timelineWho, type TimelineItem } from './timeline'
 
 /**
  * «История» пациента (шаг 8А): живая лента в карточке — по дням, значок и короткий текст, время и кто; «Показать ещё»
@@ -45,7 +45,12 @@ test('тексты ленты: запись с переносом, отмена 
   expect(timelineText(item({ key: 'c', kind: 'PAYMENT', at: '2026-11-01T04:00:00Z', amountSom: 3000, detail: 'CASH' }))).toMatch(/^Оплата 3\s000 сом · наличные$/)
   expect(timelineText(item({ key: 'd', kind: 'RATED', at: '2026-11-01T04:00:00Z', count: 4 }))).toBe('Оценил приём: ★★★★')
   expect(timelineText(item({ key: 'e', kind: 'PLAN_STEPS', at: '2026-11-01T04:00:00Z', count: 3 }))).toBe('План лечения: 3 новых шага')
-  expect(timelineText(item({ key: 'h', kind: 'LEAD', at: '2026-11-01T04:00:00Z', detail: 'CALL', extra: 'BOOKED' }))).toBe('Обращение · звонок: записан')
+  expect(timelineText(item({ key: 'h', kind: 'LEAD', at: '2026-11-01T04:00:00Z', detail: 'CALL', extra: 'BOOKED' }))).toBe('Звонил: записан')
+  // «Не записался» в «Новой записи»: пояснение — в service; в серой строке его не повторяем
+  const asked = item({ key: 'h2', kind: 'LEAD', at: '2026-11-30T04:00:00Z', detail: 'CALL', extra: 'THINKING', service: 'Спросил цену' })
+  expect(timelineText(asked)).toBe('Звонил: спросил цену, думает')
+  expect(timelineSub(asked)).toBe('')
+  expect(timelineText(item({ key: 'h3', kind: 'LEAD', at: '2026-11-30T04:00:00Z', detail: 'WHATSAPP', extra: 'REFUSED', service: 'дорого' }))).toBe('Писал в WhatsApp: дорого, отказался')
   expect(timelineWho(item({ key: 'f', kind: 'BIRTHDAY', at: '2026-11-01T04:00:00Z' }))).toBe('бот')
   expect(timelineWho(item({ key: 'g', kind: 'QUESTION', at: '2026-11-01T04:00:00Z', byPatient: true }))).toBe('пациент')
 })

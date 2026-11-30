@@ -135,7 +135,7 @@ test('нажать на пустое место у врача — «Новая �
   expect(within(grid).getByRole('button', { name: '09:00' })).toHaveAttribute('aria-pressed', 'true')
   expect(chosenDoctor(panel)).toBe('Дастан Т.')
 
-  await userEvent.type(within(panel).getByLabelText('Найти пациента'), 'Нур')
+  await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   await pickService(panel, 'Чистка')
   expect(within(panel).getByLabelText('Длительность')).toHaveAttribute('data-value', '60')
@@ -173,11 +173,12 @@ test('новый пациент с номером, который уже ест�
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
-  // Поле поиска было в фокусе — после «＋ Новый пациент» курсор сразу в имени (на телефоне — клавиатура)
-  expect(within(panel).getByRole('searchbox', { name: 'Найти пациента' })).toHaveFocus()
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ Новый пациент' }))
-  expect(within(panel).getByLabelText('Имя и фамилия')).toHaveFocus()
-  await userEvent.type(within(panel).getByLabelText('Имя и фамилия'), 'Айжан')
+  // Одно поле «Имя или номер» в фокусе; ввели имя — «＋ Новый пациент «Айжан»»: имя уже в форме, курсор — в номере
+  expect(within(panel).getByRole('searchbox', { name: 'Имя или номер' })).toHaveFocus()
+  await userEvent.type(within(panel).getByRole('searchbox', { name: 'Имя или номер' }), 'Айжан')
+  await userEvent.click(await within(panel).findByRole('button', { name: '＋ Новый пациент «Айжан»' }))
+  expect(within(panel).getByLabelText('Имя и фамилия')).toHaveValue('Айжан')
+  expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveFocus()
   await userEvent.type(within(panel).getByLabelText('Телефон'), '555 000 111')
   // Время не подставлено — выбрать в сетке свободного
   await userEvent.click(await within(panel).findByRole('button', { name: '23:00' }))
@@ -245,7 +246,7 @@ test('время успели занять (409 time-taken) — «Время з�
   await userEvent.click(await screen.findByRole('group', { name: 'Дастан Т.' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
   await within(panel).findByRole('group', { name: 'Свободное время' })
-  await userEvent.type(within(panel).getByLabelText('Найти пациента'), 'Нур')
+  await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   const before = slotCalls
   await userEvent.click(within(panel).getByRole('button', { name: /^Записать( ·|$)/ }))

@@ -17,7 +17,7 @@ export type Sub = { key: string; title: string; group?: string; hint?: string }
  */
 const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
   patients: {
-    all: 'Вся база и поиск', booked: 'У кого есть запись', waitlist: 'Ждут свободного времени', leads: 'Позвонили, ещё не записаны', comeback: 'Бросили, отменили, группы',
+    all: 'Вся база и поиск', booked: 'У кого есть запись', waitlist: 'Ждут свободного времени', comeback: 'Бросили, отменили, группы',
     recall: 'Пора на профосмотр', nobot: 'Пригласить в бот клиники', questions: 'Вопросы из бота',
     tasks: 'Позвонить, напомнить', ratings: 'Как оценили приёмы',
   },
@@ -49,7 +49,7 @@ export type Counts = Partial<Record<string, number>>
  * остальные — серым. Всегда заметные — вопросы пациентов, просроченные задачи и обращения (новые и «перезвонить» сегодня); «Лист ожидания» — когда в нём
  * есть новые с прошлого захода (Shell, layout/waitlistSeen.ts).
  */
-export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks', 'patients/leads'])
+export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks'])
 
 /** Заметное ли число у подраздела: `loud` — набор от Shell (LOUD + то, что заметно сейчас), без него — LOUD. */
 export function isLoud(loud: ReadonlySet<string> | undefined, page: Page, key: string): boolean {
@@ -75,8 +75,7 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       // с 2026-11-24 в ней же бывшие «Бросили лечение» и «Группы» (старые адреса — lib/route); ассистенту (денег не видит) — «Профосмотр»
       // «Оценки» (2026-11-19) — в конце: смотрят реже, чем записывают и отвечают; кто чьи оценки видит — lib/roles
       return [{ key: 'all', title: 'Все' }, { key: 'booked', title: 'Записаны' }, { key: 'waitlist', title: 'Лист ожидания' },
-        // «Обращения» (шаг 8Б) — кто позвонил или написал, а записи ещё нет; ассистенту нет (сервер — 403)
-        ...(isAssistant(me) ? [] : [{ key: 'leads', title: 'Обращения' }]),
+        // «Обращения» как подраздела нет (2026-11-30): «Не записался» — в «Новой записи», «📞 Перезвонить» — внизу дня
         isAssistant(me) ? { key: 'recall', title: 'Профосмотр' } : { key: 'comeback', title: 'Позвать снова' },
         // «Без бота» (2026-11-20) — кого пригласить в бот клиники: напоминания станут бесплатными
         { key: 'nobot', title: 'Без бота' },

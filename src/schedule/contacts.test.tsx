@@ -85,7 +85,7 @@ test('«📋 Вставить номер»: в буфере не номер — 
 test('вставили номер прямо в поиск — как «Вставить номер»', async () => {
   backend([])
   const panel = await openNew()
-  await userEvent.click(within(panel).getByRole('searchbox', { name: 'Найти пациента' }))
+  await userEvent.click(within(panel).getByRole('searchbox', { name: 'Имя или номер' }))
   await userEvent.paste('+996 773 12-34-56')
 
   expect(await within(panel).findByRole('textbox', { name: 'Телефон' })).toHaveValue('773 123 456')
@@ -171,20 +171,21 @@ test('«＋ Новый пациент» открыт — круглая кноп
   const select = vi.fn(() => Promise.resolve([{ name: ['Бакыт Асанов'], tel: ['+996 700 11-22-33'] }]))
   Object.defineProperty(navigator, 'contacts', { value: { select }, configurable: true })
   const panel = await openNew()
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ Новый пациент' }))
+  await userEvent.type(within(panel).getByRole('searchbox', { name: 'Имя или номер' }), 'Бакыт')
+  await userEvent.click(await within(panel).findByRole('button', { name: '＋ Новый пациент «Бакыт»' }))
   await userEvent.click(within(panel).getByRole('button', { name: 'Выбрать из контактов' }))
 
   expect(await within(panel).findByLabelText('Имя и фамилия')).toHaveValue('Бакыт Асанов')
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveValue('700 112 233')
-  expect(searched).toEqual(['700112233'])
+  expect(searched).toContain('700112233')
 })
 
 test('«＋ Новый пациент» без записной книжки — «📋 Вставить номер» тоже в форме', async () => {
   backend([])
   clipboard(() => Promise.resolve('0555123456'))
   const panel = await openNew()
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ Новый пациент' }))
-  await userEvent.type(within(panel).getByLabelText('Имя и фамилия'), 'Айгуль')
+  await userEvent.type(within(panel).getByRole('searchbox', { name: 'Имя или номер' }), 'Айгуль')
+  await userEvent.click(await within(panel).findByRole('button', { name: '＋ Новый пациент «Айгуль»' }))
   fireEvent.click(within(panel).getByRole('button', { name: '📋 Вставить номер' }))
 
   expect(await within(panel).findByRole('textbox', { name: 'Телефон' })).toHaveValue('555 123 456')

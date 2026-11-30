@@ -18,10 +18,21 @@ const CHANNEL: Record<string, string> = {
   PAGE: 'по ссылке',
 }
 
-/** Обращение до записи (шаг 8Б): откуда и что с ним — те же слова, что в «Пациенты → Обращения». */
-const LEAD_CHANNEL: Record<string, string> = {
-  CALL: 'звонок', WHATSAPP: 'WhatsApp', INSTAGRAM: 'Instagram', TELEGRAM: 'Telegram', SITE: 'сайт', WALK_IN: 'пришёл сам',
-  RECOMMENDATION: 'по рекомендации', OTHER: 'другое',
+/**
+ * Обращение до записи: «Звонил: спросил цену, думает» (2026-11-30, «Не записался» в «Новой записи»). Глагол — по каналу,
+ * дальше — пояснение (что хотел, причина отказа: сервер кладёт его в service) и что с обращением.
+ */
+const LEAD_VERB: Record<string, string> = {
+  CALL: 'Звонил', WHATSAPP: 'Писал в WhatsApp', INSTAGRAM: 'Писал в Instagram', TELEGRAM: 'Писал в Telegram', SITE: 'Обращение с сайта',
+  WALK_IN: 'Приходил', RECOMMENDATION: 'Обращение по рекомендации', OTHER: 'Обращение',
+}
+
+function leadText(i: TimelineItem): string {
+  const note = i.service ? i.service.replace(/^./, (c) => c.toLowerCase()) : null
+  // «Новое» без пояснения — просто «Звонил»; со статусом — «думает», «отказался», «записан»
+  const status = i.extra && i.extra !== 'NEW' ? LEAD_STATUS[i.extra] : null
+  const tail = [note, status].filter(Boolean).join(', ')
+  return `${LEAD_VERB[i.detail ?? ''] ?? 'Обращение'}${tail ? `: ${tail}` : ''}`
 }
 const LEAD_STATUS: Record<string, string> = {
   NEW: 'новое', NO_ANSWER: 'не дозвонились', THINKING: 'думает', BOOKED: 'записан', REFUSED: 'отказался',
@@ -136,12 +147,14 @@ export function timelineText(i: TimelineItem): string {
     case 'MERGED': return `Объединили с карточкой «${i.extra ?? ''}»`
     case 'GROUP_MESSAGE': return `Сообщение группы «${i.extra ?? ''}»${via(i.detail)}`
     case 'GROUP_OPT_OUT': return 'Попросил не присылать сообщения групп'
-    case 'LEAD': return `Обращение${i.detail && LEAD_CHANNEL[i.detail] ? ` · ${LEAD_CHANNEL[i.detail]}` : ''}: ${LEAD_STATUS[i.extra ?? ''] ?? 'изменилось'}`
+    case 'LEAD': return leadText(i)
   }
 }
 
 /** Серая строка под событием: услуга и врач (для приёмов и листа ожидания). */
 export function timelineSub(i: TimelineItem): string {
+  // У обращения в service — пояснение, оно уже в тексте строки
+  if (i.kind === 'LEAD') return ''
   return [i.service, i.doctor].filter(Boolean).join(' · ')
 }
 

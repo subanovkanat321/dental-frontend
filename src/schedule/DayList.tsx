@@ -66,7 +66,7 @@ function shortName(name: string): string {
  * Один врач — его день; «Все врачи» — все приёмы вместе, у строки имя врача, свободные окна
  * каждого врача отдельно. У приёма — быстрое напоминание (Telegram или WhatsApp). Завтра — «Готово X из Y».
  */
-export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onNewHere, selectedId, all, doctorsNote, paintOf, onCalendar, inToolbar, windows = [], onWindows, emptyActions }: {
+export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onNewHere, selectedId, all, doctorsNote, paintOf, onCalendar, inToolbar, windows = [], onWindows, emptyActions, bottom }: {
   me: Me
   doctors: Doctor[]
   date: string
@@ -96,6 +96,8 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
   onWindows?: () => void
   /** «Список» на компьютере: в пустом дне — «＋ Новая запись» и «Открыть завтра» (владелец 2026-11-27) */
   emptyActions?: ReactNode
+  /** Ещё строки нижней полосы дня рядом с «Лист ожидания» — «📞 Перезвонить: N» (SchedulePage) */
+  bottom?: ReactNode
 }) {
   const today = todayIn()
   const many = all ?? doctors.length > 1
@@ -265,10 +267,20 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
               // (WebKit) при перестановке в прокручиваемом блоке со scroll-snap оставлял «призрак» прежней колонки
               // поверх соседней, пока экран не перерисуется
               <div key={order} ref={columns} className={groups.length > 2 ? 'doctor-columns peek' : 'doctor-columns'} style={{ '--cols': groups.length } as CSSProperties}>{blocks}</div>
-            ) : blocks}{empty}<WaitingLine windows={windows} onWindows={onWindows} /></>
+            ) : blocks}{empty}</>
           })()}
+      {/* Нижняя полоса дня (2026-11-30, владелец): «Лист ожидания» и «📞 Перезвонить» — внизу, над меню, а не посреди
+          экрана под пустым днём; на компьютере — в конце списка дня */}
+      {(waitingOf(windows) > 0 && onWindows || bottom) && (
+        <div className="day-bottom" role="group" aria-label="Внизу дня"><WaitingLine windows={windows} onWindows={onWindows} />{bottom}</div>
+      )}
     </div>
   )
+}
+
+/** Сколько разных пациентов из листа ожидания подходят в свободное время дня. */
+function waitingOf(windows: FreeWindow[]): number {
+  return new Set(windows.flatMap((w) => w.matches.filter((m) => !m.declined).map((m) => m.entryId))).size
 }
 
 /**
@@ -278,7 +290,7 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
  */
 function WaitingLine({ windows, onWindows }: { windows: FreeWindow[]; onWindows?: () => void }) {
   if (!onWindows) return null
-  const n = new Set(windows.flatMap((w) => w.matches.filter((m) => !m.declined).map((m) => m.entryId))).size
+  const n = waitingOf(windows)
   if (n === 0) return null
   return (
     <button type="button" className="waiting-line" onClick={onWindows}>

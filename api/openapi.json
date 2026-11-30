@@ -24309,9 +24309,15 @@
           "patientId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "NO_ANSWER", "THINKING", "BOOKED", "REFUSED" ]
+          },
+          "reason" : {
+            "type" : "string"
           }
-        },
-        "required" : [ "phone" ]
+        }
       },
       "LeadView" : {
         "properties" : {
@@ -24393,7 +24399,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "channel", "createdAt", "createdByName", "due", "id", "mine", "overdue", "phone", "responsibleId", "responsibleName", "status", "statusTitle", "updatedAt" ]
+        "required" : [ "channel", "createdAt", "createdByName", "due", "id", "mine", "overdue", "responsibleId", "responsibleName", "status", "statusTitle", "updatedAt" ]
       },
       "LabDraft" : {
         "properties" : {

@@ -109,7 +109,7 @@ test('«Хочет раньше»: запись создана, а в лист �
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
   await userEvent.click(await within(panel).findByRole('button', { name: '23:00' }))
-  await userEvent.type(within(panel).getByLabelText('Найти пациента'), 'Айг')
+  await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Айг')
   await userEvent.click(await within(panel).findByRole('button', { name: /Айгуль Т\./ }))
   await openNewMore(panel)
   await userEvent.click(within(panel).getByLabelText(/Хочет раньше/))

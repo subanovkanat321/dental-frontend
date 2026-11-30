@@ -111,7 +111,7 @@ test('«как в блокноте»: свободное время → имя �
   renderApp()
   await user.click(await screen.findByRole('button', { name: /Свободно с 13:00 до 15:00/ }))
   const panel = await screen.findByRole('complementary', { name: 'Новая запись' })
-  await user.type(within(panel).getByRole('searchbox', { name: 'Найти пациента' }), 'Бекова Айжан')
+  await user.type(within(panel).getByRole('searchbox', { name: 'Имя или номер' }), 'Бекова Айжан')
   await user.click(await within(panel).findByRole('button', { name: '＋ Новый пациент «Бекова Айжан»' }))
   expect(within(panel).getByLabelText('Имя и фамилия')).toHaveValue('Бекова Айжан')
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveFocus()

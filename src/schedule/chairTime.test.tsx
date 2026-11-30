@@ -94,7 +94,7 @@ async function bookAtThree() {
   await userEvent.click(await within(column).findByRole('button', { name: 'Свободно с 15:00 до 18:00, записать' }))
   const panel = await screen.findByRole('complementary', { name: 'Новая запись' })
   await within(panel).findByRole('group', { name: 'Свободное время' })
-  await userEvent.type(within(panel).getByLabelText('Найти пациента'), 'Нур')
+  await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   await userEvent.click(within(panel).getByRole('button', { name: /^Записать( ·|$)/ }))
   return panel

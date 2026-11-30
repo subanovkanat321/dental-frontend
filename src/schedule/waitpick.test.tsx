@@ -100,7 +100,7 @@ test('выбрали из листа, потом «Другой» — обычн
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
   await userEvent.click(await within(panel).findByRole('button', { name: 'Записать сюда' }))
   await userEvent.click(within(panel).getByRole('button', { name: 'Другой' }))
-  await userEvent.type(within(panel).getByLabelText('Найти пациента'), 'Эрм')
+  await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Эрм')
   await userEvent.click(await within(panel).findByRole('button', { name: /Эрмек Ж\./ }))
   await userEvent.click(within(panel).getByRole('button', { name: /^Записать( ·|$)/ }))
   expect(await openBooked()).toBeInTheDocument()

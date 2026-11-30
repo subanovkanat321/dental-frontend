@@ -10459,7 +10459,7 @@ export interface components {
             eveningSummary?: boolean;
         };
         NewLead: {
-            phone: string;
+            phone?: string;
             fullName?: string;
             /** @enum {string} */
             channel?: "CALL" | "WHATSAPP" | "INSTAGRAM" | "TELEGRAM" | "SITE" | "WALK_IN" | "RECOMMENDATION" | "OTHER";
@@ -10470,11 +10470,14 @@ export interface components {
             responsibleId?: number;
             /** Format: int64 */
             patientId?: number;
+            /** @enum {string} */
+            status?: "NEW" | "NO_ANSWER" | "THINKING" | "BOOKED" | "REFUSED";
+            reason?: string;
         };
         LeadView: {
             /** Format: int64 */
             id: number;
-            phone: string;
+            phone?: string;
             fullName?: string;
             /** @enum {string} */
             channel: "CALL" | "WHATSAPP" | "INSTAGRAM" | "TELEGRAM" | "SITE" | "WALK_IN" | "RECOMMENDATION" | "OTHER";

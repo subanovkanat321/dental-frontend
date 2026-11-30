@@ -33,6 +33,13 @@ export function panelHeight(current: number, seenMax: number, standalone: boolea
  * - вернулись в приложение (из WhatsApp, Telegram, после блокировки) или коснулись экрана — перемерить и, если
  *   экран залип короче настоящего, «толкнуть» прокрутку и растянуть карточку до наибольшей высоты (panelHeight).
  */
+/** Поле с фокусом внутри карточки — прокрутить карточку так, чтобы оно было видно (после того как экран сжался). */
+export function keepFocusedVisible(): void {
+  const el = document.activeElement
+  if (!(el instanceof HTMLElement) || !el.closest('.panel') || !typing()) return
+  window.setTimeout(() => el.scrollIntoView?.({ block: 'center' }), 50)
+}
+
 export function startVisualViewport(): void {
   const vv = window.visualViewport
   if (!vv) return
@@ -50,7 +57,12 @@ export function startVisualViewport(): void {
     if (!open) seen[orient()] = Math.max(seen[orient()], height, window.innerHeight)
     root.style.setProperty('--vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`)
     root.style.setProperty('--vv-height', `${panelHeight(height, seen[orient()], standalone, open)}px`)
+    // Клавиатура открыта — класс kb-open: липкие низы карточек («Записать» в «Новой записи») становятся частью прокрутки,
+    // иначе с клавиатурой на iPhone от формы оставалась полоска (2026-11-30)
+    root.classList.toggle('kb-open', open)
     if (keyboard && !open && panelOpen()) window.scrollTo(0, 0)
+    // Только что открылась — поле, в котором печатают, — в видимую часть карточки (над клавиатурой)
+    if (!keyboard && open) keepFocusedVisible()
     keyboard = open
   }
   /** Экран залип: сдвинут после клавиатуры или короче наибольшего (установленное приложение). */

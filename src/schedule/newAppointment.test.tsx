@@ -193,7 +193,7 @@ test('«＋ Новая запись» на всех врачах: выбрали
   renderApp()
   await user.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
-  await user.type(within(form).getByLabelText('Найти пациента'), 'Нур')
+  await user.type(within(form).getByLabelText('Имя или номер'), 'Нур')
   await user.click(await within(form).findByRole('button', { name: /Нурлан К\./ }))
   await within(form).findByLabelText('О пациенте')
   // «＋ Новая запись» на «Все врачи» — врач по умолчанию: подставили лечащего (Дастан)
@@ -362,7 +362,7 @@ test('пустой поиск — недавние; найденные — с в
   expect(within(recentList).getAllByRole('button')).toHaveLength(2)
   expect(recentList).toHaveTextContent(`был ${shortDate(lastVisit, true).replace(/,.*$/, '')}`)
   // Ввели — тёзки различаются: возраст, «был …» (из недавних), у ребёнка — мама
-  await user.type(within(form).getByLabelText('Найти пациента'), 'Бакыт')
+  await user.type(within(form).getByLabelText('Имя или номер'), 'Бакыт')
   const found = await within(form).findByRole('list', { name: 'Найденные пациенты' })
   expect(within(form).queryByRole('list', { name: 'Недавние пациенты' })).not.toBeInTheDocument()
   const rows = within(found).getAllByRole('button')

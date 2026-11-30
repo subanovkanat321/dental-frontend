@@ -59,6 +59,8 @@ export function hashParts(): [string, string | undefined] {
   else if (name === 'clinic' && (item === 'doctors' || item === 'members')) to = 'clinic/staff'
   else if (name === 'platform' && item && PLATFORM_MOVED[item]) to = `platform/${PLATFORM_MOVED[item]}`
   else if (name === 'patients' && item && PATIENTS_MOVED[item]) to = PATIENTS_MOVED[item]
+  // «Пациенты → Обращения» убрали (2026-11-30): старая закладка — расписание со списком «📞 Перезвонить»
+  else if (name === 'patients' && item === 'leads') to = 'schedule/calls'
   if (!to) return [name, item]
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/${to}`)
   const [n = '', i] = to.split('/')

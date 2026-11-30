@@ -90,8 +90,8 @@ describe('«Новая запись» → «Метки:»', () => {
   test('новый пациент: отмеченные метки ставятся сразу после того, как он заведётся, до записи', async () => {
     const log = backend(reception)
     const form = await openForm()
-    await userEvent.click(within(form).getByRole('button', { name: '＋ Новый пациент' }))
-    await userEvent.type(within(form).getByLabelText('Имя и фамилия'), 'Вымышленный Новый')
+    await userEvent.type(within(form).getByRole('searchbox', { name: 'Имя или номер' }), 'Вымышленный Новый')
+    await userEvent.click(await within(form).findByRole('button', { name: '＋ Новый пациент «Вымышленный Новый»' }))
     await userEvent.type(within(form).getByLabelText('Телефон'), '555 000 222')
     // Метки нового пациента — в свёрнутом «Ещё о пациенте» (2026-11-30)
     await userEvent.click(within(form).getByRole('button', { name: /Ещё о пациенте/ }))
