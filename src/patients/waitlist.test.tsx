@@ -8,6 +8,12 @@ import { appointment, me, renderApp, findSub, openBooked, openNewMore } from '..
 import { server } from '../test/server'
 import { choose } from '../test/select'
 import { waitForSlow } from '../test/wait'
+import { fixNow } from '../test/now'
+
+// Записать в прошлое нельзя (2026-11-30): утро — чтобы 09:00 и 10:00 «сегодня» были впереди, когда бы тест ни шёл
+beforeEach(() => { fixNow(new Date(`${todayIn()}T07:00:00+06:00`)) })
+afterEach(() => { vi.useRealTimers() })
+
 
 type Entry = Schemas['WaitlistView']
 

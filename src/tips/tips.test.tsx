@@ -146,7 +146,7 @@ test('у каждого совета id для сервера, «Подробн�
   }
 })
 
-test('«Не показывать советы» — сразу на сервер; «Помощь → Показывать советы снова» возвращает', async () => {
+test('«Не показывать советы» — сразу на сервер; «Помощь → Показывать советы» возвращает', async () => {
   const fake = fakeTips()
   renderApp()
   const c = await card()
@@ -155,11 +155,11 @@ test('«Не показывать советы» — сразу на серве�
   await waitForSlow(() => expect(fake.calls).toEqual(['shown:drag', 'off:true']))
 
   await userEvent.click(screen.getByRole('button', { name: 'Помощь' }))
-  await userEvent.click(within(screen.getByRole('dialog', { name: 'Помощь' })).getByRole('button', { name: /^Показывать советы снова/ }))
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Помощь' })).getByRole('button', { name: /^Показывать советы/ }))
   await waitForSlow(() => expect(fake.calls).toEqual(['shown:drag', 'off:true', 'off:false']))
   // Снова включили — пункта больше нет
   await userEvent.click(screen.getByRole('button', { name: 'Помощь' }))
-  expect(within(screen.getByRole('dialog', { name: 'Помощь' })).queryByRole('button', { name: /^Показывать советы снова/ })).not.toBeInTheDocument()
+  expect(within(screen.getByRole('dialog', { name: 'Помощь' })).queryByRole('button', { name: /^Показывать советы/ })).not.toBeInTheDocument()
 })
 
 test('приглашение в группу: без ссылки — обычный совет; со ссылкой — «Вступить» открывает группу и больше не зовёт', async () => {

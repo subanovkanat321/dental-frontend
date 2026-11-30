@@ -81,6 +81,8 @@ export function PatientForm({ patient: p, onSaved, onOpenOther, onCancel }: {
         <PhoneInput label="Телефон" value={f.phone} onChange={set('phone')} trailing={p ? null : contactButton.button} autoFillTel={autofill} /></label>
       {!p && contactButton.hint}
       {err('phone') && <p className="error">{err('phone')}</p>}
+      {/* Как в тетради (2026-11-30): новый пациент — можно без номера; номер, который уже был, — только исправить */}
+      {!p?.phone && !f.phone.trim() && !err('phone') && <p className="hint small">{p ? 'Номера пока нет — впишите, когда узнаете' : 'Номера нет под рукой — можно без него: добавите потом'}</p>}
       {!p && <ContactPick onContact={fromContact} picker={false} />}
       <div className="row">
         <label className="field"><span>Дата рождения</span>
@@ -103,7 +105,7 @@ export function PatientForm({ patient: p, onSaved, onOpenOther, onCancel }: {
       }} />}
       {other ? (
         <div className="duplicate" role="alert">
-          <p>{save.error?.message}: {other.fullName}, {other.phone ? formatPhone(other.phone) : ''}</p>
+          <p>{save.error?.message}: {[other.fullName, other.phone ? formatPhone(other.phone) : null].filter(Boolean).join(', ')}</p>
           <div className="actions">
             {onOpenOther && other.id != null && <button type="button" className="btn" onClick={() => onOpenOther(other.id)}>Открыть его</button>}
             <button type="button" className="btn" onClick={() => save.mutate(true)}>Это другой человек — {p ? 'сохранить' : 'создать'}</button>

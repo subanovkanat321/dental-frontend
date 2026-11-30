@@ -241,10 +241,15 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
               patient?.phone ? (contacts.length
                 ? <ContactMenu key="phone" items={contacts} className="link patient-phone" label={`Связаться: ${formatPhone(patient.phone)}`}
                     content={<span className="num">{formatPhone(patient.phone)}</span>} />
-                : <span key="phone" className="num">{formatPhone(patient.phone)}</span>) : null,
+                : <span key="phone" className="num">{formatPhone(patient.phone)}</span>)
+                // Записали без номера, «как в тетради» (V274): добавить — та же форма, что ✏️
+                // У ребёнка с номером представителя — пишем представителю, «добавить номер» не нужно
+                : patient?.guardian?.phone ? null
+                : patient && mine ? <button key="phone" type="button" className="link patient-add-phone" onClick={() => { setTab('more'); setEditing(true) }}>＋ Добавить номер</button>
+                : patient ? <span key="phone">без номера</span> : null,
               patient?.birthDate && !child ? <span key="age" className="nowrap">{ageText(patient.birthDate)}</span> : null,
               patient?.telegram ? <span key="bot" className="tone-ok nowrap">в боте</span>
-                : <span key="bot">без бота — WhatsApp{patient?.botInvitedAt ? ` · ${invitedHint(patient.botInvitedAt)}` : ''}</span>,
+                : <span key="bot">{patient?.phone || patient?.guardian?.phone ? 'без бота — WhatsApp' : 'без бота'}{patient?.botInvitedAt ? ` · ${invitedHint(patient.botInvitedAt)}` : ''}</span>,
             ].filter(Boolean).flatMap((part, i) => (i
               // «·» — в начале следующей части, а не в конце строки: перенос не оставляет висящую точку
               ? [' ·\u00a0', part] : [part]))}

@@ -6,6 +6,12 @@ import type { Schemas } from '../api/client'
 import { todayIn } from '../lib/time'
 import { appointment, me, renderApp, expand, openPay, pickStatus, statusMenu, chosenDoctor, pickDoctorChip, openBooked, openNewMore, serviceField, servicesChosen, pickService, serviceOptionsShown } from '../test/fixtures'
 import { server } from '../test/server'
+import { fixNow } from '../test/now'
+
+// Записать в прошлое нельзя (2026-11-30): утро — чтобы 09:00 и 10:00 «сегодня» были впереди, когда бы тест ни шёл
+beforeEach(() => { fixNow(new Date(`${todayIn()}T07:00:00+06:00`)) })
+afterEach(() => { vi.useRealTimers() })
+
 
 // Сетка «Все врачи» на компьютере: с 2026-11-25 по умолчанию открывается свой врач — выбор «Все врачи» запомнен
 beforeEach(() => { localStorage.setItem('crm.schedule.view.v2', 'all') })

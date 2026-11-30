@@ -22,7 +22,7 @@ import { NOWHERE_TEXT, useRemind } from './useRemind'
 import { useMedia } from '../lib/useMedia'
 import { plural } from '../lib/plural'
 import type { FreeWindow } from './windowsModel'
-import { canEditDoctor as canEdit, seesMoneyOf, seesAllMoney as seesAllMoneyOf } from '../lib/roles'
+import { canEditDoctor as canEdit, seesMoneyOf, seesAllMoney as seesAllMoneyOf, seesOwnEarnings } from '../lib/roles'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { serviceLabel } from './lineLabel'
@@ -120,15 +120,19 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
   })
   const single = many ? null : doctors[0]
   const seesAllMoney = seesAllMoneyOf(me)
-  const seesMoney = single ? seesAllMoney || single.id === me.doctorId : seesAllMoney
+  // «За день» — одна сумма денег на главном экране (2026-11-30: чип «… сом мой день» убрали, он в «Касса → Мой заработок»).
+  // Врач, который не видит деньги всех, при «Все врачи» видит свою сумму — тот, кто видел «мой день», денег не теряет
+  const ownMoney = !single && !seesAllMoney && seesOwnEarnings(me)
+  const moneyDoctor = single ? single.id : ownMoney ? me.doctorId ?? undefined : undefined
+  const seesMoney = single ? seesAllMoney || single.id === me.doctorId : seesAllMoney || ownMoney
   const loaded = appointments.flatMap((q) => q.data ?? [])
   const list = loaded.filter((a) => a.status !== 'CANCELLED')
   // Отменённые не занимают строки дня, но и не пропадают молча — «Отменено: N ›» внизу дня врача
   const cancelled = loaded.filter((a) => a.status === 'CANCELLED')
   const revenue = useQuery({
-    queryKey: ['revenue', date, date, single?.id ?? 'all'],
-    queryFn: () => unwrap(api.GET('/api/appointments/revenue', { params: { query: { from: date, to: date, ...(single ? { doctorId: single.id } : {}) } } })),
-    enabled: seesMoney && date <= today && list.some((a) => a.status === 'DONE'),
+    queryKey: ['revenue', date, date, moneyDoctor ?? 'all'],
+    queryFn: () => unwrap(api.GET('/api/appointments/revenue', { params: { query: { from: date, to: date, ...(moneyDoctor != null ? { doctorId: moneyDoctor } : {}) } } })),
+    enabled: seesMoney && date <= today && list.some((a) => a.status === 'DONE' && (moneyDoctor == null || a.doctorId === moneyDoctor)),
   })
 
   const nameOf = new Map(doctors.map((d) => [d.id, shortName(d.name)]))
@@ -155,7 +159,7 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
     offText,
     // Скольким на завтра уже напомнили (или пациент сам ответил). Было «Готово 1 из 2» — владелец 2026-11-25: «что это?»
     date === addDays(today, 1) && scheduled.length ? `Напомнили: ${ready} из ${scheduled.length}` : null,
-    revenue.data?.totalSom ? `За день: ${somText(revenue.data.totalSom)}` : null,
+    revenue.data?.totalSom ? `${ownMoney ? 'За день (ваши)' : 'За день'}: ${somText(revenue.data.totalSom)}` : null,
   ].filter(Boolean).join(' · ')
   const title = dayTitle(date, today)
   const pending = appointments.some((q) => q.isPending) || slots.some((q) => q.isPending)
@@ -467,7 +471,11 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
               title={a.reminderOpenedAt ?? a.soonRemindedAt ? `Напоминали ${remindedText((a.reminderOpenedAt ?? a.soonRemindedAt)!)}` : undefined}>✓ отправлено</button>
           </span>
         ) : (
-          <span className="remind-pair">
+          r.nowhere ? (
+            // Ни бота, ни номера (записали по имени, V274): кнопки WA нет — «нет номера» открывает карточку, там «＋ Добавить номер»
+            <button type="button" className="link small row-no-phone" aria-label={`Нет номера: ${a.patient.fullName} — добавить в карточке`}
+              onClick={() => onOpen(a)}>нет номера</button>
+          ) : <span className="remind-pair">
             <button type="button" className={viaBot ? 'remind-quick tg' : 'remind-quick'} disabled={busy}
               aria-label={`${viaBot ? 'Напомнить в Telegram' : 'Напомнить в WhatsApp'}: ${a.patient.fullName}, ${timeOf(a.startAt)}`}
               onClick={remind}>{viaBot ? 'TG' : 'WA'}</button>

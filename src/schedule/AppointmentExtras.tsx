@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { dateOf, minutesOf, slotInstant, somText, timeOf, todayIn } from '../lib/time'
+import { dateOf, earliestTime, minutesOf, PAST_START_TEXT, slotInstant, somText, startInPast, timeOf, todayIn } from '../lib/time'
 import { DurationField } from './DurationField'
 import { TimePicker } from './TimePicker'
 import { ChairTimeHint } from './ChairTimeHint'
@@ -57,6 +57,11 @@ export function Reschedule({ appointment: a, me, onDone }: { appointment: Appoin
     setProblem('')
     const [h, m] = time.split(':').map(Number)
     const startAt = slotInstant(date, (h ?? 0) * 60 + (m ?? 0))
+    // Перенести в прошлое нельзя (как на сервере); время то же — правят длительность или врача прошедшего приёма, можно
+    if (Date.parse(startAt) !== Date.parse(a.startAt) && startInPast(startAt)) {
+      setProblem(PAST_START_TEXT)
+      return
+    }
     const body = { version: a.version, startAt, durationMinutes: duration, chairId: chair.picked }
     const other = doctors.find((d) => d.id === doctorId)
     if (doctorId === a.doctorId) action.mutate({ kind: 'reschedule', body }, { onSuccess: () => onDone('Время изменилось — напомните пациенту заново') })
@@ -78,13 +83,14 @@ export function Reschedule({ appointment: a, me, onDone }: { appointment: Appoin
       )}
       <div className="row">
         <label className="field"><span>День</span>
-          <DateInput weekday value={date} required marks={freeDays} onMonthView={setCalMonth}
+          <DateInput weekday value={date} required marks={freeDays} onMonthView={setCalMonth} min={todayIn()}
             onChange={(e) => { setDate(e.target.value); setTime('') }} />
         </label>
         {/* Другая длительность — выбранное время могло перестать помещаться: выбрать заново */}
         <DurationField value={duration} onChange={(d) => { if (d !== duration) setTime(''); setDuration(d) }} />
       </div>
       <TimePicker key={`${date}-${doctorId}`} date={date} doctorId={doctorId} duration={duration} exclude={doctorId === a.doctorId ? a.id : undefined}
+        notBefore={earliestTime(date)}
         value={time} onChange={(t) => { setTime(t); setProblem('') }} error={problem || errorText(action.error)} />
       {/* Новое время — кресло занято (приёмом или часами коллеги): сказать до «Перенести» и предложить свободные */}
       {newStart && (

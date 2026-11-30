@@ -8,7 +8,7 @@ import { useSettings, useWaitlist } from '../api/settings'
 import { useClose } from '../lib/useClose'
 import { freeSlotText, whatsappUrl } from '../lib/texts'
 import { openLink } from '../lib/telegram'
-import { addDays, dateOf as dateOfInstant, formatPhone, minutesOfTime, nowMinutes5, shortDate, shortDay, slotInstant, somText, timeOf, todayIn } from '../lib/time'
+import { addDays, dateOf as dateOfInstant, earliestTime, formatPhone, minutesOfTime, nowMinutes5, PAST_START_TEXT, shortDate, shortDay, slotInstant, somText, startInPast, timeOf, todayIn } from '../lib/time'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput, phoneFromText } from '../clinic/phone'
 import { servicesOfDoctor } from '../lib/doctorServices'
@@ -36,7 +36,7 @@ import { BookingContext } from './BookingContext'
 import { Fold } from '../layout/Fold'
 import { shortName } from '../lab/text'
 import { ageYears, yearsText } from '../lib/age'
-import { GUARDIAN_RELATION } from '../lib/guardian'
+import { contactPhone, GUARDIAN_RELATION } from '../lib/guardian'
 import { activeUpcoming, treatingDoctorId, usePatientCard } from './patientCard'
 import type { QueryClient } from '@tanstack/react-query'
 import { BookingTags } from '../tags/BookingTags'
@@ -395,6 +395,11 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
       setProblem('Выберите время')
       return
     }
+    // В прошлое — нельзя (2026-11-30): запас 15 минут — «⚡ Сейчас» и пациент с порога. Сервер проверит так же (422 startAt)
+    if (startAt && startInPast(startAt)) {
+      setProblem(PAST_START_TEXT)
+      return
+    }
     // Уже записан на этот день (строка «Уже записан на этот день» под именем) — переспросить: двойная запись чаще ошибка
     const same = patient && !walkIn ? activeUpcoming(card.data).find((a) => a.startAt.length > 0 && dateOfInstant(a.startAt) === date) : undefined
     if (same && !(await ask(`${patient!.fullName} уже записан на этот день: ${timeOf(same.startAt)}. Записать ещё одну запись?`, { ok: 'Записать ещё' }))) return
@@ -603,7 +608,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
       <form className="form" onSubmit={(e) => void submit(e)} data-advance onKeyDown={advanceOnEnter}>
         <fieldset className="field">
           <legend>Пациент</legend>
-          {/* Два пути явно: уже есть в «Пациентах» — найти; впервые — завести с номером */}
+          {/* Два пути явно: уже есть в «Пациентах» — найти; впервые — завести (номер — можно потом) */}
           {!patient && (
             <div className="segments patient-mode" role="group" aria-label="Пациент">
               <button type="button" aria-pressed={!adding} onClick={() => { setAdding(false); createPatient.reset() }}>🔍 Из пациентов</button>
@@ -636,6 +641,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
                 onChange={(v) => { setPhone(v); setDuplicate(null) }} />
               {contactButton.hint}
               {fieldError('phone') && <p className="error">{fieldError('phone')}</p>}
+              {/* Как в тетради (2026-11-30): номер не обязателен — запишем по имени, номер добавят в карточке */}
+              {!phone.trim() && !fieldError('phone') && <p className="hint small no-phone-hint">Номера нет под рукой — можно без него: добавите потом в карточке</p>}
               {/* Номер — из записной книжки (круглая кнопка в поле) или буфера, как у поиска: уже есть такой пациент — выберем его */}
               <ContactPick onContact={applyContact} picker={false} />
               {/* Нужны только имя и номер; остальное о новом пациенте — свёрнуто (2026-11-30, владелец: «программа должна
@@ -778,13 +785,13 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
         {walkIn ? (
           <div className="row">
             <label className="field"><span>Время</span>
-              <TimeInput value={time} required onChange={(t) => { touch('time'); setTime(t) }} /></label>
+              <TimeInput value={time} required min={earliestTime(todayIn())} onChange={(t) => { touch('time'); setTime(t) }} /></label>
             {durationField}
           </div>
         ) : (
           <div className="row">
             <label className="field"><span>День</span>
-              <DateInput weekday value={date} required marks={freeDays} onMonthView={setCalMonth}
+              <DateInput weekday value={date} required marks={freeDays} onMonthView={setCalMonth} min={todayIn()}
                 onChange={(e) => { touch('time'); setDate(e.target.value); setTime('') }} /></label>
             {durationField}
           </div>
@@ -792,7 +799,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
 
         {durationHint}
         {!walkIn && (
-          <div ref={timeRef}><TimePicker key={`${date}-${doctorId}`} date={date} doctorId={doctorId} duration={duration} value={time}
+          <div ref={timeRef}><TimePicker key={`${date}-${doctorId}`} date={date} doctorId={doctorId} duration={duration} value={time} notBefore={earliestTime(date)}
             onChange={(t) => { touch('time'); setTime(t); if (t) reveal(submitRef.current, true) }} error={fieldError('startAt') ?? (create.error?.code === 'time-taken' ? create.error.message : null)} /></div>
         )}
         {walkIn && fieldError('startAt') && <p className="error">{fieldError('startAt')}</p>}
@@ -896,8 +903,9 @@ function WaitlistCandidates({ doctorId, startAt, onPick, onBooked }: {
             <span className="hint small">{e.durationMinutes} мин · {e.upcoming?.startAt ? `записан на ${shortDate(e.upcoming.startAt, true)}` : 'без записи'}</span>
           </span>
           <span className="actions">
-            <button type="button" className="btn small" disabled={!settings.data}
-              onClick={() => openLink(whatsappUrl(e.patient?.phone ?? '', freeSlotText(e.patient?.fullName ?? '', startAt, settings.data?.clinicSignature)))}>WhatsApp</button>
+            <button type="button" className="btn small" disabled={!settings.data || !contactPhone(e.patient)}
+              title={contactPhone(e.patient) ? undefined : 'Нет номера — добавьте его в карточке пациента'}
+              onClick={() => openLink(whatsappUrl(contactPhone(e.patient) ?? '', freeSlotText(e.patient?.fullName ?? '', startAt, settings.data?.clinicSignature)))}>WhatsApp</button>
             {e.upcoming ? (
               <button type="button" className="btn small primary" disabled={move.isPending} onClick={() => move.mutate(e)}>Перенести сюда</button>
             ) : (
