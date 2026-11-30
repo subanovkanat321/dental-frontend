@@ -4,7 +4,7 @@ import './welcome.css'
 import { welcomeWord } from './word'
 
 /** Сколько висит приветствие, потом плавно уходит (владелец 2026-11-30: «2–3 сек»). */
-const WELCOME_MS = 2600
+const WELCOME_MS = 3000
 const FADE_MS = 450
 /** Вернулись в открытое приложение (iPhone держит его в фоне) после такой паузы — это новый вход, здороваемся снова. */
 const AWAY_MS = 20 * 60 * 1000
@@ -44,15 +44,23 @@ export function Welcome({ name, clinic }: { name?: string | null; clinic?: strin
   const skip = () => { setLeaving(true); window.setTimeout(() => setShown(false), FADE_MS) }
   return (
     <div className={leaving ? 'welcome leaving' : 'welcome'} role="status" onClick={skip}>
-      {/* Заставка (владелец 2026-11-30, «как у O!Travel, но своё»): Тишка выпрыгивает → рядом выезжает «Tish» →
-          по зубу пробегает блеск «чистого зуба» и пролетает звёздочка → приветствие */}
+      {/* Заставка-сценка (владелец 2026-11-30: «как стоматолог лечит зуб пациенту»): Тишка приземляется с пятнышком
+          кариеса → прилетает бормашина и «жужжит» → пятнышко исчезает → искорки чистого зуба → «Tish» и приветствие */}
       <div className="welcome-brand" aria-hidden="true">
         <span className="welcome-tooth">
-          <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} />
-          <span className="welcome-shine" />
+          <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={156} height={148} />
+          <span className="welcome-caries" />
+          <svg className="welcome-drill" viewBox="0 0 120 40" width="120" height="40">
+            <rect x="20" y="12" width="96" height="16" rx="8" fill="#cfd8dc" stroke="#78909c" strokeWidth="2" />
+            <rect x="96" y="10" width="8" height="20" rx="3" fill="var(--accent)" />
+            <rect x="6" y="15" width="18" height="10" rx="4" fill="#b0bec5" stroke="#78909c" strokeWidth="2" />
+            <rect x="0" y="18" width="8" height="4" rx="2" fill="#607d8b" />
+          </svg>
+          <svg className="welcome-spark s1" viewBox="0 0 24 24"><path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z" /></svg>
+          <svg className="welcome-spark s2" viewBox="0 0 24 24"><path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z" /></svg>
+          <svg className="welcome-spark s3" viewBox="0 0 24 24"><path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z" /></svg>
         </span>
-        <span className="welcome-logo">Tish</span>
-        <svg className="welcome-star" viewBox="0 0 24 24" width="28" height="28"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" /></svg>
+        <span className="welcome-logo">{'Tish'.split('').map((ch, n) => <span key={n} style={{ animationDelay: `${1.2 + n * 0.07}s` }}>{ch}</span>)}</span>
       </div>
       <p className="welcome-word">{welcomeWord(new Date())}{first ? ',' : ''}</p>
       {first && <p className="welcome-name">{first} <span aria-hidden="true">👋</span></p>}

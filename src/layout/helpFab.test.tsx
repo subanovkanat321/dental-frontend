@@ -46,11 +46,13 @@ test('«Помощь» внизу меню (компьютер): список �
   await userEvent.click(item)
   await userEvent.keyboard('{Escape}')
   expect(screen.queryByRole('dialog', { name: 'Помощь' })).not.toBeInTheDocument()
-  // Из «Настроек» группа «Помощь» ушла; плавающей кнопки на компьютере нет
+  // Из «Настроек» группа «Помощь» ушла
   window.location.hash = '#/settings'
   const tabs = await screen.findByRole('navigation', { name: 'Подразделы: Настройки' })
   expect(within(tabs).queryByRole('link', { name: 'Руководство' })).not.toBeInTheDocument()
-  expect(document.querySelector('.help-fab')).toBeNull()
+  // На главных экранах компьютера — круглая «💬» внизу справа (2026-11-30), тот же чат
+  window.location.hash = '#/schedule'
+  expect(await screen.findByRole('button', { name: 'Помощь: спросить помощника Tish' })).toBeInTheDocument()
 })
 
 test('телефон: «Помощь» — маленькая круглая кнопка на главных экранах (в меню её нет), открывает тот же чат', async () => {
