@@ -10,7 +10,7 @@ import { matches, useMedia } from '../lib/useMedia'
 import { isUiV2 } from '../lib/uiVersion'
 import { useWaitlist } from '../api/settings'
 import { CLINIC_ALIAS, SETTINGS_ALIAS } from '../settings/items'
-import { countOf, currentSub, isLoud, LOUD, subsOf, sumOf, type Counts, type Sub } from './nav'
+import { countOf, currentSub, isLoud, leanOf, LOUD, subsOf, sumOf, visibleSubs, type Counts, type Sub } from './nav'
 import { NavCount } from './NavCount'
 import { useWaitlistNew } from './waitlistSeen'
 import { NavContext, type NavApi } from './useSection'
@@ -29,7 +29,7 @@ import { useNavGap } from './navGap'
 import { isAssistant } from '../lib/roles'
 import { SurveyInvite } from '../survey/SurveyInvite'
 import { useNewQuestions } from '../api/questions'
-import { useTaskSummary } from '../tasks/api'
+import { useAssignees, useTaskSummary, useTasks } from '../tasks/api'
 import { useLeadSummary } from '../patients/leadsApi'
 import { usePurchaseCount } from '../stock/purchase/api'
 import { TourHost } from '../tour/Tour'
@@ -109,6 +109,12 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
   const clinic = me.doctor ? me.clinic?.brandName || me.clinic?.name || 'Клиника' : 'Команда Tish'
   const role = !me.doctor ? (me.owner ? 'владелец платформы' : 'менеджер платформы')
     : me.admin ? 'руководитель' : me.reception ? 'регистратура' : isAssistant(me) ? 'ассистент' : 'врач'
+  // Без команды (частная практика; врач, не руководитель, в клинике «врачи работают отдельно») — прячем вкладки, нужные
+  // только команде (nav.ts, leanOf). Сколько сотрудников со входом — список исполнителей задач (его видят все сотрудники);
+  // пока не пришёл — судим по врачам и регистратуре из me. «Задачи» — только если у врача есть открытые
+  const team = useAssignees(leanOf(me, null) === 'solo').data?.length
+  const lean = leanOf(me, team)
+  const hasTasks = (useTasks({ status: 'OPEN', mine: true }, lean != null).data?.length ?? 0) > 0
   const sections = useMemo(() => sectionsOf(me), [me])
   // Демо-клиника (lib/demo.ts): без плашки профиля и опросов — у гостя нет своего профиля
   const [demo] = useState(isDemoSession)
@@ -133,13 +139,17 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
     patients: patientsSub, cash: useSub('cash'), stock: useSub('stock'), clinic: useSub('clinic'), platform: useSub('platform'),
     settings: useSub('settings'),
   }
-  const subsBy = useMemo(() => Object.fromEntries(sections.map((s) => [s.key, subsOf(s.key, me)])) as Record<Page, Sub[]>, [sections, me])
+  // Все подразделы по правам — по ним ищется открытый (адрес #/cash/salary работает, даже если вкладка спрятана)
+  const allSubs = useMemo(() => Object.fromEntries(sections.map((s) => [s.key, subsOf(s.key, me)])) as Record<Page, Sub[]>, [sections, me])
   // Скрытые пункты «Клиники» и «Настроек» (#/clinic/shifts, #/settings/promo) подсвечивают свой основной пункт
   const ALIAS: Partial<Record<Page, Record<string, string>>> = { clinic: CLINIC_ALIAS, settings: SETTINGS_ALIAS }
   const activeSub = (key: Page): string | null => {
     const sub = chosen[key]
-    return currentSub(subsBy[key] ?? [], sub ? ALIAS[key]?.[sub] ?? sub : sub)
+    return currentSub(allSubs[key] ?? [], sub ? ALIAS[key]?.[sub] ?? sub : sub)
   }
+  // На виду: те же по тому же порядку, без спрятанных без команды (открытый — всегда на своём месте)
+  const subsBy = Object.fromEntries(sections.map((s) => [s.key,
+    visibleSubs(s.key, allSubs[s.key] ?? [], { active: activeSub(s.key), lean, hasTasks })])) as Record<Page, Sub[]>
   // Телефон: внизу четыре раздела и «Ещё» (в нём остальные разделы, свой аватар и «Помощь»)
   const extra = me.doctor ? sections.filter((x) => !PHONE_MAIN.includes(x.key)) : sections.slice(MOBILE_MAIN)
   const [more, setMore] = useState(false)

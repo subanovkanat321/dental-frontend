@@ -8,23 +8,23 @@ import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
 
 /**
- * Лист подразделов (телефон, с 2026-11-20): открывается нажатием на раздел в нижнем меню (Пациенты, Касса, Склад)
- * и на заголовок «Склад · Материалы ▾» над страницей. Владелец: вкладки сверху обрезались посреди слова, было
+ * Лист подразделов (телефон, с 2026-11-20): открывается нажатием на раздел в нижнем меню (Пациенты, Касса, Склад).
+ * Владелец: вкладки сверху обрезались посреди слова, было
  * непонятно, что там, — лучше сразу при выборе раздела предложить его подразделы.
  *
  * Лист стоит над нижним меню и меню не закрывает: нажатие на тот же раздел ещё раз закрывает лист, на другой —
- * показывает его подразделы. Первая строка — последний открытый подраздел (lib/sub помнит его и после
- * перезапуска), подсвечена: частый путь — одно лишнее нажатие. Дальше остальные по порядку, с иконкой, короткой
- * подсказкой и числами (как в меню). Появляется сразу, без анимации: им пользуются десятки раз в день.
+ * показывает его подразделы. Порядок — всегда тот же, что во вкладках (с 2026-11-30; раньше последний открытый
+ * поднимался первой строкой — владелец: «его легко пропустить, ищут ниже»): последний открытый (lib/sub помнит его и
+ * после перезапуска) подсвечен на своём месте, на нём фокус. У строк — иконка, короткая подсказка и числа (как в меню). Появляется сразу, без анимации: им пользуются десятки раз в день.
  *
- * Доступность: role=menu, пункты — ссылки role=menuitem (у каждого свой адрес); открыли — фокус на первую строку,
+ * Доступность: role=menu, пункты — ссылки role=menuitem (у каждого свой адрес); открыли — фокус на подсвеченную строку,
  * ↑/↓ — по строкам, Esc закрывает, фокус возвращается на кнопку, с которой открыли. «Назад» (телефон, Telegram),
  * свайп вниз и нажатие мимо — закрывают (Shell: useBack, useSwipeDown).
  */
 export function NavSheet({ section, subs, active, remembered, current, counts, loud, card, onPick, onClose }: {
   section: { key: Page; title: string }
   subs: Sub[]
-  /** Открытый (или последний открытый) подраздел — первой строкой */
+  /** Открытый (или последний открытый) подраздел — подсвечен на своём месте */
   active: string | null
   /** Подраздел запомнен (открывали раньше), а не просто первый по порядку */
   remembered: boolean
@@ -43,7 +43,9 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
   useEffect(() => {
     const at = document.activeElement
     if (at instanceof HTMLElement && !card.current?.contains(at)) opener.current = at
-    card.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true })
+    const items = card.current?.querySelectorAll<HTMLElement>('[role="menuitem"]')
+    const lit = card.current?.querySelector<HTMLElement>('.nav-sheet-item.first') ?? items?.[0]
+    lit?.focus({ preventScroll: true })
   }, [section.key, card])
   useEffect(() => () => {
     const back = opener.current
@@ -59,8 +61,9 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
   }, [onClose])
-  const first = subs.find((s) => s.key === active) ?? subs[0]
-  const rest = subs.filter((s) => s !== first)
+  // Порядок — всегда тот же, что во вкладках (2026-11-30, владелец: открытый подраздел «уезжал» наверх, его не замечали и
+  // искали ниже): открытый или последний открытый просто подсвечен на своём месте
+  const on = subs.some((s) => s.key === active) ? active : subs[0]?.key
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
@@ -94,11 +97,10 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
           <span className="sub-bar-ico" style={{ color: `var(--ico-${section.key})` }}><Icon name={section.key} /></span><h2>{section.title}</h2>
           <button type="button" className="sub-sheet-close" aria-label="Закрыть" onClick={onClose}>✕</button>
         </div>
-        {first && row(first, true)}
-        {rest.map((s, i) => (
+        {subs.map((s, i) => (
           <Fragment key={s.key}>
-            {s.group && s.group !== rest[i - 1]?.group && <p className="nav-group" role="presentation">{s.group}</p>}
-            {row(s, false)}
+            {s.group && s.group !== subs[i - 1]?.group && <p className="nav-group" role="presentation">{s.group}</p>}
+            {row(s, s.key === on)}
           </Fragment>
         ))}
       </div>

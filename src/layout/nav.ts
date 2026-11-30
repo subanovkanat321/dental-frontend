@@ -146,3 +146,45 @@ export function sumOf(counts: Counts, page: Page, subs: Sub[], loudSet?: Readonl
   }
   return { total, loud }
 }
+
+/**
+ * Без команды (2026-11-30, владелец: «скрыть вещи, которые нужны только клиникам… слишком много вкладок для начала путает»):
+ * - `solo` — частная практика: вошёл врач, и он в клинике один (один работающий врач, нет регистратуры, ассистента,
+ *   руководителя без кресла — `team` из /api/tasks/assignees: все, кто входит);
+ * - `independent` — врач (не руководитель) в клинике, где врачи работают отдельно (`clinic.independentDoctors`).
+ * null — обычная клиника. Появился второй сотрудник — режим уходит сам, вкладки возвращаются.
+ */
+export type Lean = 'solo' | 'independent' | null
+
+/** Сотрудников клиники со входом (null — ещё не знаем: тогда судим по врачам и регистратуре из me). */
+export function leanOf(me: Me, team: number | null | undefined): Lean {
+  if (!me.doctor || me.doctorId == null || isAssistant(me) || me.reception) return null
+  const doctors = (me.doctors ?? []).filter((d) => d.active !== false).length
+  if (me.admin && doctors <= 1 && !me.hasReception && (team == null || team <= 1)) return 'solo'
+  if (!me.admin && me.clinic?.independentDoctors) return 'independent'
+  return null
+}
+
+/**
+ * Что нужно только команде — без неё прячем: «Касса дня» (наличные в ящике за смену), «Зарплата», «Кресла» (общие
+ * кресла врачей); частной практике ещё «Мой заработок» (все деньги — его: хватает «Денег»). «Задачи» — только если они есть.
+ */
+const TEAM_ONLY: ReadonlySet<string> = new Set(['cash/day', 'cash/salary', 'clinic/chairs'])
+const SOLO_ONLY: ReadonlySet<string> = new Set(['cash/earnings'])
+
+export function hiddenLean(lean: Lean, page: Page, key: string, hasTasks: boolean): boolean {
+  if (!lean) return false
+  const id = `${page}/${key}`
+  if (id === 'patients/tasks') return !hasTasks
+  return TEAM_ONLY.has(id) || (lean === 'solo' && SOLO_ONLY.has(id))
+}
+
+/**
+ * Подразделы на виду: все по порядку (порядок не меняется никогда, открытый просто подсвечен), кроме спрятанных без
+ * команды (`hiddenLean`). Открытый спрятанный (пришли по адресу #/cash/salary) — на своём месте, чтобы было видно, где ты.
+ * Полный список (`subsOf`) не меняется: адреса работают всегда (useSection берёт его).
+ */
+export function visibleSubs(page: Page, subs: Sub[], o: { active?: string | null; lean?: Lean; hasTasks?: boolean } = {}): Sub[] {
+  if (!o.lean) return subs
+  return subs.filter((s) => s.key === o.active || !hiddenLean(o.lean ?? null, page, s.key, o.hasTasks ?? false))
+}

@@ -173,6 +173,9 @@
   .ui-v2 .sub-tabs:not(.sub-bar) .sub-tabs-helps { order: 1; height: 72px; padding-top: 14px; box-sizing: border-box; align-items: center; margin-left: 4px; }
   .ui-v2 .sub-tabs:not(.sub-bar)::after { content: ''; order: 2; flex: 0 0 100%; height: 0; }
   .ui-v2 .sub-tabs:not(.sub-bar) .sub-tabs-scroll { order: 3; }
+  /* Все вкладки на виду (2026-11-30): список — прямо в панели, под заголовком, переносится строками */
+  .ui-v2 .sub-tabs:not(.sub-bar) > .sub-tabs-list { order: 3; flex: 0 0 100%; padding: 4px 0; }
+  .ui-v2 .sub-tabs-wrap .sub-tab.active { box-shadow: var(--v2-shadow); }
   .ui-v2 .sub-tabs:not(.sub-bar) .sub-tabs-more-box { order: 4; }
   .ui-v2 .sub-tabs:not(.sub-bar) .sub-tabs-help .help-hint-pop { left: 0; right: auto; }
   .ui-v2 .sub-tabs[data-stuck] { box-shadow: 0 1px 0 var(--separator); }

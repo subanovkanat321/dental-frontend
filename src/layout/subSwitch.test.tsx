@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -10,9 +10,9 @@ import { LAST_SUB_KEY } from '../lib/sub'
 import { SUB_HINT_KEY } from './section'
 
 /**
- * Подразделы (с 2026-11-20). Телефон: над страницей — строка «Склад · Материалы ▾», нажатие на неё и на раздел в
- * нижнем меню — лист подразделов (layout/NavSheet.tsx): первым — последний открытый, у строк иконка, подсказка и
- * числа; один подраздел — сразу переход. Компьютер — полоса вкладок над страницей, как была. Данные вымышленные.
+ * Подразделы. С 2026-11-30 и на телефоне, и на компьютере — все вкладки над страницей, строками, в постоянном порядке
+ * (открытая подсвечена на месте). Телефон: нажатие на раздел в нижнем меню — лист подразделов (layout/NavSheet.tsx) в том
+ * же порядке, последний открытый подсвечен; один подраздел — сразу переход. Данные вымышленные.
  */
 
 function phone() {
@@ -68,10 +68,8 @@ const sheetOf = (title: string) => screen.getByRole('menu', { name: `Подра�
 const noSheet = () => expect(screen.queryByRole('menu', { name: /^Подразделы/ })).not.toBeInTheDocument()
 /** Названия строк листа по порядку (без чисел и отметок) */
 const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('menuitem').map((a) => a.querySelector('.nav-sheet-title')?.textContent)
-/** Строка над страницей «Раздел · Подраздел ▾» */
-const bar = async (title: string) => within(await tabs(title)).getByRole('button', { name: new RegExp(`^${title} · .*выбрать подраздел`) })
 
-test('телефон: над страницей — «Пациенты · Записаны ▾» без вкладок; нажатие — лист, первым открытый; выбор — переход', async () => {
+test('телефон: над страницей — все вкладки «Пациентов» по порядку, без строки «▾»; лист снизу — тот же порядок, открытый подсвечен на месте', async () => {
   server.use(
     http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 2 } satisfies Schemas['QuestionControllerNewCount'])),
     http.get('*/api/waitlist', () => HttpResponse.json([{ id: 1, durationMinutes: 0 }, { id: 2, durationMinutes: 0 }, { id: 3, durationMinutes: 0 }] satisfies Schemas['WaitlistView'][])),
@@ -79,37 +77,40 @@ test('телефон: над страницей — «Пациенты · Зап
   window.location.hash = '/patients/booked'
   renderApp()
   const row = await tabs('Пациенты')
-  // Вкладок нет — строка целиком: раздел и подраздел; заголовок страницы — для читалок экрана
-  expect(within(row).queryAllByRole('link')).toHaveLength(0)
+  // Все вкладки на виду (переносятся строками), без кнопки-строки «Раздел · Подраздел ▾» и без «⌄»
+  expect(row).toHaveClass('sub-tabs-wrap')
+  expect(names(row)).toEqual(ORDER)
+  expect(within(row).queryByRole('button', { name: /выбрать подраздел|подразделы/ })).not.toBeInTheDocument()
+  expect(within(row).getByRole('link', { name: 'Записаны' })).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('heading', { name: 'Записаны' })).toHaveClass('sr-only')
-  // Новое в других подразделах (вопросы, лист ожидания) — суммой у ▾, красным: вопросы ждут ответа
-  const button = await within(row).findByRole('button', { name: 'Пациенты · Записаны: выбрать подраздел (новое в других: 5)' })
-  expect(button).toHaveAttribute('aria-haspopup', 'menu')
-  expect(button.querySelector('.nav-count')).not.toHaveClass('quiet')
+  // Числа — у своих вкладок
+  expect(await within(row).findByRole('link', { name: 'Вопросы · 2' })).toBeInTheDocument()
 
-  await userEvent.click(button)
-  expect(button).toHaveAttribute('aria-expanded', 'true')
+  // Лист из нижнего меню: порядок тот же, открытый — на своём месте, подсвечен, на нём фокус
+  await userEvent.click(await navButton('Пациенты'))
   const sheet = sheetOf('Пациенты')
-  expect(rows(sheet)).toEqual(['Записаны', 'Все', 'Лист ожидания', 'Обращения', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Оценки'])
-  const first = within(sheet).getAllByRole('menuitem')[0]!
-  expect(first).toHaveAccessibleName('Записаны · открыт сейчас')
-  expect(first).toHaveAttribute('aria-current', 'page')
-  expect(first).toHaveClass('first')
-  // Фокус — на первой строке: с клавиатуры Enter сразу открывает последний подраздел; ↓ — следующая
-  expect(first).toHaveFocus()
+  expect(rows(sheet)).toEqual(ORDER)
+  const lit = within(sheet).getByRole('menuitem', { name: 'Записаны · открыт сейчас' })
+  expect(lit).toHaveAttribute('aria-current', 'page')
+  expect(lit).toHaveClass('first')
+  expect(lit).toHaveFocus()
   await userEvent.keyboard('{ArrowDown}')
-  expect(within(sheet).getByRole('menuitem', { name: 'Все' })).toHaveFocus()
-  // Подсказка под названием и числа — как в меню
+  expect(within(sheet).getByRole('menuitem', { name: 'Лист ожидания · 3' })).toHaveFocus()
   expect(within(sheet).getByRole('menuitem', { name: 'Все' })).toHaveTextContent('Вся база и поиск')
-  expect(within(sheet).getByRole('menuitem', { name: 'Вопросы · 2' })).toBeInTheDocument()
   await userEvent.click(within(sheet).getByRole('menuitem', { name: 'Лист ожидания · 3' }))
   expect(window.location.hash).toBe('#/patients/waitlist')
   noSheet()
   expect(await screen.findByRole('heading', { name: 'Лист ожидания' })).toBeInTheDocument()
-  expect(await bar('Пациенты')).toHaveAccessibleName(/^Пациенты · Лист ожидания: выбрать подраздел/)
+
+  // Вкладка над страницей — сразу переход, порядок не меняется
+  await userEvent.click(within(await tabs('Пациенты')).getByRole('link', { name: 'Задачи' }))
+  expect(window.location.hash).toBe('#/patients/tasks')
+  expect(names(await tabs('Пациенты'))).toEqual(ORDER)
 })
 
-test('телефон: нажатие на «Касса» внизу — лист подразделов, раздел не меняется до выбора; в следующий раз первым — последний', async () => {
+const ORDER = ['Все', 'Записаны', 'Лист ожидания', 'Обращения', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Оценки']
+
+test('телефон: нажатие на «Касса» внизу — лист подразделов, раздел не меняется до выбора; в следующий раз последний подсвечен на своём месте', async () => {
   window.location.hash = '/schedule'
   renderApp()
   // «Расписание» без подразделов — обычная кнопка, без меню
@@ -138,16 +139,18 @@ test('телефон: нажатие на «Касса» внизу — лист
   // Запомнено и на устройстве — только ключи подразделов
   expect(JSON.parse(localStorage.getItem(LAST_SUB_KEY) ?? '{}')).toMatchObject({ cash: 'debtors' })
 
-  // Ушли в «Расписание» (сразу переход) и снова «Касса» — первым «Должники», «в прошлый раз»
+  // Ушли в «Расписание» (сразу переход) и снова «Касса» — порядок прежний, «Должники» подсвечены на месте, «в прошлый раз»
   await userEvent.click(await navButton('Расписание'))
   expect(window.location.hash).toBe('#/schedule')
   noSheet()
   await userEvent.click(await navButton('Касса'))
   const again = sheetOf('Касса')
-  expect(rows(again)[0]).toBe('Должники')
-  expect(within(again).getAllByRole('menuitem')[0]).toHaveAccessibleName('Должники · в прошлый раз')
-  expect(within(again).getAllByRole('menuitem')[0]).not.toHaveAttribute('aria-current')
-  await userEvent.click(within(again).getAllByRole('menuitem')[0]!)
+  expect(rows(again)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт'])
+  const lit = within(again).getByRole('menuitem', { name: 'Должники · в прошлый раз' })
+  expect(lit).toHaveClass('first')
+  expect(lit).toHaveFocus()
+  expect(lit).not.toHaveAttribute('aria-current')
+  await userEvent.click(lit)
   expect(window.location.hash).toBe('#/cash/debtors')
 })
 
@@ -206,11 +209,14 @@ test('телефон: у «Кассы» без подразделов (реги�
   noSheet()
 })
 
-test('телефон: «Настройки» — строка над страницей открывает лист с группами подзаголовками и иконками', async () => {
+test('телефон: «Настройки» — пункты вкладками над страницей; из «Ещё» — лист с группами подзаголовками и иконками', async () => {
   window.location.hash = '/settings'
   renderApp()
-  await userEvent.click(await bar('Настройки'))
-  const sheet = sheetOf('Настройки')
+  const row = await tabs('Настройки')
+  expect(names(row)[0]).toBe('Сообщения пациентам')
+  await userEvent.click(within(await bottomNav()).getByRole('button', { name: 'Ещё' }))
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: 'Настройки' }))
+  const sheet = await screen.findByRole('menu', { name: 'Подразделы: Настройки' })
   expect(rows(sheet)[0]).toBe('Сообщения пациентам')
   expect([...sheet.querySelectorAll('.nav-group')].map((p) => p.textContent)).toEqual(['Пациентам', 'Работа клиники', 'Аккаунт'])
   for (const a of within(sheet).getAllByRole('menuitem')) expect(a.querySelector('svg.sub-ico')).toHaveAttribute('aria-hidden', 'true')
@@ -219,33 +225,6 @@ test('телефон: «Настройки» — строка над стран�
   await userEvent.click(within(sheet).getByRole('menuitem', { name: 'Клиника в Tish' }))
   expect(window.location.hash).toBe('#/settings/account')
   expect(await screen.findByRole('tab', { name: 'Коллеги' })).toHaveAttribute('aria-selected', 'true')
-})
-
-test('подсказка про подразделы — один раз: закрыли крестиком — больше нет; тап по строке — тоже закрывает', async () => {
-  localStorage.removeItem(SUB_HINT_KEY)
-  window.location.hash = '/patients/all'
-  const first = renderApp()
-  const tip = await screen.findByRole('note')
-  expect(tip).toHaveTextContent('Здесь — подразделы «Пациенты»: Лист ожидания, Обращения… Нажмите сюда или на «Пациенты» в нижнем меню.')
-  await userEvent.click(within(tip).getByRole('button', { name: 'Закрыть подсказку' }))
-  expect(screen.queryByRole('note')).not.toBeInTheDocument()
-  expect(localStorage.getItem(SUB_HINT_KEY)).toBe('seen')
-  first.unmount()
-
-  window.location.hash = '/cash'
-  const second = renderApp()
-  await tabs('Касса')
-  expect(screen.queryByRole('note')).not.toBeInTheDocument()
-  second.unmount()
-
-  localStorage.removeItem(SUB_HINT_KEY)
-  await act(async () => { window.location.hash = '/stock' })
-  renderApp()
-  // Подраздел с числом («Заказ») — первым в подсказке
-  await screen.findByText(/Здесь — подразделы «Склад»: Заказ, Расходы на склад/)
-  await userEvent.click(await bar('Склад'))
-  expect(screen.queryByRole('note')).not.toBeInTheDocument()
-  expect(sheetOf('Склад')).toBeInTheDocument()
 })
 
 test('компьютер: Касса — все 9 вкладок; Платформа — 8 вкладок владельца, старый адрес «Рассылки» — новая вкладка', async () => {
@@ -272,46 +251,30 @@ test('компьютер: Касса — все 9 вкладок; Платфор
   expect(window.location.hash).toBe('#/platform/mailing/one')
 })
 
-test('компьютер: «⌄» — только когда вкладки не влезают; новое в скрытых справа — точкой на ней', async () => {
+test('компьютер: вкладки не листаются вбок и без «⌄» — не влезли, переносятся строкой ниже', async () => {
   vi.unstubAllGlobals()
-  server.use(http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 2 } satisfies Schemas['QuestionControllerNewCount'])))
-  layout(true)
-  window.location.hash = '/patients'
-  const first = renderApp()
-  const row = await tabs('Пациенты')
-  await within(row).findByRole('link', { name: 'Вопросы · 2' })
-  expect(within(row).queryByRole('button', { name: /Все подразделы/ })).not.toBeInTheDocument()
-  first.unmount()
-
-  // Не влезли: «Вопросы» (7-я вкладка) — за правым краем, её число не видно — точка на «⌄»
   layout(false)
+  window.location.hash = '/patients'
   renderApp()
-  const narrow = await tabs('Пациенты')
-  await within(narrow).findByRole('link', { name: 'Вопросы · 2' })
-  fireEvent.scroll(narrow.querySelector('.sub-tabs-scroll')!)
-  const more = await within(narrow).findByRole('button', { name: 'Все подразделы: Пациенты (есть новое)' })
-  expect(more.querySelector('.sub-tabs-dot')).not.toHaveClass('quiet')
+  const row = await tabs('Пациенты')
+  expect(row).toHaveClass('sub-tabs-wrap')
+  expect(row.querySelector('.sub-tabs-scroll')).toBeNull()
+  expect(within(row).queryByRole('button', { name: /подразделы/ })).not.toBeInTheDocument()
+  expect(names(row)).toEqual(ORDER)
 })
 
-test('компьютер: вкладки над страницей; «⌄» — список под кнопкой (Esc закрывает), подсказки нет', async () => {
+test('компьютер: вкладки над страницей; открытая подсвечена на своём месте, порядок не меняется; подсказки нет', async () => {
   vi.unstubAllGlobals()
   localStorage.removeItem(SUB_HINT_KEY)
-  layout(false)
   window.location.hash = '/cash'
   renderApp()
   const row = await tabs('Касса')
-  expect(names(row)).toHaveLength(9)
-  // На компьютере вкладки и так на виду — пузыря «здесь переключаются разделы» нет
-  expect(screen.queryByText(/Здесь переключаются разделы/)).not.toBeInTheDocument()
-  const more = within(row).getByRole('button', { name: 'Все подразделы: Касса' })
-  await userEvent.click(more)
-  expect(more).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.queryByRole('dialog', { name: /Подразделы/ })).not.toBeInTheDocument()
-  await userEvent.keyboard('{Escape}')
-  expect(screen.queryByRole('group', { name: 'Все подразделы: Касса' })).not.toBeInTheDocument()
-  await userEvent.click(more)
-  await userEvent.click(within(screen.getByRole('group', { name: 'Все подразделы: Касса' })).getByRole('link', { name: 'Отчёт' }))
+  const order = names(row)
+  expect(order).toHaveLength(9)
+  expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  await userEvent.click(within(row).getByRole('link', { name: 'Отчёт' }))
   expect(window.location.hash).toBe('#/cash/report')
-  expect(screen.queryByRole('group', { name: 'Все подразделы: Касса' })).not.toBeInTheDocument()
-  expect(within(await tabs('Касса')).getByRole('link', { name: 'Отчёт' })).toHaveAttribute('aria-current', 'page')
+  const after = await tabs('Касса')
+  expect(within(after).getByRole('link', { name: 'Отчёт' })).toHaveAttribute('aria-current', 'page')
+  expect(names(after)).toEqual(order)
 })

@@ -73,18 +73,22 @@ afterEach(async () => {
 const depth = () => (window.history.state as { tishBack?: number } | null)?.tishBack ?? 0
 
 const tabs = (title: string) => screen.findByRole('navigation', { name: `Подразделы: ${title}` })
-/** Открытый подраздел — по имени кнопки над страницей «Раздел · Подраздел: выбрать подраздел» (и «▾», и круглой «‹» v2) */
-const current = async (title: string) => within(await tabs(title)).getByRole('button', { name: /выбрать подраздел/ }).getAttribute('aria-label')
-  ?.match(new RegExp(`^${title} · (.+?): выбрать подраздел`))?.[1]
+/** Открытый подраздел — подсвеченная вкладка над страницей (aria-current) */
+const current = async (title: string) => within(await tabs(title)).getAllByRole('link').find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 
-/** Строка «Раздел · Подраздел ▾» → лист. Пока грузится кусочек кода пункта, шапка с вкладками — временная (Suspense) и сменяется настоящей:
- *  нажатие по кнопке, которую как раз заменили, теряется — тогда нажимаем снова. */
+/** Лист подразделов из нижнего меню: «Касса» — кнопкой внизу, «Настройки» — из «Ещё». */
 async function openSheet(title: string) {
   return waitForSlow(async () => {
     const open = screen.queryByRole('menu', { name: `Подразделы: ${title}` })
     if (open) return open
-    await userEvent.click(within(await tabs(title)).getByRole('button', { name: /выбрать подраздел/ }))
-    return screen.getByRole('menu', { name: `Подразделы: ${title}` })
+    const nav = await screen.findByRole('navigation', { name: 'Разделы' })
+    const direct = within(nav).queryAllByRole('button', { name: new RegExp(`^${title}`) }).find((b) => !b.closest('.extra'))
+    if (direct) await userEvent.click(direct)
+    else {
+      if (!screen.queryByRole('dialog', { name: 'Ещё разделы' })) await userEvent.click(within(nav).getByRole('button', { name: 'Ещё' }))
+      await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: title }))
+    }
+    return await screen.findByRole('menu', { name: `Подразделы: ${title}` })
   })
 }
 

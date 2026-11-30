@@ -66,30 +66,6 @@ test('без полосы вкладок — как раньше: «?» свое
   expect(container.querySelector('.head-tools-inline')).toContainElement(screen.getByRole('button', { name: 'Подсказка: Кресла' }))
 })
 
-test('«⌄» учитывает место «?» подраздела', async () => {
-  // jsdom без раскладки: строка 390px, вкладки — 370px; каждый показанный «?» — 40px
-  const props: Record<string, (el: HTMLElement) => number> = {
-    offsetWidth: (el) => (el.classList.contains('sub-tabs-list') ? 370
-      : el.classList.contains('sub-tabs-helps') ? 40 * el.querySelectorAll('.sub-tabs-help:not(:empty)').length : 0),
-    clientWidth: (el) => (el.classList.contains('sub-tabs') || el.classList.contains('sub-tabs-scroll') ? 390 : 0),
-  }
-  const own = Object.fromEntries(Object.keys(props).map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)]))
-  for (const [name, get] of Object.entries(props)) {
-    Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get(this: HTMLElement) { return get(this) } })
-  }
-  try {
-    const { rerender } = render(<Harness />)
-    expect(screen.queryByRole('button', { name: /^Все подразделы/ })).not.toBeInTheDocument()
-    rerender(<Harness><SubHelp title="Деньги">Что тут.</SubHelp></Harness>)
-    expect(await screen.findByRole('button', { name: /^Все подразделы/ })).toBeInTheDocument()
-  } finally {
-    for (const [name, d] of Object.entries(own)) {
-      if (d) Object.defineProperty(HTMLElement.prototype, name, d)
-      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name]
-    }
-  }
-})
-
 test('«Платформа → Клиники»: «?» в полосе вкладок, отдельной строки с ним нет', async () => {
   window.location.hash = '/platform'
   server.use(

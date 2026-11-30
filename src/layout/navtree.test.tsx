@@ -120,21 +120,20 @@ function phone() {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
 }
 
-test('телефон: над страницей — «Пациенты · Лист ожидания ▾» (меню слева нет); выбор в листе — новый адрес и заголовок', async () => {
+test('телефон: над страницей — все вкладки «Пациентов» (меню слева нет); вкладка — новый адрес и заголовок', async () => {
   phone()
   window.location.hash = '/patients/waitlist'
   renderApp()
   const bar = await screen.findByRole('navigation', { name: 'Подразделы: Пациенты' })
-  // Подраздел — заголовком страницы, как на компьютере (на телефоне — в строке над страницей, заголовок — для читалок)
+  // Подраздел — заголовком страницы для читалок, на виду — подсвеченная вкладка
   expect(screen.getByRole('heading', { name: 'Лист ожидания' })).toBeInTheDocument()
   expect(screen.queryByRole('tablist', { name: 'Списки пациентов' })).not.toBeInTheDocument()
-  await userEvent.click(within(bar).getByRole('button', { name: /^Пациенты · Лист ожидания: выбрать подраздел/ }))
-  await userEvent.click(within(screen.getByRole('menu', { name: 'Подразделы: Пациенты' })).getByRole('menuitem', { name: 'Вопросы' }))
+  expect(within(bar).getByRole('link', { name: 'Лист ожидания' })).toHaveAttribute('aria-current', 'page')
+  await userEvent.click(within(bar).getByRole('link', { name: 'Вопросы' }))
   expect(window.location.hash).toBe('#/patients/questions')
   expect(await screen.findByRole('heading', { name: 'Вопросы' })).toBeInTheDocument()
-  expect(within(screen.getByRole('navigation', { name: 'Подразделы: Пациенты' })).getByRole('button', { name: /^Пациенты · Вопросы/ })).toBeInTheDocument()
+  expect(within(screen.getByRole('navigation', { name: 'Подразделы: Пациенты' })).getByRole('link', { name: 'Вопросы' })).toHaveAttribute('aria-current', 'page')
 })
-
 test('права в дереве: ассистент — без «Кассы» и цен, «Профосмотр»; менеджер платформы — только «Клиники» и «Опросы»', async () => {
   const assistant = { ...me, admin: false, doctorId: undefined, fullName: 'Асель', assistantOf: [2] }
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(assistant)))
@@ -241,11 +240,11 @@ test('телефон: внизу четыре раздела и «Ещё»; в �
   await waitFor(() => expect(window.location.hash).toBe('#/clinic/hours'))
   expect(screen.queryByRole('dialog', { name: 'Ещё разделы' })).not.toBeInTheDocument()
   const bar = await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })
-  await userEvent.click(within(bar).getByRole('button', { name: /^Клиника · Рабочее время: выбрать подраздел/ }))
-  await userEvent.click(within(screen.getByRole('menu', { name: 'Подразделы: Клиника' })).getByRole('menuitem', { name: /^О клинике/ }))
+  expect(within(bar).getByRole('link', { name: 'Рабочее время' })).toHaveAttribute('aria-current', 'page')
+  await userEvent.click(within(bar).getByRole('link', { name: 'О клинике' }))
   await waitFor(() => expect(window.location.hash).toBe('#/clinic/about'))
   go('/clinic/hours')
-  expect(within(await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })).getByRole('button', { name: /^Клиника · Рабочее время/ })).toBeInTheDocument()
+  expect(within(await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })).getByRole('link', { name: 'Рабочее время' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('«Настройки» — пунктами над страницей (вкладки, в v2 — лист «‹»): #/settings — первый пункт роли, старый адрес пункта — его пункт, «‹ Настройки» нет', async () => {

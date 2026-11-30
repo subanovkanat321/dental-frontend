@@ -2868,6 +2868,20 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 @media (min-width: 761px) {
   .sub-tab:hover:not(.active) { background: var(--sunken); }
 }
+/* Все вкладки на виду (2026-11-30, владелец: «все вкладки открыто, на всю ширину; не влезли — второй строкой»):
+   без прокрутки вбок и «⌄»; порядок постоянный, открытая — заливка и полоска 4px снизу (вместо переезжающей полоски).
+   Строки вкладок — по 40px; высоту панели SubTabs отдаёт в --tabs-h (под ней прилипают шапки страницы и таблиц) */
+.sub-tabs.sub-tabs-wrap { height: auto; min-height: 46px; align-items: flex-start; }
+.sub-tabs-wrap .sub-tabs-list { flex: 1 1 auto; min-width: 0; width: auto; height: auto; flex-wrap: wrap; align-content: flex-start; padding: 6px 4px 0; row-gap: 2px; }
+.sub-tabs-wrap .sub-tab { align-self: auto; height: 40px; box-shadow: inset 0 -4px 0 transparent; }
+.sub-tabs-wrap .sub-tab.active { box-shadow: inset 0 -4px 0 var(--accent); }
+.sub-tabs-wrap .sub-tabs-helps { align-self: center; }
+@media (max-width: 760px) {
+  /* Телефон: в 2–3 строки панель не прилипает — иначе съела бы пол-экрана; вкладки плотнее */
+  .sub-tabs-slot:has(.sub-tabs-wrap) { position: static; }
+  .sub-tabs-wrap .sub-tabs-list { padding: 4px 4px 0; }
+  .sub-tabs-wrap .sub-tab { height: 38px; padding: 0 10px; font-size: .9rem; }
+}
 /* Итоги в сомах: пришло — зелёным, расходы — янтарным, «Чистыми» — бирюзовым (минус — красным, как было) */
 .money-cell .total[aria-label="Касса за период"] { color: var(--status-ok); }
 .total[aria-label="Расходы за месяц"] { color: var(--status-wait); }
