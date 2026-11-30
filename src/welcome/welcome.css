@@ -1,7 +1,7 @@
 /* Приветствие при входе (Welcome.tsx): на весь экран поверх приложения, фон темы (приложение под ним не мигает).
-   Сверху маленький «Tish», посередине сценка (Scene.tsx), внизу приветствие — видно сразу. */
+   Сверху приветствие — видно сразу, посередине сценка (Scene.tsx), внизу маленький «Tish». */
 .welcome { position: fixed; inset: 0; z-index: 5000; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center;
-  padding: max(28px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom)); background: var(--v2-page, var(--page));
+  padding: max(56px, calc(env(safe-area-inset-top) + 28px)) 16px max(32px, env(safe-area-inset-bottom)); background: var(--v2-page, var(--page));
   color: var(--text); text-align: center; cursor: pointer; transition: opacity .45s ease; overflow: hidden; }
 .welcome.leaving { opacity: 0; pointer-events: none; }
 .welcome-logo { font: 800 1.6rem/1 var(--display); letter-spacing: -.02em; color: var(--accent); animation: welcome-in .4s ease both; }

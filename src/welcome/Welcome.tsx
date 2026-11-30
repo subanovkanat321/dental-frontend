@@ -50,15 +50,15 @@ export function Welcome({ name, clinic }: { name?: string | null; clinic?: strin
   const skip = () => { setLeaving(true); window.setTimeout(() => setShown(false), FADE_MS) }
   return (
     <div className={leaving ? 'welcome leaving' : 'welcome'} role="status" onClick={skip}>
-      {/* Владелец 2026-11-30: «Tish» маленьким сверху, сценка «врач лечит пациента под лампой, ззз» посередине,
-          приветствие внизу — сразу, с первой секунды, а не после сценки (чтобы заставка не казалась долгой) */}
-      <span className="welcome-logo" aria-hidden="true">Tish</span>
-      <WelcomeScene />
+      {/* Владелец 2026-11-30: приветствие наверху — сразу, с первой секунды; под ним сценка «врач лечит пациента под
+          лампой, ззз»; внизу маленький «Tish» */}
       <div className="welcome-hello">
         <p className="welcome-word">{welcomeWord(new Date())}{first ? ',' : ''}</p>
         {first && <p className="welcome-name">{first} <span aria-hidden="true">👋</span></p>}
         {clinic && <p className="welcome-clinic">{clinic}</p>}
       </div>
+      <WelcomeScene />
+      <span className="welcome-logo" aria-hidden="true">Tish</span>
     </div>
   )
 }
