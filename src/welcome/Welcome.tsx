@@ -4,7 +4,7 @@ import './welcome.css'
 import { welcomeWord } from './word'
 
 /** Сколько висит приветствие, потом плавно уходит (владелец 2026-11-30: «2–3 сек»). */
-const WELCOME_MS = 2200
+const WELCOME_MS = 2600
 const FADE_MS = 450
 /** Вернулись в открытое приложение (iPhone держит его в фоне) после такой паузы — это новый вход, здороваемся снова. */
 const AWAY_MS = 20 * 60 * 1000
@@ -44,7 +44,16 @@ export function Welcome({ name, clinic }: { name?: string | null; clinic?: strin
   const skip = () => { setLeaving(true); window.setTimeout(() => setShown(false), FADE_MS) }
   return (
     <div className={leaving ? 'welcome leaving' : 'welcome'} role="status" onClick={skip}>
-      <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={168} height={160} />
+      {/* Заставка (владелец 2026-11-30, «как у O!Travel, но своё»): Тишка выпрыгивает → рядом выезжает «Tish» →
+          по зубу пробегает блеск «чистого зуба» и пролетает звёздочка → приветствие */}
+      <div className="welcome-brand" aria-hidden="true">
+        <span className="welcome-tooth">
+          <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} />
+          <span className="welcome-shine" />
+        </span>
+        <span className="welcome-logo">Tish</span>
+        <svg className="welcome-star" viewBox="0 0 24 24" width="28" height="28"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" /></svg>
+      </div>
       <p className="welcome-word">{welcomeWord(new Date())}{first ? ',' : ''}</p>
       {first && <p className="welcome-name">{first} <span aria-hidden="true">👋</span></p>}
       {clinic && <p className="welcome-clinic">{clinic}</p>}

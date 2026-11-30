@@ -1,13 +1,35 @@
-/* Приветствие при входе (Welcome.tsx): на весь экран поверх приложения, светлый фон темы, Тишка и крупное имя */
-.welcome { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px;
-  background: var(--v2-page, var(--page)); color: var(--text); text-align: center; cursor: pointer; transition: opacity .45s ease; }
-/* Фон — сразу (приложение под ним не мигает), появляется только содержимое */
-.welcome > * { animation: welcome-in .35s ease both; }
+/* Приветствие при входе (Welcome.tsx): на весь экран поверх приложения, фон темы. Заставка ~1,2 с: Тишка выпрыгивает,
+   выезжает «Tish», блеск по зубу и звёздочка; затем «Доброе утро,» и имя. Фон — сразу (приложение под ним не мигает) */
+.welcome { position: fixed; inset: 0; z-index: 5000; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px;
+  background: var(--v2-page, var(--page)); color: var(--text); text-align: center; cursor: pointer; transition: opacity .45s ease; overflow: hidden; }
 .welcome.leaving { opacity: 0; pointer-events: none; }
-.welcome img { margin-bottom: 14px; animation: welcome-in .35s ease both, welcome-wave 1.4s ease-in-out .3s both; }
-.welcome-word { margin: 0; color: var(--hint); font: 600 clamp(1.4rem, 4vw, 2rem)/1.2 var(--display); }
-.welcome-name { margin: 0; font: 700 clamp(2.2rem, 7vw, 3.6rem)/1.15 var(--display); letter-spacing: -.01em; }
-.welcome-clinic { margin: 10px 0 0; color: var(--hint); font-size: 1rem; }
-@keyframes welcome-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes welcome-wave { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 60% { transform: rotate(5deg); } }
-@media (prefers-reduced-motion: reduce) { .welcome > *, .welcome img { animation: none; } }
+
+.welcome-brand { position: relative; display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.welcome-tooth { position: relative; display: block; overflow: hidden; border-radius: 40%;
+  animation: welcome-pop .55s cubic-bezier(.34, 1.56, .64, 1) both; }
+.welcome-tooth img { display: block; }
+/* Блеск — светлая полоса наискосок проходит по зубу */
+.welcome-shine { position: absolute; inset: -20% auto -20% -60%; width: 45%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .85), transparent); animation: welcome-shine .7s ease-out .75s both; }
+.welcome-logo { font: 800 clamp(2.6rem, 9vw, 3.8rem)/1 var(--display); letter-spacing: -.02em; color: var(--accent);
+  animation: welcome-slide .5s cubic-bezier(.22, 1, .36, 1) .35s both; }
+/* Звёздочка пролетает по дуге слева снизу направо вверх и гаснет */
+.welcome-star { position: absolute; left: -30%; top: 70%; fill: var(--accent); opacity: 0; animation: welcome-fly 1s ease-in-out .6s both; }
+
+.welcome-word, .welcome-name, .welcome-clinic { animation: welcome-in .45s ease both; }
+.welcome-word { margin: 0; color: var(--hint); font: 600 clamp(1.4rem, 4vw, 2rem)/1.2 var(--display); animation-delay: 1s; }
+.welcome-name { margin: 0; font: 700 clamp(2.2rem, 7vw, 3.6rem)/1.15 var(--display); letter-spacing: -.01em; animation-delay: 1.12s; }
+.welcome-clinic { margin: 10px 0 0; color: var(--hint); font-size: 1rem; animation-delay: 1.25s; }
+
+@keyframes welcome-pop { 0% { opacity: 0; transform: scale(.3) translateY(30px); } 70% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes welcome-slide { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes welcome-shine { from { left: -60%; } to { left: 130%; } }
+@keyframes welcome-fly {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.6); }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(260px, -150px) rotate(220deg) scale(1); } }
+@keyframes welcome-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-tooth, .welcome-logo, .welcome-word, .welcome-name, .welcome-clinic { animation: none; }
+  .welcome-shine, .welcome-star { display: none; } }
