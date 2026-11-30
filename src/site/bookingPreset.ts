@@ -1,0 +1,15 @@
+import { dateOf, timeOf } from '../lib/time'
+
+/**
+ * Готовый выбор из ссылки «Свободно сегодня» каталога: /c/<код>?service=<id>&doctor=<id>&at=<начало UTC>#book. Только id и
+ * время — данных пациента в адресе нет. Не всё или не то — null: обычная запись с первого шага.
+ */
+export function presetFromUrl(search = window.location.search): { serviceId: number; doctorId: number; date: string; time: string } | null {
+  const p = new URLSearchParams(search)
+  const serviceId = Number(p.get('service'))
+  const doctorId = Number(p.get('doctor'))
+  const at = p.get('at') ?? ''
+  if (!Number.isInteger(serviceId) || serviceId <= 0 || !Number.isInteger(doctorId) || doctorId <= 0) return null
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?Z$/.test(at) || Number.isNaN(Date.parse(at))) return null
+  return { serviceId, doctorId, date: dateOf(at), time: timeOf(at) }
+}

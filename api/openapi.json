@@ -15478,6 +15478,35 @@
         }
       }
     },
+    "/web/free-today" : {
+      "get" : {
+        "tags" : [ "free-today-controller" ],
+        "operationId" : "freeToday",
+        "parameters" : [ {
+          "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FreeTodayWindow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/demo" : {
       "get" : {
         "tags" : [ "demo-controller" ],
@@ -30987,6 +31016,50 @@
           }
         }
       },
+      "FreeTodayWindow" : {
+        "properties" : {
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "mapUrl" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "doctorPhotoUrl" : {
+            "type" : "string"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageUrl" : {
+            "type" : "string"
+          },
+          "bookingUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "bookingUrl", "clinicName", "doctorName", "durationMinutes", "pageUrl", "serviceName", "startAt" ]
+      },
       "DemoControllerInfo" : {
         "properties" : {
           "enabled" : {
@@ -31043,6 +31116,21 @@
           },
           "bookingUrl" : {
             "type" : "string"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DirectoryControllerService"
+            }
+          },
+          "openNow" : {
+            "type" : "boolean"
+          },
+          "weekends" : {
+            "type" : "boolean"
+          },
+          "kids" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -31060,6 +31148,22 @@
           }
         },
         "required" : [ "fullName" ]
+      },
+      "DirectoryControllerService" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "group" : {
+            "type" : "string",
+            "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+          }
+        },
+        "required" : [ "group", "name" ]
       },
       "ClinicPageControllerDoctor" : {
         "properties" : {

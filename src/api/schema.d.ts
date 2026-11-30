@@ -6196,6 +6196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/free-today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["freeToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/demo": {
         parameters: {
             query?: never;
@@ -13180,6 +13196,23 @@ export interface components {
             supportPhones?: string[];
             supportWhatsapp?: string;
         };
+        FreeTodayWindow: {
+            /** Format: date-time */
+            startAt: string;
+            clinicName: string;
+            address?: string;
+            city?: string;
+            mapUrl?: string;
+            doctorName: string;
+            doctorPhotoUrl?: string;
+            serviceName: string;
+            /** Format: int32 */
+            durationMinutes: number;
+            /** Format: int32 */
+            priceSom?: number;
+            pageUrl: string;
+            bookingUrl: string;
+        };
         DemoControllerInfo: {
             enabled: boolean;
         };
@@ -13199,11 +13232,22 @@ export interface components {
             telegramUrl?: string;
             doctors: components["schemas"]["DirectoryControllerDoctor"][];
             bookingUrl?: string;
+            services?: components["schemas"]["DirectoryControllerService"][];
+            openNow?: boolean;
+            weekends?: boolean;
+            kids?: boolean;
         };
         DirectoryControllerDoctor: {
             fullName: string;
             about?: string;
             photoUrl?: string;
+        };
+        DirectoryControllerService: {
+            name: string;
+            /** Format: int32 */
+            priceSom?: number;
+            /** @enum {string} */
+            group: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
         };
         ClinicPageControllerDoctor: {
             fullName: string;
@@ -28077,6 +28121,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    freeToday: {
+        parameters: {
+            query?: {
+                city?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeTodayWindow"][];
                 };
             };
         };

@@ -78,6 +78,8 @@ export const server = setupServer(
   // Демо-клиника без регистрации: по умолчанию выключена (как на сервере) — кнопок «Посмотреть демо» нет
   http.get('*/api/platform/demo/entries', () => HttpResponse.json({ days: [], total: 0, enabled: false } satisfies Schemas['DemoControllerEntries'])),
   http.get('*/web/demo', () => HttpResponse.json({ enabled: false } satisfies Schemas['DemoControllerInfo'])),
+  // «Свободно сегодня» в каталоге /clinics: по умолчанию окон нет — блока нет (site/freeToday.test.tsx)
+  http.get('*/web/free-today', () => HttpResponse.json([] satisfies Schemas['FreeTodayWindow'][])),
   // «Клиники»: воронка пустая — тесты своих экранов задают своё
   http.get('*/api/platform/funnel', () => HttpResponse.json({ total: 0, stages: [], leads: [] } satisfies Schemas['SalesFunnelFunnel'])),
   // «Контент»: Instagram на сервере не подключён — кнопок публикации нет

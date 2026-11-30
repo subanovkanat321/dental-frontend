@@ -74,8 +74,14 @@ type Clinic = { city?: string | null }
  * которого в списке больше нет, не прячет все клиники — показываем все. `searchFrom` — с какого
  * числа клиник работает поиск (главная tish.kg показывает поиск всегда: 0).
  */
-export function useClinicFilter<C extends Clinic>(clinics: C[], text: (c: C) => (string | null | undefined)[], { searchFrom = SEARCH_FROM }: { searchFrom?: number } = {}) {
-  const [query, setQuery] = useState('')
+export function useClinicFilter<C extends Clinic>(clinics: C[], text: (c: C) => (string | null | undefined)[], { searchFrom = SEARCH_FROM, initialQuery = '', matches }: {
+  searchFrom?: number
+  /** запрос из адреса (?q=) — ссылкой можно поделиться */
+  initialQuery?: string
+  /** своё «подходит ли под запрос» (каталог ищет ещё и по услугам); нет — все слова в тексте клиники */
+  matches?: (c: C, query: string) => boolean
+} = {}) {
+  const [query, setQuery] = useState(initialQuery)
   const [saved, setSaved] = useState(remembered)
   // Города с клиниками — по числу клиник, при равенстве — в порядке списка (Бишкек, Ош, …)
   const counts = new Map<string, number>()
@@ -85,7 +91,8 @@ export function useClinicFilter<C extends Clinic>(clinics: C[], text: (c: C) => 
   const showCities = cities.length >= 2
   const city = showCities && counts.has(saved) ? saved : ''
   const showSearch = clinics.length >= searchFrom
-  const shown = clinics.filter((c) => (!city || c.city === city) && (!showSearch || matchesQuery([...text(c), c.city], query)))
+  const shown = clinics.filter((c) => (!city || c.city === city)
+    && (!showSearch || (matches ? matches(c, query) : matchesQuery([...text(c), c.city], query))))
   const setCity = (next: string) => {
     setSaved(next)
     try {

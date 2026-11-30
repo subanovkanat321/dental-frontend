@@ -79,7 +79,7 @@ test('каталог: поиск по врачу без учёта «ё» и р�
     clinic('Д', 'Е'), clinic('Ж', 'З')])))
   const user = userEvent.setup()
   render(<Directory />)
-  await user.type(await screen.findByRole('searchbox', { name: 'Клиника, врач или адрес' }), 'петр')
+  await user.type(await screen.findByRole('searchbox', { name: 'Клиника, врач, адрес или услуга' }), 'петр')
   expect(screen.getAllByRole('article')).toHaveLength(1)
   expect(screen.getByRole('heading', { name: 'Дент' })).toBeInTheDocument()
   await user.clear(screen.getByRole('searchbox'))

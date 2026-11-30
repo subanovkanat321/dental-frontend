@@ -91,6 +91,11 @@ export function useSiteLang(): ['ru' | 'ky', (l: 'ru' | 'ky') => void] {
   }]
 }
 
+/** «Айгерим Сапарова Бакытовна» → «Айгерим Сапарова»: в карточке — коротко. */
+export function shortName(fullName: string): string {
+  return fullName.trim().split(/\s+/).slice(0, 2).join(' ')
+}
+
 export function initials(name = ''): string {
   return name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('')
 }

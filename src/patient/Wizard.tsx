@@ -6,7 +6,7 @@ import { Loading } from '../layout/Loading'
 import { servicesOfDoctor } from '../lib/doctorServices'
 import { BackButton } from '../lib/MainButton'
 import { textMatches } from '../lib/search'
-import { addDays, slotInstant, todayIn } from '../lib/time'
+import { addDays, slotInstant, timeOf, todayIn } from '../lib/time'
 import { dayLong, initials, monthTitle, priceText, serviceEmoji, weekdaysShort, type Lang, type T } from './i18n'
 import { SlotGrid } from './SlotPicker'
 import { aboutParts, minutesOf } from './slots'
@@ -66,13 +66,19 @@ const SEARCH_FROM = 8
  * Общий для записи в Telegram (PatientApp) и на сайте без Telegram (site/WebBooking): разные у них
  * только запросы и шаг «Контакты».
  */
-export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, loadFreeDays, loadSlots,
+export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initial, loadFreeDays, loadSlots,
   noneSoon, errorText, intro, outro, onExit, contacts }: {
   t: T; lang: Lang; services: WizardService[]; doctors: WizardDoctor[]; doctorServices?: Schemas['DoctorServicesView'][] | null
   /** сколько дней в календаре (daysAhead и сегодня) */
   length: number
   /** «Записаться снова» к этому врачу (?doctor=ID) */
   initialDoctor?: number | null
+  /**
+   * Уже выбранные услуга, врач и время — «Свободно сегодня» в каталоге (/c/<код>?service=&doctor=&at=#book): мастер
+   * сразу на шаге «Контакты». Чего-то нет (услугу убрали, врач её не делает) — с начала; время заняли — к шагу
+   * «Время» с подсказкой.
+   */
+  initial?: { serviceId: number; doctorId: number; date: string; time: string } | null
   loadFreeDays: (doctorId: number | null, serviceTypeId: number) => Promise<string[]>
   loadSlots: (date: string, doctorId: number | null, serviceTypeId: number) => Promise<Slots>
   /** «В ближайшие дни свободного времени нет. Позвоните…» */
@@ -89,10 +95,20 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   const doesService = (d: WizardDoctor, s: WizardService) => servicesOfDoctor(services, links, d.id).some((x) => x.id === s.id)
   // Услуга, которую не делает ни один врач, — не показываем: записаться на неё нельзя
   const offered = services.filter((s) => doctors.some((d) => doesService(d, s)))
-  const [service, setService] = useState<WizardService | null>(null)
-  const [doctor, setDoctor] = useState<DoctorPick | null>(() => (doctors.some((d) => d.id === initialDoctor) ? initialDoctor! : null))
-  const [date, setDate] = useState('')
-  const [time, setTime] = useState('')
+  // Готовый выбор годится, только если такая услуга есть и этот врач её делает
+  const preset = (() => {
+    if (!initial) return null
+    const s = offered.find((x) => x.id === initial.serviceId)
+    const d = doctors.find((x) => x.id === initial.doctorId)
+    return s && d && doesService(d, s) ? { service: s, ...initial } : null
+  })()
+  const [service, setService] = useState<WizardService | null>(() => preset?.service ?? null)
+  const [doctor, setDoctor] = useState<DoctorPick | null>(() => (preset ? preset.doctorId
+    : doctors.some((d) => d.id === initialDoctor) ? initialDoctor! : null))
+  const [date, setDate] = useState(() => preset?.date ?? '')
+  const [time, setTime] = useState(() => preset?.time ?? '')
+  // Готовое время ещё не сверено с сеткой: сверим, когда она придёт
+  const [checkPreset, setCheckPreset] = useState(Boolean(preset))
   const [step, setStep] = useState<Step | null>(null)
   const [notice, setNotice] = useState('')
   const [reload, setReload] = useState(0)
@@ -125,6 +141,17 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   const slotsKey = svc && doc != null && date ? `${svc.id}|${doc}|${date}|${reload}` : null
   const slots = useLoad(slotsKey, () => loadSlots(date, doctorId, svc!.id))
   const freeDays = free && free !== 'loading' && free.ok ? free.value : null
+
+  // Готовое время заняли, пока пациент открывал ссылку, — к шагу «Время» со свежей сеткой этого дня. Сверяем один раз,
+  // когда пришла сетка, прямо при отрисовке (как «состояние из прошлой отрисовки» в документации React), без эффекта
+  if (checkPreset && slots && slots !== 'loading') {
+    setCheckPreset(false)
+    if (slots.ok && !(slots.value.starts ?? []).some((s) => timeOf(s) === time)) {
+      setTime('')
+      setStep('time')
+      setNotice(t('taken'))
+    }
+  }
 
   const go = (next: Step | null) => {
     setStep(next)
