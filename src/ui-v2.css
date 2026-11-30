@@ -93,16 +93,14 @@
   gap: 14px; min-height: 76px; margin: 0; padding: 14px 16px; border-radius: 0; background: var(--v2-card);
   position: relative;
 }
-/* Строки одной группы — одна карточка: скругления у первой и последней, тонкая линия между ними от текста */
-.ui-v2 .nav-sheet-item.first, .ui-v2 .nav-sheet-item.first + .nav-sheet-item, .ui-v2 .nav-group + .nav-sheet-item {
-  border-top-left-radius: var(--v2-r-card); border-top-right-radius: var(--v2-r-card);
-}
-.ui-v2 .nav-sheet-item.first, .ui-v2 .nav-sheet-item:has(+ .nav-group), .ui-v2 .nav-sheet-item:last-child {
+/* Строки одной группы — одна карточка: скругления у первой и последней, тонкая линия между ними от текста. Открытый
+   подраздел — на своём месте внутри карточки, заливкой (владелец 2026-11-30: отдельной карточкой он разрывал список) */
+.ui-v2 :not(.nav-sheet-item) + .nav-sheet-item { border-top-left-radius: var(--v2-r-card); border-top-right-radius: var(--v2-r-card); }
+.ui-v2 .nav-sheet-item:has(+ :not(.nav-sheet-item)), .ui-v2 .nav-sheet-item:last-child {
   border-bottom-left-radius: var(--v2-r-card); border-bottom-right-radius: var(--v2-r-card);
 }
-.ui-v2 .nav-sheet-item:not(.first) + .nav-sheet-item::before { content: ''; position: absolute; top: 0; left: 74px; right: 0; height: 1px; background: var(--separator); }
-.ui-v2 .nav-sheet-item.first { margin-bottom: 0; background: var(--v2-card); box-shadow: inset 0 0 0 2px var(--accent); }
-.ui-v2 .nav-sheet-item.first + .nav-sheet-item:not(.nav-group + *) { margin-top: 14px; }
+.ui-v2 .nav-sheet-item + .nav-sheet-item::before { content: ''; position: absolute; top: 0; left: 74px; right: 0; height: 1px; background: var(--separator); }
+.ui-v2 .nav-sheet-item.first { margin: 0; background: var(--accent-soft); box-shadow: none; }
 .ui-v2 .nav-sheet-item:active { background: var(--sunken); }
 .ui-v2 .nav-sheet-item > .sub-ico, .ui-v2 .nav-sheet-item.first > .sub-ico {
   width: var(--v2-tile); height: var(--v2-tile); padding: 10px; border-radius: var(--v2-r-tile);
@@ -258,6 +256,8 @@
     bottom: 0; gap: 0; padding: 18px 16px calc(88px + var(--v2-tab-bottom) - var(--nav-drop, 0px));
     border-radius: 28px 28px 0 0; background: var(--v2-page); max-height: calc(100dvh - 24px);
   }
+  /* Лист подразделов — на весь экран, а не «половинкой» снизу (владелец 2026-11-30: «на всю страницу») */
+  .ui-v2 .nav-sheet-card.more-card { top: calc(env(safe-area-inset-top) + 8px); max-height: none; overflow-y: auto; align-content: start; }
 
   /* Лист «Ещё»: себя — карточкой, разделы — строками с плиткой */
   .ui-v2 .more-who-btn { padding: 14px 16px; margin-bottom: 14px; border: 0; border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: none; }
