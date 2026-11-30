@@ -1,65 +1,89 @@
-/** Звёздочка-искорка (4 луча), общая для «чистой улыбки». */
+/** Звёздочка-искорка (4 луча). */
 const STAR = 'M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'
 
 /**
- * Сценка заставки (владелец 2026-11-30: «врач, который на своём кресле под лампой лечит пациента, со звуком „ззз“»):
- * плоская картинка из простых фигур — кресло с откинутым пациентом, лампа сверху, врач в шапочке и маске с наконечником.
- * Вся анимация — CSS (welcome.css): лампа включается → врач наклоняется → наконечник дрожит и вылетают «з-з-з» →
- * врач выпрямляется, искорка на улыбке и «класс» пациента. Без анимации (reduced motion) видна последняя картинка:
- * базовые стили — конечное состояние, ключевые кадры начинаются с начального.
+ * Сценка заставки (владелец 2026-11-30: «врач на своём кресле под лампой лечит пациента, со звуком „ззз“»; затем
+ * «веселее, пациента сзади — видно только голову, чтобы врач лечил именно зуб»). Камера за креслом: спинка
+ * и подголовник, затылок пациента; врач напротив, лицом к нам, в шапочке, маске и лупах, склонился над пациентом —
+ * наконечник и зеркальце уходят за голову, туда, где рот. Вся анимация — CSS (welcome.css): лампа включается →
+ * врач склоняется, глаза улыбаются → наконечник жужжит, пузыри «З-з-з!», голова пациента подрагивает, «!» и капелька →
+ * рука пациента с «классом» из-за кресла, искорки, врач подмигивает. Базовые стили — последний кадр (его видно
+ * при reduced motion), ключевые кадры начинаются с начального состояния.
  */
 export function WelcomeScene() {
   return (
-    <svg className="welcome-scene" viewBox="28 -4 266 196" role="img" aria-label="Врач лечит зуб пациенту в кресле под лампой">
+    <svg className="welcome-scene" viewBox="40 0 224 220" role="img" aria-label="Врач лечит зуб пациенту в кресле под лампой">
       <defs>
-        <linearGradient id="welcome-cone" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFE7A0" stopOpacity=".95" />
+        <linearGradient id="welcome-cone" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FFE7A0" stopOpacity=".9" />
           <stop offset="1" stopColor="#FFE7A0" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <ellipse cx="160" cy="187" rx="130" ry="6" className="ws-floor" />
-      {/* Лампа: штанга с потолка, плафон, конус света на лицо пациента */}
-      <polygon className="ws-cone" points="112,46 140,46 156,122 92,122" fill="url(#welcome-cone)" />
-      <path className="ws-metal" d="M170 0v20q0 8-8 10l-24 6" fill="none" strokeWidth="4" strokeLinecap="round" />
-      <path className="ws-lamp" d="M108 46a18 12 0 0 1 36 0z" />
-      {/* Кресло: изголовье, спинка, сиденье, подставка для ног, стойка */}
-      <rect className="ws-metal-fill" x="182" y="132" width="16" height="48" rx="3" />
-      <rect className="ws-metal-fill" x="152" y="176" width="76" height="9" rx="4.5" />
-      <path className="ws-chair" d="M100 124L170 134H234L268 162" />
-      {/* Пациент: ноги, тело в нагруднике с зубиком Tish, голова лицом вверх */}
-      <path className="ws-legs" d="M204 124H236L262 152" />
-      <path className="ws-shirt" d="M134 116L206 122" />
-      <rect className="ws-bib" x="138" y="104" width="30" height="20" rx="5" />
-      <path className="ws-bib-logo" d="M148 109c2-1.6 3.4-.4 5-.4s3-1.2 5 .4c1.4 2-.4 5-1 7.4-.4 1.6-1.6 1.6-2 0l-.6-2.4h-2.8l-.6 2.4c-.4 1.6-1.6 1.6-2 0-.6-2.4-2.4-5.4-1-7.4z" />
-      <circle className="ws-skin" cx="120" cy="112" r="13" />
-      <path className="ws-hair" d="M108 104a13 13 0 0 0 0 16q-5-8 0-16z" />
-      <path className="ws-face" d="M123 106q2.4 1.8 4.8 0M124 116q3 2.6 6-.6" />
-      <g className="ws-thumb">
-        <circle className="ws-skin" cx="186" cy="104" r="6.5" />
-        <rect className="ws-skin" x="183.5" y="90" width="5" height="12" rx="2.5" />
-      </g>
-      <g transform="translate(126 92) scale(.6)"><path className="ws-spark" d={STAR} /></g>
-      {/* Врач: ноги стоят, верх тела наклоняется к пациенту (поворот вокруг пояса) */}
-      <path className="ws-pants" d="M62 140V182M78 140V182" />
-      <g className="ws-doctor">
-        <rect className="ws-scrubs" x="54" y="90" width="34" height="56" rx="13" />
-        <circle className="ws-skin" cx="72" cy="76" r="12" />
-        <path className="ws-cap" d="M59 74a13 13 0 0 1 26-2q-12-4-26 2z" />
-        <path className="ws-mask" d="M74 79h11a4 4 0 0 1-4 9h-7z" />
-        <circle className="ws-eye" cx="79" cy="74" r="1.6" />
+      <ellipse className="ws-floor" cx="152" cy="211" rx="74" ry="5" />
+      {/* Лампа слева сверху, свет — на лицо пациента (оно за затылком) */}
+      <path className="ws-arm-lamp" d="M40 10h44q8 0 8 8v5" />
+      <g className="ws-dentist">
+        {/* Врач лицом к нам: халат, голова, шапочка, маска, лупы */}
+        <path className="ws-scrubs" d="M116 204v-74q0-32 36-32t36 32v74z" />
+        <path className="ws-vneck" d="M141 99l11 13 11-13" />
+        <circle className="ws-skin" cx="133" cy="74" r="4" />
+        <circle className="ws-skin" cx="171" cy="74" r="4" />
+        <circle className="ws-skin" cx="152" cy="72" r="19" />
+        <path className="ws-cap" d="M132 70a20 20 0 0 1 40 0q-20-7-40 0z" />
+        <circle className="ws-cap-dot" cx="152" cy="58" r="2.6" />
+        <path className="ws-mask" d="M135 75q17-4 34 0v5q0 12-17 12t-17-12z" />
+        <path className="ws-mask-fold" d="M140 81q12-2.4 24 0M141 86q11-2 22 0" />
+        <circle className="ws-loupe" cx="144.5" cy="68" r="6" />
+        <circle className="ws-loupe" cx="159.5" cy="68" r="6" />
+        <path className="ws-loupe-bridge" d="M150.5 68h3" />
+        <circle className="ws-eye e-dot-l" cx="144.5" cy="68.5" r="1.9" />
+        <path className="ws-eye-line e-sq-l" d="M141.5 69.5q3-3.4 6 0" />
+        <circle className="ws-eye e-dot-r" cx="159.5" cy="68.5" r="1.9" />
+        <path className="ws-eye-line e-sq-r" d="M156.5 69.5q3-3.4 6 0" />
+        <path className="ws-eye-line e-wink-r" d="M156.5 68.5q3 2.2 6 0" />
+        {/* Руки над головой пациента: зеркальце и наконечник уходят за затылок — в рот */}
+        <path className="ws-sleeve" d="M121 128q2-12 12-16" />
+        <path className="ws-sleeve" d="M183 128q-2-14-10-20" />
+        <path className="ws-mirror" d="M134 110l14 24" />
         <g className="ws-tool">
-          <path className="ws-handpiece" d="M100 101L124 112" />
-          <path className="ws-tool-tip" d="M124 112l3 1.5" />
+          <path className="ws-handpiece" d="M176 98l-20 34" />
+          <path className="ws-handpiece-ring" d="M172.5 104l-3 5" />
         </g>
-        <path className="ws-arm" d="M80 100L100 102" />
-        <circle className="ws-skin" cx="101" cy="102" r="4.5" />
+        <circle className="ws-glove" cx="134" cy="111" r="5.5" />
+        <circle className="ws-glove" cx="173" cy="106" r="5.5" />
       </g>
-      {/* «ззз» комиксом: буквы выскакивают по очереди и дрожат вместе с наконечником */}
+      <polygon className="ws-cone" points="77,36 107,36 172,132 138,140" fill="url(#welcome-cone)" />
+      <path className="ws-lamp" d="M74 36a18 13 0 0 1 36 0z" />
+      {/* Пациент сзади: уши, затылок; тень на подголовник */}
+      <g className="ws-head">
+        <ellipse className="ws-skin" cx="129" cy="154" rx="4.5" ry="6.5" />
+        <ellipse className="ws-skin" cx="175" cy="154" rx="4.5" ry="6.5" />
+        <circle className="ws-hair" cx="152" cy="150" r="23" />
+        <path className="ws-hair-shine" d="M139 138q7-7 17-7M164 135q4 3 6 7" />
+      </g>
+      <ellipse className="ws-shade" cx="152" cy="171" rx="22" ry="4" />
+      {/* Кресло со спины: подголовник, стойка, спинка */}
+      <rect className="ws-chair" x="128" y="165" width="48" height="18" rx="9" />
+      <rect className="ws-chair-post" x="147" y="181" width="10" height="7" />
+      <rect className="ws-chair" x="96" y="186" width="112" height="30" rx="15" />
+      <path className="ws-chair-seam" d="M110 197h84" />
+      {/* Рука пациента с «классом» из-за кресла */}
+      <g className="ws-thumb">
+        <path className="ws-patient-sleeve" d="M212 207v-5q0-8 8-8" />
+        <rect className="ws-skin" x="212" y="184" width="16" height="15" rx="6" />
+        <rect className="ws-skin" x="215" y="170" width="7" height="17" rx="3.5" />
+      </g>
+      <path className="ws-sweat" d="M124 120q-5 8 0 10.5q5-2.5 0-10.5z" />
+      <text className="ws-bang" x="184" y="150">!</text>
+      <g className="ws-sparks">
+        <g transform="translate(144 116) scale(.7)"><path className="ws-spark" d={STAR} /></g>
+        <g transform="translate(180 132) scale(.42)"><path className="ws-spark s2" d={STAR} /></g>
+      </g>
+      {/* Пузыри «З-з-з!» комиксом: выскакивают, подпрыгивают и дрожат вместе с наконечником */}
       <g className="ws-zzz" aria-hidden="true">
-        <path className="ws-lines" d="M128 102q3 2 2.4 5.4M131.6 99q4.4 3 3.6 8.4" />
-        <text className="z1" x="134" y="97">з</text>
-        <text className="z2" x="142" y="85">з-з</text>
-        <text className="z3" x="154" y="71">З-з-з!</text>
+        <g className="ws-bubble b1"><rect x="196" y="78" width="52" height="24" rx="12" /><text x="222" y="95">З-з-з!</text></g>
+        <g className="ws-bubble b2"><rect x="56" y="88" width="38" height="20" rx="10" /><text x="75" y="102">з-з</text></g>
+        <g className="ws-bubble b3"><rect x="206" y="108" width="40" height="18" rx="9" /><text x="226" y="121">з-з-з</text></g>
       </g>
     </svg>
   )

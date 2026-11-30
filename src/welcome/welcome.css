@@ -11,54 +11,77 @@
 .welcome-clinic { margin: 8px 0 0; color: var(--hint); font-size: 1rem; }
 @keyframes welcome-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-/* Сценка. Базовые стили — последняя картинка (её видно без анимации); кадры начинаются с начального состояния.
-   0–0.15 с картинка появляется · 0.15–0.45 лампа включается · 0.4–0.65 врач наклоняется · 0.65–1.45 наконечник
-   жужжит, «з-з-з» · 1.45–1.7 врач выпрямляется · 1.6–2 искорка на улыбке и «класс» пациента */
-.welcome-scene { width: min(100%, 440px); height: auto; overflow: visible; animation: welcome-in .3s ease both;
-  --ws-skin: #F1C7A3; --ws-metal: #9AAAB0; --ws-legs: #3F5A63; --ws-shirt: #8FB3E0; }
+/* Сценка (Scene.tsx). Базовые стили — последний кадр (его видно без анимации); кадры начинаются с начального.
+   0–0.3 с картинка · 0.15–0.45 лампа включается · 0.35–0.6 врач склоняется, глаза улыбаются · 0.65–1.5 наконечник
+   жужжит, пузыри «З-з-з!», голова пациента подрагивает, «!» и капелька · 1.55–1.85 рука с «классом», искорки ·
+   1.8 врач подмигивает. Глаза врача — одна шкала 2.2 с от нуля (проценты = доли этих 2.2 с). */
+.welcome-scene { width: min(100%, 400px); max-height: 54vh; height: auto; overflow: visible; animation: welcome-in .3s ease both;
+  --ws-skin: #F1C7A3; --ws-metal: #9AAAB0; --ws-hair: #5A3D2B; --ws-ink: #1E3238; }
 .welcome-scene * { transform-box: fill-box; transform-origin: center; }
-.ws-floor { fill: var(--line-strong); opacity: .6; }
-.ws-metal { stroke: var(--ws-metal); }
-.ws-metal-fill { fill: var(--ws-metal); }
-.ws-chair { fill: none; stroke: var(--hint); stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; }
-.ws-legs { fill: none; stroke: var(--ws-legs); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
-.ws-shirt { stroke: var(--ws-shirt); stroke-width: 22; stroke-linecap: round; }
-.ws-bib { fill: #EAF6F4; }
-.ws-bib-logo { fill: var(--accent); }
+.ws-floor { fill: var(--line-strong); opacity: .55; }
+.ws-arm-lamp { fill: none; stroke: var(--ws-metal); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ws-lamp { fill: #FFD966; stroke: var(--ws-metal); stroke-width: 2.5; stroke-linejoin: round; animation: ws-lamp-on .3s steps(1) .15s both; }
+.ws-cone { animation: ws-cone .35s ease-out .15s both; mix-blend-mode: screen; }
 .ws-skin { fill: var(--ws-skin); }
-.ws-hair { fill: #4A3428; }
-.ws-face { fill: none; stroke: #4A3428; stroke-width: 1.6; stroke-linecap: round; }
-.ws-pants { stroke: #0B5F58; stroke-width: 13; stroke-linecap: round; }
-.ws-scrubs, .ws-arm { fill: var(--accent); stroke: var(--accent); }
-.ws-arm { stroke-width: 8; stroke-linecap: round; }
+.ws-scrubs { fill: var(--accent); }
+.ws-vneck { fill: none; stroke: #0B6E66; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .ws-cap { fill: #0B6E66; }
+.ws-cap-dot { fill: #DDF1EE; }
 .ws-mask { fill: #DDF1EE; }
-.ws-eye { fill: #0F2A30; }
-.ws-handpiece { stroke: #CFD8DC; stroke-width: 5; stroke-linecap: round; }
-.ws-tool-tip { stroke: #607D8B; stroke-width: 2; stroke-linecap: round; }
-.ws-lamp { fill: #FFD966; stroke: var(--ws-metal); stroke-width: 2; animation: ws-lamp-on .3s steps(1) .15s both; }
-.ws-cone { animation: ws-cone .35s ease-out .15s both; }
-.ws-doctor { transform-box: view-box; transform-origin: 70px 142px; animation: ws-lean 1.5s ease-in-out .3s both; }
-.ws-tool { animation: ws-buzz .08s linear .65s 10; }
-.ws-zzz text { font: 700 17px/1 var(--display); letter-spacing: -.04em; fill: var(--accent-ink); stroke: var(--v2-page, var(--page)); stroke-width: 3; paint-order: stroke;
-  opacity: 0; animation: ws-z .85s ease-out both; }
-.ws-zzz .z1 { animation-delay: .7s; } .ws-zzz .z2 { font-size: 19px; animation-delay: .85s; } .ws-zzz .z3 { font-size: 23px; animation-delay: 1s; }
-.ws-lines { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; opacity: 0; animation: ws-blink .16s steps(1) .65s 5; }
+.ws-mask-fold { fill: none; stroke: #B5D9D3; stroke-width: 1.5; stroke-linecap: round; }
+.ws-loupe { fill: rgb(255 255 255 / .35); stroke: var(--ws-ink); stroke-width: 2.5; }
+.ws-loupe-bridge { stroke: var(--ws-ink); stroke-width: 2.5; stroke-linecap: round; }
+.ws-eye { fill: var(--ws-ink); }
+.ws-eye-line { fill: none; stroke: var(--ws-ink); stroke-width: 2; stroke-linecap: round; }
+.ws-sleeve { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round; }
+.ws-glove { fill: #B8C9F2; }
+.ws-mirror { stroke: var(--ws-metal); stroke-width: 3; stroke-linecap: round; }
+.ws-handpiece { stroke: #E3EAED; stroke-width: 6; stroke-linecap: round; }
+.ws-handpiece-ring { stroke: var(--accent); stroke-width: 6; }
+.ws-hair { fill: var(--ws-hair); }
+.ws-hair-shine { fill: none; stroke: #8A6750; stroke-width: 2.5; stroke-linecap: round; }
+.ws-shade { fill: #000; opacity: .18; }
+.ws-chair { fill: var(--hint); stroke: color-mix(in srgb, var(--hint) 70%, #fff); stroke-width: 1.5; }
+.ws-chair-post { fill: var(--ws-metal); }
+.ws-chair-seam { stroke: var(--faint); stroke-width: 2; stroke-linecap: round; }
+.ws-patient-sleeve { fill: none; stroke: #8FB3E0; stroke-width: 11; stroke-linecap: round; }
+.ws-sweat { fill: #7EC8F0; opacity: 0; animation: ws-sweat .7s ease-in .95s both; }
+.ws-bang { font: 800 22px/1 var(--display); fill: var(--now, #E8573F); opacity: 0; animation: ws-bang .6s ease-out .75s both; }
 .ws-spark { fill: #F5B700; animation: ws-pop .45s cubic-bezier(.3, 1.6, .5, 1) 1.6s both; }
-.ws-thumb { animation: ws-pop .45s cubic-bezier(.3, 1.6, .5, 1) 1.7s both; }
+.ws-spark.s2 { fill: var(--accent); animation-delay: 1.72s; }
+.ws-thumb { transform-origin: 50% 100%; animation: ws-thumb .5s cubic-bezier(.3, 1.6, .5, 1) 1.5s both; }
+.ws-dentist { transform-box: view-box; transform-origin: 152px 216px; animation: ws-lean 1.4s ease-in-out .35s both; }
+.ws-tool { animation: ws-buzz .08s linear .65s 10; }
+.ws-head { transform-origin: 50% 100%; animation: ws-jiggle .14s ease-in-out .7s 5; }
+.ws-bubble rect { fill: var(--card); stroke: var(--accent-ink); stroke-width: 2; }
+.ws-bubble text { font: 800 12px/1 var(--display); fill: var(--accent-ink); text-anchor: middle; }
+.ws-bubble { opacity: 0; animation: ws-bubble .8s ease-out both; }
+.ws-bubble.b1 { animation-delay: .68s; } .ws-bubble.b2 { animation-delay: .85s; } .ws-bubble.b3 { animation-delay: 1.02s; }
+.e-dot-l, .e-sq-l, .e-dot-r, .e-sq-r, .e-wink-r { animation: 2.2s steps(1) both; }
+.e-dot-l { animation-name: ws-eye-open; }
+.e-sq-l, .e-sq-r { opacity: 0; animation-name: ws-eye-squint; }
+.e-dot-r { opacity: 0; animation-name: ws-eye-open-r; }
+.e-wink-r { animation-name: ws-eye-wink; }
 
 @keyframes ws-lamp-on { 0% { fill: var(--line-strong); } 40% { fill: #FFD966; } 60% { fill: var(--line-strong); } 100% { fill: #FFD966; } }
 @keyframes ws-cone { 0%, 40% { opacity: 0; } 55% { opacity: .5; } 65% { opacity: .1; } 100% { opacity: 1; } }
-@keyframes ws-lean { 0% { transform: none; } 22%, 80% { transform: rotate(9deg); } 100% { transform: none; } }
-@keyframes ws-buzz { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(1px, -.6px); } 75% { transform: translate(-1px, .6px); } }
-@keyframes ws-z {
-  0% { opacity: 0; transform: scale(.2) rotate(-20deg); } 25% { opacity: 1; transform: scale(1.2) rotate(8deg); }
-  35% { transform: translate(1.5px, -1px) rotate(-6deg); } 45% { transform: translate(-1.5px, 1px) rotate(6deg); }
-  55% { transform: translate(1.5px, -1px) rotate(-4deg); } 75% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(-8px) scale(.9); } }
-@keyframes ws-blink { 0% { opacity: 1; } 50% { opacity: .2; } }
-@keyframes ws-pop { from { opacity: 0; transform: scale(0) rotate(-30deg); } to { opacity: 1; transform: none; } }
+@keyframes ws-lean { 0% { transform: none; } 18%, 82% { transform: translateY(5px) scale(1.015); } 100% { transform: none; } }
+@keyframes ws-buzz { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(1.2px, -.8px); } 75% { transform: translate(-1.2px, .8px); } }
+@keyframes ws-jiggle { 0%, 100% { transform: none; } 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
+@keyframes ws-bubble {
+  0% { opacity: 0; transform: scale(.2); } 20% { opacity: 1; transform: scale(1.18) rotate(-4deg); }
+  32% { transform: translateY(-4px) rotate(4deg); } 44% { transform: translateY(0) rotate(-3deg); }
+  56% { transform: translateY(-2px) rotate(2deg); } 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px) scale(.9); } }
+@keyframes ws-bang { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1.3) rotate(10deg); } 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ws-sweat { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
+@keyframes ws-thumb { from { opacity: 0; transform: translateY(26px) scale(.4) rotate(-20deg); } to { opacity: 1; transform: none; } }
+@keyframes ws-pop { from { opacity: 0; transform: scale(0) rotate(-45deg); } to { opacity: 1; transform: none; } }
+@keyframes ws-eye-open { 0% { opacity: 1; } 30% { opacity: 0; } 68% { opacity: 1; } }
+@keyframes ws-eye-squint { 0% { opacity: 0; } 30% { opacity: 1; } 68% { opacity: 0; } }
+@keyframes ws-eye-open-r { 0% { opacity: 1; } 30% { opacity: 0; } 68% { opacity: 1; } 82% { opacity: 0; } }
+@keyframes ws-eye-wink { 0% { opacity: 0; } 82% { opacity: 1; } }
 
-/* Без движения: последняя картинка (лампа горит, искорка и «класс»), приветствие сразу */
+/* Без движения: последний кадр (лампа горит, «класс», искорки, врач подмигивает), приветствие сразу */
 @media (prefers-reduced-motion: reduce) {
   .welcome-logo, .welcome-hello, .welcome-scene, .welcome-scene * { animation: none !important; } }
