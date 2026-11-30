@@ -336,3 +336,16 @@
   .ui-v2 .methods.cash-flow { grid-template-columns: 1fr 1fr; }
   .ui-v2 .methods.cash-flow > div:last-child { grid-column: 1 / -1; }
 }
+
+/* Вкладки подраздела в листе разделов — кнопками-«таблетками» в несколько рядов (владелец 2026-11-30: «подвкладки
+   красивее, как кнопки»), открытая — залита цветом. Точка и ✓ не нужны: выбранное и так видно */
+.nav-sheet-row .nav-sheet-tabs, .ui-v2 .nav-sheet-row .nav-sheet-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 12px 14px 64px; }
+.nav-sheet-tabs .nav-sheet-tab, .ui-v2 .nav-sheet-tabs .nav-sheet-tab { flex: none; gap: 0; min-height: 40px; padding: 8px 14px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text); font-size: .9rem; font-weight: 500;
+  box-shadow: 0 1px 2px rgb(15 42 48 / .06); }
+.nav-sheet-tabs .nav-sheet-tab .nav-sheet-dot, .nav-sheet-tabs .nav-sheet-tab .nav-sheet-tab-check { display: none; }
+.nav-sheet-tabs .nav-sheet-tab .nav-sheet-tab-title { flex: none; }
+.nav-sheet-tabs .nav-sheet-tab:active, .ui-v2 .nav-sheet-tabs .nav-sheet-tab:active { background: var(--sunken); }
+.nav-sheet-tabs .nav-sheet-tab.on, .ui-v2 .nav-sheet-tabs .nav-sheet-tab.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
+@media (hover: hover) { .ui-v2 .nav-sheet-tabs .nav-sheet-tab:not(.on):hover { border-color: var(--accent); background: var(--accent-soft); } }
+@media (max-width: 400px) { .nav-sheet-row .nav-sheet-tabs, .ui-v2 .nav-sheet-row .nav-sheet-tabs { padding-left: 16px; } }

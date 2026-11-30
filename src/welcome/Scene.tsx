@@ -41,16 +41,21 @@ export function WelcomeScene() {
         <circle className="ws-eye e-dot-r" cx="159.5" cy="68.5" r="1.9" />
         <path className="ws-eye-line e-sq-r" d="M156.5 69.5q3-3.4 6 0" />
         <path className="ws-eye-line e-wink-r" d="M156.5 68.5q3 2.2 6 0" />
-        {/* Руки над головой пациента: зеркальце и наконечник уходят за затылок — в рот */}
-        <path className="ws-sleeve" d="M121 128q2-12 12-16" />
-        <path className="ws-sleeve" d="M183 128q-2-14-10-20" />
-        <path className="ws-mirror" d="M134 110l14 24" />
+        {/* Руки (владелец 2026-11-30: «а где руки самого врача»): локти в стороны за силуэт, короткий рукав халата,
+            предплечья, в перчатках — зеркальце и наконечник; концы инструментов уходят за затылок — в рот */}
+        <path className="ws-arm" d="M122 109q-12 9-15 24" />
+        <path className="ws-arm" d="M182 109q12 9 15 24" />
+        <path className="ws-forearm" d="M107 134q12-1 25-13" />
+        <path className="ws-forearm" d="M197 134q-13-4-24-22" />
+        <path className="ws-mirror" d="M133 119l14 22" />
         <g className="ws-tool">
-          <path className="ws-handpiece" d="M176 98l-20 34" />
-          <path className="ws-handpiece-ring" d="M172.5 104l-3 5" />
+          <path className="ws-handpiece" d="M173 106l-18 30" />
+          <path className="ws-handpiece-ring" d="M170 111l-3 5" />
         </g>
-        <circle className="ws-glove" cx="134" cy="111" r="5.5" />
-        <circle className="ws-glove" cx="173" cy="106" r="5.5" />
+        <ellipse className="ws-glove" cx="133" cy="119" rx="6.5" ry="5.5" />
+        <circle className="ws-glove" cx="128.5" cy="114.5" r="2.6" />
+        <ellipse className="ws-glove" cx="173" cy="108" rx="6.5" ry="5.5" />
+        <circle className="ws-glove" cx="178" cy="104" r="2.6" />
       </g>
       <polygon className="ws-cone" points="138,36 166,36 180,132 124,132" fill="url(#welcome-cone)" />
       <path className="ws-lamp" d="M134 36a18 13 0 0 1 36 0z" />

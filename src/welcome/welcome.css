@@ -33,7 +33,8 @@
 .ws-loupe-bridge { stroke: var(--ws-ink); stroke-width: 2.5; stroke-linecap: round; }
 .ws-eye { fill: var(--ws-ink); }
 .ws-eye-line { fill: none; stroke: var(--ws-ink); stroke-width: 2; stroke-linecap: round; }
-.ws-sleeve { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round; }
+.ws-arm { fill: none; stroke: #0E7F76; stroke-width: 12; stroke-linecap: round; }
+.ws-forearm { fill: none; stroke: var(--ws-skin); stroke-width: 8; stroke-linecap: round; }
 .ws-glove { fill: #B8C9F2; }
 .ws-mirror { stroke: var(--ws-metal); stroke-width: 3; stroke-linecap: round; }
 .ws-handpiece { stroke: #E3EAED; stroke-width: 6; stroke-linecap: round; }
