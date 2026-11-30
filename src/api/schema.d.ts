@@ -11158,6 +11158,8 @@ export interface components {
             city?: string;
             phones?: string[];
             googleReviewUrl?: string;
+            installments?: boolean;
+            mapPoint?: string;
         };
         ClinicView: {
             brandName?: string;
@@ -11188,6 +11190,11 @@ export interface components {
             googleReviewUrl?: string;
             markArrival?: boolean;
             verified?: boolean;
+            installments?: boolean;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -13792,6 +13799,11 @@ export interface components {
             rating?: components["schemas"]["PublicRating"];
             promos?: components["schemas"]["PromoCodesCatalogPromo"][];
             verified?: boolean;
+            installments?: boolean;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lon?: number;
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -16197,7 +16209,7 @@ export interface components {
         };
         TishReportControllerChannelRow: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */

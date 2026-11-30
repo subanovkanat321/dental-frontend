@@ -9,6 +9,7 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   SITE: '🌐 Сайт клиники',
   INSTAGRAM: '📱 Instagram',
   TWOGIS: '🗺 2ГИС',
+  GMAPS: '📍 Google Карты',
   WHATSAPP: '💬 WhatsApp-статус',
   REELS: '🎬 Рилсы',
   QR: '🔳 QR на ресепшн',
@@ -23,7 +24,8 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
  */
 export const LINK_CHANNELS: { channel: Channel; slug: string; title: string; where: string }[] = [
   { channel: 'INSTAGRAM', slug: 'instagram', title: 'Instagram', where: 'Шапка профиля → «Изменить профиль» → «Ссылки»' },
-  { channel: 'TWOGIS', slug: '2gis', title: '2ГИС', where: 'Карточка клиники в 2ГИС → поле «Сайт»' },
+  { channel: 'TWOGIS', slug: '2gis', title: '2ГИС', where: 'Кабинет 2ГИС → «Кнопки» → «Запись онлайн» (или поле «Сайт»)' },
+  { channel: 'GMAPS', slug: 'gmaps', title: 'Google Карты', where: 'Google Профиль компании → «Запись» → ссылка для записи' },
   { channel: 'WHATSAPP', slug: 'whatsapp', title: 'WhatsApp-статус', where: 'Статус или описание профиля WhatsApp Business' },
   { channel: 'REELS', slug: 'reels', title: 'Рилсы', where: 'Подпись к рилсу или ссылка в истории' },
   { channel: 'QR', slug: 'qr', title: 'QR на ресепшн', where: 'Распечатайте QR и поставьте у стойки — запишутся на следующий визит' },

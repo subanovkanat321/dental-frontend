@@ -25,7 +25,7 @@ import { Loading } from '../layout/Loading'
 type Me = Schemas['BookingViewsMe']
 type Clinic = Schemas['ClinicView']
 
-const FIELDS = ['brandName', 'phones', 'whatsappPhone', 'legalName', 'address', 'city', 'mapUrl', 'googleReviewUrl', 'supportTelegram', 'supportPhone', 'workEnd', 'workDays'] as const
+const FIELDS = ['brandName', 'phones', 'whatsappPhone', 'legalName', 'address', 'city', 'mapUrl', 'googleReviewUrl', 'mapPoint', 'supportTelegram', 'supportPhone', 'workEnd', 'workDays'] as const
 
 /**
  * «О клинике»: что видят пациенты (название, телефоны, WhatsApp, адрес, 2ГИС, часы), как работают врачи
@@ -88,6 +88,11 @@ function Group({ title, hint, children }: { title: string; hint: ReactNode; chil
 }
 
 /** Буква в кружке вместо логотипа: «Стоматология «Улыбка»» → «У» (по названию в кавычках, если оно есть). */
+/** Сохранённая точка на карте — координатами в поле: «42.869578, 74.603491»; нет — пусто. */
+function pointText(c: Clinic): string {
+  return c.latitude != null && c.longitude != null ? `${c.latitude}, ${c.longitude}` : ''
+}
+
 function initialOf(name: string): string {
   const quoted = /[«"„“]([^»"”]+)/.exec(name)?.[1]
   return ((quoted ?? name).trim()[0] ?? '?').toUpperCase()
@@ -103,6 +108,8 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
     mapUrl: c.mapUrl ?? '', googleReviewUrl: c.googleReviewUrl ?? '', supportTelegram: c.supportTelegram ? `@${c.supportTelegram}` : '', supportPhone: phoneToInput(c.supportPhone),
     workStart: (c.workStart ?? '09:00').slice(0, 5), workEnd: (c.workEnd ?? '18:00').slice(0, 5),
     independentDoctors: Boolean(c.independentDoctors), separateSupplies: Boolean(c.separateSupplies), listed: c.listed !== false,
+    // Каталог (V285): «Есть рассрочка» и «Точка на карте» — ссылка 2ГИС/Google или координаты, сервер разберёт сам
+    installments: Boolean(c.installments), mapPoint: pointText(c),
   })
   const { dirty, commit } = useDirty(f)
   // Город подставлен из адреса (а не выбран руками) — следим за адресом дальше: «Ош» → «Ошская» уже не Ош
@@ -206,6 +213,15 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
               <input type="url" value={f.googleReviewUrl} maxLength={300} placeholder="https://g.page/r/…/review" onChange={text('googleReviewUrl')} /></label>
           </Row>
           <label className="check about-listed"><input type="checkbox" checked={f.listed} onChange={flag('listed')} /> Показывать клинику в общем каталоге /clinics</label>
+          <label className="check"><input type="checkbox" checked={f.installments} onChange={flag('installments')} /> Есть рассрочка — чип «Рассрочка» в каталоге</label>
+          <Row error={err('mapPoint')} hint={<>Для «📍 Рядом со мной» в каталоге. 2ГИС: кабинет → «Поделиться» → «Скопировать ссылку», откройте её в браузере и
+            скопируйте полную из адресной строки. Google Карты: точка клиники → ссылка из адресной строки. Или координаты: «42.8746, 74.5698».
+            {c.latitude != null && c.longitude != null && <> Сейчас: <a href={`https://www.google.com/maps?q=${c.latitude},${c.longitude}`} target="_blank"
+              rel="noopener noreferrer">проверить на карте</a>.</>}</>}>
+            <label className="field"><span>Точка на карте</span>
+              <input id={fieldId('mapPoint')} value={f.mapPoint} maxLength={2000} autoComplete="off" placeholder="Ссылка 2ГИС, Google Карт или 42.8746, 74.5698"
+                onChange={text('mapPoint')} /></label>
+          </Row>
         </Group>
 
         <Group title="Как работают врачи" hint="Кто видит медкарты, выручку и материалы. Изменения — после «Сохранить».">

@@ -55,8 +55,9 @@ export function distanceKm(a: GeoPoint, b: GeoPoint): number {
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
-/** «0,8 км», «3,4 км», «12 км». */
+/** «300 м» (до километра — сотнями метров), «3,4 км», «12 км». */
 export function kmText(km: number): string {
+  if (km < 0.95) return `${Math.max(100, Math.round(km * 10) * 100)} м`
   return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: km < 10 ? 1 : 0 }).format(km)} км`
 }
 

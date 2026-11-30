@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
-import { CATALOG_FLAGS, catalogRows, hasFlag, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
+import { CATALOG_FLAGS, catalogRows, hasFlag, kmText, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails, promoPageUrl } from '../lib/catalogPromo'
+import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
@@ -26,7 +27,9 @@ const TEXTS = {
     inAppTop: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или «📲 открыть Telegram» у клиники.', openTg: 'открыть Telegram',
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
     openNow: 'Открыто сейчас', weekends: 'Работают в выходные', kids: 'Детский врач', noPrice: 'цену уточните в клинике',
-    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акции', promo: '🎁 Акция',
+    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', away: (km: string) => `${km} от вас`,
+    nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
+    nearHint: 'Ближе — выше. Где вы, знает только ваш телефон: мы это не сохраняем и никуда не отправляем.',
     prices: 'Цены на услуги', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
   ky: {
@@ -39,7 +42,9 @@ const TEXTS = {
     inAppTop: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» же клиниканын «📲 Telegram’ды ачуу» баскычын басыңыз.', openTg: 'Telegram’ды ачуу',
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
     openNow: 'Азыр ачык', weekends: 'Дем алыш күндөрү иштейт', kids: 'Балдар дарыгери', noPrice: 'баасын клиникадан сураңыз',
-    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция',
+    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция', installments: 'Бөлүп төлөө', away: (km: string) => `сизден ${km}`,
+    nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
+    nearHint: 'Жакыныраагы — жогоруда. Кайда экениңизди телефонуңуз гана билет: сактабайбыз, эч жакка жибербейбиз.',
     // Страницы цен пока по-русски
     prices: 'Кызматтардын баалары', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
@@ -55,7 +60,8 @@ const base = (c: DirectoryClinic) => [c.name, c.address, c.city, ...c.doctors.ma
 /** Клиника каталога — для фильтров и порядка (lib/catalogFilter, общий с Mini App). */
 const entryOf = (c: DirectoryClinic): CatalogEntry => ({
   base: base(c), services: c.services, openNow: c.openNow, weekends: c.weekends, kids: c.kids, ky: kyrgyz(c),
-  promo: Boolean(c.promos?.length), verified: c.verified,
+  promo: Boolean(c.promos?.length), verified: c.verified, installments: c.installments,
+  point: c.lat != null && c.lon != null ? { lat: c.lat, lon: c.lon } : null,
 })
 
 /**
@@ -112,14 +118,16 @@ export function Directory() {
   }, [filter.query, max, flags])
   const query = filter.showSearch ? filter.query : ''
   // Нашлась услуга — фильтр цены и сортировка: с услугой первыми, дешевле выше, без цены — после
-  const { rows: found, byService } = catalogRows(filter.shown, entryOf, query, flags, max)
+  // «📍 Рядом со мной» (V285): где пациент — только в памяти страницы, расстояние и порядок считаем здесь
+  const near = useNearMe()
+  const { rows: found, byService } = catalogRows(filter.shown, entryOf, query, flags, max, near.point)
   // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки). «Открыто сейчас» и
   // подобные — от двух клиник; «Кыргызча» (V282) и «Акции» (V283) — когда есть хоть у одной
   const labels: Partial<Record<CatalogFlag, string>> = { open: t.openNow, weekend: t.weekends, kids: t.kids, ky: t.kyrgyz, promo: t.promos,
-    verified: VERIFIED_TEXTS[lang].filter }
+    verified: VERIFIED_TEXTS[lang].filter, installments: t.installments }
   const entries = list.map(entryOf)
   const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
-    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || f === 'verified' || list.length > 1) && entries.some((e) => hasFlag(e, f))))
+    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || f === 'verified' || f === 'installments' || list.length > 1) && entries.some((e) => hasFlag(e, f))))
     .map((f) => [f, labels[f]!] as [CatalogFlag, string])
   const topic = priceTopicFor(query, topics)
   const topicCity = topic?.cities.find((c) => c.name === filter.city)
@@ -131,7 +139,9 @@ export function Directory() {
     filter.setQuery('')
     filter.setCity('')
     reset()
+    near.off()
   }
+  const withPoints = entries.some((e) => e.point)
   return (
     // Ноутбук: карточки клиник сеткой в 2–3 колонки (site.css, .site-grid)
     <main className="site-page wide">
@@ -147,10 +157,14 @@ export function Directory() {
       {clinics === 'error' ? <p className="site-message">{t.error}</p> : clinics === null ? <Loading className="site-message" text={t.loading} /> : (
         <>
           <ClinicFilters filter={filter} texts={t} lang={lang} />
-          {(flagChips.length > 0 || byService) && (
+          {(flagChips.length > 0 || byService || withPoints) && (
             <div className="catalog-chips">
-              {flagChips.length > 0 && (
+              {(flagChips.length > 0 || withPoints) && (
                 <div className="city-chips" role="group" aria-label={t.filters}>
+                  {withPoints && (
+                    <button type="button" aria-pressed={near.state.status === 'on'} aria-busy={near.state.status === 'asking'}
+                      onClick={() => void near.toggle()}>{near.state.status === 'asking' ? t.nearAsking : t.nearMe}</button>
+                  )}
                   {flagChips.map(([f, label]) => (
                     <button key={f} type="button" aria-pressed={flags.has(f)} onClick={() => toggle(f)}>{label}</button>
                   ))}
@@ -166,6 +180,8 @@ export function Directory() {
               )}
             </div>
           )}
+          {near.state.status === 'denied' && <p className="hint small" role="status">{t.nearDenied}</p>}
+          {near.state.status === 'on' && <p className="hint small" role="status">{t.nearHint}</p>}
           {topic && topicLink && (
             <a className="price-link" href={topicLink.url}>{t.pricesFor(topic.genitive, topicLink.where)} ›</a>
           )}
@@ -176,16 +192,17 @@ export function Directory() {
             </div>
           ) : (
             <div className="site-grid">
-              {found.map(({ c, hits }) => (
+              {found.map(({ c, hits, km }) => (
                 <article key={c.pageUrl} className="site-card">
                   <h2>{c.name || t.clinic}</h2>
                   <RatingBadge rating={c.rating} lang={lang} />
-                  {(c.openNow || c.kids || c.promos?.length || c.verified) && (
+                  {(c.openNow || c.kids || c.promos?.length || c.verified || c.installments) && (
                     <p className="site-badges">
                       {c.verified && <VerifiedBadge lang={lang} className="site-badge verified" />}
                       {c.promos?.length ? <span className="site-badge promo">{t.promo}</span> : null}
                       {c.openNow && <span className="site-badge ok">{t.openNow}</span>}
                       {c.kids && <span className="site-badge">{t.kids}</span>}
+                      {c.installments && <span className="site-badge">{t.installments}</span>}
                     </p>
                   )}
                   {c.promos?.slice(0, 1).map((p) => (
@@ -201,6 +218,7 @@ export function Directory() {
                       ))}
                     </ul>
                   )}
+                  {km != null && <p className="site-km">📍 <strong className="num">{t.away(kmText(km))}</strong></p>}
                   {(c.address || c.city) && <p>📍 {withCity(c.address, c.city)}{c.mapUrl && <> · <a href={c.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></>}</p>}
                   {c.doctors.length > 0 && (
                     <ul className="site-list" aria-label={t.doctors}>

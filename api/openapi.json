@@ -25884,6 +25884,12 @@
           },
           "googleReviewUrl" : {
             "type" : "string"
+          },
+          "installments" : {
+            "type" : "boolean"
+          },
+          "mapPoint" : {
+            "type" : "string"
           }
         }
       },
@@ -25973,6 +25979,17 @@
           },
           "verified" : {
             "type" : "boolean"
+          },
+          "installments" : {
+            "type" : "boolean"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -32492,6 +32509,17 @@
           },
           "verified" : {
             "type" : "boolean"
+          },
+          "installments" : {
+            "type" : "boolean"
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -38612,7 +38640,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION" ]
           },
           "newPatients" : {
             "type" : "integer",

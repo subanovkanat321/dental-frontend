@@ -187,3 +187,21 @@ test('этап 3а: акция клиники — бейдж и строка, ф
   await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: '🎁 Акции' }))
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Ак-Тиш'])
 })
+
+test('этап 3а: «📍 Рядом со мной» — геопозиция Telegram, ближе — выше; чип «Рассрочка»', async () => {
+  fakeTelegram()
+  const lm = { isInited: false, init: (cb?: () => void) => { lm.isInited = true; cb?.() },
+    getLocation: (cb: (d: { latitude: number; longitude: number } | null) => void) => cb({ latitude: 40.53, longitude: 72.8 }) }
+  window.Telegram!.WebApp!.LocationManager = lm
+  window.history.replaceState(null, '', '/?screen=find')
+  backend(me(), [])
+  server.use(http.get('*/web/clinics', () => HttpResponse.json(CATALOG.map((c) => c.pageUrl === '/c/smile3'
+    ? { ...c, lat: 40.528, lon: 72.798, installments: true } : c.pageUrl === '/c/test01' ? { ...c, lat: 42.87, lon: 74.6 } : c))))
+  const user = userEvent.setup()
+  renderApp()
+  await screen.findByRole('heading', { name: 'Ак-Тиш' })
+  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: '📍 Рядом со мной' }))
+  await waitForSlow(() => expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Улыбка', 'Стоматология «Тест»', 'Ак-Тиш']))
+  expect(screen.getByText('300 м от вас')).toBeInTheDocument()
+  expect(screen.getAllByText('Рассрочка')).toHaveLength(2)
+})
