@@ -1,0 +1,184 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { dateOf } from '../lib/time'
+import { haptic, openLink } from '../lib/telegram'
+import { BackButton } from '../lib/MainButton'
+import { Loading } from '../layout/Loading'
+import { EmptyState } from '../layout/EmptyState'
+import { dateYear, initials, monthTitle, serviceEmoji, whenAt, type Lang, type T } from './i18n'
+
+type Smile = Schemas['MySmileView']
+type Checkup = Schemas['MySmileCheckup']
+type Clinic = Schemas['MySmileClinic']
+
+/**
+ * Куда ведут кнопки «Моей улыбки» — их делает PatientApp: записаться и открыть запись можно только в клинике,
+ * выбранной в боте, поэтому для другой клиники он сначала переключает её (PUT /api/patient/clinic).
+ */
+export type SmileActions = {
+  back: () => void
+  /** Записаться в эту клинику (current — она уже выбрана) */
+  book: (clinicId: number, current: boolean) => Promise<void>
+  /** Открыть запись впереди */
+  openBooking: (clinicId: number, id: number, current: boolean) => Promise<void>
+  openPlan: (id: number) => void
+  errorText: (e: unknown) => string
+}
+
+/** Каталог клиник Tish — если в прежнюю клинику записаться из бота нельзя (её нет в каталоге). */
+function openCatalog() {
+  openLink(`${window.location.origin}/clinics`)
+}
+
+/**
+ * «Моя улыбка» (бэклог 2026-11-30, п. 7): записи и визиты во всех клиниках Tish, «Пора на профосмотр» для себя и
+ * семьи и напоминание ботом по согласию. Всё — с сервера по Telegram пациента: экран ничего не хранит и не
+ * считает сам (срок осмотра — тоже сервер).
+ */
+export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: SmileActions }) {
+  const client = useQueryClient()
+  const smile = useQuery({ queryKey: ['patient-smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
+  const plans = useQuery({ queryKey: ['patient-plans'], queryFn: () => unwrap(api.GET('/api/patient/plans')) })
+  const remind = useMutation<unknown, ApiError, boolean>({
+    mutationFn: (enabled) => unwrap(api.PUT('/api/patient/smile/reminders', { body: { enabled } })),
+    onSuccess: (_r, enabled) => {
+      haptic('success')
+      client.setQueryData<Smile>(['patient-smile'], (old) => (old ? { ...old, reminders: enabled } : old))
+    },
+    onError: () => haptic('error'),
+  })
+  const go = useMutation<void, unknown, () => Promise<void>>({ mutationFn: (action) => action(), onError: () => haptic('error') })
+  const d = smile.data
+  const empty = d && !d.clinics?.length && !d.checkups?.length
+  return (
+    <section className="screen smile">
+      <BackButton onBack={actions.back} />
+      <div className="hero">
+        <span className="smile-mark" aria-hidden="true">😁</span>
+        <div>
+          <h1>{t('smileTitle')}</h1>
+          <p>{t('smileSub')}</p>
+        </div>
+      </div>
+      {smile.isPending && <Loading text={t('loading')} offlineText={t('offlineWait')} />}
+      {smile.error && <p className="error" role="alert">{actions.errorText(smile.error)}</p>}
+      {go.error != null && <p className="error" role="alert">{actions.errorText(go.error)}</p>}
+      {empty && (
+        <EmptyState title={t('smileEmpty')} action={<button type="button" className="btn primary" onClick={openCatalog}>{t('smileFind')}</button>}>
+          {t('smileEmptyHint')}
+        </EmptyState>
+      )}
+      {d && (d.checkups?.length ?? 0) > 0 && (
+        <>
+          <h2>{t('smileCheckups')}</h2>
+          <ul className="smile-list">
+            {d.checkups!.map((c, i) => (
+              <li key={i}><CheckupCard c={c} t={t} lang={lang} busy={go.isPending}
+                onBook={() => (c.canBook ? go.mutate(() => actions.book(c.clinicId, c.current)) : openCatalog())} /></li>
+            ))}
+          </ul>
+          <div className="deposit-card smile-remind">
+            <label className="consent">
+              <input type="checkbox" checked={d.reminders} disabled={remind.isPending} onChange={(e) => remind.mutate(e.target.checked)} />
+              {' '}<span><strong>{t('smileRemind')}</strong><br /><span className="hint">{t('smileRemindHint')}</span></span>
+            </label>
+            <span className={d.reminders ? 'status tone-ok' : 'hint'} role="status">{d.reminders ? t('smileRemindOn') : t('smileRemindOff')}</span>
+            {remind.error && <p className="error" role="alert">{actions.errorText(remind.error)}</p>}
+          </div>
+        </>
+      )}
+      {(plans.data?.length ?? 0) > 0 && (
+        <>
+          <h2>{t('smilePlans')}</h2>
+          {plans.data!.map((p) => (
+            <button key={p.id} type="button" className="btn" onClick={() => actions.openPlan(p.id)}>
+              {t('smilePlan', { clinic: p.clinicName ?? '', date: p.sentAt ? dateYear(lang, dateOf(p.sentAt)) : '' })}{p.forName ? ` · ${p.forName}` : ''}
+            </button>
+          ))}
+        </>
+      )}
+      {d && (d.clinics?.length ?? 0) > 0 && (
+        <>
+          <h2>{t('smileClinics')}</h2>
+          {d.clinics!.map((c) => <ClinicBlock key={c.clinicId} c={c} t={t} lang={lang} busy={go.isPending}
+            onOpen={(id) => go.mutate(() => actions.openBooking(c.clinicId, id, c.current))} />)}
+        </>
+      )}
+      {d && !empty && <p className="hint smile-only">🔒 {t('smileOnly')}</p>}
+    </section>
+  )
+}
+
+/** «В четверг…» внутри фразы — «Записаны: в четверг…». */
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+
+/** Профосмотр одного человека: когда был, когда пора, «Записаться». */
+function CheckupCard({ c, t, lang, busy, onBook }: { c: Checkup; t: T; lang: Lang; busy: boolean; onBook: () => void }) {
+  const name = c.self ? t('smileYou') : c.name ?? ''
+  const month = c.dueOn ? monthTitle(lang, c.dueOn) : ''
+  const state = c.state === 'BOOKED' && c.bookedAt ? <span className="status tone-ok">{t('smileBooked', { when: lower(whenAt(lang, c.bookedAt)) })}</span>
+    : c.state === 'DUE' ? <span className="status tone-wait">{c.dueOn ? t('smileDueSince', { date: dateYear(lang, c.dueOn) }) : t('smileDue')}</span>
+      : c.state === 'LATER' ? <span className="hint">{t('smileLater', { month: lower(month), months: c.months ?? '' })}</span>
+        : null
+  const canBook = c.state === 'DUE' || c.state === 'NEW'
+  return (
+    <div className="doctor-card smile-card">
+      <span className="doctor-initials" aria-hidden="true">{c.self ? '🙂' : initials(c.name ?? '')}</span>
+      <span className="doctor-card-text">
+        <strong>{name}</strong>
+        <span className="hint">{c.lastVisit ? t('smileLast', { date: dateYear(lang, dateOf(c.lastVisit)), clinic: c.clinicName ?? '' }) : t('smileNever')}</span>
+        {state}
+        {canBook && (
+          <button type="button" className={c.state === 'DUE' ? 'btn primary' : 'btn'} disabled={busy} onClick={onBook}>
+            <span aria-hidden="true">📅 </span>{c.canBook ? t('smileBook') : t('smileFind')}
+          </button>
+        )}
+      </span>
+    </div>
+  )
+}
+
+/** Клиника: записи впереди (нажать — открыть) и прошлые визиты с сообщением врача, если он его отправлял. */
+function ClinicBlock({ c, t, lang, busy, onOpen }: { c: Clinic; t: T; lang: Lang; busy: boolean; onOpen: (id: number) => void }) {
+  return (
+    <div className="booking-card smile-clinic">
+      <p className="big">🏥 {c.name}{c.current && <small className="hint"> · {t('smileCurrent')}</small>}</p>
+      {(c.upcoming?.length ?? 0) > 0 && (
+        <>
+          <h3>{t('smileUpcoming')}</h3>
+          {c.upcoming!.map((u) => (
+            <button key={u.id} type="button" className="doctor-card smile-upcoming" disabled={busy} onClick={() => onOpen(u.id)}>
+              <span className="doctor-card-text">
+                <strong>📅 {whenAt(lang, u.startAt!)}</strong>
+                <span className="hint">{u.self ? t('forMe') : u.patientName} · {serviceEmoji(u.serviceName)} {u.serviceName || t('defaultService')} · {u.doctorName}</span>
+                <span className={u.status === 'SCHEDULED' ? 'status tone-ok' : 'status tone-wait'}>{u.status === 'SCHEDULED' ? t('scheduled') : t('requested')}</span>
+              </span>
+              <span className="chevron" aria-hidden="true">›</span>
+            </button>
+          ))}
+        </>
+      )}
+      {(c.visits?.length ?? 0) > 0 && (
+        <>
+          <h3>{t('smileHistory')}</h3>
+          <ul className="smile-visits">
+            {c.visits!.map((v) => (
+              <li key={v.id}>
+                <span className="num">{dateYear(lang, dateOf(v.startAt!))}</span>
+                <span>{serviceEmoji(v.serviceName)} {v.serviceName || t('defaultService')}{v.doctorName ? ` · ${v.doctorName}` : ''}</span>
+                {!v.self && <span className="hint">👤 {v.patientName}</span>}
+                {v.report && (
+                  <details>
+                    <summary>{t('smileReport')}</summary>
+                    <p className="smile-report">{v.report}</p>
+                  </details>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}

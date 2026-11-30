@@ -1,0 +1,154 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import type { Schemas } from '../api/client'
+import { addDays, slotInstant, todayIn } from '../lib/time'
+import { renderApp } from '../test/fixtures'
+import { server } from '../test/server'
+
+/**
+ * «Моя улыбка»: визиты во всех клиниках, профосмотр семьи, напоминание по согласию, запись в другую клинику.
+ * Люди и клиники вымышленные.
+ */
+type Me = Schemas['BookingViewsMe']
+type Smile = Schemas['MySmileView']
+
+function fakeTelegram() {
+  window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {} } }
+}
+
+afterEach(() => {
+  delete window.Telegram
+})
+
+const me = (extra: Partial<Me> = {}): Me => ({
+  doctor: false, platform: false, bookingEnabled: true, lang: 'ru', daysAhead: 14, fullName: 'Жылдыз Тестова', phone: '996700112233',
+  doctors: [{ id: 1, fullName: 'Айгерим Садыкова', active: true, telegramLinked: false }],
+  services: [{ id: 5, name: 'Осмотр', durationMinutes: 30, active: true }],
+  clinic: { brandName: 'Стоматология «Тест»', legalName: 'ИП Тест', independentDoctors: false, listed: true, separateSupplies: false, settingUp: false, ownHours: false, recallMonths: 6 },
+  hasCard: true, maxRelatives: 6, platformPasswordShort: false, relatives: [],
+  admin: false, reception: false, owner: false, canChangeClinic: true, waiting: false, hasReception: false,
+  ...extra,
+})
+
+const smile = (extra: Partial<Smile> = {}): Smile => ({
+  reminders: false,
+  clinics: [
+    { clinicId: 1, name: 'Стоматология «Тест»', current: true, canBook: true,
+      upcoming: [{ id: 30, startAt: slotInstant(addDays(todayIn(), 3), 600), serviceName: 'Осмотр', doctorName: 'Айгерим Садыкова',
+        status: 'SCHEDULED', patientName: 'Айсулуу Тестова', self: false }],
+      visits: [{ id: 21, startAt: '2026-09-30T06:00:00Z', serviceName: 'Осмотр', doctorName: 'Айгерим Садыкова', patientName: 'Айсулуу Тестова', self: false }] },
+    { clinicId: 2, name: 'Улыбка Б', current: false, canBook: true, upcoming: [],
+      visits: [{ id: 11, startAt: '2025-11-30T06:00:00Z', serviceName: 'Чистка', doctorName: 'Бакыт Б.', patientName: 'Жылдыз Тестова', self: true,
+        report: 'Сделали профессиональную чистку. Чистите зубы дважды в день.' }] },
+  ],
+  checkups: [
+    { self: true, lastVisit: '2025-11-30T06:00:00Z', clinicId: 2, clinicName: 'Улыбка Б', months: 6, dueOn: '2026-05-30', state: 'DUE', canBook: true, current: false },
+    { name: 'Айсулуу Тестова', self: false, lastVisit: '2026-09-30T06:00:00Z', clinicId: 1, clinicName: 'Стоматология «Тест»', months: 6,
+      dueOn: '2027-03-30', state: 'BOOKED', bookedAt: slotInstant(addDays(todayIn(), 3), 600), canBook: true, current: true },
+  ],
+  ...extra,
+})
+
+async function openSmile(user: ReturnType<typeof userEvent.setup>) {
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: '😁 Моя улыбка' }))
+  return screen.findByRole('heading', { name: 'Моя улыбка' })
+}
+
+test('визиты по клиникам, сообщение врача, профосмотр себя и ребёнка', async () => {
+  fakeTelegram()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
+  )
+  const user = userEvent.setup()
+  await openSmile(user)
+
+  expect(await screen.findByText('🏥 Улыбка Б')).toBeInTheDocument()
+  expect(screen.getByText(/Стоматология «Тест»$/, { selector: 'p.big' })).toBeInTheDocument()
+  expect(screen.getByText('· выбрана в боте')).toBeInTheDocument()
+  // Профосмотр: мне — пора (срок прошёл), ребёнок — уже записан
+  expect(screen.getByText('🦷 Пора на профосмотр (срок — 30 мая 2026)')).toBeInTheDocument()
+  expect(screen.getByText('Последний визит: 30 ноября 2025 · Улыбка Б')).toBeInTheDocument()
+  expect(screen.getByText(/^📅 Записаны: /)).toBeInTheDocument()
+  // Сообщение «После приёма» — свёрнуто, раскрывается
+  await user.click(screen.getByText('Сообщение врача после приёма'))
+  expect(screen.getByText(/Сделали профессиональную чистку/)).toBeVisible()
+  expect(screen.getByText('🔒 Это видите только вы. Клиники не видят визиты друг у друга.')).toBeInTheDocument()
+})
+
+test('напоминание о профосмотре — только когда пациент сам включил, выключить — тем же переключателем', async () => {
+  fakeTelegram()
+  const sent: boolean[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
+    http.put('*/api/patient/smile/reminders', async ({ request }) => {
+      sent.push(((await request.json()) as Schemas['MySmileReminders']).enabled)
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  await openSmile(user)
+  const box = await screen.findByRole('checkbox', { name: /Напоминать о профосмотре в боте/ })
+  expect(box).not.toBeChecked()
+  expect(screen.getByText('Напоминание выключено')).toBeInTheDocument()
+
+  await user.click(box)
+  expect(await screen.findByText('🔔 Напоминание включено')).toBeInTheDocument()
+  await user.click(screen.getByRole('checkbox', { name: /Напоминать о профосмотре в боте/ }))
+  expect(await screen.findByText('Напоминание выключено')).toBeInTheDocument()
+  expect(sent).toEqual([true, false])
+})
+
+test('«Записаться» на осмотр в другую клинику: сначала выбрать её в боте, потом запись', async () => {
+  fakeTelegram()
+  let chosen: number | null = null
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me(chosen === 2 ? { clinic: { ...me().clinic!, brandName: 'Улыбка Б' } } : {}))),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
+    http.get('*/api/patient/free-days', () => HttpResponse.json([])),
+    http.put('*/api/patient/clinic', async ({ request }) => {
+      chosen = ((await request.json()) as Schemas['PatientBookingControllerClinicChoice']).clinicId ?? null
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  await openSmile(user)
+  const mine = (await screen.findByText('Вы')).closest('.smile-card') as HTMLElement
+  await user.click(within(mine).getByRole('button', { name: 'Записаться' }))
+
+  expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
+  expect(chosen).toBe(2)
+})
+
+test('клиники нет в каталоге — «Найти стоматолога» ведёт в каталог /clinics; пусто — тоже каталог', async () => {
+  fakeTelegram()
+  const opened: string[] = []
+  vi.spyOn(window, 'open').mockImplementation((url) => { opened.push(String(url)); return null })
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile({ clinics: [], checkups: [] }))),
+  )
+  const user = userEvent.setup()
+  await openSmile(user)
+  expect(await screen.findByText('Пока нет визитов в Tish')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Найти стоматолога' }))
+  expect(opened.some((u) => u.endsWith('/clinics'))).toBe(true)
+})
+
+test('кыргызча: «Менин жылмаюум»', async () => {
+  fakeTelegram()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me({ lang: 'ky' }))),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: '😁 Менин жылмаюум' }))
+  expect(await screen.findByRole('heading', { name: 'Менин жылмаюум' })).toBeInTheDocument()
+  expect(await screen.findByText('🦷 Профилактикалык кароого убакыт келди (мөөнөтү — 30-май, 2026)')).toBeInTheDocument()
+  expect(screen.getByText('Сиз')).toBeInTheDocument()
+})

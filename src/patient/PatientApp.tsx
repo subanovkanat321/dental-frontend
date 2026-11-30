@@ -18,6 +18,7 @@ import { DayStrip, SlotGrid } from './SlotPicker'
 import { FriendCard } from '../refer/FriendCard'
 import { BookingWizard, type Chosen, type ContactsArgs } from './Wizard'
 import { PlanView } from './PlanView'
+import { SmileScreen } from './SmileScreen'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
 import { Loading } from '../layout/Loading'
@@ -37,7 +38,9 @@ type Screen =
   | { name: 'news'; back: Screen }
   | { name: 'privacy'; back: Screen }
   /** План лечения с ценами от врача (V140): кнопка бота «📋 Открыть план» — ?screen=plan */
-  | { name: 'plan'; back: Screen }
+  | { name: 'plan'; back: Screen; id?: number }
+  /** «Моя улыбка» (бэклог 2026-11-30, п. 7): визиты во всех клиниках, профосмотр семьи — ?screen=smile из бота */
+  | { name: 'smile'; back: Screen }
 
 /** go и reload — с подтверждением что вышло («Запись отменена»): без него экран просто сменился, и непонятно, получилось ли. */
 type Ctx = { me: Me; t: T; lang: Lang; go: (s: Screen, notice?: string) => void; reload: (notice?: string) => void; screen: Screen }
@@ -65,6 +68,7 @@ function firstScreen(me: Me): Screen {
   const nearest = bookingsOf(me)[0]
   const home: Screen = nearest ? { name: 'booking' } : again ? { name: 'book', doctorId: again.id } : bookStart()
   if (params.get('screen') === 'plan') return { name: 'plan', back: home }
+  if (params.get('screen') === 'smile') return { name: 'smile', back: home }
   // «📅 Записаться на 1-й этап» под планом — сразу запись, даже если уже есть другая
   if (params.get('screen') === 'book') return bookStart()
   if (nearest && params.get('screen') === 'reschedule') return { name: 'reschedule', id: nearest.id }
@@ -202,7 +206,8 @@ export default function PatientApp({ me }: { me: Me }) {
       {current.name === 'reschedule' && opened && <RescheduleScreen ctx={ctx} b={opened} />}
       {current.name === 'news' && <NewsScreen ctx={ctx} back={current.back} />}
       {current.name === 'privacy' && <PrivacyScreen ctx={ctx} back={current.back} />}
-      {current.name === 'plan' && <PlanScreen ctx={ctx} back={current.back} />}
+      {current.name === 'plan' && <PlanScreen ctx={ctx} back={current.back} id={current.id} />}
+      {current.name === 'smile' && <SmileView ctx={ctx} back={current.back} />}
     </div>
   )
 }
@@ -305,6 +310,7 @@ function Footer({ ctx }: { ctx: Ctx }) {
       {(plans.data?.length ?? 0) > 0 && (
         <button type="button" className="btn" onClick={() => ctx.go({ name: 'plan', back: ctx.screen })}><span aria-hidden="true">📋 </span>{t('planMy')}</button>
       )}
+      <button type="button" className="btn" onClick={() => ctx.go({ name: 'smile', back: ctx.screen })}>{t('smile')}</button>
       <button type="button" className="btn" onClick={() => ctx.go({ name: 'news', back: ctx.screen })}><span aria-hidden="true">📰 </span>{t('news')}</button>
       {/* «🎁 Приведи друга» (2026-11-24) — только если клиника включила */}
       <FriendCard t={t} />
@@ -886,11 +892,12 @@ function RescheduleScreen({ ctx, b }: { ctx: Ctx; b: Booking }) {
  * «План лечения» (V140): последний действующий план, который врач отправил в этот чат, — этапы и
  * цены, «Согласен», «Есть вопрос», «Записаться на 1-й этап». Согласие и вопрос — врачу уведомлением.
  */
-function PlanScreen({ ctx, back }: { ctx: Ctx; back: Screen }) {
+function PlanScreen({ ctx, back, id }: { ctx: Ctx; back: Screen; id?: number }) {
   const { t } = ctx
   const client = useQueryClient()
   const plans = useQuery({ queryKey: ['patient-plans'], queryFn: () => unwrap(api.GET('/api/patient/plans')) })
-  const plan = plans.data?.[0]
+  // Из «Моей улыбки» — выбранный план (их может быть несколько, в разных клиниках); иначе — последний
+  const plan = (id != null ? plans.data?.find((p) => p.id === id) : undefined) ?? plans.data?.[0]
   // variant — выбранный вариант плана (V254), если врач прислал несколько
   const answer = useMutation<Schemas['PlanOffersPatientPlan'], ApiError, { kind: 'agree' | 'question'; variant?: number }>({
     mutationFn: ({ kind, variant }) => unwrap(kind === 'agree'
@@ -914,6 +921,34 @@ function PlanScreen({ ctx, back }: { ctx: Ctx; back: Screen }) {
           error={answer.error ? (answer.error.status === 404 ? t('planGone') : errorText(t, answer.error, ctx.me.clinicContact)) : null} />
       )}
     </section>
+  )
+}
+
+/**
+ * «Моя улыбка»: экран — в SmileScreen, здесь — переходы. Записаться и открыть запись можно только в клинике,
+ * выбранной в боте: другую сначала выбираем (как «Другая клиника»), ждём свежий me — и открываем.
+ */
+function SmileView({ ctx, back }: { ctx: Ctx; back: Screen }) {
+  const client = useQueryClient()
+  const switchTo = async (clinicId: number, current: boolean) => {
+    if (current) return
+    await unwrap(api.PUT('/api/patient/clinic', { body: { clinicId } }))
+    await client.invalidateQueries({ queryKey: ['me'] })
+  }
+  return (
+    <SmileScreen t={ctx.t} lang={ctx.lang} actions={{
+      back: () => ctx.go(back),
+      book: async (clinicId, current) => {
+        await switchTo(clinicId, current)
+        ctx.go(bookStart())
+      },
+      openBooking: async (clinicId, id, current) => {
+        await switchTo(clinicId, current)
+        ctx.go({ name: 'booking', id })
+      },
+      openPlan: (id) => ctx.go({ name: 'plan', back: ctx.screen, id }),
+      errorText: (e) => errorText(ctx.t, e, ctx.me.clinicContact),
+    }} />
   )
 }
 
