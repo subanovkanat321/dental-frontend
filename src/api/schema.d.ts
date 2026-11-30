@@ -1636,6 +1636,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/opinion-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_3"];
+        put: operations["update_24"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/note-sections": {
         parameters: {
             query?: never;
@@ -1691,7 +1707,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_3"];
+        get: operations["settings_4"];
         put: operations["setSettings_1"];
         post?: never;
         delete?: never;
@@ -1740,7 +1756,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["view_2"];
-        put: operations["update_24"];
+        put: operations["update_25"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1771,8 +1787,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_4"];
-        put: operations["update_25"];
+        get: operations["settings_5"];
+        put: operations["update_26"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1819,7 +1835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_5"];
+        get: operations["settings_6"];
         put: operations["saveSettings"];
         post?: never;
         delete?: never;
@@ -1884,7 +1900,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_26"];
+        put: operations["update_27"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1948,7 +1964,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_27"];
+        put: operations["update_28"];
         post?: never;
         delete: operations["remove_2"];
         options?: never;
@@ -4164,6 +4180,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/opinions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put?: never;
+        post: operations["create_14"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patient/opinions/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patient/opinions/offers/{offerId}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["choose_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/deposit/report": {
         parameters: {
             query?: never;
@@ -4317,7 +4381,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["close_2"];
+        post: operations["close_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4349,7 +4413,7 @@ export interface paths {
         };
         get: operations["groups"];
         put?: never;
-        post: operations["create_14"];
+        post: operations["create_15"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4717,7 +4781,7 @@ export interface paths {
         };
         get: operations["list_10"];
         put?: never;
-        post: operations["create_15"];
+        post: operations["create_16"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4765,7 +4829,7 @@ export interface paths {
         };
         get: operations["list_11"];
         put?: never;
-        post: operations["create_16"];
+        post: operations["create_17"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4877,7 +4941,7 @@ export interface paths {
         };
         get: operations["all_6"];
         put?: never;
-        post: operations["create_17"];
+        post: operations["create_18"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5101,7 +5165,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_18"];
+        post: operations["create_19"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5118,6 +5182,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["sendInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/opinions/{id}/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["offer_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5293,7 +5373,7 @@ export interface paths {
         };
         get: operations["list_13"];
         put?: never;
-        post: operations["create_19"];
+        post: operations["create_20"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5341,7 +5421,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["close_3"];
+        post: operations["close_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5357,7 +5437,7 @@ export interface paths {
         };
         get: operations["list_14"];
         put?: never;
-        post: operations["create_20"];
+        post: operations["create_21"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5453,7 +5533,7 @@ export interface paths {
         };
         get: operations["day_1"];
         put?: never;
-        post: operations["create_21"];
+        post: operations["create_22"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6619,7 +6699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_6"];
+        get: operations["settings_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7572,6 +7652,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/opinions/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/news": {
         parameters: {
             query?: never;
@@ -7851,7 +7947,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine"];
+        get: operations["mine_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7915,7 +8011,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_1"];
+        get: operations["mine_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8292,6 +8388,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/opinions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_21"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/opinions/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["photo_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/opinions/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["count_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/import/template": {
         parameters: {
             query?: never;
@@ -8491,7 +8635,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11014,6 +11158,8 @@ export interface components {
             city?: string;
             phones?: string[];
             googleReviewUrl?: string;
+            installments?: boolean;
+            mapPoint?: string;
         };
         ClinicView: {
             brandName?: string;
@@ -11044,6 +11190,11 @@ export interface components {
             googleReviewUrl?: string;
             markArrival?: boolean;
             verified?: boolean;
+            installments?: boolean;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -11159,6 +11310,9 @@ export interface components {
         };
         ClinicControllerPatientContracts: {
             patientContracts?: boolean;
+        };
+        OpinionsSettings: {
+            accepts: boolean;
         };
         ChartControllerSectionsSetting: {
             on: boolean;
@@ -12487,6 +12641,47 @@ export interface components {
         SearchPatientsRequest: {
             query?: string;
         };
+        OpinionsMyRequest: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind?: "IMPLANT" | "CROWN" | "BRACES" | "ROOT_CANAL" | "EXTRACTION" | "OTHER";
+            details?: string;
+            city?: string;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            photoIds?: number[];
+            offers?: components["schemas"]["OpinionsOffer"][];
+        };
+        OpinionsOffer: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName?: string;
+            address?: string;
+            /** Format: int32 */
+            priceFromSom: number;
+            /** Format: int32 */
+            priceToSom?: number;
+            duration?: string;
+            comment?: string;
+            /** Format: int64 */
+            doctorId?: number;
+            doctorName?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            chosen: boolean;
+        };
+        OpinionsChosen: {
+            /** Format: int64 */
+            clinicId: number;
+            /** Format: int64 */
+            doctorId?: number;
+        };
         PatientBookingControllerBook: {
             /** Format: int64 */
             doctorId?: number;
@@ -12811,6 +13006,53 @@ export interface components {
             questions: number;
             /** Format: int32 */
             sources: number;
+        };
+        OpinionsOfferRequest: {
+            /** Format: int32 */
+            priceFromSom?: number;
+            /** Format: int32 */
+            priceToSom?: number;
+            duration?: string;
+            comment?: string;
+            /** Format: int64 */
+            doctorId?: number;
+        };
+        OpinionsClinicRequest: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind?: "IMPLANT" | "CROWN" | "BRACES" | "ROOT_CANAL" | "EXTRACTION" | "OTHER";
+            details?: string;
+            city?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            state?: string;
+            photoIds?: number[];
+            /** Format: int32 */
+            offers: number;
+            myOffer?: components["schemas"]["OpinionsMyOffer"];
+        };
+        OpinionsClinicView: {
+            listed: boolean;
+            accepts: boolean;
+            city?: string;
+            canOffer: boolean;
+            requests?: components["schemas"]["OpinionsClinicRequest"][];
+        };
+        OpinionsMyOffer: {
+            /** Format: int32 */
+            priceFromSom: number;
+            /** Format: int32 */
+            priceToSom?: number;
+            duration?: string;
+            comment?: string;
+            /** Format: int64 */
+            doctorId?: number;
+            doctorName?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         DataImportReport: {
             /** @enum {string} */
@@ -13557,6 +13799,11 @@ export interface components {
             rating?: components["schemas"]["PublicRating"];
             promos?: components["schemas"]["PromoCodesCatalogPromo"][];
             verified?: boolean;
+            installments?: boolean;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lon?: number;
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -15030,6 +15277,12 @@ export interface components {
             discountPercent?: number;
             discountText?: string;
         };
+        OpinionsPatientView: {
+            cities?: string[];
+            /** Format: int32 */
+            maxOpen: number;
+            requests?: components["schemas"]["OpinionsMyRequest"][];
+        };
         NewsControllerPatientNews: {
             news?: components["schemas"]["NewsControllerPatientNewsItem"][];
             subscribed: boolean;
@@ -15601,6 +15854,10 @@ export interface components {
             /** Format: int64 */
             amountSom: number;
         };
+        OpinionsCount: {
+            /** Format: int32 */
+            count: number;
+        };
         AuditLogEntry: {
             /** Format: int64 */
             id: number;
@@ -15952,7 +16209,7 @@ export interface components {
         };
         TishReportControllerChannelRow: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */
@@ -19854,6 +20111,50 @@ export interface operations {
             };
         };
     };
+    settings_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsSettings"];
+                };
+            };
+        };
+    };
+    update_24: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpinionsSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsSettings"];
+                };
+            };
+        };
+    };
     noteSections: {
         parameters: {
             query?: never;
@@ -19986,7 +20287,7 @@ export interface operations {
             };
         };
     };
-    settings_3: {
+    settings_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -20118,7 +20419,7 @@ export interface operations {
             };
         };
     };
-    update_24: {
+    update_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -20186,7 +20487,7 @@ export interface operations {
             };
         };
     };
-    settings_4: {
+    settings_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -20206,7 +20507,7 @@ export interface operations {
             };
         };
     };
-    update_25: {
+    update_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -20318,7 +20619,7 @@ export interface operations {
             };
         };
     };
-    settings_5: {
+    settings_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -20458,7 +20759,7 @@ export interface operations {
             };
         };
     };
-    update_26: {
+    update_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -20584,7 +20885,7 @@ export interface operations {
             };
         };
     };
-    update_27: {
+    update_28: {
         parameters: {
             query?: never;
             header?: never;
@@ -24932,6 +25233,99 @@ export interface operations {
             };
         };
     };
+    mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsPatientView"];
+                };
+            };
+        };
+    };
+    create_14: {
+        parameters: {
+            query?: {
+                kind?: "IMPLANT" | "CROWN" | "BRACES" | "ROOT_CANAL" | "EXTRACTION" | "OTHER";
+                details?: string;
+                city?: string;
+                consent?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    photos?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsMyRequest"];
+                };
+            };
+        };
+    };
+    close_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    choose_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsChosen"];
+                };
+            };
+        };
+    };
     reportDeposit: {
         parameters: {
             query?: {
@@ -25183,7 +25577,7 @@ export interface operations {
             };
         };
     };
-    close_2: {
+    close_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -25251,7 +25645,7 @@ export interface operations {
             };
         };
     };
-    create_14: {
+    create_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -25828,7 +26222,7 @@ export interface operations {
             };
         };
     };
-    create_15: {
+    create_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -25950,7 +26344,7 @@ export interface operations {
             };
         };
     };
-    create_16: {
+    create_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -26182,7 +26576,7 @@ export interface operations {
             };
         };
     };
-    create_17: {
+    create_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -26638,7 +27032,7 @@ export interface operations {
             };
         };
     };
-    create_18: {
+    create_19: {
         parameters: {
             query?: {
                 months?: number;
@@ -26684,6 +27078,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    offer_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpinionsOfferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsClinicView"];
+                };
             };
         };
     };
@@ -27017,7 +27437,7 @@ export interface operations {
             };
         };
     };
-    create_19: {
+    create_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -27089,7 +27509,7 @@ export interface operations {
             };
         };
     };
-    close_3: {
+    close_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -27133,7 +27553,7 @@ export interface operations {
             };
         };
     };
-    create_20: {
+    create_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -27353,7 +27773,7 @@ export interface operations {
             };
         };
     };
-    create_21: {
+    create_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -29176,7 +29596,7 @@ export interface operations {
             };
         };
     };
-    settings_6: {
+    settings_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -30567,6 +30987,29 @@ export interface operations {
             };
         };
     };
+    photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                photoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     patientNews: {
         parameters: {
             query?: never;
@@ -30932,7 +31375,7 @@ export interface operations {
             };
         };
     };
-    mine: {
+    mine_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -31032,7 +31475,7 @@ export interface operations {
             };
         };
     };
-    mine_1: {
+    mine_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -31543,6 +31986,69 @@ export interface operations {
             };
         };
     };
+    list_21: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsClinicView"];
+                };
+            };
+        };
+    };
+    photo_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                photoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    count_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionsCount"];
+                };
+            };
+        };
+    };
     template_5: {
         parameters: {
             query: {
@@ -31821,7 +32327,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_22: {
         parameters: {
             query?: never;
             header?: never;

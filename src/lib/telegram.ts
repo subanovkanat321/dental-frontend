@@ -47,6 +47,16 @@ type WebApp = {
   /** Спросить «закрыть?», когда Mini App закрывают с несохранёнными правками (Bot API 6.2) */
   enableClosingConfirmation?(): void
   disableClosingConfirmation?(): void
+  /** Bot API 8.0: геопозиция через Telegram (в Mini App браузерная геолокация на части телефонов не работает) */
+  LocationManager?: LocationManager
+}
+
+/** Геопозиция Telegram (Bot API 8.0): сначала init, потом getLocation; null — пользователь не разрешил. */
+export type LocationManager = {
+  isInited?: boolean
+  isLocationAvailable?: boolean
+  init(cb?: () => void): void
+  getLocation(cb: (data: { latitude: number; longitude: number } | null) => void): void
 }
 
 declare global {

@@ -2,8 +2,9 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
-import { CATALOG_FLAGS, catalogRows, hasFlag, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
+import { CATALOG_FLAGS, catalogRows, hasFlag, kmText, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails } from '../lib/catalogPromo'
+import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicFilters } from '../lib/ClinicFilters'
@@ -62,8 +63,11 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
   const query = filter.showSearch ? filter.query : ''
   const entryOf = (c: Found): CatalogEntry => ({ base: base(c), services: c.catalog?.services, openNow: c.catalog?.openNow,
     weekends: c.catalog?.weekends, kids: c.catalog?.kids, ky: c.catalog?.doctors.some((d) => d.languages?.includes('ky')),
-    promo: Boolean(c.catalog?.promos?.length), verified: c.catalog?.verified })
-  const { rows, byService } = catalogRows(filter.shown, entryOf, query, flags, max)
+    promo: Boolean(c.catalog?.promos?.length), verified: c.catalog?.verified, installments: c.catalog?.installments,
+    point: c.catalog?.lat != null && c.catalog?.lon != null ? { lat: c.catalog.lat, lon: c.catalog.lon } : null })
+  // «📍 Рядом со мной» (V285): геопозиция Telegram — только в памяти экрана, расстояние считаем здесь
+  const near = useNearMe()
+  const { rows, byService } = catalogRows(filter.shown, entryOf, query, flags, max, near.point)
   const open = useMutation<void, ApiError, { clinicId: number; preset?: FindPreset }>({
     mutationFn: ({ clinicId, preset }) => actions.open(clinicId, preset),
     onSuccess: () => haptic('success'),
@@ -72,17 +76,19 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
   // Чип — только если хоть одна клиника под него подходит (или он уже включён)
   // — как на сайте: «Открыто сейчас» и подобные — от двух клиник, «Кыргызча» и «Акции» — когда есть хоть у одной
   const labels: Partial<Record<CatalogFlag, string>> = { open: t('openNow'), weekend: t('weekends'), kids: t('kids'), ky: t('kyrgyz'),
-    promo: t('promos'), verified: VERIFIED_TEXTS[lang].filter }
+    promo: t('promos'), verified: VERIFIED_TEXTS[lang].filter, installments: t('installments') }
   const entries = clinics.map(entryOf)
   const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
-    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || f === 'verified' || clinics.length > 1) && entries.some((e) => hasFlag(e, f))))
+    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || f === 'verified' || f === 'installments' || clinics.length > 1) && entries.some((e) => hasFlag(e, f))))
     .map((f) => [f, labels[f]!] as const)
   const priceChips = [...new Set([...PRICE_CHIPS, ...(max ? [max] : [])])].sort((a, b) => a - b)
   const resetAll = () => {
     filter.setQuery('')
     filter.setCity('')
     reset()
+    near.off()
   }
+  const withPoints = entries.some((e) => e.point)
   const loading = (list.isFetching && !choices.length) || catalog.isPending
   return (
     <section className="screen find">
@@ -98,10 +104,14 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
       {loading ? <Loading text={t('loading')} offlineText={t('offlineWait')} /> : (
         <>
           <ClinicFilters filter={filter} lang={lang} texts={{ search: t('findSearch'), cities: t('cities'), allCities: t('allCities') }} />
-          {(flagChips.length > 0 || byService) && (
+          {(flagChips.length > 0 || byService || withPoints) && (
             <div className="find-chips">
-              {flagChips.length > 0 && (
+              {(flagChips.length > 0 || withPoints) && (
                 <div className="city-chips" role="group" aria-label={t('filters')}>
+                  {withPoints && (
+                    <button type="button" aria-pressed={near.state.status === 'on'} aria-busy={near.state.status === 'asking'}
+                      onClick={() => void near.toggle()}>{near.state.status === 'asking' ? t('nearAsking') : t('nearMe')}</button>
+                  )}
                   {flagChips.map(([f, label]) => (
                     <button key={f} type="button" aria-pressed={flags.has(f)} onClick={() => toggle(f)}>{label}</button>
                   ))}
@@ -117,6 +127,8 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
               )}
             </div>
           )}
+          {near.state.status === 'denied' && <p className="hint" role="status">{t('nearDenied')}</p>}
+          {near.state.status === 'on' && <p className="hint" role="status">{t('nearHint')}</p>}
           {choices.length > 0 && !rows.length && (
             <div className="empty-filter">
               <p className="hint">{t('clinicsNone')}</p>
@@ -124,19 +136,20 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
             </div>
           )}
           <ul className="find-list">
-            {rows.map(({ c, hits }) => {
+            {rows.map(({ c, hits, km }) => {
               const current = Boolean(c.code && c.code === me.clinic?.code)
               const doctors = c.catalog?.doctors ?? []
               return (
                 <li key={c.id} className={current ? 'find-card current' : 'find-card'}>
                   <h2>{c.name}</h2>
                   {current && <p className="hint find-here">✓ {t('findHere')}</p>}
-                  {(c.catalog?.openNow || c.catalog?.kids || c.catalog?.promos?.length || c.catalog?.verified) && (
+                  {(c.catalog?.openNow || c.catalog?.kids || c.catalog?.promos?.length || c.catalog?.verified || c.catalog?.installments) && (
                     <p className="find-badges">
                       {c.catalog.verified && <VerifiedBadge lang={lang} className="find-badge verified" />}
                       {c.catalog.promos?.length ? <span className="find-badge promo">{t('promoBadge')}</span> : null}
                       {c.catalog.openNow && <span className="find-badge ok">{t('openNow')}</span>}
                       {c.catalog.kids && <span className="find-badge">{t('kids')}</span>}
+                      {c.catalog.installments && <span className="find-badge">{t('installments')}</span>}
                     </p>
                   )}
                   {c.catalog?.promos?.slice(0, 1).map((p) => (
@@ -150,7 +163,8 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                       ))}
                     </ul>
                   )}
-                  {(c.address || c.city) && <p className="hint">📍 {withCity(c.address, c.city)}</p>}
+                  {(c.address || c.city || km != null) && <p className="hint">📍 {withCity(c.address, c.city)}
+                    {km != null && <>{c.address || c.city ? ' · ' : ''}<strong className="num find-km">{t('away', { km: kmText(km) })}</strong></>}</p>}
                   {doctors.length > 0 && (
                     <p className="find-doctors">
                       <span className="find-faces" aria-hidden="true">

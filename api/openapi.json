@@ -4615,6 +4615,50 @@
         }
       }
     },
+    "/api/clinic/opinion-settings" : {
+      "get" : {
+        "tags" : [ "opinion-clinic-controller" ],
+        "operationId" : "settings_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpinionsSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "opinion-clinic-controller" ],
+        "operationId" : "update_24",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpinionsSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpinionsSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/note-sections" : {
       "get" : {
         "tags" : [ "chart-controller" ],
@@ -4750,7 +4794,7 @@
     "/api/clinic/deposit" : {
       "get" : {
         "tags" : [ "deposit-controller" ],
-        "operationId" : "settings_3",
+        "operationId" : "settings_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -4882,7 +4926,7 @@
       },
       "put" : {
         "tags" : [ "auto-comeback-controller" ],
-        "operationId" : "update_24",
+        "operationId" : "update_25",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4954,7 +4998,7 @@
     "/api/clinic/birthday-settings" : {
       "get" : {
         "tags" : [ "birthday-controller" ],
-        "operationId" : "settings_4",
+        "operationId" : "settings_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -4970,7 +5014,7 @@
       },
       "put" : {
         "tags" : [ "birthday-controller" ],
-        "operationId" : "update_25",
+        "operationId" : "update_26",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5086,7 +5130,7 @@
     "/api/clinic/audit/settings" : {
       "get" : {
         "tags" : [ "audit-controller" ],
-        "operationId" : "settings_5",
+        "operationId" : "settings_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5250,7 +5294,7 @@
     "/api/care-memos/{id}" : {
       "put" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "update_26",
+        "operationId" : "update_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5436,7 +5480,7 @@
     "/api/appointments/{id}/services/{lineId}" : {
       "put" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "update_27",
+        "operationId" : "update_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -10974,6 +11018,136 @@
         }
       }
     },
+    "/api/patient/opinions" : {
+      "get" : {
+        "tags" : [ "opinion-patient-controller" ],
+        "operationId" : "mine",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpinionsPatientView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "opinion-patient-controller" ],
+        "operationId" : "create_14",
+        "parameters" : [ {
+          "name" : "kind",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "IMPLANT", "CROWN", "BRACES", "ROOT_CANAL", "EXTRACTION", "OTHER" ]
+          }
+        }, {
+          "name" : "details",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "consent",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "photos" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "format" : "binary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpinionsMyRequest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/opinions/{id}/close" : {
+      "post" : {
+        "tags" : [ "opinion-patient-controller" ],
+        "operationId" : "close_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/patient/opinions/offers/{offerId}/choose" : {
+      "post" : {
+        "tags" : [ "opinion-patient-controller" ],
+        "operationId" : "choose_1",
+        "parameters" : [ {
+          "name" : "offerId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpinionsChosen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/deposit/report" : {
       "post" : {
         "tags" : [ "patient-booking-controller" ],
@@ -11276,7 +11450,7 @@
     "/api/patient-questions/{id}/close" : {
       "post" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "close_2",
+        "operationId" : "close_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -11356,7 +11530,7 @@
       },
       "post" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "create_14",
+        "operationId" : "create_15",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11982,7 +12156,7 @@
       },
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "create_15",
+        "operationId" : "create_16",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12162,7 +12336,7 @@
       },
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "create_16",
+        "operationId" : "create_17",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12456,7 +12630,7 @@
       },
       "post" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "create_17",
+        "operationId" : "create_18",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12975,7 +13149,7 @@
     "/api/clinic/pay/requests" : {
       "post" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "create_18",
+        "operationId" : "create_19",
         "parameters" : [ {
           "name" : "months",
           "in" : "query",
@@ -13030,6 +13204,43 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/clinic/opinions/{id}/offer" : {
+      "post" : {
+        "tags" : [ "opinion-clinic-controller" ],
+        "operationId" : "offer_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpinionsOfferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpinionsClinicView"
+                }
+              }
+            }
           }
         }
       }
@@ -13562,7 +13773,7 @@
       },
       "post" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "create_19",
+        "operationId" : "create_20",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13646,7 +13857,7 @@
     "/api/cash-day/close" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "close_3",
+        "operationId" : "close_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13693,7 +13904,7 @@
       },
       "post" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "create_20",
+        "operationId" : "create_21",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13938,7 +14149,7 @@
       },
       "post" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "create_21",
+        "operationId" : "create_22",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16319,7 +16530,7 @@
     "/api/settings" : {
       "get" : {
         "tags" : [ "settings-controller" ],
-        "operationId" : "settings_6",
+        "operationId" : "settings_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18037,6 +18248,42 @@
         }
       }
     },
+    "/api/patient/opinions/{id}/photos/{photoId}" : {
+      "get" : {
+        "tags" : [ "opinion-patient-controller" ],
+        "operationId" : "photo",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "photoId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/news" : {
       "get" : {
         "tags" : [ "news-controller" ],
@@ -18503,7 +18750,7 @@
     "/api/me/telegram" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "mine",
+        "operationId" : "mine_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18593,7 +18840,7 @@
     "/api/me/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "mine_1",
+        "operationId" : "mine_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19219,6 +19466,78 @@
         }
       }
     },
+    "/api/clinic/opinions" : {
+      "get" : {
+        "tags" : [ "opinion-clinic-controller" ],
+        "operationId" : "list_21",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpinionsClinicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/opinions/{id}/photos/{photoId}" : {
+      "get" : {
+        "tags" : [ "opinion-clinic-controller" ],
+        "operationId" : "photo_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "photoId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/opinions/count" : {
+      "get" : {
+        "tags" : [ "opinion-clinic-controller" ],
+        "operationId" : "count_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpinionsCount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/import/template" : {
       "get" : {
         "tags" : [ "import-controller" ],
@@ -19565,7 +19884,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25565,6 +25884,12 @@
           },
           "googleReviewUrl" : {
             "type" : "string"
+          },
+          "installments" : {
+            "type" : "boolean"
+          },
+          "mapPoint" : {
+            "type" : "string"
           }
         }
       },
@@ -25654,6 +25979,17 @@
           },
           "verified" : {
             "type" : "boolean"
+          },
+          "installments" : {
+            "type" : "boolean"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -25933,6 +26269,14 @@
             "type" : "boolean"
           }
         }
+      },
+      "OpinionsSettings" : {
+        "properties" : {
+          "accepts" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "accepts" ]
       },
       "ChartControllerSectionsSetting" : {
         "properties" : {
@@ -29207,6 +29551,109 @@
           }
         }
       },
+      "OpinionsMyRequest" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "IMPLANT", "CROWN", "BRACES", "ROOT_CANAL", "EXTRACTION", "OTHER" ]
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "photoIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "offers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpinionsOffer"
+            }
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "OpinionsOffer" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "priceFromSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceToSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "duration" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "chosen" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "chosen", "clinicId", "id", "priceFromSom" ]
+      },
+      "OpinionsChosen" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clinicId" ]
+      },
       "PatientBookingControllerBook" : {
         "properties" : {
           "doctorId" : {
@@ -29984,6 +30431,125 @@
           }
         },
         "required" : [ "memos", "questions", "services", "sources" ]
+      },
+      "OpinionsOfferRequest" : {
+        "properties" : {
+          "priceFromSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceToSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "duration" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "OpinionsClinicRequest" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "IMPLANT", "CROWN", "BRACES", "ROOT_CANAL", "EXTRACTION", "OTHER" ]
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "photoIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "offers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "myOffer" : {
+            "$ref" : "#/components/schemas/OpinionsMyOffer"
+          }
+        },
+        "required" : [ "id", "offers" ]
+      },
+      "OpinionsClinicView" : {
+        "properties" : {
+          "listed" : {
+            "type" : "boolean"
+          },
+          "accepts" : {
+            "type" : "boolean"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "canOffer" : {
+            "type" : "boolean"
+          },
+          "requests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpinionsClinicRequest"
+            }
+          }
+        },
+        "required" : [ "accepts", "canOffer", "listed" ]
+      },
+      "OpinionsMyOffer" : {
+        "properties" : {
+          "priceFromSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceToSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "duration" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "priceFromSom" ]
       },
       "DataImportReport" : {
         "properties" : {
@@ -31943,6 +32509,17 @@
           },
           "verified" : {
             "type" : "boolean"
+          },
+          "installments" : {
+            "type" : "boolean"
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -35748,6 +36325,27 @@
           }
         }
       },
+      "OpinionsPatientView" : {
+        "properties" : {
+          "cities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "maxOpen" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpinionsMyRequest"
+            }
+          }
+        },
+        "required" : [ "maxOpen" ]
+      },
       "NewsControllerPatientNews" : {
         "properties" : {
           "news" : {
@@ -37198,6 +37796,15 @@
         },
         "required" : [ "amountSom", "months" ]
       },
+      "OpinionsCount" : {
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count" ]
+      },
       "AuditLogEntry" : {
         "properties" : {
           "id" : {
@@ -38033,7 +38640,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION" ]
           },
           "newPatients" : {
             "type" : "integer",

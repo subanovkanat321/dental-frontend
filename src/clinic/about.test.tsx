@@ -380,3 +380,32 @@ test('«Так клиника видна пациентам»: меняется 
   expect(within(preview).getByText('Заполнено 6 из 6')).toHaveClass('done')
   expect(within(preview).getByRole('link', { name: 'Маршрут в 2ГИС' })).toHaveAttribute('href', 'https://2gis.kg/bishkek/firm/1')
 })
+
+test('«О клинике»: «Есть рассрочка» и «Точка на карте» — ссылку 2ГИС разбирает сервер, его ошибка — под полем', async () => {
+  const sent: Schemas['ClinicControllerRequest'][] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.put('*/api/clinic', async ({ request }) => {
+      const body = await request.json() as Schemas['ClinicControllerRequest']
+      sent.push(body)
+      if (body.mapPoint?.includes('goo.gl')) {
+        return HttpResponse.json({ status: 422, title: 'Unprocessable Content', detail: 'Проверьте поля',
+          errors: [{ field: 'mapPoint', message: 'Короткую ссылку не разобрать' }] }, { status: 422 })
+      }
+      return HttpResponse.json({ ...clinic, installments: body.installments, latitude: 42.869578, longitude: 74.603491 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const form = await screen.findByRole('form', { name: 'О клинике' })
+  const point = within(form).getByRole('textbox', { name: 'Точка на карте' })
+  await user.type(point, 'https://maps.app.goo.gl/AbC')
+  await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
+  expect(await within(form).findAllByText('Короткую ссылку не разобрать')).not.toHaveLength(0)
+  await user.clear(point)
+  await user.type(point, 'https://2gis.kg/bishkek/firm/1?m=74.603491%2C42.869578%2F16')
+  await user.click(within(form).getByRole('checkbox', { name: /Есть рассрочка/ }))
+  await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(sent.at(-1)).toMatchObject({ installments: true, mapPoint: 'https://2gis.kg/bishkek/firm/1?m=74.603491%2C42.869578%2F16' }))
+  expect(await within(form).findByRole('link', { name: 'проверить на карте' })).toHaveAttribute('href', 'https://www.google.com/maps?q=42.869578,74.603491')
+})
