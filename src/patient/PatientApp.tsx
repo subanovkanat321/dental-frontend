@@ -9,9 +9,7 @@ import { updateAtSafeMoment } from '../pwa/version'
 import { haptic, openLink, telegram } from '../lib/telegram'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { launchSearch } from '../lib/deepLink'
-import { ClinicFilters } from '../lib/ClinicFilters'
 import { ContactLinks } from '../lib/ContactLinks'
-import { useClinicFilter, withCity } from '../lib/clinicSearch'
 import { BackButton, MainButton } from '../lib/MainButton'
 import { bookingDays, initials, normalizeLang, serviceEmoji, translator, whenAt, type Lang, type T } from './i18n'
 import { DayStrip, SlotGrid } from './SlotPicker'
@@ -19,6 +17,7 @@ import { FriendCard } from '../refer/FriendCard'
 import { BookingWizard, type Chosen, type ContactsArgs } from './Wizard'
 import { PlanView } from './PlanView'
 import { SmileScreen } from './SmileScreen'
+import { FindScreen, type FindPreset } from './FindScreen'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
 import { Loading } from '../layout/Loading'
@@ -29,9 +28,13 @@ type Booking = Schemas['BookingViewsBooking']
 type Relation = NonNullable<Schemas['RelativesRelative']['relation']>
 
 type Screen =
-  | { name: 'clinics'; back: Screen | null }
-  /** Пошаговая запись (Wizard); doctorId — «Записаться снова» к этому врачу */
-  | { name: 'book'; doctorId?: number }
+  /** «🔎 Найти врача» (этап 2а, п. 6): свободно сегодня, поиск по услуге и цене, фильтры — ?screen=find из бота */
+  | { name: 'find'; back: Screen | null }
+  /**
+   * Пошаговая запись (Wizard); doctorId — «Записаться снова» к этому врачу; preset — окно «Свободно сегодня» из поиска
+   * (услуга, врач и время уже выбраны); back — куда «Назад» с первого шага
+   */
+  | { name: 'book'; doctorId?: number; preset?: FindPreset; back?: Screen }
   /** Без id: одна запись — она, несколько — список «Мои записи» */
   | { name: 'booking'; id?: number }
   | { name: 'reschedule'; id: number }
@@ -40,7 +43,7 @@ type Screen =
   /** План лечения с ценами от врача (V140): кнопка бота «📋 Открыть план» — ?screen=plan */
   | { name: 'plan'; back: Screen; id?: number }
   /** «Моя улыбка» (бэклог 2026-11-30, п. 7): визиты во всех клиниках, профосмотр семьи — ?screen=smile из бота */
-  | { name: 'smile'; back: Screen }
+  | { name: 'smile'; back: Screen | null }
 
 /** go и reload — с подтверждением что вышло («Запись отменена»): без него экран просто сменился, и непонятно, получилось ли. */
 type Ctx = { me: Me; t: T; lang: Lang; go: (s: Screen, notice?: string) => void; reload: (notice?: string) => void; screen: Screen }
@@ -57,13 +60,14 @@ function bookStart(): Screen {
 }
 
 /**
- * С какого экрана начать: клиник несколько и не выбрана — выбор клиники; есть записи — «Ваша
+ * С какого экрана начать: клиник несколько и не выбрана (пришёл в бот без ссылки клиники) или кнопка бота «🔎 Найти
+ * стоматолога» (?screen=find) — поиск стоматолога; есть записи — «Ваша
  * запись» или «Мои записи» (кнопка бота «Перенести» — ?screen=reschedule, ближайшая); «Записаться
  * снова» — ?doctor=ID; иначе — запись.
  */
 function firstScreen(me: Me): Screen {
-  if (me.clinicChoices?.length) return { name: 'clinics', back: null }
   const params = new URLSearchParams(launchSearch())
+  if (me.clinicChoices?.length || params.get('screen') === 'find') return { name: 'find', back: null }
   const again = (me.doctors ?? []).find((d) => d.id === Number(params.get('doctor')))
   const nearest = bookingsOf(me)[0]
   const home: Screen = nearest ? { name: 'booking' } : again ? { name: 'book', doctorId: again.id } : bookStart()
@@ -194,21 +198,69 @@ export default function PatientApp({ me }: { me: Me }) {
     : undefined
 
   return (
-    <div className="patient">
+    <div className="patient with-tabs">
       {current.name !== 'privacy' && <LangSwitch lang={lang} onChange={setLang} />}
       <OfflineNotice text={t('offline')} updatingText={t('updatingNotice')} />
       {notice && <p className="notice tone-ok" role="status">{notice}</p>}
-      {me.elsewhere?.booking?.startAt && current.name !== 'privacy' && current.name !== 'clinics' && <Elsewhere ctx={ctx} />}
-      {current.name === 'clinics' && <ClinicsScreen ctx={ctx} back={current.back} />}
-      {current.name === 'book' && <BookScreen ctx={ctx} initialDoctor={current.doctorId} />}
+      {me.elsewhere?.booking?.startAt && current.name !== 'privacy' && current.name !== 'find' && <Elsewhere ctx={ctx} />}
+      {current.name === 'find' && <FindView ctx={ctx} back={current.back} />}
+      {current.name === 'book' && <BookScreen ctx={ctx} initialDoctor={current.doctorId} preset={current.preset} back={current.back} />}
       {current.name === 'booking' && (opened ? <BookingScreen key={opened.id} ctx={ctx} b={opened} />
-        : bookings.length > 0 && <MyBookingsScreen ctx={ctx} bookings={bookings} />)}
+        : bookings.length > 0 ? <MyBookingsScreen ctx={ctx} bookings={bookings} /> : <NoBookingsScreen ctx={ctx} />)}
       {current.name === 'reschedule' && opened && <RescheduleScreen ctx={ctx} b={opened} />}
       {current.name === 'news' && <NewsScreen ctx={ctx} back={current.back} />}
       {current.name === 'privacy' && <PrivacyScreen ctx={ctx} back={current.back} />}
       {current.name === 'plan' && <PlanScreen ctx={ctx} back={current.back} id={current.id} />}
       {current.name === 'smile' && <SmileView ctx={ctx} back={current.back} />}
+      {current.name !== 'privacy' && <TabBar ctx={ctx} />}
     </div>
+  )
+}
+
+type Tab = 'find' | 'bookings' | 'smile'
+
+/** Какая вкладка подсвечена: поиск, «Моя улыбка» или всё про записи (запись, перенос, план, новости). */
+function tabOf(s: Screen): Tab {
+  return s.name === 'find' ? 'find' : s.name === 'smile' ? 'smile' : 'bookings'
+}
+
+/**
+ * Нижние вкладки Mini App, как в приложениях Telegram: «🔎 Найти врача», «📅 Мои записи», «😁 Моя улыбка». Высота 60px
+ * и отступ безопасной зоны iPhone; открытая — цветом и полоской. Пока внизу своя главная кнопка («Записаться»,
+ * «Перенести») — вкладки прячутся (patient.css, :has): две полосы внизу путают. «Назад» Telegram — у каждого экрана свой.
+ */
+function TabBar({ ctx }: { ctx: Ctx }) {
+  const { me, t } = ctx
+  const active = tabOf(ctx.screen)
+  const go = (tab: Tab) => {
+    if (tab === 'find') ctx.go({ name: 'find', back: null })
+    else if (tab === 'smile') ctx.go({ name: 'smile', back: null })
+    // Записей нет: клиника выбрана — запись в ней; не выбрана — «Записей пока нет» и «Найти врача»
+    else ctx.go(bookingsOf(me).length || me.clinicChoices?.length ? { name: 'booking' } : bookStart())
+  }
+  const tabs: [Tab, string, string][] = [['find', '🔎', t('tabFind')], ['bookings', '📅', t('tabBookings')], ['smile', '😁', t('tabSmile')]]
+  return (
+    <nav className="tab-bar" aria-label={t('tabs')}>
+      {tabs.map(([tab, icon, label]) => (
+        <button key={tab} type="button" className="tab" aria-current={tab === active ? 'page' : undefined} onClick={() => go(tab)}>
+          <span className="tab-icon" aria-hidden="true">{icon}</span>
+          <span className="tab-label">{label}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+/** Вкладка «Мои записи», а записей нет и клиника не выбрана: позвать в поиск. */
+function NoBookingsScreen({ ctx }: { ctx: Ctx }) {
+  const { t } = ctx
+  return (
+    <section className="screen">
+      <BackButton onBack={null} />
+      <h1>{t('myBookings')}</h1>
+      <EmptyState title={t('noBookings')} action={<button type="button" className="btn primary" onClick={() => ctx.go({ name: 'find', back: null })}>
+        <span aria-hidden="true">🔎 </span>{t('findTitle')}</button>}>{t('noBookingsHint')}</EmptyState>
+    </section>
   )
 }
 
@@ -291,7 +343,7 @@ function ClinicSwitch({ ctx }: { ctx: Ctx }) {
   if (!me.canChangeClinic) return null
   const c = me.clinic
   return (
-    <button type="button" className="clinic-switch" onClick={() => ctx.go({ name: 'clinics', back: ctx.screen })}>
+    <button type="button" className="clinic-switch" onClick={() => ctx.go({ name: 'find', back: ctx.screen })}>
       <span aria-hidden="true">🏥</span>
       <span className="clinic-switch-name">{c?.brandName || c?.name || ''}</span>
       <span className="clinic-switch-other">{t('otherClinic')} ›</span>
@@ -299,7 +351,7 @@ function ClinicSwitch({ ctx }: { ctx: Ctx }) {
   )
 }
 
-/** Низ экрана: новости клиники, техподдержка. */
+/** Низ экрана: план лечения, новости клиники, техподдержка («Моя улыбка» — во вкладках внизу). */
 function Footer({ ctx }: { ctx: Ctx }) {
   const { me, t } = ctx
   const c = me.clinic
@@ -310,7 +362,6 @@ function Footer({ ctx }: { ctx: Ctx }) {
       {(plans.data?.length ?? 0) > 0 && (
         <button type="button" className="btn" onClick={() => ctx.go({ name: 'plan', back: ctx.screen })}><span aria-hidden="true">📋 </span>{t('planMy')}</button>
       )}
-      <button type="button" className="btn" onClick={() => ctx.go({ name: 'smile', back: ctx.screen })}>{t('smile')}</button>
       <button type="button" className="btn" onClick={() => ctx.go({ name: 'news', back: ctx.screen })}><span aria-hidden="true">📰 </span>{t('news')}</button>
       {/* «🎁 Приведи друга» (2026-11-24) — только если клиника включила */}
       <FriendCard t={t} />
@@ -323,47 +374,24 @@ function Footer({ ctx }: { ctx: Ctx }) {
   )
 }
 
-/** «В какую клинику?» — клиники каталога. Выбор — на сервере: дальше и бот, и запись — в этой клинике. */
-function ClinicsScreen({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
-  const { me, t } = ctx
-  const list = useQuery({
-    queryKey: ['patient-clinics'],
-    queryFn: () => unwrap(api.GET('/api/patient/clinics')),
-    enabled: !me.clinicChoices?.length,
-  })
-  const choices = me.clinicChoices?.length ? me.clinicChoices : list.data ?? []
-  const filter = useClinicFilter(choices, (c) => [c.name, c.address])
-  const choose = useMutation<unknown, ApiError, number>({
-    mutationFn: (clinicId) => unwrap(api.PUT('/api/patient/clinic', { body: { clinicId } })),
-    onSuccess: () => {
-      haptic('success')
-      ctx.reload()
-    },
-  })
-  const currentName = me.clinic?.brandName || me.clinic?.name
+/**
+ * «🔎 Найти врача»: экран — в FindScreen, здесь — переходы. Выбрали клинику (или окно «Свободно сегодня») — она
+ * выбирается на сервере, как «Другая клиника» (дальше и бот, и запись — в ней), ждём свежий me — и открываем запись;
+ * у окна — сразу с услугой, врачом и временем.
+ */
+function FindView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
+  const client = useQueryClient()
+  const here: Screen = { name: 'find', back }
   return (
-    <section className="screen">
-      <BackButton onBack={back ? () => ctx.go(back) : null} />
-      <Hero t={t} title={t('chooseClinic')} subtitle={t('chooseClinicSub')} />
-      {list.error && <p className="error">{errorText(t, list.error, ctx.me.clinicContact)}</p>}
-      {list.isFetching && !choices.length && <Loading text={t('loading')} offlineText={t('offlineWait')} />}
-      <ClinicFilters filter={filter} lang={ctx.lang} texts={{ search: t('clinicSearch'), cities: t('cities'), allCities: t('allCities') }} />
-      {choices.length > 0 && !filter.shown.length && (
-        <div className="empty-filter">
-          <p className="hint">{t('clinicsNone')}</p>
-          <button type="button" className="btn" onClick={() => { filter.setQuery(''); filter.setCity('') }}>{t('clinicsAll')}</button>
-        </div>
-      )}
-      {filter.shown.map((c) => (
-        <button key={c.id} type="button" className={c.name === currentName ? 'doctor-card current' : 'doctor-card'} disabled={choose.isPending}
-          onClick={() => choose.mutate(c.id)}>
-          <span className="doctor-initials" aria-hidden="true">🏥</span>
-          <span className="doctor-card-text"><strong>{c.name}</strong>{(c.address || c.city) && <span className="hint">📍 {withCity(c.address, c.city)}</span>}</span>
-          <span className="chevron" aria-hidden="true">›</span>
-        </button>
-      ))}
-      {choose.error && <p className="error" role="alert">{errorText(t, choose.error, ctx.me.clinicContact)}</p>}
-    </section>
+    <FindScreen t={ctx.t} lang={ctx.lang} me={ctx.me} actions={{
+      back: back ? () => ctx.go(back) : null,
+      open: async (clinicId, preset) => {
+        await unwrap(api.PUT('/api/patient/clinic', { body: { clinicId } }))
+        await client.invalidateQueries({ queryKey: ['me'] })
+        ctx.go({ name: 'book', preset, back: here })
+      },
+      errorText: (e) => errorText(ctx.t, e, ctx.me.clinicContact),
+    }} />
   )
 }
 
@@ -389,7 +417,7 @@ function defaultWho(me: Me): Who {
  * Запись — пошаговый мастер (Wizard): услуга → врач (или «любой свободный») → дата → время →
  * кого записываем, имя, телефон из Telegram, согласие → «Записаться».
  */
-function BookScreen({ ctx, initialDoctor }: { ctx: Ctx; initialDoctor?: number }) {
+function BookScreen({ ctx, initialDoctor, preset, back }: { ctx: Ctx; initialDoctor?: number; preset?: FindPreset; back?: Screen }) {
   const { me, t, lang } = ctx
   const doctors = me.doctors ?? []
   const loadSlots = (date: string, doctorId: number | null, serviceTypeId: number) =>
@@ -398,7 +426,8 @@ function BookScreen({ ctx, initialDoctor }: { ctx: Ctx; initialDoctor?: number }
     unwrap(api.GET('/api/patient/free-days', { params: { query: { serviceTypeId, ...(doctorId == null ? {} : { doctorId }) } } }))
   return (
     <BookingWizard t={t} lang={lang} services={me.services ?? []} doctors={doctors} doctorServices={me.doctorServices}
-      length={daysOf(me)} initialDoctor={initialDoctor} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
+      length={daysOf(me)} initialDoctor={initialDoctor} initial={preset} onExit={back ? () => ctx.go(back) : null}
+      loadFreeDays={loadFreeDays} loadSlots={loadSlots}
       noneSoon={`${t('noFreeSoon')} ${callText(t, me.clinicContact)}`} errorText={(e) => errorText(t, e, me.clinicContact)}
       intro={<><ClinicSwitch ctx={ctx} /><Hero t={t} title={t('bookTitle')} subtitle={doctors.length > 1 ? t('pickDoctorSub') : t('pickServiceSub')}
         doctor={doctors.length === 1 ? doctors[0] : undefined} />{doctors.length === 1 && <ClinicCard ctx={ctx} />}</>}
@@ -928,7 +957,7 @@ function PlanScreen({ ctx, back, id }: { ctx: Ctx; back: Screen; id?: number }) 
  * «Моя улыбка»: экран — в SmileScreen, здесь — переходы. Записаться и открыть запись можно только в клинике,
  * выбранной в боте: другую сначала выбираем (как «Другая клиника»), ждём свежий me — и открываем.
  */
-function SmileView({ ctx, back }: { ctx: Ctx; back: Screen }) {
+function SmileView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
   const client = useQueryClient()
   const switchTo = async (clinicId: number, current: boolean) => {
     if (current) return
@@ -937,7 +966,8 @@ function SmileView({ ctx, back }: { ctx: Ctx; back: Screen }) {
   }
   return (
     <SmileScreen t={ctx.t} lang={ctx.lang} actions={{
-      back: () => ctx.go(back),
+      back: back ? () => ctx.go(back) : null,
+      find: () => ctx.go({ name: 'find', back: ctx.screen }),
       book: async (clinicId, current) => {
         await switchTo(clinicId, current)
         ctx.go(bookStart())

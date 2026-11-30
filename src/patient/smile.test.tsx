@@ -53,7 +53,7 @@ const smile = (extra: Partial<Smile> = {}): Smile => ({
 
 async function openSmile(user: ReturnType<typeof userEvent.setup>) {
   renderApp()
-  await user.click(await screen.findByRole('button', { name: '😁 Моя улыбка' }))
+  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   return screen.findByRole('heading', { name: 'Моя улыбка' })
 }
 
@@ -124,19 +124,22 @@ test('«Записаться» на осмотр в другую клинику:
   expect(chosen).toBe(2)
 })
 
-test('клиники нет в каталоге — «Найти стоматолога» ведёт в каталог /clinics; пусто — тоже каталог', async () => {
+test('визитов нет — «Найти стоматолога» открывает поиск в Mini App, а не каталог в браузере', async () => {
   fakeTelegram()
   const opened: string[] = []
   vi.spyOn(window, 'open').mockImplementation((url) => { opened.push(String(url)); return null })
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me())),
     http.get('*/api/patient/smile', () => HttpResponse.json(smile({ clinics: [], checkups: [] }))),
+    http.get('*/api/patient/clinics', () => HttpResponse.json([])),
   )
   const user = userEvent.setup()
   await openSmile(user)
   expect(await screen.findByText('Пока нет визитов в Tish')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Найти стоматолога' }))
-  expect(opened.some((u) => u.endsWith('/clinics'))).toBe(true)
+  expect(await screen.findByRole('heading', { level: 1, name: 'Найти стоматолога' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Найти врача' })).toHaveAttribute('aria-current', 'page')
+  expect(opened).toEqual([])
 })
 
 test('кыргызча: «Менин жылмаюум»', async () => {
@@ -147,7 +150,7 @@ test('кыргызча: «Менин жылмаюум»', async () => {
   )
   const user = userEvent.setup()
   renderApp()
-  await user.click(await screen.findByRole('button', { name: '😁 Менин жылмаюум' }))
+  await user.click(await screen.findByRole('button', { name: 'Менин жылмаюум' }))
   expect(await screen.findByRole('heading', { name: 'Менин жылмаюум' })).toBeInTheDocument()
   expect(await screen.findByText('🦷 Профилактикалык кароого убакыт келди (мөөнөтү — 30-май, 2026)')).toBeInTheDocument()
   expect(screen.getByText('Сиз')).toBeInTheDocument()

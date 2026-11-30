@@ -21,7 +21,7 @@ const AT = `${TOMORROW}T04:00:00Z`
 const WINDOW: Window = {
   startAt: AT, clinicName: 'Улыбка Тест', address: 'ул. Тестовая 1', city: 'Бишкек', doctorName: 'Айгерим Садыкова Бакытовна',
   serviceName: 'Первичная консультация', durationMinutes: 30, priceSom: 500, pageUrl: '/c/abc123',
-  bookingUrl: `/c/abc123?service=5&doctor=2&at=${AT}#book`,
+  bookingUrl: `/c/abc123?service=5&doctor=2&at=${AT}#book`, clinicCode: 'abc123', doctorId: 2, serviceTypeId: 5,
 }
 
 const clinic = (name: string, extra: Partial<DirectoryClinic> = {}): DirectoryClinic => ({ name, pageUrl: `/c/${name}`, doctors: [], ...extra })

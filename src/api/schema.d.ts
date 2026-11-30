@@ -13247,6 +13247,11 @@ export interface components {
             priceSom?: number;
             pageUrl: string;
             bookingUrl: string;
+            clinicCode: string;
+            /** Format: int64 */
+            doctorId: number;
+            /** Format: int64 */
+            serviceTypeId: number;
         };
         DemoControllerInfo: {
             enabled: boolean;
@@ -14762,6 +14767,7 @@ export interface components {
             name?: string;
             address?: string;
             city?: string;
+            code?: string;
         };
         RelativesRelative: {
             /** Format: int64 */

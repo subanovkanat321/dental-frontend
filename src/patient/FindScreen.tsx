@@ -1,0 +1,206 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+
+import { api, unwrap, type ApiError, type Schemas } from '../api/client'
+import { Loading } from '../layout/Loading'
+import { catalogRows, PRICE_CHIPS, useCatalogFlags, type CatalogFlag } from '../lib/catalogFilter'
+import { ClinicFilters } from '../lib/ClinicFilters'
+import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
+import { searchClinic } from '../lib/serviceSearch'
+import { BackButton } from '../lib/MainButton'
+import { haptic } from '../lib/telegram'
+import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
+import { initials, priceText, type Lang, type T } from './i18n'
+
+type Choice = Schemas['ClinicLinksChoice']
+type Catalog = Schemas['DirectoryControllerClinic']
+type Window = Schemas['FreeTodayWindow']
+
+/** Готовый выбор для мастера записи: окно «Свободно сегодня» — сразу шаг «Контакты». */
+export type FindPreset = { serviceId: number; doctorId: number; date: string; time: string }
+
+/** Клиника поиска: выбор пациента (id — для PUT /api/patient/clinic) и её карточка каталога (услуги, цены, признаки). */
+type Found = Choice & { catalog?: Catalog }
+
+export type FindActions = {
+  /** «Назад» Telegram; null — назад некуда (вкладка) */
+  back: (() => void) | null
+  /** выбрать клинику на сервере и открыть запись в ней — с готовым временем или с первого шага */
+  open: (clinicId: number, preset?: FindPreset) => Promise<void>
+  errorText: (e: unknown) => string
+}
+
+const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
+
+/** «/c/abc123» → «abc123»: страница клиники в каталоге — по ней карточка каталога находит выбор пациента. */
+const codeOf = (pageUrl?: string | null) => pageUrl?.replace(/^\/c\//, '') ?? ''
+
+/**
+ * «🔎 Найти врача» в Mini App пациента (бэклог 2026-11-30, этап 2а, п. 6) — как каталог сайта /clinics, но запись
+ * внутри Telegram: сверху «Болит зуб? Свободно сегодня» (GET /web/free-today), ниже поиск по клинике, врачу, адресу
+ * и услуге с ценой «от», фильтры «Открыто сейчас», «Работают в выходные», «Детский врач», «до N сом» и город.
+ * Нажали окно или «Записаться» у клиники — клиника выбирается на сервере (PUT /api/patient/clinic: дальше и бот, и
+ * запись — в ней) и открывается мастер записи; у окна — уже с услугой, врачом и временем. Каталог не загрузился —
+ * просто список клиник, как раньше: записаться можно всё равно. Ничего не хранит: город помнит clinicSearch (не ПД).
+ */
+export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Schemas['BookingViewsMe']; actions: FindActions }) {
+  const asked = me.clinicChoices?.length ? me.clinicChoices : null
+  const list = useQuery({ queryKey: ['patient-clinics'], queryFn: () => unwrap(api.GET('/api/patient/clinics')), enabled: !asked })
+  const catalog = useQuery({ queryKey: ['web-clinics'], queryFn: () => unwrap(api.GET('/web/clinics')), staleTime: 60_000 })
+  const choices = asked ?? list.data ?? []
+  const byCode = new Map((catalog.data ?? []).map((c) => [codeOf(c.pageUrl), c]))
+  const clinics: Found[] = choices.map((c) => ({ ...c, catalog: c.code ? byCode.get(c.code) : undefined }))
+  const base = (c: Found) => [c.name, c.address, c.city, ...(c.catalog?.doctors ?? []).map((d) => d.fullName)]
+  const withServices = clinics.some((c) => c.catalog?.services?.length)
+  const filter = useClinicFilter(clinics, base, {
+    searchFrom: withServices ? 2 : SEARCH_FROM,
+    matches: (c, q) => searchClinic(base(c), c.catalog?.services, q).match,
+  })
+  const { flags, toggle, max, setMax, reset } = useCatalogFlags()
+  const query = filter.showSearch ? filter.query : ''
+  const { rows, byService } = catalogRows(filter.shown, (c) => ({ base: base(c), services: c.catalog?.services, openNow: c.catalog?.openNow,
+    weekends: c.catalog?.weekends, kids: c.catalog?.kids }), query, flags, max)
+  const open = useMutation<void, ApiError, { clinicId: number; preset?: FindPreset }>({
+    mutationFn: ({ clinicId, preset }) => actions.open(clinicId, preset),
+    onSuccess: () => haptic('success'),
+    onError: () => haptic('error'),
+  })
+  // Чип — только если хоть одна клиника под него подходит (или он уже включён)
+  const flagChips = ([['open', t('openNow'), 'openNow'], ['weekend', t('weekends'), 'weekends'], ['kids', t('kids'), 'kids']] as const)
+    .filter(([f, , key]) => flags.has(f as CatalogFlag) || (clinics.length > 1 && clinics.some((c) => c.catalog?.[key])))
+  const priceChips = [...new Set([...PRICE_CHIPS, ...(max ? [max] : [])])].sort((a, b) => a - b)
+  const resetAll = () => {
+    filter.setQuery('')
+    filter.setCity('')
+    reset()
+  }
+  const loading = (list.isFetching && !choices.length) || catalog.isPending
+  return (
+    <section className="screen find">
+      <BackButton onBack={actions.back} />
+      <div className="hero">
+        <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={72} height={72} />
+        <div><h1>{t('findTitle')}</h1><p>{t('findSub')}</p></div>
+      </div>
+      <FreeToday t={t} lang={lang} city={filter.city} clinics={clinics} busy={open.isPending}
+        onBook={(clinicId, preset) => open.mutate({ clinicId, preset })} />
+      {open.error && <p className="error" role="alert">{actions.errorText(open.error)}</p>}
+      {list.error && <p className="error">{actions.errorText(list.error)}</p>}
+      {loading ? <Loading text={t('loading')} offlineText={t('offlineWait')} /> : (
+        <>
+          <ClinicFilters filter={filter} lang={lang} texts={{ search: t('findSearch'), cities: t('cities'), allCities: t('allCities') }} />
+          {(flagChips.length > 0 || byService) && (
+            <div className="find-chips">
+              {flagChips.length > 0 && (
+                <div className="city-chips" role="group" aria-label={t('filters')}>
+                  {flagChips.map(([f, label]) => (
+                    <button key={f} type="button" aria-pressed={flags.has(f)} onClick={() => toggle(f)}>{label}</button>
+                  ))}
+                </div>
+              )}
+              {byService && (
+                <div className="city-chips" role="group" aria-label={t('price')}>
+                  <button type="button" aria-pressed={!max} onClick={() => setMax(null)}>{t('anyPrice')}</button>
+                  {priceChips.map((n) => (
+                    <button key={n} type="button" aria-pressed={max === n} onClick={() => setMax(max === n ? null : n)}>{t('upTo', { n: som(n) })}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {choices.length > 0 && !rows.length && (
+            <div className="empty-filter">
+              <p className="hint">{t('clinicsNone')}</p>
+              <button type="button" className="btn" onClick={resetAll}>{t('clinicsAll')}</button>
+            </div>
+          )}
+          <ul className="find-list">
+            {rows.map(({ c, hits }) => {
+              const current = Boolean(c.code && c.code === me.clinic?.code)
+              const doctors = c.catalog?.doctors ?? []
+              return (
+                <li key={c.id} className={current ? 'find-card current' : 'find-card'}>
+                  <h2>{c.name}</h2>
+                  {current && <p className="hint find-here">✓ {t('findHere')}</p>}
+                  {(c.catalog?.openNow || c.catalog?.kids) && (
+                    <p className="find-badges">
+                      {c.catalog.openNow && <span className="find-badge ok">{t('openNow')}</span>}
+                      {c.catalog.kids && <span className="find-badge">{t('kids')}</span>}
+                    </p>
+                  )}
+                  {hits.length > 0 && (
+                    <ul className="find-hits">
+                      {hits.slice(0, 2).map((s) => (
+                        <li key={s.name}><span>{s.name}</span>
+                          <strong className="num">{s.priceSom != null ? priceText(lang, s.priceSom) : <span className="hint">{t('noPrice')}</span>}</strong></li>
+                      ))}
+                    </ul>
+                  )}
+                  {(c.address || c.city) && <p className="hint">📍 {withCity(c.address, c.city)}</p>}
+                  {doctors.length > 0 && (
+                    <p className="find-doctors">
+                      <span className="find-faces" aria-hidden="true">
+                        {doctors.slice(0, 3).map((d) => (d.photoUrl
+                          ? <img key={d.fullName} src={d.photoUrl} alt="" width={28} height={28} />
+                          : <span key={d.fullName}>{initials(d.fullName).charAt(0)}</span>))}
+                      </span>
+                      <span className="hint">{doctors.slice(0, 2).map((d) => d.fullName).join(', ')}{doctors.length > 2 ? ` ${t('doctorsMore', { n: doctors.length - 2 })}` : ''}</span>
+                    </p>
+                  )}
+                  <button type="button" className={current ? 'btn' : 'btn primary'} disabled={open.isPending}
+                    aria-label={`${t('findBook')}: ${c.name}`} onClick={() => open.mutate({ clinicId: c.id })}>{t('findBook')}</button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+/**
+ * «Болит зуб? Свободно сегодня» в Mini App: те же окна, что на сайте (до 12, по два на клинику), но кнопка — запись
+ * здесь же. Окно клиники, которой нет в списке пациента (каталог успел поменяться), не показываем: выбрать её нельзя.
+ * Пусто, не загрузилось или грузится — блока нет.
+ */
+function FreeToday({ t, lang, city, clinics, busy, onBook }: {
+  t: T; lang: Lang; city: string; clinics: Found[]; busy: boolean; onBook: (clinicId: number, preset: FindPreset) => void
+}) {
+  const free = useQuery({
+    queryKey: ['free-today', city],
+    queryFn: () => unwrap(api.GET('/web/free-today', { params: { query: city ? { city } : {} } })),
+    staleTime: 60_000,
+  })
+  const idOf = new Map(clinics.filter((c) => c.code).map((c) => [c.code!, c.id]))
+  const windows = (free.data ?? []).filter((w: Window) => idOf.has(w.clinicCode))
+  if (!windows.length) return null
+  const today = todayIn()
+  const dayWord = (at: string) => {
+    const date = dateOf(at)
+    return date === today ? t('today') : date === addDays(today, 1) ? t('tomorrow') : date.split('-').reverse().slice(0, 2).join('.')
+  }
+  return (
+    <section className="free-today" aria-labelledby="free-today-title">
+      <div className="free-today-head">
+        <h2 id="free-today-title"><span aria-hidden="true">🦷</span> {t('freeTitle')}</h2>
+        <p className="hint">{t('freeSub')}</p>
+      </div>
+      <ul className="free-today-list" aria-label={t('freeList')}>
+        {windows.map((w) => (
+          <li key={w.bookingUrl} className="free-slot">
+            <p className="free-slot-when"><span>{dayWord(w.startAt)}</span> <strong className="num">{timeOf(w.startAt)}</strong></p>
+            <p className="free-slot-clinic">{w.clinicName}</p>
+            <p className="free-slot-meta">🧑‍⚕️ {w.doctorName}</p>
+            <p className="free-slot-meta">{w.serviceName} · <span className="num">{w.durationMinutes} {t('minutes')}</span>
+              {w.priceSom != null && <> · <span className="num">{priceText(lang, w.priceSom)}</span></>}</p>
+            {(w.address || w.city) && <p className="free-slot-meta">📍 {withCity(w.address, w.city)}</p>}
+            <button type="button" className="btn primary" disabled={busy}
+              aria-label={`${t('freeBook')}: ${dayWord(w.startAt)} ${timeOf(w.startAt)}, ${w.clinicName}`}
+              onClick={() => onBook(idOf.get(w.clinicCode)!, { serviceId: w.serviceTypeId, doctorId: w.doctorId, date: dateOf(w.startAt), time: timeOf(w.startAt) })}>
+              {t('freeBook')}</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

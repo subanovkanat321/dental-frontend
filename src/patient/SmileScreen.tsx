@@ -17,7 +17,10 @@ type Clinic = Schemas['MySmileClinic']
  * выбранной в боте, поэтому для другой клиники он сначала переключает её (PUT /api/patient/clinic).
  */
 export type SmileActions = {
-  back: () => void
+  /** «Назад» Telegram; null — назад некуда (открыли вкладкой) */
+  back: (() => void) | null
+  /** «Найти стоматолога» — поиск в Mini App; нет — каталог /clinics в браузере */
+  find?: () => void
   /** Записаться в эту клинику (current — она уже выбрана) */
   book: (clinicId: number, current: boolean) => Promise<void>
   /** Открыть запись впереди */
@@ -65,7 +68,7 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
       {smile.error && <p className="error" role="alert">{actions.errorText(smile.error)}</p>}
       {go.error != null && <p className="error" role="alert">{actions.errorText(go.error)}</p>}
       {empty && (
-        <EmptyState title={t('smileEmpty')} action={<button type="button" className="btn primary" onClick={openCatalog}>{t('smileFind')}</button>}>
+        <EmptyState title={t('smileEmpty')} action={<button type="button" className="btn primary" onClick={actions.find ?? openCatalog}>{t('smileFind')}</button>}>
           {t('smileEmptyHint')}
         </EmptyState>
       )}
@@ -75,7 +78,7 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
           <ul className="smile-list">
             {d.checkups!.map((c, i) => (
               <li key={i}><CheckupCard c={c} t={t} lang={lang} busy={go.isPending}
-                onBook={() => (c.canBook ? go.mutate(() => actions.book(c.clinicId, c.current)) : openCatalog())} /></li>
+                onBook={() => (c.canBook ? go.mutate(() => actions.book(c.clinicId, c.current)) : (actions.find ?? openCatalog)())} /></li>
             ))}
           </ul>
           <div className="deposit-card smile-remind">

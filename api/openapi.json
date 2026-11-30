@@ -31103,9 +31103,20 @@
           },
           "bookingUrl" : {
             "type" : "string"
+          },
+          "clinicCode" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "bookingUrl", "clinicName", "doctorName", "durationMinutes", "pageUrl", "serviceName", "startAt" ]
+        "required" : [ "bookingUrl", "clinicCode", "clinicName", "doctorId", "doctorName", "durationMinutes", "pageUrl", "serviceName", "serviceTypeId", "startAt" ]
       },
       "DemoControllerInfo" : {
         "properties" : {
@@ -35049,6 +35060,9 @@
             "type" : "string"
           },
           "city" : {
+            "type" : "string"
+          },
+          "code" : {
             "type" : "string"
           }
         },
