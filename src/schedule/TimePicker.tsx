@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api, unwrap } from '../api/client'
 import { suggestTime, timeOf, workHours } from '../lib/time'
@@ -48,6 +48,12 @@ export function TimePicker({ date, doctorId, duration, exclude, value, onChange,
   // (стерли время — поле не пропадает). Состояние меняем при отрисовке, без эффекта и мигания
   if (manualChoice === null && Boolean(value) && slots.data != null && !starts.includes(value)) setManual(true)
   const manual = manualChoice ?? false
+  // Выбранное время — в видимой части ленты (подставили «ближайшее» или вернулись к форме)
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [value, starts.length])
 
   return (
     <div className="field">
@@ -58,7 +64,8 @@ export function TimePicker({ date, doctorId, duration, exclude, value, onChange,
         slots.isPending ? <Loading />
           : slots.error ? <p className="error">{slots.error.message}</p>
             : starts.length === 0 ? <p className="hint">{slots.data?.workingDay === false ? (slots.data.dayOff?.title ?? 'Выходной') : 'Свободного времени нет'}</p> : (
-              <div className="slots" role="group" aria-label="Свободное время">
+              // Одна строка с прокруткой вбок (владелец 2026-11-30: «прокруткой в одном месте, чтобы много места не занимал»)
+              <div ref={row} className="slots slots-row" role="group" aria-label="Свободное время">
                 {starts.map((t) => (
                   <button key={t} type="button" className="slot num" aria-pressed={t === value} onClick={() => onChange(t)}>{t}</button>
                 ))}
