@@ -175,8 +175,10 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
     if (columns.current) columns.current.scrollLeft = 0
   }, [order])
 
+  const dayRef = useDayBottomBox()
+
   return (
-    <div className={inToolbar ? 'day-list wide' : 'day-list'}>
+    <div ref={dayRef} className={inToolbar ? 'day-list wide' : 'day-list'}>
       {!inToolbar && <>
       {/* Один день крупно: стрелки — на день назад и вперёд, нажать на дату — календарь, «Сегодня» — назад */}
       <div className="date-bar" role="group" aria-label="День">
@@ -276,6 +278,33 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
       )}
     </div>
   )
+}
+
+/**
+ * Нижняя полоса дня на компьютере прижата к низу окна (владелец 2026-11-30: «лист ожидания не внизу, посередине»):
+ * fixed, а левый край и ширина — как у колонки дня (--db-left/--db-width на .day-list). Меряем, а не угадываем:
+ * меню слева сворачивается, справа бывает карточка приёма или «Сводка дня».
+ */
+function useDayBottomBox() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const box = el.getBoundingClientRect()
+      el.style.setProperty('--db-left', `${Math.round(box.left)}px`)
+      el.style.setProperty('--db-width', `${Math.round(box.width)}px`)
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(el)
+    window.addEventListener('resize', measure)
+    return () => {
+      watch.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+  return ref
 }
 
 /** Сколько разных пациентов из листа ожидания подходят в свободное время дня. */

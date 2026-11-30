@@ -469,11 +469,12 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
     try { localStorage.setItem(SUMMARY_KEY, next ? '1' : '0') } catch { /* нет хранилища */ }
   }
   const canSummary = wide && !dayList && !weekMode && !monthMode && doctors.length > 0
-  const summary = canSummary && !side && summaryOpen
+  // «Новая запись» на компьютере — модалка посередине (crm.css .panel.new-appt): «Сводка дня» под ней остаётся на месте
+  const summary = canSummary && (!side || (side.kind === 'new' && !narrow)) && summaryOpen
   // «Список» одного врача на компьютере (владелец 2026-11-27): строки не во всю ширину (время слева, «✓ отправлено» справа —
   // глаз терял связь), а до ~900px у меню; справа на широком экране — панель «Сегодня» (ListAside). «Все врачи» — как были
   const listOne = listMode && dayList?.length === 1
-  const aside = listOne && wide && !side
+  const aside = listOne && wide && (!side || (side.kind === 'new' && !narrow))
   // Шапка перемеряется, когда меняется её содержимое (ширину окна, зум и размер текста ловит сам хук)
   useToolbarFit(toolbar, [date, all.length, doctors.length, partial, summary, canSummary, Boolean(side), weekMode, monthMode, bookable.length, Boolean(dayList), Boolean(medical)].join('|'))
   const nowOrNull = date === today ? nowMinutes : null
@@ -539,7 +540,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   }
 
   return (
-    <div className={[side ? 'schedule with-panel' : summary ? 'schedule with-summary' : 'schedule', listOne ? 'list-one' : ''].filter(Boolean).join(' ')}>
+    <div className={[side && !(side.kind === 'new' && summary) ? 'schedule with-panel' : summary ? 'schedule with-summary' : 'schedule', listOne ? 'list-one' : ''].filter(Boolean).join(' ')}>
       <section className="schedule-main">
         {/* Телефон: без заголовка дня — день выбирают в ленте (там же месяц и «📅 другой день») */}
         {(!dayList || listMode) && (

@@ -14,14 +14,14 @@ export function WelcomeScene() {
   return (
     <svg className="welcome-scene" viewBox="40 0 224 220" role="img" aria-label="Врач лечит зуб пациенту в кресле под лампой">
       <defs>
-        <linearGradient id="welcome-cone" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="welcome-cone" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFE7A0" stopOpacity=".9" />
           <stop offset="1" stopColor="#FFE7A0" stopOpacity="0" />
         </linearGradient>
       </defs>
       <ellipse className="ws-floor" cx="152" cy="211" rx="74" ry="5" />
       {/* Лампа слева сверху, свет — на лицо пациента (оно за затылком) */}
-      <path className="ws-arm-lamp" d="M40 10h44q8 0 8 8v5" />
+      <path className="ws-arm-lamp" d="M112 4h32q8 0 8 8v11" />
       <g className="ws-dentist">
         {/* Врач лицом к нам: халат, голова, шапочка, маска, лупы */}
         <path className="ws-scrubs" d="M116 204v-74q0-32 36-32t36 32v74z" />
@@ -52,8 +52,8 @@ export function WelcomeScene() {
         <circle className="ws-glove" cx="134" cy="111" r="5.5" />
         <circle className="ws-glove" cx="173" cy="106" r="5.5" />
       </g>
-      <polygon className="ws-cone" points="77,36 107,36 172,132 138,140" fill="url(#welcome-cone)" />
-      <path className="ws-lamp" d="M74 36a18 13 0 0 1 36 0z" />
+      <polygon className="ws-cone" points="138,36 166,36 180,132 124,132" fill="url(#welcome-cone)" />
+      <path className="ws-lamp" d="M134 36a18 13 0 0 1 36 0z" />
       {/* Пациент сзади: уши, затылок; тень на подголовник */}
       <g className="ws-head">
         <ellipse className="ws-skin" cx="129" cy="154" rx="4.5" ry="6.5" />
@@ -68,10 +68,12 @@ export function WelcomeScene() {
       <rect className="ws-chair" x="96" y="186" width="112" height="30" rx="15" />
       <path className="ws-chair-seam" d="M110 197h84" />
       {/* Рука пациента с «классом» из-за кресла */}
+      {/* 👍 — кулак, большой палец сбоку вверх, пальцы видны (2026-11-30: прежняя рука читалась как неприличный жест) */}
       <g className="ws-thumb">
-        <path className="ws-patient-sleeve" d="M212 207v-5q0-8 8-8" />
-        <rect className="ws-skin" x="212" y="184" width="16" height="15" rx="6" />
-        <rect className="ws-skin" x="215" y="170" width="7" height="17" rx="3.5" />
+        <path className="ws-patient-sleeve" d="M214 209v-6q0-7 7-7" />
+        <rect className="ws-skin" x="211" y="183" width="20" height="15" rx="5" />
+        <rect className="ws-skin" x="211" y="167" width="7.5" height="20" rx="3.75" />
+        <path className="ws-knuckles" d="M218 187h10M218 191h10M218 195h9" />
       </g>
       <path className="ws-sweat" d="M124 120q-5 8 0 10.5q5-2.5 0-10.5z" />
       <text className="ws-bang" x="184" y="150">!</text>

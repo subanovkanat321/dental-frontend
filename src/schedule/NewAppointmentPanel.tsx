@@ -661,7 +661,11 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     setDoctorId(id)
   }
 
+  // Компьютер — модалка посередине поверх расписания (владелец 2026-11-30), фон затемнён; телефон — во весь экран, как было.
+  // Нажатие на фон не закрывает: набранное не теряется от случайного клика мимо (закрыть — ✕ или Esc)
   return (
+    <>
+    <div className="panel-backdrop new-appt-backdrop" aria-hidden="true" />
     <aside className="panel new-appt" aria-label="Новая запись">
       <header className="panel-head">
         <div>
@@ -938,6 +942,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
         </div>
       </form>
     </aside>
+    </>
   )
 }
 

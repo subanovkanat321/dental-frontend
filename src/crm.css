@@ -3793,3 +3793,23 @@ button.history-link:hover .history-text { color: var(--link); }
 .patient-add-phone, .appt-add-phone { font: inherit; }
 .no-phone { white-space: nowrap; }
 .no-phone-hint { margin: 2px 0 0; }
+
+/* «Новая запись» на компьютере — модалка посередине (владелец 2026-11-30: «сразу через модалку посередине»), а не
+   колонка справа: расписание не сжимается, фон затемнён. Без transform — у всплывающих календарей внутри свой fixed */
+.new-appt-backdrop { display: none; }
+@media (min-width: 761px) {
+  .new-appt-backdrop { display: block; }
+  .schedule.with-panel:has(.panel.new-appt) { grid-template-columns: minmax(0, 1fr); }
+  .schedule.list-one.with-panel:has(.panel.new-appt) { grid-template-columns: 1fr; }
+  .panel.new-appt { position: fixed; z-index: 60; top: max(24px, 6vh); left: 0; right: 0; margin: 0 auto;
+    width: min(600px, calc(100vw - 48px)); max-height: calc(100dvh - max(24px, 6vh) - 24px); }
+}
+
+/* Нижняя полоса дня на компьютере — тоже внизу окна, по ширине колонки дня (DayList useDayBottomBox), а не посреди
+   экрана под коротким днём (владелец 2026-11-30). Карточка приёма справа (z 14) — поверх полосы */
+@media (min-width: 761px) {
+  .day-list:has(> .day-bottom) { padding-bottom: 72px; }
+  .day-bottom { position: fixed; z-index: 6; bottom: 24px; left: var(--db-left, 260px); width: var(--db-width, auto); max-width: calc(100vw - var(--db-left, 260px) - 96px);
+    flex-wrap: nowrap; margin: 0; }
+  .day-bottom .waiting-line { box-shadow: 0 2px 12px rgb(15 42 48 / .14); }
+}
