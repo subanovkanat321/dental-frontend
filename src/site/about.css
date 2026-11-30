@@ -200,10 +200,6 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
 .about-faq details { padding: 14px 18px; border-radius: 14px; background: var(--about-soft); border: 1px solid var(--separator); }
 .about-faq summary { cursor: pointer; font-weight: 600; font-size: 1.0625rem; min-height: 28px; }
 .about-faq details p { margin: 10px 0 0; color: var(--hint); }
-.about-case { text-align: left; }
-.about-case .site-case-metrics { display: flex; flex-wrap: wrap; gap: 12px; padding: 0; list-style: none; }
-.about-case .site-case-metrics li { display: grid; padding: 12px 16px; border-radius: 14px; background: var(--about-soft); border: 1px solid var(--separator); }
-.about-case .site-case-metrics b { font-size: 1.5rem; color: var(--accent); }
 
 /*
  * Широкий ноутбук и монитор: страница во всю ширину — контейнер 1320px, «узкие» слайды 1120px; обещания, шаги и контакты
@@ -221,9 +217,7 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
   .about-contacts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .about-steps li { align-content: start; }
   /* Кейс — карточкой по центру, а не строкой у левого края широкого слайда */
-  .about-case { display: grid; gap: 10px; max-width: 880px; margin-inline: auto; padding: 32px 36px; border-radius: 24px; background: var(--about-soft); border: 1px solid var(--separator); }
-  .about-case .site-case-metrics li { background: var(--page); }
-}
+    }
 /* «▶ Тур по Tish» на первом экране — заметной кнопкой с подписью (владелец, 2026-11-26); значок и подпись — site.css нет, свои */
 .about-btn.about-tour-btn { display: inline-flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 18px 10px 12px;
   border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink) !important; font-weight: 700; text-align: left; }

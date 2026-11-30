@@ -44,7 +44,7 @@ test('«Настройки»: тарифы и договор с клиникам
   expect(within(tariffsForm).getByLabelText('В месяц: Кабинет')).toHaveValue(990)
   const contract = screen.getByRole('region', { name: 'Договор с клиниками' })
   expect(await within(contract).findByRole('button', { name: 'Версия 2 · Договор оферты' })).toBeInTheDocument()
-  for (const name of ['Оплата для клиник', 'Менеджеры платформы', 'Поддержка и сведения о платформе', 'Кейс на /join', 'Группа врачей и бот', 'Ваши входы в клиники']) {
+  for (const name of ['Оплата для клиник', 'Менеджеры платформы', 'Поддержка и сведения о платформе', 'Группа врачей и бот', 'Ваши входы в клиники']) {
     expect(screen.getByRole('heading', { name: new RegExp(name.replace('/', '\\/')) })).toBeInTheDocument()
   }
   expect(screen.queryByRole('link', { name: /во вкладке «Тарифы»/ })).not.toBeInTheDocument()

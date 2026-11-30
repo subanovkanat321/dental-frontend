@@ -1,8 +1,4 @@
 import { render, screen, within } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
-
-import type { JoinCase } from './web'
-import { server } from '../test/server'
 
 import { About } from './About'
 import { FREE_LINE } from '../lib/brand'
@@ -74,11 +70,3 @@ test('сайт-визитка: ролика нет — первый экран �
   for (const img of imgs.filter((i) => !i.closest('.hero-vis'))) expect(img).toHaveAttribute('loading', 'lazy')
 })
 
-test('сайт-визитка: кейс клиники — только если опубликован', async () => {
-  server.use(http.get('*/web/case', () => HttpResponse.json({
-    shown: true, title: 'Неявок стало меньше', text: 'Пациенты подтверждают запись в Telegram.', clinic: 'Стоматология «Тест»', metrics: [{ value: '−30%', label: 'неявок' }], consent: true,
-  } satisfies JoinCase)))
-  render(<About />)
-  expect(await screen.findByRole('heading', { name: 'Неявок стало меньше' })).toBeInTheDocument()
-  expect(screen.getByText('−30%')).toBeInTheDocument()
-})

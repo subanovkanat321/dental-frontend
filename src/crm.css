@@ -1196,13 +1196,7 @@ button.timesheet-day:hover { border-color: var(--accent); }
 @media (max-width: 760px) { .money-cell + .money-cell { border-left: 0; padding-left: 0; border-top: 1px solid var(--separator); padding-top: 12px; } }
 
 
-/* Кейс /join в «Платформа → Настройки» и список менеджеров */
-.join-case-preview { display: grid; gap: 8px; padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--card); }
-.join-case-preview h3, .join-case-preview h4, .join-case-preview p { margin: 0; }
-.join-case-preview .site-case-metrics { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-.join-case-preview .site-case-metrics li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--accent-soft); }
-.join-case-preview .site-case-metrics b { font-size: 1.3rem; color: var(--link); font-variant-numeric: tabular-nums; }
-.join-case-preview .site-case-metrics span { color: var(--hint); font-size: .85rem; }
+/* «Платформа → Настройки»: список менеджеров */
 .materials-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .materials-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--separator); }
 .materials-list li:first-child { border-top: 0; }
@@ -2360,9 +2354,6 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
   color: var(--text); font-size: .875rem; font-weight: 400; line-height: 1.45; letter-spacing: 0; text-align: left; white-space: normal; }
 .help-hint-pop a { color: var(--link); font-weight: 600; }
 .with-hint { display: flex; align-items: center; gap: 2px; min-width: 0; }
-/* Два поля в строку («Цифра» и «Подпись» кейса); на телефоне — друг под другом */
-.row-fields { display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
-@media (max-width: 480px) { .row-fields { grid-template-columns: 1fr; } }
 .funnel-list { display: grid; gap: 8px; margin-bottom: 12px; }
 /* «Написать клиникам»: открытая клиника — рамка цвета действия; текст сообщения — как в мессенджере */
 .outreach-lead.active { box-shadow: inset 0 0 0 2px var(--accent); background: var(--card); }

@@ -548,22 +548,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/platform/case": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["caseDraft"];
-        put: operations["set_2"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/platform/ai-usage/settings": {
         parameters: {
             query?: never;
@@ -860,7 +844,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["set_3"];
+        put: operations["set_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1148,7 +1132,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_2"];
-        put: operations["set_4"];
+        put: operations["set_3"];
         post?: never;
         delete: operations["remove_1"];
         options?: never;
@@ -1276,7 +1260,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["set_5"];
+        put: operations["set_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1468,7 +1452,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_6"];
-        put: operations["set_6"];
+        put: operations["set_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1612,7 +1596,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_7"];
-        put: operations["set_7"];
+        put: operations["set_6"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6276,22 +6260,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/web/case": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_9"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/web/calendar/{token}.ics": {
         parameters: {
             query?: never;
@@ -6571,7 +6539,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6731,7 +6699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_11"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6747,7 +6715,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_12"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6875,7 +6843,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_13"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7067,7 +7035,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_14"];
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7259,7 +7227,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_15"];
+        get: operations["get_14"];
         put?: never;
         post?: never;
         delete: operations["unsign"];
@@ -7563,7 +7531,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_16"];
+        get: operations["get_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7723,7 +7691,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_17"];
+        get: operations["get_16"];
         put?: never;
         post?: never;
         delete: operations["remove_3"];
@@ -7787,7 +7755,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_18"];
+        get: operations["get_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8315,7 +8283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_19"];
+        get: operations["get_18"];
         put?: never;
         post?: never;
         delete: operations["delete_20"];
@@ -9990,25 +9958,6 @@ export interface components {
             acceptances: number;
             forAll: boolean;
             clinicIds?: number[];
-        };
-        JoinCaseMetric: {
-            value?: string;
-            label?: string;
-        };
-        JoinCaseRequest: {
-            title?: string;
-            text?: string;
-            clinic?: string;
-            metrics?: components["schemas"]["JoinCaseMetric"][];
-            consent?: boolean;
-        };
-        JoinCaseCase: {
-            title?: string;
-            text?: string;
-            clinic?: string;
-            metrics?: components["schemas"]["JoinCaseMetric"][];
-            consent: boolean;
-            shown: boolean;
         };
         AiUsageControllerSettingsRequest: {
             /** Format: int32 */
@@ -16966,50 +16915,6 @@ export interface operations {
             };
         };
     };
-    caseDraft: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JoinCaseCase"];
-                };
-            };
-        };
-    };
-    set_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["JoinCaseRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JoinCaseCase"];
-                };
-            };
-        };
-    };
     settings_1: {
         parameters: {
             query?: never;
@@ -17650,7 +17555,7 @@ export interface operations {
             };
         };
     };
-    set_3: {
+    set_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -18275,7 +18180,7 @@ export interface operations {
             };
         };
     };
-    set_4: {
+    set_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -18621,7 +18526,7 @@ export interface operations {
             };
         };
     };
-    set_5: {
+    set_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -19089,7 +18994,7 @@ export interface operations {
             };
         };
     };
-    set_6: {
+    set_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -19405,7 +19310,7 @@ export interface operations {
             };
         };
     };
-    set_7: {
+    set_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -28258,26 +28163,6 @@ export interface operations {
             };
         };
     };
-    get_9: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JoinCaseCase"];
-                };
-            };
-        };
-    };
     feed: {
         parameters: {
             query?: never;
@@ -28652,7 +28537,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_9: {
         parameters: {
             query: {
                 month: string;
@@ -28888,7 +28773,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -28910,7 +28795,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -29083,7 +28968,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -29369,7 +29254,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -29658,7 +29543,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_14: {
         parameters: {
             query?: {
                 doctorId?: number;
@@ -30086,7 +29971,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -30301,7 +30186,7 @@ export interface operations {
             };
         };
     };
-    get_17: {
+    get_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -30401,7 +30286,7 @@ export interface operations {
             };
         };
     };
-    get_18: {
+    get_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -31104,7 +30989,7 @@ export interface operations {
             };
         };
     };
-    get_19: {
+    get_18: {
         parameters: {
             query?: never;
             header?: never;

@@ -30,8 +30,6 @@ export type SiteProblem = { code?: string; detail?: string; errors?: { field: st
 /** Контакты платформы: supportPhones — телефоны по порядку, supportWhatsapp — свой номер или null. */
 export type Links = Schemas['LinksControllerLinks']
 
-/** Кейс на /join (/web/case): shown — заголовок и текст заполнены, блок показываем. */
-export type JoinCase = Schemas['JoinCaseCase']
 
 /** /join?ref=…: какая клиника пригласила («Клиника приводит клинику», V231; freeMonths с 2026-11-25 не показываем). */
 export type ReferralInvite = Schemas['ClinicReferralsInvite']

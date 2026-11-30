@@ -2,8 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { FREE_LINE, OFFER, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
-import { CaseBlock } from './CaseBlock'
-import { getJson, useDemoEnabled, type JoinCase } from './web'
+import { useDemoEnabled } from './web'
 import './about.css'
 
 /*
@@ -254,14 +253,10 @@ function useScrollState() {
 
 /**
  * Сайт-визитка Tish для клиник: всё главное из ролика — сверху вниз, «Как начать за 5 минут», вопросы,
- * «Начать бесплатно» (регистрация /start) и контакты. Единственный запрос — кейс клиники (если опубликован):
- * страница открывается сразу, кейс дорисуется.
+ * «Начать бесплатно» (регистрация /start) и контакты.
  */
 export function About() {
   const { active, pastHero, atContacts } = useScrollState()
-  // Кейс клиники — тот же, что на /join: владелец публикует в «Платформа → Настройки»; не опубликован — блока нет
-  const [story, setStory] = useState<JoinCase | null>(null)
-  useEffect(() => { void getJson<JoinCase>('/web/case').then(({ data }) => setStory(data?.shown ? data : null)) }, [])
   const year = new Date().getFullYear()
   const demo = useDemoEnabled()
   return (
@@ -339,11 +334,6 @@ export function About() {
           </div>
         </section>
 
-        {story && (
-          <section className="about-slide about-statement" aria-label="Кейс клиники">
-            <div className="about-inner narrow" data-reveal><CaseBlock story={story} className="about-case" /></div>
-          </section>
-        )}
 
         <section id="how" className="about-slide about-statement" aria-labelledby="about-how">
           <div className="about-inner narrow" data-reveal>

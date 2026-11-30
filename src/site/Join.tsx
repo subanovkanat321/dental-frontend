@@ -4,11 +4,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
-import { CaseBlock } from './CaseBlock'
 import { SiteHeader } from './SiteHeader'
 import { FREE_LINE, OFFER } from '../lib/brand'
 import { refFromUrl } from '../lib/referral'
-import { getJson, inAppBrowser, type JoinCase, type Links, type ReferralInvite } from './web'
+import { getJson, inAppBrowser, type Links, type ReferralInvite } from './web'
 
 /** Что входит в бесплатный Tish — всё; WhatsApp честно: за сообщения платит клиника Meta, не Tish. */
 const FREE_INCLUDED = [
@@ -43,7 +42,6 @@ export function Join() {
   // автозаполнения (autoComplete=off): его подсказка в браузере Instagram и сбивает клавиатуру.
   const [phone, setPhone] = useState('')
   const [links, setLinks] = useState<Links>({})
-  const [story, setStory] = useState<JoinCase | null>(null)
   const [consent, setConsent] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
@@ -57,8 +55,6 @@ export function Join() {
   useEffect(() => {
     document.title = 'Tish — запись пациентов для стоматологии'
     if (inAppBrowser()) void getJson<Links>('/web/links').then(({ data }) => setLinks(data ?? {}))
-    // Кейс владелец заполняет в «Платформа → Настройки»; не заполнен или клиника не дала согласия — блока нет
-    void getJson<JoinCase>('/web/case').then(({ data }) => setStory(data?.shown ? data : null))
     // Пришли по ссылке /join#form (со страницы /go) — к форме, когда страница дорисовалась
     if (window.location.hash) setTimeout(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView(), 0)
   }, [])
@@ -124,7 +120,6 @@ export function Join() {
             {FEATURES.map(([icon, title, text]) => <li key={title}><span className="ico" aria-hidden="true">{icon}</span><span><strong>{title}</strong><span>{text}</span></span></li>)}
           </ul>
           <a className="btn site-tour-btn" href="/tour"><span className="tour-ico" aria-hidden="true">▶</span><span className="tour-txt">Тур по Tish — 2 минуты<small>как выглядит программа: 10 шагов со скриншотами</small></span></a>
-          {story && <CaseBlock story={story} />}
           {/* Tish бесплатный для всех (владелец, 2026-11-25): вместо цен — что входит. Якорь #tariffs — для старых ссылок */}
           <section id="tariffs" className="site-promo site-free" aria-label="Бесплатно">
             <h2>🎁 Бесплатно</h2>

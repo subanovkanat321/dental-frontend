@@ -1566,50 +1566,6 @@
         }
       }
     },
-    "/api/platform/case" : {
-      "get" : {
-        "tags" : [ "join-case" ],
-        "operationId" : "caseDraft",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JoinCaseCase"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put" : {
-        "tags" : [ "join-case" ],
-        "operationId" : "set_2",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/JoinCaseRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JoinCaseCase"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/platform/ai-usage/settings" : {
       "put" : {
         "tags" : [ "ai-usage-controller" ],
@@ -2508,7 +2464,7 @@
     "/api/patients/{id}/tags/{tagId}" : {
       "put" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "set_3",
+        "operationId" : "set_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3249,7 +3205,7 @@
       },
       "put" : {
         "tags" : [ "my-email-controller" ],
-        "operationId" : "set_4",
+        "operationId" : "set_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3656,7 +3612,7 @@
     "/api/doctors/{id}/service-types" : {
       "put" : {
         "tags" : [ "doctor-services-controller" ],
-        "operationId" : "set_5",
+        "operationId" : "set_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4215,7 +4171,7 @@
       },
       "put" : {
         "tags" : [ "visit-edit-controller" ],
-        "operationId" : "set_6",
+        "operationId" : "set_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4547,7 +4503,7 @@
       },
       "put" : {
         "tags" : [ "discount-controller" ],
-        "operationId" : "set_7",
+        "operationId" : "set_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15605,24 +15561,6 @@
         }
       }
     },
-    "/web/case" : {
-      "get" : {
-        "tags" : [ "join-case" ],
-        "operationId" : "get_9",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/JoinCaseCase"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/web/calendar/{token}.ics" : {
       "get" : {
         "tags" : [ "calendar-feed-file-controller" ],
@@ -16144,7 +16082,7 @@
     "/api/salaries/timesheet" : {
       "get" : {
         "tags" : [ "timesheet-controller" ],
-        "operationId" : "get_10",
+        "operationId" : "get_9",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -16430,7 +16368,7 @@
     "/api/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_11",
+        "operationId" : "get_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16457,7 +16395,7 @@
     "/api/platform/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_12",
+        "operationId" : "get_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16672,7 +16610,7 @@
     "/api/platform/health" : {
       "get" : {
         "tags" : [ "health-controller" ],
-        "operationId" : "get_13",
+        "operationId" : "get_12",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17018,7 +16956,7 @@
     "/api/platform-info" : {
       "get" : {
         "tags" : [ "platform-info-controller" ],
-        "operationId" : "get_14",
+        "operationId" : "get_13",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17407,7 +17345,7 @@
     "/api/patients/{patientId}/contract" : {
       "get" : {
         "tags" : [ "contract-controller" ],
-        "operationId" : "get_15",
+        "operationId" : "get_14",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -17923,7 +17861,7 @@
     "/api/patient-questions/{id}" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "get_16",
+        "operationId" : "get_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18200,7 +18138,7 @@
     "/api/me/phone" : {
       "get" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "get_17",
+        "operationId" : "get_16",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18290,7 +18228,7 @@
     "/api/me/earnings" : {
       "get" : {
         "tags" : [ "earnings-controller" ],
-        "operationId" : "get_18",
+        "operationId" : "get_17",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19164,7 +19102,7 @@
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "get_19",
+        "operationId" : "get_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23080,64 +23018,6 @@
           }
         },
         "required" : [ "acceptances", "forAll", "id", "version" ]
-      },
-      "JoinCaseMetric" : {
-        "properties" : {
-          "value" : {
-            "type" : "string"
-          },
-          "label" : {
-            "type" : "string"
-          }
-        }
-      },
-      "JoinCaseRequest" : {
-        "properties" : {
-          "title" : {
-            "type" : "string"
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "clinic" : {
-            "type" : "string"
-          },
-          "metrics" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/JoinCaseMetric"
-            }
-          },
-          "consent" : {
-            "type" : "boolean"
-          }
-        }
-      },
-      "JoinCaseCase" : {
-        "properties" : {
-          "title" : {
-            "type" : "string"
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "clinic" : {
-            "type" : "string"
-          },
-          "metrics" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/JoinCaseMetric"
-            }
-          },
-          "consent" : {
-            "type" : "boolean"
-          },
-          "shown" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "consent", "shown" ]
       },
       "AiUsageControllerSettingsRequest" : {
         "properties" : {
