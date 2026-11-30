@@ -30,7 +30,7 @@ import { GroupEditor } from './GroupEditor'
 import {
   GROUPS, READY_HINT, filterText, patientsText, useGroups, useMembers, type GroupItem, type Members,
 } from './groupsModel'
-import { READY_ORDER, keyOfSlug, refOfCard, slugOf, sourceOf, type BoardFilter, type CardKey } from './comebackCards'
+import { COMEBACK_CARDS, keyOfSlug, refOfCard, slugOf, sourceOf, type BoardFilter, type CardKey, type FixedCard } from './comebackCards'
 import './comeback.css'
 import './groups.css'
 import { whenHistorySettled } from '../lib/back'
@@ -187,17 +187,20 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const group = filter.startsWith('group-') ? custom.find((g) => `group-${g.groupId}` === filter) : undefined
 
   const num = (n: number | undefined) => (n == null ? {} : { n, count: String(n) })
+  // Значки и названия — COMEBACK_CARDS (их же показывает лист подразделов); здесь — пояснения и числа
+  const extra: Record<FixedCard, Pick<Card, 'hint' | 'count' | 'n' | 'keep'>> = {
+    ALL: { hint: b.planSom > 0 ? `Все, кого стоит позвать · в планах ${somText(b.planSom)}` : 'Все, кого стоит позвать', ...num(everyone), keep: true },
+    DROPPED: { hint: READY_HINT.DROPPED, ...num(ready('DROPPED')) },
+    SENT: { hint: READY_HINT.PLAN_SENT, ...num(b.sent) },
+    CANCELLED: { hint: READY_HINT.CANCELLED, ...num(b.cancelled) },
+    NO_SHOW: { hint: READY_HINT.NO_SHOW, ...num(b.noShows) },
+    RECALL: { hint: READY_HINT.RECALL, ...num(b.recalls) },
+    LAPSED_6: { hint: READY_HINT.LAPSED_6, ...num(ready('LAPSED_6')) },
+    DEBT: { hint: READY_HINT.DEBT, ...num(ready('DEBT')) },
+    BIRTHDAY_MONTH: { hint: READY_HINT.BIRTHDAY_MONTH, ...num(ready('BIRTHDAY_MONTH')) },
+  }
   const cards: Card[] = [
-    { key: 'ALL', icon: '👥', name: 'Все', hint: b.planSom > 0 ? `Все, кого стоит позвать · в планах ${somText(b.planSom)}` : 'Все, кого стоит позвать',
-      ...num(everyone), keep: true },
-    { key: 'DROPPED', icon: '🦷', name: 'Бросили лечение', hint: READY_HINT.DROPPED, ...num(ready('DROPPED')) },
-    { key: 'SENT', icon: '📨', name: 'План отправлен', hint: READY_HINT.PLAN_SENT, ...num(b.sent) },
-    { key: 'CANCELLED', icon: '↩️', name: 'Отменили', hint: READY_HINT.CANCELLED, ...num(b.cancelled) },
-    { key: 'NO_SHOW', icon: '🚫', name: 'Не пришли', hint: READY_HINT.NO_SHOW, ...num(b.noShows) },
-    { key: 'RECALL', icon: '🗓', name: 'Пора на осмотр', hint: READY_HINT.RECALL, ...num(b.recalls) },
-    ...READY_ORDER.map((key): Card => ({ key, icon: key === 'DEBT' ? '💰' : key === 'BIRTHDAY_MONTH' ? '🎂' : '😴',
-      name: key === 'DEBT' ? 'Долг' : key === 'BIRTHDAY_MONTH' ? 'День рождения в этом месяце' : 'Не были 6+ месяцев',
-      hint: READY_HINT[key as 'DEBT'], ...num(ready(key)) })),
+    ...COMEBACK_CARDS.map((c): Card => ({ ...c, ...extra[c.key] })),
     ...custom.map((g): Card => ({ key: `group-${g.groupId!}`, icon: '⭐', name: g.name,
       hint: filterText(g.filter, { doctor: doctorName(g.filter?.doctorId), tag: tagName(g.filter?.tagId) }) || 'Своя группа', ...num(g.count), keep: true })),
   ]

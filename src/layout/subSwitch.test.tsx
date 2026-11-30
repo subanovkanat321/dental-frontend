@@ -67,7 +67,7 @@ const navButton = async (title: string) => within(await bottomNav()).getByRole('
 const sheetOf = (title: string) => screen.getByRole('menu', { name: `Подразделы: ${title}` })
 const noSheet = () => expect(screen.queryByRole('menu', { name: /^Подразделы/ })).not.toBeInTheDocument()
 /** Названия строк листа по порядку (без чисел и отметок) */
-const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('menuitem').map((a) => a.querySelector('.nav-sheet-title')?.textContent)
+const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('menuitem').filter((a) => a.classList.contains('nav-sheet-item')).map((a) => a.querySelector('.nav-sheet-title')?.textContent)
 
 test('телефон: над страницей — строка «Пациенты · Записаны ▾»; нажатие — лист на весь экран, порядок всегда тот же, открытый подсвечен на месте', async () => {
   server.use(

@@ -58,9 +58,9 @@ function drillSheet(nav: HTMLElement): HTMLElement | null {
   return screen.getByRole('menu', { name })
 }
 
-/** Пункт листа по названию (без числа и «открыт сейчас», которые лист добавляет к имени для читалок). */
+/** Пункт листа по названию (без числа и «открыт сейчас», которые лист добавляет к имени для читалок); вкладки внутри пунктов — не в счёт. */
 function sheetItems(sheet: HTMLElement, name?: string | RegExp): HTMLElement[] {
-  return within(sheet).queryAllByRole('menuitem').filter((a) => {
+  return within(sheet).queryAllByRole('menuitem').filter((a) => a.classList.contains('nav-sheet-item')).filter((a) => {
     const title = a.querySelector('.nav-sheet-title')?.textContent ?? ''
     return name == null || (typeof name === 'string' ? title === name : name.test(title))
   })

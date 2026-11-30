@@ -90,17 +90,30 @@
 .ui-v2 .nav-sheet-card .nav-group, .ui-v2 .sub-sheet .nav-group { margin: 22px 4px 10px; color: var(--v2-ink); font: 700 var(--v2-group) / 1.2 var(--display);
   letter-spacing: -.01em; text-transform: none; }
 .ui-v2 .nav-sheet-item {
-  gap: 14px; min-height: 76px; margin: 0; padding: 14px 16px; border-radius: 0; background: var(--v2-card);
+  gap: 14px; min-height: 76px; margin: 0; padding: 14px 16px; border-radius: 0; background: none;
   position: relative;
 }
 /* Строки одной группы — одна карточка: скругления у первой и последней, тонкая линия между ними от текста. Открытый
-   подраздел — на своём месте внутри карточки, заливкой (владелец 2026-11-30: отдельной карточкой он разрывал список) */
-.ui-v2 :not(.nav-sheet-item) + .nav-sheet-item { border-top-left-radius: var(--v2-r-card); border-top-right-radius: var(--v2-r-card); }
-.ui-v2 .nav-sheet-item:has(+ :not(.nav-sheet-item)), .ui-v2 .nav-sheet-item:last-child {
+   подраздел — на своём месте внутри карточки, заливкой (владелец 2026-11-30: отдельной карточкой он разрывал список).
+   Строка — `.nav-sheet-row`: подраздел, «⌄» и раскрытые вкладки (2026-11-30) */
+/* Без overflow: hidden — с ним сетка листа сжимала строку до высоты подраздела, и вкладки прятались; скругления у нажатой
+   строки — свои (inherit) */
+.ui-v2 .nav-sheet-row { margin: 0; border-radius: 0; background: var(--v2-card); }
+.ui-v2 .nav-sheet-row > .nav-sheet-item, .ui-v2 .nav-sheet-row > .nav-sheet-expand { border-radius: inherit; }
+.ui-v2 :not(.nav-sheet-row) + .nav-sheet-row { border-top-left-radius: var(--v2-r-card); border-top-right-radius: var(--v2-r-card); }
+.ui-v2 .nav-sheet-row:has(+ :not(.nav-sheet-row)), .ui-v2 .nav-sheet-row:last-child {
   border-bottom-left-radius: var(--v2-r-card); border-bottom-right-radius: var(--v2-r-card);
 }
-.ui-v2 .nav-sheet-item + .nav-sheet-item::before { content: ''; position: absolute; top: 0; left: 74px; right: 0; height: 1px; background: var(--separator); }
-.ui-v2 .nav-sheet-item.first { margin: 0; background: var(--accent-soft); box-shadow: none; }
+.ui-v2 .nav-sheet-row + .nav-sheet-row::before { content: ''; position: absolute; top: 0; left: 74px; right: 0; height: 1px; background: var(--separator); }
+.ui-v2 .nav-sheet-row.first { background: var(--accent-soft); }
+.ui-v2 .nav-sheet-row.has-tabs > .nav-sheet-item { padding-right: 4px; }
+.ui-v2 .nav-sheet-row.has-tabs > .nav-sheet-item::after { content: none; }
+.ui-v2 .nav-sheet-expand { width: 52px; color: var(--faint); }
+.ui-v2 .nav-sheet-expand svg { width: 22px; height: 22px; }
+.ui-v2 .nav-sheet-tabs { padding: 0 8px 10px 64px; }
+.ui-v2 .nav-sheet-tab { padding: 4px 10px; border-radius: 12px; color: var(--v2-ink); font-size: var(--v2-row-sub); }
+.ui-v2 .nav-sheet-tab.on { color: var(--accent-ink); }
+.ui-v2 .nav-sheet-item.first { margin: 0; background: none; box-shadow: none; }
 .ui-v2 .nav-sheet-item:active { background: var(--sunken); }
 .ui-v2 .nav-sheet-item > .sub-ico, .ui-v2 .nav-sheet-item.first > .sub-ico {
   width: var(--v2-tile); height: var(--v2-tile); padding: 10px; border-radius: var(--v2-r-tile);
@@ -210,7 +223,7 @@
     max-height: 90vh; overflow-y: auto; overscroll-behavior: contain; padding: 24px 24px 28px; transform: translateX(-50%);
     border-radius: 28px; background: var(--v2-page); box-shadow: var(--v2-shadow-float); }
   .ui-v2 .sub-sheet-head { margin: 0 0 16px; }
-  .ui-v2 .nav-sheet-item:hover { background: var(--sunken); }
+  .ui-v2 .nav-sheet-item:hover, .ui-v2 .nav-sheet-expand:hover, .ui-v2 .nav-sheet-tab:hover { background: var(--sunken); }
   .ui-v2 .nav-sheet-item.first:hover { background: var(--v2-card); }
 
   /* «Касса → Деньги»: плитки-итоги крупнее */

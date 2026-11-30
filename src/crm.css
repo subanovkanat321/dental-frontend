@@ -2669,6 +2669,28 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
   .sub-sheet .nav-group { margin: 10px 12px 2px; }
   .sub-sheet-tip { margin: 8px 6px 0; }
 }
+/* Лист подразделов: вкладки внутри подраздела (2026-11-30, layout/NavSheet.tsx). Строка — сетка: сам подраздел (ссылка) и
+   справа «⌄» — отдельная кнопка 48px (нажатие на строку по-прежнему открывает подраздел); раскрыто — под ними вкладки
+   мелкими строками 44px с точкой вместо плитки, открытая — цветом и ✓ */
+.nav-sheet-row { position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+.nav-sheet-row > .nav-sheet-item, .nav-sheet-tabs { grid-column: 1 / -1; }
+.nav-sheet-row.has-tabs > .nav-sheet-item { grid-column: 1; }
+.nav-sheet-expand { grid-column: 2; grid-row: 1; display: grid; place-items: center; width: 48px; min-height: 48px; padding: 0; border: 0;
+  background: none; color: var(--hint); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nav-sheet-expand svg { width: 20px; height: 20px; transition: transform .15s ease; }
+.nav-sheet-expand[aria-expanded=true] svg { transform: rotate(180deg); }
+.nav-sheet-expand:active { background: var(--sunken); }
+.nav-sheet-expand:focus-visible, .nav-sheet-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nav-sheet-tabs { display: grid; }
+.nav-sheet-tab { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); line-height: 1.25; text-decoration: none;
+  -webkit-tap-highlight-color: transparent; }
+.nav-sheet-tab:active { background: var(--sunken); }
+.nav-sheet-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.nav-sheet-tab-title { flex: 1; min-width: 0; }
+.nav-sheet-tab.on { color: var(--accent-ink); font-weight: 600; }
+.nav-sheet-tab.on .nav-sheet-dot { background: var(--accent); }
+.nav-sheet-tab-check { flex: none; color: var(--accent-ink); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .nav-sheet-expand svg { transition: none; } }
 /* Телефон (с 2026-11-20): лист подразделов из нижнего меню (layout/NavSheet.tsx). Стоит над меню и его не
    закрывает — нажатие на раздел внизу переключает или закрывает лист. Появляется сразу, без анимации (частое
    действие). Строки 56px: иконка 22px в оттенке подраздела, название 16px, под ним подсказка 13px `hint`, число
@@ -2693,6 +2715,12 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
   .nav-sheet-item.first > .sub-ico { color: var(--accent-ink); }
   .nav-sheet-check { flex: none; color: var(--accent-ink); font-weight: 700; }
   .nav-sheet-card .nav-group { margin: 10px 12px 2px; }
+  .nav-sheet-row { border-radius: var(--r-md); }
+  .nav-sheet-row.first { margin-bottom: 4px; background: var(--accent-soft); }
+  .nav-sheet-row.first > .nav-sheet-item.first { margin-bottom: 0; background: none; }
+  .nav-sheet-expand { color: var(--hint); border-radius: var(--r-md); }
+  .nav-sheet-tabs { padding: 0 0 6px 48px; }
+  .nav-sheet-tab { padding: 4px 12px; border-radius: var(--r-md); font-size: .92rem; }
   /* Раздел, чей лист открыт, — «таблеткой», как открытый раздел */
   .sidebar .nav[aria-expanded=true] { background: none; color: var(--accent-ink); }
   .sidebar .nav[aria-expanded=true] .icon { background: var(--accent-soft); }

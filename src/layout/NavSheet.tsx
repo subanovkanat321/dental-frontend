@@ -1,11 +1,39 @@
-import { Fragment, useEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 
 import type { Page } from '../lib/route'
 import { subHref } from '../lib/sub'
-import { countOf, isLoud, type Counts, type Sub } from './nav'
+import { countOf, isLoud, type Counts, type InnerTab, type Sub } from './nav'
 import { NavCount } from './NavCount'
 import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
+
+/**
+ * Какие подразделы раскрыты в листе (вкладки внутри видны) — выбор человека на этом устройстве: `{"patients/comeback": true}`.
+ * Только ключи подразделов, без данных. Нет записи — раскрыт открытый подраздел, остальные свёрнуты.
+ */
+export const NAV_TABS_KEY = 'crm.navSheetTabs'
+
+function loadOpen(): Record<string, boolean> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(NAV_TABS_KEY) ?? 'null')
+    if (!parsed || typeof parsed !== 'object') return {}
+    return Object.fromEntries(Object.entries(parsed as Record<string, unknown>)
+      .filter(([k, v]) => /^[a-z]+\/[a-z0-9-]{1,40}$/.test(k) && typeof v === 'boolean')) as Record<string, boolean>
+  } catch {
+    return {}
+  }
+}
+
+function saveOpen(open: Record<string, boolean>): void {
+  try {
+    localStorage.setItem(NAV_TABS_KEY, JSON.stringify(open))
+  } catch {
+    // приватный режим — помним, пока открыт лист
+  }
+}
+
+/** Вкладки подраздела и какая открыта по адресу (nav.ts innerTabInHash: undefined — не здесь, null — по умолчанию). */
+export type Inner = { tabs: InnerTab[]; at: string | null | undefined }
 
 /**
  * Лист подразделов (телефон, с 2026-11-20): открывается нажатием на раздел в нижнем меню (Пациенты, Касса, Склад).
@@ -17,11 +45,17 @@ import { SubIcon } from './subIcons'
  * поднимался первой строкой — владелец: «его легко пропустить, ищут ниже»): последний открытый (lib/sub помнит его и
  * после перезапуска) подсвечен на своём месте, на нём фокус. У строк — иконка, короткая подсказка и числа (как в меню). Появляется сразу, без анимации: им пользуются десятки раз в день.
  *
- * Доступность: role=menu, пункты — ссылки role=menuitem (у каждого свой адрес); открыли — фокус на подсвеченную строку,
- * ↑/↓ — по строкам, Esc закрывает, фокус возвращается на кнопку, с которой открыли. «Назад» (телефон, Telegram),
+ * Вкладки внутри подраздела (2026-11-30, владелец: «может тут добавим возможность раскрыть подвкладки?»): у подраздела со
+ * своими вкладками (nav.ts innerTabsOf — карточки «Позвать снова», вкладки пунктов «Настроек», виды «Рабочего времени»)
+ * справа «⌄» — отдельная кнопка 48px; нажатие на саму строку, как и раньше, открывает подраздел. Раскрыли — под строкой
+ * вкладки мелкими строками с точкой: нажали — сразу эта вкладка (#/раздел/подраздел/вкладка), лист закрывается. Открытая
+ * вкладка подсвечена. Открытый подраздел раскрыт сам; что раскрыл или свернул человек — помнится на устройстве.
+ *
+ * Доступность: role=menu, пункты — ссылки role=menuitem (у каждого свой адрес; вкладки — тоже); открыли — фокус на подсвеченную строку,
+ * ↑/↓ — по строкам, →/← — раскрыть/свернуть вкладки строки, «⌄» — кнопка с aria-expanded; Esc закрывает, фокус возвращается на кнопку, с которой открыли. «Назад» (телефон, Telegram),
  * свайп вниз и нажатие мимо — закрывают (Shell: useBack, useSwipeDown).
  */
-export function NavSheet({ section, subs, active, remembered, current, counts, loud, card, onPick, onClose }: {
+export function NavSheet({ section, subs, active, remembered, current, counts, loud, card, onPick, onClose, innerOf }: {
   section: { key: Page; title: string }
   subs: Sub[]
   /** Открытый (или последний открытый) подраздел — подсвечен на своём месте */
@@ -34,9 +68,13 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
   loud?: ReadonlySet<string>
   /** Карточка листа — для свайпа вниз */
   card: RefObject<HTMLDivElement | null>
-  onPick: (sub: string) => void
+  /** Выбрали подраздел или вкладку в нём (`tab` — кусок адреса; null — вкладка по умолчанию) */
+  onPick: (sub: string, tab?: string | null) => void
   onClose: () => void
+  /** Вкладки внутри подраздела; нет — строки без «⌄» */
+  innerOf?: (sub: string) => Inner
 }) {
+  const [opened, setOpened] = useState(loadOpen)
   const opener = useRef<HTMLElement | null>(null)
   // Открыли или переключили раздел — запомнить кнопку, с которой открыли (Esc и выбор вернут на неё фокус), и
   // фокус на первую строку (с клавиатуры сразу Enter — последний подраздел)
@@ -64,7 +102,20 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
   // Порядок — всегда тот же, что во вкладках (2026-11-30, владелец: открытый подраздел «уезжал» наверх, его не замечали и
   // искали ниже): открытый или последний открытый просто подсвечен на своём месте
   const on = subs.some((s) => s.key === active) ? active : subs[0]?.key
+  const isOpen = (sub: string) => opened[`${section.key}/${sub}`] ?? sub === on
+  const toggle = (sub: string, open = !isOpen(sub)) => {
+    const next = { ...opened, [`${section.key}/${sub}`]: open }
+    setOpened(next)
+    saveOpen(next)
+  }
   const onKeyDown = (e: KeyboardEvent) => {
+    // →/← на строке подраздела — раскрыть/свернуть его вкладки
+    const sub = (document.activeElement as HTMLElement | null)?.dataset.sub
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && sub && innerOf?.(sub).tabs.length) {
+      e.preventDefault()
+      toggle(sub, e.key === 'ArrowRight')
+      return
+    }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
     const items = [...(card.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
@@ -74,19 +125,50 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
   const row = (s: Sub, top: boolean) => {
     const n = countOf(counts, section.key, s.key)
     const mark = top ? (current ? 'открыт сейчас' : remembered ? 'в прошлый раз' : null) : null
+    const inner = innerOf?.(s.key)
+    const tabs = inner?.tabs ?? []
+    const open = tabs.length > 0 && isOpen(s.key)
+    // Открытая вкладка: из адреса; без куска после подраздела — первая (по умолчанию)
+    const lit = inner?.at === undefined ? undefined : inner.at === null ? tabs[0] : tabs.find((t) => t.slug === inner.at)
+    const cls = ['nav-sheet-row', top && 'first', tabs.length > 0 && 'has-tabs', open && 'open'].filter(Boolean).join(' ')
     return (
-      <a key={s.key} role="menuitem" className={top ? 'nav-sheet-item first' : 'nav-sheet-item'} href={subHref(section.key, s.key)}
-        aria-current={top && current ? 'page' : undefined}
-        aria-label={[s.title, n ? String(n) : null, mark].filter(Boolean).join(' · ')}
-        onClick={(e) => { e.preventDefault(); onPick(s.key) }}>
-        <SubIcon page={section.key} sub={s.key} />
-        <span className="nav-sheet-text">
-          <span className="nav-sheet-title">{s.title}</span>
-          {(mark || s.hint) && <span className="nav-sheet-hint">{mark ? `${mark[0]!.toUpperCase()}${mark.slice(1)}` : s.hint}</span>}
-        </span>
-        <NavCount n={n} loud={isLoud(loud, section.key, s.key)} />
-        {top && <span className="nav-sheet-check" aria-hidden="true">✓</span>}
-      </a>
+      <div key={s.key} className={cls} role="none">
+        <a role="menuitem" className={top ? 'nav-sheet-item first' : 'nav-sheet-item'} href={subHref(section.key, s.key)} data-sub={s.key}
+          aria-current={top && current ? 'page' : undefined}
+          aria-label={[s.title, n ? String(n) : null, mark].filter(Boolean).join(' · ')}
+          onClick={(e) => { e.preventDefault(); onPick(s.key) }}>
+          <SubIcon page={section.key} sub={s.key} />
+          <span className="nav-sheet-text">
+            <span className="nav-sheet-title">{s.title}</span>
+            {(mark || s.hint) && <span className="nav-sheet-hint">{mark ? `${mark[0]!.toUpperCase()}${mark.slice(1)}` : s.hint}</span>}
+          </span>
+          <NavCount n={n} loud={isLoud(loud, section.key, s.key)} />
+          {top && <span className="nav-sheet-check" aria-hidden="true">✓</span>}
+        </a>
+        {tabs.length > 0 && (
+          <button type="button" className="nav-sheet-expand" aria-expanded={open} aria-label={`Показать вкладки: ${s.title}`}
+            aria-controls={`nav-tabs-${section.key}-${s.key}`} onClick={() => toggle(s.key)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+        )}
+        {open && (
+          <div className="nav-sheet-tabs" id={`nav-tabs-${section.key}-${s.key}`} role="group" aria-label={`Вкладки: ${s.title}`}>
+            {tabs.map((t) => {
+              const here = t === lit
+              return (
+                <a key={t.key} role="menuitem" className={here ? 'nav-sheet-tab on' : 'nav-sheet-tab'}
+                  href={`${subHref(section.key, s.key)}${t.slug ? `/${t.slug}` : ''}`}
+                  aria-current={here ? 'page' : undefined}
+                  onClick={(e) => { e.preventDefault(); onPick(s.key, t.slug) }}>
+                  <span className="nav-sheet-dot" aria-hidden="true" />
+                  <span className="nav-sheet-tab-title">{t.title}</span>
+                  {here && <span className="nav-sheet-tab-check" aria-hidden="true">✓</span>}
+                </a>
+              )
+            })}
+          </div>
+        )}
+      </div>
     )
   }
   return (
