@@ -218,8 +218,8 @@ export function Directory() {
                       ))}
                     </ul>
                   )}
-                  {km != null && <p className="site-km">📍 <strong className="num">{t.away(kmText(km))}</strong></p>}
-                  {(c.address || c.city) && <p>📍 {withCity(c.address, c.city)}{c.mapUrl && <> · <a href={c.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></>}</p>}
+                  {(c.address || c.city || km != null) && <p>📍 {withCity(c.address, c.city)}
+                    {km != null && <>{c.address || c.city ? ' · ' : ''}<strong className="num site-km">{t.away(kmText(km))}</strong></>}{c.mapUrl && <> · <a href={c.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></>}</p>}
                   {c.doctors.length > 0 && (
                     <ul className="site-list" aria-label={t.doctors}>
                       {c.doctors.map((d) => (
