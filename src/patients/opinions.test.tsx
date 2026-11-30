@@ -1,0 +1,87 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import type { Schemas } from '../api/client'
+import { me, openItem, renderApp } from '../test/fixtures'
+import { server } from '../test/server'
+import { choose } from '../test/select'
+import { waitForSlow } from '../test/wait'
+
+/**
+ * «Пациенты → Запросы» (второе мнение, п. 8): запрос без имени и телефона, фото, ответ предложением (цена от–до, срок,
+ * врач), итог выбора; «Настройки → Привлечение пациентов → Второе мнение». Всё вымышленное.
+ */
+type View = Schemas['OpinionsClinicView']
+
+afterEach(() => { window.location.hash = '' })
+
+const VIEW: View = {
+  listed: true, accepts: true, city: 'Бишкек', canOffer: true,
+  requests: [
+    { id: 7, kind: 'IMPLANT', details: 'Нет шестого зуба сверху, врач предложил имплант', city: 'Бишкек', createdAt: '2026-11-30T05:00:00Z',
+      expiresAt: '2026-12-14T05:00:00Z', state: 'OPEN', photoIds: [3], offers: 1 },
+    { id: 5, kind: 'BRACES', city: 'Бишкек', createdAt: '2026-11-20T05:00:00Z', expiresAt: '2026-12-04T05:00:00Z', state: 'CHOSEN_OTHER',
+      photoIds: [], offers: 3, myOffer: { priceFromSom: 90000, duration: '1,5 года', createdAt: '2026-11-21T05:00:00Z' } },
+  ],
+}
+
+test('запрос без имени и телефона, фото, ответ предложением', async () => {
+  const offers: Schemas['OpinionsOfferRequest'][] = []
+  let state = VIEW
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/opinions', () => HttpResponse.json(state)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+    http.get('*/api/clinic/opinions/count', () => HttpResponse.json({ count: 1 })),
+    http.get('*/api/clinic/opinions/7/photos/3', () => new HttpResponse(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { 'Content-Type': 'image/jpeg' } })),
+    http.post('*/api/clinic/opinions/7/offer', async ({ request }) => {
+      const body = (await request.json()) as Schemas['OpinionsOfferRequest']
+      offers.push(body)
+      state = { ...state, requests: [{ ...state.requests![0]!, offers: 2, myOffer: { priceFromSom: body.priceFromSom!, priceToSom: body.priceToSom,
+        duration: body.duration, doctorName: 'Дастан Т.', createdAt: '2026-11-30T06:00:00Z' } }, state.requests![1]!] }
+      return HttpResponse.json(state)
+    }),
+  )
+  window.location.hash = '/patients/opinions'
+  renderApp()
+  const card = await screen.findByRole('article', { name: 'Запрос: 🔩 Имплант' })
+  expect(within(card).getByText('Нет шестого зуба сверху, врач предложил имплант')).toBeInTheDocument()
+  expect(within(card).getByText('Ждёт предложений')).toBeInTheDocument()
+  expect(await within(card).findByRole('img', { name: 'Фото 1' })).toBeInTheDocument()
+  const other = screen.getByRole('article', { name: 'Запрос: 😬 Брекеты' })
+  expect(within(other).getByText('Пациент выбрал другую клинику')).toBeInTheDocument()
+  expect(within(other).getByText(/Ваше предложение: от 90\s000/)).toBeInTheDocument()
+  expect(within(other).queryByRole('button', { name: /Ответить/ })).not.toBeInTheDocument()
+
+  await userEvent.click(within(card).getByRole('button', { name: '💬 Ответить предложением' }))
+  const form = within(card).getByRole('form', { name: 'Предложение пациенту' })
+  await userEvent.type(within(form).getByLabelText('Цена от, сом'), '45000')
+  await userEvent.type(within(form).getByLabelText('до, сом'), '60000')
+  await userEvent.type(within(form).getByLabelText('Срок лечения'), '2 визита, 3 месяца')
+  await choose(within(form).getByLabelText('Врач'), 'Дастан Т.')
+  await userEvent.click(within(form).getByRole('button', { name: 'Отправить предложение' }))
+  await waitForSlow(() => expect(offers).toEqual([{ priceFromSom: 45000, priceToSom: 60000, duration: '2 визита, 3 месяца', doctorId: 2 }]))
+  expect(await within(card).findByText(/Ваше предложение: 45\s000 сом – 60\s000 сом/)).toBeInTheDocument()
+})
+
+test('«Настройки → Привлечение пациентов → Второе мнение»: выключить приём запросов', async () => {
+  const puts: unknown[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/opinion-settings', () => HttpResponse.json({ accepts: true })),
+    http.put('*/api/clinic/opinion-settings', async ({ request }) => {
+      const body = await request.json()
+      puts.push(body)
+      return HttpResponse.json(body as Schemas['OpinionsSettings'])
+    }),
+  )
+  renderApp()
+  openItem('second-opinion')
+  const box = await screen.findByRole('region', { name: 'Запросы на второе мнение' })
+  const on = within(box).getByRole('checkbox', { name: /Принимать запросы на второе мнение/ })
+  expect(on).toBeChecked()
+  await userEvent.click(on)
+  await waitForSlow(() => expect(puts).toEqual([{ accepts: false }]))
+  expect(screen.getByRole('tab', { name: /Мнение|Второе мнение/ })).toHaveAttribute('aria-selected', 'true')
+})

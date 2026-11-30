@@ -32,6 +32,7 @@ import { usePatientTags } from '../tags/tags'
 import { seesPatientMoney } from '../lib/roles'
 import { TasksTab } from '../tasks/TasksTab'
 import { RatingsTab } from './RatingsTab'
+import { OpinionsTab } from './OpinionsTab'
 import { NoBotTab } from './NoBotTab'
 import { DuplicatePairs } from './Duplicates'
 import { useDuplicatePairs } from './duplicatesModel'
@@ -77,7 +78,7 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
   const { sub, subTitle } = useSection('patients', me)
-  const tab = sub as 'all' | 'booked' | 'waitlist' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings'
+  const tab = sub as 'all' | 'booked' | 'waitlist' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings' | 'opinions'
   const close = useCallback(() => setSelected(null), [])
   // Вопрос пациента справа (вкладка «Вопросы»); открыли карточку пациента — вопрос закрываем, и наоборот
   const [question, setQuestion] = useState<number | null>(initialQuestion ?? null)
@@ -191,6 +192,7 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
         {tab === 'tasks' && <TasksTab onOpenPatient={setSelected} initialTask={initialTask} initialDraft={initialTaskDraft} />}
         {tab === 'ratings' && <RatingsTab me={me} onOpenAppointment={onOpenAppointment} onOpenPatient={setSelected} />}
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
+        {tab === 'opinions' && <OpinionsTab me={me} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
         {tab === 'all' && dupsOnly && <DuplicatePairs onOpen={setSelected} />}
         {tab === 'all' && birthdaysOnly && !dupsOnly && <section className="card-block" aria-label="Дни рождения сегодня"><BirthdayList onOpen={setSelected} /></section>}

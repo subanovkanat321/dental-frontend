@@ -18,6 +18,7 @@ import { BookingWizard, type Chosen, type ContactsArgs } from './Wizard'
 import { PlanView } from './PlanView'
 import { SmileScreen } from './SmileScreen'
 import { FindScreen, type FindPreset } from './FindScreen'
+import { OpinionScreen } from './OpinionScreen'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
 import { Loading } from '../layout/Loading'
@@ -44,6 +45,8 @@ type Screen =
   | { name: 'plan'; back: Screen; id?: number }
   /** «Моя улыбка» (бэклог 2026-11-30, п. 7): визиты во всех клиниках, профосмотр семьи — ?screen=smile из бота */
   | { name: 'smile'; back: Screen | null }
+  /** «💬 Второе мнение / сравнить цены» (п. 8): запросы и предложения клиник — ?screen=opinion из бота */
+  | { name: 'opinion'; back: Screen | null }
 
 /** go и reload — с подтверждением что вышло («Запись отменена»): без него экран просто сменился, и непонятно, получилось ли. */
 type Ctx = { me: Me; t: T; lang: Lang; go: (s: Screen, notice?: string) => void; reload: (notice?: string) => void; screen: Screen }
@@ -67,6 +70,7 @@ function bookStart(): Screen {
  */
 function firstScreen(me: Me): Screen {
   const params = new URLSearchParams(launchSearch())
+  if (params.get('screen') === 'opinion') return { name: 'opinion', back: { name: 'find', back: null } }
   if (me.clinicChoices?.length || params.get('screen') === 'find') return { name: 'find', back: null }
   const again = (me.doctors ?? []).find((d) => d.id === Number(params.get('doctor')))
   const nearest = bookingsOf(me)[0]
@@ -102,6 +106,7 @@ const ERRORS: Record<string, [key: string, call: boolean]> = {
   'already-waiting': ['errAlreadyWaiting', false],
   'deposit-closed': ['errDepositClosed', false],
   'time-taken': ['taken', false],
+  'opinion-limit': ['errOpinionLimit', false],
 }
 
 /** «Позвоните в клинику: …» — только с номером; номера нет — «Свяжитесь с клиникой». */
@@ -212,6 +217,7 @@ export default function PatientApp({ me }: { me: Me }) {
       {current.name === 'privacy' && <PrivacyScreen ctx={ctx} back={current.back} />}
       {current.name === 'plan' && <PlanScreen ctx={ctx} back={current.back} id={current.id} />}
       {current.name === 'smile' && <SmileView ctx={ctx} back={current.back} />}
+      {current.name === 'opinion' && <OpinionView ctx={ctx} back={current.back} />}
       {current.name !== 'privacy' && <TabBar ctx={ctx} />}
     </div>
   )
@@ -221,7 +227,7 @@ type Tab = 'find' | 'bookings' | 'smile'
 
 /** Какая вкладка подсвечена: поиск, «Моя улыбка» или всё про записи (запись, перенос, план, новости). */
 function tabOf(s: Screen): Tab {
-  return s.name === 'find' ? 'find' : s.name === 'smile' ? 'smile' : 'bookings'
+  return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' ? 'smile' : 'bookings'
 }
 
 /**
@@ -389,6 +395,28 @@ function FindView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
         await unwrap(api.PUT('/api/patient/clinic', { body: { clinicId } }))
         await client.invalidateQueries({ queryKey: ['me'] })
         ctx.go({ name: 'book', preset, back: here })
+      },
+      opinion: () => ctx.go({ name: 'opinion', back: here }),
+      errorText: (e) => errorText(ctx.t, e, ctx.me.clinicContact),
+    }} />
+  )
+}
+
+/**
+ * «💬 Второе мнение»: экран — в OpinionScreen, здесь — «Записаться» по предложению: сервер выбирает клинику (с каналом
+ * «второе мнение»), ждём свежий me и открываем запись — сразу к врачу из предложения, если он указан.
+ */
+function OpinionView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
+  const client = useQueryClient()
+  const here: Screen = { name: 'opinion', back }
+  return (
+    <OpinionScreen t={ctx.t} lang={ctx.lang} actions={{
+      back: back ? () => ctx.go(back) : null,
+      choose: async (offerId) => {
+        const chosen = await unwrap(api.POST('/api/patient/opinions/offers/{offerId}/choose', { params: { path: { offerId } } }))
+        await client.invalidateQueries({ queryKey: ['me'] })
+        void client.invalidateQueries({ queryKey: ['patient-opinions'] })
+        ctx.go({ name: 'book', doctorId: chosen.doctorId ?? undefined, back: here })
       },
       errorText: (e) => errorText(ctx.t, e, ctx.me.clinicContact),
     }} />

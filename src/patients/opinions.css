@@ -1,0 +1,16 @@
+/* «Пациенты → Запросы» (второе мнение, п. 8) */
+.opinion-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.opinion-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--separator); border-radius: 12px; background: var(--card); }
+.opinion-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.opinion-card-head .status { margin-left: auto; }
+.opinion-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.opinion-card .opinion-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.opinion-card .opinion-photo { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 10px; overflow: hidden; background: var(--sunken); }
+.opinion-card .opinion-photo img { width: 100%; height: 100%; object-fit: cover; }
+.opinion-mine { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--sunken); }
+.opinion-form { display: grid; gap: 10px; }
+.opinion-prices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opinions { display: grid; gap: 12px; min-width: 0; }
+.opinions > p { margin: 0; }
+.opinion-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.opinion-card > .btn { justify-self: start; }

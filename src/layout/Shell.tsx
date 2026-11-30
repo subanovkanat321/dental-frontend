@@ -31,6 +31,7 @@ import { SurveyInvite } from '../survey/SurveyInvite'
 import { useNewQuestions } from '../api/questions'
 import { useAssignees, useTaskSummary, useTasks } from '../tasks/api'
 import { usePurchaseCount } from '../stock/purchase/api'
+import { useOpinionCount } from '../patients/opinionCount'
 import { TourHost } from '../tour/Tour'
 import { DemoBanner } from '../demo/DemoBanner'
 import { isDemoSession } from '../lib/demo'
@@ -134,11 +135,13 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const overdueTasks = useTaskSummary(Boolean(me.doctor)).data?.overdue ?? 0
   // Позиций к заказу у поставщиков — серым числом у «Склад → Заказ»
   const toOrder = usePurchaseCount(Boolean(me.doctor)).data?.count ?? 0
+  // Запросы «Второе мнение» города без нашего ответа — серым числом у «Пациенты → Запросы»
+  const opinions = useOpinionCount(Boolean(me.doctor)).data?.count ?? 0
   // Лист ожидания: новые с прошлого захода — красным числом новых, иначе серым — сколько ждут всего 
   const patientsSub = useSub('patients')
   const waitlistOpen = page === 'patients' && patientsSub === 'waitlist'
   const waitlistNew = useWaitlistNew(waitlistList, waitlistOpen)
-  const counts: Counts = { 'patients/questions': questions, 'patients/waitlist': waitlistNew || waitlist, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder }
+  const counts: Counts = { 'patients/questions': questions, 'patients/waitlist': waitlistNew || waitlist, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions }
   const loud = useMemo<ReadonlySet<string>>(() => (waitlistNew > 0 ? new Set([...LOUD, 'patients/waitlist']) : LOUD), [waitlistNew])
   // Открытый подраздел каждого раздела (адрес или последний открытый) и пункт «Настроек»
   const chosen: Partial<Record<Page, string | null>> = {

@@ -192,7 +192,7 @@
 .clinic-switch-other { flex: none; color: var(--link); font-size: .92rem; }
 
 /* «Моя улыбка» (SmileScreen) */
-.smile .smile-mark { flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; background: var(--card); font-size: 2.4rem; }
+.smile .smile-mark, .opinion .smile-mark { flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; background: var(--card); font-size: 2.4rem; }
 .smile-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .smile-card { cursor: default; align-items: flex-start; }
 .smile-card .doctor-card-text { display: grid; gap: 4px; min-width: 0; }
@@ -272,3 +272,29 @@
 .find-faces > * { width: 28px; height: 28px; margin-left: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--card); object-fit: cover;
   display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font: 600 .7rem var(--display); }
 .find-faces > :first-child { margin-left: 0; }
+
+/* «💬 Второе мнение / сравнить цены» (бэклог 2026-11-30, п. 8): вход из «Найти врача», форма запроса, предложения */
+.opinion-entry { display: grid; gap: 2px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line-strong);
+  border-radius: 14px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.opinion-entry strong { font-size: 1rem; }
+.opinion-form { display: grid; gap: 14px; }
+.opinion-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.opinion-form legend { margin-bottom: 6px; font-weight: 600; font-size: .92rem; }
+.opinion-form .field { display: grid; gap: 6px; font-weight: 600; font-size: .92rem; }
+.opinion-form textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px;
+  background: var(--page); color: var(--text); font: 400 1rem var(--body, inherit); resize: vertical; }
+.opinion-photos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.opinion-photo { position: relative; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: var(--sunken); display: grid; place-items: center; }
+.opinion-photo img { width: 100%; height: 100%; object-fit: cover; }
+.opinion-photo-remove { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, .6); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
+.opinion-add { min-height: 72px; }
+.opinion-request { display: grid; gap: 8px; }
+.opinion-request h3 { margin: 4px 0 0; font-size: .9rem; color: var(--hint); }
+.opinion-details { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--sunken); white-space: pre-wrap; font-size: .92rem; overflow-wrap: anywhere; }
+.opinion-offers { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.opinion-offer { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 12px; }
+.opinion-offer.chosen { border-color: var(--accent); background: var(--accent-soft); }
+.opinion-offer p { margin: 0; }
+.opinion-offer-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.opinion .btn.danger { color: var(--bad-ink); background: var(--bad-bg); }

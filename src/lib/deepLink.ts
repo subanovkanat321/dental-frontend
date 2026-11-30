@@ -98,6 +98,8 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   // «📞 Пора перезвонить по обращению» (бот или push): сегодня в расписании, список «📞 Перезвонить» открыт
   if (screen === 'leads') return { page: 'schedule', tab: 'calls' }
   // Напоминание о задаче (бот или push): «Пациенты → Задачи»
+  // «💬 Новый запрос на второе мнение» (бот или push): «Пациенты → Запросы»
+  if (screen === 'opinions') return { page: 'patients', tab: 'opinions' }
   if (screen === 'tasks') return { page: 'patients', tab: 'tasks', taskId: num('task') }
   // Предупреждение «завтра примерка, а работа не пришла» (бот или push): «Склад → Лаборатория»
   if (screen === 'lab') return { page: 'stock', tab: 'lab', labOrderId: num('order') }

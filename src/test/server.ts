@@ -173,6 +173,8 @@ export const server = setupServer(
   // Неделя сотрудника (строка «Часы» в «Персонале»): по умолчанию — как у клиники
   http.get('*/api/shifts/weekly/:telegramId', () => HttpResponse.json({ telegramId: 0, custom: false, days: [] } satisfies Schemas['ShiftServiceWeekly'])),
   http.get('*/api/shifts', () => HttpResponse.json({ people: [], shifts: [], canEdit: false, me: 0 } satisfies Schemas['ShiftControllerSchedule'])),
+  // «Пациенты → Запросы» (второе мнение): число новых запросов города — по умолчанию нет
+  http.get('*/api/clinic/opinions/count', () => HttpResponse.json({ count: 0 } satisfies Schemas['OpinionsCount'])),
   // «Склад → Заказ»: число у подраздела, список, поставщики, цены материала
   http.get('*/api/purchases/count', () => HttpResponse.json({ count: 0 } satisfies Schemas['PurchaseViewsCount'])),
   http.get('*/api/purchases', () => HttpResponse.json({ count: 0, groups: [], orders: [] } satisfies Schemas['PurchaseViewsPurchaseList'])),

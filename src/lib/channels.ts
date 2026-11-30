@@ -14,6 +14,7 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   QR: '🔳 QR на ресепшн',
   REFERRAL: '🤝 Приведи друга',
   RECALL: '🔁 Возврат пациентов',
+  SECOND_OPINION: '💬 Второе мнение',
 }
 
 /**

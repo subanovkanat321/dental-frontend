@@ -29,6 +29,8 @@ export type FindActions = {
   back: (() => void) | null
   /** выбрать клинику на сервере и открыть запись в ней — с готовым временем или с первого шага */
   open: (clinicId: number, preset?: FindPreset) => Promise<void>
+  /** «💬 Второе мнение / сравнить цены» (п. 8); нет — кнопки нет */
+  opinion?: () => void
   errorText: (e: unknown) => string
 }
 
@@ -93,6 +95,12 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
       </div>
       <FreeToday t={t} lang={lang} city={filter.city} clinics={clinics} busy={open.isPending}
         onBook={(clinicId, preset) => open.mutate({ clinicId, preset })} />
+      {actions.opinion && (
+        <button type="button" className="opinion-entry" onClick={actions.opinion}>
+          <strong>{t('opEntry')}</strong>
+          <span className="hint">{t('opEntryHint')}</span>
+        </button>
+      )}
       {open.error && <p className="error" role="alert">{actions.errorText(open.error)}</p>}
       {list.error && <p className="error">{actions.errorText(list.error)}</p>}
       {loading ? <Loading text={t('loading')} offlineText={t('offlineWait')} /> : (
