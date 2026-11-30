@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { playBuzz, unlockSound } from './buzz'
 import './welcome.css'
 import { WelcomeScene } from './Scene'
 import { welcomeWord } from './word'
@@ -20,6 +21,8 @@ const AWAY_MS = 20 * 60 * 1000
 export function Welcome({ name, clinic }: { name?: string | null; clinic?: string | null }) {
   const [shown, setShown] = useState(() => import.meta.env.MODE !== 'test')
   const [leaving, setLeaving] = useState(false)
+  // Первое касание — разрешение на звук для следующих заставок
+  useEffect(() => { if (import.meta.env.MODE !== 'test') unlockSound() }, [])
   // Возврат из фона после долгой паузы — снова приветствие
   useEffect(() => {
     if (import.meta.env.MODE === 'test') return
@@ -36,9 +39,11 @@ export function Welcome({ name, clinic }: { name?: string | null; clinic?: strin
   }, [])
   useEffect(() => {
     if (!shown) return
+    // «ззз» — когда на сценке жужжит наконечник (0,65–1,45 с); телефон не разрешил звук — тишина
+    const buzz = window.setTimeout(() => playBuzz(800), 650)
     const fade = window.setTimeout(() => setLeaving(true), WELCOME_MS)
     const gone = window.setTimeout(() => setShown(false), WELCOME_MS + FADE_MS)
-    return () => { window.clearTimeout(fade); window.clearTimeout(gone) }
+    return () => { window.clearTimeout(buzz); window.clearTimeout(fade); window.clearTimeout(gone) }
   }, [shown])
   if (!shown) return null
   const first = (name ?? '').trim().split(/\s+/)[0]

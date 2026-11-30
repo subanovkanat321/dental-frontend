@@ -12,6 +12,7 @@ import type { TeamTab } from '../team/TeamPage'
 import { InstallApp } from '../pwa/InstallApp'
 import { Notifications } from '../pwa/Notifications'
 import { Loading } from '../layout/Loading'
+import { setSplashSound, splashSound } from '../welcome/buzz'
 import { useSub } from '../lib/sub'
 import { hiddenLeanSetting, leanOf } from '../layout/nav'
 import { useAssignees } from '../tasks/api'
@@ -265,6 +266,7 @@ function LogoutSection() {
 function AppearancePage({ title, onBack }: { title: string; onBack: () => void }) {
   const [theme, setTheme] = useState(themeChoice)
   const [size, setSize] = useState(textSize)
+  const [sound, setSound] = useState(splashSound)
   return (
     <div className="settings appearance-page">
       <SubHeader title={title} onBack={onBack}><span className="head-note">Сохраняется на этом устройстве</span></SubHeader>
@@ -295,6 +297,14 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
             <strong>10:30 · Бурулай Тестова</strong>
             <span>Лечение кариеса · Кресло 1</span>
           </div>
+        </div>
+      </section>
+      <section className="settings-group" aria-label="Звук заставки">
+        <h2>Звук заставки</h2>
+        <div className="card-block">
+          <label className="check"><input type="checkbox" checked={sound} onChange={(e) => { setSplashSound(e.target.checked); setSound(e.target.checked) }} />
+            «З-з-з» бормашины, когда открываете Tish</label>
+          <p className="hint small">Телефон включает звук только после касания экрана — при первом открытии может промолчать.</p>
         </div>
       </section>
       {/* «Чем красить запись» в расписании — тот же выбор, что строкой под сеткой «Дня» (на телефоне — только здесь) */}
