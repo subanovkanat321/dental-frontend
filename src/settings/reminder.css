@@ -16,3 +16,7 @@
 .reminder-buttons span { padding: 6px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); text-align: center; font-size: .9rem; }
 /* «Номер в напоминаниях»: какой номер уйдёт — строкой на мягкой заливке, номер цифрами таблицы */
 .reminder-phone { margin: 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--sunken); color: var(--text); overflow-wrap: anywhere; }
+/* «Как увидит пациент» под полем шаблона (TemplateEditor) */
+.template-editor { display: grid; gap: 10px; }
+.template-preview { display: grid; gap: 6px; padding-top: 4px; }
+.template-preview h3 { margin: 0; font-size: 1rem; }

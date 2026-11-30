@@ -188,3 +188,13 @@ export function visibleSubs(page: Page, subs: Sub[], o: { active?: string | null
   if (!o.lean) return subs
   return subs.filter((s) => s.key === o.active || !hiddenLean(o.lean ?? null, page, s.key, o.hasTasks ?? false))
 }
+
+/**
+ * Вкладки «Настроек», нужные только команде (2026-11-30): частной практике (`solo`) не показываем «Скидки» (кто из
+ * сотрудников даёт скидку и сколько) и «Правка приёмов» (что можно менять врачам) — врач в клинике один, решает сам.
+ */
+const SOLO_SETTINGS: ReadonlySet<string> = new Set(['discounts', 'visit-edit'])
+
+export function hiddenLeanSetting(lean: Lean, tab: string): boolean {
+  return lean === 'solo' && SOLO_SETTINGS.has(tab)
+}
