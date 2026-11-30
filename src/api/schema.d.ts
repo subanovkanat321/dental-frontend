@@ -884,6 +884,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/smile/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reminders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/news/subscription": {
         parameters: {
             query?: never;
@@ -7348,6 +7364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/smile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["smile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/slots": {
         parameters: {
             query?: never;
@@ -10307,6 +10339,9 @@ export interface components {
             /** @enum {string} */
             relation?: "MOTHER" | "FATHER" | "PARENT" | "GRANDMOTHER" | "GRANDFATHER" | "GUARDIAN" | "OTHER";
             phone?: string;
+        };
+        MySmileReminders: {
+            enabled: boolean;
         };
         NewsControllerSubscription: {
             subscribed: boolean;
@@ -14592,6 +14627,61 @@ export interface components {
             /** @enum {string} */
             reason: "PHONE" | "NAME_BIRTH" | "NAME";
         };
+        MySmileCheckup: {
+            name?: string;
+            self: boolean;
+            /** Format: date-time */
+            lastVisit?: string;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName?: string;
+            /** Format: int32 */
+            months?: number;
+            /** Format: date */
+            dueOn?: string;
+            state?: string;
+            /** Format: date-time */
+            bookedAt?: string;
+            canBook: boolean;
+            current: boolean;
+        };
+        MySmileClinic: {
+            /** Format: int64 */
+            clinicId: number;
+            name?: string;
+            current: boolean;
+            canBook: boolean;
+            upcoming?: components["schemas"]["MySmileUpcoming"][];
+            visits?: components["schemas"]["MySmileVisit"][];
+        };
+        MySmileUpcoming: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            startAt?: string;
+            serviceName?: string;
+            doctorName?: string;
+            /** @enum {string} */
+            status?: "REQUESTED" | "SCHEDULED" | "CANCELLED" | "DONE" | "NO_SHOW";
+            patientName?: string;
+            self: boolean;
+        };
+        MySmileView: {
+            clinics?: components["schemas"]["MySmileClinic"][];
+            checkups?: components["schemas"]["MySmileCheckup"][];
+            reminders: boolean;
+        };
+        MySmileVisit: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            startAt?: string;
+            serviceName?: string;
+            doctorName?: string;
+            patientName?: string;
+            self: boolean;
+            report?: string;
+        };
         PatientReferralsPatientLink: {
             enabled: boolean;
             code?: string;
@@ -17741,6 +17831,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PatientView"];
                 };
+            };
+        };
+    };
+    reminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MySmileReminders"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -29777,6 +29889,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BotCoverageControllerCoverage"];
+                };
+            };
+        };
+    };
+    smile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySmileView"];
                 };
             };
         };

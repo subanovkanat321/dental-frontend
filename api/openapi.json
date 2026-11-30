@@ -2655,6 +2655,27 @@
         }
       }
     },
+    "/api/patient/smile/reminders" : {
+      "put" : {
+        "tags" : [ "smile-controller" ],
+        "operationId" : "reminders",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MySmileReminders"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patient/news/subscription" : {
       "put" : {
         "tags" : [ "news-controller" ],
@@ -17575,6 +17596,24 @@
         }
       }
     },
+    "/api/patient/smile" : {
+      "get" : {
+        "tags" : [ "smile-controller" ],
+        "operationId" : "smile",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MySmileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/slots" : {
       "get" : {
         "tags" : [ "patient-booking-controller" ],
@@ -23852,6 +23891,14 @@
             "type" : "string"
           }
         }
+      },
+      "MySmileReminders" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ]
       },
       "NewsControllerSubscription" : {
         "properties" : {
@@ -34611,6 +34658,156 @@
           }
         },
         "required" : [ "a", "b", "reason" ]
+      },
+      "MySmileCheckup" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "self" : {
+            "type" : "boolean"
+          },
+          "lastVisit" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "months" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "bookedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "canBook" : {
+            "type" : "boolean"
+          },
+          "current" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "canBook", "clinicId", "current", "self" ]
+      },
+      "MySmileClinic" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "current" : {
+            "type" : "boolean"
+          },
+          "canBook" : {
+            "type" : "boolean"
+          },
+          "upcoming" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MySmileUpcoming"
+            }
+          },
+          "visits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MySmileVisit"
+            }
+          }
+        },
+        "required" : [ "canBook", "clinicId", "current" ]
+      },
+      "MySmileUpcoming" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "REQUESTED", "SCHEDULED", "CANCELLED", "DONE", "NO_SHOW" ]
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "self" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "self" ]
+      },
+      "MySmileView" : {
+        "properties" : {
+          "clinics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MySmileClinic"
+            }
+          },
+          "checkups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MySmileCheckup"
+            }
+          },
+          "reminders" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "reminders" ]
+      },
+      "MySmileVisit" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "self" : {
+            "type" : "boolean"
+          },
+          "report" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "self" ]
       },
       "PatientReferralsPatientLink" : {
         "properties" : {

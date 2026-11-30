@@ -29,6 +29,33 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     planNone: 'Действующего плана лечения пока нет — его пришлёт врач после осмотра.',
     planGone: 'План не найден или уже не действует — позвоните в клинику, вам пришлют новый.',
     planMy: 'Мой план лечения',
+    smile: '😁 Моя улыбка',
+    smileTitle: 'Моя улыбка',
+    smileSub: 'Ваши визиты во всех клиниках Tish и когда пора на осмотр — для вас и семьи.',
+    smileCheckups: 'Профосмотр',
+    smileYou: 'Вы',
+    smileLast: 'Последний визит: {date} · {clinic}',
+    smileNever: 'Визитов в Tish ещё не было',
+    smileDue: '🦷 Пора на профосмотр',
+    smileDueSince: '🦷 Пора на профосмотр (срок — {date})',
+    smileLater: 'Следующий осмотр — {month} (через {months} мес. после визита)',
+    smileBooked: '📅 Записаны: {when}',
+    smileBook: 'Записаться',
+    smileFind: 'Найти стоматолога',
+    smileRemind: 'Напоминать о профосмотре в боте',
+    smileRemindHint: 'Не чаще раза в месяц, без подробностей лечения — только «пора на осмотр». Выключить — одной кнопкой.',
+    smileRemindOn: '🔔 Напоминание включено',
+    smileRemindOff: 'Напоминание выключено',
+    smileClinics: 'Визиты по клиникам',
+    smileCurrent: 'выбрана в боте',
+    smileUpcoming: 'Впереди',
+    smileHistory: 'Были на приёме',
+    smileReport: 'Сообщение врача после приёма',
+    smilePlans: 'Планы лечения',
+    smilePlan: '📋 {clinic} · от {date}',
+    smileEmpty: 'Пока нет визитов в Tish',
+    smileEmptyHint: 'Запишитесь к стоматологу — здесь появятся ваши визиты, планы и напоминание об осмотре.',
+    smileOnly: 'Это видите только вы. Клиники не видят визиты друг у друга.',
     planPriceLater: 'цена — на приёме',
     planChart: 'Зубы в плане',
     planChartHint: 'Нажмите на зуб в рамке — подсветим его в плане.',
@@ -346,6 +373,33 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     planNone: 'Азырынча жарактуу дарылоо планы жок — аны дарыгер кароодон кийин жөнөтөт.',
     planGone: 'План табылган жок же мөөнөтү өтүп кеткен — клиникага чалыңыз, жаңысын жөнөтүшөт.',
     planMy: 'Менин дарылоо планым',
+    smile: '😁 Менин жылмаюум',
+    smileTitle: 'Менин жылмаюум',
+    smileSub: 'Tish клиникаларынын баарындагы кабыл алууларыңыз жана кароого качан баруу керек — өзүңүзгө жана үй-бүлөңүзгө.',
+    smileCheckups: 'Профилактикалык кароо',
+    smileYou: 'Сиз',
+    smileLast: 'Акыркы кабыл алуу: {date} · {clinic}',
+    smileNever: 'Tish аркылуу кабыл алуу али болгон эмес',
+    smileDue: '🦷 Профилактикалык кароого убакыт келди',
+    smileDueSince: '🦷 Профилактикалык кароого убакыт келди (мөөнөтү — {date})',
+    smileLater: 'Кийинки кароо — {month} (кабыл алуудан {months} айдан кийин)',
+    smileBooked: '📅 Жазылгансыз: {when}',
+    smileBook: 'Жазылуу',
+    smileFind: 'Тиш доктур табуу',
+    smileRemind: 'Бот аркылуу профилактикалык кароону эскертүү',
+    smileRemindHint: 'Айына бир жолудан көп эмес, дарылоонун чоо-жайысыз — «кароого убакыт келди» гана. Өчүрүү — бир баскыч менен.',
+    smileRemindOn: '🔔 Эскертүү күйгүзүлгөн',
+    smileRemindOff: 'Эскертүү өчүк',
+    smileClinics: 'Клиникалар боюнча кабыл алуулар',
+    smileCurrent: 'ботто тандалган',
+    smileUpcoming: 'Алдыда',
+    smileHistory: 'Кабыл алууда болгонсуз',
+    smileReport: 'Кабыл алуудан кийинки дарыгердин билдирүүсү',
+    smilePlans: 'Дарылоо пландары',
+    smilePlan: '📋 {clinic} · {date}',
+    smileEmpty: 'Tish аркылуу кабыл алуу али жок',
+    smileEmptyHint: 'Тиш доктурга жазылыңыз — бул жерде кабыл алууларыңыз, пландар жана кароо тууралуу эскертүү пайда болот.',
+    smileOnly: 'Муну сиз гана көрөсүз. Клиникалар бири-биринин кабыл алууларын көрбөйт.',
     planPriceLater: 'баасы — кабыл алууда',
     planChart: 'Пландагы тиштер',
     planChartHint: 'Алкактагы тишти басыңыз — пландан белгилеп көрсөтөбүз.',
@@ -705,6 +759,13 @@ export function monthTitle(lang: Lang, date: string): string {
   if (lang === 'ky') return `${KY_MONTHS[d.getUTCMonth()]!.charAt(0).toUpperCase()}${KY_MONTHS[d.getUTCMonth()]!.slice(1)} ${d.getUTCFullYear()}`
   const text = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(d).replace(/\s*г\.?$/, '')
   return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** «12 марта 2026» — «12-март, 2026»: дата визита в «Моей улыбке». */
+export function dateYear(lang: Lang, date: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  if (lang === 'ky') return `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]}, ${d.getUTCFullYear()}`
+  return new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(d).replace(/\s*г\.?$/, '')
 }
 
 /** Подписи дней недели с понедельника: «Пн … Вс» — «Дш … Жк». */

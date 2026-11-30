@@ -190,3 +190,21 @@
 .clinic-switch { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--separator); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .clinic-switch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .clinic-switch-other { flex: none; color: var(--link); font-size: .92rem; }
+
+/* «Моя улыбка» (SmileScreen) */
+.smile .smile-mark { flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; background: var(--card); font-size: 2.4rem; }
+.smile-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.smile-card { cursor: default; align-items: flex-start; }
+.smile-card .doctor-card-text { display: grid; gap: 4px; min-width: 0; }
+.smile-card .doctor-initials { width: 48px; height: 48px; font-size: 1.05rem; }
+.smile-card .btn { margin-top: 4px; }
+.smile-remind .consent { align-items: flex-start; }
+.smile-clinic h3 { margin: 6px 0 0; font-size: .9rem; color: var(--hint); }
+.smile-clinic .big small { font: 500 .8rem var(--body, inherit); }
+.smile-upcoming .doctor-card-text { display: grid; gap: 2px; }
+.smile-visits { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.smile-visits li { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--separator); }
+.smile-visits li:first-child { padding-top: 0; border-top: 0; }
+.smile-visits summary { color: var(--link); cursor: pointer; font-size: .9rem; }
+.smile-report { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--sunken); white-space: pre-wrap; font-size: .92rem; }
+.smile-only { text-align: center; font-size: .85rem; }
