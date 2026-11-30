@@ -36,6 +36,8 @@ import { DemoBanner } from '../demo/DemoBanner'
 import { isDemoSession } from '../lib/demo'
 import { PushPrompt } from '../pwa/PushPrompt'
 import { TipOfDay } from '../tips/TipOfDay'
+import { BellIcon, BellPanel } from '../bell/Bell'
+import { useUnread } from '../bell/api'
 import { useFullView } from '../lib/fullView'
 import { confirmLeave } from '../lib/unsaved'
 import { showsPlatform } from '../platform/platformAccess'
@@ -104,7 +106,14 @@ const NARROW_BY_DEFAULT = '(min-width: 761px) and (max-width: 1366px)'
  * страницей — заголовок «Склад · Материалы ▾» (layout/section.tsx, место — `tabsSlot`), он открывает тот же лист.
  * «Я» и «Помощь» — тоже листом.
  */
-export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; onNavigate: (page: Page) => void; children: ReactNode }) {
+export function Shell({ me, page, onNavigate, onOpenLink, children }: {
+  me: Me
+  page: Page
+  onNavigate: (page: Page) => void
+  /** 🔔 Нажали уведомление в колокольчике — перейти по его ссылке («appointment=12&doctor=3», как у кнопки бота) */
+  onOpenLink?: (link: string) => void
+  children: ReactNode
+}) {
   const clinic = me.doctor ? me.clinic?.brandName || me.clinic?.name || 'Клиника' : 'Команда Tish'
   const role = !me.doctor ? (me.owner ? 'владелец платформы' : 'менеджер платформы')
     : me.admin ? 'руководитель' : me.reception ? 'регистратура' : isAssistant(me) ? 'ассистент' : 'врач'
@@ -153,6 +162,11 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
   // Меню блока «Я» и «Помощи» (компьютер — карточка у кнопки, телефон — лист)
   const [menu, setMenu] = useState<'me' | 'help' | null>(null)
   const meButton = useRef<HTMLButtonElement>(null)
+  // 🔔 Колокольчик (src/bell): компьютер — кнопка вверху меню, у логотипа; телефон — пункт «Ещё» и число на «Ещё»
+  const [bell, setBell] = useState(false)
+  const bellButton = useRef<HTMLButtonElement>(null)
+  const unread = useUnread(Boolean(me.doctor)).data?.unread ?? 0
+  const closeBell = useCallback(() => setBell(false), [])
   const helpButton = useRef<HTMLButtonElement>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
   // «Ещё» снизу — тоже слой: «назад» телефона закрывает его, а не уводит из раздела
@@ -383,6 +397,15 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
             <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={24} height={36} />
             <span>Tish</span>
           </button>
+          {me.doctor && !phone && (
+            <button ref={bellButton} type="button" className={bell ? 'bell-btn active' : 'bell-btn'} aria-haspopup="dialog" aria-expanded={bell}
+              aria-label={unread > 0 ? `Уведомления: непрочитанных ${unread}` : 'Уведомления'} data-tour="bell"
+              onClick={() => { setMenu(null); setFly(null); setBell((b) => !b) }} {...tipOn(unread > 0 ? `Уведомления · ${unread}` : 'Уведомления')}
+              title={narrow ? undefined : 'Уведомления'}>
+              <BellIcon />
+              {unread > 0 && <span className="bell-badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
+            </button>
+          )}
           {/* Свернуть/развернуть — справа от логотипа (2026-11-21, владелец); в свёрнутом меню — под логотипом */}
           {!phone && (
             <button type="button" className="sidebar-toggle" aria-expanded={!narrow} aria-label={narrow ? 'Развернуть меню' : 'Свернуть меню'}
@@ -437,6 +460,7 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
           <button type="button" className={extra.some((s) => s.key === page) || page === 'me' || page === 'help' || more ? 'nav more active' : 'nav more'}
             aria-expanded={more} data-tour="more" onClick={() => { setMenu(null); setSheet(null); setMore(!more) }}>
             <Icon name="more" filled={filled} /> <span>Ещё</span>
+            {me.doctor && <NavCount badge n={unread} loud label={`Ещё: непрочитанных уведомлений — ${unread}`} />}
           </button>
         </nav>
         {me.doctor && !phone && (
@@ -467,6 +491,12 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
               <span className="more-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></span>
               <span className="chev" aria-hidden="true">›</span>
             </button>
+            {me.doctor && (
+              <button type="button" className="more-item" data-section="bell" onClick={() => { setMore(false); whenHistorySettled(() => setBell(true)) }}>
+                <span className="icon" aria-hidden="true"><BellIcon /></span> <span>Уведомления</span>
+                <NavCount n={unread} loud />
+              </button>
+            )}
             {extra.map((s) => (
               <button key={s.key} type="button" className={s.key === page ? 'more-item active' : 'more-item'} data-section={s.key} onClick={() => fromMore(s.key)}>
                 <Icon name={s.key} /> <span>{s.title}</span>
@@ -489,6 +519,14 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
         <MenuPanel label="Помощь" anchor={helpButton} phone={phone} head={<><Icon name="help" /><h2>Помощь</h2></>} onClose={closeMenu}>
           <HelpMenuItems me={me} onChat={() => openHelpChat()} onPick={closeMenu} />
         </MenuPanel>
+      )}
+      {bell && (
+        <BellPanel anchor={bellButton} phone={phone} onClose={closeBell} onOpen={(link) => {
+          setMore(false)
+          setSheet(null)
+          // Лист закрылся и снял свой шаг из истории — тогда переход (lib/back)
+          whenHistorySettled(() => onOpenLink?.(link))
+        }} />
       )}
       {sheetSection && (
         <NavSheet section={sheetSection} subs={subsBy[sheetSection.key] ?? []} active={activeSub(sheetSection.key)}
