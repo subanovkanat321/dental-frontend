@@ -52,7 +52,10 @@ export function startVisualViewport(): void {
   const orient = () => (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait')
   let keyboard = false
   const update = () => {
-    const open = vv.height < window.innerHeight - KEYBOARD
+    // Клавиатура: видимая часть ниже окна — или (iOS 26 в приложении на экране «Домой» сжимает и само окно) печатают,
+    // а видимая часть ниже наибольшей виденной высоты (2026-11-30: «до сих пор так» — kb-open не включался)
+    const max = seen[orient()]
+    const open = vv.height < window.innerHeight - KEYBOARD || (typing() && max > 0 && vv.height < max - KEYBOARD)
     const height = Math.round(vv.height)
     if (!open) seen[orient()] = Math.max(seen[orient()], height, window.innerHeight)
     root.style.setProperty('--vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`)
@@ -94,6 +97,11 @@ export function startVisualViewport(): void {
   // Первое касание после залипания чинит сразу: размеры к этому времени уже настоящие
   document.addEventListener('touchstart', () => { if (stuck()) repair() }, { passive: true })
   // Ушли с поля, а на другое не перешли — клавиатура закрывается: вернуть страницу на место
+  // Поле в фокусе — клавиатура выезжает за ~300 мс, размеры приходят не сразу: перемерить
+  document.addEventListener('focusin', () => {
+    window.setTimeout(update, 120)
+    window.setTimeout(update, 450)
+  })
   document.addEventListener('focusout', () => {
     window.setTimeout(() => {
       if (typing()) return
