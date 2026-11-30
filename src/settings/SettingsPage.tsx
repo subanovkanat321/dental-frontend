@@ -32,6 +32,7 @@ const GuidePage = lazy(() => import('./GuidePage').then((m) => ({ default: m.Gui
 const CalendarPage = lazy(() => import('./CalendarPage').then((m) => ({ default: m.CalendarPage })))
 const ProfilePage = lazy(() => import('./ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const ReviewTimingPage = lazy(() => import('./ReviewTimingPage').then((m) => ({ default: m.ReviewTimingPage })))
+const MapsLinksPage = lazy(() => import('./MapsLinksPage').then((m) => ({ default: m.MapsLinksPage })))
 const ReferralPage = lazy(() => import('./ReferralPage').then((m) => ({ default: m.ReferralPage })))
 const WhatsAppPage = lazy(() => import('./WhatsAppPage').then((m) => ({ default: m.WhatsAppPage })))
 const ComebackAutoPage = lazy(() => import('./ComebackAutoPage').then((m) => ({ default: m.ComebackAutoPage })))
@@ -84,6 +85,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   'patient-news': (t) => clinic('news', t),
   sources: (t) => clinic('sources', t),
   promo: (t) => clinic('promo', t),
+  maps: () => (me, back) => <MapsLinksPage me={me} onBack={back} />,
   tags: () => (me, back) => <TagsPage me={me} onBack={back} />,
   discounts: () => (me, back) => <DiscountsPage me={me} onBack={back} />,
   'visit-edit': () => (me, back) => <VisitEditPage me={me} onBack={back} />,

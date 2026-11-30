@@ -38640,7 +38640,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION" ]
           },
           "newPatients" : {
             "type" : "integer",

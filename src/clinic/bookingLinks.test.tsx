@@ -30,7 +30,7 @@ test('«Ссылки для записи»: своя ссылка с метко�
   const block = await screen.findByRole('region', { name: 'Ссылки для записи' })
   const origin = window.location.origin
   expect(within(block).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
-    `${origin}/c/test1?from=instagram`, `${origin}/c/test1?from=2gis`, `${origin}/c/test1?from=whatsapp`,
+    `${origin}/c/test1?from=instagram`, `${origin}/c/test1?from=2gis`, `${origin}/c/test1?from=gmaps`, `${origin}/c/test1?from=whatsapp`,
     `${origin}/c/test1?from=reels`, `${origin}/c/test1?from=qr`,
   ])
 

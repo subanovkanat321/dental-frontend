@@ -111,10 +111,10 @@ test('«Настройки»: пункт с вкладками раскрыва�
 test('вкладки — по тем же правам, что на страницах: роль, ассистент, частная практика', () => {
   const titles = (...a: Parameters<typeof innerTabsOf>) => innerTabsOf(...a).map((t) => t.key)
   // Руководитель — все вкладки
-  expect(titles('settings', 'attract', me)).toEqual(['sources', 'promo', 'referral', 'birthdays', 'comeback-auto', 'patient-news'])
+  expect(titles('settings', 'attract', me)).toEqual(['sources', 'promo', 'maps', 'referral', 'birthdays', 'comeback-auto', 'patient-news'])
   // Врач без руководства — только свои: «Откуда узнают» и «Промокоды»; «Сообщения пациентам» — не его
   const doctor = { ...me, admin: false }
-  expect(titles('settings', 'attract', doctor)).toEqual(['sources', 'promo'])
+  expect(titles('settings', 'attract', doctor)).toEqual(['sources', 'promo', 'maps'])
   expect(titles('settings', 'messages', doctor)).toEqual([])
   // Ассистенту: у «Привлечения» одна вкладка — раскрывать нечего; «Позвать снова» у него нет (у него «Профосмотр»)
   const assistant: typeof me = { ...me, admin: false, doctorId: undefined, assistantOf: [1] }

@@ -3812,3 +3812,7 @@ button.history-link:hover .history-text { color: var(--link); }
 .doctor-site-profile fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .doctor-site-profile legend { padding: 0; margin-bottom: 4px; }
 .check-row { display: grid; }
+/* «Запись из 2ГИС и Google Карт» (settings/MapsLinksPage) */
+.maps-link h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.maps-link .booking-link a { overflow-wrap: anywhere; }
+.maps-steps { margin: 10px 0 6px; padding-left: 20px; display: grid; gap: 4px; }
