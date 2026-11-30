@@ -1,0 +1,161 @@
+import { useEffect, useState } from 'react'
+
+import type { Schemas } from '../api/client'
+import { Loading } from '../layout/Loading'
+import { plural } from '../lib/plural'
+import { RatingBadge } from './Reviews'
+import { reviewDate } from './reviewText'
+import { SiteHeader } from './SiteHeader'
+import { pricePath } from './pricePath'
+import { getJson } from './web'
+
+export type PricePage = Schemas['PricePagesPage']
+export type PriceTopic = Schemas['PricePagesTopic']
+type PriceClinic = Schemas['PricePagesClinic']
+
+const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
+const clinicsText = (n: number) => `${n} ${plural(n, 'клиника', 'клиники', 'клиник')}`
+
+/**
+ * Страницы цен для Google и Яндекса (/prices, /prices/<услуга>[/<город>], PricePages бэкенда): «Удаление зуба в Бишкеке —
+ * цены в 3 клиниках». Таблица клиник каталога — цена «от» из их прайса, рейтинг (от 3 оценок), «Записаться»; пояснение
+ * услуги без медсоветов, частые вопросы, другие города и услуги. Роботам тот же текст отдаёт nginx (SSI) без JS — его
+ * React заменяет. Цены считает сервер, фронт только показывает. Пока по-русски.
+ */
+export function Prices() {
+  const { slug, city } = pricePath()
+  return slug ? <TopicPage slug={slug} city={city} /> : <PriceIndex />
+}
+
+function PriceIndex() {
+  const [topics, setTopics] = useState<PriceTopic[] | null | 'error'>(null)
+  useEffect(() => {
+    document.title = 'Цены на стоматологию — удаление, чистка, имплантация в клиниках Tish | Tish'
+    void getJson<PriceTopic[]>('/web/prices').then(({ data }) => setTopics(data ?? 'error'))
+  }, [])
+  return (
+    <main className="site-page wide prices-page">
+      <SiteHeader />
+      <Crumbs />
+      <h1>Цены на стоматологию</h1>
+      <p className="hint">Цены «от» из прайсов клиник в Tish — обновляются сами. Выберите услугу, сравните клиники и запишитесь онлайн.</p>
+      {topics === null ? <Loading className="site-message" text="Загрузка…" /> : topics === 'error' ? (
+        <p className="site-message">Не удалось загрузить цены — обновите страницу через минуту.</p>
+      ) : !topics.length ? <p className="site-message">Цены скоро появятся. <a href="/clinics">Все клиники</a></p> : (
+        <ul className="price-topics">
+          {topics.map((t) => (
+            <li key={t.slug}>
+              <a className="site-card price-topic" href={t.url}>
+                <strong>{t.title}</strong>
+                <span className="hint">от <b className="num">{som(t.minSom)}</b> сом · {clinicsText(t.count)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <footer className="site-footer"><a href="/clinics">Все клиники</a> · <a href="/about">Для клиник</a></footer>
+    </main>
+  )
+}
+
+function Crumbs({ title }: { title?: string }) {
+  return (
+    <nav className="price-crumbs hint small" aria-label="Вы здесь">
+      <a href="/clinics">Клиники</a> › {title ? <><a href="/prices">Цены</a> › <span>{title}</span></> : <span>Цены</span>}
+    </nav>
+  )
+}
+
+function TopicPage({ slug, city }: { slug: string; city: string | null }) {
+  const [state, setState] = useState<{ page: PricePage | null; status: number } | null>(null)
+  useEffect(() => {
+    const query = city ? `?city=${encodeURIComponent(city)}` : ''
+    void getJson<PricePage>(`/web/prices/${encodeURIComponent(slug)}${query}`).then(({ data, status }) => setState({ page: data, status }))
+  }, [slug, city])
+  const page = state?.page
+  useEffect(() => {
+    // Как <title> от nginx (SeoController): поисковик видит одно и то же до и после JS
+    if (page) document.title = `${page.h1} | Tish`
+  }, [page])
+  if (!state) return <main className="site-page wide prices-page"><SiteHeader /><Loading className="site-message" text="Загрузка…" /></main>
+  if (!page) {
+    return (
+      <main className="site-page wide prices-page">
+        <SiteHeader />
+        <Crumbs />
+        <div className="site-message">
+          <p>{state.status === 404 ? 'Цен на эту услугу пока нет.' : 'Не удалось загрузить цены — обновите страницу через минуту.'}</p>
+          <p><a className="btn" href="/prices">Все цены</a> <a className="btn" href="/clinics">Все клиники</a></p>
+        </div>
+      </main>
+    )
+  }
+  return (
+    <main className="site-page wide prices-page">
+      <SiteHeader />
+      <Crumbs title={page.title} />
+      <h1>{page.h1}</h1>
+      <p className="price-summary">
+        <span className="site-badge ok">{page.minSom === page.maxSom ? `от ${som(page.minSom)} сом` : `от ${som(page.minSom)} до ${som(page.maxSom)} сом`}</span>
+        <span className="hint">{clinicsText(page.clinics.length)} · цены на {reviewDate(page.updatedOn)}</span>
+      </p>
+      {page.cities.length > 1 && (
+        <nav className="city-chips" aria-label="Город">
+          <a href={`/prices/${page.slug}`} aria-current={page.city ? undefined : 'page'}>Все города</a>
+          {page.cities.map((c) => (
+            <a key={c.slug} href={`/prices/${page.slug}/${c.slug}`} aria-current={page.city === c.name ? 'page' : undefined}>{c.name} · {c.count}</a>
+          ))}
+        </nav>
+      )}
+      <ol className="price-list" aria-label="Клиники и цены">
+        {page.clinics.map((c) => <PriceRow key={c.pageUrl} clinic={c} showCity={!page.city && page.cities.length > 1} />)}
+      </ol>
+      <div className="site-cols price-more">
+        <section className="site-card price-about">
+          <h2>Об услуге</h2>
+          {page.intro.map((p) => <p key={p}>{p}</p>)}
+        </section>
+        <section className="site-card price-faq">
+          <h2>Частые вопросы</h2>
+          {page.faq.map((f, i) => (
+            <details key={f.question} open={i === 0}>
+              <summary>{f.question}</summary>
+              <p>{f.answer}</p>
+            </details>
+          ))}
+        </section>
+      </div>
+      {page.related.length > 0 && (
+        <section className="price-related" aria-labelledby="price-related-title">
+          <h2 id="price-related-title">Другие цены</h2>
+          <ul className="price-related-list">
+            {page.related.map((r) => <li key={r.slug}><a href={r.url}>{r.title}</a></li>)}
+          </ul>
+        </section>
+      )}
+      <footer className="site-footer"><a href="/clinics">Все клиники</a> · <a href="/prices">Все цены</a> · <a href="/about">Для клиник</a></footer>
+    </main>
+  )
+}
+
+function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: boolean }) {
+  const book = c.bookingUrl ?? c.telegramUrl ?? `${c.pageUrl}#book`
+  const where = [showCity ? c.city : null, c.address].filter(Boolean).join(', ')
+  return (
+    <li className="site-card price-row">
+      <div className="price-row-main">
+        <h2><a href={c.pageUrl}>{c.name}</a></h2>
+        <RatingBadge rating={c.rating} />
+        {where && <p className="hint small">📍 {where}</p>}
+        <ul className="price-row-services">
+          {c.services.map((s) => <li key={s.name}><span>{s.name}</span><span className="num">от {som(s.priceSom)} сом</span></li>)}
+        </ul>
+      </div>
+      <div className="price-row-side">
+        <p className="price-from">от <b className="num">{som(c.priceSom)}</b> сом</p>
+        <a className="btn primary" href={book} {...(book.startsWith('https://t.me') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>Записаться</a>
+        <a className="btn ghost small" href={c.pageUrl}>Врачи и все цены</a>
+      </div>
+    </li>
+  )
+}

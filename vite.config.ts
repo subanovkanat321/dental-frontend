@@ -186,7 +186,7 @@ const colorMixPostcss = {
 
 /**
  * Короткие адреса страниц сайта → их HTML — как nginx на проде (deploy/nginx/default.conf.template бэкенда): /clinics,
- * /c/<код>, /join, /go, /guide, /tour, /learn…, /plan, /x, /r/<секрет>, /pay/<токен>, /about, /call.html. Без этого в
+ * /c/<код>, /prices[/<услуга>[/<город>]], /join, /go, /guide, /tour, /learn…, /plan, /x, /r/<секрет>, /pay/<токен>, /about, /call.html. Без этого в
  * `npm run dev` /clinics открывал index.html (Mini App) — а страница клиники при 404 уводит на /clinics, и
  * Mini App без входа бесконечно просил /api/patient/me. null — не страница сайта (CRM, Mini App, файлы).
  */
@@ -198,6 +198,7 @@ export function sitePageFor(path: string): string | null {
   const clean = path.length > 1 ? path.replace(/\/$/, '') : path
   if (exact[clean]) return `/site/${exact[clean]}.html`
   if (/^\/c\/[A-Za-z0-9_-]+$/.test(clean)) return '/site/clinic.html'
+  if (/^\/prices(\/[a-z0-9-]+){0,2}$/.test(clean)) return '/site/prices.html'
   if (/^\/learn\/[^/]+$/.test(clean)) return '/site/learn.html'
   if (/^\/r\/[^/]+$/.test(clean)) return '/site/review.html'
   if (/^\/pay\/[^/]+$/.test(clean)) return '/site/pay.html'
@@ -235,7 +236,7 @@ export default defineConfig({
       // CRM и Mini App — index.html; страницы сайта — свои HTML с og:-тегами и лёгкими скриптами
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
-        ...Object.fromEntries(['clinic', 'clinics', 'join', 'go', 'call', 'guide', 'plan', 'review', 'pay', 'learn', 'about', 'tour', 'x'].map((name) => [name, resolve(import.meta.dirname, `site/${name}.html`)])),
+        ...Object.fromEntries(['clinic', 'clinics', 'prices', 'join', 'go', 'call', 'guide', 'plan', 'review', 'pay', 'learn', 'about', 'tour', 'x'].map((name) => [name, resolve(import.meta.dirname, `site/${name}.html`)])),
       },
     },
   },

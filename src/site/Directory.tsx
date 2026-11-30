@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
-import { fromPrice, searchClinic, sortedHits } from '../lib/serviceSearch'
+import { fromPrice, priceTopicFor, searchClinic, sortedHits } from '../lib/serviceSearch'
 import { FreeToday } from './FreeToday'
 import { InAppHint, LangSwitch } from './ClinicSite'
 import { RatingBadge } from './Reviews'
 import { SiteHeader } from './SiteHeader'
+import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic } from './web'
 import { Loading } from '../layout/Loading'
 
@@ -21,6 +22,7 @@ const TEXTS = {
     inAppTop: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или «📲 открыть Telegram» у клиники.', openTg: 'открыть Telegram',
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
     openNow: 'Открыто сейчас', weekends: 'Работают в выходные', kids: 'Детский врач', noPrice: 'цену уточните в клинике',
+    prices: 'Цены на услуги', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
   ky: {
     title: 'Тиш дарыгерине жазылуу', tagline: 'Клиниканы же дарыгерди тандап, Telegram аркылуу бир мүнөттө жазылыңыз — бот эскертет 😊',
@@ -32,6 +34,8 @@ const TEXTS = {
     inAppTop: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» же клиниканын «📲 Telegram’ды ачуу» баскычын басыңыз.', openTg: 'Telegram’ды ачуу',
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
     openNow: 'Азыр ачык', weekends: 'Дем алыш күндөрү иштейт', kids: 'Балдар дарыгери', noPrice: 'баасын клиникадан сураңыз',
+    // Страницы цен пока по-русски
+    prices: 'Кызматтардын баалары', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
 }
 
@@ -76,8 +80,11 @@ export function Directory() {
   const [initial] = useState(fromUrl)
   const [max, setMax] = useState<number | null>(initial.max)
   const [flags, setFlags] = useState<Set<Flag>>(initial.flags)
+  // Страницы цен (/prices): ссылка под поиском по услуге и список внизу — для пациентов и поисковиков
+  const [topics, setTopics] = useState<PriceTopic[]>([])
   useEffect(() => {
     void getJson<DirectoryClinic[]>('/web/clinics').then(({ data }) => setClinics(data ?? 'error'))
+    void getJson<PriceTopic[]>('/web/prices').then(({ data }) => setTopics(data ?? []))
   }, [])
   useEffect(() => {
     document.title = t.title
@@ -113,6 +120,11 @@ export function Directory() {
   // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки)
   const flagChips = ([['open', t.openNow, 'openNow'], ['weekend', t.weekends, 'weekends'], ['kids', t.kids, 'kids']] as const)
     .filter(([f, , key]) => flags.has(f) || (list.length > 1 && list.some((c) => c[key])))
+  const topic = priceTopicFor(query, topics)
+  const topicCity = topic?.cities.find((c) => c.name === filter.city)
+  const topicLink = topic && (topicCity && topic.cities.length > 1
+    ? { url: `${topic.url}/${topicCity.slug}`, where: topicCity.where }
+    : { url: topic.url, where: topic.cities.length === 1 ? topic.cities[0]!.where : '' })
   const priceChips = [...new Set([...PRICE_CHIPS, ...(max ? [max] : [])])].sort((a, b) => a - b)
   const resetAll = () => {
     filter.setQuery('')
@@ -153,6 +165,9 @@ export function Directory() {
                 </div>
               )}
             </div>
+          )}
+          {topic && topicLink && (
+            <a className="price-link" href={topicLink.url}>{t.pricesFor(topic.genitive, topicLink.where)} ›</a>
           )}
           {clinics.length === 0 ? <p className="site-message">{t.empty}</p> : found.length === 0 ? (
             <div className="site-message">
@@ -201,6 +216,14 @@ export function Directory() {
             </div>
           )}
         </>
+      )}
+      {topics.length > 0 && (
+        <nav className="price-related" aria-labelledby="catalog-prices">
+          <h2 id="catalog-prices">{t.prices}</h2>
+          <ul className="price-related-list">
+            {topics.map((p) => <li key={p.slug}><a href={p.url}>{p.title}</a></li>)}
+          </ul>
+        </nav>
       )}
       <footer className="site-footer">{t.forClinics}: <a href="/about">{t.about}</a> · <a href="/login">{t.login}</a> · <a href="/join">{t.join}</a></footer>
     </main>

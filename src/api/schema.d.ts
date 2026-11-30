@@ -6132,6 +6132,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["topics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/prices/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["page_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/plan/{token}": {
         parameters: {
             query?: never;
@@ -6155,7 +6187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_2"];
+        get: operations["page_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13255,6 +13287,77 @@ export interface components {
             /** Format: int32 */
             freeMonths: number;
         };
+        PricePagesCity: {
+            slug: string;
+            name: string;
+            /** Format: int32 */
+            count: number;
+            where: string;
+        };
+        PricePagesTopic: {
+            slug: string;
+            title: string;
+            genitive: string;
+            url: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            minSom: number;
+            cities: components["schemas"]["PricePagesCity"][];
+            words: string[];
+        };
+        PricePagesClinic: {
+            name: string;
+            pageUrl: string;
+            address?: string;
+            city?: string;
+            /** Format: int32 */
+            priceSom: number;
+            services: components["schemas"]["PricePagesSvc"][];
+            rating: components["schemas"]["PublicRating"];
+            bookingUrl?: string;
+            telegramUrl?: string;
+        };
+        PricePagesFaq: {
+            question: string;
+            answer: string;
+        };
+        PricePagesLink: {
+            slug: string;
+            title: string;
+            url: string;
+        };
+        PricePagesPage: {
+            slug: string;
+            title: string;
+            h1: string;
+            description: string;
+            path: string;
+            canonical: string;
+            city?: string;
+            where: string;
+            intro: string[];
+            clinics: components["schemas"]["PricePagesClinic"][];
+            /** Format: int32 */
+            minSom: number;
+            /** Format: int32 */
+            maxSom: number;
+            faq: components["schemas"]["PricePagesFaq"][];
+            cities: components["schemas"]["PricePagesCity"][];
+            related: components["schemas"]["PricePagesLink"][];
+            /** Format: date */
+            updatedOn: string;
+        };
+        PricePagesSvc: {
+            name: string;
+            /** Format: int32 */
+            priceSom: number;
+        };
+        PublicRating: {
+            average?: number;
+            /** Format: int64 */
+            count: number;
+        };
         PayRequisitesPage: {
             clinicName?: string;
             doctorName?: string;
@@ -13346,11 +13449,6 @@ export interface components {
             priceSom?: number;
             /** @enum {string} */
             group: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
-        };
-        PublicRating: {
-            average?: number;
-            /** Format: int64 */
-            count: number;
         };
         ClinicPageControllerDoctor: {
             fullName: string;
@@ -28228,6 +28326,50 @@ export interface operations {
             };
         };
     };
+    topics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricePagesTopic"][];
+                };
+            };
+        };
+    };
+    page_2: {
+        parameters: {
+            query?: {
+                city?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricePagesPage"];
+                };
+            };
+        };
+    };
     plan_1: {
         parameters: {
             query?: never;
@@ -28250,7 +28392,7 @@ export interface operations {
             };
         };
     };
-    page_2: {
+    page_3: {
         parameters: {
             query?: never;
             header?: never;

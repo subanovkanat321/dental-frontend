@@ -15398,6 +15398,60 @@
         }
       }
     },
+    "/web/prices" : {
+      "get" : {
+        "tags" : [ "price-controller" ],
+        "operationId" : "topics",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PricePagesTopic"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/prices/{slug}" : {
+      "get" : {
+        "tags" : [ "price-controller" ],
+        "operationId" : "page_2",
+        "parameters" : [ {
+          "name" : "slug",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PricePagesPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/plan/{token}" : {
       "get" : {
         "tags" : [ "plan-page-controller" ],
@@ -15427,7 +15481,7 @@
     "/web/pay/{token}" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "page_2",
+        "operationId" : "page_3",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -31105,6 +31159,217 @@
         },
         "required" : [ "clinicName", "freeMonths" ]
       },
+      "PricePagesCity" : {
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "where" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "name", "slug", "where" ]
+      },
+      "PricePagesTopic" : {
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "genitive" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesCity"
+            }
+          },
+          "words" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "cities", "count", "genitive", "minSom", "slug", "title", "url", "words" ]
+      },
+      "PricePagesClinic" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "pageUrl" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesSvc"
+            }
+          },
+          "rating" : {
+            "$ref" : "#/components/schemas/PublicRating"
+          },
+          "bookingUrl" : {
+            "type" : "string"
+          },
+          "telegramUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "pageUrl", "priceSom", "rating", "services" ]
+      },
+      "PricePagesFaq" : {
+        "properties" : {
+          "question" : {
+            "type" : "string"
+          },
+          "answer" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer", "question" ]
+      },
+      "PricePagesLink" : {
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "slug", "title", "url" ]
+      },
+      "PricePagesPage" : {
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "h1" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "canonical" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "where" : {
+            "type" : "string"
+          },
+          "intro" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "clinics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesClinic"
+            }
+          },
+          "minSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "faq" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesFaq"
+            }
+          },
+          "cities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesCity"
+            }
+          },
+          "related" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesLink"
+            }
+          },
+          "updatedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "canonical", "cities", "clinics", "description", "faq", "h1", "intro", "maxSom", "minSom", "path", "related", "slug", "title", "updatedOn", "where" ]
+      },
+      "PricePagesSvc" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "priceSom" ]
+      },
+      "PublicRating" : {
+        "properties" : {
+          "average" : {
+            "type" : "number"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "count" ]
+      },
       "PayRequisitesPage" : {
         "properties" : {
           "clinicName" : {
@@ -31351,18 +31616,6 @@
           }
         },
         "required" : [ "group", "name" ]
-      },
-      "PublicRating" : {
-        "properties" : {
-          "average" : {
-            "type" : "number"
-          },
-          "count" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        },
-        "required" : [ "count" ]
       },
       "ClinicPageControllerDoctor" : {
         "properties" : {

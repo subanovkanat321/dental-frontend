@@ -67,3 +67,24 @@ export function fromPrice(hits: CatalogService[]): number | null {
 export function sortedHits(hits: CatalogService[]): CatalogService[] {
   return [...hits].sort((a, b) => (a.priceSom ?? Infinity) - (b.priceSom ?? Infinity) || a.name.localeCompare(b.name, 'ru'))
 }
+
+/** Страница цен в списке /web/prices (PricePages бэкенда): название, «удаление зуба», основы слов. */
+export type PriceTopicRef = { slug: string; title: string; genitive: string; url: string; words: string[] }
+
+/**
+ * Страница цен под поиск каталога: «удаление» → «Удаление зуба», «зуб мудрости» → «Удаление зуба мудрости», «чистка» →
+ * «Профессиональная чистка зубов». Каждое слово запроса — в названии страницы или в её словах; подходит несколько —
+ * первая (порядок сервера: от общей к частной). Пустой запрос или нет такой — null.
+ */
+export function priceTopicFor<T extends PriceTopicRef>(query: string, topics: T[]): T | null {
+  const words = norm(query).split(/\s+/).filter((w) => w.length >= 3)
+  if (!words.length) return null
+  return topics.find((t) => {
+    const title = norm(t.title)
+    return words.every((w) => {
+      const s = stem(w)
+      return title.includes(s) || t.words.some((k) => k.startsWith(s) || s.startsWith(k))
+        || ALIASES.some(([prefix, extra]) => w.startsWith(prefix) && extra.some((e) => title.includes(e) || t.words.includes(e)))
+    })
+  }) ?? null
+}

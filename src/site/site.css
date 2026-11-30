@@ -259,3 +259,47 @@ body.site {
 .review-publish { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--sunken); cursor: pointer; line-height: 1.4; }
 .review-publish input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
 .review-publish .hint { display: block; margin-top: 2px; }
+
+/* Страницы цен /prices (PricePages бэкенда): клиники и цены «от», пояснение, вопросы */
+.prices-page h1 { margin: 4px 0 0; }
+.price-crumbs { margin: 0; }
+.price-crumbs a { color: var(--link); }
+.price-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+.prices-page .city-chips a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--separator);
+  background: var(--card); color: var(--text); text-decoration: none; font-weight: 500; }
+.prices-page .city-chips a[aria-current="page"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.price-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.price-row { grid-template-columns: 1fr; }
+.price-row h2 { margin: 0; font-size: 1.15rem; }
+.price-row h2 a { color: var(--text); text-decoration: none; }
+.price-row-main { display: grid; gap: 6px; align-content: start; }
+.price-row-main p { margin: 0; }
+.price-row-services { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
+.price-row-services li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--separator); font-size: .95rem; }
+.price-row-services li:last-child { border-bottom: none; }
+.price-row-services .num { flex: none; color: var(--hint); }
+.price-row-side { display: grid; gap: 8px; align-content: start; }
+.price-from { margin: 0; font-size: 1.1rem; }
+.price-from b { font: 600 1.5rem var(--display); }
+.price-more { align-items: start; }
+.price-about p, .price-faq p { margin: 0; line-height: 1.55; }
+.price-about h2, .price-faq h2 { margin: 0; }
+.price-faq details { border-bottom: 1px solid var(--separator); padding: 10px 0; }
+.price-faq details:last-child { border-bottom: none; }
+.price-faq summary { cursor: pointer; font-weight: 600; }
+.price-faq details p { margin-top: 8px; color: var(--hint); }
+.price-related h2 { font-size: 1.1rem; }
+.price-related-list, .price-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.price-related-list a { display: inline-flex; padding: 8px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--separator); color: var(--link); text-decoration: none; }
+.price-topics { display: grid; grid-template-columns: 1fr; }
+.price-topic { display: grid; gap: 4px; color: var(--text); text-decoration: none; }
+.price-topic strong { font-size: 1.05rem; }
+@media (min-width: 760px) {
+  .price-row { grid-template-columns: 1fr 220px; align-items: start; gap: 24px; }
+  .price-topics { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+}
+/* HTML для роботов (SSI): до запуска JS — простая читаемая таблица */
+.prices-ssr table { width: 100%; border-collapse: collapse; }
+.prices-ssr th, .prices-ssr td { padding: 8px; border-bottom: 1px solid var(--separator); text-align: left; vertical-align: top; }
+.price-link { justify-self: start; display: inline-flex; padding: 10px 16px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink);
+  font-weight: 600; text-decoration: none; }
