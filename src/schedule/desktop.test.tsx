@@ -64,9 +64,11 @@ test('компьютер: сводка дня справа — первый пр
   expect(screen.getAllByRole('group', { name: 'Требует внимания' })).toHaveLength(1)
   expect(within(summary).getByText('5 ч свободно')).toBeInTheDocument()
   await userEvent.click(within(summary).getByRole('button', { name: 'Записать к врачу Айгерим Садыкова на 13:00' }))
-  // Карточка «Новая запись» встаёт на место сводки
-  expect(await screen.findByRole('complementary', { name: 'Новая запись' })).toBeInTheDocument()
-  expect(screen.queryByRole('complementary', { name: 'Сводка дня' })).not.toBeInTheDocument()
+  // «Новая запись» — модалка посередине поверх затемнённого фона (2026-11-30); сводка под ней остаётся на месте
+  const panel = await screen.findByRole('complementary', { name: 'Новая запись' })
+  expect(panel.previousElementSibling).toHaveClass('new-appt-backdrop')
+  expect(screen.getByRole('complementary', { name: 'Сводка дня' })).toBeInTheDocument()
+  expect(document.querySelector('.schedule')).toHaveClass('with-summary')
 })
 
 test('компьютер: «×» в сводке скрывает её, «Сводка дня» в шапке возвращает', async () => {
