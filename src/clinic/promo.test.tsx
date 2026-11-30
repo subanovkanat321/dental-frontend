@@ -75,9 +75,13 @@ test('«Промокоды»: отчёт по коду, новый промок�
   expect(within(panel).getByRole('textbox', { name: 'Промокод' })).toHaveValue('OSEN5')
   await user.type(within(panel).getByRole('textbox', { name: /Где опубликован/ }), 'Листовки')
   await user.type(within(panel).getByRole('spinbutton', { name: 'Скидка, %' }), '5')
+  // Акция в каталоге Tish (V283) — руководитель: отметка, заголовок и условия
+  await user.click(within(panel).getByRole('checkbox', { name: /Показывать в каталоге/ }))
+  await user.type(within(panel).getByRole('textbox', { name: 'Заголовок для пациентов' }), 'Осмотр бесплатно')
   await user.click(within(panel).getByRole('button', { name: 'Добавить' }))
   expect(await within(table).findByRole('button', { name: '🎟 OSEN5' })).toBeInTheDocument()
-  expect(created).toEqual({ code: 'OSEN5', description: 'Листовки', discountText: '', active: true, discountPercent: 5 })
+  expect(created).toEqual({ code: 'OSEN5', description: 'Листовки', discountText: '', active: true, discountPercent: 5,
+    catalog: true, catalogTitle: 'Осмотр бесплатно', catalogTerms: '' })
 
   await user.click(within(table).getByRole('button', { name: '🎟 ZUBY10' }))
   const edit = await screen.findByRole('complementary', { name: 'Промокод' })

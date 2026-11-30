@@ -172,3 +172,18 @@ test('кыргызча: вкладки, «Свободно сегодня» и �
   expect(screen.getByRole('searchbox', { name: 'Клиника, дарыгер, дарек же кызмат' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Жазылуу: Улыбка' })).toBeInTheDocument()
 })
+
+test('этап 3а: акция клиники — бейдж и строка, фильтр «🎁 Акции»', async () => {
+  fakeTelegram()
+  window.history.replaceState(null, '', '/?screen=find')
+  backend(me(), [])
+  server.use(http.get('*/web/clinics', () => HttpResponse.json(CATALOG.map((c) => (c.pageUrl === '/c/aktish'
+    ? { ...c, promos: [{ title: 'Детский осмотр перед школой −20%', validUntil: '2026-12-31', code: 'SCHOOL' }] } : c)))))
+  const user = userEvent.setup()
+  renderApp()
+  await screen.findByRole('heading', { name: 'Ак-Тиш' })
+  expect(screen.getByText('Детский осмотр перед школой −20%', { exact: false })).toBeInTheDocument()
+  expect(screen.getByText('до 31.12 · промокод SCHOOL')).toBeInTheDocument()
+  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: '🎁 Акции' }))
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Ак-Тиш'])
+})

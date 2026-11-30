@@ -9639,6 +9639,9 @@ export interface components {
             active?: boolean;
             /** Format: date */
             validUntil?: string;
+            catalog?: boolean;
+            catalogTitle?: string;
+            catalogTerms?: string;
         };
         PromoCodesCode: {
             /** Format: int64 */
@@ -9653,6 +9656,9 @@ export interface components {
             validUntil?: string;
             /** Format: int64 */
             appointments: number;
+            catalog?: boolean;
+            catalogTitle?: string;
+            catalogTerms?: string;
         };
         WhatsAppControllerSecrets: {
             /** Format: int64 */
@@ -13518,6 +13524,7 @@ export interface components {
             weekends?: boolean;
             kids?: boolean;
             rating?: components["schemas"]["PublicRating"];
+            promos?: components["schemas"]["PromoCodesCatalogPromo"][];
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -13533,6 +13540,13 @@ export interface components {
             priceSom?: number;
             /** @enum {string} */
             group: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+        };
+        PromoCodesCatalogPromo: {
+            title: string;
+            terms?: string;
+            /** Format: date */
+            validUntil?: string;
+            code: string;
         };
         ClinicPageControllerDoctor: {
             fullName: string;

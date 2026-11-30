@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
-import { fromPrice, priceTopicFor, searchClinic, sortedHits } from '../lib/serviceSearch'
+import { CATALOG_FLAGS, catalogRows, hasFlag, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
+import { promoDetails, promoPageUrl } from '../lib/catalogPromo'
+import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
 import { FreeToday } from './FreeToday'
 import { InAppHint, LangSwitch } from './ClinicSite'
 import { RatingBadge } from './Reviews'
@@ -22,7 +24,7 @@ const TEXTS = {
     inAppTop: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или «📲 открыть Telegram» у клиники.', openTg: 'открыть Telegram',
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
     openNow: 'Открыто сейчас', weekends: 'Работают в выходные', kids: 'Детский врач', noPrice: 'цену уточните в клинике',
-    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча',
+    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акции', promo: '🎁 Акция',
     prices: 'Цены на услуги', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
   ky: {
@@ -35,21 +37,24 @@ const TEXTS = {
     inAppTop: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» же клиниканын «📲 Telegram’ды ачуу» баскычын басыңыз.', openTg: 'Telegram’ды ачуу',
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
     openNow: 'Азыр ачык', weekends: 'Дем алыш күндөрү иштейт', kids: 'Балдар дарыгери', noPrice: 'баасын клиникадан сураңыз',
-    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча',
+    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция',
     // Страницы цен пока по-русски
     prices: 'Кызматтардын баалары', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
 }
 
-/** Цены-подсказки «до N сом» под поиском по услуге. */
-const PRICE_CHIPS = [2000, 5000]
-
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
-
-type Flag = 'open' | 'weekend' | 'kids' | 'ky'
 
 /** В клинике есть врач, который принимает на кыргызском (профиль врача, V282). */
 const kyrgyz = (c: DirectoryClinic) => c.doctors.some((d) => d.languages?.includes('ky'))
+
+const base = (c: DirectoryClinic) => [c.name, c.address, c.city, ...c.doctors.map((d) => d.fullName)]
+
+/** Клиника каталога — для фильтров и порядка (lib/catalogFilter, общий с Mini App). */
+const entryOf = (c: DirectoryClinic): CatalogEntry => ({
+  base: base(c), services: c.services, openNow: c.openNow, weekends: c.weekends, kids: c.kids, ky: kyrgyz(c),
+  promo: Boolean(c.promos?.length),
+})
 
 /**
  * Фильтры каталога в адресе (?q=удаление&max=3000&open=1&weekend=1&kids=1) — ссылкой можно поделиться. Только
@@ -60,16 +65,16 @@ function fromUrl() {
   const max = Number(p.get('max'))
   return {
     q: (p.get('q') ?? '').slice(0, 100), max: Number.isInteger(max) && max > 0 ? max : null,
-    flags: new Set<Flag>((['open', 'weekend', 'kids', 'ky'] as Flag[]).filter((f) => p.get(f) === '1')),
+    flags: new Set<CatalogFlag>(CATALOG_FLAGS.filter((f) => p.get(f) === '1')),
   }
 }
 
-function toUrl(q: string, max: number | null, flags: Set<Flag>) {
+function toUrl(q: string, max: number | null, flags: Set<CatalogFlag>) {
   const url = new URL(window.location.href)
   const set = (key: string, value: string | null) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key))
   set('q', q.trim() || null)
   set('max', max ? String(max) : null)
-  for (const f of ['open', 'weekend', 'kids', 'ky'] as Flag[]) set(f, flags.has(f) ? '1' : null)
+  for (const f of CATALOG_FLAGS) set(f, flags.has(f) ? '1' : null)
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
 }
 
@@ -83,8 +88,7 @@ export function Directory() {
   const t = TEXTS[lang]
   const [clinics, setClinics] = useState<DirectoryClinic[] | null | 'error'>(null)
   const [initial] = useState(fromUrl)
-  const [max, setMax] = useState<number | null>(initial.max)
-  const [flags, setFlags] = useState<Set<Flag>>(initial.flags)
+  const { flags, toggle, max, setMax, reset } = useCatalogFlags(initial)
   // Страницы цен (/prices): ссылка под поиском по услуге и список внизу — для пациентов и поисковиков
   const [topics, setTopics] = useState<PriceTopic[]>([])
   useEffect(() => {
@@ -95,7 +99,6 @@ export function Directory() {
     document.title = t.title
   }, [t.title])
   const list = Array.isArray(clinics) ? clinics : []
-  const base = (c: DirectoryClinic) => [c.name, c.address, c.city, ...c.doctors.map((d) => d.fullName)]
   // Поиск по услуге полезен и при двух клиниках; без прайсов — как раньше, с шести клиник
   const withServices = list.some((c) => c.services?.length)
   const filter = useClinicFilter(list, base, {
@@ -106,29 +109,15 @@ export function Directory() {
     toUrl(filter.query, max, flags)
   }, [filter.query, max, flags])
   const query = filter.showSearch ? filter.query : ''
-  const rows = filter.shown.map((c, index) => {
-    const { hits } = searchClinic(base(c), c.services, query)
-    return { c, index, hits: sortedHits(hits), price: fromPrice(hits) }
-  })
   // Нашлась услуга — фильтр цены и сортировка: с услугой первыми, дешевле выше, без цены — после
-  const byService = rows.some((r) => r.hits.length)
-  const found = rows
-    .filter((r) => (!flags.has('open') || r.c.openNow) && (!flags.has('weekend') || r.c.weekends) && (!flags.has('kids') || r.c.kids)
-      && (!flags.has('ky') || kyrgyz(r.c)))
-    .filter((r) => !byService || !max || (r.price != null && r.price <= max))
-    .sort((a, b) => byService ? (Number(b.hits.length > 0) - Number(a.hits.length > 0)) || ((a.price ?? Infinity) - (b.price ?? Infinity)) || a.index - b.index : 0)
-  const toggle = (f: Flag) => setFlags((now) => {
-    const next = new Set(now)
-    if (next.has(f)) next.delete(f)
-    else next.add(f)
-    return next
-  })
-  // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки)
-  const flagChips = ([['open', t.openNow, 'openNow'], ['weekend', t.weekends, 'weekends'], ['kids', t.kids, 'kids']] as const)
-    .filter(([f, , key]) => flags.has(f) || (list.length > 1 && list.some((c) => c[key])))
-    .map(([f, label]) => [f, label] as [Flag, string])
-  // «Кыргызча» — врачи отметили язык приёма в профиле (V282); чип — когда хоть у одного врача отмечен
-  if (flags.has('ky') || list.some(kyrgyz)) flagChips.push(['ky', t.kyrgyz])
+  const { rows: found, byService } = catalogRows(filter.shown, entryOf, query, flags, max)
+  // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки). «Открыто сейчас» и
+  // подобные — от двух клиник; «Кыргызча» (V282) и «Акции» (V283) — когда есть хоть у одной
+  const labels: Partial<Record<CatalogFlag, string>> = { open: t.openNow, weekend: t.weekends, kids: t.kids, ky: t.kyrgyz, promo: t.promos }
+  const entries = list.map(entryOf)
+  const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
+    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || list.length > 1) && entries.some((e) => hasFlag(e, f))))
+    .map((f) => [f, labels[f]!] as [CatalogFlag, string])
   const topic = priceTopicFor(query, topics)
   const topicCity = topic?.cities.find((c) => c.name === filter.city)
   const topicLink = topic && (topicCity && topic.cities.length > 1
@@ -138,8 +127,7 @@ export function Directory() {
   const resetAll = () => {
     filter.setQuery('')
     filter.setCity('')
-    setMax(null)
-    setFlags(new Set())
+    reset()
   }
   return (
     // Ноутбук: карточки клиник сеткой в 2–3 колонки (site.css, .site-grid)
@@ -189,12 +177,18 @@ export function Directory() {
                 <article key={c.pageUrl} className="site-card">
                   <h2>{c.name || t.clinic}</h2>
                   <RatingBadge rating={c.rating} lang={lang} />
-                  {(c.openNow || c.kids) && (
+                  {(c.openNow || c.kids || c.promos?.length) && (
                     <p className="site-badges">
+                      {c.promos?.length ? <span className="site-badge promo">{t.promo}</span> : null}
                       {c.openNow && <span className="site-badge ok">{t.openNow}</span>}
                       {c.kids && <span className="site-badge">{t.kids}</span>}
                     </p>
                   )}
+                  {c.promos?.slice(0, 1).map((p) => (
+                    <a key={p.code} className="catalog-promo" href={promoPageUrl(c.pageUrl, p)}>
+                      <strong>🎁 {p.title}</strong><span>{promoDetails(p, lang)}</span>
+                    </a>
+                  ))}
                   {hits.length > 0 && (
                     <ul className="site-hits">
                       {hits.slice(0, 2).map((s) => (

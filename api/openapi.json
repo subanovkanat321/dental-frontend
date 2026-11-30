@@ -22113,6 +22113,15 @@
           "validUntil" : {
             "type" : "string",
             "format" : "date"
+          },
+          "catalog" : {
+            "type" : "boolean"
+          },
+          "catalogTitle" : {
+            "type" : "string"
+          },
+          "catalogTerms" : {
+            "type" : "string"
           }
         }
       },
@@ -22145,6 +22154,15 @@
           "appointments" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "catalog" : {
+            "type" : "boolean"
+          },
+          "catalogTitle" : {
+            "type" : "string"
+          },
+          "catalogTerms" : {
+            "type" : "string"
           }
         },
         "required" : [ "active", "appointments", "id" ]
@@ -31818,6 +31836,12 @@
           },
           "rating" : {
             "$ref" : "#/components/schemas/PublicRating"
+          },
+          "promos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PromoCodesCatalogPromo"
+            }
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -31863,6 +31887,24 @@
           }
         },
         "required" : [ "group", "name" ]
+      },
+      "PromoCodesCatalogPromo" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "terms" : {
+            "type" : "string"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "code" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "title" ]
       },
       "ClinicPageControllerDoctor" : {
         "properties" : {

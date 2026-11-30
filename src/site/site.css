@@ -230,6 +230,11 @@ body.site {
 .site-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 0; }
 .site-badge { padding: 2px 10px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .85rem; font-weight: 600; }
 .site-badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.site-badge.promo { background: var(--promo-badge); color: var(--promo-ink); }
+/* Акция клиники в каталоге (V283): тёплый цвет — только у акции (DESIGN.md); цена «от» не меняется, это текст */
+.catalog-promo { display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--promo-line); border-radius: 12px; background: var(--promo-bg);
+  color: var(--promo-ink) !important; text-decoration: none; }
+.catalog-promo span { font-size: .88rem; }
 .site-hits { display: grid; margin: 0; padding: 0; list-style: none; }
 .site-hits li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--separator); }
 .site-hits li:last-child { border-bottom: none; }

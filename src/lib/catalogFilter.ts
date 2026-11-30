@@ -4,50 +4,90 @@ import { fromPrice, searchClinic, sortedHits, type CatalogService } from './serv
 
 /**
  * Фильтры и порядок каталога клиник поверх поиска по услуге (serviceSearch): «Открыто сейчас», «Работают в выходные»,
- * «Детский врач» и цена «до N сом». Логика — та же, что у каталога сайта /clinics (src/site/Directory.tsx); отдельным
- * модулем — для поиска стоматолога в Mini App пациента (src/patient/FindScreen.tsx). Только показ: цены и признаки
- * присылает сервер (/web/clinics), фронт их не считает.
+ * «Детский врач», «Кыргызча», «Акции», «Проверенные», «Рассрочка», цена «до N сом» и «📍 Рядом со мной». Одна логика
+ * для каталога сайта /clinics (src/site/Directory.tsx) и поиска стоматолога в Mini App (src/patient/FindScreen.tsx).
+ * Только показ: цены и признаки присылает сервер (/web/clinics), фронт их не считает. Расстояние «N км» — на клиенте:
+ * где пациент, на сервер не уходит.
  */
-export type CatalogFlag = 'open' | 'weekend' | 'kids'
+export type CatalogFlag = 'open' | 'weekend' | 'kids' | 'ky' | 'promo' | 'verified' | 'installments'
+
+/** Все фильтры по порядку чипов. */
+export const CATALOG_FLAGS: CatalogFlag[] = ['open', 'weekend', 'kids', 'ky', 'promo', 'verified', 'installments']
 
 /** Цены-подсказки «до N сом» под поиском по услуге — как на сайте. */
 export const PRICE_CHIPS = [2000, 5000]
 
-/** Что нужно от клиники для фильтров: текст поиска, прайс и признаки. */
+/** Точка на карте: широта и долгота. */
+export type GeoPoint = { lat: number; lon: number }
+
+/** Что нужно от клиники для фильтров: текст поиска, прайс, признаки и точка на карте. */
 export type CatalogEntry = {
   base: (string | null | undefined)[]
   services?: CatalogService[] | null
   openNow?: boolean | null
   weekends?: boolean | null
   kids?: boolean | null
+  /** врач принимает на кыргызском (профиль врача) */
+  ky?: boolean | null
+  /** есть акция в каталоге */
+  promo?: boolean | null
+  /** «✓ Проверена Tish» */
+  verified?: boolean | null
+  installments?: boolean | null
+  point?: GeoPoint | null
 }
 
-export type CatalogRow<C> = { c: C; index: number; hits: CatalogService[]; price: number | null }
+const FLAG_KEY: Record<CatalogFlag, keyof CatalogEntry> = {
+  open: 'openNow', weekend: 'weekends', kids: 'kids', ky: 'ky', promo: 'promo', verified: 'verified', installments: 'installments',
+}
+
+/** Подходит ли клиника под фильтр. */
+export const hasFlag = (e: CatalogEntry, f: CatalogFlag) => Boolean(e[FLAG_KEY[f]])
+
+export type CatalogRow<C> = { c: C; index: number; hits: CatalogService[]; price: number | null; km: number | null }
+
+/** Расстояние по прямой, км (формула гаверсинусов). */
+export function distanceKm(a: GeoPoint, b: GeoPoint): number {
+  const rad = (d: number) => (d * Math.PI) / 180
+  const dLat = rad(b.lat - a.lat)
+  const dLon = rad(b.lon - a.lon)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+/** «0,8 км», «3,4 км», «12 км». */
+export function kmText(km: number): string {
+  return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: km < 10 ? 1 : 0 }).format(km)} км`
+}
 
 /**
- * Отфильтровать и упорядочить: нашлась услуга — с ней первыми, дешевле выше, без цены — после; «до N сом» — только
- * среди клиник с ценой. Без услуги в запросе — порядок списка.
+ * Отфильтровать и упорядочить: нашлась услуга — с ней первыми; «Рядом со мной» — ближе выше, без точки на карте — в
+ * конце; иначе при услуге — дешевле выше, без цены — после. «до N сом» — только среди клиник с ценой. Без услуги и без
+ * «рядом» — порядок списка.
  */
-export function catalogRows<C>(shown: C[], entry: (c: C) => CatalogEntry, query: string, flags: Set<CatalogFlag>, max: number | null):
-  { rows: CatalogRow<C>[]; byService: boolean } {
+export function catalogRows<C>(shown: C[], entry: (c: C) => CatalogEntry, query: string, flags: Set<CatalogFlag>, max: number | null,
+  near: GeoPoint | null = null): { rows: CatalogRow<C>[]; byService: boolean } {
   const all = shown.map((c, index) => {
     const e = entry(c)
     const { hits } = searchClinic(e.base, e.services, query)
-    return { c, e, index, hits: sortedHits(hits), price: fromPrice(hits) }
+    return { c, e, index, hits: sortedHits(hits), price: fromPrice(hits), km: near && e.point ? distanceKm(near, e.point) : null }
   })
   const byService = all.some((r) => r.hits.length)
   const rows = all
-    .filter(({ e }) => (!flags.has('open') || e.openNow) && (!flags.has('weekend') || e.weekends) && (!flags.has('kids') || e.kids))
+    .filter(({ e }) => [...flags].every((f) => hasFlag(e, f)))
     .filter((r) => !byService || !max || (r.price != null && r.price <= max))
-    .sort((a, b) => byService ? (Number(b.hits.length > 0) - Number(a.hits.length > 0)) || ((a.price ?? Infinity) - (b.price ?? Infinity)) || a.index - b.index : 0)
-    .map(({ c, index, hits, price }) => ({ c, index, hits, price }))
+    .sort((a, b) => (byService ? Number(b.hits.length > 0) - Number(a.hits.length > 0) : 0)
+      || (near ? (a.km ?? Infinity) - (b.km ?? Infinity) : 0)
+      || (byService ? (a.price ?? Infinity) - (b.price ?? Infinity) : 0)
+      || a.index - b.index)
+    .map(({ c, index, hits, price, km }) => ({ c, index, hits, price, km }))
   return { rows, byService }
 }
 
 /** Включённые фильтры и «до N сом»: переключить, сбросить. */
-export function useCatalogFlags() {
-  const [flags, setFlags] = useState<Set<CatalogFlag>>(() => new Set())
-  const [max, setMax] = useState<number | null>(null)
+export function useCatalogFlags(initial?: { flags?: Set<CatalogFlag>; max?: number | null }) {
+  const [flags, setFlags] = useState<Set<CatalogFlag>>(() => initial?.flags ?? new Set())
+  const [max, setMax] = useState<number | null>(initial?.max ?? null)
   const toggle = (f: CatalogFlag) => setFlags((now) => {
     const next = new Set(now)
     if (next.has(f)) next.delete(f)

@@ -506,6 +506,8 @@ tr.inactive td { opacity: .55; }
 .promo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .promo-bar > .segments { flex: 999 1 196px; min-width: 0; max-width: 420px; }
 .promo-bar > .btn { flex: 0 0 auto; margin-left: auto; }
+.promo-catalog { border: 1px solid var(--separator); border-radius: 12px; padding: 10px 12px; margin: 4px 0; display: grid; gap: 8px; min-width: 0; }
+.promo-catalog legend { font-weight: 600; padding: 0 4px; }
 @media (max-width: 760px) {
   .promo-bar > .segments { max-width: none; }
   .promo-bar > .btn { flex: 1 0 auto; margin-left: 0; padding-inline: 12px; }

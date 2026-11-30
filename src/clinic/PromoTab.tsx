@@ -103,6 +103,7 @@ function PromoTable({ codes, report, error, today, opened, onOpen }: {
                 <td>
                   {onOpen ? <button type="button" className="row-link" onClick={() => onOpen(p)}>🎟 {p.code}</button> : <span>🎟 {p.code}</span>}
                   {off && <span className="hint"> · {off}</span>}
+                  {p.catalog && !off && <span className="hint"> · 🎁 в каталоге</span>}
                   {(p.description || discount) && <div className="hint small">{[p.description, discount].filter(Boolean).join(' · ')}</div>}
                 </td>
                 <td className="num" data-label="Записей">{r?.bookings ?? dash}</td>
@@ -127,12 +128,16 @@ function PromoPanel({ promo: p, me, onClose }: { promo: Partial<PromoCode>; me: 
   const [f, setF] = useState({
     code: p.code ?? '', description: p.description ?? '', discountPercent: p.discountPercent != null ? String(p.discountPercent) : '',
     discountText: p.discountText ?? '', validUntil: p.validUntil ?? '', active: p.active !== false,
+    catalog: Boolean(p.catalog), catalogTitle: p.catalogTitle ?? '', catalogTerms: p.catalogTerms ?? '',
   })
+  // Акцию в каталоге Tish выставляет руководитель (сервер: 403 врачу) — врач поля акции не присылает, они не меняются
+  const admin = Boolean(me.admin)
   const { dirty, commit } = useDirty(f)
   const body = () => ({
     code: f.code, description: f.description, discountText: f.discountText, active: f.active,
     discountPercent: f.discountPercent === '' ? undefined : Number(f.discountPercent),
     validUntil: f.validUntil === '' ? undefined : f.validUntil,
+    ...(admin ? { catalog: f.catalog, catalogTitle: f.catalogTitle, catalogTerms: f.catalogTerms } : {}),
   })
   const done = (all: PromoCode[]) => {
     client.setQueryData(['promo-codes'], all)
@@ -194,8 +199,29 @@ function PromoPanel({ promo: p, me, onClose }: { promo: Partial<PromoCode>; me: 
         {err('discountText') && <p className="error">{err('discountText')}</p>}
         <p className="hint small">Пациент увидит скидку подсказкой: «скидку применяет клиника на приёме». Сумму приёма вы ставите сами.</p>
         {p.id != null && <label className="check"><input type="checkbox" checked={f.active} onChange={(e) => change({ active: e.target.checked })} /> Принимать от пациентов</label>}
+        {admin ? (
+          <fieldset className="promo-catalog">
+            <legend>🎁 Акция в каталоге Tish</legend>
+            <label className="check"><input type="checkbox" checked={f.catalog} onChange={(e) => change({ catalog: e.target.checked })} /> Показывать в каталоге
+              клиник и в поиске врача в Telegram</label>
+            {f.catalog && (
+              <>
+                <label className="field"><span>Заголовок для пациентов</span>
+                  <input value={f.catalogTitle} maxLength={60} autoComplete="off" placeholder="Первый осмотр бесплатно"
+                    onChange={(e) => change({ catalogTitle: e.target.value })} /></label>
+                {err('catalogTitle') && <p className="error">{err('catalogTitle')}</p>}
+                <label className="field"><span>Условия коротко (необязательно)</span>
+                  <input value={f.catalogTerms} maxLength={140} autoComplete="off" placeholder="Для новых пациентов, по записи"
+                    onChange={(e) => change({ catalogTerms: e.target.value })} /></label>
+                {err('catalogTerms') && <p className="error">{err('catalogTerms')}</p>}
+                <p className="hint small">Пациенты увидят «🎁 Акция» у клиники, заголовок, условия и срок «Действует до» — и назовут промокод при
+                  записи. Цена «от» в каталоге не меняется. Срок вышел или промокод выключен — акция пропадёт из каталога сама.</p>
+              </>
+            )}
+          </fieldset>
+        ) : p.catalog ? <p className="hint small">🎁 В каталоге Tish: «{p.catalogTitle}». Акцию меняет руководитель.</p> : null}
         <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} label={p.id ? 'Сохранить' : 'Добавить'} savedText="Промокод сохранён"
-          error={save.error && (['code', 'description', 'discountPercent', 'discountText'].map((k) => err(k)).find(Boolean) ?? save.error.message)} />
+          error={save.error && (['code', 'description', 'discountPercent', 'discountText', 'catalogTitle', 'catalogTerms'].map((k) => err(k)).find(Boolean) ?? save.error.message)} />
       </form>
       {p.id != null && <ShareLinks code={p.code ?? ''} clinicCode={me.clinic?.code} />}
       {p.id != null && (p.appointments ?? 0) === 0 && (

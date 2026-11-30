@@ -2,7 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
-import { catalogRows, PRICE_CHIPS, useCatalogFlags, type CatalogFlag } from '../lib/catalogFilter'
+import { CATALOG_FLAGS, catalogRows, hasFlag, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
+import { promoDetails } from '../lib/catalogPromo'
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { searchClinic } from '../lib/serviceSearch'
@@ -57,16 +58,23 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
   })
   const { flags, toggle, max, setMax, reset } = useCatalogFlags()
   const query = filter.showSearch ? filter.query : ''
-  const { rows, byService } = catalogRows(filter.shown, (c) => ({ base: base(c), services: c.catalog?.services, openNow: c.catalog?.openNow,
-    weekends: c.catalog?.weekends, kids: c.catalog?.kids }), query, flags, max)
+  const entryOf = (c: Found): CatalogEntry => ({ base: base(c), services: c.catalog?.services, openNow: c.catalog?.openNow,
+    weekends: c.catalog?.weekends, kids: c.catalog?.kids, ky: c.catalog?.doctors.some((d) => d.languages?.includes('ky')),
+    promo: Boolean(c.catalog?.promos?.length) })
+  const { rows, byService } = catalogRows(filter.shown, entryOf, query, flags, max)
   const open = useMutation<void, ApiError, { clinicId: number; preset?: FindPreset }>({
     mutationFn: ({ clinicId, preset }) => actions.open(clinicId, preset),
     onSuccess: () => haptic('success'),
     onError: () => haptic('error'),
   })
   // Чип — только если хоть одна клиника под него подходит (или он уже включён)
-  const flagChips = ([['open', t('openNow'), 'openNow'], ['weekend', t('weekends'), 'weekends'], ['kids', t('kids'), 'kids']] as const)
-    .filter(([f, , key]) => flags.has(f as CatalogFlag) || (clinics.length > 1 && clinics.some((c) => c.catalog?.[key])))
+  // — как на сайте: «Открыто сейчас» и подобные — от двух клиник, «Кыргызча» и «Акции» — когда есть хоть у одной
+  const labels: Partial<Record<CatalogFlag, string>> = { open: t('openNow'), weekend: t('weekends'), kids: t('kids'), ky: t('kyrgyz'),
+    promo: t('promos') }
+  const entries = clinics.map(entryOf)
+  const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
+    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || clinics.length > 1) && entries.some((e) => hasFlag(e, f))))
+    .map((f) => [f, labels[f]!] as const)
   const priceChips = [...new Set([...PRICE_CHIPS, ...(max ? [max] : [])])].sort((a, b) => a - b)
   const resetAll = () => {
     filter.setQuery('')
@@ -121,12 +129,16 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                 <li key={c.id} className={current ? 'find-card current' : 'find-card'}>
                   <h2>{c.name}</h2>
                   {current && <p className="hint find-here">✓ {t('findHere')}</p>}
-                  {(c.catalog?.openNow || c.catalog?.kids) && (
+                  {(c.catalog?.openNow || c.catalog?.kids || c.catalog?.promos?.length) && (
                     <p className="find-badges">
+                      {c.catalog.promos?.length ? <span className="find-badge promo">{t('promoBadge')}</span> : null}
                       {c.catalog.openNow && <span className="find-badge ok">{t('openNow')}</span>}
                       {c.catalog.kids && <span className="find-badge">{t('kids')}</span>}
                     </p>
                   )}
+                  {c.catalog?.promos?.slice(0, 1).map((p) => (
+                    <p key={p.code} className="find-promo"><strong>🎁 {p.title}</strong><span>{promoDetails(p, lang)}</span></p>
+                  ))}
                   {hits.length > 0 && (
                     <ul className="find-hits">
                       {hits.slice(0, 2).map((s) => (
