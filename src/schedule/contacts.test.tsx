@@ -166,13 +166,13 @@ test('помощник в боте, «✏️ Изменить» записи: п
   expect(within(panel).getByRole('button', { name: /^Записать · .*15:00$/ })).toBeInTheDocument()
 })
 
-test('«＋ Новый пациент» открыт — «📇 Из контактов телефона» не пропадает: имя и номер в форму', async () => {
+test('«＋ Новый пациент» открыт — круглая кнопка «Выбрать из контактов» в поле номера: имя и номер в форму', async () => {
   const searched = backend([])
   const select = vi.fn(() => Promise.resolve([{ name: ['Бакыт Асанов'], tel: ['+996 700 11-22-33'] }]))
   Object.defineProperty(navigator, 'contacts', { value: { select }, configurable: true })
   const panel = await openNew()
   await userEvent.click(within(panel).getByRole('button', { name: '＋ Новый пациент' }))
-  await userEvent.click(within(panel).getByRole('button', { name: '📇 Из контактов телефона' }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Выбрать из контактов' }))
 
   expect(await within(panel).findByLabelText('Имя и фамилия')).toHaveValue('Бакыт Асанов')
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveValue('700 112 233')

@@ -325,13 +325,17 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const [payOpen, setPayOpen] = useState<{ at: string; view: 'edit' | 'extra' } | null>(null)
   const openNow = payOpen?.at === payKey ? payOpen.view : undefined
   const payMain = kind === 'pay' || kind === 'extra'
+  // Врачу на приёме после «Приём состоялся», пока оплата не отмечена, — оплата сразу под статусом, клиническое ниже:
+  // заметку и зубы заполняют во время приёма, а следующий шаг — взять оплату (2026-11-30, «просто»)
+  const payFirst = doctorView && kind === 'pay'
   const nextVisitDay = () => addDays(date > todayIn() ? date : todayIn(), 7)
   const sourceHint = a.bookedBy ? bookedByText(a.bookedBy) : a.source === 'PATIENT' ? 'Запись через бота'
     : a.source === 'WEB' ? (a.status === 'REQUESTED' ? '🌐 Заявка с сайта, без Telegram — подтвердите звонком' : '🌐 С сайта, без Telegram — бот не напомнит')
       : null
 
   // Блоки карточки — одни и те же, меняется только порядок (врач / регистратура)
-  const quickLinks = a.patient.id ? (
+  // Телефон: «Новая задача» и «Заказ в лабораторию» — в «⋯» (barMenu), здесь их не дублируем (2026-11-30, «просто»)
+  const quickLinks = a.patient.id && !phone ? (
     <span className="appt-quick">
       {/* «Перезвонить после удаления», «отправить снимок в лабораторию» — задача с этим пациентом и приёмом */}
       <button type="button" className="link appt-task" onClick={() => setTaskOpen(true)}>＋ Задача</button>
@@ -536,6 +540,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     a.patient.id ? { label: 'Новая задача', hint: 'позвонить, напомнить', icon: 'task' as const, onSelect: () => setTaskOpen(true) } : null,
     a.patient.id && canEdit ? { label: 'Заказ в лабораторию', hint: 'работа технику', icon: 'lab' as const, onSelect: () => setLabOpen(true) } : null,
     a.patient && a.status !== 'CANCELLED' ? { label: 'Показать пациенту', hint: 'презентация по услуге', icon: 'show' as const, onSelect: () => setLesson(true) } : null,
+    // Телефон: редкое у предстоящего — тоже здесь, а не строкой ссылок в карточке (2026-11-30, «просто»)
+    phone && canEdit && rare.includes('deposit') && extra !== 'deposit'
+      ? { label: 'Попросить предоплату', icon: 'pay' as const, onSelect: () => { setExtra('deposit'); requestAnimationFrame(() => scrollTo('.rare')) } } : null,
+    phone && canEdit && rare.includes('waitlist') && !waiting && extra !== 'waitlist'
+      ? { label: 'В лист ожидания', hint: 'хочет раньше', icon: 'clock' as const, onSelect: () => { setExtra('waitlist'); requestAnimationFrame(() => scrollTo('.rare')) } } : null,
     me.owner ? { label: 'Удалить запись', icon: 'trash' as const, danger: true, onSelect: () => void removeAppointment() } : null,
   ].filter((x): x is NonNullable<typeof x> => x != null)
 
@@ -657,9 +666,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {a.reviewComment && <blockquote className="review-comment"><span className="hint">Пациент написал:</span><br />{a.reviewComment}</blockquote>}
 
       {!doctorView && whatSection}
-      {doctorView && visitSection}
+      {doctorView && !payFirst && visitSection}
       {workBlock}
-      {!doctorView && visitSection}
+      {(!doctorView || payFirst) && visitSection}
       {/* «Сообщение после приёма» — отчёт пациенту: личная часть и уход дома из памятки */}
       {canEdit && a.status === 'DONE' && <AfterVisit appointment={a} me={me} />}
 
@@ -687,9 +696,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
 
       {/* Редкое у предстоящего приёма — строкой ссылок, как «＋ Комментарий» (2026-11-20, вместо свёрнутого «Ещё»):
           «＋ Предоплата» (ещё не просили), «＋ В лист ожидания»; нажали — форма под строкой */}
-      {canEdit && rare.length > 0 && (
+      {canEdit && rare.length > 0 && (!phone || extra != null || (rare.includes('waitlist') && waiting)) && (
         <div className="rare">
-          {(rare.some((r) => r !== extra && !(r === 'waitlist' && waiting))) && (
+          {!phone && (rare.some((r) => r !== extra && !(r === 'waitlist' && waiting))) && (
             <p className="appt-add-links">
               {rare.includes('deposit') && extra !== 'deposit' && <button type="button" className="link" onClick={() => setExtra('deposit')}>＋ Предоплата</button>}
               {rare.includes('waitlist') && !waiting && extra !== 'waitlist' && <button type="button" className="link" onClick={() => setExtra('waitlist')}>＋ В лист ожидания</button>}

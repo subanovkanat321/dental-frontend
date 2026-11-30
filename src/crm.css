@@ -159,6 +159,8 @@
 .phone-list .add-phone { justify-self: start; color: var(--link); }
 .chosen { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
 .found { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; border: 1px solid var(--separator); border-radius: 10px; }
+/* «＋ Новый пациент «имя»» под поиском в «Новой записи» (2026-11-30): одно нажатие — имя уже в новом пациенте */
+.new-from-search { width: 100%; margin-top: 8px; min-height: 44px; justify-content: center; }
 .found button { width: 100%; padding: 8px 10px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .found li + li button { border-top: 1px solid var(--separator); }
 .found button:hover { background: var(--accent-soft); }
@@ -740,6 +742,13 @@ details.agreement-box { max-height: none; }
 .remind-pair { display: flex; flex: none; align-self: center; }
 .remind-pair .remind-quick + .remind-quick { margin-left: -2px; }
 .remind-quick:disabled { opacity: .5; cursor: default; }
+/* «✓ Состоялся» одним нажатием в строке дня (2026-11-30): вторичная кнопка-пилюля, высота пальца 44px */
+.row-done { flex: none; align-self: center; min-height: 44px; margin-right: 8px; padding: 0 14px; border: 1px solid var(--line-strong);
+  border-radius: 999px; background: var(--card); color: var(--accent-ink); font-size: .85rem; font-weight: 600; font-family: inherit; white-space: nowrap; cursor: pointer; }
+.row-done:hover { background: var(--sunken); }
+.row-done:disabled { opacity: .5; cursor: default; }
+.day-list .row:has(.row-done) .row-button .end { display: none; } /* место имени: конец приёма виден в карточке */
+.doctor-columns .row-done { min-height: 34px; padding: 0 10px; margin: -2px 0 8px 8px; align-self: flex-start; font-size: .75rem; }
 /* Напоминание ушло — вместо кнопки отметка; ошибка — отдельной строкой под приёмом */
 .remind-sent { flex: none; align-self: center; margin-right: 8px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
 button.remind-sent { background: none; border: 0; padding: 6px 4px; font-family: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }

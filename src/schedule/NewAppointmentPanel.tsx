@@ -31,6 +31,7 @@ import { Spinner } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
 import { nameFromText } from './contactText'
 import { ContactPick } from '../patients/ContactPick'
+import { iosAutofill, useContactButton } from '../patients/contactButton'
 import { BookingContext } from './BookingContext'
 import { Fold } from '../layout/Fold'
 import { shortName } from '../lab/text'
@@ -187,6 +188,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   const timeRef = useRef<HTMLDivElement>(null)
   const submitRef = useRef<HTMLButtonElement>(null)
   const [comment, setComment] = useState('')
+  const [commentOpen, setCommentOpen] = useState(false)
   const [promoCode, setPromoCode] = useState('')
   const promoCodes = usePromoCodes()
   const [patient, setPatient] = useState<Patient | null>(initialPatient)
@@ -457,6 +459,9 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     setPhone(number)
     return true
   }
+  // Круглая кнопка «Выбрать из контактов» в поле номера нового пациента (Android — записная книжка, iPhone — подсказка)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const contactButton = useContactButton(applyContact, nameRef)
 
   // Контакт из бота — один раз при открытии формы
   const contactApplied = useRef(false)
@@ -623,22 +628,33 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
             <>
               {/* key: иначе React взял бы <input> поиска и поменял ему свойства — autoFocus срабатывает только
                   у нового поля, и на телефоне после «＋ Новый пациент» курсора в имени не было */}
-              <input key="name" aria-label="Имя и фамилия" placeholder="Имя и фамилия" value={name} required autoFocus enterKeyHint="next"
+              <input key="name" ref={nameRef} aria-label="Имя и фамилия" placeholder="Имя и фамилия" value={name} required autoFocus={!name} enterKeyHint="next"
+                autoComplete={iosAutofill() ? 'name' : 'off'}
                 onChange={(e) => setName(e.target.value)} />
               {fieldError('fullName') && <p className="error">{fieldError('fullName')}</p>}
-              <PhoneInput label="Телефон" value={phone} onChange={(v) => { setPhone(v); setDuplicate(null) }} />
+              <PhoneInput label="Телефон" value={phone} autoFocus={Boolean(name) && !phone} trailing={contactButton.button} autoFillTel={iosAutofill()}
+                onChange={(v) => { setPhone(v); setDuplicate(null) }} />
+              {contactButton.hint}
               {fieldError('phone') && <p className="error">{fieldError('phone')}</p>}
-              {/* Номер — из записной книжки или буфера, как у поиска: уже есть такой пациент — выберем его */}
-              <ContactPick onContact={applyContact} />
-              <label className="field"><span>Дата рождения (необязательно)</span>
-                <DateInput birth min="1900-01-01" max={todayIn()} value={birthDate} placeholder="Не указана" onChange={(e) => setBirthDate(e.target.value)} /></label>
+              {/* Номер — из записной книжки (круглая кнопка в поле) или буфера, как у поиска: уже есть такой пациент — выберем его */}
+              <ContactPick onContact={applyContact} picker={false} />
+              {/* Нужны только имя и номер; остальное о новом пациенте — свёрнуто (2026-11-30, владелец: «программа должна
+                  быть простой»). Что выбрано — видно справа в строке */}
+              <Fold title="Ещё о пациенте" label="Ещё о пациенте: дата рождения, откуда узнал, метки"
+                meta={[birthDate ? 'дата рождения' : null, source ? 'откуда узнал' : null, newTags.length ? `меток: ${newTags.length}` : null].filter(Boolean).join(' · ')
+                  || 'необязательно'}>
+                <div className="rare">
+                  <label className="field"><span>Дата рождения</span>
+                    <DateInput birth min="1900-01-01" max={todayIn()} value={birthDate} placeholder="Не указана" onChange={(e) => setBirthDate(e.target.value)} /></label>
+                  <label className="field"><span>Откуда узнал о клинике</span>
+                    <Select value={source} onChange={(e) => setSource(e.target.value)}>
+                      <option value="">Не указано</option>
+                      {sourceChoices(sources.data).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    </Select></label>
+                  <BookingTags me={me} tagIds={newTags} onChange={setNewTags} />
+                </div>
+              </Fold>
               {fieldError('birthDate') && <p className="error">{fieldError('birthDate')}</p>}
-              <label className="field"><span>Откуда узнал о клинике (необязательно)</span>
-                <Select value={source} onChange={(e) => setSource(e.target.value)}>
-                  <option value="">Не указано</option>
-                  {sourceChoices(sources.data).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                </Select></label>
-              <BookingTags me={me} tagIds={newTags} onChange={setNewTags} />
               {createPatient.error?.code === 'duplicate-patient' && (
                 <div className="duplicate" role="alert">
                   <p>{createPatient.error.message}{duplicate ? `: ${duplicate.fullName}` : ''}</p>
@@ -689,7 +705,14 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
                   ))}
                 </ul>
               )}
-              {found.data?.length === 0 && <p className="hint small">Не нашли «{search}» — значит, пациент новый: «＋ Новый пациент» выше</p>}
+              {/* «Как в блокноте» (2026-11-30): ввели имя — нет в списке (или не тот) — одно нажатие, и имя уже в новом
+                  пациенте, курсор — в номере. Режим «＋ Новый пациент» выбирать заранее не нужно */}
+              {search.length >= 2 && found.data && (
+                <>
+                  <button type="button" className="btn new-from-search" onClick={startAdding}>
+                    ＋ Новый пациент{query.trim() ? ` «${query.trim()}»` : ''}</button>
+                </>
+              )}
               <ContactPick onContact={applyContact} />
             </>
           )}
@@ -782,10 +805,15 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
         {/* Кто из листа ожидания помещается в это свободное окно — только пока пациент не выбран; никого — блока нет */}
         {!walkIn && !patient && startAt && <WaitlistCandidates doctorId={doctorId} startAt={startAt} onPick={pickWaiting} onBooked={onCreated} />}
 
-        <label className="field">
-          <span>Комментарий (необязательно)</span>
-          <textarea rows={2} maxLength={500} placeholder="Например: болит справа внизу, придёт с ребёнком" value={comment} onChange={(e) => setComment(e.target.value)} />
-        </label>
+        {/* Комментарий — ссылкой «＋ Комментарий», как в карточке приёма: поле — когда нужно (2026-11-30, «просто») */}
+        {commentOpen || comment ? (
+          <label className="field">
+            <span>Комментарий</span>
+            <textarea rows={2} maxLength={500} autoFocus={commentOpen && !comment} placeholder="Например: болит справа внизу, придёт с ребёнком" value={comment} onChange={(e) => setComment(e.target.value)} />
+          </label>
+        ) : (
+          <p className="appt-add-links"><button type="button" className="link" onClick={() => setCommentOpen(true)}>＋ Комментарий</button></p>
+        )}
         {/* Редкое — свёрнуто в «Ещё»: промокод из рекламы и «Хочет раньше» (лист ожидания). Что выбрано — видно в заголовке */}
         {(offeredCodes.length > 0 || !walkIn) && (
           <Fold title="Ещё" label="Ещё: промокод, лист ожидания"

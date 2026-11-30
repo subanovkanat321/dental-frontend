@@ -93,6 +93,8 @@ describe('«Новая запись» → «Метки:»', () => {
     await userEvent.click(within(form).getByRole('button', { name: '＋ Новый пациент' }))
     await userEvent.type(within(form).getByLabelText('Имя и фамилия'), 'Вымышленный Новый')
     await userEvent.type(within(form).getByLabelText('Телефон'), '555 000 222')
+    // Метки нового пациента — в свёрнутом «Ещё о пациенте» (2026-11-30)
+    await userEvent.click(within(form).getByRole('button', { name: /Ещё о пациенте/ }))
     const row = await within(form).findByRole('group', { name: 'Метки пациента' })
     await userEvent.click(within(row).getByRole('button', { name: 'Друг' }))
     await userEvent.click(within(row).getByRole('button', { name: 'Родственник' }))

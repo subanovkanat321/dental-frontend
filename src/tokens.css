@@ -203,6 +203,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 .phone:focus-within { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 .phone > input { order: 1; flex: 1; min-width: 0; border: 0; padding-left: 8px; }
 .phone > input:focus { outline: none; }
+/* «Выбрать из контактов» — круглая кнопка с человечком справа в поле номера (2026-11-30); 44px — под палец */
+.phone > .contact-btn { order: 3; flex: none; align-self: center; display: inline-grid; place-items: center; width: 40px; height: 40px; margin: 2px 4px 2px 0;
+  border: 1px solid var(--line-strong); border-radius: 50%; background: var(--card); color: var(--accent-ink); cursor: pointer; padding: 0; }
+.phone > .contact-btn:hover { background: var(--accent-soft); }
+.contact-hint { margin: 4px 0 0; }
 .nowrap { white-space: nowrap; }
 
 /*

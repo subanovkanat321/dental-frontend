@@ -1,11 +1,12 @@
 import { DateInput } from '../layout/DateInput'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput, phoneFromText, phoneToInput } from '../clinic/phone'
 import { ContactPick } from './ContactPick'
+import { iosAutofill, useContactButton } from './contactButton'
 import { InviterField } from '../refer/ReferralBox'
 import { sourceChoices, useSources } from '../lib/sources'
 import { formatPhone, todayIn } from '../lib/time'
@@ -66,16 +67,21 @@ export function PatientForm({ patient: p, onSaved, onOpenOther, onCancel }: {
     e.preventDefault()
     save.mutate(false)
   }
+  // Новый пациент: круглая кнопка «Выбрать из контактов» в поле номера (2026-11-30); у существующего — нет
+  const nameRef = useRef<HTMLInputElement>(null)
+  const contactButton = useContactButton(fromContact, nameRef)
+  const autofill = !p && iosAutofill()
 
   return (
     <form className="form" aria-label={p ? 'Данные пациента' : 'Новый пациент'} onSubmit={submit} data-advance onKeyDown={advanceOnEnter}>
       <label className="field"><span>Имя пациента</span>
-        <input value={f.fullName} required maxLength={200} autoComplete="off" autoFocus enterKeyHint="next" onChange={(e) => set('fullName')(e.target.value)} /></label>
+        <input ref={nameRef} value={f.fullName} required maxLength={200} autoComplete={autofill ? 'name' : 'off'} autoFocus enterKeyHint="next" onChange={(e) => set('fullName')(e.target.value)} /></label>
       {err('fullName') && <p className="error">{err('fullName')}</p>}
       <label className="field"><span>Телефон</span>
-        <PhoneInput label="Телефон" value={f.phone} onChange={set('phone')} /></label>
+        <PhoneInput label="Телефон" value={f.phone} onChange={set('phone')} trailing={p ? null : contactButton.button} autoFillTel={autofill} /></label>
+      {!p && contactButton.hint}
       {err('phone') && <p className="error">{err('phone')}</p>}
-      {!p && <ContactPick onContact={fromContact} />}
+      {!p && <ContactPick onContact={fromContact} picker={false} />}
       <div className="row">
         <label className="field"><span>Дата рождения</span>
           <DateInput birth min="1900-01-01" max={todayIn()} value={f.birthDate} placeholder="Не указана" onChange={(e) => set('birthDate')(e.target.value)} /></label>

@@ -155,17 +155,44 @@ describe('новый пациент: номер из телефона, а не �
     Reflect.deleteProperty(navigator, 'clipboard')
   })
 
-  test('Android (Contact Picker): «📇 Из контактов телефона» — имя и номер (9 цифр без 0) в форме', async () => {
+  test('Android (Contact Picker): круглая кнопка «Выбрать из контактов» в поле номера — имя и номер (9 цифр без 0) в форме', async () => {
     const select = vi.fn(() => Promise.resolve([{ name: ['Бакыт Асанов'], tel: ['0700 11-22-33'] }]))
     Object.defineProperty(navigator, 'contacts', { value: { select }, configurable: true })
     await userEvent.click(await openForm())
     const form = screen.getByRole('form', { name: 'Новый пациент' })
     expect(within(form).queryByRole('button', { name: '📋 Вставить номер' })).toBeNull()
-    await userEvent.click(within(form).getByRole('button', { name: '📇 Из контактов телефона' }))
+    // Ссылки «📇 Из контактов телефона» под полем больше нет — кнопка в самом поле (2026-11-30)
+    expect(within(form).queryByRole('button', { name: '📇 Из контактов телефона' })).toBeNull()
+    await userEvent.click(within(form).getByRole('button', { name: 'Выбрать из контактов' }))
 
     expect(select).toHaveBeenCalledWith(['name', 'tel'])
     expect(await within(form).findByLabelText('Имя пациента')).toHaveValue('Бакыт Асанов')
     expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveValue('700 112 233')
+  })
+
+  test('iPhone (Safari): записной книжки нет — кнопка «Выбрать из контактов» ставит курсор в имя и подсказывает «Автозаполнение контакта»', async () => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', configurable: true })
+    try {
+      await userEvent.click(await openForm())
+      const form = screen.getByRole('form', { name: 'Новый пациент' })
+      // Поля открыты автозаполнению Safari: имя и номер контакта — над клавиатурой
+      expect(within(form).getByLabelText('Имя пациента')).toHaveAttribute('autocomplete', 'name')
+      expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveAttribute('autocomplete', 'tel')
+      await userEvent.click(within(form).getByRole('button', { name: 'Выбрать из контактов' }))
+      expect(within(form).getByLabelText('Имя пациента')).toHaveFocus()
+      expect(within(form).getByRole('status')).toHaveTextContent('над клавиатурой нажмите «Автозаполнение контакта» → «Другой контакт…»')
+      // Запасной путь остаётся
+      expect(within(form).getByRole('button', { name: '📋 Вставить номер' })).toBeInTheDocument()
+    } finally {
+      Reflect.deleteProperty(navigator, 'userAgent')
+    }
+  })
+
+  test('компьютер: ни круглой кнопки, ни автозаполнения контакта', async () => {
+    await userEvent.click(await openForm())
+    const form = screen.getByRole('form', { name: 'Новый пациент' })
+    expect(within(form).queryByRole('button', { name: 'Выбрать из контактов' })).toBeNull()
+    expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveAttribute('autocomplete', 'off')
   })
 
   test('записной книжки нет (iPhone, Telegram): «📋 Вставить номер» из буфера; имя, что уже ввели, без имени в буфере не стираем', async () => {

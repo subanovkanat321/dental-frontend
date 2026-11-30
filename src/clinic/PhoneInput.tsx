@@ -1,4 +1,4 @@
-import { type ChangeEvent, useRef, useState } from 'react'
+import { type ChangeEvent, type ReactNode, useRef, useState } from 'react'
 
 import { Select } from '../layout/Select'
 import { digitCount, focusNext } from '../lib/advance'
@@ -27,7 +27,13 @@ function numberDigits(country: string, local: string): number {
 
 const onlyDigits = (s: string) => s.replace(/\D/g, '')
 
-export function PhoneInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+export function PhoneInput({ label, value, onChange, autoFocus = false, trailing, autoFillTel = false }: {
+  label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean
+  /** Кнопка справа в поле — «Выбрать из контактов» (patients/ContactPick, useContactButton) */
+  trailing?: ReactNode
+  /** iPhone в Safari/PWA: autoComplete="tel" — «Автозаполнение контакта» над клавиатурой (номер разберёт onChange/onPaste) */
+  autoFillTel?: boolean
+}) {
   // Выбранная страна нужна, пока номер пуст: в самом значении её ещё нет
   const [picked, setPicked] = useState(() => splitPhone(value, 'KG').country)
   const { country, local } = splitPhone(value, picked)
@@ -109,7 +115,7 @@ export function PhoneInput({ label, value, onChange }: { label: string; value: s
 
   return (
     <div className="phone">
-      <input ref={input} aria-label={label} type="tel" enterKeyHint="next" inputMode="tel" autoComplete="off" maxLength={24} placeholder={c.example}
+      <input ref={input} aria-label={label} autoFocus={autoFocus} type="tel" enterKeyHint="next" inputMode="tel" autoComplete={autoFillTel ? 'tel' : 'off'} maxLength={24} placeholder={c.example}
         value={shown} onChange={edit}
         onPaste={(e) => {
           // Вставка заменяет поле целиком: «555» + вставленный «+996 555 …» не должны слиться в один номер
@@ -123,6 +129,7 @@ export function PhoneInput({ label, value, onChange }: { label: string; value: s
           <option key={o.id} value={o.id}>{`${o.flag} +${o.code} · ${o.name}`}</option>
         ))}
       </Select>
+      {trailing}
     </div>
   )
 }

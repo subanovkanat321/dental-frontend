@@ -12,6 +12,7 @@ import { serviceEmoji } from '../lib/serviceEmoji'
 import { MonthSheet } from './month/MonthSheet'
 import { isShaky } from './paint'
 import { statusOf } from './status'
+import { marksArrival } from './statusOptions'
 import { useAppointmentAction } from './useAppointmentAction'
 import { colleagueMarkText, colleagueTimeOf, listedChairTime } from './chairTime'
 import { askPlanDone, canMarkPlan, useAskPlanDone, usePlanLeft } from './planDoneStore'
@@ -200,10 +201,13 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
               <CancelledList items={cancelled} others={loaded} onOpen={onOpen} selectedId={selectedId} doctorName={many ? (id) => nameOf.get(id) ?? '' : undefined} />
             </>
           ) : (() => {
-            const blocks = groups.map((g) => {
+            const blocks = groups.map((g, gi) => {
+              // Одна подсказка за раз (2026-11-30): сначала «Нажмите на свободное время…» — новичку, потом про свайпы
+              const bookHint = gi === 0 && g.items.some((i) => i.kind === 'free' && canEditDoctor(i.doctorId)) && !hintSeen(BOOK_HINT_KEY)
               const rows = (
                 <>
-                  {swipe && g.items.some((i) => i.kind === 'appointment') && <SwipeHint />}
+                  {bookHint && <BookHint />}
+                  {!bookHint && swipe && g.items.some((i) => i.kind === 'appointment') && <SwipeHint />}
                   <ul className="rows">
                     {g.items.map((item) => item.kind === 'appointment'
                       ? <Row key={`a${item.a.id}`} a={item.a} me={me} color={g.doctor.color} paint={paintOf?.(item.a)} chair={item.chair} next={item.a === next} active={item.a.id === selectedId}
@@ -223,7 +227,7 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
                       ) : (
                         <FreeRow key={`f${item.at}`} start={item.at} end={item.end} canEdit={canEditDoctor(item.doctorId)}
                           doctor={many ? g.doctor.name : undefined} short={many && !inToolbar}
-                          onPick={() => onNew(item.doctorId, minutesOf(item.at))} />
+                          onPick={() => { hideHint(BOOK_HINT_KEY); onNew(item.doctorId, minutesOf(item.at)) }} />
                       ))}
                     {g.items.length === 0 && <li className="hint day-empty">Нет записей</li>}
                   </ul>
@@ -334,7 +338,12 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
   const li = useRef<HTMLLIElement>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const s = statusOf(a)
+  // Напомнить из строки — пока есть смысл: пришёл, в кресле или уже подтвердил — кнопок TG/WA нет (2026-11-30, владелец:
+  // «программа должна быть простой»); написать такому пациенту можно из карточки («Связаться»)
   const canRemind = canEdit && a.status === 'SCHEDULED' && a.endAt != null && new Date(a.endAt) > new Date()
+    && !a.arrivedAt && !a.inChairAt && a.reply !== 'CONFIRMED'
+  // Состоялся, а оплату не отметили — тому, кто видит деньги, словом в строке: регистратура видит, с кого взять оплату
+  const unpaid = money && a.status === 'DONE' && a.paidSom == null && a.chargeSom == null && a.freeReason == null
   const notSent = useReminderNotSent(a)
   // После «не ушло» — снова кнопка, даже если успех нажатия ещё в памяти
   const sent = !notSent.undo.isSuccess && (Boolean(a.reminderOpenedAt || a.soonRemindedAt) || action.isSuccess || opened.isSuccess)
@@ -377,6 +386,9 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
   const canSwipeRemind = canRemind && !sent && !busy
   // Свайп влево — «Приём состоялся»: свой/доступный приём, запланирован и уже начался
   const canSwipeDone = canEdit && a.status === 'SCHEDULED' && new Date(a.startAt) <= new Date() && !status.isPending
+  // Одно нажатие «✓ Состоялся» прямо в строке (2026-11-30, владелец: «быстрее блокнота»): приём начался, клиника не
+  // отмечает «Пришёл / В кресле» (там следующий шаг — в карточке и меню). Тогда «Напомнить» в строке уже не нужно
+  const quickDone = canEdit && a.status === 'SCHEDULED' && new Date(a.startAt) <= new Date() && !marksArrival(me)
   const done = () => status.mutate({ kind: 'status', body: { version: a.version, status: 'DONE' } }, {
     onSuccess: (updated) => { setUndo(updated); askPlanDone(updated.id) },
   })
@@ -423,7 +435,7 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
           {/* Вторая строка: статус и заметки. Телефон — столбиком; «Список» на компьютере — одной строкой с многоточием,
               чтобы все записи были одной высоты (полностью — в карточке приёма) */}
           <span className="row-sub">
-            <span className={`state tone-${s.tone}`}><span className="ico" aria-hidden="true">{s.icon}</span> {s.label}{a.serviceName ? <span className="hint"> · {serviceEmoji(a.serviceName)} {serviceLabel(a)}</span> : null}</span>
+            <span className={`state tone-${s.tone}`}><span className="ico" aria-hidden="true">{s.icon}</span> {s.label}{unpaid && <span className="tone-wait row-unpaid"> · к оплате</span>}{a.serviceName ? <span className="hint"> · {serviceEmoji(a.serviceName)} {serviceLabel(a)}</span> : null}</span>
             {chair && (
               <span className="row-note chair-mark" title={colleagueMarkText(chair)}>
                 <span aria-hidden="true">🪑 </span>время {shortName(chair.doctorName ?? 'коллеги')}
@@ -441,7 +453,11 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
             )}
           </span>
         </button>
-        {canRemind && (sent ? (
+        {quickDone && (
+          <button type="button" className="row-done" disabled={status.isPending}
+            aria-label={`Приём состоялся: ${a.patient.fullName}, ${timeOf(a.startAt)}`} onClick={done}>✓ Состоялся</button>
+        )}
+        {canRemind && !quickDone && (sent ? (
           <span className="remind-sent-box">
             {/* Нажали «✓ отправлено» — «Отправить ещё?» (2026-11-21: «Не ушло? Снять отметку» путало). Отправить некуда
                 (нет бота и номера) — тогда только снять отметку */}
@@ -497,23 +513,49 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
 const SWIPE_MEDIA = '(pointer: coarse)'
 /** Подсказку про свайпы показали и закрыли (или уже свайпнули) — флаг без данных пациентов */
 const SWIPE_HINT_KEY = 'crm.schedule.swipeHint'
+/** «Нажмите на свободное время, чтобы записать» (2026-11-30) — первая подсказка новичку; флаг без данных пациентов */
+const BOOK_HINT_KEY = 'crm.schedule.bookHint'
 const hintListeners = new Set<() => void>()
 
-function hintSeen(): boolean {
+function hintSeen(key = SWIPE_HINT_KEY): boolean {
   try {
-    return localStorage.getItem(SWIPE_HINT_KEY) === 'seen'
+    return localStorage.getItem(key) === 'seen'
   } catch {
     return true // приватный режим — не надоедать
   }
 }
 
-function hideSwipeHint() {
+function hideHint(key: string) {
   try {
-    localStorage.setItem(SWIPE_HINT_KEY, 'seen')
+    localStorage.setItem(key, 'seen')
   } catch {
     // приватный режим
   }
   hintListeners.forEach((f) => f())
+}
+
+function hideSwipeHint() {
+  hideHint(SWIPE_HINT_KEY)
+}
+
+/**
+ * Первая подсказка на расписании (2026-11-30, владелец: «быстрее блокнота»): записать — нажать на свободное время.
+ * Закрыть — ✕ или первое нажатие на свободное время; дальше на её месте — подсказка про свайпы (телефон).
+ */
+function BookHint() {
+  const [, redraw] = useState(0)
+  useEffect(() => {
+    const f = () => redraw((n) => n + 1)
+    hintListeners.add(f)
+    return () => { hintListeners.delete(f) }
+  }, [])
+  if (hintSeen(BOOK_HINT_KEY)) return null
+  return (
+    <p className="hint swipe-hint book-hint" role="note">
+      <span>Нажмите на свободное время, чтобы записать пациента</span>
+      <button type="button" className="btn ghost small" aria-label="Закрыть подсказку" onClick={() => hideHint(BOOK_HINT_KEY)}>✕</button>
+    </p>
+  )
 }
 
 /** Один раз на телефоне: как работают свайпы. Закрыть — ✕ или первый свайп. */
