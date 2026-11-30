@@ -178,14 +178,14 @@ describe('новый пациент: номер из телефона, а не �
       // Поля открыты автозаполнению Safari: имя и номер контакта — над клавиатурой
       expect(within(form).getByLabelText('Имя пациента')).toHaveAttribute('autocomplete', 'name')
       expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveAttribute('autocomplete', 'tel')
-      // В буфере номера нет — курсор в имя и подсказка, как скопировать номер в «Контактах»
+      // Буфер кнопка не читает (iPhone показал бы одно «Paste»): курсор в имя и подсказка про «Автозаполнение» → «Контакты»
+      const readText = vi.fn(() => Promise.resolve('+996 555 12 34 56'))
+      Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true })
       await userEvent.click(within(form).getByRole('button', { name: 'Выбрать из контактов' }))
       expect(within(form).getByLabelText('Имя пациента')).toHaveFocus()
-      await waitForSlow(() => expect(within(form).getByRole('status')).toHaveTextContent('удерживайте номер → «Скопировать»'))
-      // Скопировали номер в «Контактах» — второе нажатие 👤 ставит его в форму
-      Object.defineProperty(navigator, 'clipboard', { value: { readText: () => Promise.resolve('+996 555 12 34 56') }, configurable: true })
-      await userEvent.click(within(form).getByRole('button', { name: 'Выбрать из контактов' }))
-      await waitForSlow(() => expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveValue('555 123 456'))
+      await waitForSlow(() => expect(within(form).getByRole('status')).toHaveTextContent('«Автозаполнение» (AutoFill) → «Контакты»'))
+      expect(readText).not.toHaveBeenCalled()
+      expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveValue('')
       // Запасной путь остаётся
       expect(within(form).getByRole('button', { name: '📋 Вставить номер' })).toBeInTheDocument()
     } finally {

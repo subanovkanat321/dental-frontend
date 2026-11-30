@@ -2,7 +2,6 @@ import { type ReactNode, type RefObject, useState } from 'react'
 
 import { telegram } from '../lib/telegram'
 import { isIos } from '../pwa/pwa'
-import { nameFromText } from '../schedule/contactText'
 
 type Contact = { name?: string[]; tel?: string[] }
 type ContactsNavigator = Navigator & { contacts?: { select: (props: string[], opts?: { multiple?: boolean }) => Promise<Contact[]> } }
@@ -28,13 +27,14 @@ export async function selectContact(onContact: (name: string, raw: string) => bo
 }
 
 /** Подсказка круглой кнопки на iPhone: настоящей записной книжки там нет — как достать контакт быстрее всего. */
-const IOS_CONTACT_HINT = 'iPhone: в «Контактах» удерживайте номер → «Скопировать», вернитесь и нажмите 👤 ещё раз — номер встанет сам. В Safari можно и «Автозаполнение контакта» над клавиатурой'
+const IOS_CONTACT_HINT = 'Нажмите на поле «Имя» ещё раз → «Автозаполнение» (AutoFill) → «Контакты» и выберите человека — имя и номер встанут сами'
 const TELEGRAM_CONTACT_HINT = 'В Telegram: Контакты → контакт → «Поделиться контактом» → бот Tish. Или скопируйте номер и нажмите «📋 Вставить номер»'
 
 /**
  * Круглая кнопка с человечком справа в поле номера — «Выбрать из контактов» (2026-11-30, владелец: «как в
  * телефоне»). Android Chrome и PWA — записная книжка (Contact Picker API): имя и номер сразу в форму. iPhone —
- * записной книжки для сайтов нет: кнопка ставит курсор в имя и подсказывает «Автозаполнение контакта» (в Telegram —
+ * записной книжки для сайтов нет: кнопка ставит курсор в имя и подсказывает «нажмите на поле → Автозаполнение →
+ * Контакты» (в Telegram —
  * «Поделиться контактом» боту). Компьютер — кнопки нет. `hint` — показать под полем.
  */
 export function useContactButton(onContact: (name: string, raw: string) => boolean | Promise<boolean>, nameRef?: RefObject<HTMLInputElement | null>): { button: ReactNode; hint: ReactNode } {
@@ -50,18 +50,10 @@ export function useContactButton(onContact: (name: string, raw: string) => boole
       void selectContact(onContact)
       return
     }
-    // iPhone (2026-11-30, «выбор контакта не работает»): записной книжки для сайтов нет, а «Автозаполнение» в
-    // приложении на экране «Домой» часто не появляется. Поэтому сначала — номер из буфера: скопировали в «Контактах»,
-    // нажали 👤 → iPhone покажет «Вставить» → номер (и имя, если скопировали карточку) в форме
-    try {
-      const text = navigator.clipboard?.readText ? await navigator.clipboard.readText() : ''
-      if (text && (await onContact(nameFromText(text), text))) {
-        setHint('')
-        return
-      }
-    } catch {
-      // доступ к буферу не дали — покажем, как скопировать
-    }
+    // iPhone: записной книжки для сайтов нет. Настоящий выбор контакта — «Автозаполнение» (AutoFill) в меню поля имени,
+    // его открывает только касание пальцем (владелец 2026-11-30: на поле «Имя» — «Paste | AutoFill», а чтение буфера с
+    // кнопки давало одно «Paste»). Поэтому кнопка буфер не трогает: курсор в имя и подсказка «нажмите на поле ещё раз».
+    // Скопированный номер — ссылкой «📋 Вставить номер»
     const name = nameRef?.current
     if (name) {
       if (document.activeElement === name) name.blur()
