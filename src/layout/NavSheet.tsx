@@ -148,7 +148,7 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
         {tabs.length > 0 && (
           <button type="button" className="nav-sheet-expand" aria-expanded={open} aria-label={`Показать вкладки: ${s.title}`}
             aria-controls={`nav-tabs-${section.key}-${s.key}`} onClick={() => toggle(s.key)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
         )}
         {open && (

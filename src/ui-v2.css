@@ -337,15 +337,20 @@
   .ui-v2 .methods.cash-flow > div:last-child { grid-column: 1 / -1; }
 }
 
-/* Вкладки подраздела в листе разделов — кнопками-«таблетками» в несколько рядов (владелец 2026-11-30: «подвкладки
-   красивее, как кнопки»), открытая — залита цветом. Точка и ✓ не нужны: выбранное и так видно */
-.nav-sheet-row .nav-sheet-tabs, .ui-v2 .nav-sheet-row .nav-sheet-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 12px 14px 64px; }
-.nav-sheet-tabs .nav-sheet-tab, .ui-v2 .nav-sheet-tabs .nav-sheet-tab { flex: none; gap: 0; min-height: 40px; padding: 8px 14px;
-  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text); font-size: .9rem; font-weight: 500;
-  box-shadow: 0 1px 2px rgb(15 42 48 / .06); }
-.nav-sheet-tabs .nav-sheet-tab .nav-sheet-dot, .nav-sheet-tabs .nav-sheet-tab .nav-sheet-tab-check { display: none; }
-.nav-sheet-tabs .nav-sheet-tab .nav-sheet-tab-title { flex: none; }
+/* Вкладки подраздела в листе разделов — строками, как сами подразделы, но правее (владелец 2026-11-30: «откроем как
+   и главные, но чуть правее»): линия между ними, открытая — цветом и ✓. Стрелка «›» — только у подразделов с
+   вкладками (это кнопка раскрыть, повёрнута вниз, когда раскрыто); у остальных стрелки нет — некуда раскрывать */
+.ui-v2 .nav-sheet-item:not(.first)::after { content: none; }
+.nav-sheet-expand svg, .ui-v2 .nav-sheet-expand svg { transition: transform .15s ease; }
+.nav-sheet-expand[aria-expanded=true] svg { transform: rotate(90deg); }
+.ui-v2 .nav-sheet-expand { color: var(--hint); }
+.ui-v2 .nav-sheet-expand svg { width: 24px; height: 24px; }
+.nav-sheet-row .nav-sheet-tabs, .ui-v2 .nav-sheet-row .nav-sheet-tabs { display: grid; gap: 0; padding: 0 0 6px 74px; }
+.nav-sheet-tabs .nav-sheet-tab, .ui-v2 .nav-sheet-tabs .nav-sheet-tab { position: relative; gap: 10px; min-height: 52px; padding: 10px 16px 10px 14px;
+  border-radius: 12px 0 0 12px; background: none; color: var(--v2-ink, var(--text)); font-size: 1rem; font-weight: 500; }
+.nav-sheet-tabs .nav-sheet-tab + .nav-sheet-tab::before { content: ''; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--separator); }
+.nav-sheet-tabs .nav-sheet-tab .nav-sheet-dot { width: 7px; height: 7px; }
 .nav-sheet-tabs .nav-sheet-tab:active, .ui-v2 .nav-sheet-tabs .nav-sheet-tab:active { background: var(--sunken); }
-.nav-sheet-tabs .nav-sheet-tab.on, .ui-v2 .nav-sheet-tabs .nav-sheet-tab.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
-@media (hover: hover) { .ui-v2 .nav-sheet-tabs .nav-sheet-tab:not(.on):hover { border-color: var(--accent); background: var(--accent-soft); } }
-@media (max-width: 400px) { .nav-sheet-row .nav-sheet-tabs, .ui-v2 .nav-sheet-row .nav-sheet-tabs { padding-left: 16px; } }
+.nav-sheet-tabs .nav-sheet-tab.on, .ui-v2 .nav-sheet-tabs .nav-sheet-tab.on { background: var(--v2-card, var(--card)); color: var(--accent-ink); font-weight: 700; }
+@media (hover: hover) { .ui-v2 .nav-sheet-tabs .nav-sheet-tab:not(.on):hover { background: var(--sunken); } }
+@media (max-width: 400px) { .nav-sheet-row .nav-sheet-tabs, .ui-v2 .nav-sheet-row .nav-sheet-tabs { padding-left: 56px; } }
