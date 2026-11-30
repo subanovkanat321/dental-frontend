@@ -32,7 +32,7 @@ type Appointment = Schemas['AppointmentView']
 type ChairTime = Schemas['SlotsViewChairTime']
 
 /** Короткая подсказка под строкой после напоминания: «WhatsApp открыт», «некуда — откройте карточку» */
-type Notice = { text: string; tone: 'ok' | 'warn'; card?: boolean }
+type Notice = { text: string; tone: 'ok' | 'warn'; card?: boolean; whatsapp?: boolean }
 
 type Item =
   | { kind: 'appointment'; at: string; a: Appointment; chair?: ChairTime }
@@ -417,7 +417,13 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
     { onSuccess: () => setUndo(null) })
   // Свайпы — как были; долгое нажатие (и правая кнопка) — меню быстрых действий, в том числе у «Все врачи», где свайпов нет
   useRowSwipe(li, swipe || Boolean(onQuick), {
-    right: swipe && canSwipeRemind ? () => { hideSwipeHint(); remind() } : undefined,
+    // WhatsApp по свайпу: iPhone не открывает другое приложение из жеста — только по нажатию. Поэтому свайп показывает
+    // кнопку «Открыть WhatsApp» под строкой (владелец 2026-11-30); Telegram и «WhatsApp через Tish» уходят сразу
+    right: swipe && canSwipeRemind ? () => {
+      hideSwipeHint()
+      if (!viaBot && !r.nowhere && !r.viaTish) setNotice({ text: 'Напоминание готово', tone: 'ok', whatsapp: true })
+      else remind()
+    } : undefined,
     left: swipe && canSwipeDone ? () => { hideSwipeHint(); done() } : undefined,
     long: onQuick ? () => onQuick(a, null) : undefined,
   })
@@ -513,6 +519,7 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
         <div className={`undo row-undo${notice.tone === 'warn' ? ' warn' : ''}`} role="status">
           <span>{notice.text}</span>
           {notice.card && <button type="button" className="btn small" onClick={() => { setNotice(null); onOpen(a) }}>Открыть карточку</button>}
+          {notice.whatsapp && <button type="button" className="btn small primary" onClick={() => { setNotice(null); remind() }}>Открыть WhatsApp</button>}
         </div>
       )}
       {statusError && <p className="error row-error" role="alert">{statusError.message}</p>}

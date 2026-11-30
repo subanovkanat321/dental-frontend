@@ -498,8 +498,9 @@ export function Shell({ me, page, onNavigate, children }: { me: Me; page: Page; 
       {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
           «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}
       <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner /><div className="sub-tabs-slot" ref={setTabsSlot} /><OfflineNotice />{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider></main>
-      {/* «💬 Помощь» — спросить помощника Tish, не уходя с экрана (ИИ по базе знаний; не знает — команде Tish) */}
-      {me.doctor && phone && HELP_PAGES.includes(page) && !help && (
+      {/* «💬 Помощь» — спросить помощника Tish, не уходя с экрана (ИИ по базе знаний; не знает — команде Tish). С 2026-11-30
+          и на компьютере — внизу справа (владелец: «в ноуте нету помощи внизу справа»), пункт в меню остаётся */}
+      {me.doctor && HELP_PAGES.includes(page) && !help && (
         <button type="button" className="help-fab" onClick={() => openHelpChat()} aria-label="Помощь: спросить помощника Tish">
           <span aria-hidden="true">💬</span>
         </button>

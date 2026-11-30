@@ -1748,6 +1748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/auto-reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["autoReminders"];
+        put: operations["updateAutoReminders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/audit/settings": {
         parameters: {
             query?: never;
@@ -11036,6 +11052,19 @@ export interface components {
             previewRu: string;
             previewKy: string;
         };
+        AutoRemindersControllerAutoRemindersRequest: {
+            enabled: boolean;
+            /** Format: int32 */
+            hour?: number;
+        };
+        AutoRemindersControllerAutoRemindersView: {
+            enabled: boolean;
+            /** Format: int32 */
+            hour: number;
+            /** Format: int32 */
+            minute: number;
+            hours: number[];
+        };
         AuditControllerSettingsChange: {
             disabled: string[];
         };
@@ -19643,6 +19672,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BirthdaysGift"];
+                };
+            };
+        };
+    };
+    autoReminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoRemindersControllerAutoRemindersView"];
+                };
+            };
+        };
+    };
+    updateAutoReminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoRemindersControllerAutoRemindersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoRemindersControllerAutoRemindersView"];
                 };
             };
         };

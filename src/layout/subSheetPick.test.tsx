@@ -93,7 +93,7 @@ async function openSheet(title: string) {
 }
 
 test.each([
-  ['settings', 'Настройки', 'Сообщения пациентам', 'Клиника в Tish', '#/settings/account'],
+  ['settings', 'Настройки', 'Главное', 'Клиника в Tish', '#/settings/account'],
   ['cash', 'Касса', 'Деньги', 'Должники', '#/cash/debtors'],
 ])('%s: пункт из листа подразделов открывается; сначала лист снимает свою запись истории, потом переход', async (page, title, first, pick, hash) => {
   window.location.hash = `/${page}`
