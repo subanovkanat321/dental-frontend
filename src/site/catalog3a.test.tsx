@@ -46,3 +46,15 @@ test('акция: бейдж «🎁 Акция», заголовок, услов
   expect(cards()).toEqual(['Smile'])
   expect(window.location.search).toContain('promo=1')
 })
+
+test('«✓ Проверена Tish»: значок с подсказкой и фильтр «✓ Проверенные»', async () => {
+  backend([clinic('Dent'), clinic('Smile', { verified: true })])
+  window.history.replaceState(null, '', '/clinics')
+  const user = userEvent.setup()
+  render(<Directory />)
+  await screen.findByRole('heading', { name: 'Dent' })
+  expect(screen.getByText('✓ Проверена Tish')).toHaveAttribute('title', 'Лицензию клиники проверила команда Tish')
+  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: '✓ Проверенные' }))
+  expect(cards()).toEqual(['Smile'])
+  expect(window.location.search).toContain('verified=1')
+})

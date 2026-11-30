@@ -4,6 +4,7 @@ import type { Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
 import { plural } from '../lib/plural'
 import { RatingBadge } from './Reviews'
+import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { reviewDate } from './reviewText'
 import { SiteHeader } from './SiteHeader'
 import { pricePath } from './pricePath'
@@ -146,6 +147,7 @@ function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: bool
       <div className="price-row-main">
         <h2><a href={c.pageUrl}>{c.name}</a></h2>
         <RatingBadge rating={c.rating} />
+        {c.verified && <p className="site-badges"><VerifiedBadge lang="ru" className="site-badge verified" /></p>}
         {where && <p className="hint small">📍 {where}</p>}
         <ul className="price-row-services">
           {c.services.map((s) => <li key={s.name}><span>{s.name}</span><span className="num">от {som(s.priceSom)} сом</span></li>)}

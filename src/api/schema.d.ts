@@ -516,6 +516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/clinics/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["verify"];
+        post?: never;
+        delete: operations["unverify"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/clinics/{id}/paid-until": {
         parameters: {
             query?: never;
@@ -2459,7 +2475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["verify"];
+        get: operations["verify_1"];
         put?: never;
         post: operations["receive"];
         delete?: never;
@@ -9982,9 +9998,10 @@ export interface components {
             /** Format: date */
             paidOn?: string;
         };
-        BillingControllerPaidUntil: {
+        PlatformControllerVerify: {
+            licenseNumber?: string;
             /** Format: date */
-            paidUntil?: string;
+            checkedOn?: string;
         };
         ClinicBillingBilling: {
             /** Format: date */
@@ -9996,8 +10013,12 @@ export interface components {
             /** Format: date */
             pausesOn?: string;
         };
-        PlatformControllerHidden: {
-            hidden: boolean;
+        ClinicVerificationsVerification: {
+            licenseNumber?: string;
+            /** Format: date */
+            checkedOn?: string;
+            /** Format: int64 */
+            checkedBy: number;
         };
         PlatformServiceClinicRow: {
             /** Format: int64 */
@@ -10043,6 +10064,14 @@ export interface components {
             referredById?: number;
             demo: boolean;
             leadCheck?: string;
+            verification?: components["schemas"]["ClinicVerificationsVerification"];
+        };
+        BillingControllerPaidUntil: {
+            /** Format: date */
+            paidUntil?: string;
+        };
+        PlatformControllerHidden: {
+            hidden: boolean;
         };
         AgreementControllerAssignment: {
             /** Format: int64 */
@@ -11014,6 +11043,7 @@ export interface components {
             patientContracts?: boolean;
             googleReviewUrl?: string;
             markArrival?: boolean;
+            verified?: boolean;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -13362,6 +13392,7 @@ export interface components {
             rating: components["schemas"]["PublicRating"];
             bookingUrl?: string;
             telegramUrl?: string;
+            verified?: boolean;
         };
         PricePagesFaq: {
             question: string;
@@ -13525,6 +13556,7 @@ export interface components {
             kids?: boolean;
             rating?: components["schemas"]["PublicRating"];
             promos?: components["schemas"]["PromoCodesCatalogPromo"][];
+            verified?: boolean;
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -13576,6 +13608,7 @@ export interface components {
             bookingUrl?: string;
             rating?: components["schemas"]["PublicRating"];
             reviews?: components["schemas"]["PublicReview"][];
+            verified?: boolean;
         };
         ClinicPageControllerService: {
             name: string;
@@ -17291,6 +17324,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformControllerVerify"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformServiceClinicRow"];
+                };
+            };
+        };
+    };
+    unverify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformServiceClinicRow"];
+                };
             };
         };
     };
@@ -21436,7 +21517,7 @@ export interface operations {
             };
         };
     };
-    verify: {
+    verify_1: {
         parameters: {
             query?: {
                 "hub.mode"?: string;

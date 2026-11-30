@@ -1485,6 +1485,68 @@
         }
       }
     },
+    "/api/platform/clinics/{id}/verification" : {
+      "put" : {
+        "tags" : [ "platform-controller" ],
+        "operationId" : "verify",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlatformControllerVerify"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformServiceClinicRow"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "platform-controller" ],
+        "operationId" : "unverify",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformServiceClinicRow"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/clinics/{id}/paid-until" : {
       "put" : {
         "tags" : [ "billing-controller" ],
@@ -6536,7 +6598,7 @@
     "/api/whatsapp/webhook" : {
       "get" : {
         "tags" : [ "webhook-controller" ],
-        "operationId" : "verify",
+        "operationId" : "verify_1",
         "parameters" : [ {
           "name" : "hub.mode",
           "in" : "query",
@@ -23013,9 +23075,12 @@
         },
         "required" : [ "expenseId" ]
       },
-      "BillingControllerPaidUntil" : {
+      "PlatformControllerVerify" : {
         "properties" : {
-          "paidUntil" : {
+          "licenseNumber" : {
+            "type" : "string"
+          },
+          "checkedOn" : {
             "type" : "string",
             "format" : "date"
           }
@@ -23041,13 +23106,21 @@
           }
         }
       },
-      "PlatformControllerHidden" : {
+      "ClinicVerificationsVerification" : {
         "properties" : {
-          "hidden" : {
-            "type" : "boolean"
+          "licenseNumber" : {
+            "type" : "string"
+          },
+          "checkedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkedBy" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "hidden" ]
+        "required" : [ "checkedBy" ]
       },
       "PlatformServiceClinicRow" : {
         "properties" : {
@@ -23151,9 +23224,28 @@
           },
           "leadCheck" : {
             "type" : "string"
+          },
+          "verification" : {
+            "$ref" : "#/components/schemas/ClinicVerificationsVerification"
           }
         },
         "required" : [ "appointments", "bookedWeek", "demo", "doctors", "done30", "hidden", "id", "listed", "noShow30", "patients", "selfBooked30", "selfSignup", "settingUp", "staff", "unmarked" ]
+      },
+      "BillingControllerPaidUntil" : {
+        "properties" : {
+          "paidUntil" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "PlatformControllerHidden" : {
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ]
       },
       "AgreementControllerAssignment" : {
         "properties" : {
@@ -25558,6 +25650,9 @@
             "type" : "string"
           },
           "markArrival" : {
+            "type" : "boolean"
+          },
+          "verified" : {
             "type" : "boolean"
           }
         },
@@ -31381,6 +31476,9 @@
           },
           "telegramUrl" : {
             "type" : "string"
+          },
+          "verified" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "name", "pageUrl", "priceSom", "rating", "services" ]
@@ -31842,6 +31940,9 @@
             "items" : {
               "$ref" : "#/components/schemas/PromoCodesCatalogPromo"
             }
+          },
+          "verified" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -31998,6 +32099,9 @@
             "items" : {
               "$ref" : "#/components/schemas/PublicReview"
             }
+          },
+          "verified" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]

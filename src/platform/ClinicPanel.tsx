@@ -70,6 +70,7 @@ export function ClinicPanel({ clinic: c, me, invite, onClose }: {
       {owner && here && <p className="hint">Это ваша текущая клиника.</p>}
       {owner && <MoveBox here={here} />}
       {owner && <BillingBox id={c.id} />}
+      <VerifyBox clinic={c} owner={owner} />
       <AgreementBox id={c.id} owner={owner} />
       {page && (
         <section className="form">
@@ -383,6 +384,53 @@ function ExportBox({ id }: { id: number }) {
         </div>
       ) : run.error && <p className="error" role="alert">{run.error.message}</p>}
       <button type="button" className="btn" disabled={run.isPending} onClick={() => run.mutate({})}>Выгрузить данные клиники — в бот</button>
+    </section>
+  )
+}
+
+/**
+ * «✓ Проверена Tish» (V284 бэкенда): владелец платформы проверил лицензию клиники — номер лицензии и дата проверки; кто
+ * проверил — сервер берёт из сессии и пишет в журнал клиники. Пациенты видят только значок (каталог, /c/<код>, Mini App,
+ * страницы цен), номер — нет. Менеджеры видят отметку, ставит и снимает только владелец (сервер: 403).
+ */
+function VerifyBox({ clinic: c, owner }: { clinic: Row; owner: boolean }) {
+  const client = useQueryClient()
+  const v = c.verification
+  const [license, setLicense] = useState(v?.licenseNumber ?? '')
+  const [checkedOn, setCheckedOn] = useState(v?.checkedOn ?? todayIn())
+  const done = () => client.invalidateQueries({ queryKey: ['platform-clinics'] })
+  const save = useMutation<Row, ApiError>({
+    mutationFn: () => unwrap(api.PUT('/api/platform/clinics/{id}/verification', { params: { path: { id: c.id } },
+      body: { licenseNumber: license, checkedOn } })),
+    onSuccess: done,
+  })
+  const remove = useMutation<Row, ApiError>({
+    mutationFn: () => unwrap(api.DELETE('/api/platform/clinics/{id}/verification', { params: { path: { id: c.id } } })),
+    onSuccess: done,
+  })
+  return (
+    <section className="form" aria-label="Проверена Tish">
+      <h3>✓ Проверена Tish</h3>
+      {v ? <p className="tone-ok">Проверена {v.checkedOn ? shortDate(v.checkedOn) : ""} · лицензия № {v.licenseNumber}</p>
+        : <p className="hint">Не проверена. Пациенты увидят значок «✓ Проверена Tish», когда команда проверит лицензию клиники.</p>}
+      {owner && (
+        <>
+          <div className="row">
+            <label className="field"><span>Номер лицензии</span>
+              <input value={license} maxLength={60} autoComplete="off" placeholder="Как в документе" onChange={(e) => setLicense(e.target.value)} /></label>
+            <label className="field"><span>Дата проверки</span>
+              <DateInput value={checkedOn} max={todayIn()} onChange={(e) => setCheckedOn(e.target.value)} /></label>
+          </div>
+          {(save.error ?? remove.error) && <p className="error" role="alert">{save.error?.fieldErrors.licenseNumber ?? save.error?.fieldErrors.checkedOn
+            ?? (save.error ?? remove.error)!.message}</p>}
+          <p className="hint small">Номер видят только команда Tish и журнал клиники («кто проверил» — вы). Пациентам — только значок.</p>
+          <div className="actions">
+            <button type="button" className="btn primary" disabled={save.isPending || !license.trim()} onClick={() => save.mutate()}>
+              {v ? 'Сохранить' : 'Отметить «Проверена»'}</button>
+            {v && <button type="button" className="btn ghost" disabled={remove.isPending} onClick={() => remove.mutate()}>Снять отметку</button>}
+          </div>
+        </>
+      )}
     </section>
   )
 }

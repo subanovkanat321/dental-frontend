@@ -4,6 +4,8 @@ import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
 import { CATALOG_FLAGS, catalogRows, hasFlag, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails } from '../lib/catalogPromo'
+import { VERIFIED_TEXTS } from '../lib/verified'
+import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { searchClinic } from '../lib/serviceSearch'
@@ -60,7 +62,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
   const query = filter.showSearch ? filter.query : ''
   const entryOf = (c: Found): CatalogEntry => ({ base: base(c), services: c.catalog?.services, openNow: c.catalog?.openNow,
     weekends: c.catalog?.weekends, kids: c.catalog?.kids, ky: c.catalog?.doctors.some((d) => d.languages?.includes('ky')),
-    promo: Boolean(c.catalog?.promos?.length) })
+    promo: Boolean(c.catalog?.promos?.length), verified: c.catalog?.verified })
   const { rows, byService } = catalogRows(filter.shown, entryOf, query, flags, max)
   const open = useMutation<void, ApiError, { clinicId: number; preset?: FindPreset }>({
     mutationFn: ({ clinicId, preset }) => actions.open(clinicId, preset),
@@ -70,10 +72,10 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
   // Чип — только если хоть одна клиника под него подходит (или он уже включён)
   // — как на сайте: «Открыто сейчас» и подобные — от двух клиник, «Кыргызча» и «Акции» — когда есть хоть у одной
   const labels: Partial<Record<CatalogFlag, string>> = { open: t('openNow'), weekend: t('weekends'), kids: t('kids'), ky: t('kyrgyz'),
-    promo: t('promos') }
+    promo: t('promos'), verified: VERIFIED_TEXTS[lang].filter }
   const entries = clinics.map(entryOf)
   const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
-    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || clinics.length > 1) && entries.some((e) => hasFlag(e, f))))
+    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || f === 'verified' || clinics.length > 1) && entries.some((e) => hasFlag(e, f))))
     .map((f) => [f, labels[f]!] as const)
   const priceChips = [...new Set([...PRICE_CHIPS, ...(max ? [max] : [])])].sort((a, b) => a - b)
   const resetAll = () => {
@@ -129,8 +131,9 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                 <li key={c.id} className={current ? 'find-card current' : 'find-card'}>
                   <h2>{c.name}</h2>
                   {current && <p className="hint find-here">✓ {t('findHere')}</p>}
-                  {(c.catalog?.openNow || c.catalog?.kids || c.catalog?.promos?.length) && (
+                  {(c.catalog?.openNow || c.catalog?.kids || c.catalog?.promos?.length || c.catalog?.verified) && (
                     <p className="find-badges">
+                      {c.catalog.verified && <VerifiedBadge lang={lang} className="find-badge verified" />}
                       {c.catalog.promos?.length ? <span className="find-badge promo">{t('promoBadge')}</span> : null}
                       {c.catalog.openNow && <span className="find-badge ok">{t('openNow')}</span>}
                       {c.catalog.kids && <span className="find-badge">{t('kids')}</span>}

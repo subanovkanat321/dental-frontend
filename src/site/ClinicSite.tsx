@@ -5,6 +5,8 @@ import { SiteHeader } from './SiteHeader'
 import { clinicCode, getJson, inAppBrowser, initials, channelSlug, promoCode, tgLink, useSiteLang, withChannel, withPromo, type ClinicPage } from './web'
 import { Loading } from '../layout/Loading'
 import { RatingBadge, ReviewList } from './Reviews'
+import { VERIFIED_TEXTS } from '../lib/verified'
+import { VerifiedBadge } from '../lib/VerifiedBadge'
 
 // Форма записи на сайте — отдельным чанком: страницу клиники открывают с телефона, а форма нужна не всем
 const WebBooking = lazy(() => import('./WebBooking'))
@@ -125,6 +127,8 @@ export function ClinicSite() {
         <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} />
         <div><h1>{name}</h1>
           <RatingBadge rating={d.rating} lang={lang} className="site-hero-rating" />
+          {/* «✓ Проверена Tish» (V284) — здесь места хватает: подсказка текстом, не только во всплывающей подписи */}
+          {d.verified && <p className="site-verified"><VerifiedBadge lang={lang} className="site-badge verified" /> <span className="hint small">{VERIFIED_TEXTS[lang].hint}</span></p>}
           {d.settingUp ? <p role="status">{t.settingUp}</p> : <p>{t.tagline}</p>}</div>
       </div>
       <div className="site-cols clinic-cols">

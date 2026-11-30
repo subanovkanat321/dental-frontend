@@ -4,6 +4,8 @@ import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { CATALOG_FLAGS, catalogRows, hasFlag, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails, promoPageUrl } from '../lib/catalogPromo'
+import { VERIFIED_TEXTS } from '../lib/verified'
+import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
 import { FreeToday } from './FreeToday'
 import { InAppHint, LangSwitch } from './ClinicSite'
@@ -53,7 +55,7 @@ const base = (c: DirectoryClinic) => [c.name, c.address, c.city, ...c.doctors.ma
 /** Клиника каталога — для фильтров и порядка (lib/catalogFilter, общий с Mini App). */
 const entryOf = (c: DirectoryClinic): CatalogEntry => ({
   base: base(c), services: c.services, openNow: c.openNow, weekends: c.weekends, kids: c.kids, ky: kyrgyz(c),
-  promo: Boolean(c.promos?.length),
+  promo: Boolean(c.promos?.length), verified: c.verified,
 })
 
 /**
@@ -113,10 +115,11 @@ export function Directory() {
   const { rows: found, byService } = catalogRows(filter.shown, entryOf, query, flags, max)
   // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки). «Открыто сейчас» и
   // подобные — от двух клиник; «Кыргызча» (V282) и «Акции» (V283) — когда есть хоть у одной
-  const labels: Partial<Record<CatalogFlag, string>> = { open: t.openNow, weekend: t.weekends, kids: t.kids, ky: t.kyrgyz, promo: t.promos }
+  const labels: Partial<Record<CatalogFlag, string>> = { open: t.openNow, weekend: t.weekends, kids: t.kids, ky: t.kyrgyz, promo: t.promos,
+    verified: VERIFIED_TEXTS[lang].filter }
   const entries = list.map(entryOf)
   const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
-    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || list.length > 1) && entries.some((e) => hasFlag(e, f))))
+    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || f === 'verified' || list.length > 1) && entries.some((e) => hasFlag(e, f))))
     .map((f) => [f, labels[f]!] as [CatalogFlag, string])
   const topic = priceTopicFor(query, topics)
   const topicCity = topic?.cities.find((c) => c.name === filter.city)
@@ -177,8 +180,9 @@ export function Directory() {
                 <article key={c.pageUrl} className="site-card">
                   <h2>{c.name || t.clinic}</h2>
                   <RatingBadge rating={c.rating} lang={lang} />
-                  {(c.openNow || c.kids || c.promos?.length) && (
+                  {(c.openNow || c.kids || c.promos?.length || c.verified) && (
                     <p className="site-badges">
+                      {c.verified && <VerifiedBadge lang={lang} className="site-badge verified" />}
                       {c.promos?.length ? <span className="site-badge promo">{t.promo}</span> : null}
                       {c.openNow && <span className="site-badge ok">{t.openNow}</span>}
                       {c.kids && <span className="site-badge">{t.kids}</span>}
