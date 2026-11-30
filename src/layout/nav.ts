@@ -1,7 +1,9 @@
 import type { Schemas } from '../api/client'
 import type { Page } from '../lib/route'
 import { isAssistant, seesAllMoney, seesOwnEarnings, seesOwnPurchases, seesRatings } from '../lib/roles'
-import { CLINIC_ITEMS, SETTINGS_GROUPS } from '../settings/items'
+import { COMEBACK_CARDS, slugOf } from '../patients/comebackCards'
+import { CLINIC_ITEMS, SETTINGS_GROUPS, type SettingsItem, type SettingsTab } from '../settings/items'
+import { WORK_VIEWS, workViewInHash } from '../settings/workViews'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -196,4 +198,51 @@ const SOLO_SETTINGS: ReadonlySet<string> = new Set(['discounts', 'visit-edit'])
 
 export function hiddenLeanSetting(lean: Lean, tab: string): boolean {
   return lean === 'solo' && SOLO_SETTINGS.has(tab)
+}
+
+/** Вкладки пункта «Настроек» этой роли (права вкладки, без нужных только команде); выбранная (`chosen`) — всегда на месте. */
+export function settingsTabsOf(item: SettingsItem, me: Me, lean: Lean, chosen?: string | null): SettingsTab[] {
+  return (item.tabs ?? []).filter((t) => t.show(me) && (t.key === chosen || !hiddenLeanSetting(lean, t.key)))
+}
+
+/**
+ * Вкладка внутри подраздела: подпись и кусок адреса после подраздела (`slug`; null — вкладка по умолчанию, адрес без него).
+ * Адрес — #/раздел/подраздел/slug.
+ */
+export type InnerTab = { key: string; title: string; slug: string | null }
+
+/**
+ * Вкладки внутри подраздела — для листа подразделов на телефоне (layout/NavSheet: «Позвать снова ⌄» раскрывает
+ * карточки, 2026-11-30, владелец: «может тут добавим возможность раскрыть подвкладки?»). Один источник со страницами:
+ * - «Настройки → пункт» — вкладки пункта (settings/items, те же права и `hiddenLeanSetting`, что у SettingsPage);
+ * - «Пациенты → Позвать снова» — постоянные карточки (patients/comebackCards; свои группы — данные, их в листе нет);
+ * - «Клиника → Рабочее время» — виды (settings/workViews).
+ * Только вкладки со своим адресом. Меньше двух — пусто (раскрывать нечего). `active` — вкладка из адреса: спрятанная
+ * без команды, но открытая по ссылке, остаётся на месте (как на странице).
+ */
+export function innerTabsOf(page: Page, sub: string, me: Me, o: { lean?: Lean; active?: string | null } = {}): InnerTab[] {
+  let tabs: InnerTab[] = []
+  if (page === 'settings') {
+    const item = SETTINGS_GROUPS.flatMap(([, list]) => list).find((i) => i.key === sub && !i.hidden && i.show(me))
+    tabs = item ? settingsTabsOf(item, me, o.lean ?? null, o.active).map((t) => ({ key: t.key, title: t.title, slug: t.key })) : []
+  } else if (page === 'patients' && sub === 'comeback' && !isAssistant(me)) {
+    tabs = COMEBACK_CARDS.map((c) => ({ key: c.key, title: c.name, slug: slugOf(c.key) }))
+  } else if (page === 'clinic' && sub === 'hours' && CLINIC_ITEMS.some((i) => i.key === 'hours' && i.show(me))) {
+    tabs = WORK_VIEWS.map((v) => ({ key: v.key, title: v.title, slug: v.slug }))
+  }
+  return tabs.length > 1 ? tabs : []
+}
+
+/**
+ * Какая вкладка подраздела открыта по адресу: undefined — адрес не этого подраздела; null — вкладка по умолчанию (без
+ * куска после подраздела); иначе — кусок адреса (slug). «Рабочее время» — и по старым #/clinic/shifts, /timeoff.
+ */
+export function innerTabInHash(page: Page, sub: string): string | null | undefined {
+  if (page === 'clinic' && sub === 'hours') {
+    const view = workViewInHash()
+    return view == null ? undefined : WORK_VIEWS.find((v) => v.key === view)?.slug ?? null
+  }
+  const [name, item, slug] = window.location.hash.replace(/^#\/?/, '').split('/')
+  if (name !== page || item !== sub) return undefined
+  return slug || null
 }

@@ -14,10 +14,10 @@ import { Notifications } from '../pwa/Notifications'
 import { Loading } from '../layout/Loading'
 import { setSplashSound, splashSound } from '../welcome/buzz'
 import { useSub } from '../lib/sub'
-import { hiddenLeanSetting, leanOf } from '../layout/nav'
+import { leanOf, settingsTabsOf } from '../layout/nav'
 import { useAssignees } from '../tasks/api'
 import { useMedia } from '../lib/useMedia'
-import { CLINIC_ITEMS, HELP_ITEMS, ME_ITEMS, SETTINGS_ALIAS, SETTINGS_GROUPS, type SettingsItem } from './items'
+import { CLINIC_ALIAS, CLINIC_ITEMS, HELP_ITEMS, ME_ITEMS, SETTINGS_ALIAS, SETTINGS_GROUPS, type SettingsItem } from './items'
 import { ItemChrome, ItemHost, type ItemHostKind } from './itemHost'
 import { ItemTabs } from './ItemTabs'
 import { SubHeader } from './SubHeader'
@@ -132,7 +132,8 @@ function TabbedItem({ item, me, back, initial }: { item: SettingsItem; me: Me; b
   // Частная практика (nav.ts, leanOf): без вкладок, нужных только команде («Скидки» — кто из сотрудников даёт, «Правка
   // приёмов» — что можно врачам); пришли по адресу на такую вкладку — она на месте
   const lean = leanOf(me, useAssignees(leanOf(me, null) === 'solo').data?.length)
-  const tabs = (item.tabs ?? []).filter((t) => t.show(me) && RENDER[t.key] && (t.key === chosen || !hiddenLeanSetting(lean, t.key)))
+  // Те же вкладки, что в листе подразделов на телефоне (nav.ts, settingsTabsOf)
+  const tabs = settingsTabsOf(item, me, lean, chosen).filter((t) => RENDER[t.key])
   useEffect(() => {
     const onHash = () => {
       const t = settingsTabInHash(item.key)
@@ -182,7 +183,9 @@ function useItem(page: 'me' | 'help'): string | null {
 export function ClinicSection({ me }: { me: Me }) {
   const chosen = useSub('clinic')
   const visible = CLINIC_ITEMS.filter((i) => !i.hidden && i.show(me))
-  const found = findItem(CLINIC_ITEMS, chosen, me) ?? visible[0]
+  // Старые #/clinic/shifts и /timeoff — тот же экран «Рабочего времени» (вид он берёт из адреса, settings/workViews):
+  // один ключ экрана — переход между видами по адресу не пересоздаёт страницу
+  const found = findItem(CLINIC_ITEMS, (chosen && CLINIC_ALIAS[chosen]) ?? chosen, me) ?? visible[0]
   if (!found) return null
   return <ItemScreen host="clinic" item={found} me={me} back={() => {}} />
 }

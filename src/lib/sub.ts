@@ -83,13 +83,14 @@ export function subHref(page: Page, sub: string): string {
 }
 
 /**
- * Открыть подраздел. В том же разделе — заменой адреса: переключение подразделов, как раньше
+ * Открыть подраздел (и вкладку в нём — `tab`). В том же разделе — заменой адреса: переключение подразделов, как раньше
  * вкладок, не копит шаги «назад» (браузер, Android) — «назад» уводит из раздела. Из другого
  * раздела — обычный переход, новой записью.
  */
-export function openSub(page: Page, sub: string): void {
+export function openSub(page: Page, sub: string, tab?: string | null): void {
   const [name = ''] = window.location.hash.replace(/^#\/?/, '').split('/')
-  const hash = `#/${page}/${sub}`
+  // Вкладка внутри подраздела (лист подразделов, layout/nav.ts innerTabsOf) — третьим куском: #/settings/messages/debt
+  const hash = `#/${page}/${sub}${tab ? `/${tab}` : ''}`
   if (name === page && typeof window.location.replace === 'function') window.location.replace(hash)
   else window.location.hash = hash
   // jsdom и старые браузеры: replace не всегда шлёт hashchange — прочитаем сами

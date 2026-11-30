@@ -10,7 +10,7 @@ import { matches, useMedia } from '../lib/useMedia'
 import { isUiV2 } from '../lib/uiVersion'
 import { useWaitlist } from '../api/settings'
 import { CLINIC_ALIAS, SETTINGS_ALIAS } from '../settings/items'
-import { countOf, currentSub, isLoud, leanOf, LOUD, subsOf, sumOf, visibleSubs, type Counts, type Sub } from './nav'
+import { countOf, currentSub, innerTabInHash, innerTabsOf, isLoud, leanOf, LOUD, subsOf, sumOf, visibleSubs, type Counts, type Sub } from './nav'
 import { NavCount } from './NavCount'
 import { useWaitlistNew } from './waitlistSeen'
 import { NavContext, type NavApi } from './useSection'
@@ -284,7 +284,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     setFly(null)
     onNavigate(key)
   }
-  const goSub = (key: Page, sub: string) => {
+  const goSub = (key: Page, sub: string, tab?: string | null) => {
     // Пункты «Клиники» и «Настроек» — формы: из пункта с несохранёнными правками сначала спросим
     if ((key === 'clinic' || key === 'settings') && key === page && !confirmLeave()) return
     setMore(false)
@@ -292,8 +292,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     // Из листа подразделов — сначала лист закрывается и снимает свой шаг из истории, потом переход (lib/back)
     if (sheet) {
       setSheet(null)
-      whenHistorySettled(() => openSub(key, sub))
-    } else openSub(key, sub)
+      whenHistorySettled(() => openSub(key, sub, tab))
+    } else openSub(key, sub, tab)
   }
   /** «Ещё» на телефоне: раздел с подразделами (Клиника, Настройки…) — сразу лист его подразделов, как у вкладок
    *  внизу (2026-11-21). Лист «Ещё» сначала закрывается и снимает свой шаг из истории, потом открывается лист. */
@@ -532,7 +532,12 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       {sheetSection && (
         <NavSheet section={sheetSection} subs={subsBy[sheetSection.key] ?? []} active={activeSub(sheetSection.key)}
           remembered={chosen[sheetSection.key] != null} current={sheetSection.key === page} counts={counts} loud={loud}
-          card={subCard} onPick={(sub) => goSub(sheetSection.key, sub)} onClose={closeSheet} />
+          card={subCard} onPick={(sub, tab) => goSub(sheetSection.key, sub, tab)} onClose={closeSheet}
+          innerOf={(sub) => {
+            // Вкладки внутри подраздела (раскрываются «⌄» в листе) — по тем же правам, что на странице; открытая — из адреса
+            const at = innerTabInHash(sheetSection.key, sub)
+            return { tabs: innerTabsOf(sheetSection.key, sub, me, { lean, active: at }), at }
+          }} />
       )}
       {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
           «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}

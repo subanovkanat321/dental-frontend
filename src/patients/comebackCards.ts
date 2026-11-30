@@ -49,3 +49,22 @@ export function keyOfSlug(slug: string | null): CardKey | null {
 
 /** Карточки готовых групп по порядку (после карточек списка «Позвать снова»). */
 export const READY_ORDER = READY_CARDS
+
+/** Постоянная карточка — все, кроме своих групп. */
+export type FixedCard = Exclude<CardKey, `group-${number}`>
+
+/**
+ * Постоянные карточки по порядку: значок и название. Одно место для вкладки (ComebackTab — числа и пояснения к ним) и
+ * листа подразделов на телефоне (layout/nav.ts `innerTabsOf`: «Позвать снова ⌄» — сразу на нужную карточку).
+ */
+export const COMEBACK_CARDS: readonly { key: FixedCard; icon: string; name: string }[] = [
+  { key: 'ALL', icon: '👥', name: 'Все' },
+  { key: 'DROPPED', icon: '🦷', name: 'Бросили лечение' },
+  { key: 'SENT', icon: '📨', name: 'План отправлен' },
+  { key: 'CANCELLED', icon: '↩️', name: 'Отменили' },
+  { key: 'NO_SHOW', icon: '🚫', name: 'Не пришли' },
+  { key: 'RECALL', icon: '🗓', name: 'Пора на осмотр' },
+  { key: 'LAPSED_6', icon: '😴', name: 'Не были 6+ месяцев' },
+  { key: 'DEBT', icon: '💰', name: 'Долг' },
+  { key: 'BIRTHDAY_MONTH', icon: '🎂', name: 'День рождения в этом месяце' },
+]
