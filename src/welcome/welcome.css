@@ -21,7 +21,7 @@
 .ws-floor { fill: var(--line-strong); opacity: .55; }
 .ws-arm-lamp { fill: none; stroke: var(--ws-metal); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .ws-lamp { fill: #FFD966; stroke: var(--ws-metal); stroke-width: 2.5; stroke-linejoin: round; animation: ws-lamp-on .3s steps(1) .15s both; }
-.ws-cone { animation: ws-cone .35s ease-out .15s both; mix-blend-mode: screen; }
+.ws-cone { animation: ws-cone .35s ease-out .15s both; mix-blend-mode: screen; opacity: .55; }
 .ws-skin { fill: var(--ws-skin); }
 .ws-scrubs { fill: var(--accent); }
 .ws-vneck { fill: none; stroke: #0B6E66; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -44,6 +44,7 @@
 .ws-chair { fill: var(--hint); stroke: color-mix(in srgb, var(--hint) 70%, #fff); stroke-width: 1.5; }
 .ws-chair-post { fill: var(--ws-metal); }
 .ws-chair-seam { stroke: var(--faint); stroke-width: 2; stroke-linecap: round; }
+.ws-knuckles { fill: none; stroke: #C99A78; stroke-width: 1.4; stroke-linecap: round; }
 .ws-patient-sleeve { fill: none; stroke: #8FB3E0; stroke-width: 11; stroke-linecap: round; }
 .ws-sweat { fill: #7EC8F0; opacity: 0; animation: ws-sweat .7s ease-in .95s both; }
 .ws-bang { font: 800 22px/1 var(--display); fill: var(--now, #E8573F); opacity: 0; animation: ws-bang .6s ease-out .75s both; }
@@ -64,7 +65,7 @@
 .e-wink-r { animation-name: ws-eye-wink; }
 
 @keyframes ws-lamp-on { 0% { fill: var(--line-strong); } 40% { fill: #FFD966; } 60% { fill: var(--line-strong); } 100% { fill: #FFD966; } }
-@keyframes ws-cone { 0%, 40% { opacity: 0; } 55% { opacity: .5; } 65% { opacity: .1; } 100% { opacity: 1; } }
+@keyframes ws-cone { 0%, 40% { opacity: 0; } 55% { opacity: .5; } 65% { opacity: .1; } 100% { opacity: .55; } }
 @keyframes ws-lean { 0% { transform: none; } 18%, 82% { transform: translateY(5px) scale(1.015); } 100% { transform: none; } }
 @keyframes ws-buzz { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(1.2px, -.8px); } 75% { transform: translate(-1.2px, .8px); } }
 @keyframes ws-jiggle { 0%, 100% { transform: none; } 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
