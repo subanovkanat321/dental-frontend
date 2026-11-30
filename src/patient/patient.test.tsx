@@ -313,7 +313,7 @@ test('в сетке дня свободного не осталось — одн
   expect(await screen.findByText(dayLong('ru', soon), { selector: '.day-nav-title' })).toBeInTheDocument()
 })
 
-test('клиник несколько — сначала выбрать клинику', async () => {
+test('клиник несколько — сначала «Найти стоматолога»: выбрать клинику и записаться', async () => {
   fakeTelegram()
   let chosen: unknown = null
   server.use(
@@ -329,7 +329,7 @@ test('клиник несколько — сначала выбрать клин
   await waitForSlow(() => expect(chosen).toEqual({ clinicId: 3 }))
 })
 
-test('выбор клиники: по городу и поиск по названию — по-кыргызски', async () => {
+test('поиск стоматолога: по городу и поиск по названию — по-кыргызски', async () => {
   fakeTelegram()
   localStorage.clear()
   const choices = [
@@ -345,8 +345,9 @@ test('выбор клиники: по городу и поиск по назва
   expect(screen.getByRole('button', { name: /Нур/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Улыбка/ })).not.toBeInTheDocument()
   await user.click(within(cities).getByRole('button', { name: 'Бардык шаарлар' }))
-  await user.type(screen.getByRole('searchbox', { name: 'Клиниканын аталышы же дареги' }), 'ленина')
-  expect(screen.getByRole('button', { name: /Улыбка.*Ош, ул\. Ленина 1/ })).toBeInTheDocument()
+  await user.type(screen.getByRole('searchbox', { name: 'Клиника, дарыгер, дарек же кызмат' }), 'ленина')
+  expect(screen.getByRole('button', { name: 'Жазылуу: Улыбка' })).toBeInTheDocument()
+  expect(screen.getByText('📍 Ош, ул. Ленина 1')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Нур/ })).not.toBeInTheDocument()
   await user.type(screen.getByRole('searchbox'), ' жок')
   expect(screen.getByText(/Эч нерсе табылган жок/)).toBeInTheDocument()

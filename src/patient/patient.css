@@ -208,3 +208,62 @@
 .smile-visits summary { color: var(--link); cursor: pointer; font-size: .9rem; }
 .smile-report { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--sunken); white-space: pre-wrap; font-size: .92rem; }
 .smile-only { text-align: center; font-size: .85rem; }
+
+/*
+ * Нижние вкладки Mini App (этап 2а, п. 6): «Найти врача», «Мои записи», «Моя улыбка» — как в приложениях Telegram:
+ * 60px + безопасная зона iPhone, иконка над подписью, открытая — цветом ссылки и полоской сверху. Пока на экране своя
+ * главная кнопка (.main-button-bar) — вкладки прячутся (две полосы внизу путают); старый WebView без :has — главная
+ * кнопка просто ложится поверх (z-index выше).
+ */
+.patient.with-tabs { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+.tab-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; justify-content: center;
+  padding: 0 max(8px, env(safe-area-inset-left)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-right));
+  background: var(--card); border-top: 1px solid var(--separator); }
+.patient:has(.main-button-bar) .tab-bar { display: none; }
+.tab-bar .tab { position: relative; flex: 1 1 0; max-width: 186px; min-width: 0; height: 60px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px; padding: 4px 2px 6px; border: 0; background: none; color: var(--hint);
+  font: 500 12px/1.15 var(--body, inherit); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tab-bar .tab:active { background: var(--sunken); }
+.tab-bar .tab-icon { font-size: 1.35rem; line-height: 1; filter: grayscale(.6); opacity: .75; }
+/* Подпись — 12px, как у вкладок Telegram (база экрана на телефоне — 17px: «Дарыгер табуу» не влезало); вдруг не влезет — «…» */
+.patient .tab-bar .tab .tab-label { font-size: 12px; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-bar .tab[aria-current=page] { color: var(--accent-ink); font-weight: 600; }
+.tab-bar .tab[aria-current=page] .tab-icon { filter: none; opacity: 1; }
+.tab-bar .tab[aria-current=page]::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+
+/* «Найти врача»: «Свободно сегодня» листается вбок (видно, что есть ещё), карточки клиник с ценой «от» по услуге */
+.patient .free-today { display: grid; gap: 10px; min-width: 0; padding: 14px; border-radius: 16px; background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--separator)); }
+.patient .free-today-head h2 { margin: 0; }
+.patient .free-today-head p { margin: 4px 0 0; font-size: .9rem; }
+.patient .free-today-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 78%); gap: 10px; margin: 0 -14px; padding: 0 14px 4px;
+  list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 14px; overscroll-behavior-x: contain; scrollbar-width: none; }
+.patient .free-today-list::-webkit-scrollbar { display: none; }
+.patient .free-slot { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; background: var(--accent-soft); scroll-snap-align: start; }
+.patient .free-slot p { margin: 0; }
+.patient .free-slot-when { display: flex; align-items: baseline; gap: 8px; color: var(--accent-ink); font-weight: 600; }
+.patient .free-slot-when strong { font: 600 1.5rem/1.1 var(--display); color: var(--text); }
+.patient .free-slot-clinic { font-weight: 600; }
+.patient .free-slot-meta { color: var(--hint); font-size: .88rem; }
+.patient .free-slot .btn { margin-top: auto; }
+.patient .free-slot-meta:last-of-type { margin-bottom: 6px; }
+.find-chips { display: grid; gap: 10px; }
+.find-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.find-card { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
+.find-card.current { border-color: var(--accent); }
+.find-card h2 { margin: 0; }
+.find-card p { margin: 0; }
+.find-card .hint { font-size: .88rem; }
+.find-here { color: var(--accent-ink) !important; font-weight: 600; }
+.find-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.find-badge { padding: 2px 10px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .82rem; font-weight: 600; }
+.find-badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.find-hits { display: grid; margin: 0; padding: 0; list-style: none; }
+.find-hits li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--separator); }
+.find-hits li:last-child { border-bottom: none; }
+.find-hits strong { flex: none; }
+.find-doctors { display: flex; align-items: center; gap: 8px; }
+.find-faces { display: flex; flex: none; }
+.find-faces > * { width: 28px; height: 28px; margin-left: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--card); object-fit: cover;
+  display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font: 600 .7rem var(--display); }
+.find-faces > :first-child { margin-left: 0; }
