@@ -41,6 +41,8 @@ export function draftProblem(price: number | null, d: DiscountDraft | null, poli
   if (price == null || price < 1) return 'Впишите цену приёма'
   if (d.kind === 'percent' && value > 100) return 'Скидка — до 100 %'
   if (d.kind === 'som' && value > price) return 'Скидка больше цены приёма'
+  // Бонусы — пациента, не скидка сотрудника: предел — у бонусов (проверит сервер), не «Кто может давать скидку»
+  if (d.reason === 'BONUS') return ''
   const max = policy?.myMaxPercent ?? 100
   if (draftSom(price, d) * 100 > price * max) return `Ваш предел скидки — до ${max} % от цены`
   return ''

@@ -3816,3 +3816,8 @@ button.history-link:hover .history-text { color: var(--link); }
 .maps-link h2 { margin: 0 0 8px; font-size: 1.05rem; }
 .maps-link .booking-link a { overflow-wrap: anywhere; }
 .maps-steps { margin: 10px 0 6px; padding-left: 20px; display: grid; gap: 4px; }
+/* «🎁 Списать бонусы» в оплате (бонусы пациентам, V288 бэкенда) */
+.pay-bonus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--text); }
+.pay-bonus details { flex-basis: 100%; }
+.pay-bonus summary { color: var(--link); cursor: pointer; }
+.pay-bonus-log { margin: 4px 0 0; padding-left: 18px; color: var(--hint); }

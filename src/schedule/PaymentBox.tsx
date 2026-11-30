@@ -14,6 +14,8 @@ import { serviceOptions, usePopularServices } from '../clinic/serviceOptions'
 import { useEarnings } from '../earnings/earnings'
 import { canEditDoctor, seesAdvance, seesOwnEarnings } from '../lib/roles'
 import { useAdvance } from '../patients/advance'
+import { BonusNote } from './BonusNote'
+import { useCashback } from './cashback'
 import { Loading } from '../layout/Loading'
 import { discountText, reasonText } from '../lib/discount'
 import { discountText as promoDiscountText, expired, usePromoCodes } from '../lib/promo'
@@ -383,6 +385,9 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const birthday = useBirthdayOffer(a)
   // «Приведи друга» (2026-11-24): бонус новому пациенту и пригласившему — с подарком и меткой тоже не складываем
   const referral = useReferralOffers(a)
+  // «Бонусы пациентам» (V288): остаток и предел — кнопка «🎁 Списать бонусы»; при «Изменить» уже списанное доступно снова
+  const cashback = useCashback(a.patient?.id, seesAdvance(me) && a.status === 'DONE')
+  const bonusHere = a.discount?.reason === 'BONUS' ? a.discount.som : 0
   const candidates: Candidate[] = [
     ...(birthday.offer ? [{ label: 'подарок', draft: birthday.offer.draft }] : []),
     ...(offer ? [{ label: `по метке «${offer.tag.name}»`, draft: tagDraft(offer) }] : []),
@@ -545,10 +550,11 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
           {policy.data && referral.hints.length > 0 && <NoStackNote candidates={candidates} price={priceNum} policy={policy.data} />}
           {offer && policy.data && <TagDiscountNote offer={offer} fits={offerFits} canGive={Boolean(policy.data.canGive)}
             max={policy.data.myMaxPercent} discount={discount} onApply={() => setDiscount(tagDraft(offer))} />}
-          {/* Подставленная по метке — без фокуса в поле: на телефоне не выскочит клавиатура */}
-          <DiscountField price={priceNum} value={discount} onChange={setDiscount} policy={policy.data}
+          {cashback.data && <BonusNote account={cashback.data} price={priceNum} spentHere={bonusHere} discount={discount} onChange={setDiscount} />}
+          {/* Подставленная по метке — без фокуса в поле: на телефоне не выскочит клавиатура; бонусы — своей строкой выше */}
+          {discount?.reason !== 'BONUS' && <DiscountField price={priceNum} value={discount} onChange={setDiscount} policy={policy.data}
             autoFocus={!(offer && sameDiscount(discount, offer)) && !sameDraft(discount, birthday.offer?.draft ?? null)
-              && !referral.hints.some((h) => sameDraft(discount, h.draft))} />
+              && !referral.hints.some((h) => sameDraft(discount, h.draft))} />}
           <PromoField a={a} me={me} onDiscount={(percent) => {
             // Код со скидкой в процентах — подставим её, если скидку ещё не вписали (решает сотрудник: можно убрать)
             if (!discount && policy.data?.canGive) setDiscount({ kind: 'percent', value: String(percent), reason: 'PROMO', comment: '' })

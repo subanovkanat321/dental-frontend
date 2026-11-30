@@ -1764,6 +1764,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/cashback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_5"];
+        put: operations["save_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/bot-ai": {
         parameters: {
             query?: never;
@@ -1787,7 +1803,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_5"];
+        get: operations["settings_6"];
         put: operations["update_26"];
         post?: never;
         delete?: never;
@@ -1835,7 +1851,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_6"];
+        get: operations["settings_7"];
         put: operations["saveSettings"];
         post?: never;
         delete?: never;
@@ -6699,7 +6715,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_7"];
+        get: operations["settings_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7492,6 +7508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/cashback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/referral/link": {
         parameters: {
             query?: never;
@@ -7780,6 +7812,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/bonuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-questions": {
         parameters: {
             query?: never;
@@ -7947,7 +7995,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_1"];
+        get: operations["mine_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8011,7 +8059,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_2"];
+        get: operations["mine_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9403,7 +9451,7 @@ export interface components {
             /** Format: int32 */
             percent?: number;
             /** @enum {string} */
-            reason?: "PROMO" | "FAMILY" | "VIP" | "REGULAR" | "OTHER";
+            reason?: "PROMO" | "FAMILY" | "VIP" | "REGULAR" | "OTHER" | "BONUS";
             comment?: string;
             /** Format: int32 */
             priceSom: number;
@@ -11390,6 +11438,13 @@ export interface components {
         AutoComebacksView: {
             settings: components["schemas"]["AutoComebacksSettings"];
             lastRun?: components["schemas"]["AutoComebacksRun"];
+        };
+        CashbackSettings: {
+            enabled: boolean;
+            /** Format: int32 */
+            earnPercent: number;
+            /** Format: int32 */
+            spendPercent: number;
         };
         BirthdaysSettings: {
             autoGreet: boolean;
@@ -13484,7 +13539,7 @@ export interface components {
             /** Format: int32 */
             som?: number;
             /** @enum {string} */
-            reason?: "PROMO" | "FAMILY" | "VIP" | "REGULAR" | "OTHER";
+            reason?: "PROMO" | "FAMILY" | "VIP" | "REGULAR" | "OTHER" | "BONUS";
             comment?: string;
         };
         PaymentQueryPart: {
@@ -15127,6 +15182,28 @@ export interface components {
             nextAt?: string;
             qr: boolean;
         };
+        CashbackAccount: {
+            enabled: boolean;
+            /** Format: int32 */
+            balanceSom: number;
+            /** Format: int32 */
+            earnPercent: number;
+            /** Format: int32 */
+            spendPercent: number;
+            entries?: components["schemas"]["CashbackEntry"][];
+        };
+        CashbackEntry: {
+            /** Format: int64 */
+            id: number;
+            kind?: string;
+            /** Format: int32 */
+            deltaSom: number;
+            /** Format: int64 */
+            appointmentId?: number;
+            /** Format: date-time */
+            at?: string;
+            by?: string;
+        };
         PatientReferralsLink: {
             code: string;
             siteUrl?: string;
@@ -15360,6 +15437,16 @@ export interface components {
             status?: string;
             details?: string;
             hasQr: boolean;
+        };
+        CashbackBalance: {
+            /** Format: int64 */
+            clinicId: number;
+            clinicName?: string;
+            /** Format: int32 */
+            balanceSom: number;
+            /** Format: int32 */
+            spendPercent: number;
+            patientName?: string;
         };
         QuestionControllerQuestionList: {
             questions?: components["schemas"]["PatientQuestionsQuestionView"][];
@@ -20443,6 +20530,50 @@ export interface operations {
             };
         };
     };
+    settings_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashbackSettings"];
+                };
+            };
+        };
+    };
+    save_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashbackSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashbackSettings"];
+                };
+            };
+        };
+    };
     botAi: {
         parameters: {
             query?: never;
@@ -20487,7 +20618,7 @@ export interface operations {
             };
         };
     };
-    settings_5: {
+    settings_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -20619,7 +20750,7 @@ export interface operations {
             };
         };
     };
-    settings_6: {
+    settings_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -29596,7 +29727,7 @@ export interface operations {
             };
         };
     };
-    settings_7: {
+    settings_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -30775,6 +30906,28 @@ export interface operations {
             };
         };
     };
+    account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashbackAccount"];
+                };
+            };
+        };
+    };
     link_2: {
         parameters: {
             query?: never;
@@ -31158,6 +31311,26 @@ export interface operations {
             };
         };
     };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashbackBalance"][];
+                };
+            };
+        };
+    };
     list_17: {
         parameters: {
             query?: {
@@ -31375,7 +31548,7 @@ export interface operations {
             };
         };
     };
-    mine_1: {
+    mine_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -31475,7 +31648,7 @@ export interface operations {
             };
         };
     };
-    mine_2: {
+    mine_3: {
         parameters: {
             query?: never;
             header?: never;

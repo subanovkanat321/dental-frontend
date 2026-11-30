@@ -1,0 +1,94 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import type { Schemas } from '../api/client'
+import { appointment, me, openItem, openPay, renderApp } from '../test/fixtures'
+import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
+
+/**
+ * «Бонусы пациентам» (п. 11, V288): в оплате «🎁 Списать бонусы» — не больше остатка и предела клиники, на сервер —
+ * скидка «Бонусы» суммой и цена (стоимость считает сервер); регистратуре без права на скидку — тоже можно; настройка
+ * клиники. Люди вымышленные.
+ */
+type Appointment = Schemas['AppointmentView']
+
+const ACCOUNT: Schemas['CashbackAccount'] = {
+  enabled: true, balanceSom: 1000, earnPercent: 10, spendPercent: 30,
+  entries: [{ id: 1, kind: 'EARN', deltaSom: 1000, appointmentId: 3, at: '2026-11-20T06:00:00Z', by: 'Регистратура' }],
+}
+
+function backend(a: Appointment, who: Schemas['BookingViewsMe'], account = ACCOUNT) {
+  let current = a
+  const sent: Record<string, unknown>[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(who)),
+    // Регистратура без права давать скидки — бонусы всё равно можно
+    http.get('*/api/clinic/discounts', () => HttpResponse.json({ who: 'ADMIN', maxPercent: 10, canGive: false, myMaxPercent: 0 } satisfies Schemas['DiscountPoliciesPolicy'])),
+    http.get('*/api/patients/:id/cashback', () => HttpResponse.json(account)),
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(
+      Number(new URL(request.url).searchParams.get('doctorId')) === current.doctorId ? [current] : [])),
+    http.get('*/api/appointments/:id/payments', () => HttpResponse.json([])),
+    http.get('*/api/service-types', () => HttpResponse.json([])),
+    http.post('*/api/appointments/:id/payment', async ({ request }) => {
+      const b = (await request.json()) as Record<string, unknown>
+      sent.push(b)
+      const d = b.discount as { som: number; reason: Schemas['PaymentDiscount']['reason'] }
+      const price = b.priceSom as number
+      current = { ...current, paidSom: b.amountSom as number, paymentMethod: 'CASH', chargeSom: price - d.som, debtSom: 0,
+        discount: { som: d.som, reason: d.reason, priceSom: price } }
+      return HttpResponse.json(current)
+    }),
+  )
+  return sent
+}
+
+test('оплата: «Списать бонусы» — до 30 % счёта и не больше остатка; к оплате пересчитано, на сервер — скидка «Бонусы»', async () => {
+  const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', servicePriceSom: 3000, version: 1 }),
+    { ...me, admin: false, reception: true })
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  const form = await openPay(panel)
+  const note = await within(form).findByRole('note', { name: 'Бонусы пациента' })
+  expect(note).toHaveTextContent(/У пациента бонусы: 1\s000 сом · списать можно до 30 % счёта/)
+  await userEvent.click(within(note).getByRole('button', { name: /Списать бонусы \(900 сом\)/ }))
+  expect(within(form).getByRole('note', { name: 'Бонусы пациента' })).toHaveTextContent(/Списываем бонусами: 900 сом/)
+  await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату · 2\s100 сом/ }))
+  await waitForSlow(() => expect(sent).toEqual([{ amountSom: 2100, method: 'CASH', priceSom: 3000, discount: { som: 900, reason: 'BONUS' } }]))
+  expect(await within(panel).findByLabelText('Скидка')).toHaveTextContent(/Скидка 900 сом · Бонусы/)
+})
+
+test('бонусов меньше предела — списывается весь остаток; «Не списывать» убирает', async () => {
+  backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', servicePriceSom: 10000, version: 1 }), me, { ...ACCOUNT, balanceSom: 450 })
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const form = await openPay(screen.getByRole('complementary', { name: 'Карточка приёма' }))
+  const note = await within(form).findByRole('note', { name: 'Бонусы пациента' })
+  await userEvent.click(within(note).getByRole('button', { name: /Списать бонусы \(450 сом\)/ }))
+  expect(within(form).getByRole('button', { name: /^Сохранить оплату · 9\s550 сом/ })).toBeInTheDocument()
+  await userEvent.click(within(form).getByRole('button', { name: 'Не списывать' }))
+  expect(within(form).getByRole('button', { name: /^Сохранить оплату · 10\s000 сом/ })).toBeInTheDocument()
+})
+
+test('«Настройки → Привлечение пациентов → Бонусы»: включить и проценты — сохраняются сразу', async () => {
+  const puts: Schemas['CashbackSettings'][] = []
+  let state: Schemas['CashbackSettings'] = { enabled: false, earnPercent: 5, spendPercent: 30 }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/cashback', () => HttpResponse.json(state)),
+    http.put('*/api/clinic/cashback', async ({ request }) => {
+      state = (await request.json()) as Schemas['CashbackSettings']
+      puts.push(state)
+      return HttpResponse.json(state)
+    }),
+  )
+  renderApp()
+  openItem('cashback')
+  const box = await screen.findByRole('region', { name: 'Бонусы пациентам' })
+  expect(within(box).getByLabelText('Начислять с оплаты')).toBeDisabled()
+  await userEvent.click(within(box).getByRole('checkbox', { name: /Начислять бонусы пациентам/ }))
+  await waitForSlow(() => expect(puts).toEqual([{ enabled: true, earnPercent: 5, spendPercent: 30 }]))
+  expect(within(box).getByRole('note')).toHaveTextContent('оплатили 10 000 сом — пациенту 500 бонусов')
+})

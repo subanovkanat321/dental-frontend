@@ -8,7 +8,8 @@ export const DISCOUNT_REASONS: [DiscountReason, string][] = [
   ['PROMO', 'Акция'], ['FAMILY', 'Родственник/сотрудник'], ['VIP', 'ВИП'], ['REGULAR', 'Постоянный пациент'], ['OTHER', 'Другое'],
 ]
 
-export const reasonText = (r?: DiscountReason) => DISCOUNT_REASONS.find(([k]) => k === r)?.[1] ?? ''
+/** «Бонусы» (V288) — не выбирают в списке: ставит кнопка «🎁 Списать бонусы» в оплате. */
+export const reasonText = (r?: DiscountReason) => (r === 'BONUS' ? 'Бонусы' : DISCOUNT_REASONS.find(([k]) => k === r)?.[1] ?? '')
 
 /**
  * Сумма скидки — подсказка в форме, как считает сервер: процент от цены с округлением до сома (половина вверх —

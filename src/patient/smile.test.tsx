@@ -155,3 +155,18 @@ test('кыргызча: «Менин жылмаюум»', async () => {
   expect(await screen.findByText('🦷 Профилактикалык кароого убакыт келди (мөөнөтү — 30-май, 2026)')).toBeInTheDocument()
   expect(screen.getByText('Сиз')).toBeInTheDocument()
 })
+
+test('«🎁 Бонусы» клиник: остаток в сомах и до скольких процентов счёта', async () => {
+  fakeTelegram()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
+    http.get('*/api/patient/bonuses', () => HttpResponse.json([
+      { clinicId: 1, clinicName: 'Стоматология «Тест»', balanceSom: 450, spendPercent: 30 },
+    ] satisfies Schemas['CashbackBalance'][])),
+  )
+  const user = userEvent.setup()
+  await openSmile(user)
+  expect(await screen.findByText(/🎁 Бонусы: 450 сом в «Стоматология «Тест»»/)).toBeInTheDocument()
+  expect(screen.getByText(/Спишутся при оплате в этой клинике — до 30\s% счёта/)).toBeInTheDocument()
+})

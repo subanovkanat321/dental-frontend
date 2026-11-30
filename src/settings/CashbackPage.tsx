@@ -1,0 +1,70 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { Loading } from '../layout/Loading'
+import { Select } from '../layout/Select'
+import { SubHeader } from './SubHeader'
+
+type Settings = Schemas['CashbackSettings']
+
+const KEY = ['cashback-settings']
+
+const EARN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+const SPEND = [10, 20, 30, 50, 100]
+
+/**
+ * «Настройки → Привлечение пациентов → Бонусы» (бэклог 2026-11-30, п. 11, бэкенд `/api/clinic/cashback`, V288): кешбэк
+ * клиники. Включает и меняет руководитель (сервер: 403 остальным); сохраняется сразу. Сколько начислить и списать, считает
+ * сервер при оплате.
+ */
+export function CashbackPage({ onBack }: { onBack: () => void }) {
+  const client = useQueryClient()
+  const current = useQuery<Settings, ApiError>({ queryKey: KEY, queryFn: () => unwrap(api.GET('/api/clinic/cashback')) })
+  const save = useMutation<Settings, ApiError, Settings>({
+    mutationFn: (body) => unwrap(api.PUT('/api/clinic/cashback', { body })),
+    onSuccess: (now) => client.setQueryData(KEY, now),
+  })
+  const value = save.isPending ? save.variables : current.data
+  const change = (patch: Partial<Settings>) => value && save.mutate({ ...value, ...patch })
+  const off = save.isPending || !value?.enabled
+  const example = value ? Math.floor((10000 * value.earnPercent) / 100) : 0
+  return (
+    <section className="schedule-main">
+      <SubHeader title="Бонусы пациентам" onBack={onBack} />
+      {current.isPending ? <Loading />
+        : current.error ? <p className="error">{current.error.message}</p>
+          : value && (
+            <section className="card-block form" aria-label="Бонусы пациентам">
+              <p className="hint">
+                Кешбэк вашей клиники: с каждой оплаченной суммы приёма пациенту начисляются бонусы, 1 бонус = 1 сом скидки на
+                следующий приём у вас. Начисляются сами при оплате в кассе, списываются кнопкой «🎁 Списать бонусы» в оплате.
+              </p>
+              <label className="check">
+                <input type="checkbox" checked={value.enabled} disabled={save.isPending} onChange={(e) => change({ enabled: e.target.checked })} />
+                <span><strong>Начислять бонусы пациентам</strong><span className="hint"> — пациент видит их в Telegram, в «Моей улыбке».</span></span>
+              </label>
+              <label>
+                Начислять с оплаты
+                <Select aria-label="Начислять с оплаты" value={value.earnPercent} disabled={off}
+                  onChange={(e) => change({ earnPercent: Number(e.target.value) })}>
+                  {EARN.map((n) => <option key={n} value={n}>{n} %</option>)}
+                </Select>
+              </label>
+              <label>
+                Списывать — до
+                <Select aria-label="Списывать до" value={value.spendPercent} disabled={off}
+                  onChange={(e) => change({ spendPercent: Number(e.target.value) })}>
+                  {[...new Set([...SPEND, value.spendPercent])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} % счёта</option>)}
+                </Select>
+              </label>
+              <p className="hint small" role="note">
+                Например: оплатили 10 000 сом — пациенту {example} бонусов. Сняли или изменили оплату — бонусы пересчитаются сами.
+                Бонусы — только вашей клиники: в других клиниках Tish их не потратить.
+              </p>
+              {save.error && <p className="error" role="alert">{Object.values(save.error.fieldErrors)[0] ?? save.error.message}</p>}
+            </section>
+          )}
+    </section>
+  )
+}

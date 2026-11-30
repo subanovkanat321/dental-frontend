@@ -299,3 +299,4 @@
 .opinion-offer p { margin: 0; }
 .opinion-offer-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .opinion .btn.danger { color: var(--bad-ink); background: var(--bad-bg); }
+.smile-bonus { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--card); }

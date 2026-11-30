@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { dateOf } from '../lib/time'
+import { dateOf, somText } from '../lib/time'
 import { haptic, openLink } from '../lib/telegram'
 import { BackButton } from '../lib/MainButton'
 import { Loading } from '../layout/Loading'
@@ -43,6 +43,8 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
   const client = useQueryClient()
   const smile = useQuery({ queryKey: ['patient-smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
   const plans = useQuery({ queryKey: ['patient-plans'], queryFn: () => unwrap(api.GET('/api/patient/plans')) })
+  // «🎁 Бонусы» клиник (п. 11, V288): только клиники, где они включены и остаток больше нуля; не загрузилось — блока нет
+  const bonuses = useQuery({ queryKey: ['patient-bonuses'], queryFn: () => unwrap(api.GET('/api/patient/bonuses')) })
   const remind = useMutation<unknown, ApiError, boolean>({
     mutationFn: (enabled) => unwrap(api.PUT('/api/patient/smile/reminders', { body: { enabled } })),
     onSuccess: (_r, enabled) => {
@@ -89,6 +91,20 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
             <span className={d.reminders ? 'status tone-ok' : 'hint'} role="status">{d.reminders ? t('smileRemindOn') : t('smileRemindOff')}</span>
             {remind.error && <p className="error" role="alert">{actions.errorText(remind.error)}</p>}
           </div>
+        </>
+      )}
+      {(bonuses.data?.length ?? 0) > 0 && (
+        <>
+          <h2>{t('smileBonuses')}</h2>
+          <ul className="smile-list smile-bonuses">
+            {bonuses.data!.map((b) => (
+              <li key={`${b.clinicId}-${b.patientName ?? ''}`} className="smile-bonus">
+                <strong>{t('smileBonus', { som: somText(b.balanceSom), clinic: b.clinicName ?? '' })}</strong>
+                {b.patientName && <span className="hint">👤 {b.patientName}</span>}
+                <span className="hint">{t('smileBonusHint', { p: b.spendPercent })}</span>
+              </li>
+            ))}
+          </ul>
         </>
       )}
       {(plans.data?.length ?? 0) > 0 && (

@@ -4951,6 +4951,50 @@
         }
       }
     },
+    "/api/clinic/cashback" : {
+      "get" : {
+        "tags" : [ "cashback-controller" ],
+        "operationId" : "settings_5",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashbackSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "cashback-controller" ],
+        "operationId" : "save_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashbackSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashbackSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/bot-ai" : {
       "get" : {
         "tags" : [ "visit-report-controller" ],
@@ -4998,7 +5042,7 @@
     "/api/clinic/birthday-settings" : {
       "get" : {
         "tags" : [ "birthday-controller" ],
-        "operationId" : "settings_5",
+        "operationId" : "settings_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5130,7 +5174,7 @@
     "/api/clinic/audit/settings" : {
       "get" : {
         "tags" : [ "audit-controller" ],
-        "operationId" : "settings_6",
+        "operationId" : "settings_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -16530,7 +16574,7 @@
     "/api/settings" : {
       "get" : {
         "tags" : [ "settings-controller" ],
-        "operationId" : "settings_7",
+        "operationId" : "settings_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17999,6 +18043,33 @@
         }
       }
     },
+    "/api/patients/{patientId}/cashback" : {
+      "get" : {
+        "tags" : [ "cashback-controller" ],
+        "operationId" : "account",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashbackAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}/referral/link" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
@@ -18461,6 +18532,27 @@
         }
       }
     },
+    "/api/patient/bonuses" : {
+      "get" : {
+        "tags" : [ "cashback-controller" ],
+        "operationId" : "mine_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CashbackBalance"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
@@ -18750,7 +18842,7 @@
     "/api/me/telegram" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "mine_1",
+        "operationId" : "mine_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18840,7 +18932,7 @@
     "/api/me/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "mine_2",
+        "operationId" : "mine_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21521,7 +21613,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "PROMO", "FAMILY", "VIP", "REGULAR", "OTHER" ]
+            "enum" : [ "PROMO", "FAMILY", "VIP", "REGULAR", "OTHER", "BONUS" ]
           },
           "comment" : {
             "type" : "string"
@@ -26464,6 +26556,22 @@
           }
         },
         "required" : [ "settings" ]
+      },
+      "CashbackSettings" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "earnPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "spendPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "earnPercent", "enabled", "spendPercent" ]
       },
       "BirthdaysSettings" : {
         "properties" : {
@@ -31656,7 +31764,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "PROMO", "FAMILY", "VIP", "REGULAR", "OTHER" ]
+            "enum" : [ "PROMO", "FAMILY", "VIP", "REGULAR", "OTHER", "BONUS" ]
           },
           "comment" : {
             "type" : "string"
@@ -35923,6 +36031,59 @@
         },
         "required" : [ "debtSom", "qr", "telegram" ]
       },
+      "CashbackAccount" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "balanceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "earnPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "spendPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CashbackEntry"
+            }
+          }
+        },
+        "required" : [ "balanceSom", "earnPercent", "enabled", "spendPercent" ]
+      },
+      "CashbackEntry" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "deltaSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "by" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "deltaSom", "id" ]
+      },
       "PatientReferralsLink" : {
         "properties" : {
           "code" : {
@@ -36576,6 +36737,29 @@
           }
         },
         "required" : [ "amountSom", "appointmentId", "hasQr" ]
+      },
+      "CashbackBalance" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "balanceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "spendPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "patientName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "balanceSom", "clinicId", "spendPercent" ]
       },
       "QuestionControllerQuestionList" : {
         "properties" : {
