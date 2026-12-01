@@ -300,3 +300,8 @@
 .opinion-offer-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .opinion .btn.danger { color: var(--bad-ink); background: var(--bad-bg); }
 .smile-bonus { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--card); }
+/* «Что уточнить, когда сравниваете цены» под предложениями «Второго мнения» (lib/PriceChecklist) */
+.opinion-checklist { margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--separator); }
+.opinion-checklist summary { cursor: pointer; }
+.opinion-checklist p { margin: 6px 0 4px; }
+.opinion-checklist .checklist { display: grid; gap: 4px; margin: 0; padding-left: 1.2em; line-height: 1.4; }

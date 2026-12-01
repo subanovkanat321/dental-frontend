@@ -218,3 +218,55 @@ test('ссылка с меткой канала (?from=instagram): метка н
   // Имени и телефона в адресе нет — только метка канала
   expect(window.location.href).not.toMatch(/Айгуль|700112233/)
 })
+
+test('«Нет удобного времени? Подберите мне» на сайте: заявка в лист ожидания, «Заявка отправлена — это не запись»', async () => {
+  backend(() => HttpResponse.json({}, { status: 500 }))
+  let sent: Record<string, unknown> | null = null
+  server.use(http.post('*/web/booking/time-request', async ({ request }) => {
+    sent = await request.json() as Record<string, unknown>
+    return HttpResponse.json({ serviceName: 'Осмотр и консультация', doctorName: 'Бакыт Маматов', part: 'MORNING', clinicName: 'Улыбка',
+      phones: ['996555000111'] } satisfies Schemas['WebBookingServiceTimeRequested'], { status: 201 })
+  }))
+  const user = userEvent.setup()
+  render(<ClinicSite />)
+  await user.click(await screen.findByRole('button', { name: /Записаться на сайте — без Telegram/ }))
+  await user.click(await screen.findByRole('button', { name: /^.?Консультация \/ осмотр/ }))
+  await user.click(await screen.findByRole('button', { name: /Бакыт Маматов/ }))
+  await user.click(await screen.findByRole('button', { name: /Нет удобного времени\? Подберите мне/ }))
+  expect(await screen.findByRole('heading', { name: 'Подберём время' })).toBeInTheDocument()
+  // День не выбирал — «Любой день»; часть дня — утром
+  expect(screen.getByRole('button', { name: 'Любой день' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: 'утром (8–12)' }))
+  await user.type(screen.getByRole('textbox', { name: 'Имя пациента' }), 'Айгуль Тестова')
+  await user.type(screen.getByRole('textbox', { name: 'Телефон' }), '700112233')
+  await user.click(screen.getByRole('button', { name: 'Отправить заявку' }))
+  expect(await screen.findByText('Нужно согласие на обработку данных')).toBeInTheDocument()
+  await user.click(screen.getByRole('checkbox', { name: /ИП Садыкова/ }))
+  await user.click(screen.getByRole('button', { name: 'Отправить заявку' }))
+  const done = await screen.findByRole('region', { name: 'Заявка отправлена' })
+  expect(within(done).getByText('Клиника подберёт время и подтвердит по телефону или в WhatsApp.')).toBeInTheDocument()
+  expect(within(done).getByText('Любой день, утром (8–12)')).toBeInTheDocument()
+  expect(sent).toEqual({ serviceTypeId: 5, doctorId: 2, part: 'MORNING', fullName: 'Айгуль Тестова', phone: '+996700112233', comment: '', consent: true,
+    website: '' })
+}, 60000)
+
+test('«Подберите мне время» — самостоятельный компонент: страница клиники может показать его без мастера (услуга — здесь)', async () => {
+  backend(() => HttpResponse.json({}))
+  const { WebTimeRequest } = await import('./TimeRequest')
+  let sent: Record<string, unknown> | null = null
+  server.use(http.post('*/web/booking/time-request', async ({ request }) => {
+    sent = await request.json() as Record<string, unknown>
+    return HttpResponse.json({ serviceName: 'Чистка', part: 'ANY', phones: ['996555000111'] } satisfies Schemas['WebBookingServiceTimeRequested'], { status: 201 })
+  }))
+  const user = userEvent.setup()
+  render(<WebTimeRequest code="abc123" lang="ky" />)
+  await user.click(await screen.findByRole('button', { name: 'Өтүнмө жөнөтүү' }))
+  expect(screen.getByText('Кызматты тандаңыз', { selector: '.error' })).toBeInTheDocument()
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Кызмат' }), 'Чистка')
+  await user.type(screen.getByRole('textbox', { name: 'Бейтаптын аты' }), 'Айгуль')
+  await user.type(screen.getByRole('textbox', { name: /Телефон/ }), '700112233')
+  await user.click(screen.getByRole('checkbox'))
+  await user.click(screen.getByRole('button', { name: 'Өтүнмө жөнөтүү' }))
+  expect(await screen.findByRole('region', { name: 'Өтүнмө жөнөтүлдү' })).toBeInTheDocument()
+  expect(sent).toMatchObject({ serviceTypeId: 6, part: 'ANY' })
+}, 60000)

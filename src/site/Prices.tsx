@@ -9,7 +9,9 @@ import { reviewDate } from './reviewText'
 import { SiteHeader } from './SiteHeader'
 import { pricePath } from './pricePath'
 import { getJson } from './web'
-import { EstimateDetails } from './PriceHonesty'
+import { EstimateDetails, PriceFootnote, UnitNote } from './PriceHonesty'
+import { PriceChecklist } from '../lib/PriceChecklist'
+import { checklistForTopic } from '../lib/priceChecklistKind'
 
 export type PricePage = Schemas['PricePagesPage']
 export type PriceTopic = Schemas['PricePagesTopic']
@@ -113,6 +115,8 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
       <ol className="price-list" aria-label="Клиники и цены">
         {page.clinics.map((c) => <PriceRow key={c.pageUrl} clinic={c} showCity={!page.city && page.cities.length > 1} />)}
       </ol>
+      <PriceFootnote />
+      {checklistForTopic(page.slug) && <PriceChecklist kind={checklistForTopic(page.slug)!} open />}
       <div className="site-cols price-more">
         <section className="site-card price-about">
           <h2>Об услуге</h2>
@@ -170,7 +174,7 @@ function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: bool
         {c.verified && <p className="site-badges"><VerifiedBadge lang="ru" className="site-badge verified" /></p>}
         {where && <p className="hint small">📍 {where}</p>}
         <ul className="price-row-services">
-          {c.services.map((s) => <li key={s.name}><span>{s.name}</span><span className="num">от {som(s.priceSom)} сом</span></li>)}
+          {c.services.map((s) => <li key={s.name}><span>{s.name}</span><span className="num">от {som(s.priceSom)} сом<UnitNote unit={s.unit} /></span></li>)}
         </ul>
         {c.estimate && <EstimateDetails estimate={c.estimate} />}
       </div>

@@ -69,10 +69,15 @@ export function WaitlistTab({ me, onOpen, onBook }: { me: Me; onOpen: (patientId
           const name = e.patient?.fullName ?? 'пациент'
           return (
             <CalmRow key={e.id} open={() => onOpen(e.patient!.id)} name={e.patient?.fullName}
-              flags={booked ? <span className="chip s-ok waitlist-booked">✅ Записан {shortDate(e.upcoming!.startAt, true)}</span> : null}
+              flags={<>
+                {booked && <span className="chip s-ok waitlist-booked">✅ Записан {shortDate(e.upcoming!.startAt, true)}</span>}
+                {/* Заявка пациента «Подберите мне время» (V289): не запись — подобрать окно и «Предложить» */}
+                {e.requestSource && <span className="chip s-wait waitlist-request">{e.requestSource === 'WEB' ? '🌐 Заявка с сайта' : '🤖 Заявка из бота'}</span>}
+              </>}
               sub={<>
                 <span>{doctor(e.doctorId)} · {e.durationMinutes} мин</span>
                 <span className="waitlist-wish-line">Удобно: {wishText(e.wish)}</span>
+                {e.patientComment && <span className="waitlist-comment">💬 от пациента: {e.patientComment}</span>}
               </>}
               meta={[e.createdAt ? `ждёт ${agoText(e.createdAt).replace(/ назад$/, '')}` : null,
                 e.offeredAt ? `окно предложили ${agoText(e.offeredAt)}` : null].filter(Boolean).join(' · ') || null}

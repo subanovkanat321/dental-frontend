@@ -607,3 +607,43 @@ test('врач (не руководитель): прайс — только пр
   expect(within(panel).queryByRole('button', { name: 'Сохранить' })).not.toBeInTheDocument()
   expect(changed).toBe(false)
 })
+
+test('«За что цена»: готовый вариант и свой текст уходят в запросе, в таблице — серым после цены, «Не указано» — пусто', async () => {
+  let list: Schemas['ServiceTypeView'][] = [
+    { id: 1, name: 'Лечение кариеса', durationMinutes: 60, active: true, priceSom: 1500 },
+  ]
+  const bodies: Schemas['ServiceTypeControllerRequest'][] = []
+  server.use(
+    http.get('*/api/clinic', () => HttpResponse.json({ recallMonths: 6 })),
+    http.get('*/api/service-types', () => HttpResponse.json(list)),
+    http.put('*/api/service-types/:id', async ({ request, params }) => {
+      const body = await request.json() as Schemas['ServiceTypeControllerRequest']
+      bodies.push(body)
+      list = list.map((s) => (String(s.id) === params.id ? { ...s, ...body, priceUnit: body.priceUnit || undefined } : s))
+      return HttpResponse.json(list.find((s) => String(s.id) === params.id))
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const table = await screen.findByRole('table', { name: 'Услуги' })
+  await user.click(within(table).getByRole('button', { name: 'Лечение кариеса' }))
+  const panel = await screen.findByRole('complementary', { name: 'Услуга' })
+  const field = within(panel).getByRole('combobox', { name: 'За что цена' })
+  await choose(field, 'за один зуб')
+  expect(within(panel).getByText('Пациент увидит: «от 1 500 сом · за один зуб»')).toBeInTheDocument()
+  await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(bodies).toHaveLength(1))
+  expect(bodies[0]).toMatchObject({ priceUnit: 'за один зуб' })
+  expect(await within(table).findByText('за один зуб')).toBeInTheDocument()
+
+  await choose(field, 'Свой текст…')
+  await user.type(within(panel).getByRole('textbox', { name: 'Свой текст: за что цена' }), 'за одну поверхность')
+  await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(bodies).toHaveLength(2))
+  expect(bodies[1]).toMatchObject({ priceUnit: 'за одну поверхность' })
+
+  await choose(field, 'Не указано')
+  await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(bodies).toHaveLength(3))
+  expect(bodies[2]).toMatchObject({ priceUnit: '' })
+})

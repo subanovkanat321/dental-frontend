@@ -104,8 +104,9 @@ export function Directory() {
     void getJson<PriceTopic[]>('/web/prices').then(({ data }) => setTopics(data ?? []))
   }, [])
   useEffect(() => {
-    document.title = t.title
-  }, [t.title])
+    // Заголовок вкладки и поиска — с городом и тем, что ищут (2026-12-01: в Google было общее «Стоматологи — запись онлайн»)
+    document.title = lang === 'ky' ? 'Бишкектин стоматологиялары — баалар, пикирлер, онлайн жазылуу | Tish' : 'Стоматологии Бишкека — цены, отзывы, онлайн-запись | Tish'
+  }, [lang])
   const list = Array.isArray(clinics) ? clinics : []
   // Поиск по услуге полезен и при двух клиниках; без прайсов — как раньше, с шести клиник
   const withServices = list.some((c) => c.services?.length)
