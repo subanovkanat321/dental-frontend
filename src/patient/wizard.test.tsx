@@ -223,12 +223,65 @@ test('услуг много — поиск; по-кыргызски', async () =
   backend(me({ lang: 'ky', services: names.map((name, i) => ({ id: 10 + i, name, durationMinutes: 30, active: true })) }), () => HttpResponse.json({}))
   const user = userEvent.setup()
   renderApp()
+  // Шаг причины по-кыргызски, «Башка — бардык кызматтар» — весь прайс
+  expect(await screen.findByRole('heading', { name: 'Эмне тынчсыздандырат?' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Тиш ооруйт/ })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Башка — бардык кызматтар' }))
   expect(await screen.findByRole('heading', { name: 'Кызматты тандаңыз' })).toBeInTheDocument()
-  expect(stepText()).toBe('5 кадамдын 1-кадамы')
+  expect(stepText()).toBe('6 кадамдын 2-кадамы')
   await user.type(screen.getByRole('searchbox', { name: 'Кызматты издөө' }), 'зуб')
   expect(screen.getAllByRole('button', { pressed: false }).filter((b) => b.classList.contains('wiz-card')).map((b) => b.textContent))
     .toEqual([expect.stringContaining('Чистка зубов'), expect.stringContaining('Удаление зуба')])
   await user.type(screen.getByRole('searchbox'), 'жок')
   await user.click(screen.getByRole('button', { name: 'Бардык кызматтарды көрсөтүү' }))
   expect(screen.getByRole('button', { name: /Отбеливание/ })).toBeInTheDocument()
+})
+
+test('«Причина визита» — первый шаг: «Болит зуб» сам выбирает услугу и сужает врачей; «Другое» — весь прайс', async () => {
+  fakeTelegram()
+  backend(me({
+    services: [
+      { id: 5, name: 'Лечение кариеса', durationMinutes: 60, priceSom: 2500, group: 'THERAPY', active: true },
+      { id: 6, name: 'Удаление зуба', durationMinutes: 45, priceSom: 1500, group: 'SURGERY', active: true },
+      { id: 7, name: 'Первичный осмотр', durationMinutes: 20, priceSom: 500, group: 'EXAM', active: true },
+    ],
+    // Осмотр делает только Айгерим — после «Болит зуб» шага врача нет
+    doctorServices: [{ doctorId: 2, serviceTypeIds: [6] }],
+  }), () => HttpResponse.json({}))
+  const user = userEvent.setup()
+  renderApp()
+  expect(await screen.findByRole('heading', { name: 'Что вас беспокоит?' })).toBeInTheDocument()
+  expect(stepText()).toBe('Шаг 1 из 5')
+  // Под чипом — какая услуга будет выбрана; «Ребёнку» и «Чистка» нет — таких услуг нет в прайсе
+  expect(screen.getByRole('button', { name: /Болит зуб.*Первичный осмотр.*от 500 сом/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Ребёнку/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^.?Чистка/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: /Болит зуб/ }))
+  expect(await screen.findByRole('heading', { name: 'Выберите дату' })).toBeInTheDocument()
+  const summary = screen.getByRole('region', { name: 'Ваша запись' })
+  expect(within(summary).getByText('Болит зуб')).toBeInTheDocument()
+  expect(within(summary).getByText('Первичный осмотр')).toBeInTheDocument()
+  expect(within(summary).getByText('Айгерим Садыкова')).toBeInTheDocument()
+  // «Изменить» услугу — снова причина; «Другое — все услуги» — разделы прайса
+  await user.click(within(summary).getByRole('button', { name: 'Изменить: болит зуб' }))
+  expect(await screen.findByRole('heading', { name: 'Что вас беспокоит?' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Болит зуб/ })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: 'Другое — все услуги' }))
+  expect(await screen.findByRole('heading', { name: 'Выберите услугу' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Хирургия/ })).toBeInTheDocument()
+})
+
+test('«Записаться снова» к врачу — шага причины нет: контекст не теряется', async () => {
+  fakeTelegram()
+  window.history.replaceState(null, '', '/?doctor=2')
+  backend(me({
+    services: [
+      { id: 6, name: 'Удаление зуба', durationMinutes: 45, priceSom: 1500, group: 'SURGERY', active: true },
+      { id: 7, name: 'Первичный осмотр', durationMinutes: 20, priceSom: 500, group: 'EXAM', active: true },
+    ],
+  }), () => HttpResponse.json({}))
+  renderApp()
+  expect(await screen.findByRole('heading', { name: 'Выберите услугу' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Что вас беспокоит?' })).toBeNull()
+  window.history.replaceState(null, '', '/')
 })

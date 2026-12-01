@@ -10,6 +10,7 @@ import { addDays, slotInstant, timeOf, todayIn } from '../lib/time'
 import { dayLong, initials, monthTitle, priceText, serviceEmoji, weekdaysShort, type Lang, type T } from './i18n'
 import { SlotGrid } from './SlotPicker'
 import { aboutParts, minutesOf } from './slots'
+import { REASON_EMOJI, visitReasons, type Reason, type ReasonKey } from './reasons'
 
 type Slots = Schemas['BookingViewsSlots']
 /** Услуга в мастере: и из /api/patient/me (ServiceTypeView), и из /web/booking (без active и recallMonths). */
@@ -17,7 +18,7 @@ export type WizardService = Schemas['ServiceTypeView'] | Schemas['WebBookingServ
 /** Врач в мастере: и из /api/patient/me (DoctorView), и из /web/booking. */
 export type WizardDoctor = { id?: number; fullName?: string | null; about?: string | null; photoUrl?: string | null }
 
-export type Step = 'service' | 'doctor' | 'date' | 'time' | 'contacts'
+export type Step = 'reason' | 'service' | 'doctor' | 'date' | 'time' | 'contacts'
 
 /** «Любой свободный врач»: время — у всех, кто делает услугу; врача на это время назначит сервер. */
 export const ANY = 'any'
@@ -113,6 +114,16 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   const [notice, setNotice] = useState('')
   const [reload, setReload] = useState(0)
   const [query, setQuery] = useState('')
+  // «Причина визита» — первый шаг, только если запись открыта «с нуля»: пришли с готовой услугой, врачом или временем
+  // (?service=&doctor=&at=, «Свободно сегодня», профиль врача, «Записаться снова») — этот контекст не теряем, шага нет.
+  // Решаем один раз при открытии: шаг не появляется и не исчезает посреди записи
+  const [reasons] = useState(() => {
+    const all = visitReasons(offered)
+    const fromScratch = !preset && !doctors.some((d) => d.id === initialDoctor) && offered.length > 1
+    return fromScratch && all.length >= 2 ? all : []
+  })
+  const [reason, setReason] = useState<ReasonKey | 'other' | null>(null)
+  const reasonOn = reasons.length > 0
 
   // Ни услуг, ни врачей для них — записаться не на что: «позвоните в клинику»
   const empty = !offered.length
@@ -121,9 +132,12 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   const doc: DoctorPick | null = eligible.length === 1 ? eligible[0]!.id!
     : doctor === ANY || eligible.some((d) => d.id === doctor) ? doctor : null
   const doctorId = doc === ANY ? null : doc
-  const steps = (['service', 'doctor', 'date', 'time', 'contacts'] as Step[])
-    .filter((s) => (s === 'service' ? offered.length > 1 : s === 'doctor' ? eligible.length > 1 : true))
-  const missing: Step = !svc ? 'service' : doc == null ? 'doctor' : !date ? 'date' : !time ? 'time' : 'contacts'
+  const steps = (['reason', 'service', 'doctor', 'date', 'time', 'contacts'] as Step[])
+    .filter((s) => (s === 'reason' ? reasonOn
+      // Чип причины сам выбрал услугу — шага «Услуга» нет; «Другое — все услуги» — есть
+      : s === 'service' ? offered.length > 1 && (!reasonOn || reason === 'other')
+        : s === 'doctor' ? eligible.length > 1 : true))
+  const missing: Step = reasonOn && !reason ? 'reason' : !svc ? 'service' : doc == null ? 'doctor' : !date ? 'date' : !time ? 'time' : 'contacts'
   // Шаг — выбранный «Назад» или «Изменить», но не дальше первого невыбранного
   const current: Step = step && steps.includes(step) && steps.indexOf(step) <= steps.indexOf(missing) ? step : missing
   const index = steps.indexOf(current)
@@ -167,6 +181,19 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
     }
     go(null)
   }
+  const pickReason = (r: Reason<WizardService> | 'other') => {
+    if (r === 'other') {
+      setReason('other')
+      if (service) {
+        setService(null)
+        setTime('')
+      }
+      go(null)
+      return
+    }
+    setReason(r.key)
+    pickService(r.service)
+  }
   const pickDoctor = (d: DoctorPick) => {
     if (d !== doc) {
       setDoctor(d)
@@ -197,10 +224,10 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
     ? { service: svc, doctorId, doctor: chosenDoctor, date, time, startAt: slotInstant(date, minutesOf(time)) }
     : null
   const label: Record<Step, string> = {
-    service: t('wizStepService'), doctor: t('wizStepDoctor'), date: t('wizStepDate'), time: t('wizStepTime'), contacts: t('wizStepContacts'),
+    reason: t('wizStepReason'), service: t('wizStepService'), doctor: t('wizStepDoctor'), date: t('wizStepDate'), time: t('wizStepTime'), contacts: t('wizStepContacts'),
   }
   const title: Record<Step, string> = {
-    service: t('wizServiceTitle'), doctor: t('wizDoctorTitle'), date: t('wizDateTitle'), time: t('wizTimeTitle'), contacts: t('wizContactsTitle'),
+    reason: t('wizReasonTitle'), service: t('wizServiceTitle'), doctor: t('wizDoctorTitle'), date: t('wizDateTitle'), time: t('wizTimeTitle'), contacts: t('wizContactsTitle'),
   }
 
   if (empty) {
@@ -235,10 +262,11 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
       <h2 className="wiz-title">{title[current]}</h2>
 
       {index > 0 && (
-        <Summary t={t} lang={lang} steps={steps} svc={svc} doc={doc} doctor={chosenDoctor} date={date} time={time}
+        <Summary t={t} lang={lang} steps={steps} reason={reason && reason !== 'other' ? reason : null} svc={svc} doc={doc} doctor={chosenDoctor} date={date} time={time}
           onChange={(s) => go(s)} />
       )}
 
+      {current === 'reason' && <ReasonStep t={t} lang={lang} reasons={reasons} chosen={reason} onPick={pickReason} />}
       {current === 'service' && (
         <ServiceStep t={t} lang={lang} services={offered} chosen={svc} query={query} onQuery={setQuery} onPick={pickService} />
       )}
@@ -272,16 +300,18 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
 }
 
 /** «Ваша запись»: услуга, врач, дата, время — у каждой строки «Изменить» (кроме того, что выбрано само). */
-function Summary({ t, lang, steps, svc, doc, doctor, date, time, onChange }: {
-  t: T; lang: Lang; steps: Step[]; svc: WizardService | null; doc: DoctorPick | null; doctor?: WizardDoctor
+function Summary({ t, lang, steps, reason, svc, doc, doctor, date, time, onChange }: {
+  t: T; lang: Lang; steps: Step[]; reason: ReasonKey | null; svc: WizardService | null; doc: DoctorPick | null; doctor?: WizardDoctor
   date: string; time: string; onChange: (s: Step) => void
 }) {
   const row = (step: Step, icon: ReactNode, what: string, value: ReactNode, extra?: ReactNode) => (
     <div className="wiz-row" key={step}>
       <span className="wiz-row-icon" aria-hidden="true">{icon}</span>
       <div className="wiz-row-text"><span className="wiz-row-label">{what}</span><span className="wiz-row-value">{value}</span>{extra}</div>
-      {steps.includes(step) && (
-        <button type="button" className="link wiz-change" aria-label={t('wizChangeWhat', { what: what.toLowerCase() })} onClick={() => onChange(step)}>{t('wizChange')}</button>
+      {(steps.includes(step) || (step === 'service' && steps.includes('reason'))) && (
+        // Услугу выбрал чип причины — «Изменить» ведёт к причине (там же «Другое — все услуги»)
+        <button type="button" className="link wiz-change" aria-label={t('wizChangeWhat', { what: what.toLowerCase() })}
+          onClick={() => onChange(steps.includes(step) ? step : 'reason')}>{t('wizChange')}</button>
       )}
     </div>
   )
@@ -289,12 +319,43 @@ function Summary({ t, lang, steps, svc, doc, doctor, date, time, onChange }: {
   return (
     <section className="wiz-summary" aria-label={t('wizSummary')}>
       <h3>{t('wizSummary')}</h3>
-      {svc && row('service', serviceEmoji(svc.name), t('wizStepService'), svc.name,
+      {svc && row('service', reason ? REASON_EMOJI[reason] : serviceEmoji(svc.name), reason ? t(`reason_${reason}`) : t('wizStepService'), svc.name,
         <span className="wiz-row-meta num">{[price, svc.durationMinutes ? `${svc.durationMinutes} ${t('min')}` : ''].filter(Boolean).join(' · ')}</span>)}
       {doc != null && row('doctor', '🧑‍⚕️', t('wizStepDoctor'), doc === ANY ? t('anyDoctorShort') : doctor?.fullName ?? '')}
       {date && row('date', '📅', t('wizStepDate'), dayLong(lang, date))}
       {time && row('time', '🕐', t('wizStepTime'), <span className="num">{time}</span>)}
     </section>
+  )
+}
+
+/**
+ * «Что вас беспокоит?» — чипы человеческими словами; под каждым — какая услуга будет выбрана (и цена «от»), чтобы не
+ * было сюрприза. Последним — «Другое — все услуги»: полный прайс по разделам.
+ */
+function ReasonStep({ t, lang, reasons, chosen, onPick }: {
+  t: T; lang: Lang; reasons: Reason<WizardService>[]; chosen: ReasonKey | 'other' | null; onPick: (r: Reason<WizardService> | 'other') => void
+}) {
+  return (
+    <div className="wiz-list wiz-reasons">
+      {reasons.map((r) => {
+        const price = priceText(lang, r.service.priceSom)
+        return (
+          <button key={r.key} type="button" className="wiz-card reason" aria-pressed={chosen === r.key} onClick={() => onPick(r)}>
+            <span className="svc-emoji" aria-hidden="true">{REASON_EMOJI[r.key]}</span>
+            <span className="wiz-card-text">
+              <strong>{t(`reason_${r.key}`)}</strong>
+              <span className="hint">{[r.service.name, price].filter(Boolean).join(' · ')}</span>
+            </span>
+            <span className="chevron" aria-hidden="true">›</span>
+          </button>
+        )
+      })}
+      <button type="button" className="wiz-card reason other" aria-pressed={chosen === 'other'} onClick={() => onPick('other')}>
+        <span className="svc-emoji" aria-hidden="true">{REASON_EMOJI.other}</span>
+        <span className="wiz-card-text"><strong>{t('reason_other')}</strong></span>
+        <span className="chevron" aria-hidden="true">›</span>
+      </button>
+    </div>
   )
 }
 
