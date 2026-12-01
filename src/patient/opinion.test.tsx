@@ -120,6 +120,9 @@ test('предложения: дешёвое первым, «Записатьс�
   expect(items[1]).toHaveTextContent(/45\s000 – 60\s000 сом/)
   expect(items[1]).toHaveTextContent('Врач: Айгерим Садыкова')
   expect(screen.queryByText('Ждём предложений от клиник — пришлём сообщение в бот.')).not.toBeInTheDocument()
+  // Под предложениями — чек-лист вопросов к клинике для импланта (свёрнут)
+  await user.click(screen.getByText('✅ Что уточнить, когда сравниваете цены'))
+  expect(screen.getByText('Входят ли в цену абатмент (формирователь) и коронка — или это только сам имплант')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Записаться: Стоматология «Тест»' }))
   await waitForSlow(() => expect(chosen).toEqual([22]))
   // Мастер записи — к Айгерим Садыковой

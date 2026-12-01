@@ -9,6 +9,8 @@ import { useBlobUrl } from '../lib/useBlobUrl'
 import { dateOf } from '../lib/time'
 import { resizePhoto } from '../medical/thumb'
 import { dateYear, type Lang, type T } from './i18n'
+import { PriceChecklist } from '../lib/PriceChecklist'
+import { checklistForOpinion } from '../lib/priceChecklistKind'
 
 type Request = Schemas['OpinionsMyRequest']
 type Offer = Schemas['OpinionsOffer']
@@ -237,6 +239,8 @@ function RequestCard({ r, t, lang, actions }: { r: Request; t: T; lang: Lang; ac
             {offers.map((o) => <OfferCard key={o.id} o={o} t={t} canBook={open || o.chosen} busy={choose.isPending}
               onBook={() => choose.mutate(o.id)} />)}
           </ul>
+          {/* Что уточнить у клиник, прежде чем сравнивать цены предложений (olio.kg, п. 3) */}
+          <PriceChecklist kind={checklistForOpinion(r.kind ?? 'OTHER')} lang={lang} className="opinion-checklist" />
         </>
       )}
       {choose.error != null && <p className="error" role="alert">{actions.errorText(choose.error)}</p>}

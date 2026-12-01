@@ -197,12 +197,25 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
     const el = bar.current
     if (!el) return
     const root = document.documentElement
-    const put = () => root.style.setProperty('--tabs-h', `${el.offsetHeight || 46}px`)
+    // Считаем только то, что остаётся у верха при прокрутке. В новом виде над вкладками крупный заголовок раздела
+    // (72px), он уезжает (sticky top: −72px): без вычета шапка страницы прилипала на 72px ниже вкладок, и строки
+    // списка просвечивали над поиском (владелец 2026-12-01: «поиск опускается при прокрутке»). Панель не прилипает
+    // (static, телефон) — отступа нет
+    const put = () => {
+      const slot = el.closest('.sub-tabs-slot')
+      const style = slot ? getComputedStyle(slot) : null
+      const sticky = !style || style.position === 'sticky'
+      const shift = style ? Math.min(0, parseFloat(style.top) || 0) : 0
+      const height = (el.offsetHeight || 46) + shift
+      root.style.setProperty('--tabs-h', `${sticky ? Math.max(0, height) : 0}px`)
+    }
     put()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null
     observer?.observe(el)
+    window.addEventListener('resize', put)
     return () => {
       observer?.disconnect()
+      window.removeEventListener('resize', put)
       root.style.removeProperty('--tabs-h')
     }
   }, [])

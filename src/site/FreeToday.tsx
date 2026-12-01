@@ -4,6 +4,7 @@ import type { Schemas } from '../api/client'
 import { withCity } from '../lib/clinicSearch'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
 import { getJson, shortName } from './web'
+import { ToothacheTips } from '../lib/ToothacheTips'
 import './freeToday.css'
 
 /** Окно «Свободно сегодня» (GET /web/free-today): время, клиника, врач, осмотр и ссылка на запись с выбранным временем. */
@@ -61,6 +62,7 @@ export function FreeToday({ lang, city }: { lang: 'ru' | 'ky'; city: string }) {
           </li>
         ))}
       </ul>
+      <ToothacheTips lang={lang} />
     </section>
   )
 }
