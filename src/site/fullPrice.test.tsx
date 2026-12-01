@@ -1,0 +1,74 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import { server } from '../test/server'
+import { ClinicPrices } from './ClinicPrices'
+import type { Estimate } from './PriceHonesty'
+import { Prices, type PricePage } from './Prices'
+import type { ClinicPage } from './web'
+
+afterEach(() => window.history.replaceState(null, '', '/'))
+
+// Клиники и цены — вымышленные
+const FULL: Estimate = {
+  slug: 'implant', title: 'Имплант под ключ', pricesUrl: '/prices/implantaciya', totalSom: 63800,
+  steps: [
+    { stage: 'Консультация', service: 'Консультация хирурга', priceSom: 800 },
+    { stage: 'КТ или снимок', service: 'КТ челюсти', priceSom: 2500 },
+    { stage: 'Имплант', service: 'Имплант Osstem', priceSom: 39500, unit: 'за один имплант' },
+    { stage: 'Формирователь или абатмент', service: 'Формирователь', priceSom: 3000 },
+    { stage: 'Коронка', service: 'Коронка на имплант', priceSom: 18000 },
+  ],
+  missing: [], note: 'Не входят наращивание кости и синус-лифтинг.', disclaimer: 'Ориентир. Точную сумму врач назовёт после осмотра.',
+}
+const PARTIAL: Estimate = {
+  ...FULL, totalSom: undefined, steps: FULL.steps.filter((s) => s.stage !== 'Формирователь или абатмент'), missing: ['Формирователь или абатмент'],
+}
+
+const PAGE: PricePage = {
+  slug: 'implantaciya', title: 'Имплантация зубов', h1: 'Имплантация зубов в Бишкеке — цены в 2 клиниках', description: '…',
+  path: '/prices/implantaciya', canonical: '/prices/implantaciya', where: 'в Бишкеке', intro: ['Имплантация — …'],
+  clinics: [
+    { name: 'Полный Прайс Тест', pageUrl: '/c/full1', priceSom: 3000, services: [{ name: 'Формирователь', priceSom: 3000 }],
+      rating: { count: 0 }, estimate: FULL },
+    { name: 'Без абатмента Тест', pageUrl: '/c/part1', priceSom: 30000, services: [{ name: 'Установка импланта', priceSom: 30000 }],
+      rating: { count: 0 }, estimate: PARTIAL },
+  ],
+  minSom: 3000, maxSom: 30000, faq: [], cities: [], related: [], updatedOn: '2026-12-01',
+  fullPrice: { title: 'Имплант под ключ', stages: ['КТ или снимок', 'Имплант', 'Формирователь или абатмент', 'Коронка'], optional: ['Консультация'],
+    minSom: 63800, count: 1, note: 'Не входят наращивание кости.', disclaimer: 'Ориентир.' },
+}
+
+test('страница цен: «Сколько стоит всё лечение» — этапы и ≈ от; у клиники ≈ сумма с раскрытием или «уточните у клиники»', async () => {
+  window.history.replaceState(null, '', '/prices/implantaciya')
+  server.use(http.get('*/web/prices/implantaciya', () => HttpResponse.json(PAGE)))
+  render(<Prices />)
+  const box = await screen.findByRole('region', { name: 'Сколько стоит всё лечение' })
+  expect(box).toHaveTextContent('кт или снимок + имплант + формирователь или абатмент + коронка')
+  expect(box).toHaveTextContent(/≈ от 63\s800 сом за всё — в 1 клинике/)
+  const [full, partial] = Array.from(screen.getByRole('list', { name: 'Клиники и цены' }).querySelectorAll<HTMLElement>('.price-row'))
+  expect(full).toHaveTextContent(/≈ 63\s800 сом за всё/)
+  await userEvent.click(within(full!).getByText('Из чего складывается'))
+  expect(full).toHaveTextContent(/Имплант Osstem · за один имплант/)
+  expect(full).toHaveTextContent(/от 39\s500 сом/)
+  expect(partial).toHaveTextContent('уточните у клиники: формирователь или абатмент')
+  expect(partial).not.toHaveTextContent('сом за всё')
+})
+
+test('страница клиники: прайс и «Сколько стоит всё лечение» из /web/prices/clinic/{code}', async () => {
+  server.use(http.get('*/web/prices/clinic/full1', () => HttpResponse.json([FULL] satisfies Estimate[])))
+  const page = { name: 'Полный Прайс Тест', doctors: [], services: [{ name: 'КТ челюсти', durationMinutes: 30, priceSom: 2500 }], settingUp: false } satisfies ClinicPage
+  render(<ClinicPrices page={page} code="full1" lang="ru" />)
+  const block = await screen.findByRole('region', { name: 'Сколько стоит всё лечение' })
+  expect(block).toHaveTextContent('Имплант под ключ')
+  expect(block).toHaveTextContent(/≈ 63\s800 сом за всё/)
+  expect(screen.getAllByText('КТ челюсти').length).toBeGreaterThan(0)
+})
+
+test('страница клиники без этапов в прайсе — блока полной цены нет', async () => {
+  const page = { name: 'Клиника Тест', doctors: [], services: [{ name: 'Чистка', durationMinutes: 30, priceSom: 2000 }], settingUp: false } satisfies ClinicPage
+  render(<ClinicPrices page={page} code="none1" lang="ky" />)
+  expect(await screen.findByText('Кызматтар жана баалар')).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Толук дарылоо канча турат' })).not.toBeInTheDocument()
+})

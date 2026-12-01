@@ -312,3 +312,20 @@ a.site-doctor-link:hover strong { color: var(--link); }
   .doctor-hero .doctor-photo { width: 120px; height: 120px; }
 }
 .site-doctor-name { color: var(--text); text-decoration: none; } .site-doctor-name:hover strong { color: var(--link); }
+
+/* Полная цена лечения по этапам (Treatment бэкенда): «≈ 63 800 сом за всё» и раскрытие «Из чего складывается» */
+.full-price h2 { margin: 0; }
+.full-price p { margin: 0; line-height: 1.5; }
+.full-price-sum b { font: 600 1.35rem var(--display); }
+.estimate { display: grid; gap: 4px; margin-top: 4px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
+.estimate-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; }
+.estimate-total b { font-size: 1.05rem; }
+.estimate-steps summary { cursor: pointer; color: var(--link); font-size: .95rem; }
+.estimate-steps ul { display: grid; margin: 6px 0; padding: 0; list-style: none; }
+.estimate-steps li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--separator); font-size: .93rem; }
+.estimate-steps li:last-child { border-bottom: none; }
+.estimate-steps p { margin: 4px 0 0; }
+.clinic-full-prices { display: grid; gap: 10px; }
+.clinic-full-prices h2 { margin: 0; }
+.price-link:has(.price-link-full) { flex-wrap: wrap; column-gap: 6px; }
+.price-link-full { font-weight: 600; }

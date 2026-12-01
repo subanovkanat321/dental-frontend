@@ -183,7 +183,9 @@ export function Directory() {
           {near.state.status === 'denied' && <p className="hint small" role="status">{t.nearDenied}</p>}
           {near.state.status === 'on' && <p className="hint small" role="status">{t.nearHint}</p>}
           {topic && topicLink && (
-            <a className="price-link" href={topicLink.url}>{t.pricesFor(topic.genitive, topicLink.where)} ›</a>
+            <a className="price-link" href={topicLink.url}>{t.pricesFor(topic.genitive, topicLink.where)}
+              {/* Полная цена по этапам (имплант под ключ…): самая низкая сумма среди клиник — считает сервер */}
+              {topic.fullMinSom != null && <span className="price-link-full">· ≈ всё лечение от {som(topic.fullMinSom)} сом</span>} ›</a>
           )}
           {clinics.length === 0 ? <p className="site-message">{t.empty}</p> : found.length === 0 ? (
             <div className="site-message">

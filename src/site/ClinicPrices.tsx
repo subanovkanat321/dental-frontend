@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react'
+
+import { EstimateDetails, type Estimate } from './PriceHonesty'
+import { getJson, type ClinicPage } from './web'
+
+const TEXTS = {
+  ru: {
+    services: 'Услуги и цены', min: 'мин', full: 'Сколько стоит всё лечение',
+    fullSub: 'Цена в прайсе — за одну услугу. Лечение складывается из этапов — сложили цены клиники:',
+    from: (n: string) => `от ${n} сом`,
+  },
+  ky: {
+    services: 'Кызматтар жана баалар', min: 'мүн.', full: 'Толук дарылоо канча турат',
+    fullSub: 'Прайстагы баа — бир кызмат үчүн. Дарылоо бир нече этаптан турат — клиниканын бааларын кошуп чыктык:',
+    from: (n: string) => `${n} сомдон баштап`,
+  },
+}
+
+/**
+ * Прайс на странице клиники /c/<код> (бэклог 2026-12-01 «Идеи с сайта olio.kg»): услуги с ценой «от» и «Сколько стоит всё
+ * лечение» — имплант под ключ, коронка, каналы по этапам (GET /web/prices/clinic/{code}, считает сервер). Отдельным файлом:
+ * страницу клиники перестраивают параллельно, сюда — только цены.
+ */
+export function ClinicPrices({ page: d, code, lang }: { page: ClinicPage; code: string | null; lang: 'ru' | 'ky' }) {
+  const t = TEXTS[lang]
+  const [estimates, setEstimates] = useState<Estimate[]>([])
+  useEffect(() => {
+    if (!code) return
+    let cancelled = false
+    void getJson<Estimate[]>(`/web/prices/clinic/${encodeURIComponent(code)}`).then(({ data }) => { if (!cancelled) setEstimates(data ?? []) })
+    return () => { cancelled = true }
+  }, [code])
+  if (!d.services.length) return null
+  const price = (som: number) => t.from(new Intl.NumberFormat('ru-RU').format(som))
+  return (
+    <>
+      <section className="site-card">
+        <h2>{t.services}</h2>
+        <ul className="site-list site-services">
+          {d.services.map((s) => (
+            <li key={s.name}><span><strong>{s.name}</strong><span className="hint"> ⏱ {s.durationMinutes} {t.min}</span></span>
+              {s.priceSom != null && <b className="nowrap">{price(s.priceSom)}</b>}</li>
+          ))}
+        </ul>
+      </section>
+      {estimates.length > 0 && (
+        <section className="site-card clinic-full-prices" aria-labelledby="clinic-full-title">
+          <h2 id="clinic-full-title">{t.full}</h2>
+          <p className="hint">{t.fullSub}</p>
+          {estimates.map((e) => <EstimateDetails key={e.slug} estimate={e} lang={lang} title />)}
+        </section>
+      )}
+    </>
+  )
+}

@@ -6292,6 +6292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/prices/clinic/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinic_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/plan/{token}": {
         parameters: {
             query?: never;
@@ -8155,7 +8171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["clinic_3"];
+        get: operations["clinic_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8571,7 +8587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["clinic_4"];
+        get: operations["clinic_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13677,6 +13693,8 @@ export interface components {
             minSom: number;
             cities: components["schemas"]["PricePagesCity"][];
             words: string[];
+            /** Format: int32 */
+            fullMinSom?: number;
         };
         PricePagesClinic: {
             name: string;
@@ -13690,10 +13708,22 @@ export interface components {
             bookingUrl?: string;
             telegramUrl?: string;
             verified?: boolean;
+            estimate?: components["schemas"]["TreatmentEstimate"];
         };
         PricePagesFaq: {
             question: string;
             answer: string;
+        };
+        PricePagesFullPrice: {
+            title: string;
+            stages: string[];
+            optional: string[];
+            /** Format: int32 */
+            minSom?: number;
+            /** Format: int32 */
+            count: number;
+            note: string;
+            disclaimer: string;
         };
         PricePagesLink: {
             slug: string;
@@ -13720,6 +13750,7 @@ export interface components {
             related: components["schemas"]["PricePagesLink"][];
             /** Format: date */
             updatedOn: string;
+            fullPrice?: components["schemas"]["PricePagesFullPrice"];
         };
         PricePagesSvc: {
             name: string;
@@ -13730,6 +13761,24 @@ export interface components {
             average?: number;
             /** Format: int64 */
             count: number;
+        };
+        TreatmentEstimate: {
+            slug: string;
+            title: string;
+            pricesUrl: string;
+            /** Format: int32 */
+            totalSom?: number;
+            steps: components["schemas"]["TreatmentStep"][];
+            missing: string[];
+            note: string;
+            disclaimer: string;
+        };
+        TreatmentStep: {
+            stage: string;
+            service: string;
+            /** Format: int32 */
+            priceSom: number;
+            unit?: string;
         };
         PayRequisitesPage: {
             clinicName?: string;
@@ -29144,6 +29193,28 @@ export interface operations {
             };
         };
     };
+    clinic_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreatmentEstimate"][];
+                };
+            };
+        };
+    };
     plan_1: {
         parameters: {
             query?: never;
@@ -31773,7 +31844,7 @@ export interface operations {
             };
         };
     };
-    clinic_3: {
+    clinic_4: {
         parameters: {
             query: {
                 month: string;
@@ -32332,7 +32403,7 @@ export interface operations {
             };
         };
     };
-    clinic_4: {
+    clinic_5: {
         parameters: {
             query?: never;
             header?: never;

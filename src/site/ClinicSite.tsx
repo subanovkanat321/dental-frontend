@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { ContactLinks } from '../lib/ContactLinks'
+import { ClinicPrices } from './ClinicPrices'
 import { SiteHeader } from './SiteHeader'
 import { clinicCode, getJson, inAppBrowser, initials, channelSlug, promoCode, tgLink, useSiteLang, withChannel, withPromo, type ClinicPage } from './web'
 import { Loading } from '../layout/Loading'
@@ -104,10 +105,6 @@ export function ClinicSite() {
   const promo = promoCode()
   // Ссылка с меткой канала (?from=instagram) — бот запомнит канал, а форма записи передаст его сама (V232)
   const telegramUrl = withChannel(withPromo(d.telegramUrl, promo), channelSlug())
-  const price = (som: number) => {
-    const n = new Intl.NumberFormat('ru-RU').format(som)
-    return lang === 'ky' ? `${n} сомдон баштап` : `от ${n} сом`
-  }
   if (booking && d.bookingUrl) {
     return (
       <main className="site-page">
@@ -174,17 +171,7 @@ export function ClinicSite() {
                 })}
               </section>
             )}
-            {d.services.length > 0 && (
-              <section className="site-card">
-                <h2>{t.services}</h2>
-                <ul className="site-list site-services">
-                  {d.services.map((s) => (
-                    <li key={s.name}><span><strong>{s.name}</strong><span className="hint"> ⏱ {s.durationMinutes} {t.min}</span></span>
-                      {s.priceSom != null && <b className="nowrap">{price(s.priceSom)}</b>}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            <ClinicPrices page={d} code={clinicCode()} lang={lang} />
             <ReviewList reviews={d.reviews} rating={d.rating} lang={lang} />
           </div>
         )}
