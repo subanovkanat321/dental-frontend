@@ -53,8 +53,8 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, doctor: RegExp
   await user.click(await screen.findByRole('button', { name: /Записаться на сайте — без Telegram/ }))
   expect(window.location.hash).toBe('#book')
   onFirstStep?.()
-  // «Чистку» Бакыт не делает — но Айгерим делает: услуга в списке
-  await user.click(await screen.findByRole('button', { name: /Осмотр и консультация/ }))
+  // Первый шаг — «Что вас беспокоит?»: чип «Консультация / осмотр» сам выбирает «Осмотр и консультация»
+  await user.click(await screen.findByRole('button', { name: /^.?Консультация \/ осмотр/ }))
   await user.click(await screen.findByRole('button', { name: doctor }))
   await pickSlot(user, addDays(todayIn(), 1), '10:00')
   await user.type(screen.getByRole('textbox', { name: 'Имя пациента' }), 'Айгуль Тестова')
