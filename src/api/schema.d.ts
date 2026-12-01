@@ -2500,6 +2500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/booking/time-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestTime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/whatsapp/webhook": {
         parameters: {
             query?: never;
@@ -4159,6 +4175,22 @@ export interface paths {
         put?: never;
         post: operations["joinWaitlist"];
         delete: operations["leaveWaitlist"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patient/time-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestTime_1"];
+        delete: operations["cancelTimeRequest"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9506,6 +9538,8 @@ export interface components {
             wish?: components["schemas"]["WaitlistWish"];
             /** Format: date-time */
             offeredAt?: string;
+            requestSource?: string;
+            patientComment?: string;
         };
         DiagnosisCode: {
             code: string;
@@ -9713,6 +9747,7 @@ export interface components {
             recallMonths?: number;
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            priceUnit?: string;
         };
         ServiceTypeView: {
             /** Format: int64 */
@@ -9728,6 +9763,7 @@ export interface components {
             recallMonths?: number;
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            priceUnit?: string;
         };
         ServiceSuppliesLine: {
             /** Format: int64 */
@@ -12043,6 +12079,34 @@ export interface components {
             whatsapp?: string;
             telegramUrl?: string;
         };
+        WebBookingControllerTimeForm: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            /** Format: int64 */
+            doctorId?: number;
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            part?: "ANY" | "MORNING" | "DAY" | "EVENING";
+            fullName?: string;
+            phone?: string;
+            comment?: string;
+            consent: boolean;
+            website?: string;
+            from?: string;
+        };
+        WebBookingServiceTimeRequested: {
+            serviceName: string;
+            doctorName?: string;
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            part: "ANY" | "MORNING" | "DAY" | "EVENING";
+            clinicName?: string;
+            phones?: string[];
+            whatsapp?: string;
+            telegramUrl?: string;
+        };
         WaitlistControllerAdd: {
             /** Format: int64 */
             patientId: number;
@@ -12711,6 +12775,31 @@ export interface components {
         };
         SearchPatientsRequest: {
             query?: string;
+        };
+        PatientBookingControllerTimeRequest: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            /** Format: int64 */
+            doctorId?: number;
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            part?: "ANY" | "MORNING" | "DAY" | "EVENING";
+            fullName?: string;
+            consent: boolean;
+            comment?: string;
+        };
+        BookingViewsTimeRequest: {
+            /** Format: int64 */
+            id: number;
+            serviceName?: string;
+            doctorName?: string;
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            part: "ANY" | "MORNING" | "DAY" | "EVENING";
+            /** Format: date-time */
+            createdAt?: string;
         };
         OpinionsMyRequest: {
             /** Format: int64 */
@@ -13756,6 +13845,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             priceSom: number;
+            unit?: string;
         };
         PublicRating: {
             average?: number;
@@ -13967,6 +14057,7 @@ export interface components {
             durationMinutes: number;
             /** Format: int32 */
             priceSom?: number;
+            unit?: string;
         };
         PatientSourcesChoice: {
             /** Format: int64 */
@@ -15460,6 +15551,7 @@ export interface components {
             /** Format: int32 */
             maxRelatives: number;
             platformPasswordShort: boolean;
+            timeRequest?: components["schemas"]["BookingViewsTimeRequest"];
         };
         ClinicLinksChoice: {
             /** Format: int64 */
@@ -21998,6 +22090,32 @@ export interface operations {
             };
         };
     };
+    requestTime: {
+        parameters: {
+            query?: {
+                code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebBookingControllerTimeForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebBookingServiceTimeRequested"];
+                };
+            };
+        };
+    };
     verify_1: {
         parameters: {
             query?: {
@@ -25352,6 +25470,48 @@ export interface operations {
             query?: {
                 appointmentId?: number;
             };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requestTime_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientBookingControllerTimeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingViewsTimeRequest"];
+                };
+            };
+        };
+    };
+    cancelTimeRequest: {
+        parameters: {
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

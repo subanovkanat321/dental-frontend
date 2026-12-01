@@ -11,10 +11,12 @@ const HONESTY_TEXTS = {
   ru: {
     full: '≈ всё лечение', forAll: 'за всё', ask: 'уточните у клиники', stages: 'Из чего складывается',
     from: (n: number) => `от ${som(n)} сом`,
+    footnote: 'Цена — за одну услугу. Может стать выше, если нужен снимок или случай сложнее, ниже — если работы меньше. Точную стоимость врач назовёт после осмотра.',
   },
   ky: {
     full: '≈ толук дарылоо', forAll: 'баары', ask: 'клиникадан тактаңыз', stages: 'Эмнелерден турат',
     from: (n: number) => `${som(n)} сомдон баштап`,
+    footnote: 'Баа — бир кызмат үчүн. Сүрөт керек болсо же учур татаалыраак болсо кымбатыраак, иш азыраак болсо арзаныраак болушу мүмкүн. Так баасын дарыгер кароодон кийин айтат.',
   },
 }
 
@@ -49,4 +51,16 @@ export function EstimateDetails({ estimate: e, lang = 'ru', title = false }: { e
       )}
     </div>
   )
+}
+
+/**
+ * Постоянная сноска под прайсом (страница клиники, страницы цен): цена «от» — за одну услугу, итог назовёт врач после осмотра.
+ */
+export function PriceFootnote({ lang = 'ru' }: { lang?: Lang }) {
+  return <p className="price-footnote hint small">* {HONESTY_TEXTS[lang].footnote}</p>
+}
+
+/** «от 1 500 сом · за один зуб»: за что цена (V290) — серым после цены, если клиника указала. */
+export function UnitNote({ unit }: { unit?: string | null }) {
+  return unit ? <span className="price-unit hint"> · {unit}</span> : null
 }

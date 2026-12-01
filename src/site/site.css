@@ -330,3 +330,7 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .clinic-full-prices h3 { margin: 0; font-size: 1.05rem; }
 .price-link:has(.price-link-full) { flex-wrap: wrap; column-gap: 6px; }
 .price-link-full { font-weight: 600; }
+/* Сноска под прайсом: цена — за одну услугу, итог — после осмотра */
+.price-footnote { margin: 8px 0 0; line-height: 1.45; }
+.price-unit { font-weight: 400; font-size: .9em; }
+.site-price { text-align: right; }

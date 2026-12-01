@@ -10,7 +10,7 @@ import { canEditPrices, canEditServices, PRICES_BY_HEAD } from '../lib/roles'
 import { ServiceMemo } from './MemosTab'
 import { ServiceSupplies } from './ServiceSupplies'
 import { StarterCard, StarterPanel } from './StarterPanel'
-import { durationError, groupLabel, groupServices, monthsText, nameMatches, priceText, recallChoices, SERVICE_GROUPS, type ServiceGroup } from './services'
+import { durationError, groupLabel, groupServices, monthsText, nameMatches, PRICE_UNITS, priceText, recallChoices, SERVICE_GROUPS, type ServiceGroup } from './services'
 import { Select } from '../layout/Select'
 import { EmptyState } from '../layout/EmptyState'
 import { clearServiceToOpen, serviceToOpen } from '../lib/openService'
@@ -164,7 +164,7 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
                     <tr key={s.id} {...rowOpen(editable && (() => setOpened(s.id)), s.id === opened && 'active')}>
                       <td>{editable ? <button type="button" className="row-link" onClick={() => setOpened(s.id)}>{s.name}</button> : s.name}</td>
                       <td className="r num nowrap">{s.durationMinutes} мин</td>
-                      <td className="r num nowrap">{priceText(s.priceSom) ?? '—'}</td>
+                      <td className="r num nowrap">{priceText(s.priceSom) ?? '—'}{s.priceUnit && priceText(s.priceSom) && <span className="hint small"> {s.priceUnit}</span>}</td>
                       <td className="r num nowrap">{s.recallMonths ? `через ${monthsText(s.recallMonths)}` : <span className="hint">как в клинике</span>}</td>
                     </tr>
                   ))}
@@ -244,8 +244,10 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
     // Раздел: у услуги — её (выбранный или угаданный сервером); у новой — пусто, пока не выбрали руками
     name: s?.name ?? '', group: (s?.group ?? '') as ServiceGroup | '', duration: String(s?.durationMinutes ?? 30),
     price: s?.priceSom == null ? '' : String(s.priceSom), active: s ? s.active !== false : true,
-    recall: s?.recallMonths == null ? '' : String(s.recallMonths),
+    recall: s?.recallMonths == null ? '' : String(s.recallMonths), unit: s?.priceUnit ?? '',
   })
+  // «За что цена»: свой текст — поле ввода; готовый вариант или пусто — только выбор
+  const [customUnit, setCustomUnit] = useState(() => !!s?.priceUnit && !PRICE_UNITS.includes(s.priceUnit))
   const clinicRecall = useClinicRecall() ?? 6
   const [done, setDone] = useState('')
   const { dirty, commit } = useDirty(form)
@@ -287,6 +289,8 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
         priceSom: form.price === '' ? undefined : Number(form.price),
         // Пусто — срок клиники: поле не шлём, сервер ставит null
         recallMonths: form.recall === '' ? undefined : Number(form.recall),
+        // Не указано — поле не шлём (сервер не трогает); было и убрали — пустая строка, сервер уберёт
+        priceUnit: form.unit.trim() || (s?.priceUnit ? '' : undefined),
       }
       return unwrap(s
         ? api.PUT('/api/service-types/{id}', { params: { path: { id: s.id } }, body })
@@ -308,7 +312,7 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
     },
   })
   const error = (key: string) => save.error?.fieldErrors[key]
-  const set = (key: 'name' | 'group' | 'duration' | 'price' | 'recall') => (e: { target: { value: string } }) => {
+  const set = (key: 'name' | 'group' | 'duration' | 'price' | 'recall' | 'unit') => (e: { target: { value: string } }) => {
     setDone('')
     save.reset()
     setForm({ ...form, [key]: e.target.value })
@@ -352,6 +356,23 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
         </div>
         {durationProblem ? <p className="error" role="alert">{durationProblem}</p>
           : (error('durationMinutes') || error('priceSom')) && <p className="error">{error('durationMinutes') ?? error('priceSom')}</p>}
+        <div className="field"><span>За что цена</span>
+          <Select aria-label="За что цена" value={customUnit ? 'custom' : form.unit}
+            onChange={(e) => {
+              setDone('')
+              save.reset()
+              const v = e.target.value
+              setCustomUnit(v === 'custom')
+              setForm({ ...form, unit: v === 'custom' ? (PRICE_UNITS.includes(form.unit) ? '' : form.unit) : v })
+            }}>
+            <option value="">Не указано</option>
+            {PRICE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+            <option value="custom">Свой текст…</option>
+          </Select>
+          {customUnit && <input aria-label="Свой текст: за что цена" value={form.unit} maxLength={40} placeholder="Например: за один сегмент" onChange={set('unit')} />}
+          <span className="hint small">Пациент увидит: «от 1 500 сом · {form.unit.trim() || 'за один зуб'}»</span>
+        </div>
+        {error('priceUnit') && <p className="error">{error('priceUnit')}</p>}
         <div className="field"><span>Профосмотр через</span>
           <Select aria-label="Профосмотр через" value={form.recall} onChange={set('recall')}>
             <option value="">{`Как в клинике (${monthsText(clinicRecall)})`}</option>
@@ -372,7 +393,7 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
         </fieldset>
         {done && <p className="tone-ok" role="status">{done}</p>}
         {prices && <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} label={s ? 'Сохранить' : 'Добавить'} savedText="Услуга сохранена"
-          error={save.error && (['name', 'group', 'durationMinutes', 'priceSom', 'recallMonths'].map((k) => error(k)).find(Boolean) ?? save.error.message)} />}
+          error={save.error && (['name', 'group', 'durationMinutes', 'priceSom', 'priceUnit', 'recallMonths'].map((k) => error(k)).find(Boolean) ?? save.error.message)} />}
       </form>
       {s && <ServiceSupplies serviceId={s.id} />}
       {s && <ServiceMemo serviceId={s.id} />}

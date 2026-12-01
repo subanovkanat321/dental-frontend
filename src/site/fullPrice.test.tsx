@@ -72,3 +72,12 @@ test('страница клиники без этапов в прайсе — б
   expect(await screen.findByText('Кызматтар жана баалар')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Толук дарылоо канча турат' })).not.toBeInTheDocument()
 })
+
+test('«за что цена» после цены и постоянная сноска под прайсом клиники', async () => {
+  const page = { name: 'Клиника Тест', doctors: [], settingUp: false,
+    services: [{ name: 'Лечение кариеса', durationMinutes: 60, priceSom: 1500, unit: 'за один зуб' }] } satisfies ClinicPage
+  render(<ClinicPrices page={page} code="none1" lang="ru" />)
+  const item = (await screen.findByText('Лечение кариеса')).closest('li')!
+  expect(item).toHaveTextContent(/от 1\s500 сом · за один зуб/)
+  expect(screen.getByText(/Цена — за одну услугу\. Может стать выше, если нужен снимок/)).toBeInTheDocument()
+})

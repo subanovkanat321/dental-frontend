@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { EstimateDetails, type Estimate } from './PriceHonesty'
+import { EstimateDetails, PriceFootnote, UnitNote, type Estimate } from './PriceHonesty'
 import { getJson, type ClinicPage } from './web'
 
 const TEXTS = {
@@ -38,9 +38,10 @@ export function ClinicPrices({ page: d, code, lang, id }: { page: ClinicPage; co
       <ul className="site-list site-services">
         {d.services.map((s) => (
           <li key={s.name}><span><strong>{s.name}</strong><span className="hint"> ⏱ {s.durationMinutes} {t.min}</span></span>
-            {s.priceSom != null && <b className="nowrap">{price(s.priceSom)}</b>}</li>
+            {s.priceSom != null && <span className="site-price"><b className="nowrap">{price(s.priceSom)}</b><UnitNote unit={s.unit} /></span>}</li>
         ))}
       </ul>
+      <PriceFootnote lang={lang} />
       {estimates.length > 0 && (
         <section className="clinic-full-prices" aria-labelledby="clinic-full-title">
           <h3 id="clinic-full-title">{t.full}</h3>
