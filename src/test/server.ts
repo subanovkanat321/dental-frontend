@@ -29,6 +29,7 @@ export const server = setupServer(
   http.get('*/web/clinics', () => HttpResponse.json([] satisfies Schemas['DirectoryControllerClinic'][])),
   http.get('*/web/free-today', () => HttpResponse.json([] satisfies Schemas['FreeTodayWindow'][])),
   http.get('*/web/prices', () => HttpResponse.json([] satisfies Schemas['PricePagesTopic'][])),
+  http.get('*/web/prices/clinic/:code', () => HttpResponse.json([] satisfies Schemas['TreatmentEstimate'][])),
   http.get('*/api/supplies', () => HttpResponse.json([])),
   // WhatsApp через Tish (V256): по умолчанию не подключён — напоминания как раньше (бот или WhatsApp вручную)
   http.get('*/api/clinic/whatsapp', () => HttpResponse.json({ available: false, connected: false, confirmation: true, reminder: true, soon: true,

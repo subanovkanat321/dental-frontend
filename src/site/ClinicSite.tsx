@@ -180,7 +180,7 @@ export function ClinicSite() {
         </div>
       </header>
       <SectionNav sections={sections} label={t.sections} />
-      <ClinicPrices services={d.services} lang={lang} id="uslugi" />
+      <ClinicPrices page={d} code={clinicCode()} lang={lang} id="uslugi" />
       {d.doctors.length > 0 && (
         <section className="site-card cs-section" id="vrachi" aria-labelledby="cs-doctors-title">
           <h2 id="cs-doctors-title">{t.doctors}</h2>

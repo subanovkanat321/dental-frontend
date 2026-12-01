@@ -9747,6 +9747,7 @@ export interface components {
             recallMonths?: number;
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            priceUnit?: string;
         };
         ServiceTypeView: {
             /** Format: int64 */
@@ -9762,6 +9763,7 @@ export interface components {
             recallMonths?: number;
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            priceUnit?: string;
         };
         ServiceSuppliesLine: {
             /** Format: int64 */
@@ -13843,6 +13845,7 @@ export interface components {
             name: string;
             /** Format: int32 */
             priceSom: number;
+            unit?: string;
         };
         PublicRating: {
             average?: number;
@@ -14054,6 +14057,7 @@ export interface components {
             durationMinutes: number;
             /** Format: int32 */
             priceSom?: number;
+            unit?: string;
         };
         PatientSourcesChoice: {
             /** Format: int64 */

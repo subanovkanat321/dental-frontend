@@ -22344,6 +22344,11 @@
           "group" : {
             "type" : "string",
             "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+          },
+          "priceUnit" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
           }
         },
         "required" : [ "durationMinutes", "name" ]
@@ -22378,6 +22383,9 @@
           "group" : {
             "type" : "string",
             "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+          },
+          "priceUnit" : {
+            "type" : "string"
           }
         },
         "required" : [ "active", "durationMinutes", "id", "name" ]
@@ -32553,6 +32561,9 @@
           "priceSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "unit" : {
+            "type" : "string"
           }
         },
         "required" : [ "name", "priceSom" ]
@@ -33149,6 +33160,9 @@
           "priceSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "unit" : {
+            "type" : "string"
           }
         },
         "required" : [ "durationMinutes", "name" ]

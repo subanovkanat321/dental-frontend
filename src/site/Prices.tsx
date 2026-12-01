@@ -9,6 +9,7 @@ import { reviewDate } from './reviewText'
 import { SiteHeader } from './SiteHeader'
 import { pricePath } from './pricePath'
 import { getJson } from './web'
+import { EstimateDetails, PriceFootnote, UnitNote } from './PriceHonesty'
 
 export type PricePage = Schemas['PricePagesPage']
 export type PriceTopic = Schemas['PricePagesTopic']
@@ -108,9 +109,11 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
           ))}
         </nav>
       )}
+      {page.fullPrice && <FullPriceBox full={page.fullPrice} />}
       <ol className="price-list" aria-label="Клиники и цены">
         {page.clinics.map((c) => <PriceRow key={c.pageUrl} clinic={c} showCity={!page.city && page.cities.length > 1} />)}
       </ol>
+      <PriceFootnote />
       <div className="site-cols price-more">
         <section className="site-card price-about">
           <h2>Об услуге</h2>
@@ -139,6 +142,24 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
   )
 }
 
+/**
+ * «Сколько стоит всё лечение» над таблицей (имплантация, коронка, каналы, брекеты, зуб мудрости): цена в таблице — за одну
+ * услугу, а лечение складывается из этапов. «≈ от …» — самая низкая сумма по этапам среди клиник (сервер), иначе — только этапы.
+ */
+function FullPriceBox({ full }: { full: NonNullable<PricePage['fullPrice']> }) {
+  return (
+    <section className="site-card full-price" aria-labelledby="full-price-title">
+      <h2 id="full-price-title">Сколько стоит всё лечение</h2>
+      <p>Цена в таблице — за одну услугу. {full.title} складывается из этапов: <strong>{full.stages.join(' + ').toLowerCase()}</strong>
+        {full.optional.length > 0 && <>, при необходимости — {full.optional.join(', ').toLowerCase()}</>}.</p>
+      {full.minSom != null
+        ? <p className="full-price-sum"><b className="num">≈ от {som(full.minSom)} сом</b> за всё — в {full.count} {plural(full.count, 'клинике', 'клиниках', 'клиниках')} с ценами на все этапы</p>
+        : <p className="hint">Цены на все этапы клиники пока не указали — уточните их при записи.</p>}
+      <p className="hint small">{full.note} * {full.disclaimer}</p>
+    </section>
+  )
+}
+
 function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: boolean }) {
   const book = c.bookingUrl ?? c.telegramUrl ?? `${c.pageUrl}#book`
   const where = [showCity ? c.city : null, c.address].filter(Boolean).join(', ')
@@ -150,8 +171,9 @@ function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: bool
         {c.verified && <p className="site-badges"><VerifiedBadge lang="ru" className="site-badge verified" /></p>}
         {where && <p className="hint small">📍 {where}</p>}
         <ul className="price-row-services">
-          {c.services.map((s) => <li key={s.name}><span>{s.name}</span><span className="num">от {som(s.priceSom)} сом</span></li>)}
+          {c.services.map((s) => <li key={s.name}><span>{s.name}</span><span className="num">от {som(s.priceSom)} сом<UnitNote unit={s.unit} /></span></li>)}
         </ul>
+        {c.estimate && <EstimateDetails estimate={c.estimate} />}
       </div>
       <div className="price-row-side">
         <p className="price-from">от <b className="num">{som(c.priceSom)}</b> сом</p>
