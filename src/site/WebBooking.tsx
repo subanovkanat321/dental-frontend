@@ -11,6 +11,7 @@ import '../patient/patient.css'
 import { doctorFromUrl, presetFromUrl } from './bookingPreset'
 import { channelSlug, getJson, postJson, referralCode, withChannel, type SiteProblem, type WebBooked, type WebBookingInfo } from './web'
 import { Loading } from '../layout/Loading'
+import { TimeRequestSent, WebTimeRequest, type TimeRequested } from './TimeRequest'
 
 type Slots = Schemas['BookingViewsSlots']
 
@@ -40,6 +41,7 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
   const t = translator(lang)
   const [info, setInfo] = useState<WebBookingInfo | null | 'error'>(null)
   const [booked, setBooked] = useState<WebBooked | null>(null)
+  const [asked, setAsked] = useState<TimeRequested | null>(null)
   const [preset] = useState(() => presetFromUrl())
   // «Записаться к врачу» со страницы врача: /c/<код>?doctor=<id>#book — врач уже выбран
   const [initialDoctor] = useState(() => doctorFromUrl())
@@ -62,6 +64,10 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
           texts={{ call: t('call'), whatsapp: t('writeWhatsapp') }} /></div>
       </section>
     )
+  }
+
+  if (asked) {
+    return <div className="web-book-done"><TimeRequestSent t={t} lang={lang} sent={asked} />{back}</div>
   }
 
   if (booked) {
@@ -111,6 +117,11 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
             <p className="notice tone-ok" role="note">{t('webReferral', { bonus: (lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) ?? '' })}</p>
           )}
           {info.whatsapp && <p className="hint">{t('webWaPrefer')} <a href={waLink(info.whatsapp, t('webWaAsk'))} target="_blank" rel="noopener noreferrer">{t('webWaPreferLink')}</a></p>}</div>}
+        askTime={(a) => <WebTimeRequest code={code} lang={lang} info={info} serviceId={a.service.id} doctorId={a.doctorId} date={a.date}
+          onSent={(r) => {
+            setAsked(r)
+            window.scrollTo?.({ top: 0 })
+          }} />}
         contacts={(args) => <WebContacts {...args} t={t} lang={lang} code={code} info={info} onBooked={(b) => {
           setBooked(b)
           window.scrollTo?.({ top: 0 })

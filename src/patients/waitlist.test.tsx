@@ -253,3 +253,20 @@ test('лист ожидания: «Записать» — новая запис�
   expect(await screen.findByRole('complementary', { name: 'Новая запись' })).toHaveTextContent('Айгуль Т.')
   confirm.mockRestore()
 })
+
+test('заявка пациента «Подберите мне время»: пометка «Заявка с сайта», «Когда удобно» и комментарий «от пациента»', async () => {
+  window.location.hash = '/patients'
+  backend([{ id: 9, patient: aigul, durationMinutes: 30, createdAt: '2026-10-20T04:00:00Z', requestSource: 'WEB', patientComment: 'Болит зуб слева',
+    wish: { desiredFrom: '2026-12-05', desiredTo: '2026-12-05', timeFrom: '08:00:00', timeTo: '12:00:00', weekdays: [] } }])
+  renderApp()
+  await userEvent.click(await findSub(/Лист ожидания/))
+  const list = await screen.findByRole('list', { name: 'Лист ожидания' })
+  expect(within(list).getByText('🌐 Заявка с сайта')).toBeInTheDocument()
+  expect(within(list).getByText('💬 от пациента: Болит зуб слева')).toBeInTheDocument()
+  expect(list).toHaveTextContent(/Удобно: .*5 дек/)
+})
+
+test('кнопка «Открыть лист ожидания» под уведомлением о заявке — «Пациенты → Лист ожидания»', async () => {
+  const { readDeepLink } = await import('../lib/deepLink')
+  expect(readDeepLink('?screen=waitlist&doctor=2')).toMatchObject({ page: 'patients', tab: 'waitlist' })
+})
