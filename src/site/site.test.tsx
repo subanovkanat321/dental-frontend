@@ -358,3 +358,34 @@ test('/join: ролика и презентации нет (удалены 2026-
   expect(screen.queryByRole('region', { name: 'Посмотрите за минуту' })).not.toBeInTheDocument()
   expect(document.querySelector('video')).toBeNull()
 })
+
+test('страница клиники как сайт: разделы по порядку, чипы навигации, «Записаться к врачу» и блок записи внизу', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({
+    name: 'Улыбка', address: 'Бишкек, Шевченко 6', phones: ['996555000111'], whatsapp: '996700999888', telegramUrl: 'https://t.me/tish_bot?start=c_abc123',
+    bookingUrl: '/c/abc123#book', doctors: [{ fullName: 'Айгерим Садыкова', id: 3, pageUrl: '/c/abc123/d/3' }],
+    services: [{ name: 'Чистка', durationMinutes: 60, priceSom: 2000 }], settingUp: false,
+  } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  expect(await screen.findByRole('heading', { level: 1, name: 'Улыбка' })).toBeInTheDocument()
+  const nav = screen.getByRole('navigation', { name: 'Разделы страницы' })
+  expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Услуги', 'Врачи', 'Как добраться', 'Запись'])
+  const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+  expect(titles).toEqual(['Услуги и цены', 'Врачи', 'Как добраться', 'Записаться онлайн'])
+  expect(screen.getByRole('link', { name: 'Записаться к врачу' })).toHaveAttribute('href', '/c/abc123?doctor=3#book')
+  expect(within(screen.getByRole('navigation', { name: 'Навигация' })).getByRole('link', { name: /Клиники Tish/ })).toHaveAttribute('href', '/clinics')
+  const booking = screen.getByRole('region', { name: 'Записаться онлайн' })
+  expect(within(booking).getByText(/бот напомнит о приёме и покажет свободное время/)).toBeInTheDocument()
+  expect(document.title).toBe('Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись')
+})
+
+test('страница клиники: самозапись выключена — «Записаться через WhatsApp» и «Подберите мне время»', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({
+    name: 'Улыбка', whatsapp: '996700999888', doctors: [], services: [], settingUp: false,
+  } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  const booking = await screen.findByRole('region', { name: 'Записаться онлайн' })
+  expect(within(booking).getByRole('link', { name: /Записаться через WhatsApp/ })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996700999888/))
+  expect(within(booking).getByRole('link', { name: /Подберите мне время/ })).toBeInTheDocument()
+})

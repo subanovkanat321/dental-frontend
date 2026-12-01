@@ -4,9 +4,10 @@ import { cameFromSite, SITE_HOME } from './web'
 
 /**
  * Шапка страниц сайта: «‹ Назад» слева и знак Tish справа — во встроенном браузере Instagram
- * своей кнопки «назад» почти не видно. Справа — по желанию переключатель языка (страницы клиники).
+ * своей кнопки «назад» почти не видно. Справа — по желанию переключатель языка (страницы клиники). home — куда «Назад»,
+ * если пришли по ссылке снаружи (страница клиники — в каталог /clinics).
  */
-export function SiteHeader({ back = 'Назад', children }: { back?: string; children?: ReactNode }) {
+export function SiteHeader({ back = 'Назад', home = SITE_HOME, children }: { back?: string; home?: string; children?: ReactNode }) {
   const goBack = (e: MouseEvent) => {
     if (!cameFromSite()) return
     e.preventDefault()
@@ -14,7 +15,7 @@ export function SiteHeader({ back = 'Назад', children }: { back?: string; c
   }
   return (
     <nav className="site-top" aria-label="Навигация">
-      <a className="site-back" href={SITE_HOME} onClick={goBack}><span aria-hidden="true">‹</span> {back}</a>
+      <a className="site-back" href={home} onClick={goBack}><span aria-hidden="true">‹</span> {back}</a>
       {children ?? (
         <span className="site-top-right">
           {/* «Для клиник» → /about: на всех страницах сайта сверху (владелец, 2026-11-26) */}

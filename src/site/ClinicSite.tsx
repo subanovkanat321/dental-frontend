@@ -1,12 +1,17 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { ContactLinks } from '../lib/ContactLinks'
 import { SiteHeader } from './SiteHeader'
-import { clinicCode, getJson, inAppBrowser, initials, channelSlug, promoCode, tgLink, useSiteLang, withChannel, withPromo, type ClinicPage } from './web'
+import { clinicCode, getJson, initials, channelSlug, promoCode, useSiteLang, withChannel, withPromo, type ClinicPage, type SiteDoctor } from './web'
 import { Loading } from '../layout/Loading'
 import { RatingBadge, ReviewList } from './Reviews'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
+import { ClinicBooking } from './ClinicBooking'
+import { ClinicPrices } from './ClinicPrices'
+import './clinicSite.css'
+
+export { InAppHint } from './ClinicBooking'
 
 // Форма записи на сайте — отдельным чанком: страницу клиники открывают с телефона, а форма нужна не всем
 const WebBooking = lazy(() => import('./WebBooking'))
@@ -41,30 +46,28 @@ function useBookHash(): [boolean, () => void, () => void] {
 
 const TEXTS = {
   ru: {
-    title: 'Стоматология', tagline: 'Запишитесь онлайн за минуту — бот напомнит о приёме 😊', book: 'Записаться онлайн в Telegram',
-    bookWeb: 'Записаться на сайте — без Telegram',
-    settingUp: '🛠 Клиника ещё настраивается — запись скоро.',
-    whatsapp: 'Написать в WhatsApp', call: 'Позвонить', back: 'Назад', map: 'Как добраться (2ГИС)', doctors: 'Наши врачи', services: 'Услуги и цены',
-    min: 'мин', waText: 'Здравствуйте! Хочу записаться на приём 🦷', howTitle: 'Как записаться',
-    how: ['Нажмите «Записаться онлайн в Telegram»', 'Выберите врача, услугу и удобное время', 'Врач подтвердит запись, бот напомнит накануне'],
+    title: 'Стоматология', tagline: 'Запишитесь онлайн за минуту — бот напомнит о приёме 😊', book: 'Записаться онлайн', bookShort: 'Записаться',
+    settingUp: '🛠 Клиника ещё настраивается — запись скоро.', toCatalog: 'Клиники Tish',
+    back: 'Назад', map: 'Открыть в 2ГИС', doctors: 'Врачи', reviews: 'Отзывы', contacts: 'Как добраться', booking: 'Запись',
+    services: 'Услуги', sections: 'Разделы страницы',
+    waText: 'Здравствуйте! Хочу записаться на приём 🦷', whatsapp: 'Написать в WhatsApp', call: 'Позвонить',
     error: 'Не удалось загрузить страницу — обновите её через минуту.', loading: 'Загрузка…',
-    inApp: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или', openTg: 'открыть приложение Telegram',
-    promo: 'Промокод {code} подставится при записи в боте. Скидку применяет клиника на приёме.',
-    profile: 'Профиль и запись', experience: (n: number) => `опыт ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'год' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'года' : 'лет'}`,
+    profile: 'Профиль врача', bookDoctor: 'Записаться к врачу',
+    experience: (n: number) => `опыт ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'год' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'года' : 'лет'}`,
   },
   ky: {
-    title: 'Стоматология', tagline: 'Бир мүнөттө онлайн жазылыңыз — бот кабыл алуу тууралуу эскертет 😊', book: 'Telegram аркылуу онлайн жазылуу',
-    bookWeb: 'Сайтта жазылуу — Telegram’сыз',
-    settingUp: '🛠 Клиника азыр даярдалып жатат — жазылуу жакында ачылат.',
-    whatsapp: 'WhatsApp’ка жазуу', call: 'Чалуу', back: 'Артка', map: 'Кантип жетүү керек (2ГИС)', doctors: 'Биздин дарыгерлер', services: 'Кызматтар жана баалар',
-    min: 'мүн.', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷', howTitle: 'Кантип жазылуу керек',
-    how: ['«Telegram аркылуу онлайн жазылуу» баскычын басыңыз', 'Дарыгерди, кызматты жана ыңгайлуу убакытты тандаңыз', 'Дарыгер жазылууну ырастайт, бот бир күн мурун эскертет'],
+    title: 'Стоматология', tagline: 'Бир мүнөттө онлайн жазылыңыз — бот кабыл алуу тууралуу эскертет 😊', book: 'Онлайн жазылуу', bookShort: 'Жазылуу',
+    settingUp: '🛠 Клиника азыр даярдалып жатат — жазылуу жакында ачылат.', toCatalog: 'Tish клиникалары',
+    back: 'Артка', map: '2ГИСте ачуу', doctors: 'Дарыгерлер', reviews: 'Пикирлер', contacts: 'Кантип жетүү', booking: 'Жазылуу',
+    services: 'Кызматтар', sections: 'Барактын бөлүмдөрү',
+    waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷', whatsapp: 'WhatsApp’ка жазуу', call: 'Чалуу',
     error: 'Барак жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.', loading: 'Жүктөлүүдө…',
-    inApp: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» басыңыз же', openTg: 'Telegram колдонмосун ачыңыз',
-    promo: '{code} промокоду боттогу жазылууда өзү коюлат. Арзандатууну клиника кабыл алууда колдонот.',
-    profile: 'Профиль жана жазылуу', experience: (n: number) => `тажрыйбасы ${n} жыл`,
+    profile: 'Дарыгердин профили', bookDoctor: 'Дарыгерге жазылуу',
+    experience: (n: number) => `тажрыйбасы ${n} жыл`,
   },
 }
+
+type Texts = (typeof TEXTS)['ru']
 
 export function LangSwitch({ lang, onChange }: { lang: 'ru' | 'ky'; onChange: (l: 'ru' | 'ky') => void }) {
   return (
@@ -75,15 +78,39 @@ export function LangSwitch({ lang, onChange }: { lang: 'ru' | 'ky'; onChange: (l
   )
 }
 
+/** Виден ли элемент на экране (IntersectionObserver; нет его — «не виден»): прятать плавающую кнопку у блока записи. */
+function useVisible(ref: React.RefObject<HTMLElement | null>, ready: boolean): boolean {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setVisible(Boolean(e?.isIntersecting)), { rootMargin: '0px 0px -10% 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref, ready])
+  return visible
+}
+
+/** Плавно к разделу без записи в историю: «Назад» в браузере уводит со страницы, а не по якорям. */
+function scrollToSection(id: string) {
+  const el = document.getElementById(id)
+  if (!el) return
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+}
+
 /**
- * Страница клиники для пациентов (/c/<код>) — ссылка в шапке Instagram: записаться в боте,
- * WhatsApp, позвонить, врачи, услуги с ценами, адрес. Без входа: только то, что пациент видит в боте.
+ * Страница клиники для пациентов (/c/<код>) — одностраничный сайт клиники: первый экран с записью, «О клинике», услуги и
+ * цены, врачи, отзывы, как добраться и блок онлайн-записи; навигация по разделам и плавающая «Записаться» на телефоне.
+ * Без входа: только то, что клиника сама выложила для пациентов.
  */
 export function ClinicSite() {
   const [lang, setLang] = useSiteLang()
   const t = TEXTS[lang]
   const [state, setState] = useState<{ data: ClinicPage | null; failed: boolean }>({ data: null, failed: false })
   const [booking, showBooking, hideBooking] = useBookHash()
+  const heroRef = useRef<HTMLElement>(null)
+  const bookingRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const code = clinicCode()
     void getJson<ClinicPage>(code ? `/web/clinic?code=${encodeURIComponent(code)}` : '/web/clinic').then(({ status, data }) => {
@@ -93,21 +120,21 @@ export function ClinicSite() {
     })
   }, [])
   const d = state.data
+  const ready = Boolean(d) && !booking
+  const heroVisible = useVisible(heroRef, ready)
+  const bookingVisible = useVisible(bookingRef, ready)
   useEffect(() => {
     // Как в <title> от nginx (SeoController бэкенда): поисковик видит одно и то же до и после JS
-    if (d) document.title = d.name ? `${d.name} — запись к стоматологу онлайн | Tish` : TEXTS.ru.title
+    if (d) document.title = d.name ? `Стоматология «${d.name}» в Бишкеке — врачи, цены, онлайн-запись` : TEXTS.ru.title
   }, [d])
-  if (state.failed) return <main className="site-page"><SiteHeader back={t.back} /><p className="site-message">{t.error}</p></main>
-  if (!d) return <main className="site-page"><SiteHeader back={t.back} /><Loading className="site-message" text={t.loading} /></main>
+  const header = <SiteHeader back={t.toCatalog} home="/clinics"><LangSwitch lang={lang} onChange={setLang} /></SiteHeader>
+  if (state.failed) return <main className="site-page">{header}<p className="site-message">{t.error}</p></main>
+  if (!d) return <main className="site-page">{header}<Loading className="site-message" text={t.loading} /></main>
   const name = d.name || t.title
   // Ссылка из рекламы с ?promo=КОД — бот получит код вместе с клиникой и подставит его в форму записи
   const promo = promoCode()
   // Ссылка с меткой канала (?from=instagram) — бот запомнит канал, а форма записи передаст его сама (V232)
   const telegramUrl = withChannel(withPromo(d.telegramUrl, promo), channelSlug())
-  const price = (som: number) => {
-    const n = new Intl.NumberFormat('ru-RU').format(som)
-    return lang === 'ky' ? `${n} сомдон баштап` : `от ${n} сом`
-  }
   if (booking && d.bookingUrl) {
     return (
       <main className="site-page">
@@ -119,87 +146,101 @@ export function ClinicSite() {
       </main>
     )
   }
+  const online = !d.settingUp && Boolean(d.bookingUrl || telegramUrl)
+  // «Записаться онлайн»: есть форма на сайте — сразу она; нет — к блоку записи (Telegram, WhatsApp)
+  const book = () => (d.bookingUrl && !d.settingUp ? showBooking() : scrollToSection('zapis'))
+  const wa = d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.waText)}` : null
+  const hasReviews = (d.reviews?.length ?? 0) > 0
+  const sections: [string, string][] = [
+    ...(d.services.length ? [['uslugi', t.services] as [string, string]] : []),
+    ...(d.doctors.length ? [['vrachi', t.doctors] as [string, string]] : []),
+    ...(hasReviews ? [['otzyvy', t.reviews] as [string, string]] : []),
+    ['kontakty', t.contacts],
+    ['zapis', t.booking],
+  ]
   return (
-    // Ноутбук: слева запись, контакты и адрес (липко), справа врачи и услуги с ценами
-    <main className="site-page wide">
-      <SiteHeader back={t.back}><LangSwitch lang={lang} onChange={setLang} /></SiteHeader>
-      <div className="site-hero">
-        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} />
-        <div><h1>{name}</h1>
-          <RatingBadge rating={d.rating} lang={lang} className="site-hero-rating" />
-          {/* «✓ Проверена Tish» (V284) — здесь места хватает: подсказка текстом, не только во всплывающей подписи */}
-          {d.verified && <p className="site-verified"><VerifiedBadge lang={lang} className="site-badge verified" /> <span className="hint small">{VERIFIED_TEXTS[lang].hint}</span></p>}
-          {d.settingUp ? <p role="status">{t.settingUp}</p> : <p>{t.tagline}</p>}</div>
-      </div>
-      <div className="site-cols clinic-cols">
-        <div className="site-col clinic-main">
-          <div className="site-actions">
-            {telegramUrl && <a className="btn primary" href={telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.book}</a>}
-            {/* Без Telegram (у многих пожилых его нет) — форма здесь же, клиника подтверждает звонком */}
-            {d.bookingUrl && <button type="button" className={telegramUrl ? 'btn' : 'btn primary'} onClick={showBooking}>🌐 {t.bookWeb}</button>}
-            <ContactLinks className={null} phones={d.phones} whatsapp={d.whatsapp} waText={t.waText} texts={t} />
+    <main className="site-page wide clinic-site">
+      {header}
+      <header className="cs-hero" ref={heroRef}>
+        <img className="cs-logo" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} />
+        <div className="cs-hero-text">
+          <h1>{name}</h1>
+          {d.settingUp ? <p role="status">{t.settingUp}</p> : <p className="cs-slogan">{t.tagline}</p>}
+          <div className="cs-hero-facts">
+            <RatingBadge rating={d.rating} lang={lang} className="site-hero-rating" />
+            {/* «✓ Проверена Tish» (V284) — здесь места хватает: подсказка текстом, не только во всплывающей подписи */}
+            {d.verified && <p className="site-verified"><VerifiedBadge lang={lang} className="site-badge verified" /> <span className="hint small">{VERIFIED_TEXTS[lang].hint}</span></p>}
           </div>
-          {telegramUrl && promo && <p className="hint">🎟 {t.promo.replace('{code}', promo)}</p>}
-          {telegramUrl && <InAppHint url={telegramUrl} text={t.inApp} link={t.openTg} />}
-          {(d.address || d.mapUrl) && (
-            <p className="site-address">📍 {d.address}{d.mapUrl && <>{d.address && ' · '}<a href={d.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></>}</p>
-          )}
-          {d.telegramUrl && (
-            <section className="site-card">
-              <h2>{t.howTitle}</h2>
-              <ol className="site-how">{t.how.map((step) => <li key={step}>{step}</li>)}</ol>
-            </section>
-          )}
+          {d.address && <p className="cs-hero-address">📍 {d.address}</p>}
+          <div className="cs-hero-actions">
+            {online && <button type="button" className="btn primary" onClick={book}>🗓 {t.book}</button>}
+            {telegramUrl && <a className="btn" href={telegramUrl} target="_blank" rel="noopener noreferrer">Telegram</a>}
+            {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+          </div>
         </div>
-        {(d.doctors.length > 0 || d.services.length > 0 || (d.reviews?.length ?? 0) > 0) && (
-          <div className="site-col">
-            {d.doctors.length > 0 && (
-              <section className="site-card clinic-doctors">
-                <h2>{t.doctors}</h2>
-                {d.doctors.map((doc) => {
-                  // Профиль врача (V282): специализация, опыт, языки, рейтинг — и ссылка на его страницу
-                  const facts = [doc.specialty, doc.experienceYears ? t.experience(doc.experienceYears) : null].filter(Boolean).join(' · ')
-                  const body = (
-                    <>
-                      {doc.photoUrl ? <img src={doc.photoUrl} alt="" width={52} height={52} /> : <span className="initials" aria-hidden="true">{initials(doc.fullName)}</span>}
-                      <span><strong>{doc.fullName}</strong>{facts && <span className="hint">{facts}</span>}
-                        {doc.about && <span className="hint">{doc.about}</span>}
-                        <RatingBadge rating={doc.rating} lang={lang} />
-                        {doc.pageUrl && <span className="site-doctor-more">{t.profile} ›</span>}</span>
-                    </>
-                  )
-                  return doc.pageUrl
-                    ? <a key={doc.fullName} className="site-doctor site-doctor-link" href={doc.pageUrl}>{body}</a>
-                    : <div key={doc.fullName} className="site-doctor">{body}</div>
-                })}
-              </section>
-            )}
-            {d.services.length > 0 && (
-              <section className="site-card">
-                <h2>{t.services}</h2>
-                <ul className="site-list site-services">
-                  {d.services.map((s) => (
-                    <li key={s.name}><span><strong>{s.name}</strong><span className="hint"> ⏱ {s.durationMinutes} {t.min}</span></span>
-                      {s.priceSom != null && <b className="nowrap">{price(s.priceSom)}</b>}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            <ReviewList reviews={d.reviews} rating={d.rating} lang={lang} />
+      </header>
+      <SectionNav sections={sections} label={t.sections} />
+      <ClinicPrices services={d.services} lang={lang} id="uslugi" />
+      {d.doctors.length > 0 && (
+        <section className="site-card cs-section" id="vrachi" aria-labelledby="cs-doctors-title">
+          <h2 id="cs-doctors-title">{t.doctors}</h2>
+          <div className="cs-doctors">
+            {d.doctors.map((doc) => <DoctorCard key={doc.id ?? doc.fullName} doc={doc} t={t} lang={lang} bookingUrl={d.settingUp ? null : d.bookingUrl} />)}
           </div>
+        </section>
+      )}
+      {hasReviews && <div id="otzyvy" className="cs-anchor"><ReviewList reviews={d.reviews} rating={d.rating} lang={lang} /></div>}
+      <section className="site-card cs-section" id="kontakty" aria-labelledby="cs-contacts-title">
+        <h2 id="cs-contacts-title">{t.contacts}</h2>
+        {(d.address || d.mapUrl) && (
+          <p className="site-address">📍 {d.address}{d.mapUrl && <>{d.address && ' · '}<a href={d.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></>}</p>
         )}
-      </div>
-      <footer className="site-footer">© {new Date().getFullYear()} {name}</footer>
+        <div className="site-actions"><ContactLinks className={null} phones={d.phones} whatsapp={d.whatsapp} waText={t.waText} texts={t} /></div>
+      </section>
+      <ClinicBooking ref={bookingRef} lang={lang} bookingUrl={d.settingUp ? null : d.bookingUrl} telegramUrl={d.settingUp ? null : telegramUrl}
+        settingUp={d.settingUp} phones={d.phones} whatsapp={d.whatsapp} promo={promo} onBook={showBooking} />
+      <footer className="site-footer">© {new Date().getFullYear()} {name} · <a href="/clinics">{t.toCatalog}</a></footer>
+      {online && (
+        <div className={`cs-sticky${heroVisible || bookingVisible ? ' hidden' : ''}`} aria-hidden={heroVisible || bookingVisible}>
+          <button type="button" className="btn primary" tabIndex={heroVisible || bookingVisible ? -1 : 0} onClick={book}>🗓 {t.bookShort}</button>
+        </div>
+      )}
     </main>
   )
 }
 
-/**
- * Встроенный браузер Instagram (ссылка из шапки профиля) часто не открывает t.me: подсказка
- * «⋮ → Открыть в браузере» и запасная ссылка tg://resolve с тем же start — сразу в Telegram.
- */
-export function InAppHint({ url, text, link }: { url?: string; text: string; link: string }) {
-  const tg = tgLink(url)
-  if (!inAppBrowser()) return null
-  return <p className="tone-wait site-inapp">{tg ? <>{text} <a href={tg}>{link}</a>.</> : text}</p>
+/** Чипы разделов под шапкой: на телефоне — лента с прокруткой вбок, на компьютере — ряд; липнут к верху. */
+function SectionNav({ sections, label }: { sections: [string, string][]; label: string }) {
+  return (
+    <nav className="cs-nav" aria-label={label}>
+      {sections.map(([id, text]) => (
+        <a key={id} href={`#${id}`} onClick={(e) => {
+          e.preventDefault()
+          scrollToSection(id)
+        }}>{text}</a>
+      ))}
+    </nav>
+  )
+}
+
+/** Карточка врача: фото, специализация и опыт, рейтинг, ссылка на профиль и «Записаться к врачу» (форма с этим врачом). */
+function DoctorCard({ doc, t, lang, bookingUrl, children }: { doc: SiteDoctor; t: Texts; lang: 'ru' | 'ky'; bookingUrl?: string | null; children?: ReactNode }) {
+  // Профиль врача (V282): специализация, опыт, языки, рейтинг — и ссылка на его страницу
+  const facts = [doc.specialty, doc.experienceYears ? t.experience(doc.experienceYears) : null].filter(Boolean).join(' · ')
+  const bookHref = bookingUrl && doc.id != null ? bookingUrl.replace('#book', `${bookingUrl.includes('?') ? '&' : '?'}doctor=${doc.id}#book`) : null
+  return (
+    <article className="cs-doctor">
+      <div className="site-doctor">
+        {doc.photoUrl ? <img src={doc.photoUrl} alt="" width={64} height={64} loading="lazy" /> : <span className="initials" aria-hidden="true">{initials(doc.fullName)}</span>}
+        <span><strong>{doc.pageUrl ? <a href={doc.pageUrl}>{doc.fullName}</a> : doc.fullName}</strong>{facts && <span className="hint">{facts}</span>}
+          <RatingBadge rating={doc.rating} lang={lang} /></span>
+      </div>
+      {doc.about && <p className="hint cs-doctor-about">{doc.about}</p>}
+      {children}
+      <div className="cs-doctor-actions">
+        {bookHref && <a className="btn primary" href={bookHref}>{t.bookDoctor}</a>}
+        {doc.pageUrl && <a className="btn" href={doc.pageUrl}>{t.profile} ›</a>}
+      </div>
+    </article>
+  )
 }

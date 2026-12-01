@@ -1,0 +1,65 @@
+/*
+ * Страница клиники /c/<код> как одностраничный сайт клиники (ClinicSite): первый экран, чипы разделов, разделы друг под
+ * другом, плавающая «Записаться» на телефоне. Цвета и отступы — токены DESIGN.md (site.css задаёт их для сайта).
+ */
+.clinic-site { padding-bottom: 96px; }
+.clinic-site .cs-section, .clinic-site .cs-anchor { scroll-margin-top: 64px; }
+
+.cs-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; padding: 20px;
+  border-radius: 16px; background: var(--accent-soft); }
+.cs-logo { width: 64px; height: auto; }
+.cs-logo.photo { width: 72px; height: 72px; border-radius: 16px; object-fit: cover; background: var(--card); }
+.cs-hero-text { display: grid; gap: 8px; min-width: 0; }
+.cs-slogan { color: var(--hero-ink); font-size: 1.02rem; }
+.cs-hero-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.cs-hero-facts .site-hero-rating { margin: 0; }
+.cs-hero .site-badge.verified { background: var(--card); }
+.cs-hero-address { color: var(--hero-ink); }
+.cs-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.cs-hero-actions .btn { flex: 0 1 auto; padding-inline: 18px; }
+.cs-hero-actions .btn.primary { flex: 1 1 100%; }
+
+.cs-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; margin: 0 -16px; padding: 8px 16px; overflow-x: auto;
+  scrollbar-width: none; background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(6px); }
+.cs-nav::-webkit-scrollbar { display: none; }
+.cs-nav a { flex: none; padding: 6px 14px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
+  color: var(--text); font-size: .9rem; text-decoration: none; white-space: nowrap; }
+.cs-nav a:hover { border-color: var(--accent); color: var(--link); }
+.cs-nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.cs-doctors { display: grid; gap: 12px; }
+.cs-doctor { display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid var(--separator); border-radius: 12px; }
+.cs-doctor .site-doctor img, .cs-doctor .site-doctor .initials { width: 64px; height: 64px; }
+.cs-doctor .site-doctor a { color: inherit; }
+.cs-doctor-about { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cs-doctor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.cs-doctor-actions .btn { flex: 1 1 120px; min-height: 44px; padding-inline: 10px; }
+
+.cs-booking { border-color: var(--accent); }
+.cs-booking-way { display: grid; gap: 6px; }
+.cs-how summary { cursor: pointer; color: var(--link); font-weight: 600; }
+.cs-how .site-how { margin-top: 8px; }
+
+.cs-sticky { position: fixed; inset: auto 0 0 0; z-index: 10; display: flex; padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--page) 70%, transparent); transition: transform .2s, opacity .2s; }
+.cs-sticky .btn { flex: 1; box-shadow: 0 6px 18px rgb(14 138 128 / .28); }
+.cs-sticky.hidden { transform: translateY(110%); opacity: 0; pointer-events: none; }
+
+@media (min-width: 640px) {
+  .cs-doctors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs-hero-actions .btn.primary { flex: 0 1 auto; }
+}
+@media (min-width: 1000px) {
+  .site-page.wide.clinic-site { max-width: 1080px; }
+  .cs-hero { padding: 36px 40px; gap: 28px; }
+  .cs-logo { width: 104px; }
+  .cs-logo.photo { width: 112px; height: 112px; }
+  .cs-nav { margin: 0; padding: 10px 0; justify-content: center; }
+  .cs-doctors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-sticky { display: none; }
+  .clinic-site .cs-section .site-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .clinic-site .cs-section .site-actions .btn { flex: 0 1 auto; padding-inline: 20px; }
+  .cs-booking-way .btn { justify-self: start; min-width: 360px; padding-inline: 24px; }
+  .clinic-site { padding-bottom: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { .cs-sticky { transition: none; } }

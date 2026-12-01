@@ -1,0 +1,104 @@
+import { forwardRef } from 'react'
+
+import { inAppBrowser, tgLink } from './web'
+
+const TEXTS = {
+  ru: {
+    title: 'Записаться онлайн', book: 'Записаться онлайн в Telegram', bookWeb: 'Записаться на сайте — без Telegram',
+    webHint: 'Выберите услугу, врача и свободное время — клиника подтвердит запись звонком.',
+    tgHint: 'Запишитесь в Telegram: бот напомнит о приёме и покажет свободное время.',
+    off: 'Онлайн-запись в клинике сейчас по сообщению: напишите — подберём удобное время.',
+    pick: 'Подберите мне время', waBook: 'Записаться через WhatsApp', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
+    soon: 'Клиника ещё настраивается — онлайн-запись откроется скоро. Пока можно позвонить или написать.',
+    howTitle: 'Как записаться',
+    how: ['Нажмите «Записаться онлайн»', 'Выберите врача, услугу и удобное время', 'Клиника подтвердит запись, бот напомнит накануне'],
+    promo: 'Промокод {code} подставится при записи в боте. Скидку применяет клиника на приёме.',
+    inApp: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или', openTg: 'открыть приложение Telegram',
+    callHint: 'Позвоните в клинику — телефоны в разделе «Как добраться» выше.',
+  },
+  ky: {
+    title: 'Онлайн жазылуу', book: 'Telegram аркылуу онлайн жазылуу', bookWeb: 'Сайтта жазылуу — Telegram’сыз',
+    webHint: 'Кызматты, дарыгерди жана бош убакытты тандаңыз — клиника чалып ырастайт.',
+    tgHint: 'Telegram аркылуу жазылыңыз: бот кабыл алуу тууралуу эскертет жана бош убакытты көрсөтөт.',
+    off: 'Клиникага азыр билдирүү аркылуу жазылышат: жазыңыз — ыңгайлуу убакыт табабыз.',
+    pick: 'Мага убакыт тандап бериңиз', waBook: 'WhatsApp аркылуу жазылуу', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
+    soon: 'Клиника азыр даярдалып жатат — онлайн жазылуу жакында ачылат. Азырынча чалсаңыз же жазсаңыз болот.',
+    howTitle: 'Кантип жазылуу керек',
+    how: ['«Онлайн жазылуу» баскычын басыңыз', 'Дарыгерди, кызматты жана ыңгайлуу убакытты тандаңыз', 'Клиника ырастайт, бот бир күн мурун эскертет'],
+    promo: '{code} промокоду боттогу жазылууда өзү коюлат. Арзандатууну клиника кабыл алууда колдонот.',
+    inApp: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» басыңыз же', openTg: 'Telegram колдонмосун ачыңыз',
+    callHint: 'Клиникага чалыңыз — телефондор жогоруда «Кантип жетүү» бөлүмүндө.',
+  },
+}
+
+export type ClinicBookingProps = {
+  lang: 'ru' | 'ky'
+  /** запись на сайте без Telegram — форма WebBooking (/c/<код>#book); null — самозапись выключена */
+  bookingUrl?: string | null
+  /** бот клиники с промокодом и меткой канала; null — бот не настроен */
+  telegramUrl?: string | null
+  settingUp: boolean
+  phones?: string[] | null
+  whatsapp?: string | null
+  promo?: string | null
+  onBook: () => void
+}
+
+/**
+ * Блок «Записаться онлайн» внизу страницы клиники: форма на сайте (WebBooking — по кнопке, отдельным экраном #book),
+ * запись в Telegram с объяснением, зачем бот, и запасной путь, если самозапись у клиники выключена: «Записаться через
+ * WhatsApp» и «Подберите мне время». Отдельным файлом: страница клиники только ставит его на место.
+ */
+export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(function ClinicBooking(
+  { lang, bookingUrl, telegramUrl, settingUp, phones, whatsapp, promo, onBook }, ref) {
+  const t = TEXTS[lang]
+  const online = Boolean(bookingUrl || telegramUrl)
+  const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(t.waText)}` : null
+  return (
+    <section className="site-card cs-section cs-booking" id="zapis" ref={ref} aria-labelledby="cs-booking-title">
+      <h2 id="cs-booking-title">{t.title}</h2>
+      {settingUp && <p>🛠 {t.soon}</p>}
+      {!settingUp && bookingUrl && (
+        <div className="cs-booking-way">
+          <button type="button" className="btn primary" onClick={onBook}>🌐 {t.bookWeb}</button>
+          <p className="hint small">{t.webHint}</p>
+        </div>
+      )}
+      {!settingUp && telegramUrl && (
+        <div className="cs-booking-way">
+          <a className={bookingUrl ? 'btn' : 'btn primary'} href={telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.book}</a>
+          <p className="hint small">{t.tgHint}</p>
+          {promo && <p className="hint">🎟 {t.promo.replace('{code}', promo)}</p>}
+          <InAppHint url={telegramUrl} text={t.inApp} link={t.openTg} />
+        </div>
+      )}
+      {!settingUp && !online && (
+        <div className="cs-booking-way">
+          <p>{t.off}</p>
+          <div className="site-actions">
+            {wa && <a className="btn primary" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.waBook}</a>}
+            {wa && <a className="btn" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`${t.waText} ${t.pick}.`)}`}
+              target="_blank" rel="noopener noreferrer">🕑 {t.pick}</a>}
+          </div>
+        </div>
+      )}
+      {(settingUp || !online) && !wa && phones?.length ? <p className="hint">{t.callHint}</p> : null}
+      {!settingUp && online && (
+        <details className="cs-how">
+          <summary>{t.howTitle}</summary>
+          <ol className="site-how">{t.how.map((step) => <li key={step}>{step}</li>)}</ol>
+        </details>
+      )}
+    </section>
+  )
+})
+
+/**
+ * Встроенный браузер Instagram (ссылка из шапки профиля) часто не открывает t.me: подсказка
+ * «⋮ → Открыть в браузере» и запасная ссылка tg://resolve с тем же start — сразу в Telegram.
+ */
+export function InAppHint({ url, text, link }: { url?: string | null; text: string; link: string }) {
+  const tg = tgLink(url)
+  if (!inAppBrowser()) return null
+  return <p className="tone-wait site-inapp">{tg ? <>{text} <a href={tg}>{link}</a>.</> : text}</p>
+}
