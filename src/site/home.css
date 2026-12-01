@@ -230,3 +230,15 @@
   .home-band-actions { flex-direction: column; align-items: stretch; min-width: 280px; }
   .home-band-more { flex-basis: auto; text-align: center; }
 }
+
+/* Главная (2026-12-01): «Свободно сегодня», строка цен под поиском, «Все фильтры» у списка, найденные услуги в карточке */
+.home-free-today { margin-top: 20px; }
+.home-prices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; color: var(--hint); font-size: .92rem; }
+.home-prices a { color: var(--link, var(--accent)); font-weight: 600; text-decoration: none; }
+.home-prices a:hover { text-decoration: underline; }
+.home-list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.home-all-filters { color: var(--link, var(--accent)); font-weight: 600; text-decoration: none; }
+.home-all-filters:hover { text-decoration: underline; }
+.home-hits { display: grid; gap: 4px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); list-style: none; }
+.home-hits li { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
+.home-hits li .num { flex: none; font-weight: 600; }

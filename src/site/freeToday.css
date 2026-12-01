@@ -1,0 +1,23 @@
+/*
+ * «Болит зуб? Свободно сегодня» (FreeToday) — на главной tish.kg и над каталогом /clinics. Свой файл: главная — в
+ * основном приложении, site.css туда не попадает. На телефоне окна листаются вбок (карточка ~ 3/4 экрана,
+ * видно, что есть ещё), прокрутка — только у списка, не у страницы; на ноутбуке — сеткой.
+ */
+.free-today { display: grid; gap: 12px; min-width: 0; padding: 16px; border-radius: 16px; background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--separator)); }
+.free-today-head p { margin-top: 4px; color: var(--hint); font-size: .95rem; }
+.free-today-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 78%); gap: 12px; margin: 0 -16px; padding: 0 16px 4px;
+  list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; overscroll-behavior-x: contain; }
+.free-slot { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: var(--accent-soft); scroll-snap-align: start; }
+.free-slot p { margin: 0; }
+.free-slot-when { display: flex; align-items: baseline; gap: 8px; color: var(--hero-ink); font-weight: 600; }
+.free-slot-when strong { font: 600 1.6rem/1.1 var(--display); color: var(--text); }
+.free-slot-clinic { font-weight: 600; }
+.free-slot-meta { color: var(--hint); font-size: .9rem; }
+.free-slot .btn { margin-top: auto; }
+.free-slot-meta:last-of-type { margin-bottom: 8px; }
+@media (min-width: 1000px) {
+  .free-today { padding: 24px; }
+  .free-today-list { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin: 0; padding: 0; overflow: visible; }
+}
+

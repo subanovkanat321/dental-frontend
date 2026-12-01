@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
+import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
 import { TISH_INSTAGRAM, TISH_TELEGRAM, tishWhatsapp, TISH_CHANNEL } from '../lib/brand'
+import { FreeToday } from './FreeToday'
+import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links } from './web'
 import './home.css'
 
@@ -14,7 +17,8 @@ const TEXTS = {
     clinicAsk: 'Вы клиника?', clinicGo: 'Подключитесь бесплатно →',
     eyebrow: 'Онлайн-запись к стоматологу', title: 'Запишитесь к стоматологу без звонков',
     tagline: 'Выберите клинику и врача, посмотрите свободное время и запишитесь за минуту — на сайте или в Telegram.',
-    search: 'Клиника, врач или адрес', find: 'Найти', cities: 'Город', allCities: 'Все города',
+    search: 'Клиника, врач, адрес или услуга', find: 'Найти', cities: 'Город', allCities: 'Все города',
+    prices: 'Цены', allFilters: 'Все фильтры и клиники', from: (n: string) => `от ${n} сом`,
     list: 'Клиники', book: 'Записаться', telegram: 'В Telegram', more: 'Врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
     clinic: 'Стоматология', more_doctors: (n: number) => `ещё ${n}`,
     nothing: 'Ничего не нашлось — попробуйте другое слово или город.', showAll: 'Показать все клиники',
@@ -41,7 +45,8 @@ const TEXTS = {
     clinicAsk: 'Сиз клиникасызбы?', clinicGo: 'Акысыз туташыңыз →',
     eyebrow: 'Тиш дарыгерине онлайн жазылуу', title: 'Тиш дарыгерине чалбай эле жазылыңыз',
     tagline: 'Клиниканы жана дарыгерди тандап, бош убакытты көрүп, бир мүнөттө жазылыңыз — сайтта же Telegram аркылуу.',
-    search: 'Клиника, дарыгер же дарек', find: 'Издөө', cities: 'Шаар', allCities: 'Бардык шаарлар',
+    search: 'Клиника, дарыгер, дарек же кызмат', find: 'Издөө', cities: 'Шаар', allCities: 'Бардык шаарлар',
+    prices: 'Баалар', allFilters: 'Бардык чыпкалар жана клиникалар', from: (n: string) => `${n} сомдон`,
     list: 'Клиникалар', book: 'Жазылуу', telegram: 'Telegram’да', more: 'Дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
     clinic: 'Стоматология', more_doctors: (n: number) => `дагы ${n}`,
     nothing: 'Эч нерсе табылган жок — башка сөз же шаар менен издеңиз.', showAll: 'Бардык клиникаларды көрсөтүү',
@@ -90,7 +95,24 @@ export function Home() {
     document.title = t.docTitle
   }, [t.docTitle])
   const list = Array.isArray(clinics) ? clinics : []
-  const filter = useClinicFilter(list, (c) => [c.name, c.address, ...c.doctors.map((d) => d.fullName)], { searchFrom: 0 })
+  const base = (c: DirectoryClinic) => [c.name, c.address, ...c.doctors.map((d) => d.fullName)]
+  // Поиск понимает и услуги («удаление», «чистка», «тиш жулдуруу»), как каталог /clinics (2026-12-01, владелец: главное — на
+  // главной, просто); нашлась услуга — у клиники цена «от», такие клиники выше, дешевле — первыми
+  const filter = useClinicFilter(list, base, { searchFrom: 0, matches: (c, q) => searchClinic(base(c), c.services, q).match })
+  const rows = filter.shown.map((c, index) => {
+    const hits = filter.query.trim() ? sortedHits(searchClinic(base(c), c.services, filter.query).hits) : []
+    return { c, index, hits, price: fromPrice(hits) }
+  })
+  if (rows.some((r) => r.hits.length > 0)) {
+    rows.sort((a, b) => Number(b.hits.length > 0) - Number(a.hits.length > 0)
+      || (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER) || a.index - b.index)
+  }
+  // Популярные страницы цен (/prices) — строкой ссылок под поиском: где больше клиник, те и показываем
+  const [topics, setTopics] = useState<PriceTopic[]>([])
+  useEffect(() => {
+    void getJson<PriceTopic[]>('/web/prices').then(({ data }) => setTopics(data ?? []))
+  }, [])
+  const popular = [...topics].filter((p) => p.count > 0).sort((a, b) => b.count - a.count).slice(0, 4)
   const results = useRef<HTMLElement>(null)
   // «Найти» — фильтр и так живой; кнопка закрывает клавиатуру телефона и показывает список
   const find = (e: FormEvent<HTMLFormElement>) => {
@@ -151,6 +173,12 @@ export function Home() {
                   ))}
                 </div>
               )}
+              {popular.length > 0 && (
+                <nav className="home-prices" aria-label={t.prices}>
+                  <span>{t.prices}:</span>
+                  {popular.map((p) => <a key={p.slug} href={p.url}>{p.title}</a>)}
+                </nav>
+              )}
               <p className="home-clinic-cta">{t.clinicAsk} <a href="/join">{t.clinicGo}</a></p>
             </div>
             <BookingPreview t={t.preview} book={t.book} onBook={showClinics} />
@@ -159,8 +187,14 @@ export function Home() {
 
         {inApp && <p className="home-wrap home-inapp">{t.inApp}</p>}
 
+        {/* «Болит зуб? Свободно сегодня» — сразу под первым экраном: человеку к врачу сегодня — есть что нажать. Пусто — блока нет */}
+        <div className="home-wrap home-free-today"><FreeToday lang={lang} city={filter.city} /></div>
+
         <section className="home-wrap home-list" ref={results} aria-labelledby="home-list-title" aria-busy={clinics === null}>
-          <h2 id="home-list-title">{t.list}{Array.isArray(clinics) && clinics.length > 0 && <span className="home-count">{filter.shown.length}</span>}</h2>
+          <div className="home-list-head">
+            <h2 id="home-list-title">{t.list}{Array.isArray(clinics) && clinics.length > 0 && <span className="home-count">{filter.shown.length}</span>}</h2>
+            <a className="home-all-filters" href="/clinics">{t.allFilters} →</a>
+          </div>
           {pickHint && <p className="home-pick-hint" role="status">👇 {t.preview.hint}</p>}
           {clinics === 'error' ? <p className="home-message">{t.error}</p> : clinics === null ? (
             <div className="home-grid" role="status" aria-label={t.loading}>
@@ -173,7 +207,7 @@ export function Home() {
             </div>
           ) : (
             <div className="home-grid">
-              {filter.shown.map((c) => <ClinicCard key={c.pageUrl} c={c} t={t} lang={lang} inApp={inApp} />)}
+              {rows.map(({ c, hits }) => <ClinicCard key={c.pageUrl} c={c} t={t} lang={lang} inApp={inApp} hits={hits} />)}
             </div>
           )}
         </section>
@@ -240,7 +274,7 @@ export function Home() {
 type Texts = (typeof TEXTS)[Lang]
 
 /** Карточка клиники: буква-аватар, название, адрес, врачи метками, «Записаться». */
-function ClinicCard({ c, t, lang, inApp }: { c: DirectoryClinic; t: Texts; lang: Lang; inApp: boolean }) {
+function ClinicCard({ c, t, lang, inApp, hits = [] }: { c: DirectoryClinic; t: Texts; lang: Lang; inApp: boolean; hits?: CatalogService[] }) {
   const name = c.name || t.clinic
   const address = withCity(c.address, c.city ? cityName(c.city, lang) : c.city)
   const shown = c.doctors.slice(0, DOCTOR_TAGS)
@@ -262,6 +296,14 @@ function ClinicCard({ c, t, lang, inApp }: { c: DirectoryClinic; t: Texts; lang:
           <a className="home-card-more" href={c.pageUrl}>{t.more} →</a>
         </div>
       </div>
+      {/* Нашлась услуга по поиску — она с ценой «от» (из прайса клиники) */}
+      {hits.length > 0 && (
+        <ul className="home-hits">
+          {hits.slice(0, 3).map((h) => (
+            <li key={h.name}><span>{h.name}</span>{h.priceSom != null && <span className="num">{t.from(new Intl.NumberFormat('ru-RU').format(h.priceSom))}</span>}</li>
+          ))}
+        </ul>
+      )}
       {shown.length > 0 && (
         <ul className="home-tags" aria-label={t.doctors}>
           {shown.map((d) => (

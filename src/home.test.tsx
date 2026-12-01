@@ -41,7 +41,7 @@ test('tish.kg без входа — главная для пациентов: п
   expect(within(cards[1]!).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/jemchug')
   expect(within(cards[1]!).getByRole('link', { name: 'В Telegram' })).toHaveAttribute('href', 'https://t.me/tish_bot?start=c_jemchug')
   // Поиск по врачу, потом пусто — «Показать все клиники»
-  await user.type(screen.getByRole('searchbox', { name: 'Клиника, врач или адрес' }), 'нурлан')
+  await user.type(screen.getByRole('searchbox', { name: 'Клиника, врач, адрес или услуга' }), 'нурлан')
   expect(screen.getAllByRole('article')).toHaveLength(1)
   await user.click(screen.getByRole('button', { name: 'Найти' }))
   await user.clear(screen.getByRole('searchbox'))
@@ -123,4 +123,33 @@ test('Telegram Mini App с устаревшей подписью — как ра
   renderApp()
   expect(await screen.findByRole('heading', { name: 'Tish CRM' })).toBeInTheDocument()
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+})
+
+test('главная: «Свободно сегодня», поиск по услуге с ценой «от» (дешевле — выше), цены и «Все фильтры» (2026-12-01)', async () => {
+  const withPrices: Schemas['DirectoryControllerClinic'][] = [
+    { ...CLINICS[0]!, services: [{ name: 'Удаление зуба мудрости', group: 'SURGERY', priceSom: 3000 }] },
+    { ...CLINICS[1]!, services: [{ name: 'Удаление зуба', group: 'SURGERY', priceSom: 1200 }, { name: 'Чистка', group: 'HYGIENE', priceSom: 2000 }] },
+    { name: 'Без удаления', address: 'ул. Тест 1', city: 'Бишкек', pageUrl: '/c/none', doctors: [], services: [{ name: 'Чистка', group: 'HYGIENE', priceSom: 1500 }] },
+  ]
+  const soon = new Date(Date.now() + 3 * 3600_000).toISOString()
+  server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(withPrices)),
+    http.get('*/web/free-today', () => HttpResponse.json([{ bookingUrl: '/c/aktish?doctor=1#book', clinicCode: 'aktish', clinicName: 'Ак-Тиш',
+      doctorId: 1, doctorName: 'Айгуль Асанова', durationMinutes: 30, pageUrl: '/c/aktish', serviceName: 'Осмотр', serviceTypeId: 1, startAt: soon }] satisfies Schemas['FreeTodayWindow'][])),
+    http.get('*/web/prices', () => HttpResponse.json([
+      { slug: 'udalenie-zuba', title: 'Удаление зуба', genitive: 'удаления зуба', url: '/prices/udalenie-zuba', count: 2, minSom: 1200, cities: [], words: [] },
+    ] satisfies Schemas['PricePagesTopic'][])))
+  const user = userEvent.setup()
+  renderApp()
+  const free = await screen.findByRole('region', { name: /Болит зуб\? Свободно сегодня/ })
+  expect(within(free).getByRole('link', { name: /^Записаться: .*Ак-Тиш$/ })).toHaveAttribute('href', '/c/aktish?doctor=1#book')
+  expect(screen.getByRole('navigation', { name: 'Цены' })).toContainElement(screen.getByRole('link', { name: 'Удаление зуба' }))
+  expect(screen.getByRole('link', { name: 'Все фильтры и клиники →' })).toHaveAttribute('href', '/clinics')
+  await screen.findAllByRole('article')
+  await user.type(screen.getByRole('searchbox', { name: 'Клиника, врач, адрес или услуга' }), 'удаление')
+  const cards = screen.getAllByRole('article')
+  expect(cards).toHaveLength(2)
+  // Дешевле — выше: «Жемчуг» (от 1 200) раньше «Ак-Тиш» (от 3 000); у карточки — найденная услуга с ценой
+  expect(cards[0]).toHaveTextContent('Жемчуг')
+  expect(cards[0]).toHaveTextContent(/Удаление зуба\s*от 1\s200 сом/)
+  expect(cards[1]).toHaveTextContent('Ак-Тиш')
 })
