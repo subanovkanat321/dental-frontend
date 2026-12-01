@@ -285,3 +285,49 @@ test('«Записаться снова» к врачу — шага причи�
   expect(screen.queryByRole('heading', { name: 'Что вас беспокоит?' })).toBeNull()
   window.history.replaceState(null, '', '/')
 })
+
+test('«Нет удобного времени? Подберите мне»: заявка (не запись) с днём и частью дня, «Ждёт подбора времени» и отмена', async () => {
+  fakeTelegram()
+  backend(me(), () => HttpResponse.json({}))
+  let sent: Schemas['PatientBookingControllerTimeRequest'] | null = null
+  let request: Schemas['BookingViewsTimeRequest'] | undefined
+  let cancelled = false
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me({ timeRequest: request }))),
+    http.post('*/api/patient/time-request', async ({ request: r }) => {
+      sent = await r.json() as Schemas['PatientBookingControllerTimeRequest']
+      request = { id: 3, serviceName: 'Удаление зуба', doctorName: 'Дастан Т.', date: sent.date, part: sent.part ?? 'ANY' }
+      return HttpResponse.json(request, { status: 201 })
+    }),
+    http.delete('*/api/patient/time-request', () => {
+      cancelled = true
+      request = undefined
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await pickService(user, 'Хирургия', /Удаление зуба/)
+  await user.click(await screen.findByRole('button', { name: /Дастан Т\./ }))
+  await user.click(await screen.findByRole('button', { name: dayLong('ru', tomorrow) }))
+  await user.click(await screen.findByRole('button', { name: /Нет удобного времени\? Подберите мне/ }))
+  expect(await screen.findByRole('heading', { name: 'Подберём время' })).toBeInTheDocument()
+  expect(screen.getByText(/Это не запись, а заявка/)).toBeInTheDocument()
+  // День, который смотрел, — уже выбран; часть дня — «вечером»
+  expect(screen.getByRole('button', { name: dayLong('ru', tomorrow) })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: 'вечером (16–20)' }))
+  await user.click(screen.getByRole('button', { name: /^＋ Комментарий/ }))
+  await user.type(screen.getByRole('textbox', { name: /Комментарий/ }), 'Болит зуб слева')
+  await user.click(screen.getByRole('checkbox', { name: /Согласен/ }))
+  await user.click(screen.getByRole('button', { name: 'Отправить заявку' }))
+  await waitForSlow(() => expect(sent).toEqual({ serviceTypeId: 6, doctorId: 2, date: tomorrow, part: 'EVENING', fullName: 'Айгуль', consent: true, comment: 'Болит зуб слева' }))
+  // Карточка «Ждёт подбора времени» над записью; «Отменить заявку»
+  const card = await screen.findByRole('region', { name: 'Ждёт подбора времени' })
+  expect(within(card).getByText(/Удаление зуба · Дастан Т\./)).toBeInTheDocument()
+  expect(within(card).getByText(new RegExp(`${dayLong('ru', tomorrow)}, вечером`))).toBeInTheDocument()
+  expect(screen.getByText(/Заявка отправлена\. Клиника подберёт время и подтвердит в Telegram/)).toBeInTheDocument()
+  await user.click(within(card).getByRole('button', { name: 'Отменить заявку' }))
+  await waitForSlow(() => expect(cancelled).toBe(true))
+  expect(await screen.findByText('Заявка отменена')).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Ждёт подбора времени' })).toBeNull()
+})
