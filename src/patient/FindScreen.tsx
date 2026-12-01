@@ -14,6 +14,7 @@ import { BackButton } from '../lib/MainButton'
 import { haptic } from '../lib/telegram'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
 import { initials, priceText, type Lang, type T } from './i18n'
+import { ToothacheTips } from '../lib/ToothacheTips'
 
 type Choice = Schemas['ClinicLinksChoice']
 type Catalog = Schemas['DirectoryControllerClinic']
@@ -238,6 +239,7 @@ function FreeToday({ t, lang, city, clinics, busy, onBook }: {
           </li>
         ))}
       </ul>
+      <ToothacheTips lang={lang} />
     </section>
   )
 }

@@ -112,6 +112,13 @@ test('«Болит зуб? Свободно сегодня»: окна над к
   expect(within(block).getByText(/Айгерим Садыкова$/)).toBeInTheDocument()
   expect(within(block).getByText(/от 500 сом/)).toBeInTheDocument()
   expect(within(block).getByRole('link', { name: /Записаться: Завтра 10:00, Улыбка Тест/ })).toHaveAttribute('href', WINDOW.bookingUrl)
+  // Памятка «пока ждёте приёма» — свёрнута, раскрывается нажатием: когда срочно (103), что можно и нельзя, «не заменяет осмотр»
+  const tips = within(block).getByText('Что делать, пока ждёте приёма ›')
+  expect(within(block).getByText('Срочно к врачу или звоните 103, если:', { exact: false })).not.toBeVisible()
+  await userEvent.click(tips)
+  expect(within(block).getByText('Срочно к врачу или звоните 103, если:', { exact: false })).toBeVisible()
+  expect(within(block).getByText('прикладывать таблетку к десне или зубу')).toBeVisible()
+  expect(within(block).getByText(/не заменяют осмотр/)).toBeVisible()
   unmount()
 
   localStorage.setItem('clinic.lang', 'ky')
@@ -119,6 +126,7 @@ test('«Болит зуб? Свободно сегодня»: окна над к
   const ky = await screen.findByRole('region', { name: /Тиш ооруйбу\? Бүгүн бош убакыт/ })
   expect(within(ky).getByText('Эртең')).toBeInTheDocument()
   expect(within(ky).getByRole('link', { name: /Жазылуу/ })).toBeInTheDocument()
+  expect(within(ky).getByText('Кабыл алууну күтүп жатканда эмне кылуу керек ›')).toBeInTheDocument()
 })
 
 test('«Свободно сегодня» пусто — блока нет', async () => {
