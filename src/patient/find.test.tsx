@@ -123,7 +123,8 @@ test('поиск по услуге: цена «от», дешевле — выш
   expect(screen.getByText('✓ вы записываетесь сюда')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Записаться: Улыбка' }))
   await waitForSlow(() => expect(chosen).toEqual([{ clinicId: 3 }]))
-  expect(await screen.findByRole('heading', { name: 'Выберите услугу' })).toBeInTheDocument()
+  // Запись с нуля — первый шаг «Что вас беспокоит?» (консультация и чистка есть в прайсе)
+  expect(await screen.findByRole('heading', { name: 'Что вас беспокоит?' })).toBeInTheDocument()
 })
 
 test('пришёл в бот без ссылки клиники — сразу поиск; вкладка «Мои записи» без записей зовёт в поиск', async () => {

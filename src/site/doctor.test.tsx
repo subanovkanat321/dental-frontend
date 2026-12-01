@@ -69,9 +69,10 @@ test('страница клиники: врач — ссылкой на проф
     doctors: [{ fullName: 'Бермет Касымова', id: 7, pageUrl: '/c/abc123/d/7', specialty: 'Ортодонт', experienceYears: 14, languages: ['ky'] }],
   } satisfies ClinicPage)))
   render(<ClinicSite />)
-  const link = await screen.findByRole('link', { name: /Бермет Касымова/ })
+  const link = await screen.findByRole('link', { name: 'Бермет Касымова' })
   expect(link).toHaveAttribute('href', '/c/abc123/d/7')
-  expect(link).toHaveTextContent('Ортодонт · опыт 14 лет')
+  expect(link.closest('article')).toHaveTextContent('Ортодонт · опыт 14 лет')
+  expect(screen.getByRole('link', { name: /Профиль врача/ })).toHaveAttribute('href', '/c/abc123/d/7')
 })
 
 test('каталог: чип «Кыргызча» — когда хоть один врач принимает на кыргызском; фильтрует клиники', async () => {

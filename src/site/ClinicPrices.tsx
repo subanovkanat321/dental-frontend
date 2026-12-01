@@ -17,11 +17,11 @@ const TEXTS = {
 }
 
 /**
- * Прайс на странице клиники /c/<код> (бэклог 2026-12-01 «Идеи с сайта olio.kg»): услуги с ценой «от» и «Сколько стоит всё
- * лечение» — имплант под ключ, коронка, каналы по этапам (GET /web/prices/clinic/{code}, считает сервер). Отдельным файлом:
- * страницу клиники перестраивают параллельно, сюда — только цены.
+ * Раздел «Услуги и цены» страницы клиники (/c/<код>) — отдельным файлом: страница клиники (ClinicSite) только ставит его на
+ * место и даёт якорь id для навигации. Внутри — услуги с ценой «от» и «Сколько стоит всё лечение» (бэклог 2026-12-01 «Идеи с
+ * сайта olio.kg»): имплант под ключ, коронка, каналы по этапам — GET /web/prices/clinic/{code}, считает сервер.
  */
-export function ClinicPrices({ page: d, code, lang }: { page: ClinicPage; code: string | null; lang: 'ru' | 'ky' }) {
+export function ClinicPrices({ page: d, code, lang, id }: { page: ClinicPage; code: string | null; lang: 'ru' | 'ky'; id?: string }) {
   const t = TEXTS[lang]
   const [estimates, setEstimates] = useState<Estimate[]>([])
   useEffect(() => {
@@ -33,23 +33,21 @@ export function ClinicPrices({ page: d, code, lang }: { page: ClinicPage; code: 
   if (!d.services.length) return null
   const price = (som: number) => t.from(new Intl.NumberFormat('ru-RU').format(som))
   return (
-    <>
-      <section className="site-card">
-        <h2>{t.services}</h2>
-        <ul className="site-list site-services">
-          {d.services.map((s) => (
-            <li key={s.name}><span><strong>{s.name}</strong><span className="hint"> ⏱ {s.durationMinutes} {t.min}</span></span>
-              {s.priceSom != null && <b className="nowrap">{price(s.priceSom)}</b>}</li>
-          ))}
-        </ul>
-      </section>
+    <section className="site-card cs-section clinic-prices" id={id} aria-labelledby="cs-services-title">
+      <h2 id="cs-services-title">{t.services}</h2>
+      <ul className="site-list site-services">
+        {d.services.map((s) => (
+          <li key={s.name}><span><strong>{s.name}</strong><span className="hint"> ⏱ {s.durationMinutes} {t.min}</span></span>
+            {s.priceSom != null && <b className="nowrap">{price(s.priceSom)}</b>}</li>
+        ))}
+      </ul>
       {estimates.length > 0 && (
-        <section className="site-card clinic-full-prices" aria-labelledby="clinic-full-title">
-          <h2 id="clinic-full-title">{t.full}</h2>
+        <section className="clinic-full-prices" aria-labelledby="clinic-full-title">
+          <h3 id="clinic-full-title">{t.full}</h3>
           <p className="hint">{t.fullSub}</p>
           {estimates.map((e) => <EstimateDetails key={e.slug} estimate={e} lang={lang} title />)}
         </section>
       )}
-    </>
+    </section>
   )
 }
