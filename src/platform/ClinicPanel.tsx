@@ -17,6 +17,7 @@ import { EmptyState } from '../layout/EmptyState'
 import { Select } from '../layout/Select'
 import { adminsLine, remindedText } from './agreementTarget'
 import { StockClearBox } from './StockClearBox'
+import { ClinicCaseSheet } from './ClinicCaseSheet'
 import { templateUrl } from './outreach'
 import { phoneDigits } from '../lib/phone'
 
@@ -69,6 +70,7 @@ export function ClinicPanel({ clinic: c, me, invite, onClose }: {
       {owner && !here && <EnterBox id={c.id} />}
       {owner && here && <p className="hint">Это ваша текущая клиника.</p>}
       {owner && <MoveBox here={here} />}
+      {owner && <CaseBox id={c.id} />}
       {owner && <BillingBox id={c.id} />}
       <VerifyBox clinic={c} owner={owner} />
       <AgreementBox id={c.id} owner={owner} />
@@ -85,6 +87,22 @@ export function ClinicPanel({ clinic: c, me, invite, onClose }: {
       {owner && <HideBox clinic={c} />}
       {owner && c.id !== 1 && <DeleteBox clinic={c} onDeleted={onClose} />}
     </aside>
+  )
+}
+
+/**
+ * «Кейс клиники» (владелец): отчёт с цифрами — сколько пациентов пришло через Tish, приёмы, выручка, неявки и «Приду» — для
+ * отправки клинике (печать / PDF или текстом в WhatsApp). Только агрегаты, без пациентов.
+ */
+function CaseBox({ id }: { id: number }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="form" aria-label="Кейс клиники">
+      <h3>Кейс клиники</h3>
+      <p className="hint">Цифры за месяц, 3 месяца или с начала работы: новые пациенты через Tish, приёмы, выручка — без данных пациентов.</p>
+      <button type="button" className="btn" onClick={() => setOpen(true)}>📊 Кейс клиники</button>
+      {open && <ClinicCaseSheet id={id} onClose={() => setOpen(false)} />}
+    </section>
   )
 }
 

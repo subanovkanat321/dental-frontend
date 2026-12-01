@@ -17762,6 +17762,41 @@
         }
       }
     },
+    "/api/platform/clinics/{id}/case" : {
+      "get" : {
+        "tags" : [ "clinic-case-controller" ],
+        "operationId" : "clinicCase",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "period",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "MONTH"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicCasesClinicCase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/clinics/{id}/agreement" : {
       "get" : {
         "tags" : [ "agreement-controller" ],
@@ -35840,6 +35875,160 @@
         },
         "required" : [ "movements", "serviceNorms", "supplies" ]
       },
+      "ClinicCaseNumbersChannel" : {
+        "properties" : {
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION" ]
+          },
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "came" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "came", "channel", "newPatients", "revenueSom" ]
+      },
+      "ClinicCaseNumbersFromTish" : {
+        "properties" : {
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "allNewPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "came" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "appointments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "channels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClinicCaseNumbersChannel"
+            }
+          }
+        },
+        "required" : [ "allNewPatients", "appointments", "came", "channels", "newPatients", "revenueSom", "visits" ]
+      },
+      "ClinicCaseNumbersWork" : {
+        "properties" : {
+          "appointments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "selfBooked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reminded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remindedNoShow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notReminded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notRemindedNoShow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "confirmed" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "appointments", "confirmed", "notReminded", "notRemindedNoShow", "reminded", "remindedNoShow", "selfBooked", "visits" ]
+      },
+      "ClinicCasesClinicCase" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "period" : {
+            "type" : "string",
+            "enum" : [ "MONTH", "QUARTER", "ALL" ]
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fromTish" : {
+            "$ref" : "#/components/schemas/ClinicCaseNumbersFromTish"
+          },
+          "work" : {
+            "$ref" : "#/components/schemas/ClinicCaseNumbersWork"
+          },
+          "returned" : {
+            "$ref" : "#/components/schemas/RecallResultsReturned"
+          }
+        },
+        "required" : [ "clinicId", "from", "fromTish", "name", "period", "returned", "startedOn", "to", "work" ]
+      },
+      "RecallResultsReturned" : {
+        "properties" : {
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "invited" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "autoInvited" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "autoInvited", "invited", "patients", "revenueSom" ]
+      },
       "ClinicApplicationsApplicationView" : {
         "properties" : {
           "id" : {
@@ -39560,27 +39749,6 @@
           }
         },
         "required" : [ "bookedMinutes", "chairs", "doctors", "doneMinutes", "from", "plannedMinutes", "to" ]
-      },
-      "RecallResultsReturned" : {
-        "properties" : {
-          "patients" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "revenueSom" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "invited" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "autoInvited" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "autoInvited", "invited", "patients", "revenueSom" ]
       },
       "TishReportControllerChannelRow" : {
         "properties" : {

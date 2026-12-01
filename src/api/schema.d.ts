@@ -7316,6 +7316,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/clinics/{id}/case": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinicCase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/clinics/{id}/agreement": {
         parameters: {
             query?: never;
@@ -15069,6 +15085,76 @@ export interface components {
             /** Format: int64 */
             serviceNorms: number;
         };
+        ClinicCaseNumbersChannel: {
+            /** @enum {string} */
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION";
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int32 */
+            came: number;
+            /** Format: int64 */
+            revenueSom: number;
+        };
+        ClinicCaseNumbersFromTish: {
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int32 */
+            allNewPatients: number;
+            /** Format: int32 */
+            came: number;
+            /** Format: int32 */
+            appointments: number;
+            /** Format: int32 */
+            visits: number;
+            /** Format: int64 */
+            revenueSom: number;
+            channels: components["schemas"]["ClinicCaseNumbersChannel"][];
+        };
+        ClinicCaseNumbersWork: {
+            /** Format: int32 */
+            appointments: number;
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            selfBooked: number;
+            /** Format: int32 */
+            reminded: number;
+            /** Format: int32 */
+            remindedNoShow: number;
+            /** Format: int32 */
+            notReminded: number;
+            /** Format: int32 */
+            notRemindedNoShow: number;
+            /** Format: int32 */
+            confirmed: number;
+        };
+        ClinicCasesClinicCase: {
+            /** Format: int64 */
+            clinicId: number;
+            name: string;
+            city?: string;
+            /** @enum {string} */
+            period: "MONTH" | "QUARTER" | "ALL";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            startedOn: string;
+            fromTish: components["schemas"]["ClinicCaseNumbersFromTish"];
+            work: components["schemas"]["ClinicCaseNumbersWork"];
+            returned: components["schemas"]["RecallResultsReturned"];
+        };
+        RecallResultsReturned: {
+            /** Format: int32 */
+            patients: number;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int32 */
+            invited: number;
+            /** Format: int32 */
+            autoInvited: number;
+        };
         ClinicApplicationsApplicationView: {
             /** Format: int64 */
             id: number;
@@ -16557,16 +16643,6 @@ export interface components {
             doneMinutes: number;
             /** Format: int32 */
             loadPercent?: number;
-        };
-        RecallResultsReturned: {
-            /** Format: int32 */
-            patients: number;
-            /** Format: int64 */
-            revenueSom: number;
-            /** Format: int32 */
-            invited: number;
-            /** Format: int32 */
-            autoInvited: number;
         };
         TishReportControllerChannelRow: {
             /** @enum {string} */
@@ -30969,6 +31045,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicPaymentsPlan"];
+                };
+            };
+        };
+    };
+    clinicCase: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicCasesClinicCase"];
                 };
             };
         };
