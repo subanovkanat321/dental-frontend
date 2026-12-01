@@ -1,0 +1,25 @@
+/* «Кейс клиники» (ClinicCaseSheet): лист A4 поверх «Платформы», при печати — только он (print.css, body.printing). */
+.case-toolbar .check { display: inline-flex; gap: 6px; align-items: center; }
+.case-toolbar .case-copied { flex-basis: 100%; margin: 0; }
+
+.case-sheet h1 { margin: 2px 0 0; font-size: 18pt; line-height: 1.2; }
+.case-sheet h2 { margin: 14px 0 6px; font-size: 12pt; }
+.case-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1.5px solid #111; }
+.case-brand { margin: 0; font-size: 9pt; letter-spacing: 0.04em; text-transform: uppercase; color: #555; }
+.case-period { margin: 2px 0 0; color: #444; }
+.case-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.case-tile { padding: 10px; border: 1px solid #ccc; border-radius: 8px; break-inside: avoid; }
+.case-tile b { display: block; font-size: 20pt; line-height: 1.1; }
+.case-tile span { font-size: 9.5pt; color: #444; }
+.case-note { margin: 6px 0; font-size: 10pt; color: #333; }
+.case-table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 10pt; }
+.case-table th, .case-table td { padding: 4px 6px; border-bottom: 1px solid #ddd; text-align: right; }
+.case-table th:first-child, .case-table td:first-child { text-align: left; }
+.case-list { margin: 0; padding-left: 18px; }
+.case-list li { margin: 3px 0; }
+.case-foot { margin-top: 16px; padding-top: 6px; border-top: 1px solid #ccc; font-size: 8.5pt; color: #555; }
+
+@media (max-width: 560px) {
+  .case-tiles { grid-template-columns: 1fr; }
+}
+.case-toolbar .segments button { white-space: nowrap; }
