@@ -6683,6 +6683,42 @@
         }
       }
     },
+    "/web/booking/time-request" : {
+      "post" : {
+        "tags" : [ "web-booking-controller" ],
+        "operationId" : "requestTime",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WebBookingControllerTimeForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebBookingServiceTimeRequested"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/whatsapp/webhook" : {
       "get" : {
         "tags" : [ "webhook-controller" ],
@@ -10993,6 +11029,43 @@
             "format" : "int64"
           }
         } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/patient/time-request" : {
+      "post" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "requestTime_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientBookingControllerTimeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingViewsTimeRequest"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "cancelTimeRequest",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -15831,6 +15904,35 @@
         }
       }
     },
+    "/web/prices/clinic/{code}" : {
+      "get" : {
+        "tags" : [ "price-controller" ],
+        "operationId" : "clinic_3",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TreatmentEstimate"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/plan/{token}" : {
       "get" : {
         "tags" : [ "plan-page-controller" ],
@@ -19069,7 +19171,7 @@
     "/api/finance/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "clinic_3",
+        "operationId" : "clinic_4",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -19793,7 +19895,7 @@
     "/api/clinic/agreement" : {
       "get" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "clinic_4",
+        "operationId" : "clinic_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21702,6 +21804,12 @@
           "offeredAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "requestSource" : {
+            "type" : "string"
+          },
+          "patientComment" : {
+            "type" : "string"
           }
         },
         "required" : [ "durationMinutes", "id" ]
@@ -28060,6 +28168,87 @@
         },
         "required" : [ "doctorName", "endAt", "serviceName", "startAt" ]
       },
+      "WebBookingControllerTimeForm" : {
+        "properties" : {
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "part" : {
+            "type" : "string",
+            "enum" : [ "ANY", "MORNING", "DAY", "EVENING" ]
+          },
+          "fullName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : "string",
+            "maxLength" : 24,
+            "minLength" : 0
+          },
+          "comment" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "consent" : {
+            "type" : "boolean"
+          },
+          "website" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "consent", "serviceTypeId" ]
+      },
+      "WebBookingServiceTimeRequested" : {
+        "properties" : {
+          "serviceName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "part" : {
+            "type" : "string",
+            "enum" : [ "ANY", "MORNING", "DAY", "EVENING" ]
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "phones" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "whatsapp" : {
+            "type" : "string"
+          },
+          "telegramUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "part", "serviceName" ]
+      },
       "WaitlistControllerAdd" : {
         "properties" : {
           "patientId" : {
@@ -29658,6 +29847,65 @@
             "type" : "string"
           }
         }
+      },
+      "PatientBookingControllerTimeRequest" : {
+        "properties" : {
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "part" : {
+            "type" : "string",
+            "enum" : [ "ANY", "MORNING", "DAY", "EVENING" ]
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "consent" : {
+            "type" : "boolean"
+          },
+          "comment" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "consent", "serviceTypeId" ]
+      },
+      "BookingViewsTimeRequest" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "part" : {
+            "type" : "string",
+            "enum" : [ "ANY", "MORNING", "DAY", "EVENING" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "id", "part" ]
       },
       "OpinionsMyRequest" : {
         "properties" : {
@@ -32114,6 +32362,10 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "fullMinSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "cities", "count", "genitive", "minSom", "slug", "title", "url", "words" ]
@@ -32153,6 +32405,9 @@
           },
           "verified" : {
             "type" : "boolean"
+          },
+          "estimate" : {
+            "$ref" : "#/components/schemas/TreatmentEstimate"
           }
         },
         "required" : [ "name", "pageUrl", "priceSom", "rating", "services" ]
@@ -32167,6 +32422,40 @@
           }
         },
         "required" : [ "answer", "question" ]
+      },
+      "PricePagesFullPrice" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "optional" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "minSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "disclaimer" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "disclaimer", "note", "optional", "stages", "title" ]
       },
       "PricePagesLink" : {
         "properties" : {
@@ -32249,6 +32538,9 @@
           "updatedOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "fullPrice" : {
+            "$ref" : "#/components/schemas/PricePagesFullPrice"
           }
         },
         "required" : [ "canonical", "cities", "clinics", "description", "faq", "h1", "intro", "maxSom", "minSom", "path", "related", "slug", "title", "updatedOn", "where" ]
@@ -32276,6 +32568,60 @@
           }
         },
         "required" : [ "count" ]
+      },
+      "TreatmentEstimate" : {
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "pricesUrl" : {
+            "type" : "string"
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TreatmentStep"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "disclaimer" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "disclaimer", "missing", "note", "pricesUrl", "slug", "steps", "title" ]
+      },
+      "TreatmentStep" : {
+        "properties" : {
+          "stage" : {
+            "type" : "string"
+          },
+          "service" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "priceSom", "service", "stage" ]
       },
       "PayRequisitesPage" : {
         "properties" : {
@@ -36671,6 +37017,9 @@
           },
           "platformPasswordShort" : {
             "type" : "boolean"
+          },
+          "timeRequest" : {
+            "$ref" : "#/components/schemas/BookingViewsTimeRequest"
           }
         },
         "required" : [ "admin", "bookingEnabled", "canChangeClinic", "daysAhead", "doctor", "hasCard", "hasReception", "maxRelatives", "owner", "platform", "platformPasswordShort", "reception", "waiting" ]

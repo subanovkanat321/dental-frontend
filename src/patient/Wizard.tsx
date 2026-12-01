@@ -37,6 +37,21 @@ export type ContactsArgs = {
   onTaken: () => void
 }
 
+/**
+ * «Нет удобного времени? Подберите мне» (V289 бэкенда): что уже выбрано — хозяин мастера рисует форму заявки (день, часть
+ * дня, контакты) и отправляет её. Это не запись: время подберёт клиника.
+ */
+export type AskArgs = {
+  service: WizardService
+  /** null — к любому врачу */
+  doctorId: number | null
+  doctor?: WizardDoctor
+  /** день, который смотрел пациент; null — ещё не выбирал */
+  date: string | null
+  /** заявка ушла — мастер возвращается к первому шагу */
+  onDone: () => void
+}
+
 type Loaded<V> = { ok: true; value: V } | { ok: false; error: unknown }
 
 /** Ответ на ключ (врач, услуга, день…): пока ответа на этот ключ нет — 'loading', старый не показываем. */
@@ -68,7 +83,7 @@ const SEARCH_FROM = 8
  * только запросы и шаг «Контакты».
  */
 export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initial, loadFreeDays, loadSlots,
-  noneSoon, errorText, intro, outro, onExit, contacts }: {
+  noneSoon, errorText, intro, outro, onExit, contacts, askTime }: {
   t: T; lang: Lang; services: WizardService[]; doctors: WizardDoctor[]; doctorServices?: Schemas['DoctorServicesView'][] | null
   /** сколько дней в календаре (daysAhead и сегодня) */
   length: number
@@ -91,6 +106,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   /** «Назад» с первого шага; null — некуда */
   onExit?: (() => void) | null
   contacts: (args: ContactsArgs) => ReactNode
+  /** «Подберите мне время» — форма заявки; нет — кнопки нет */
+  askTime?: ((args: AskArgs) => ReactNode) | null
 }) {
   const links = doctorServices ?? undefined
   const doesService = (d: WizardDoctor, s: WizardService) => servicesOfDoctor(services, links, d.id).some((x) => x.id === s.id)
@@ -124,6 +141,7 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   })
   const [reason, setReason] = useState<ReasonKey | 'other' | null>(null)
   const reasonOn = reasons.length > 0
+  const [asking, setAsking] = useState(false)
 
   // Ни услуг, ни врачей для них — записаться не на что: «позвоните в клинику»
   const empty = !offered.length
@@ -230,6 +248,29 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
     reason: t('wizReasonTitle'), service: t('wizServiceTitle'), doctor: t('wizDoctorTitle'), date: t('wizDateTitle'), time: t('wizTimeTitle'), contacts: t('wizContactsTitle'),
   }
 
+  if (asking && askTime && svc && doc != null) {
+    return (
+      <section className="screen wizard">
+        <BackButton onBack={() => setAsking(false)} />
+        <div className="wiz-steps-top"><button type="button" className="link wiz-back" onClick={() => setAsking(false)}>{t('back')}</button><span /></div>
+        <h2 className="wiz-title">{t('askTitle')}</h2>
+        <p className="hint">{t('askSub')}</p>
+        <Summary t={t} lang={lang} steps={[]} reason={reason && reason !== 'other' ? reason : null} svc={svc} doc={doc} doctor={chosenDoctor}
+          date="" time="" onChange={() => setAsking(false)} />
+        {askTime({ service: svc, doctorId, doctor: chosenDoctor, date: date || null, onDone: () => {
+          setAsking(false)
+          setTime('')
+          setDate('')
+          setStep(steps[0] ?? null)
+        } })}
+      </section>
+    )
+  }
+
+  const askButton = askTime && svc && doc != null
+    ? <button type="button" className="btn wiz-ask" onClick={() => setAsking(true)}><span aria-hidden="true">🕐 </span>{t('askButton')}</button>
+    : null
+
   if (empty) {
     return (
       <section className="screen wizard">
@@ -274,8 +315,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
       {current === 'date' && (
         free === 'loading' || !free ? <Loading text={t('loading')} offlineText={t('offlineWait')} />
           : !free.ok ? <p className="error" role="alert">{errorText(free.error)}</p>
-            : !free.value.length ? <p className="hint" role="status">{noneSoon}</p>
-              : <Calendar t={t} lang={lang} length={length} free={free.value} chosen={date} onPick={pickDate} />
+            : !free.value.length ? <><p className="hint" role="status">{noneSoon}</p>{askButton}</>
+              : <><Calendar t={t} lang={lang} length={length} free={free.value} chosen={date} onPick={pickDate} />{askButton}</>
       )}
       {current === 'time' && (
         <div className="wiz-time">
@@ -289,6 +330,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
           {slots && slots !== 'loading' && slots.ok && !slots.value.starts?.length && freeDays?.some((d) => d !== date) && (
             <button type="button" className="btn" onClick={() => pickDate(freeDays.find((d) => d > date) ?? freeDays[0]!)}>{t('nearestFree')}</button>
           )}
+          {/* Ни одно время не подошло (или у врача в этот день нет окон) — заявка «подберите время», а не тупик */}
+          {slots && slots !== 'loading' && askButton}
         </div>
       )}
       <div className="wiz-contacts" hidden={current !== 'contacts'}>

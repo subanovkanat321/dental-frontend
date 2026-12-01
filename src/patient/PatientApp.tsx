@@ -14,7 +14,9 @@ import { BackButton, MainButton } from '../lib/MainButton'
 import { bookingDays, initials, normalizeLang, serviceEmoji, translator, whenAt, type Lang, type T } from './i18n'
 import { DayStrip, SlotGrid } from './SlotPicker'
 import { FriendCard } from '../refer/FriendCard'
-import { BookingWizard, type Chosen, type ContactsArgs } from './Wizard'
+import { BookingWizard, type AskArgs, type Chosen, type ContactsArgs } from './Wizard'
+import { TimeWishFields } from './TimeAsk'
+import { wishText, type TimeWish } from './timeWish'
 import { PlanView } from './PlanView'
 import { SmileScreen } from './SmileScreen'
 import { FindScreen, type FindPreset } from './FindScreen'
@@ -264,6 +266,7 @@ function NoBookingsScreen({ ctx }: { ctx: Ctx }) {
     <section className="screen">
       <BackButton onBack={null} />
       <h1>{t('myBookings')}</h1>
+      <TimeRequestCard ctx={ctx} />
       <EmptyState title={t('noBookings')} action={<button type="button" className="btn primary" onClick={() => ctx.go({ name: 'find', back: null })}>
         <span aria-hidden="true">🔎 </span>{t('findTitle')}</button>}>{t('noBookingsHint')}</EmptyState>
     </section>
@@ -457,7 +460,8 @@ function BookScreen({ ctx, initialDoctor, preset, back }: { ctx: Ctx; initialDoc
       length={daysOf(me)} initialDoctor={initialDoctor} initial={preset} onExit={back ? () => ctx.go(back) : null}
       loadFreeDays={loadFreeDays} loadSlots={loadSlots}
       noneSoon={`${t('noFreeSoon')} ${callText(t, me.clinicContact)}`} errorText={(e) => errorText(t, e, me.clinicContact)}
-      intro={<><ClinicSwitch ctx={ctx} /><Hero t={t} title={t('bookTitle')} subtitle={doctors.length > 1 ? t('pickDoctorSub') : t('pickServiceSub')}
+      askTime={(args) => <AskTimeMini ctx={ctx} {...args} />}
+      intro={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /><Hero t={t} title={t('bookTitle')} subtitle={doctors.length > 1 ? t('pickDoctorSub') : t('pickServiceSub')}
         doctor={doctors.length === 1 ? doctors[0] : undefined} />{doctors.length === 1 && <ClinicCard ctx={ctx} />}</>}
       outro={<>{doctors.length > 1 && <ClinicCard ctx={ctx} />}<Footer ctx={ctx} /></>}
       contacts={(args) => <BookContacts ctx={ctx} {...args} />} />
@@ -485,7 +489,6 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
   const [promoOpen, setPromoOpen] = useState(() => promo !== '')
   const [phone, setPhone] = useState(me.phone ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [sharing, setSharing] = useState(false)
   const [commentOpen, setCommentOpen] = useState(false)
   const [sourceOpen, setSourceOpen] = useState(false)
 
@@ -542,48 +545,10 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
     }
   }
 
-  /** Телефон — из Telegram: requestContact отдаёт номер боту, сервер сохраняет, ждём его в /api/patient/me. */
-  const sharePhone = () => {
-    setErrors({})
-    const app = telegram()
-    if (!app?.requestContact) {
-      setErrors({ phone: t('openFromBot') })
-      return
-    }
-    // requestContact — с Bot API 6.9: на старом Telegram вызов молча не срабатывает или падает
-    if (app.isVersionAtLeast && !app.isVersionAtLeast('6.9')) {
-      setErrors({ phone: t('oldTelegram') })
-      return
-    }
-    const received = async (shared: boolean) => {
-      if (!shared) {
-        setErrors({ phone: t('needPhone') })
-        return
-      }
-      setSharing(true)
-      for (let i = 0; i < 10; i += 1) {
-        await new Promise((r) => setTimeout(r, 800))
-        try {
-          const fresh = await unwrap(api.GET('/api/patient/me'))
-          if (fresh.phone) {
-            setPhone(fresh.phone)
-            if (!name && fresh.fullName) setName(fresh.fullName)
-            setSharing(false)
-            return
-          }
-        } catch {
-          // повторим
-        }
-      }
-      setSharing(false)
-      setErrors({ phone: t('phoneLost') })
-    }
-    try {
-      app.requestContact((shared) => void received(shared))
-    } catch {
-      setErrors({ phone: t('oldTelegram') })
-    }
-  }
+  const { sharing, sharePhone } = useSharePhone(t, (fresh) => {
+    setPhone(fresh.phone ?? '')
+    if (!name && fresh.fullName) setName(fresh.fullName)
+  }, (message) => setErrors(message ? { phone: message } : {}))
 
   return (
     <div className="contacts-step">
@@ -639,6 +604,155 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
       {errors.form && <p className="error" role="alert">{errors.form}</p>}
       {active && <MainButton busy={book.isPending} onClick={submit} text={t('book')} />}
     </div>
+  )
+}
+
+/**
+ * Телефон — из Telegram: requestContact отдаёт номер боту, сервер сохраняет, ждём его в /api/patient/me.
+ * @param onPhone номер пришёл (и имя из Telegram, если есть)
+ * @param onError текст ошибки на языке пациента; '' — ошибок нет (начали заново)
+ */
+function useSharePhone(t: T, onPhone: (fresh: Me) => void, onError: (message: string) => void) {
+  const [sharing, setSharing] = useState(false)
+  const sharePhone = () => {
+    onError('')
+    const app = telegram()
+    if (!app?.requestContact) {
+      onError(t('openFromBot'))
+      return
+    }
+    // requestContact — с Bot API 6.9: на старом Telegram вызов молча не срабатывает или падает
+    if (app.isVersionAtLeast && !app.isVersionAtLeast('6.9')) {
+      onError(t('oldTelegram'))
+      return
+    }
+    const received = async (shared: boolean) => {
+      if (!shared) {
+        onError(t('needPhone'))
+        return
+      }
+      setSharing(true)
+      for (let i = 0; i < 10; i += 1) {
+        await new Promise((r) => setTimeout(r, 800))
+        try {
+          const fresh = await unwrap(api.GET('/api/patient/me'))
+          if (fresh.phone) {
+            onPhone(fresh)
+            setSharing(false)
+            return
+          }
+        } catch {
+          // повторим
+        }
+      }
+      setSharing(false)
+      onError(t('phoneLost'))
+    }
+    try {
+      app.requestContact((shared) => void received(shared))
+    } catch {
+      onError(t('oldTelegram'))
+    }
+  }
+  return { sharing, sharePhone }
+}
+
+/**
+ * «Подберите мне время» в Mini App (V289 бэкенда): день, часть дня, комментарий врачу; имя и телефон из Telegram,
+ * согласие. Это не запись — заявка в лист ожидания клиники: она подберёт окно и пришлёт его кнопкой «Записаться».
+ */
+function AskTimeMini({ ctx, service, doctorId, date, onDone }: { ctx: Ctx } & AskArgs) {
+  const { me, t, lang } = ctx
+  const client = useQueryClient()
+  const [wish, setWish] = useState<TimeWish>({ date, part: 'ANY', comment: '' })
+  const [name, setName] = useState(me.fullName ?? '')
+  const [phone, setPhone] = useState(me.phone ?? '')
+  const [consent, setConsent] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const { sharing, sharePhone } = useSharePhone(t, (fresh) => {
+    setPhone(fresh.phone ?? '')
+    if (!name && fresh.fullName) setName(fresh.fullName)
+  }, (message) => setErrors(message ? { phone: message } : {}))
+  const send = useMutation<Schemas['BookingViewsTimeRequest'], ApiError>({
+    mutationFn: () => unwrap(api.POST('/api/patient/time-request', {
+      body: { serviceTypeId: service.id, ...(doctorId == null ? {} : { doctorId }), ...(wish.date ? { date: wish.date } : {}), part: wish.part,
+        fullName: name, consent: true, comment: wish.comment.trim() || undefined },
+    })),
+    onSuccess: (request) => {
+      haptic('success')
+      client.setQueryData<Me>(['me'], (old) => (old ? { ...old, timeRequest: request } : old))
+      onDone()
+      ctx.reload(`${t('askSentTitle')}. ${t('askSentTg')}`)
+    },
+    onError: (e) => {
+      haptic('error')
+      const f = e.fieldErrors
+      const own = (key: string, fallback: string) => (f[key] ? (lang === 'ru' ? f[key] : t(fallback)) : '')
+      const next = { name: own('fullName', 'nameRequired'), phone: own('phone', 'phoneRequired'), consent: own('consent', 'consentRequired'),
+        comment: f.comment ?? '', date: f.date ?? '' }
+      setErrors(Object.values(next).some(Boolean) ? next : { form: errorText(t, e, me.clinicContact) })
+    },
+  })
+  const submit = () => {
+    haptic('warning')
+    if (!name.trim()) setErrors({ name: t('nameRequired') })
+    else if (!phone) setErrors({ phone: t('phoneRequired') })
+    else if (!consent) setErrors({ consent: t('consentRequired') })
+    else {
+      setErrors({})
+      send.mutate()
+    }
+  }
+  const err = (k: string) => errors[k] && <p className="error" role="alert">{errors[k]}</p>
+  return (
+    <div className="contacts-step time-ask">
+      <TimeWishFields t={t} lang={lang} length={daysOf(me)} value={wish} onChange={(v) => { setWish(v); setErrors({}) }} />
+      {err('date')}
+      {err('comment')}
+      <label className="field"><span>{t('patientName')}</span>
+        <input value={name} maxLength={200} autoComplete="name" onChange={(e) => { setName(e.target.value); setErrors({}) }} /></label>
+      {err('name')}
+      <div className="field"><span>{t('phone')}</span>
+        {phone ? (
+          <div className="picked"><span className="num">{formatPhone(phone)}</span><br /><span className="hint">{t('phoneFromTelegram')}</span></div>
+        ) : <button type="button" className="btn" disabled={sharing} onClick={sharePhone}>{sharing ? t('gettingPhone') : t('sharePhone')}</button>}
+      </div>
+      {err('phone')}
+      <label className="consent"><input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErrors({}) }} />
+        {' '}{t('consent', { holder: me.clinic?.legalName || t('holderDefault') })}</label>
+      {err('consent')}
+      {err('form')}
+      <MainButton busy={send.isPending} onClick={submit} text={t('askSend')} />
+    </div>
+  )
+}
+
+/**
+ * Своя заявка «Подберите мне время» — «Ждёт подбора времени»: что, какой день и часть дня; «Отменить заявку». Это не
+ * запись, поэтому отдельной карточкой над записями.
+ */
+function TimeRequestCard({ ctx }: { ctx: Ctx }) {
+  const { me, t, lang } = ctx
+  const client = useQueryClient()
+  const cancel = useMutation<unknown, ApiError>({
+    mutationFn: () => unwrap(api.DELETE('/api/patient/time-request')),
+    onSuccess: () => {
+      haptic('success')
+      client.setQueryData<Me>(['me'], (old) => (old ? { ...old, timeRequest: undefined } : old))
+      ctx.reload(t('askCancelled'))
+    },
+  })
+  const r = me.timeRequest
+  if (!r) return null
+  return (
+    <section className="booking-card time-request" aria-label={t('askWaiting')}>
+      <p><span className="status tone-wait">⏳ {t('askWaiting')}</span></p>
+      <div>{serviceEmoji(r.serviceName)} {r.serviceName || t('defaultService')}{r.doctorName ? ` · ${r.doctorName}` : ''}</div>
+      <div>📅 {wishText(t, lang, r.date, r.part)}</div>
+      <p className="hint">{t('askWaitingHint')}</p>
+      {cancel.error && <p className="error" role="alert">{errorText(t, cancel.error, me.clinicContact)}</p>}
+      <button type="button" className="link" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{t('askCancel')}</button>
+    </section>
   )
 }
 
@@ -756,6 +870,7 @@ function MyBookingsScreen({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) 
       <BackButton onBack={null} />
       <ClinicSwitch ctx={ctx} />
       <Hero t={t} title={t('myBookings')} subtitle={t('waitingYou')} />
+      <TimeRequestCard ctx={ctx} />
       <ul className="my-bookings">
         {bookings.map((b) => (
           <li key={b.id}>
@@ -825,6 +940,7 @@ function BookingScreen({ ctx, b }: { ctx: Ctx; b: Booking }) {
       <ClinicSwitch ctx={ctx} />
       <Hero t={t} title={b.self === false ? t('bookingOf', { name: b.patientName ?? '' }) : t('yourBooking')} subtitle={t('waitingYou')}
         doctor={doctor ?? { fullName: b.doctorName }} />
+      <TimeRequestCard ctx={ctx} />
       <div className="booking-card">
         <p className="big">📅 {whenAt(lang, b.startAt!)}</p>
         <div>{serviceEmoji(b.serviceName)} {b.serviceName || t('defaultService')}</div>
