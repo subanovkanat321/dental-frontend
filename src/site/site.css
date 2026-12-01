@@ -334,3 +334,7 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .price-footnote { margin: 8px 0 0; line-height: 1.45; }
 .price-unit { font-weight: 400; font-size: .9em; }
 .site-price { text-align: right; }
+/* «Что уточнить, когда сравниваете цены» (lib/PriceChecklist) */
+.price-checklist summary { cursor: pointer; font-size: 1.05rem; }
+.price-checklist p { margin: 8px 0 4px; }
+.checklist { display: grid; gap: 6px; margin: 0; padding-left: 1.3em; line-height: 1.45; }

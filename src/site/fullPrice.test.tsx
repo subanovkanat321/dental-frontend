@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
+import { PriceChecklist } from '../lib/PriceChecklist'
+import { checklistForTopic } from '../lib/priceChecklistKind'
 import { server } from '../test/server'
 import { ClinicPrices } from './ClinicPrices'
 import type { Estimate } from './PriceHonesty'
@@ -80,4 +82,18 @@ test('«за что цена» после цены и постоянная сн�
   const item = (await screen.findByText('Лечение кариеса')).closest('li')!
   expect(item).toHaveTextContent(/от 1\s500 сом · за один зуб/)
   expect(screen.getByText(/Цена — за одну услугу\. Может стать выше, если нужен снимок/)).toBeInTheDocument()
+})
+
+test('чек-лист «Что уточнить, когда сравниваете цены» — на странице цен имплантации, на кыргызском — свой текст', async () => {
+  window.history.replaceState(null, '', '/prices/implantaciya')
+  server.use(http.get('*/web/prices/implantaciya', () => HttpResponse.json(PAGE)))
+  render(<Prices />)
+  expect(await screen.findByText('✅ Что уточнить, когда сравниваете цены')).toBeInTheDocument()
+  expect(screen.getByText('Какой бренд и страна импланта')).toBeVisible()
+  const { unmount } = render(<PriceChecklist kind="BRACES" lang="ky" open />)
+  expect(screen.getByText('✅ Бааларды салыштырганда эмнени тактоо керек')).toBeInTheDocument()
+  expect(screen.getByText('Брекеттер алынгандан кийин ретейнер киреби')).toBeInTheDocument()
+  unmount()
+  expect(checklistForTopic('udalenie-zuba')).toBeNull()
+  expect(checklistForTopic('viniry')).toBe('CROWN')
 })
