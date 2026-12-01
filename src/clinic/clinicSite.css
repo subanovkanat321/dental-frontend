@@ -1,0 +1,26 @@
+/* «О клинике» → страница клиники как сайт (ClinicSiteSettings): галочки «Что есть в клинике» плитками, частые вопросы,
+ * фото помещений сеткой с подписью и стрелками порядка. */
+.cs-amenities { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.cs-amenity { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong);
+  border-radius: var(--r-md); background: var(--card); cursor: pointer; font-size: .92rem; }
+.cs-amenity input { margin: 0; accent-color: var(--accent); }
+.cs-amenity.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.cs-amenity:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.cs-faq-item { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--separator); border-radius: var(--r-md); }
+.cs-faq-item .link { justify-self: start; }
+.cs-faq-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-faq-add .chip { cursor: pointer; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit; font-size: .85rem;
+  padding: 6px 12px; border-radius: 999px; }
+.cs-faq-add .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+.cs-photo-rule { margin: 0; padding: 8px 12px; border-radius: var(--r-md); }
+.cs-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.cs-photo { display: grid; gap: 6px; align-content: start; }
+.cs-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-md); background: var(--sunken); }
+.cs-photo input { width: 100%; min-height: 40px; }
+.cs-photo-actions { display: flex; gap: 4px; }
+.cs-photo-actions .btn { min-height: 36px; padding: 4px 10px; }
+.cs-photo-actions .danger { margin-left: auto; color: var(--error, #A11F1F); }
+.cs-photo-add { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.cs-photo-add .field { flex: 1 1 220px; }

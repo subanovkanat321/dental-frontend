@@ -6,6 +6,8 @@ import { LangSwitch } from './ClinicSite'
 import { RatingBadge, ReviewList } from './Reviews'
 import { SiteHeader } from './SiteHeader'
 import { doctorPath } from './doctorPath'
+import { childrenBadge } from '../lib/clinicSite'
+import './clinicSite.css'
 import { getJson, initials, useSiteLang } from './web'
 
 export type DoctorPage = Schemas['DoctorPagesPage']
@@ -16,7 +18,7 @@ const TEXTS = {
     gone: 'Врач не найден — возможно, он больше не принимает в этой клинике.', toClinic: 'Все врачи клиники', toCatalog: 'Все клиники',
     book: 'Записаться к врачу', bookTg: 'Записаться в Telegram', experience: (n: number) => `Опыт ${n} ${years(n)}`,
     languages: 'Приём на языках', about: 'О враче', education: 'Образование и сертификаты', services: 'Услуги и цены', min: 'мин',
-    from: (n: string) => `от ${n} сом`, clinic: 'Клиника', dentist: 'Стоматолог',
+    from: (n: string) => `от ${n} сом`, clinic: 'Клиника', dentist: 'Стоматолог', methods: 'Методики',
     lang: { ru: 'русский', ky: 'кыргызский', en: 'английский' } as Record<string, string>,
   },
   ky: {
@@ -24,7 +26,7 @@ const TEXTS = {
     gone: 'Дарыгер табылган жок — балким, ал бул клиникада кабыл албай калган.', toClinic: 'Клиниканын бардык дарыгерлери', toCatalog: 'Бардык клиникалар',
     book: 'Дарыгерге жазылуу', bookTg: 'Telegram аркылуу жазылуу', experience: (n: number) => `Тажрыйбасы ${n} жыл`,
     languages: 'Кабыл алуу тилдери', about: 'Дарыгер жөнүндө', education: 'Билими жана сертификаттары', services: 'Кызматтар жана баалар', min: 'мүн.',
-    from: (n: string) => `${n} сомдон баштап`, clinic: 'Клиника', dentist: 'Тиш дарыгери',
+    from: (n: string) => `${n} сомдон баштап`, clinic: 'Клиника', dentist: 'Тиш дарыгери', methods: 'Ыкмалар',
     lang: { ru: 'орусча', ky: 'кыргызча', en: 'англисче' } as Record<string, string>,
   },
 }
@@ -85,7 +87,11 @@ export function DoctorSite() {
           <p className="site-badges">
             {d.experienceYears != null && d.experienceYears > 0 && <span className="site-badge ok">{t.experience(d.experienceYears)}</span>}
             {d.languages.map((l) => <span key={l} className="site-badge">{t.lang[l] ?? l}</span>)}
+            {childrenBadge(d.childrenFrom, lang) && <span className="site-badge ok">{childrenBadge(d.childrenFrom, lang)}</span>}
           </p>
+          {(d.methods?.length ?? 0) > 0 && (
+            <ul className="doctor-methods" aria-label={t.methods}>{d.methods!.map((m) => <li key={m}>{m}</li>)}</ul>
+          )}
           <RatingBadge rating={d.rating} lang={lang} />
           <p className="hint small">{t.clinic}: <a href={d.clinicUrl}>{d.clinicName}</a>{where && ` · 📍 ${where}`}</p>
         </div>

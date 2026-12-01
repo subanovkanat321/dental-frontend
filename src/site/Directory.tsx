@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
-import { CATALOG_FLAGS, catalogRows, hasFlag, kmText, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
+import { amenityFlags, CATALOG_FLAGS, catalogRows, hasFlag, kmText, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails, promoPageUrl } from '../lib/catalogPromo'
 import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
@@ -27,7 +27,7 @@ const TEXTS = {
     inAppTop: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или «📲 открыть Telegram» у клиники.', openTg: 'открыть Telegram',
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
     openNow: 'Открыто сейчас', weekends: 'Работают в выходные', kids: 'Детский врач', noPrice: 'цену уточните в клинике',
-    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', away: (km: string) => `${km} от вас`,
+    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ на месте', kidsZone: '🧸 Детская зона', away: (km: string) => `${km} от вас`,
     nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
     nearHint: 'Ближе — выше. Где вы, знает только ваш телефон: мы это не сохраняем и никуда не отправляем.',
     prices: 'Цены на услуги', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
@@ -42,7 +42,7 @@ const TEXTS = {
     inAppTop: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» же клиниканын «📲 Telegram’ды ачуу» баскычын басыңыз.', openTg: 'Telegram’ды ачуу',
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
     openNow: 'Азыр ачык', weekends: 'Дем алыш күндөрү иштейт', kids: 'Балдар дарыгери', noPrice: 'баасын клиникадан сураңыз',
-    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция', installments: 'Бөлүп төлөө', away: (km: string) => `сизден ${km}`,
+    kyrgyz: '🗣 Кыргызча', speaksKy: 'кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция', installments: 'Бөлүп төлөө', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ ушул жерде', kidsZone: '🧸 Балдар бурчу', away: (km: string) => `сизден ${km}`,
     nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
     nearHint: 'Жакыныраагы — жогоруда. Кайда экениңизди телефонуңуз гана билет: сактабайбыз, эч жакка жибербейбиз.',
     // Страницы цен пока по-русски
@@ -60,7 +60,7 @@ const base = (c: DirectoryClinic) => [c.name, c.address, c.city, ...c.doctors.ma
 /** Клиника каталога — для фильтров и порядка (lib/catalogFilter, общий с Mini App). */
 const entryOf = (c: DirectoryClinic): CatalogEntry => ({
   base: base(c), services: c.services, openNow: c.openNow, weekends: c.weekends, kids: c.kids, ky: kyrgyz(c),
-  promo: Boolean(c.promos?.length), verified: c.verified, installments: c.installments,
+  promo: Boolean(c.promos?.length), verified: c.verified, installments: c.installments, ...amenityFlags(c.amenities),
   point: c.lat != null && c.lon != null ? { lat: c.lat, lon: c.lon } : null,
 })
 
@@ -124,10 +124,10 @@ export function Directory() {
   // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки). «Открыто сейчас» и
   // подобные — от двух клиник; «Кыргызча» (V282) и «Акции» (V283) — когда есть хоть у одной
   const labels: Partial<Record<CatalogFlag, string>> = { open: t.openNow, weekend: t.weekends, kids: t.kids, ky: t.kyrgyz, promo: t.promos,
-    verified: VERIFIED_TEXTS[lang].filter, installments: t.installments }
+    verified: VERIFIED_TEXTS[lang].filter, installments: t.installments, anesthesia: t.anesthesia, ct: t.ct, kidsZone: t.kidsZone }
   const entries = list.map(entryOf)
   const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
-    .filter((f) => flags.has(f) || ((f === 'ky' || f === 'promo' || f === 'verified' || f === 'installments' || list.length > 1) && entries.some((e) => hasFlag(e, f))))
+    .filter((f) => flags.has(f) || ((ONE_IS_ENOUGH.has(f) || list.length > 1) && entries.some((e) => hasFlag(e, f))))
     .map((f) => [f, labels[f]!] as [CatalogFlag, string])
   const topic = priceTopicFor(query, topics)
   const topicCity = topic?.cities.find((c) => c.name === filter.city)

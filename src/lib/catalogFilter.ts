@@ -4,15 +4,28 @@ import { fromPrice, searchClinic, sortedHits, type CatalogService } from './serv
 
 /**
  * Фильтры и порядок каталога клиник поверх поиска по услуге (serviceSearch): «Открыто сейчас», «Работают в выходные»,
- * «Детский врач», «Кыргызча», «Акции», «Проверенные», «Рассрочка», цена «до N сом» и «📍 Рядом со мной». Одна логика
+ * «Детский врач», «Кыргызча», «Наркоз/седация», «КТ на месте», «Детская зона», «Акции», «Проверенные», «Рассрочка», цена «до N сом» и
+ * «📍 Рядом со мной». Одна логика
  * для каталога сайта /clinics (src/site/Directory.tsx) и поиска стоматолога в Mini App (src/patient/FindScreen.tsx).
  * Только показ: цены и признаки присылает сервер (/web/clinics), фронт их не считает. Расстояние «N км» — на клиенте:
  * где пациент, на сервер не уходит.
  */
-export type CatalogFlag = 'open' | 'weekend' | 'kids' | 'ky' | 'promo' | 'verified' | 'installments'
+export type CatalogFlag = 'open' | 'weekend' | 'kids' | 'ky' | 'promo' | 'verified' | 'installments' | 'anesthesia' | 'ct' | 'kidsZone'
 
 /** Все фильтры по порядку чипов. */
-export const CATALOG_FLAGS: CatalogFlag[] = ['open', 'weekend', 'kids', 'ky', 'promo', 'verified', 'installments']
+export const CATALOG_FLAGS: CatalogFlag[] = ['open', 'weekend', 'kids', 'ky', 'anesthesia', 'ct', 'kidsZone', 'promo', 'verified', 'installments']
+
+/**
+ * Чипы, которые показываем, когда признак есть хоть у одной клиники (остальные — от двух клиник в списке): «Кыргызча»,
+ * «Акции», «Проверенные», «Рассрочка» и «Что есть в клинике» (V291: «Наркоз/седация», «КТ на месте», «Детская зона»).
+ */
+export const ONE_IS_ENOUGH = new Set<CatalogFlag>(['ky', 'promo', 'verified', 'installments', 'anesthesia', 'ct', 'kidsZone'])
+
+/** Флаги «Что есть в клинике» (V291) из галочек клиники: наркоз или седация, свой рентген/КТ, детская зона. */
+export function amenityFlags(amenities?: string[] | null): Pick<CatalogEntry, 'anesthesia' | 'ct' | 'kidsZone'> {
+  const has = (code: string) => Boolean(amenities?.includes(code))
+  return { anesthesia: has('ANESTHESIA') || has('SEDATION'), ct: has('XRAY_CT'), kidsZone: has('KIDS_ZONE') }
+}
 
 /** Цены-подсказки «до N сом» под поиском по услуге — как на сайте. */
 export const PRICE_CHIPS = [2000, 5000]
@@ -34,11 +47,17 @@ export type CatalogEntry = {
   /** «✓ Проверена Tish» */
   verified?: boolean | null
   installments?: boolean | null
+  /** «Что есть в клинике» (V291): наркоз или седация */
+  anesthesia?: boolean | null
+  /** свой рентген / КТ на месте */
+  ct?: boolean | null
+  kidsZone?: boolean | null
   point?: GeoPoint | null
 }
 
 const FLAG_KEY: Record<CatalogFlag, keyof CatalogEntry> = {
   open: 'openNow', weekend: 'weekends', kids: 'kids', ky: 'ky', promo: 'promo', verified: 'verified', installments: 'installments',
+  anesthesia: 'anesthesia', ct: 'ct', kidsZone: 'kidsZone',
 }
 
 /** Подходит ли клиника под фильтр. */

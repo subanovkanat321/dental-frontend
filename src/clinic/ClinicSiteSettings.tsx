@@ -1,0 +1,239 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+
+import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
+import { Loading, Spinner } from '../layout/Loading'
+import { SaveBar } from '../layout/SaveBar'
+import { AMENITIES, FAQ_TEMPLATES, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
+import { useDirty } from '../lib/unsaved'
+import { resizePhoto } from '../medical/thumb'
+import './clinicSite.css'
+
+type Profile = Schemas['ClinicProfile']
+type Photo = Schemas['ClinicPhotosPhoto']
+
+const MAX_FAQ = 10
+const MAX_PHOTOS = 8
+
+/**
+ * «О клинике» → страница клиники как её собственный сайт (V291 бэкенда): что есть в клинике, слоган, «Работаем с года»,
+ * «О клинике», ориентир, бренды имплантов, частые вопросы и фото помещений. Своё «Сохранить» (адрес /api/clinic/profile),
+ * отдельно от формы контактов выше. Меняет руководитель; остальные смотрят.
+ */
+export function ClinicSiteSettings({ canEdit, page }: { canEdit: boolean; page: string | null }) {
+  const profile = useQuery({ queryKey: ['clinic-profile'], queryFn: () => unwrap(api.GET('/api/clinic/profile')) })
+  return (
+    <>
+      {profile.isPending ? <Loading /> : profile.error ? <p className="error">{profile.error.message}</p>
+        : <ProfileForm saved={profile.data} canEdit={canEdit} page={page} />}
+      <ClinicPhotos canEdit={canEdit} />
+    </>
+  )
+}
+
+function Group({ title, hint, children }: { title: string; hint: ReactNode; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section className="card-block about-card" aria-labelledby={id}>
+      <header className="about-card-head">
+        <h2 id={id}>{title}</h2>
+        <p className="hint">{hint}</p>
+      </header>
+      {children}
+    </section>
+  )
+}
+
+function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolean; page: string | null }) {
+  const client = useQueryClient()
+  const [f, setF] = useState({
+    amenities: saved.amenities, implantBrands: saved.implantBrands ?? '', landmark: saved.landmark ?? '', slogan: saved.slogan ?? '',
+    foundedYear: saved.foundedYear ? String(saved.foundedYear) : '', about: saved.about ?? '', faq: saved.faq,
+  })
+  const { dirty, commit } = useDirty(f)
+  const save = useMutation<Profile, ApiError>({
+    mutationFn: () => unwrap(api.PUT('/api/clinic/profile', {
+      body: { ...f, foundedYear: f.foundedYear ? Number(f.foundedYear) : undefined, faq: f.faq.filter((x) => x.q.trim() || x.a.trim()) },
+    })),
+    onSuccess: (p) => {
+      commit()
+      client.setQueryData(['clinic-profile'], p)
+    },
+  })
+  const set = (patch: Partial<typeof f>) => {
+    save.reset()
+    setF({ ...f, ...patch })
+  }
+  const toggle = (code: Amenity) => set({
+    amenities: AMENITIES.map((a) => a.code).filter((c) => (c === code ? !f.amenities.includes(c) : f.amenities.includes(c))),
+  })
+  const setFaq = (i: number, patch: Partial<{ q: string; a: string }>) => set({ faq: f.faq.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
+  const unusedTemplates = FAQ_TEMPLATES.filter((t) => !f.faq.some((x) => x.q.trim() === t.q))
+  const errors = save.error?.fieldErrors ?? {}
+  const years = yearsSince(Number(f.foundedYear) || null)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    save.mutate()
+  }
+  return (
+    <form className="about-page clinic-site-form" aria-label="Страница клиники для пациентов" onSubmit={submit}>
+      <fieldset className="about-cards" disabled={!canEdit}>
+        <Group title="Страница клиники — как свой сайт" hint={<>Первый экран и «О клинике» на странице для пациентов{page && <> — <a href={page} target="_blank" rel="noopener noreferrer">открыть страницу ›</a></>}.</>}>
+          <div className="about-row">
+            <label className="field"><span>Слоган</span>
+              <input value={f.slogan} maxLength={120} placeholder="Например: Лечим зубы без боли и страха" onChange={(e) => set({ slogan: e.target.value })} /></label>
+            <p className="hint">Одна строка под названием на первом экране. До 120 символов.</p>
+            {errors.slogan && <p className="error">{errors.slogan}</p>}
+          </div>
+          <div className="about-row">
+            <label className="field"><span>Работаем с года</span>
+              <input inputMode="numeric" value={f.foundedYear} maxLength={4} placeholder="2015" onChange={(e) => set({ foundedYear: e.target.value.replace(/\D/g, '') })} /></label>
+            {years && <p className="hint">На странице: «{years} {yearsWord(years)} работы»</p>}
+            {errors.foundedYear && <p className="error">{errors.foundedYear}</p>}
+          </div>
+          <div className="about-row">
+            <label className="field"><span>О клинике</span>
+              <textarea rows={5} maxLength={1000} value={f.about} placeholder="Кто вы, чем гордитесь, для кого клиника: семьи с детьми, сложное лечение, импланты…"
+                onChange={(e) => set({ about: e.target.value })} /></label>
+            <p className="hint">{f.about.length} из 1000 символов.</p>
+            {errors.about && <p className="error">{errors.about}</p>}
+          </div>
+        </Group>
+
+        <Group title="Что есть в клинике" hint="Бейджи на странице клиники; «Наркоз/седация», «КТ на месте» и «Детская зона» — ещё и фильтры каталога.">
+          <div className="cs-amenities" role="group" aria-label="Что есть в клинике">
+            {AMENITIES.map((a) => (
+              <label key={a.code} className={`cs-amenity${f.amenities.includes(a.code) ? ' on' : ''}`}>
+                <input type="checkbox" checked={f.amenities.includes(a.code)} onChange={() => toggle(a.code)} />
+                <span aria-hidden="true">{a.icon}</span> {a.ru}
+              </label>
+            ))}
+          </div>
+          <p className="hint">Цена наркоза: если в «Услугах» есть услуга со словом «наркоз» или «седация», рядом с бейджем будет «от N сом».</p>
+          <div className="about-row">
+            <label className="field"><span>Бренды имплантов</span>
+              <input value={f.implantBrands} maxLength={200} placeholder="Например: Straumann, Nobel, Osstem" onChange={(e) => set({ implantBrands: e.target.value })} /></label>
+            {errors.implantBrands && <p className="error">{errors.implantBrands}</p>}
+          </div>
+          <div className="about-row">
+            <label className="field"><span>Как нас найти</span>
+              <input value={f.landmark} maxLength={120} placeholder="Например: рядом с площадью Победы, вход со двора" onChange={(e) => set({ landmark: e.target.value })} /></label>
+            <p className="hint">Ориентир в «Как добраться» на странице. До 120 символов.</p>
+            {errors.landmark && <p className="error">{errors.landmark}</p>}
+          </div>
+        </Group>
+
+        <Group title="Частые вопросы" hint={`До ${MAX_FAQ} вопросов с ответами — внизу страницы клиники и в поиске Google.`}>
+          {f.faq.map((x, i) => (
+            <div key={i} className="cs-faq-item">
+              <label className="field"><span>Вопрос {i + 1}</span>
+                <input value={x.q} maxLength={150} onChange={(e) => setFaq(i, { q: e.target.value })} /></label>
+              <label className="field"><span>Ответ</span>
+                <textarea rows={2} maxLength={600} value={x.a} placeholder={FAQ_TEMPLATES.find((t) => t.q === x.q)?.a ?? 'Ответ клиники'}
+                  onChange={(e) => setFaq(i, { a: e.target.value })} /></label>
+              <button type="button" className="link danger" onClick={() => set({ faq: f.faq.filter((_, j) => j !== i) })}>Убрать вопрос</button>
+            </div>
+          ))}
+          {f.faq.length < MAX_FAQ && (
+            <div className="cs-faq-add">
+              {unusedTemplates.map((t) => (
+                <button key={t.q} type="button" className="chip" onClick={() => set({ faq: [...f.faq, { q: t.q, a: '' }] })}>+ {t.q}</button>
+              ))}
+              <button type="button" className="chip" onClick={() => set({ faq: [...f.faq, { q: '', a: '' }] })}>+ Свой вопрос</button>
+            </div>
+          )}
+          {errors.faq && <p className="error">{errors.faq}</p>}
+        </Group>
+      </fieldset>
+      {canEdit && <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Страница клиники сохранена" label="Сохранить страницу"
+        error={save.error && (Object.values(errors)[0] ?? save.error.message)} />}
+    </form>
+  )
+}
+
+/**
+ * «Фото клиники» (room-тур): до 8 фото помещений с подписью — галерея «Какая она — наша клиника» на странице. Сжимаем как
+ * фото врача (JPEG до 1600 px), порядок — стрелками, подпись сохраняется, когда поле теряет фокус.
+ */
+function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
+  const client = useQueryClient()
+  const photos = useQuery({ queryKey: ['clinic-photos'], queryFn: () => unwrap(api.GET('/api/clinic/photos')) })
+  const [caption, setCaption] = useState('')
+  const [error, setError] = useState('')
+  const done = (list: Photo[]) => {
+    setError('')
+    client.setQueryData(['clinic-photos'], list)
+  }
+  const fail = (e: unknown) => setError(e instanceof ApiError ? Object.values(e.fieldErrors)[0] ?? e.message : 'Не получилось открыть фото — выберите другое')
+  const add = useMutation<Photo[], Error, File>({
+    mutationFn: async (file) => {
+      const body = new FormData()
+      body.append('photo', await resizePhoto(file, 1600, 0.82), 'room.jpg')
+      if (caption.trim()) body.append('caption', caption.trim())
+      return upload<Photo[]>('/api/clinic/photos', body)
+    },
+    onSuccess: (list) => {
+      setCaption('')
+      done(list)
+    },
+    onError: fail,
+  })
+  const order = useMutation<Photo[], ApiError, number[]>({
+    mutationFn: (ids) => unwrap(api.PUT('/api/clinic/photos/order', { body: { ids } })), onSuccess: done, onError: fail,
+  })
+  const rename = useMutation<Photo[], ApiError, { id: number; caption: string }>({
+    mutationFn: ({ id, caption: text }) => unwrap(api.PUT('/api/clinic/photos/{id}', { params: { path: { id } }, body: { caption: text } })),
+    onSuccess: done, onError: fail,
+  })
+  const remove = useMutation<Photo[], ApiError, number>({
+    mutationFn: (id) => unwrap(api.DELETE('/api/clinic/photos/{id}', { params: { path: { id } } })), onSuccess: done, onError: fail,
+  })
+  const list = photos.data ?? []
+  const move = (i: number, d: -1 | 1) => {
+    const ids = list.map((p) => p.id)
+    const [id] = ids.splice(i, 1)
+    ids.splice(i + d, 0, id!)
+    order.mutate(ids)
+  }
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) add.mutate(file)
+  }
+  return (
+    <Group title="Фото клиники" hint="До 8 фото холла и кабинетов — галерея «Какая она — наша клиника» на странице.">
+      <p className="tone-wait cs-photo-rule">📷 Только помещения: без пациентов и их лиц. Сотрудников — только с их согласия.</p>
+      {photos.isPending && <Loading />}
+      {list.length > 0 && (
+        <ol className="cs-photos">
+          {list.map((p, i) => (
+            <li key={p.id} className="cs-photo">
+              <img src={p.url} alt={p.caption ?? `Фото ${i + 1}`} loading="lazy" />
+              <input aria-label={`Подпись фото ${i + 1}`} defaultValue={p.caption ?? ''} maxLength={60} placeholder="Подпись: Холл" disabled={!canEdit}
+                onBlur={(e) => { if ((e.target.value.trim() || null) !== (p.caption ?? null)) rename.mutate({ id: p.id, caption: e.target.value }) }} />
+              {canEdit && (
+                <div className="cs-photo-actions">
+                  <button type="button" className="btn ghost" aria-label={`Фото ${i + 1} раньше`} disabled={i === 0 || order.isPending} onClick={() => move(i, -1)}>←</button>
+                  <button type="button" className="btn ghost" aria-label={`Фото ${i + 1} позже`} disabled={i === list.length - 1 || order.isPending} onClick={() => move(i, 1)}>→</button>
+                  <button type="button" className="btn ghost danger" aria-label={`Удалить фото ${i + 1}`} disabled={remove.isPending} onClick={() => remove.mutate(p.id)}>Удалить</button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {canEdit && list.length < MAX_PHOTOS && (
+        <div className="cs-photo-add">
+          <label className="field"><span>Подпись нового фото</span>
+            <input value={caption} maxLength={60} placeholder="Холл, Кабинет 1, Рентген" onChange={(e) => setCaption(e.target.value)} /></label>
+          <label className="btn">
+            {add.isPending ? <><Spinner />Загружаем…</> : '📷 Добавить фото'}
+            <input type="file" accept="image/*" className="sr-only" aria-label="Фото клиники" disabled={add.isPending} onChange={pick} />
+          </label>
+          <span className="hint">{list.length} из {MAX_PHOTOS}</span>
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </Group>
+  )
+}

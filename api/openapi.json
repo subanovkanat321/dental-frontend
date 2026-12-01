@@ -4543,6 +4543,50 @@
         }
       }
     },
+    "/api/clinic/profile" : {
+      "get" : {
+        "tags" : [ "clinic-profile-controller" ],
+        "operationId" : "profile_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicProfile"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "clinic-profile-controller" ],
+        "operationId" : "update_24",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicProfile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/post-ai" : {
       "get" : {
         "tags" : [ "before-after-ai-controller" ],
@@ -4580,6 +4624,105 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/VisitReportControllerAiSetting"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/photos/{id}" : {
+      "put" : {
+        "tags" : [ "clinic-photo-controller" ],
+        "operationId" : "caption",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicPhotoControllerCaptionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicPhotosPhoto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "clinic-photo-controller" ],
+        "operationId" : "delete_17",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicPhotosPhoto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/photos/order" : {
+      "put" : {
+        "tags" : [ "clinic-photo-controller" ],
+        "operationId" : "order",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicPhotoControllerOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicPhotosPhoto"
+                  }
                 }
               }
             }
@@ -4634,7 +4777,7 @@
       },
       "put" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "update_24",
+        "operationId" : "update_25",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4926,7 +5069,7 @@
       },
       "put" : {
         "tags" : [ "auto-comeback-controller" ],
-        "operationId" : "update_25",
+        "operationId" : "update_26",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5058,7 +5201,7 @@
       },
       "put" : {
         "tags" : [ "birthday-controller" ],
-        "operationId" : "update_26",
+        "operationId" : "update_27",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5253,7 +5396,7 @@
       },
       "delete" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "delete_17",
+        "operationId" : "delete_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5338,7 +5481,7 @@
     "/api/care-memos/{id}" : {
       "put" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "update_27",
+        "operationId" : "update_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5524,7 +5667,7 @@
     "/api/appointments/{id}/services/{lineId}" : {
       "put" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "update_28",
+        "operationId" : "update_29",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -13263,6 +13406,70 @@
         }
       }
     },
+    "/api/clinic/photos" : {
+      "get" : {
+        "tags" : [ "clinic-photo-controller" ],
+        "operationId" : "list_13",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicPhotosPhoto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "clinic-photo-controller" ],
+        "operationId" : "add_7",
+        "parameters" : [ {
+          "name" : "caption",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "photo" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "photo" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicPhotosPhoto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/pay/requests" : {
       "post" : {
         "tags" : [ "pay-controller" ],
@@ -13871,7 +14078,7 @@
     "/api/chairs" : {
       "get" : {
         "tags" : [ "chair-assignment-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -13946,7 +14153,7 @@
     "/api/cash-day/movements" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "add_7",
+        "operationId" : "add_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14002,7 +14209,7 @@
     "/api/care-memos" : {
       "get" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -14146,7 +14353,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_18",
+        "operationId" : "delete_19",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -14719,7 +14926,7 @@
     "/api/appointments/{id}/services" : {
       "post" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "add_8",
+        "operationId" : "add_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16247,6 +16454,34 @@
         }
       }
     },
+    "/web/clinic-photos/{id}" : {
+      "get" : {
+        "tags" : [ "clinic-photo-controller" ],
+        "operationId" : "image_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/calendar/{token}.ics" : {
       "get" : {
         "tags" : [ "calendar-feed-file-controller" ],
@@ -16739,7 +16974,7 @@
     "/api/salaries" : {
       "get" : {
         "tags" : [ "salary-controller" ],
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -16863,7 +17098,7 @@
     "/api/purchases/{id}" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
-        "operationId" : "order",
+        "operationId" : "order_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17108,7 +17343,7 @@
     "/api/platform/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_1",
+        "operationId" : "image_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17136,7 +17371,7 @@
     "/api/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_2",
+        "operationId" : "image_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17221,7 +17456,7 @@
     "/api/platform/outreach" : {
       "get" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "name" : "group",
           "in" : "query",
@@ -17952,7 +18187,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_19",
+        "operationId" : "delete_20",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -18658,7 +18893,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -18854,7 +19089,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -18884,7 +19119,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18989,7 +19224,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -19663,7 +19898,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20023,7 +20258,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_20",
+        "operationId" : "delete_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20078,7 +20313,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21163,7 +21398,7 @@
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21203,7 +21438,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21260,7 +21495,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21319,7 +21554,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21379,7 +21614,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25775,6 +26010,16 @@
           },
           "education" : {
             "type" : "string"
+          },
+          "childrenFrom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "methods" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
         "required" : [ "languages" ]
@@ -26470,6 +26715,84 @@
           }
         },
         "required" : [ "recallMonths" ]
+      },
+      "ClinicProfile" : {
+        "properties" : {
+          "amenities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ANESTHESIA", "SEDATION", "XRAY_CT", "MICROSCOPE", "SCANNER_3D", "KIDS_ZONE", "PARKING", "CARD", "QR", "INSURANCE" ]
+            }
+          },
+          "implantBrands" : {
+            "type" : "string"
+          },
+          "landmark" : {
+            "type" : "string"
+          },
+          "slogan" : {
+            "type" : "string"
+          },
+          "foundedYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "faq" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClinicProfileFaq"
+            }
+          }
+        },
+        "required" : [ "amenities", "faq" ]
+      },
+      "ClinicProfileFaq" : {
+        "properties" : {
+          "q" : {
+            "type" : "string"
+          },
+          "a" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "a", "q" ]
+      },
+      "ClinicPhotoControllerCaptionRequest" : {
+        "properties" : {
+          "caption" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ClinicPhotosPhoto" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "caption" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "url" ]
+      },
+      "ClinicPhotoControllerOrderRequest" : {
+        "properties" : {
+          "ids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }
       },
       "ClinicControllerPatientContracts" : {
         "properties" : {
@@ -32842,6 +33165,16 @@
           },
           "pageUrl" : {
             "type" : "string"
+          },
+          "childrenFrom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "methods" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
         "required" : [ "clinicListed", "clinicName", "clinicUrl", "fullName", "id", "languages", "pageUrl", "rating", "reviews", "services" ]
@@ -32985,6 +33318,13 @@
           "lon" : {
             "type" : "number",
             "format" : "double"
+          },
+          "amenities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ANESTHESIA", "SEDATION", "XRAY_CT", "MICROSCOPE", "SCANNER_3D", "KIDS_ZONE", "PARKING", "CARD", "QR", "INSURANCE" ]
+            }
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -33082,9 +33422,37 @@
           },
           "rating" : {
             "$ref" : "#/components/schemas/PublicRating"
+          },
+          "childrenFrom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "methods" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
         "required" : [ "fullName" ]
+      },
+      "ClinicPageControllerHours" : {
+        "properties" : {
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+            }
+          },
+          "start" : {
+            "type" : "string"
+          },
+          "end" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "days", "end", "start" ]
       },
       "ClinicPageControllerPage" : {
         "properties" : {
@@ -33144,6 +33512,37 @@
           },
           "verified" : {
             "type" : "boolean"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "profile" : {
+            "$ref" : "#/components/schemas/ClinicProfile"
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClinicPhotosPhoto"
+            }
+          },
+          "hours" : {
+            "$ref" : "#/components/schemas/ClinicPageControllerHours"
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "anesthesiaFromSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitsDone" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]

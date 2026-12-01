@@ -13,6 +13,7 @@ import { useDirty } from '../lib/unsaved'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { canEditPrices } from '../lib/roles'
 import { BookingLinks } from './BookingLinks'
+import { ClinicSiteSettings } from './ClinicSiteSettings'
 import { PhoneInput } from './PhoneInput'
 import { PhoneListInput } from './PhoneListInput'
 import { SetupChecklist } from './SetupChecklist'
@@ -42,6 +43,8 @@ export function AboutTab({ me }: { me: Me }) {
     <>
       <SetupChecklist me={me} />
       <AboutForm me={me} clinic={clinic.data} />
+      {/* Страница клиники как её сайт (V291): что есть в клинике, слоган, «О клинике», вопросы, фото — своё «Сохранить» */}
+      <ClinicSiteSettings canEdit={canEditPrices(me)} page={clinic.data.code ? `${window.location.origin}/c/${clinic.data.code}` : null} />
       {clinic.data.code && <BookingLinks clinicCode={clinic.data.code} />}
       {me.admin && <DepositSettings />}
     </>

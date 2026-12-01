@@ -1,0 +1,89 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import { server } from '../test/server'
+import { ClinicSite } from './ClinicSite'
+import { Directory } from './Directory'
+import type { ClinicPage, DirectoryClinic } from './web'
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/')
+  localStorage.clear()
+})
+
+const page: ClinicPage = {
+  name: 'Улыбка', city: 'Бишкек', address: 'ул. Киевская 95', phones: ['996555000111'], whatsapp: '996700999888', settingUp: false,
+  telegramUrl: 'https://t.me/tish_bot?start=c_abc123', bookingUrl: '/c/abc123#book', verified: true, lat: 42.87, lon: 74.57,
+  rating: { average: 4.8, count: 23 }, visitsDone: 1240, anesthesiaFromSom: 6000,
+  hours: { days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'], start: '09:00', end: '19:00' },
+  profile: {
+    amenities: ['SEDATION', 'XRAY_CT', 'KIDS_ZONE', 'CARD', 'QR'], implantBrands: 'Straumann, Osstem', landmark: 'рядом с площадью Победы',
+    slogan: 'Лечим зубы без страха', foundedYear: 2012, about: 'Семейная клиника в центре города.',
+    faq: [{ q: 'Будет ли больно?', a: 'Нет, лечим с анестезией.' }],
+  },
+  photos: [{ id: 1, url: '/web/clinic-photos/1', caption: 'Холл' }, { id: 2, url: '/web/clinic-photos/2', caption: 'Кабинет 1' }],
+  doctors: [{ fullName: 'Нурия Абдыкадырова', id: 5, pageUrl: '/c/abc123/d/5', childrenFrom: 3, methods: ['Элайнеры', 'MARPE'] }],
+  services: [{ name: 'Чистка', durationMinutes: 60, priceSom: 2500 }],
+}
+
+test('страница клиники как сайт: слоган, плитки, «О клинике», что есть (с ценой седации), фото, вопросы, как добраться — по порядку', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(
+    http.get('*/web/clinic', () => HttpResponse.json(page)),
+    http.get('*/web/prices/clinic/*', () => HttpResponse.json([])),
+  )
+  const user = userEvent.setup()
+  render(<ClinicSite />)
+  expect(await screen.findByText('Лечим зубы без страха')).toBeInTheDocument()
+  expect(document.title).toBe('Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись')
+  const stats = screen.getByRole('list', { name: 'Клиника в цифрах' })
+  expect(stats).toHaveTextContent(/лет работы/)
+  expect(stats).toHaveTextContent('1 240приёмов через Tish')
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+    'О клинике', 'Что есть в клинике', 'Услуги и цены', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
+  ])
+  const amenities = screen.getByRole('region', { name: 'Что есть в клинике' })
+  expect(amenities).toHaveTextContent('Седация (во сне) · от 6 000 сом')
+  expect(amenities).toHaveTextContent('Импланты: Straumann, Osstem')
+  // Оплата — в контактах, не бейджем
+  expect(amenities).not.toHaveTextContent('Оплата картой')
+  const contacts = screen.getByRole('region', { name: 'Как добраться и контакты' })
+  expect(contacts).toHaveTextContent('Ориентир: рядом с площадью Победы')
+  expect(contacts).toHaveTextContent('Оплата: Наличные · Оплата картой · Оплата QR')
+  expect(within(contacts).getByRole('link', { name: /Google Карты/ })).toHaveAttribute('href', expect.stringContaining('query=42.87,74.57'))
+  expect(contacts).toHaveTextContent('Суббота09:00–19:00')
+  expect(contacts).toHaveTextContent('Воскресеньевыходной')
+  const doctor = screen.getByRole('link', { name: 'Нурия Абдыкадырова' }).closest('article')!
+  expect(doctor).toHaveTextContent('👶 Дети с 3 лет')
+  expect(doctor).toHaveTextContent('Элайнеры')
+  // Telegram объяснён словами, а не голой иконкой
+  expect(screen.getByRole('region', { name: 'Записаться онлайн' })).toHaveTextContent('бот напомнит о приёме и покажет свободное время')
+
+  await user.click(screen.getByRole('button', { name: 'Холл — открыть' }))
+  const dialog = screen.getByRole('dialog', { name: 'Холл' })
+  expect(within(dialog).getByRole('img', { name: 'Холл' })).toBeInTheDocument()
+  await user.click(within(dialog).getByRole('button', { name: 'Следующее' }))
+  expect(screen.getByRole('dialog', { name: 'Кабинет 1' })).toHaveTextContent('2 / 2')
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getAllByRole('img', { name: 'Холл' })[0]).toHaveAttribute('loading', 'lazy')
+})
+
+test('каталог: чипы «Наркоз/седация», «КТ на месте», «Детская зона» — если отмечено хоть у одной клиники; фильтруют', async () => {
+  const clinic = (name: string, amenities: DirectoryClinic['amenities']): DirectoryClinic => ({ name, pageUrl: `/c/${name}`, doctors: [], amenities })
+  server.use(
+    http.get('*/web/clinics', () => HttpResponse.json([clinic('Улыбка', ['SEDATION', 'KIDS_ZONE']), clinic('Дент', ['PARKING'])])),
+    http.get('*/web/prices', () => HttpResponse.json([])),
+    http.get('*/web/free-today', () => HttpResponse.json({ slots: [] })),
+  )
+  window.history.replaceState(null, '', '/clinics')
+  const user = userEvent.setup()
+  render(<Directory />)
+  await screen.findByRole('heading', { name: 'Дент' })
+  expect(screen.queryByRole('button', { name: '🩻 КТ на месте' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: '😴 Наркоз/седация' }))
+  expect(screen.queryByRole('heading', { name: 'Дент' })).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Улыбка' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '🧸 Детская зона' })).toBeInTheDocument()
+})
