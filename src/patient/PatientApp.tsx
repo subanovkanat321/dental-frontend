@@ -21,6 +21,7 @@ import { CommentField, TimeWishFields } from './TimeAsk'
 import { wishText, type TimeWish } from './timeWish'
 import { PlanView } from './PlanView'
 import { SmileScreen } from './SmileScreen'
+import { TeethScreen } from './care/TeethScreen'
 import { FindScreen, type FindPreset } from './FindScreen'
 import { OpinionScreen } from './OpinionScreen'
 import { DoctorsScreen, HomeScreen } from './HomeScreen'
@@ -58,6 +59,8 @@ type Screen =
   | { name: 'smile'; back: Screen | null }
   /** «💬 Второе мнение / сравнить цены» (п. 8): запросы и предложения клиник — ?screen=opinion из бота */
   | { name: 'opinion'; back: Screen | null }
+  /** «🦷 Мои зубы» (2026-12-02): зубная формула по визитам и плану, история зуба — из «Моей улыбки» и «Для вас» */
+  | { name: 'teeth'; back: Screen | null }
 
 /** go и reload — с подтверждением что вышло («Запись отменена»): без него экран просто сменился, и непонятно, получилось ли. */
 type Ctx = { me: Me; t: T; lang: Lang; go: (s: Screen, notice?: string) => void; reload: (notice?: string) => void; screen: Screen }
@@ -233,6 +236,8 @@ export default function PatientApp({ me }: { me: Me }) {
       {current.name === 'plan' && <PlanScreen ctx={ctx} back={current.back} id={current.id} />}
       {current.name === 'smile' && <SmileView ctx={ctx} back={current.back} />}
       {current.name === 'opinion' && <OpinionView ctx={ctx} back={current.back} />}
+      {current.name === 'teeth' && <TeethScreen t={t} lang={lang} back={current.back ? () => ctx.go(current.back!) : null}
+        onPlan={(id) => ctx.go({ name: 'plan', back: current, id })} onBook={() => ctx.go({ name: 'book', back: current })} />}
       {/* Вошёл на сайте или в приложении (ADR 0011 бэкенда) — «Выйти» внизу главной; в Telegram выходить некуда */}
       {me.patientLogin && current.name === 'home' && (
         <p className="patient-web-logout"><button type="button" className="link" onClick={() => void logout().finally(() => window.location.assign('/my'))}>{t('webLogout')}</button></p>
@@ -247,7 +252,7 @@ type Tab = 'home' | 'find' | 'bookings' | 'smile'
 /** Какая вкладка подсвечена: главная (и её «Врачи», «Клиника»), поиск, «Моя улыбка» или всё про записи (запись, перенос, план, новости). */
 function tabOf(s: Screen): Tab {
   if (s.name === 'home' || s.name === 'doctors' || s.name === 'clinic') return 'home'
-  return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' ? 'smile' : 'bookings'
+  return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' || s.name === 'teeth' ? 'smile' : 'bookings'
 }
 
 /**
@@ -1181,6 +1186,7 @@ function SmileView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
         ctx.go({ name: 'booking', id })
       },
       openPlan: (id) => ctx.go({ name: 'plan', back: ctx.screen, id }),
+      teeth: () => ctx.go({ name: 'teeth', back: ctx.screen }),
       errorText: (e) => errorText(ctx.t, e, ctx.me.clinicContact),
     }} />
   )
