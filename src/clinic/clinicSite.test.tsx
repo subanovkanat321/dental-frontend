@@ -19,6 +19,7 @@ beforeEach(() => {
     http.get('*/api/clinic', () => HttpResponse.json(clinic)),
     http.get('*/api/clinic/deposit', () => HttpResponse.json({ mode: 'OFF', hasQr: false } satisfies Schemas['DepositsSettings'])),
     http.get('*/api/service-types', () => HttpResponse.json([])),
+    http.get('*/web/clinic', () => HttpResponse.json({ name: 'Тест', settingUp: false, doctors: [], services: [] } satisfies Schemas['ClinicPageControllerPage'])),
   )
 })
 afterEach(() => {
@@ -82,4 +83,29 @@ test('фото клиники: подсказка «без пациентов»,
   expect(await screen.findByRole('img', { name: 'Кабинет 1' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Удалить фото/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Сохранить страницу' })).toBeNull()
+})
+
+test('«Мой сайт»: ссылка tish.kg/<код>, «Сайт заполнен на N%», что добавить — ссылками; QR для печати', async () => {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/profile', () => HttpResponse.json({ ...empty, slogan: 'Лечим без боли' })),
+    http.get('*/api/clinic/photos', () => HttpResponse.json([])),
+    http.get('*/web/clinic', () => HttpResponse.json({
+      name: 'Тест', settingUp: false, profile: { ...empty, slogan: 'Лечим без боли', amenities: ['PARKING'] }, photos: [],
+      doctors: [{ fullName: 'Врач Один', photoUrl: '/doctors/1/photo?v=1', specialty: 'Терапевт' }, { fullName: 'Врач Два' }],
+      services: [{ name: 'Чистка', durationMinutes: 60, priceSom: 2000 }, { name: 'Осмотр', durationMinutes: 30 }],
+    } satisfies Schemas['ClinicPageControllerPage'])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const card = await screen.findByRole('region', { name: 'Мой сайт' })
+  expect(within(card).getByRole('link', { name: `${window.location.host}/test1` })).toHaveAttribute('href', `${window.location.origin}/c/test1`)
+  // 2 из 11: слоган и «Что есть в клинике»
+  expect(await within(card).findByText('Сайт заполнен на 18%')).toBeInTheDocument()
+  expect(within(card).getByRole('button', { name: /Фото клиники\s*\(0 из 8\)/ })).toBeInTheDocument()
+  expect(within(card).getByRole('button', { name: /Фото врачей\s*\(1 из 2\)/ })).toBeInTheDocument()
+  expect(within(card).getByRole('button', { name: 'Цены у 1 услуги' })).toBeInTheDocument()
+  expect(within(card).queryByRole('button', { name: /^Слоган/ })).toBeNull()
+  await user.click(within(card).getByRole('button', { name: 'Цены у 1 услуги' }))
+  expect(window.location.hash).toBe('#/clinic/services')
 })

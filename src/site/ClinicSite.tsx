@@ -9,7 +9,7 @@ import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicBooking } from './ClinicBooking'
 import { ClinicPrices } from './ClinicPrices'
 import { ClinicAbout, ClinicAmenities, ClinicContacts, ClinicFaq, ClinicGallery, ClinicStats } from './ClinicSections'
-import { childrenBadge, clinicTitle, PAYMENT_AMENITIES } from '../lib/clinicSite'
+import { autoAbout, childrenBadge, clinicTitle, hoursLine, PAYMENT_AMENITIES } from '../lib/clinicSite'
 import './clinicSite.css'
 
 export { InAppHint } from './ClinicBooking'
@@ -155,7 +155,7 @@ export function ClinicSite() {
   const p = d.profile
   const hasAmenities = Boolean(p?.implantBrands) || (p?.amenities ?? []).some((a) => !PAYMENT_AMENITIES.includes(a))
   const sections = ([
-    [Boolean(p?.about), 'o-klinike', t.about],
+    [Boolean(p?.about ?? autoAbout(d, lang)), 'o-klinike', t.about],
     [d.services.length > 0, 'uslugi', t.services],
     [d.doctors.length > 0, 'vrachi', t.doctors],
     [(d.photos?.length ?? 0) > 0, 'foto', t.photos],
@@ -178,6 +178,7 @@ export function ClinicSite() {
             {d.verified && <p className="site-verified"><VerifiedBadge lang={lang} className="site-badge verified" /> <span className="hint small">{VERIFIED_TEXTS[lang].hint}</span></p>}
           </div>
           {d.address && <p className="cs-hero-address">📍 {d.address}</p>}
+          {hoursLine(d.hours, lang) && <p className="cs-hero-address">🕘 {hoursLine(d.hours, lang)}</p>}
           <div className="cs-hero-actions">
             {online && <button type="button" className="btn primary" onClick={book}>🗓 {t.book}</button>}
             {telegramUrl && <a className="btn" href={telegramUrl} target="_blank" rel="noopener noreferrer">Telegram</a>}

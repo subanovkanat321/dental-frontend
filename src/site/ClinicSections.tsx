@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { ContactLinks } from '../lib/ContactLinks'
-import { AMENITIES, PAYMENT_AMENITIES, yearsSince, yearsWord } from '../lib/clinicSite'
+import { AMENITIES, autoAbout, PAYMENT_AMENITIES, yearsSince, yearsWord } from '../lib/clinicSite'
 import type { ClinicPage } from './web'
 
 /**
@@ -59,12 +59,14 @@ export function ClinicStats({ d, lang }: { d: ClinicPage; lang: Lang }) {
   )
 }
 
+/** «О клинике»: свой текст клиники; не написала — короткий честный автотекст из её данных (адрес, врачи, часы, запись). */
 export function ClinicAbout({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
-  if (!d.profile?.about) return null
+  const text = d.profile?.about ?? autoAbout(d, lang)
+  if (!text) return null
   return (
     <section className="site-card cs-section" id={id} aria-labelledby="cs-about-title">
       <h2 id="cs-about-title">{TEXTS[lang].about}</h2>
-      <p className="cs-about-text">{d.profile.about}</p>
+      <p className="cs-about-text">{text}</p>
     </section>
   )
 }

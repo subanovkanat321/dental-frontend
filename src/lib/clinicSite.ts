@@ -87,3 +87,53 @@ const CITY_IN: Record<string, string> = {
   Бишкек: 'в Бишкеке', Ош: 'в Оше', 'Джалал-Абад': 'в Джалал-Абаде', Каракол: 'в Караколе', Токмок: 'в Токмоке', Нарын: 'в Нарыне',
   Талас: 'в Таласе', Баткен: 'в Баткене',
 }
+
+const WEEK = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
+const SHORT: Record<'ru' | 'ky', string[]> = {
+  ru: ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'],
+  ky: ['дш', 'шш', 'шр', 'бш', 'жм', 'иш', 'жк'],
+}
+
+/** «пн–сб», «пн–пт, вс», «ежедневно»: рабочие дни клиники коротко, подряд идущие — диапазоном. */
+export function daysText(days: string[], lang: 'ru' | 'ky' = 'ru'): string {
+  const on = WEEK.map((d) => days.includes(d))
+  if (on.every(Boolean)) return lang === 'ru' ? 'ежедневно' : 'күн сайын'
+  const parts: string[] = []
+  for (let i = 0; i < 7; i++) {
+    if (!on[i]) continue
+    let j = i
+    while (j + 1 < 7 && on[j + 1]) j++
+    parts.push(j - i >= 2 ? `${SHORT[lang][i]}–${SHORT[lang][j]}` : j > i ? `${SHORT[lang][i]}, ${SHORT[lang][j]}` : SHORT[lang][i]!)
+    i = j
+  }
+  return parts.join(', ')
+}
+
+/** «пн–сб 9:00–19:00» — часы клиники одной строкой; нет часов — null. */
+export function hoursLine(hours: { days: string[]; start: string; end: string } | null | undefined, lang: 'ru' | 'ky' = 'ru'): string | null {
+  if (!hours?.days.length) return null
+  const t = (s: string) => s.slice(0, 5).replace(/^0/, '')
+  return `${daysText(hours.days, lang)} ${t(hours.start)}–${t(hours.end)}`
+}
+
+/**
+ * «О клинике», когда клиника своего текста не написала: честный автотекст только из её данных — город и адрес, сколько
+ * врачей, часы, онлайн-запись. Без выдуманных заслуг.
+ */
+export function autoAbout(d: { city?: string | null; address?: string | null; doctors: unknown[]; hours?: { days: string[]; start: string; end: string } | null;
+  bookingUrl?: string | null; telegramUrl?: string | null }, lang: 'ru' | 'ky' = 'ru'): string | null {
+  const where = d.address ?? d.city ?? null
+  const n = d.doctors.length
+  const hours = hoursLine(d.hours, lang)
+  const online = Boolean(d.bookingUrl || d.telegramUrl)
+  if (lang === 'ky') {
+    const facts = [n ? `${n} дарыгер` : null, hours ? `иш убактысы: ${hours}` : null, online ? 'онлайн жазылуу' : null].filter(Boolean)
+    if (!where && !facts.length) return null
+    return `Стоматология${where ? `, ${where}` : ''}${facts.length ? `: ${facts.join(', ')}` : ''}.`
+  }
+  const doctorsWord = n % 10 === 1 && n % 100 !== 11 ? 'врач' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'врача' : 'врачей'
+  const facts = [n ? `${n} ${doctorsWord}` : null, hours ? `работаем ${hours}` : null, online ? 'запись онлайн' : null].filter(Boolean)
+  if (!where && !facts.length) return null
+  const city = d.city && !(d.address ?? '').toLowerCase().includes(d.city.toLowerCase()) ? ` в ${d.city === 'Бишкек' ? 'Бишкеке' : d.city}` : ''
+  return `Стоматология${city}${d.address ? `, ${d.address}` : ''}${facts.length ? `: ${facts.join(', ')}` : ''}.`
+}

@@ -7,6 +7,9 @@ import { SaveBar } from '../layout/SaveBar'
 import { AMENITIES, FAQ_TEMPLATES, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
 import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
+import { openClinic } from '../lib/route'
+import { channelLink } from '../lib/channels'
+import { QrBlock } from './BookingLinks'
 import './clinicSite.css'
 
 type Profile = Schemas['ClinicProfile']
@@ -31,10 +34,10 @@ export function ClinicSiteSettings({ canEdit, page }: { canEdit: boolean; page: 
   )
 }
 
-function Group({ title, hint, children }: { title: string; hint: ReactNode; children: ReactNode }) {
+function Group({ id: anchor, title, hint, children }: { id?: string; title: string; hint: ReactNode; children: ReactNode }) {
   const id = useId()
   return (
-    <section className="card-block about-card" aria-labelledby={id}>
+    <section id={anchor} className="card-block about-card" aria-labelledby={id}>
       <header className="about-card-head">
         <h2 id={id}>{title}</h2>
         <p className="hint">{hint}</p>
@@ -81,19 +84,19 @@ function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolea
         <Group title="Страница клиники — как свой сайт" hint={<>Первый экран и «О клинике» на странице для пациентов{page && <> — <a href={page} target="_blank" rel="noopener noreferrer">открыть страницу ›</a></>}.</>}>
           <div className="about-row">
             <label className="field"><span>Слоган</span>
-              <input value={f.slogan} maxLength={120} placeholder="Например: Лечим зубы без боли и страха" onChange={(e) => set({ slogan: e.target.value })} /></label>
+              <input id="cs-field-slogan" value={f.slogan} maxLength={120} placeholder="Например: Лечим зубы без боли и страха" onChange={(e) => set({ slogan: e.target.value })} /></label>
             <p className="hint">Одна строка под названием на первом экране. До 120 символов.</p>
             {errors.slogan && <p className="error">{errors.slogan}</p>}
           </div>
           <div className="about-row">
             <label className="field"><span>Работаем с года</span>
-              <input inputMode="numeric" value={f.foundedYear} maxLength={4} placeholder="2015" onChange={(e) => set({ foundedYear: e.target.value.replace(/\D/g, '') })} /></label>
+              <input id="cs-field-foundedYear" inputMode="numeric" value={f.foundedYear} maxLength={4} placeholder="2015" onChange={(e) => set({ foundedYear: e.target.value.replace(/\D/g, '') })} /></label>
             {years && <p className="hint">На странице: «{years} {yearsWord(years)} работы»</p>}
             {errors.foundedYear && <p className="error">{errors.foundedYear}</p>}
           </div>
           <div className="about-row">
             <label className="field"><span>О клинике</span>
-              <textarea rows={5} maxLength={1000} value={f.about} placeholder="Кто вы, чем гордитесь, для кого клиника: семьи с детьми, сложное лечение, импланты…"
+              <textarea id="cs-field-about" rows={5} maxLength={1000} value={f.about} placeholder="Кто вы, чем гордитесь, для кого клиника: семьи с детьми, сложное лечение, импланты…"
                 onChange={(e) => set({ about: e.target.value })} /></label>
             <p className="hint">{f.about.length} из 1000 символов.</p>
             {errors.about && <p className="error">{errors.about}</p>}
@@ -101,7 +104,7 @@ function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolea
         </Group>
 
         <Group title="Что есть в клинике" hint="Бейджи на странице клиники; «Наркоз/седация», «КТ на месте» и «Детская зона» — ещё и фильтры каталога.">
-          <div className="cs-amenities" role="group" aria-label="Что есть в клинике">
+          <div id="cs-field-amenities" className="cs-amenities" role="group" aria-label="Что есть в клинике">
             {AMENITIES.map((a) => (
               <label key={a.code} className={`cs-amenity${f.amenities.includes(a.code) ? ' on' : ''}`}>
                 <input type="checkbox" checked={f.amenities.includes(a.code)} onChange={() => toggle(a.code)} />
@@ -117,13 +120,13 @@ function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolea
           </div>
           <div className="about-row">
             <label className="field"><span>Как нас найти</span>
-              <input value={f.landmark} maxLength={120} placeholder="Например: рядом с площадью Победы, вход со двора" onChange={(e) => set({ landmark: e.target.value })} /></label>
+              <input id="cs-field-landmark" value={f.landmark} maxLength={120} placeholder="Например: рядом с площадью Победы, вход со двора" onChange={(e) => set({ landmark: e.target.value })} /></label>
             <p className="hint">Ориентир в «Как добраться» на странице. До 120 символов.</p>
             {errors.landmark && <p className="error">{errors.landmark}</p>}
           </div>
         </Group>
 
-        <Group title="Частые вопросы" hint={`До ${MAX_FAQ} вопросов с ответами — внизу страницы клиники и в поиске Google.`}>
+        <Group id="cs-field-faq" title="Частые вопросы" hint={`До ${MAX_FAQ} вопросов с ответами — внизу страницы клиники и в поиске Google.`}>
           {f.faq.map((x, i) => (
             <div key={i} className="cs-faq-item">
               <label className="field"><span>Вопрос {i + 1}</span>
@@ -201,7 +204,7 @@ function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
     if (file) add.mutate(file)
   }
   return (
-    <Group title="Фото клиники" hint="До 8 фото холла и кабинетов — галерея «Какая она — наша клиника» на странице.">
+    <Group id="cs-field-photos" title="Фото клиники" hint="До 8 фото холла и кабинетов — галерея «Какая она — наша клиника» на странице.">
       <p className="tone-wait cs-photo-rule">📷 Только помещения: без пациентов и их лиц. Сотрудников — только с их согласия.</p>
       {photos.isPending && <Loading />}
       {list.length > 0 && (
@@ -209,7 +212,7 @@ function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
           {list.map((p, i) => (
             <li key={p.id} className="cs-photo">
               <img src={p.url} alt={p.caption ?? `Фото ${i + 1}`} loading="lazy" />
-              <input aria-label={`Подпись фото ${i + 1}`} defaultValue={p.caption ?? ''} maxLength={60} placeholder="Подпись: Холл" disabled={!canEdit}
+              <input className="cs-photo-caption" aria-label={`Подпись фото ${i + 1}`} defaultValue={p.caption ?? ''} maxLength={60} placeholder="Подпись: Холл" disabled={!canEdit}
                 onBlur={(e) => { if ((e.target.value.trim() || null) !== (p.caption ?? null)) rename.mutate({ id: p.id, caption: e.target.value }) }} />
               {canEdit && (
                 <div className="cs-photo-actions">
@@ -235,5 +238,112 @@ function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
       )}
       {error && <p className="error" role="alert">{error}</p>}
     </Group>
+  )
+}
+
+type Step = { title: string; done: boolean; go: () => void; count?: string }
+
+/** Перейти к полю на этой странице: прокрутить и поставить курсор. */
+function focusField(id: string) {
+  const el = document.getElementById(id)
+  el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  const target = el?.matches('input, textarea') ? el : el?.querySelector<HTMLElement>('input, textarea, button')
+  target?.focus({ preventScroll: true })
+}
+
+/**
+ * «Мой сайт»: страница клиники /c/<код> — её собственный сайт, откуда пациенты записываются. Ссылка (короткая tish.kg/<код>),
+ * «Открыть», «Скопировать», QR для ресепшн и Instagram и «Сайт заполнен на N%» — чего не хватает, ссылками в нужное место
+ * CRM. Считаем по тому же, что видят пациенты (GET /web/clinic), — без отдельной логики на сервере.
+ */
+export function MySite({ code }: { code: string }) {
+  const site = useQuery({
+    queryKey: ['clinic-site', code],
+    queryFn: () => unwrap(api.GET('/web/clinic', { params: { query: { code } } })),
+  })
+  const [copied, setCopied] = useState<boolean | null>(null)
+  const origin = window.location.origin
+  const url = `${origin}/c/${code}`
+  const short = `${window.location.host}/${code}`
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${origin}/${code}`)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+  const d = site.data
+  const steps: Step[] = []
+  if (d) {
+    const p = d.profile
+    const photos = d.photos?.length ?? 0
+    const doctors = d.doctors.length
+    const withPhoto = d.doctors.filter((x) => x.photoUrl).length
+    const withSpecialty = d.doctors.filter((x) => x.specialty).length
+    const noPrice = d.services.filter((x) => x.priceSom == null).length
+    steps.push(
+      { title: 'Слоган', done: Boolean(p?.slogan), go: () => focusField('cs-field-slogan') },
+      { title: 'Текст «О клинике»', done: Boolean(p?.about), go: () => focusField('cs-field-about') },
+      { title: 'Что есть в клинике', done: Boolean(p?.amenities.length), go: () => focusField('cs-field-amenities') },
+      { title: 'Фото клиники', count: `${photos} из 8`, done: photos >= 3, go: () => focusField('cs-field-photos') },
+      { title: 'Частые вопросы', count: `${p?.faq.length ?? 0}`, done: (p?.faq.length ?? 0) >= 3, go: () => focusField('cs-field-faq') },
+      { title: 'Работаем с года', done: Boolean(p?.foundedYear), go: () => focusField('cs-field-foundedYear') },
+      { title: 'Ориентир «Как нас найти»', done: Boolean(p?.landmark), go: () => focusField('cs-field-landmark') },
+      { title: 'Точка на карте', done: d.lat != null, go: () => focusField('about-mapPoint') },
+    )
+    if (doctors) {
+      steps.push(
+        { title: 'Фото врачей', count: `${withPhoto} из ${doctors}`, done: withPhoto === doctors, go: () => openClinic('staff') },
+        { title: 'Профиль врачей на сайте', count: `${withSpecialty} из ${doctors}`, done: withSpecialty === doctors, go: () => openClinic('staff') },
+      )
+    }
+    if (d.services.length) {
+      steps.push({ title: noPrice ? `Цены у ${noPrice} ${noPrice === 1 ? 'услуги' : 'услуг'}` : 'Цены у услуг', done: noPrice === 0, go: () => openClinic('services') })
+    }
+  }
+  const done = steps.filter((x) => x.done).length
+  const percent = steps.length ? Math.round((done / steps.length) * 100) : 0
+  const todo = steps.filter((x) => !x.done)
+  return (
+    <section id="my-site" className="card-block about-card my-site" aria-labelledby="my-site-title">
+      <header className="about-card-head">
+        <h2 id="my-site-title">Мой сайт</h2>
+        <p className="hint">Страница клиники в Tish — ваш сайт: пациенты смотрят врачей, цены, фото и записываются онлайн. Дайте ссылку в Instagram,
+          2ГИС и WhatsApp, QR — на ресепшн.</p>
+      </header>
+      <div className="my-site-link">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="my-site-url">{short}</a>
+        <div className="actions">
+          <a className="btn primary small" href={url} target="_blank" rel="noopener noreferrer">Открыть сайт</a>
+          <button type="button" className="btn small" onClick={() => void copy()}>Скопировать адрес сайта</button>
+        </div>
+        {copied === true && <p className="tone-ok small" role="status">Ссылка {short} скопирована</p>}
+        {copied === false && <p className="hint small" role="status">Скопировать не получилось — нажмите на ссылку и удерживайте, затем «Копировать»</p>}
+      </div>
+      {site.isPending && <Loading />}
+      {d && (
+        <div className="my-site-ready">
+          <p className="my-site-percent"><b>Сайт заполнен на {percent}%</b>{todo.length === 0 && ' — всё готово 🎉'}</p>
+          <div className="my-site-bar" role="progressbar" aria-label="Сайт заполнен" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${percent}%` }} />
+          </div>
+          {todo.length > 0 && (
+            <>
+              <p className="hint small">Добавьте:</p>
+              <ul className="my-site-todo">
+                {todo.map((x) => (
+                  <li key={x.title}><button type="button" className="link" onClick={x.go}>{x.title}{x.count && <span className="hint small"> ({x.count})</span>}</button></li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+      <details className="my-site-qr">
+        <summary>QR-код сайта для печати</summary>
+        <QrBlock link={channelLink(origin, code, 'qr')} />
+      </details>
+    </section>
   )
 }

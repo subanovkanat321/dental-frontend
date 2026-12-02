@@ -19,6 +19,10 @@ beforeEach(() => {
     http.get('*/api/clinic', () => HttpResponse.json(clinic)),
     http.get('*/api/clinic/deposit', () => HttpResponse.json({ mode: 'OFF', hasQr: false } satisfies Schemas['DepositsSettings'])),
     http.get('*/api/service-types', () => HttpResponse.json([])),
+    // «Страница клиники» и «Мой сайт» (V291) ниже формы
+    http.get('*/api/clinic/profile', () => HttpResponse.json({ amenities: [], faq: [] } satisfies Schemas['ClinicProfile'])),
+    http.get('*/api/clinic/photos', () => HttpResponse.json([])),
+    http.get('*/web/clinic', () => HttpResponse.json({ name: 'Тест', settingUp: false, doctors: [], services: [] } satisfies Schemas['ClinicPageControllerPage'])),
   )
 })
 afterEach(() => {

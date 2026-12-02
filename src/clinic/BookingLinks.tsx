@@ -48,7 +48,7 @@ export function BookingLinks({ clinicCode }: { clinicCode: string }) {
 }
 
 /** QR ссылки «на ресепшн»: картинка и «Скачать QR» (SVG — печатается чётко любого размера). */
-function QrBlock({ link }: { link: string }) {
+export function QrBlock({ link }: { link: string }) {
   const qr = useQr(link)
   if (qr === 'error') return <p className="hint small">QR не открылся — обновите страницу.</p>
   if (!qr) return <Spinner />

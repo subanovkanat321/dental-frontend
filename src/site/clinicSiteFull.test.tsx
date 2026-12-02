@@ -87,3 +87,20 @@ test('каталог: чипы «Наркоз/седация», «КТ на ме
   expect(screen.getByRole('heading', { name: 'Улыбка' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '🧸 Детская зона' })).toBeInTheDocument()
 })
+
+test('пустая клиника: первый экран с часами, автотекст «О клинике» из данных, без пустых разделов', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({
+    name: 'Дент', city: 'Бишкек', address: 'ул. Ахунбаева 12', settingUp: false, bookingUrl: '/c/abc123#book',
+    hours: { days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'], start: '09:00', end: '18:00' },
+    doctors: [{ fullName: 'Азамат Беков', id: 1 }, { fullName: 'Чолпон Асанова', id: 2 }], services: [],
+  } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  expect(await screen.findByText('🕘 пн–сб 9:00–18:00')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'О клинике' }))
+    .toHaveTextContent('Стоматология в Бишкеке, ул. Ахунбаева 12: 2 врача, работаем пн–сб 9:00–18:00, запись онлайн.')
+  expect(screen.queryByRole('region', { name: 'Что есть в клинике' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Частые вопросы' })).toBeNull()
+  expect(screen.queryByRole('list', { name: 'Клиника в цифрах' })).toBeNull()
+  expect(screen.getByRole('region', { name: 'Как добраться и контакты' })).toHaveTextContent('Воскресеньевыходной')
+})
