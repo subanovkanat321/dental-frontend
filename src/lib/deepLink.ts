@@ -44,6 +44,8 @@ export type DeepLink = {
   bookLeadId?: number
   /** Токен контакта из бота (?contact=…) */
   contactToken?: string
+  /** QR карты бонусов пациента (?bonus=…, бэкенд V307): токен на 15 минут → карточка пациента своей клиники */
+  bonusToken?: string
   /** Токен черновика помощника в боте (?assist=…) */
   assistToken?: string
   /** Черновик задачи от помощника — открыть окно задачи с заполненными полями */
@@ -82,6 +84,8 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (num('patient')) return { page: 'schedule', bookPatientId: num('patient') }
   const contact = p.get('contact')
   if (contact && /^[A-Za-z0-9_-]{16,64}$/.test(contact)) return { page: 'schedule', contactToken: contact }
+  const bonus = p.get('bonus')
+  if (bonus && /^[A-Za-z0-9_-]{24}$/.test(bonus)) return { page: 'patients', bonusToken: bonus }
   const assist = p.get('assist')
   if (assist && /^[A-Za-z0-9_-]{16,64}$/.test(assist)) return { page: 'schedule', assistToken: assist }
   if (num('patientCard')) return { page: 'patients', patientId: num('patientCard') }

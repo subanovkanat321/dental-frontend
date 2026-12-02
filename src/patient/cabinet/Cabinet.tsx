@@ -9,6 +9,8 @@ import type { ToothState } from '../../medical/toothStates'
 import { useReveal } from '../../site/motion'
 import { dateYear, initials, normalizeLang, serviceEmoji, whenAt, type Lang } from '../i18n'
 import { cabinetText, toothStateText, type CT } from './texts'
+import { BonusCard } from '../BonusCard'
+import { translator } from '../i18n'
 import './cabinet.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -41,6 +43,8 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
   const [lang, setLangState] = useState<Lang>(() => normalizeLang(me.lang))
   const t = useMemo(() => cabinetText(lang), [lang])
   const [who, setWho] = useState<Person>('all')
+  // Открытая «🎁 Карта бонусов» (история и QR для кассы) — id карточки; null — свёрнута
+  const [bonusCard, setBonusCard] = useState<number | null>(null)
   const smile = useQuery({ queryKey: ['smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
   const plans = useQuery({ queryKey: ['patient-plans'], queryFn: () => unwrap(api.GET('/api/patient/plans')) })
   const bonuses = useQuery({ queryKey: ['patient-bonuses'], queryFn: () => unwrap(api.GET('/api/patient/bonuses')) })
@@ -175,9 +179,16 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
                   <h3>{somText(b.balanceSom)}</h3>
                   <p className="cab-muted">{t('bonusAt', { clinic: b.clinicName ?? '' })}{b.patientName ? ` · ${b.patientName}` : ''}</p>
                   {b.spendPercent > 0 && <p className="cab-small">{t('bonusSpend', { p: b.spendPercent })}</p>}
+                  {b.cardId != null && (
+                    <button type="button" className="cab-link" aria-expanded={bonusCard === b.cardId}
+                      onClick={() => setBonusCard(bonusCard === b.cardId ? null : b.cardId)}>{translator(lang)('bonusOpen')}</button>
+                  )}
                 </article>
               ))}
             </div>
+            {bonusCard != null && myBonuses.some((b) => b.cardId === bonusCard) && (
+              <div className="cab-glass cab-bonus-card"><BonusCard cardId={bonusCard} lang={lang} /></div>
+            )}
             {data && (
               <label className="cab-toggle cab-glass">
                 <input type="checkbox" checked={data.reminders} disabled={reminders.isPending} onChange={(e) => reminders.mutate(e.target.checked)} />

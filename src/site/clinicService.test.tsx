@@ -153,3 +153,23 @@ test('«Почему нас рекомендуют»: будни до 18:00, о�
   await screen.findByRole('region', { name: 'Услуги' })
   expect(screen.queryByRole('region', { name: 'Почему нас рекомендуют' })).toBeNull()
 })
+
+test('«Записаться» в карточке раздела: запись на весь экран сразу с этим разделом (?group=), «Назад» — снова страница', async () => {
+  serve(page, '/c/test1')
+  const user = userEvent.setup()
+  render(<ClinicSite />)
+  const cards = await screen.findByRole('region', { name: 'Услуги' })
+  const implants = within(cards).getAllByRole('listitem').find((li) => li.textContent?.includes('Имплантация'))!
+  await user.click(within(implants).getByRole('button', { name: 'Записаться' }))
+  expect(window.location.search).toBe('?group=IMPLANTS')
+  expect(window.location.hash).toBe('#book')
+  // Раздел «Имплантация» раскрыт: его услуги — сразу кнопками, без «Что вас беспокоит?»
+  expect(await screen.findByRole('button', { name: /Имплант Straumann/ })).toBeInTheDocument()
+})
+
+test('страница услуги синей клиники — та же синяя палитра, что у сайта клиники', async () => {
+  serve({ ...page, profile: { amenities: [], faq: [], siteColor: 'BLUE' } })
+  const { container } = render(<ClinicServicePage />)
+  await screen.findByRole('heading', { level: 1, name: /Имплантация зубов/ })
+  expect(container.querySelector('main')).toHaveClass('site-color-blue')
+})

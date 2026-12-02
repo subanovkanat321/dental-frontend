@@ -35,6 +35,8 @@ export type SmileActions = {
   teeth?: () => void
   /** «🪥 Чистка зубов» — таймер и серия дней */
   brush?: () => void
+  /** «🎁 Карта бонусов» клиники: история и QR для кассы */
+  bonus?: (cardId: number) => void
   /** «Записаться на следующий шаг» плана лечения — в клинике плана, с услугой и врачом этапа */
   bookNext?: (plan: Schemas['PlanOffersPatientPlan']) => Promise<void>
   errorText: (e: unknown) => string
@@ -121,6 +123,9 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
                 <strong>{t('smileBonus', { som: somText(b.balanceSom), clinic: b.clinicName ?? '' })}</strong>
                 {b.patientName && <span className="hint">👤 {b.patientName}</span>}
                 <span className="hint">{t('smileBonusHint', { p: b.spendPercent })}</span>
+                {actions.bonus && b.cardId != null && (
+                  <button type="button" className="btn small" onClick={() => actions.bonus!(b.cardId)}>{t('bonusOpen')}</button>
+                )}
               </li>
             ))}
           </ul>

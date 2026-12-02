@@ -162,11 +162,49 @@ test('«🎁 Бонусы» клиник: остаток в сомах и до �
     http.get('*/api/patient/me', () => HttpResponse.json(me())),
     http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
     http.get('*/api/patient/bonuses', () => HttpResponse.json([
-      { clinicId: 1, clinicName: 'Стоматология «Тест»', balanceSom: 450, spendPercent: 30 },
+      { clinicId: 1, clinicName: 'Стоматология «Тест»', balanceSom: 450, spendPercent: 30, cardId: 77 },
     ] satisfies Schemas['CashbackBalance'][])),
   )
   const user = userEvent.setup()
   await openSmile(user)
   expect(await screen.findByText(/🎁 Бонусы: 450 сом в «Стоматология «Тест»»/)).toBeInTheDocument()
   expect(screen.getByText(/Спишутся при оплате в этой клинике — до 30\s% счёта/)).toBeInTheDocument()
+})
+
+test('«🎁 Карта бонусов»: остаток, как это работает, история и QR для кассы с токеном, а не телефоном', async () => {
+  fakeTelegram()
+  let qrAsked = 0
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
+    http.get('*/api/patient/bonuses', () => HttpResponse.json([
+      { clinicId: 1, clinicName: 'Стоматология «Тест»', balanceSom: 450, spendPercent: 30, cardId: 77 },
+    ] satisfies Schemas['CashbackBalance'][])),
+    http.get('*/api/patient/bonuses/77', () => HttpResponse.json({
+      cardId: 77, clinicId: 1, clinicName: 'Стоматология «Тест»', balanceSom: 450, earnPercent: 5, spendPercent: 30, expireMonths: 12,
+      entries: [
+        { id: 3, kind: 'SPEND', deltaSom: -100, at: '2026-11-20T06:00:00Z' },
+        { id: 2, kind: 'EARN', deltaSom: 350, at: '2026-11-01T06:00:00Z' },
+        { id: 1, kind: 'WELCOME', deltaSom: 200, at: '2026-10-01T06:00:00Z' },
+      ],
+    } satisfies Schemas['CashbackCard'])),
+    http.post('*/api/patient/bonuses/77/qr', () => {
+      qrAsked++
+      return HttpResponse.json({ token: 'AbCdEfGhIjKlMnOpQrStUvWx', expiresAt: '2026-12-02T10:15:00Z' } satisfies Schemas['CashbackCardQr'])
+    }),
+  )
+  const user = userEvent.setup()
+  await openSmile(user)
+  await user.click(await screen.findByRole('button', { name: 'Открыть карту бонусов' }))
+  const card = await screen.findByRole('region', { name: '🎁 Карта бонусов' })
+  expect(within(card).getByText('450 сом')).toBeInTheDocument()
+  expect(within(card).getByText(/За каждую оплату приёма — 5\s% бонусами/)).toBeInTheDocument()
+  expect(within(card).getByText(/сгорают через 12\s?мес/)).toBeInTheDocument()
+  expect(within(card).getByText('Приветственные бонусы')).toBeInTheDocument()
+  expect(within(card).getByText('−100 сом')).toBeInTheDocument()
+  await user.click(within(card).getByRole('button', { name: /Показать QR на кассе/ }))
+  const qr = await within(card).findByRole('img', { name: '🎁 Карта бонусов' })
+  expect(qrAsked).toBe(1)
+  expect(qr.getAttribute('data-link')).toMatch(/\?bonus=AbCdEfGhIjKlMnOpQrStUvWx$/)
+  expect(qr.getAttribute('data-link')).not.toContain('996')
 })

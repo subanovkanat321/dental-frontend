@@ -4500,6 +4500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/bonuses/{cardId}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["qr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-tags": {
         parameters: {
             query?: never;
@@ -5211,7 +5227,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["qr"];
+        get: operations["qr_1"];
         put?: never;
         post: operations["uploadQr_1"];
         delete: operations["deleteQr_1"];
@@ -5531,10 +5547,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["qr_1"];
+        get: operations["qr_2"];
         put?: never;
         post: operations["uploadQr_2"];
         delete: operations["deleteQr_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/cashback/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scan_1"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8244,6 +8276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/bonuses/{cardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["card_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-questions": {
         parameters: {
             query?: never;
@@ -8843,7 +8891,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["qr_2"];
+        get: operations["qr_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9531,7 +9579,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["card_1"];
+        get: operations["card_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13429,6 +13477,11 @@ export interface components {
             /** Format: int64 */
             appointmentId?: number;
         };
+        CashbackCardQr: {
+            token?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
         PatientSourcesControllerMove: {
             /** Format: int32 */
             direction?: number;
@@ -13833,6 +13886,15 @@ export interface components {
             unchanged: number;
             /** Format: int32 */
             errorCount: number;
+        };
+        CashbackScanRequest: {
+            token?: string;
+        };
+        CashbackScanned: {
+            /** Format: int64 */
+            patientId: number;
+            /** Format: int32 */
+            balanceSom: number;
         };
         AgreementControllerAccept: {
             sha256?: string;
@@ -16400,6 +16462,34 @@ export interface components {
             /** Format: int32 */
             spendPercent: number;
             patientName?: string;
+            /** Format: int64 */
+            cardId: number;
+        };
+        CashbackCard: {
+            /** Format: int64 */
+            cardId: number;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName?: string;
+            patientName?: string;
+            /** Format: int32 */
+            balanceSom: number;
+            /** Format: int32 */
+            earnPercent: number;
+            /** Format: int32 */
+            spendPercent: number;
+            /** Format: int32 */
+            expireMonths: number;
+            entries?: components["schemas"]["CashbackCardEntry"][];
+        };
+        CashbackCardEntry: {
+            /** Format: int64 */
+            id: number;
+            kind?: string;
+            /** Format: int32 */
+            deltaSom: number;
+            /** Format: date-time */
+            at?: string;
         };
         QuestionControllerQuestionList: {
             questions?: components["schemas"]["PatientQuestionsQuestionView"][];
@@ -26958,6 +27048,28 @@ export interface operations {
             };
         };
     };
+    qr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashbackCardQr"];
+                };
+            };
+        };
+    };
     all_4: {
         parameters: {
             query?: never;
@@ -28254,7 +28366,7 @@ export interface operations {
             };
         };
     };
-    qr: {
+    qr_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -28889,7 +29001,7 @@ export interface operations {
             };
         };
     };
-    qr_1: {
+    qr_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -28952,6 +29064,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepositsSettings"];
+                };
+            };
+        };
+    };
+    scan_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashbackScanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashbackScanned"];
                 };
             };
         };
@@ -33088,6 +33224,28 @@ export interface operations {
             };
         };
     };
+    card_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashbackCard"];
+                };
+            };
+        };
+    };
     list_18: {
         parameters: {
             query?: {
@@ -33894,7 +34052,7 @@ export interface operations {
             };
         };
     };
-    qr_2: {
+    qr_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -34883,7 +35041,7 @@ export interface operations {
             };
         };
     };
-    card_1: {
+    card_2: {
         parameters: {
             query?: never;
             header?: never;
