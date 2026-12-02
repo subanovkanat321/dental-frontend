@@ -49,12 +49,14 @@ interface FrontParams {
   rz: number
 }
 
-function frontTooth(x: number, y: number, z: number, p: FrontParams): number {
+function frontTooth(x: number, y: number, z: number, p: FrontParams, taper: number): number {
   const t = clamp01(y / p.h)
-  const hw = p.neck + (p.wide - p.neck) * smoothstep(-0.05, 0.75, t)
+  // Перетяжка ниже шейки (taper > 0 — только картинки формулы, tools/tooth-sprites): коронка плавно сужается в корень
+  const below = 1 - 0.3 * taper * smoothstep(0.0, -0.22, y)
+  const hw = (p.neck + (p.wide - p.neck) * smoothstep(-0.05, 0.75, t)) * below
   const q = x / hw
   const q2 = Math.min(q * q, 1.4)
-  const neckIn = 0.86 + 0.14 * smoothstep(0, 0.18, t)
+  const neckIn = (0.86 + 0.14 * smoothstep(0, 0.18, t)) * below
   // Губная поверхность выпуклая и к краю уходит к язычной; поперёк — тоже выпуклая
   const zLab = (p.edge + (p.lab - p.edge) * (1 - t ** 1.7)) * neckIn - 0.07 * q2 * (1 - 0.4 * t)
     // две пологие бороздки между долями (три доли роста видны на губной стороне у края)
@@ -84,11 +86,11 @@ function taperedRoot(x: number, y: number, z: number, len: number, rx: number, r
  * Тело жевательного зуба: «бочка» со скруглённым сечением (суперэллипс), выпуклость в пришеечной
  * трети (щёчная сторона) и в средней (язычная), к шейке сужается.
  */
-function posteriorBody(x: number, y: number, z: number, hw: number, hb: number, hl: number, h: number): number {
+function posteriorBody(x: number, y: number, z: number, hw: number, hb: number, hl: number, h: number, taper: number): number {
   const t = clamp01(y / h)
   const bulgeB = 1 + 0.16 * Math.sin(Math.PI * Math.min(1, t * 1.6)) - 0.1 * t * t
   const bulgeL = 1 + 0.14 * Math.sin(Math.PI * Math.min(1, t * 1.1))
-  const neck = 0.84 + 0.16 * smoothstep(0, 0.3, t)
+  const neck = (0.84 + 0.16 * smoothstep(0, 0.3, t)) * (1 - 0.22 * taper * smoothstep(0.0, -0.22, y))
   const w = hw * (neck + 0.08 * Math.sin(Math.PI * Math.min(1, t * 1.2)))
   const zr = z >= 0 ? hb * bulgeB * neck : hl * bulgeL * neck
   const ax = Math.abs(x) / w, az = Math.abs(z) / zr
@@ -96,8 +98,8 @@ function posteriorBody(x: number, y: number, z: number, hw: number, hb: number, 
   return (r - 1) * Math.min(w, zr)
 }
 
-function premolar(x: number, y: number, z: number, upper: boolean): number {
-  const body = posteriorBody(x, y, z, 0.31, 0.36, upper ? 0.35 : 0.3, 0.75)
+function premolar(x: number, y: number, z: number, upper: boolean, taper: number): number {
+  const body = posteriorBody(x, y, z, 0.31, 0.36, upper ? 0.35 : 0.3, 0.75, taper)
   // Щёчный бугор выше; у нижнего язычный маленький, у верхнего — почти такой же
   let top = 0.5
   top += hill(x, z, -0.02, 0.15, 0.27, 0.2, 0.15)
@@ -132,8 +134,8 @@ function molarTop(x: number, z: number, upper: boolean): number {
   return top
 }
 
-function molar(x: number, y: number, z: number, upper: boolean): number {
-  const body = posteriorBody(x, y, z, 0.53, upper ? 0.47 : 0.43, upper ? 0.47 : 0.41, 0.66)
+function molar(x: number, y: number, z: number, upper: boolean, taper: number): number {
+  const body = posteriorBody(x, y, z, 0.53, upper ? 0.47 : 0.43, upper ? 0.47 : 0.41, 0.66, taper)
   let crown = smax(body, (y - molarTop(x, z, upper)) * 0.55, 0.06)
   crown = smax(crown, -y - 0.25, 0.05)
   const trunk = sdRoundBox(x, y + 0.12, z, 0.42, 0.26, upper ? 0.4 : 0.36, 0.2)
@@ -153,17 +155,24 @@ const LOWER_INCISOR: FrontParams = { neck: 0.2, wide: 0.27, h: 0.95, lab: 0.27, 
 const UPPER_CANINE: FrontParams = { neck: 0.29, wide: 0.39, h: 1.05, lab: 0.38, ling: 0.36, edge: 0.07, distal: 0.05, mesial: 0.03, cusp: 0.28, root: 1.75, rx: 0.22, rz: 0.3 }
 const LOWER_CANINE: FrontParams = { neck: 0.26, wide: 0.35, h: 1.1, lab: 0.36, ling: 0.34, edge: 0.06, distal: 0.05, mesial: 0.03, cusp: 0.24, root: 1.6, rx: 0.2, rz: 0.3 }
 
-export const SHAPES: Record<JawShape, (x: number, y: number, z: number) => number> = {
-  incisorUpperCentral: (x, y, z) => frontTooth(x, y, z, UPPER_CENTRAL),
-  incisorUpperLateral: (x, y, z) => frontTooth(x, y, z, UPPER_LATERAL),
-  incisorLower: (x, y, z) => frontTooth(x, y, z, LOWER_INCISOR),
-  canineUpper: (x, y, z) => frontTooth(x, y, z, UPPER_CANINE),
-  canineLower: (x, y, z) => frontTooth(x, y, z, LOWER_CANINE),
-  premolarUpper: (x, y, z) => premolar(x, y, z, true),
-  premolarLower: (x, y, z) => premolar(x, y, z, false),
-  molarUpper: (x, y, z) => molar(x, y, z, true),
-  molarLower: (x, y, z) => molar(x, y, z, false),
+/**
+ * Поля расстояний девяти форм. neckTaper — перетяжка коронки ниже шейки: 0 у атласа и картинок «Для пациента»
+ * (SHAPES), 1 у картинок зубной формулы (tools/tooth-sprites — владелец их одобрил такими, 2026-12-02).
+ */
+export function makeShapes(neckTaper = 0): Record<JawShape, (x: number, y: number, z: number) => number> {
+  return {
+    incisorUpperCentral: (x, y, z) => frontTooth(x, y, z, UPPER_CENTRAL, neckTaper),
+    incisorUpperLateral: (x, y, z) => frontTooth(x, y, z, UPPER_LATERAL, neckTaper),
+    incisorLower: (x, y, z) => frontTooth(x, y, z, LOWER_INCISOR, neckTaper),
+    canineUpper: (x, y, z) => frontTooth(x, y, z, UPPER_CANINE, neckTaper),
+    canineLower: (x, y, z) => frontTooth(x, y, z, LOWER_CANINE, neckTaper),
+    premolarUpper: (x, y, z) => premolar(x, y, z, true, neckTaper),
+    premolarLower: (x, y, z) => premolar(x, y, z, false, neckTaper),
+    molarUpper: (x, y, z) => molar(x, y, z, true, neckTaper),
+    molarLower: (x, y, z) => molar(x, y, z, false, neckTaper),
+  }
 }
+export const SHAPES = makeShapes()
 
 /** Ширина коронки процедурной формы (по x) в единицах модели — от неё масштаб под ширину реального зуба. */
 const SHAPE_WIDTH: Record<JawShape, number> = {
@@ -184,7 +193,7 @@ export const PROCEDURAL_METRICS = Object.fromEntries((Object.keys(SHAPE_WIDTH) a
   .map((k) => [k, { width: SHAPE_WIDTH[k], crownH: CROWN_H[k] }])) as ShapeMetrics
 
 /** Граница эмали и цемента: на губной и язычной сторонах ниже, между зубами (проксимально) — выше. */
-const CEJ_ARC: Record<JawShape, number> = {
+export const CEJ_ARC: Record<JawShape, number> = {
   incisorUpperCentral: 0.2, incisorUpperLateral: 0.18, incisorLower: 0.16, canineUpper: 0.16, canineLower: 0.14,
   premolarUpper: 0.09, premolarLower: 0.09, molarUpper: 0.05, molarLower: 0.05,
 }

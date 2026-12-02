@@ -1,6 +1,6 @@
 /**
- * Спрайты зубов для зубной формулы CRM: девять настоящих форм зубов 3D-атласа (BodyParts3D,
- * src/atlas/geometry/realTeeth.ts) тем же материалом эмали, что в атласе, — в две картинки-полосы:
+ * Спрайты зубов для зубной формулы CRM: девять форм 3D-атласа (src/atlas/geometry/jawModel.ts) тем же
+ * материалом эмали, что в атласе, — в две картинки-полосы:
  *
  *   вид сбоку (с губной/щёчной стороны) с корнями: верхние зубы — коронкой вниз, нижние — коронкой вверх;
  *   вид на жевательную поверхность (окклюзионный) — под кружок поверхностей.
@@ -14,12 +14,10 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
-import { createMaterials } from '../../src/atlas/engine/materials'
-import { applySurface } from '../../src/atlas/engine/surface'
-import { toothColor, type JawShape } from '../../src/atlas/geometry/jawModel'
-import type { MeshData } from '../../src/atlas/geometry/mesher'
-import { loadRealTeeth, REAL_TEETH } from '../../src/atlas/geometry/realTeeth'
+import { CROWN_H, makeShapes, type JawShape } from '../../src/atlas/geometry/jawModel'
+import { makeGrid, sample, surfaceNets } from '../../src/atlas/geometry/mesher'
 import { smoothstep } from '../../src/atlas/geometry/sdf'
+import { setSpriteShape, spriteMaterial, spriteToothColor } from './look'
 
 /** Порядок форм в полосе — тот же читает src/medical/toothSprites.ts. */
 const ORDER: JawShape[] = ['incisorUpperCentral', 'incisorUpperLateral', 'canineUpper', 'premolarUpper', 'molarUpper',
@@ -31,9 +29,14 @@ const ROOT_SQUASH = 0.86
 const SIDE = { x: 0.775, top: 1.14, bottom: -1.65 }
 /** Кадр вида сверху: квадрат ±0,64. */
 const TOP = 0.64
-/** Размер клетки полосы, px (в 3 раза больше итогового — скрипт уменьшит со сглаживанием). */
-const SIDE_CELL = { w: 360, h: 648 }
-const TOP_CELL = 600
+/**
+ * Во сколько раз рисуем крупнее итоговой картинки: скрипт уменьшит со сглаживанием (lanczos). Вчетверо, а не втрое —
+ * край зуба ровнее и мелкий рельеф эмали не рябит.
+ */
+const SS = 4
+/** Размер клетки полосы, px (итоговая — 120 × 216 и 200 × 200). */
+const SIDE_CELL = { w: 120 * SS, h: 216 * SS }
+const TOP_CELL = 200 * SS
 
 type Meta = { neck: number; tip: number; cx: number; hw: number }
 
@@ -42,49 +45,46 @@ function upper(s: JawShape): boolean {
 }
 
 /**
- * Масштаб картинки: зубы базы крупнее «учебной» модели атласа, а кадр формулы (40 × 72) прежний — пометки
- * состояний привязаны к шейке на тех же местах. Длинные резцы и клыки уменьшены сильнее (иначе режущий край
- * уходит за кадр), жевательные — меньше: в клетке формулы моляр не должен выглядеть мельче резца.
+ * Корни в атласе — тонкие конусы (в 3D их держит кость), а маленькой картинкой они читались как шипы, и у шейки
+ * была «ступенька» (коронка заметно шире корня). Утолщаем корень сдвигом поверхности поля расстояний наружу:
+ * сильнее всего у шейки (коронка плавно переходит в корень, как у настоящего зуба), к верхушке меньше.
  */
-const SPRITE_SCALE: Record<JawShape, number> = {
-  incisorUpperCentral: 0.78, incisorUpperLateral: 0.8, canineUpper: 0.8, premolarUpper: 0.88, molarUpper: 0.92,
-  incisorLower: 0.82, canineLower: 0.8, premolarLower: 0.88, molarLower: 0.92,
+const ROOT_WIDEN = 0.28
+/** Формы с перетяжкой ниже шейки — как на одобренных картинках (атлас — без неё). */
+const SHAPES = makeShapes(1)
+const field = (shape: JawShape) => (x: number, y: number, z: number) => {
+  // Растягиваем поперёк (сжимаем координаты x, z): непрерывно от шейки, без кольца на границе
+  const s = 1 - ROOT_WIDEN * smoothstep(-0.12, -0.5, y)
+  return SHAPES[shape](x * s, y, z * s) * s
 }
-/**
- * Корень на картинке немного толще, чем у зуба базы: маленькой картинкой тонкий корень читается как шип. Утолщаем
- * поперёк (x, z), сильнее у шейки — плавно, без кольца на границе.
- */
-const ROOT_WIDEN = 0.12
 
 /**
  * Цвет как у зуба на фото, не как в разрезе атласа: корень — светлый тёплый цемент (в атласе он насыщенно-жёлтый,
  * на белой карточке выглядел оранжевым), переход у шейки мягкий.
  */
 function color(shape: JawShape, x: number, y: number, z: number, out: Float32Array, o: number): void {
-  toothColor(shape, x, y, z, out, o, REAL_TEETH[shape].crownH)
+  spriteToothColor(shape, x, y, z, out, o)
   const root = 1 - smoothstep(-0.16, 0.04, y)
   const lin = (c: number) => c ** 2.2
-  const tone = [lin(0.84), lin(0.78), lin(0.67)]
-  // Альбедо ниже белого: светлая сторона не упирается в белый, тени читаются (как на фото зуба на белом фоне).
-  // Коронка светлее корня: у настоящего зуба эмаль заметно белее цемента — так шейка видна и без линии
-  const albedo = 0.86 - 0.08 * root
-  for (let k = 0; k < 3; k++) out[o + k] = (out[o + k]! + (tone[k]! - out[o + k]!) * root) * albedo
+  const tone = [lin(0.86), lin(0.82), lin(0.74)]
+  // Альбедо ниже белого: светлая сторона не упирается в белый, тени читаются (как на фото зуба на белом фоне)
+  for (let k = 0; k < 3; k++) out[o + k] = (out[o + k]! + (tone[k]! - out[o + k]!) * root) * 0.78
 }
 
-function geometry(shape: JawShape, mesh: MeshData): THREE.BufferGeometry {
+function geometry(shape: JawShape): THREE.BufferGeometry {
+  const g = makeGrid([-0.8, -2.3, -0.8], [0.8, 1.2, 0.8], 0.014)
+  const mesh = surfaceNets(g, sample(g, field(shape)))
   const p = mesh.positions, n = mesh.normals
   const colors = new Float32Array(p.length)
   for (let v = 0; v < p.length; v += 3) {
-    const x = p[v]!, y = p[v + 1]!, z = p[v + 2]!
-    color(shape, x, y, z, colors, v)
-    // Утолщение корня и сжатие его по высоте: позиция ×k, нормаль — обратной матрицей (÷k) и заново единичной
-    const w = 1 + ROOT_WIDEN * smoothstep(-0.05, -0.6, y)
-    const ky = y < 0 ? ROOT_SQUASH : 1
-    const k = SPRITE_SCALE[shape]
-    p[v] = x * w * k; p[v + 1] = y * ky * k; p[v + 2] = z * w * k
-    n[v]! /= w; n[v + 1]! /= ky; n[v + 2]! /= w
-    const l = Math.hypot(n[v]!, n[v + 1]!, n[v + 2]!)
-    n[v]! /= l; n[v + 1]! /= l; n[v + 2]! /= l
+    color(shape, p[v]!, p[v + 1]!, p[v + 2]!, colors, v)
+    if (p[v + 1]! < 0) {
+      // Масштаб по y: позиция ×k, нормаль — обратной матрицей (÷k) и заново единичной
+      p[v + 1]! *= ROOT_SQUASH
+      n[v + 1]! /= ROOT_SQUASH
+      const l = Math.hypot(n[v]!, n[v + 1]!, n[v + 2]!)
+      n[v]! /= l; n[v + 1]! /= l; n[v + 2]! /= l
+    }
   }
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(p, 3))
@@ -98,7 +98,7 @@ function geometry(shape: JawShape, mesh: MeshData): THREE.BufferGeometry {
       colors[w * 3]! *= 1 - 0.35 * d
       colors[w * 3 + 1]! *= 1 - 0.5 * d
       colors[w * 3 + 2]! *= 1 - 0.7 * d
-      ao[w] = 1 - (1 - ao[w]!) * 0.55
+      ao[w] = 1 - (1 - ao[w]!) * 0.7
     }
     geo.setAttribute('ao', new THREE.BufferAttribute(ao, 1))
   }
@@ -109,7 +109,7 @@ function geometry(shape: JawShape, mesh: MeshData): THREE.BufferGeometry {
 /** Где на картинке вида сбоку шейка, кончик коронки и середина коронки — в единицах рисунка 40 × 72. */
 function sideMeta(shape: JawShape, geo: THREE.BufferGeometry): Meta {
   const p = geo.getAttribute('position') as THREE.BufferAttribute
-  const h = REAL_TEETH[shape].crownH * SPRITE_SCALE[shape]
+  const h = CROWN_H[shape]
   let lo = Infinity, hi = -Infinity, tipY = 0
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i), x = p.getX(i)
@@ -124,101 +124,81 @@ function sideMeta(shape: JawShape, geo: THREE.BufferGeometry): Meta {
   return { neck: r(toY(0)), tip: r(toY(tipY)), cx: r((toX(lo) + toX(hi)) / 2), hw: r(Math.abs(toX(hi) - toX(lo)) / 2) }
 }
 
-/** Сколько корней (и каналов на картинке) у формы: верхний премоляр — щёчный и нёбный, моляры — 3 и 2. */
-const ROOTS: Record<JawShape, number> = {
-  incisorUpperCentral: 1, incisorUpperLateral: 1, canineUpper: 1, premolarUpper: 2, molarUpper: 3,
-  incisorLower: 1, canineLower: 1, premolarLower: 1, molarLower: 2,
-}
-
 /**
- * Каналы по корням этой картинки — линии от камеры пульпы (середина коронки у шейки) к верхушке каждого корня,
- * в единицах рисунка 40 × 72. Канал идёт по середине корня, поэтому середины ищем в 3D, а не на картинке:
- *   1. вершины нижней (верхушечной) половины корня делим на столько групп, сколько у формы корней (k-средних по x, z) —
- *      так узнаём, где какой корень;
- *   2. режем корень на слои по высоте; в каждом слое вершины относим к ближайшему корню (центры корней уточняются
- *      от слоя к слою — корни наклонены), середина рамки группы — точка канала (вершины лежат на поверхности кольцом,
- *      поэтому середина рамки точнее среднего);
- *   3. линию сглаживаем и проецируем на картинку той же камерой, что рисовала зуб.
- * У шейки корни слиты в общий ствол — там точки разных каналов почти совпадают, линии сходятся к камере пульпы.
+ * Каналы по корням этой картинки — линии от камеры пульпы (середина коронки у шейки) к верхушке каждого видимого
+ * корня, в единицах рисунка 40 × 72. Корень на картинке — полосы вершин ниже шейки: в каждой полосе по высоте
+ * находим группы точек по x (между корнями — щель), середина группы — точка канала; группы соседних полос
+ * связываем по ближайшему x. Так каналы идут ровно по корням спрайта: у моляров — по трём (двум) корням,
+ * у премоляров — по двум (одному), у резцов и клыков — по одному.
  */
 function canalPaths(shape: JawShape, mesh: THREE.Mesh, camera: THREE.Camera): [number, number][][] {
   const p = mesh.geometry.getAttribute('position') as THREE.BufferAttribute
+  const v = new THREE.Vector3()
+  const pts: [number, number, number][] = [] // x, y на картинке и глубина корня (0 — шейка, 1 — верхушка)
   let minY = 0
   for (let i = 0; i < p.count; i++) minY = Math.min(minY, p.getY(i))
-  const verts: { x: number; y: number; z: number; t: number }[] = []
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i)
-    if (y < -0.04) verts.push({ x: p.getX(i), y, z: p.getZ(i), t: y / minY })
+    if (y > -0.08) continue
+    v.set(p.getX(i), y, p.getZ(i)).applyMatrix4(mesh.matrixWorld).project(camera)
+    pts.push([(v.x + 1) / 2 * 40, (1 - v.y) / 2 * 72, y / minY])
   }
-  const k = ROOTS[shape]
-  const kmeans = (pts: { x: number; z: number }[], seeds: { x: number; z: number }[]) => {
-    let c = seeds.map((q) => ({ ...q }))
-    for (let it = 0; it < 12; it++) {
-      const sum = c.map(() => ({ x: 0, z: 0, n: 0 }))
-      for (const q of pts) {
-        let best = 0
-        c.forEach((cc, j) => { if (Math.hypot(q.x - cc.x, q.z - cc.z) < Math.hypot(q.x - c[best]!.x, q.z - c[best]!.z)) best = j })
-        sum[best]!.x += q.x; sum[best]!.z += q.z; sum[best]!.n++
-      }
-      c = c.map((cc, j) => (sum[j]!.n ? { x: sum[j]!.x / sum[j]!.n, z: sum[j]!.z / sum[j]!.n } : cc))
-    }
-    return c
-  }
-  // 1. Корни по верхушечной половине: затравки — самые далёкие друг от друга точки
-  const apical = verts.filter((q) => q.t > 0.5)
-  const seeds = [apical.reduce((a, q) => (q.t > a.t ? q : a))]
-  while (seeds.length < k) {
-    seeds.push(apical.reduce((a, q) => {
-      const d = (w: typeof q) => Math.min(...seeds.map((s0) => Math.hypot(w.x - s0.x, w.z - s0.z)))
-      return d(q) > d(a) ? q : a
-    }))
-  }
-  const roots = kmeans(apical, seeds)
-  // 2. Слои от верхушки к шейке, центры корней ведём за наклоном
-  const BANDS = 16
-  const tracks: ({ x: number; y: number; z: number } | null)[][] = roots.map(() => [])
-  let centers = roots
-  for (let b = BANDS - 1; b >= 0; b--) {
-    const t = 0.06 + (b / (BANDS - 1)) * 0.9, half = 0.9 / (BANDS - 1) / 2
-    const band = verts.filter((q) => Math.abs(q.t - t) <= half)
-    if (band.length >= 4 * k) centers = kmeans(band, centers)
-    const groups = centers.map(() => [] as typeof band)
+  const BANDS = 12
+  const levels: { x: number; y: number }[][] = []
+  for (let b = 0; b < BANDS; b++) {
+    const lo = 0.06 + b * 0.072, hi = lo + 0.05
+    const band = pts.filter((q) => q[2] >= lo && q[2] < hi).sort((a, c) => a[0] - c[0])
+    const groups: [number, number][][] = []
     for (const q of band) {
-      let best = 0
-      centers.forEach((cc, j) => { if (Math.hypot(q.x - cc.x, q.z - cc.z) < Math.hypot(q.x - centers[best]!.x, q.z - centers[best]!.z)) best = j })
-      groups[best]!.push(q)
+      const last = groups[groups.length - 1]
+      if (last && q[0] - last[last.length - 1]![0] < 0.55) last.push([q[0], q[1]])
+      else groups.push([[q[0], q[1]]])
     }
-    // Слитые корни (общий ствол у шейки): группы касаются друг друга — точку не ставим, линия пойдёт от камеры
-    // пульпы прямо к месту, где корень отделился (иначе k-средних режет ствол на части и линии перекрещиваются)
-    const touching = (a: typeof band, c: typeof band) => a.some((q) => c.some((w) => Math.hypot(q.x - w.x, q.z - w.z) < 0.07))
-    groups.forEach((g, j) => {
-      if (g.length < 4 || groups.some((o, l) => l !== j && o.length >= 4 && touching(g, o))) { tracks[j]!.push(null); return }
-      const xs = g.map((q) => q.x), zs = g.map((q) => q.z)
-      tracks[j]!.push({ x: (Math.min(...xs) + Math.max(...xs)) / 2, y: minY * t, z: (Math.min(...zs) + Math.max(...zs)) / 2 })
+    // Корни, которые на картинке почти слиты (верхний премоляр — щёчный и нёбный, верхний моляр — дистальный щёчный и
+    // нёбный): щели нет, а каналы разные. Самую широкую группу делим пополам по x — корни идут рядом
+    const expect = shape === 'premolarUpper' ? 2 : shape === 'molarUpper' ? 3 : 1
+    if (groups.length > 0 && groups.length < expect && b >= 3) {
+      const w = (g: [number, number][]) => g[g.length - 1]![0] - g[0]![0]
+      const k = groups.reduce((best, g, i) => (w(g) > w(groups[best]!) ? i : best), 0)
+      const g = groups[k]!
+      const mid = (g[0]![0] + g[g.length - 1]![0]) / 2
+      groups.splice(k, 1, g.filter((q) => q[0] < mid), g.filter((q) => q[0] >= mid))
+    }
+    levels.push(groups.filter((g) => g.length > 6).map((g) => ({
+      x: (g[0]![0] + g[g.length - 1]![0]) / 2,
+      y: g.reduce((s, q) => s + q[1], 0) / g.length,
+    })))
+  }
+  // Связать полосы в линии: каждая линия тянется вниз к ближайшей точке следующей полосы
+  const lines: { x: number; y: number }[][] = levels[0]!.map((q) => [q])
+  for (let b = 1; b < BANDS; b++) {
+    const used = new Set<number>()
+    for (const line of lines) {
+      const end = line[line.length - 1]!
+      let best = -1, dist = 2.5
+      levels[b]!.forEach((q, k) => { const d = Math.abs(q.x - end.x); if (d < dist) { dist = d; best = k } })
+      if (best >= 0) { line.push(levels[b]![best]!); used.add(best) }
+    }
+    // Корень разделился (моляр: общий ствол → корни) — новая линия от ближайшей
+    levels[b]!.forEach((q, k) => {
+      if (used.has(k)) return
+      const from = lines.map((l) => l[l.length - 1]!).reduce((a, c) => (Math.abs(c.x - q.x) < Math.abs(a.x - q.x) ? c : a))
+      lines.push([from, q])
     })
   }
   const m = sideMetaCache[shape]!
+  const chamber: [number, number] = [m.cx, m.neck + (m.tip - m.neck) * 0.22]
   const r = (n: number) => Math.round(n * 10) / 10
-  const chamber: [number, number] = [r(m.cx), r(m.neck + (m.tip - m.neck) * 0.22)]
-  const v = new THREE.Vector3()
-  return tracks.map((tr) => {
-    // От шейки к верхушке; пустые слои (корень уже кончился) — отбросить
-    let pts = tr.reverse().filter((q): q is { x: number; y: number; z: number } => q !== null)
-    // Первый слой после развилки — на самом её краю, точка там смещена: начинаем со следующего
-    if (k > 1) pts = pts.slice(1)
-    const smooth = pts.map((q, i) => {
-      const a = pts[Math.max(0, i - 1)]!, c = pts[Math.min(pts.length - 1, i + 1)]!
-      return i === 0 || i === pts.length - 1 ? q : { x: (a.x + 2 * q.x + c.x) / 4, y: q.y, z: (a.z + 2 * q.z + c.z) / 4 }
-    })
-    return [chamber, ...smooth.map((q) => {
-      v.set(q.x, q.y, q.z).applyMatrix4(mesh.matrixWorld).project(camera)
-      return [r((v.x + 1) / 2 * 40), r((1 - v.y) / 2 * 72)] as [number, number]
-    })]
-  }).filter((l) => l.length >= 6)
+  // Две линии пришли к одной верхушке — оставляем длинную (короткая срезала угол)
+  const ends = lines.filter((l) => l.length >= 6)
+  const kept = ends.filter((l, i) => !ends.some((o, j) => j !== i && o.length > l.length
+    && Math.hypot(o[o.length - 1]!.x - l[l.length - 1]!.x, o[o.length - 1]!.y - l[l.length - 1]!.y) < 1))
+  return kept.map((l) => [chamber, ...l.map((q) => [q.x, q.y] as [number, number])])
+    .map((l) => l.map(([x, y]) => [r(x), r(y)] as [number, number]))
 }
 const sideMetaCache: Partial<Record<JawShape, Meta>> = {}
 
-async function main() {
+function main() {
   const canvas = document.getElementById('gl') as HTMLCanvasElement
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true })
   renderer.setPixelRatio(1)
@@ -252,12 +232,10 @@ async function main() {
 
   // Тот же материал, что у зубов атласа, только рассеяние слабее: на маленькой картинке сильное «обёрнутое» освещение
   // съедает тени по бокам, и зуб выглядит плоской заливкой
-  const material = createMaterials().toothJaw.clone()
-  applySurface(material, { kind: 'tooth', ao: true, sss: 0.12, sssColor: '#f2e4d6' }, 0.45)
+  const material = spriteMaterial()
   const holder = new THREE.Group()
   scene.add(holder)
-  const real = await loadRealTeeth()
-  const shapes = ORDER.map((s) => ({ shape: s, geo: geometry(s, real.get(s)!) }))
+  const shapes = ORDER.map((s) => ({ shape: s, geo: geometry(s) }))
   const meta = Object.fromEntries(shapes.map(({ shape, geo }) => [shape, sideMeta(shape, geo)]))
   const canals: Record<string, [number, number][][]> = {}
   Object.assign(sideMetaCache, meta)
@@ -271,6 +249,7 @@ async function main() {
       const mesh = new THREE.Mesh(geo, material)
       holder.add(mesh)
       pose(shape, mesh)
+      setSpriteShape(shape)
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
       renderer.setViewport(i * cellW, 0, cellW, cellH)
@@ -308,14 +287,18 @@ async function main() {
     camera.lookAt(0, 0, 0)
     camera.left = -TOP; camera.right = TOP; camera.top = TOP; camera.bottom = -TOP
   })
-  window.sprites = { order: ORDER, side, top, meta, canals, sideCell: SIDE_CELL, topCell: TOP_CELL }
+  window.sprites = { order: ORDER, side, top, meta, canals, sideCell: SIDE_CELL, topCell: TOP_CELL, ss: SS }
 }
 
 declare global {
   interface Window {
-    sprites?: { order: JawShape[]; side: string; top: string; meta: Record<string, Meta>; canals: Record<string, [number, number][][]>; sideCell: { w: number; h: number }; topCell: number }
+    sprites?: { order: JawShape[]; side: string; top: string; meta: Record<string, Meta>; canals: Record<string, [number, number][][]>; sideCell: { w: number; h: number }; topCell: number; ss: number }
     spritesError?: string
   }
 }
 
-main().catch((e: unknown) => { window.spritesError = String(e) })
+try {
+  main()
+} catch (e) {
+  window.spritesError = String(e)
+}
