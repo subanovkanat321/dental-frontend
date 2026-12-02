@@ -148,3 +148,32 @@ test('онлайн-запись прямо в первом экране: тот 
   await screen.findByRole('heading', { level: 1, name: 'Улыбка Тест' })
   expect(screen.queryByRole('region', { name: 'Запись на сайте' })).toBeNull()
 })
+
+test('первый экран: фото клиники рядом с формой и «команда» из лиц врачей; без фото — только команда; одно лицо — без неё', async () => {
+  const faces = [
+    { fullName: 'Айгерим Тестова', id: 5, photoUrl: '/web/doc/5' }, { fullName: 'Бакыт Тестов', id: 6, photoUrl: '/web/doc/6' }, { fullName: 'Нурия Тестова', id: 7 },
+  ]
+  const hero = async () => (await screen.findByRole('heading', { level: 1, name: 'Улыбка Тест' })).closest('section')!
+  serve({ ...page, doctors: faces, photos: [{ id: 1, url: '/web/clinic-photos/1', caption: 'Холл' }] })
+  const { unmount } = render(<ClinicSite />)
+  let h = await hero()
+  expect(within(h).getByRole('img', { name: 'Холл' })).toHaveAttribute('fetchpriority', 'high')
+  // Число врачей — всех (3), лиц — только с фото (2); для диктора «команда» скрыта: число уже в плитках
+  const team = h.querySelector('.cs-team')!
+  expect(team).toHaveTextContent('3 врача')
+  expect(team).toHaveAttribute('aria-hidden', 'true')
+  expect(team.querySelectorAll('img')).toHaveLength(2)
+  unmount()
+
+  serve({ ...page, doctors: faces })
+  const second = render(<ClinicSite />)
+  h = await hero()
+  expect(h.querySelector('.cs-hero-visual')).toBeNull()
+  expect(h.querySelector('.cs-hero-team')).toHaveTextContent('3 врача')
+  second.unmount()
+
+  serve({ ...page, doctors: [faces[0]!, faces[2]!] })
+  render(<ClinicSite />)
+  h = await hero()
+  expect(h.querySelector('.cs-team')).toBeNull()
+})
