@@ -198,6 +198,12 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
   )
 }
 
+/** Знак клиники вместо логотипа: «Стоматология «Ак Тиш»» → «АТ» (название в кавычках, иначе всё; только буквы). */
+function monogram(name?: string | null): string {
+  const quoted = /[«"“]([^»"”]+)[»"”]/.exec(name ?? '')?.[1] ?? name ?? ''
+  return initials(quoted.replace(/[^\p{L}\s]/gu, ' '))
+}
+
 /** Люди в данных: «Вы» и родственники (по имени, как в «Моих записях»). */
 function peopleOf(data?: Smile): string[] {
   if (!data) return []
@@ -292,7 +298,7 @@ function ClinicCard({ c, t, lang, who, onBook }: { c: Clinic; t: CT; lang: Lang;
   return (
     <article className="cab-glass cab-card cab-clinic">
       <div className="cab-clinic-head">
-        <span className="cab-monogram" aria-hidden="true">{initials(c.name ?? '') || '🦷'}</span>
+        <span className="cab-monogram" aria-hidden="true">{monogram(c.name) || '🦷'}</span>
         <div>
           <h3>{c.name}</h3>
           {c.address && <p className="cab-muted">{c.address}</p>}
