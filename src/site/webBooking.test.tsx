@@ -47,11 +47,14 @@ function backend(post: (body: Record<string, unknown>, url: string) => Response 
   )
 }
 
-/** Услуга → врач → дата → время → имя, телефон (маска +996). */
+/**
+ * Форма записи на весь экран (/c/<код>#book — ссылки «Свободно сегодня», «Записаться к врачу», каталог): услуга → врач →
+ * дата → время → имя, телефон (маска +996). Та же форма в первом экране страницы — clinicRich.test.tsx.
+ */
 async function fillForm(user: ReturnType<typeof userEvent.setup>, doctor: RegExp = /Бакыт Маматов/, onFirstStep?: () => void) {
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#book`)
   render(<ClinicSite />)
-  await user.click(await screen.findByRole('button', { name: /Записаться на сайте — без Telegram/ }))
-  expect(window.location.hash).toBe('#book')
+  await screen.findByRole('button', { name: /^.?Консультация \/ осмотр/ })
   onFirstStep?.()
   // Первый шаг — «Что вас беспокоит?»: чип «Консультация / осмотр» сам выбирает «Осмотр и консультация»
   await user.click(await screen.findByRole('button', { name: /^.?Консультация \/ осмотр/ }))

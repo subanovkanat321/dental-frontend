@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { PhoneInput } from '../clinic/PhoneInput'
@@ -38,8 +38,23 @@ function callText(t: T, phones?: string[] | null): string {
  * тот же пошаговый мастер, что в Telegram (услуга → врач или «любой свободный» → дата → время), и
  * имя, телефон, согласие → «Записаться». Заявку клиника подтверждает звонком.
  */
-export default function WebBooking({ code, lang, onClose }: { code: string | null; lang: Lang; onClose: () => void }) {
+export default function WebBooking({ code, lang, onClose, embedded = false }: {
+  code: string | null; lang: Lang; onClose?: (() => void) | null
+  /** форма внутри страницы клиники (первый экран): без «Закрыть» и своей шапки, прокрутка — к началу формы */
+  embedded?: boolean
+}) {
   const t = translator(lang)
+  const box = useRef<HTMLDivElement>(null)
+  // Форма в первом экране: новый шаг — начало формы на экране, если она уехала вверх (телефон)
+  const toForm = useCallback(() => {
+    const el = box.current
+    if (!el || typeof el.getBoundingClientRect !== 'function') return
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [])
+  const done = useCallback(() => {
+    if (embedded) toForm()
+    else window.scrollTo?.({ top: 0 })
+  }, [embedded, toForm])
   const [info, setInfo] = useState<WebBookingInfo | null | 'error'>(null)
   const [booked, setBooked] = useState<WebBooked | null>(null)
   const [asked, setAsked] = useState<TimeRequested | null>(null)
@@ -55,7 +70,7 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
   if (info === null) return <Loading className="site-message" text={t('loading')} />
   if (info === 'error') return <p className="site-message">{t('noConnection')}</p>
 
-  const back = <button type="button" className="link web-book-back" onClick={onClose}>{t('webClose')}</button>
+  const back = onClose ? <button type="button" className="link web-book-back" onClick={onClose}>{t('webClose')}</button> : null
   if (!info.available) {
     return (
       <section className="web-book" aria-label={t('webTitle')}>
@@ -68,12 +83,12 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
   }
 
   if (asked) {
-    return <div className="web-book-done"><TimeRequestSent t={t} lang={lang} sent={asked} />{back}</div>
+    return <div className="web-book-done" ref={box}><TimeRequestSent t={t} lang={lang} sent={asked} />{back}</div>
   }
 
   if (booked) {
     return (
-      <section className="web-book" aria-label={t('webSentTitle')}>
+      <section className="web-book" aria-label={t('webSentTitle')} ref={box}>
         <div className="success-head">
           <span className="success-mark" aria-hidden="true">✓</span>
           <h2>{t('webSentTitle')}</h2>
@@ -108,12 +123,13 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
   }
 
   return (
-    <div className="web-book" aria-label={t('webTitle')} role="region">
+    <div className="web-book" aria-label={t('webTitle')} role="region" ref={box}>
       {back}
       <BookingWizard t={t} lang={lang} services={info.services} doctors={info.doctors} doctorServices={info.doctorServices}
         length={stripLength(info.daysAhead)} initial={preset} initialDoctor={initialDoctor} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
         noneSoon={`${t('noFreeSoon')} ${callText(t, info.phones)}`} errorText={() => t('noConnection')}
-        intro={<div><h2>{t('webTitle')}</h2><p className="hint">{t('webSub')}</p>
+        onStep={embedded ? toForm : null}
+        intro={<div>{!embedded && <><h2>{t('webTitle')}</h2><p className="hint">{t('webSub')}</p></>}
           {(lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) && (
             <p className="notice tone-ok" role="note">{t('webReferral', { bonus: (lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) ?? '' })}</p>
           )}
@@ -125,11 +141,11 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
         askTime={(a) => <WebTimeRequest code={code} lang={lang} info={info} serviceId={a.service.id} doctorId={a.doctorId} date={a.date}
           onSent={(r) => {
             setAsked(r)
-            window.scrollTo?.({ top: 0 })
+            done()
           }} />}
         contacts={(args) => <WebContacts {...args} t={t} lang={lang} code={code} info={info} onBooked={(b) => {
           setBooked(b)
-          window.scrollTo?.({ top: 0 })
+          done()
         }} />} />
     </div>
   )
