@@ -32,7 +32,8 @@ function backend(initial: Tooth[] = []) {
       calls.batch.push(body)
       const numbers = body.numbers ?? []
       teeth = [...teeth.filter((t) => !numbers.includes(t.number)),
-        ...numbers.map((n) => ({ number: n, state: body.state, surfaces: body.surfaces as Tooth['surfaces'] }))]
+        ...numbers.map((n) => ({ number: n, state: body.state, surfaces: body.surfaces as Tooth['surfaces'],
+          endo: body.endo ?? teeth.find((t) => t.number === n)?.endo }))]
       return HttpResponse.json(teeth)
     }),
     http.get('*/api/patients/2/plan', () => HttpResponse.json(plan)),
@@ -145,6 +146,28 @@ test('«Несколько»: отметить зубы галочками → �
   expect(await screen.findByRole('button', { name: /^Зуб 26: Кариес \(О\)/ })).toBeInTheDocument()
   // После действия режим выключается
   expect(screen.getByRole('button', { name: /Несколько/ })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('«Несколько»: каналы — «Не менять» по умолчанию, «Нет» снимает, «Пульпа удалена» ставит всем', async () => {
+  const calls = backend([{ number: 16, state: 'FILLING', surfaces: ['O'], endo: 'CANALS_FILLED' }])
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: /Несколько/ }))
+  for (const n of [16, 26]) await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Зуб ${n}: `) }))
+  let panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
+  await userEvent.click(within(panel).getByRole('button', { name: /Лечится/ }))
+  await userEvent.click(within(within(panel).getByRole('group', { name: 'Каналы для всех выбранных' })).getByRole('button', { name: 'Нет' }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Поставить всем: лечится' }))
+  await waitFor(() => expect(calls.batch).toEqual([{ numbers: [16, 26], state: 'TREATING', surfaces: [], endo: 'NONE' }]))
+  expect(await screen.findByRole('button', { name: /^Зуб 16: Лечится$/ })).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: /Несколько/ }))
+  for (const n of [16, 26]) await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Зуб ${n}: `) }))
+  panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
+  await userEvent.click(within(panel).getByRole('button', { name: /Лечится/ }))
+  await userEvent.click(within(within(panel).getByRole('group', { name: 'Каналы для всех выбранных' })).getByRole('button', { name: 'Пульпа удалена' }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Поставить всем: лечится' }))
+  await waitFor(() => expect(calls.batch[1]).toEqual({ numbers: [16, 26], state: 'TREATING', surfaces: [], endo: 'PULP_REMOVED' }))
+  expect(await screen.findByRole('button', { name: /^Зуб 26: Лечится, пульпа удалена/ })).toBeInTheDocument()
 })
 
 test('«Снять выбор» и ассистент: без «Несколько», но «На весь экран» есть', async () => {

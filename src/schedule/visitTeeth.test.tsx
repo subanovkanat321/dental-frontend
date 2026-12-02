@@ -161,9 +161,40 @@ test('«Несколько» в приёме: галочки → «Пломба 
   await userEvent.click(within(ring).getByRole('button', { name: 'окклюзионная (режущий край) (О)' }))
   await userEvent.click(within(panel).getByRole('button', { name: 'Поставить всем: пломба' }))
   await waitFor(() => expect(batch).toEqual([{ numbers: [36, 37], state: 'FILLING', surfaces: ['M', 'O'] }]))
+  // Каналы не выбирали («Не менять») — endo в запрос не идёт
+  expect(batch[0]).not.toHaveProperty('endo')
   const list = await within(block).findByRole('list', { name: 'Отмеченные зубы приёма' })
   expect(list).toHaveTextContent('36 · Пломба (МО)')
   expect(list).toHaveTextContent('37 · Пломба (МО)')
+})
+
+test('«Несколько» в приёме: «Коронка» и «Каналы запломбированы» всем; у «Удалён» каналов нет', async () => {
+  backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
+  const batch: Schemas['VisitTeethControllerMany'][] = []
+  server.use(
+    http.post('*/api/appointments/:id/teeth/batch', async ({ request }) => {
+      const body = (await request.json()) as Schemas['VisitTeethControllerMany']
+      batch.push(body)
+      return HttpResponse.json((body.numbers ?? []).map((n) => ({ number: n, state: body.state, surfaces: [], endo: body.endo })))
+    }),
+    http.get('*/api/patients/:id/teeth', () => HttpResponse.json([])),
+  )
+  const block = await expand(await within(await card()).findByRole('region', { name: 'Зубы этого приёма' }))
+  await userEvent.click(within(block).getByRole('button', { name: /Отметить зуб/ }))
+  await userEvent.click(within(block).getByRole('button', { name: /Несколько/ }))
+  await userEvent.click(within(block).getByRole('button', { name: 'Зуб 11: не отмечен' }))
+  await userEvent.click(within(block).getByRole('button', { name: 'Зуб 21: не отмечен' }))
+  const panel = within(block).getByRole('region', { name: 'Действия с выбранными зубами' })
+  await userEvent.click(within(panel).getByRole('button', { name: /Удалён/ }))
+  expect(within(panel).queryByRole('group', { name: 'Каналы для всех выбранных' })).not.toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: /Коронка/ }))
+  const canals = within(panel).getByRole('group', { name: 'Каналы для всех выбранных' })
+  expect(within(canals).getByRole('button', { name: 'Не менять' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(canals).getByRole('button', { name: 'Каналы запломбированы' }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Поставить всем: коронка' }))
+  await waitFor(() => expect(batch).toEqual([{ numbers: [11, 21], state: 'CROWN', surfaces: [], endo: 'CANALS_FILLED' }]))
+  const list = await within(block).findByRole('list', { name: 'Отмеченные зубы приёма' })
+  expect(list).toHaveTextContent('11 · Коронка, каналы запломбированы')
 })
 
 test('«На весь экран» из карточки приёма: Esc закрывает слой, а не карточку', async () => {

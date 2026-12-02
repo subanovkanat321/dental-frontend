@@ -161,9 +161,9 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   const marked = (teeth ?? []).filter((t) => t.state !== 'HEALTHY' || t.note || (t.endo && t.endo !== 'NONE')).sort((x, y) => x.number - y.number)
   const counts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.state!]: (acc[t.state!] ?? 0) + 1 }), {})
   const endoCounts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => (t.endo && t.endo !== 'NONE' ? { ...acc, [t.endo]: (acc[t.endo] ?? 0) + 1 } : acc), {})
-  const many = useMutation<Tooth[], ApiError, { state: State; surfaces: Surface[] }>({
-    mutationFn: ({ state, surfaces }) => unwrap(api.POST('/api/patients/{patientId}/teeth/batch', {
-      params: { path: { patientId } }, body: { numbers: picked, state, surfaces },
+  const many = useMutation<Tooth[], ApiError, { state: State; surfaces: Surface[]; endo?: ToothEndo }>({
+    mutationFn: ({ state, surfaces, endo }) => unwrap(api.POST('/api/patients/{patientId}/teeth/batch', {
+      params: { path: { patientId } }, body: { numbers: picked, state, surfaces, endo },
     })),
     onSuccess: (fresh) => {
       client.setQueryData(['teeth', patientId], fresh)
@@ -240,7 +240,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
       </p>
       {multi && !readOnly && (
         <MultiToothPanel key={picked.length === 0 ? 'empty' : 'picked'} numbers={picked} states={ALL_STATES} patientId={patientId}
-          onApply={(state, surfaces) => many.mutate({ state, surfaces })} applying={many.isPending} error={many.error}
+          onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}
           onClear={() => { setPicked([]); many.reset() }} />
       )}
       {open != null && !readOnly && !multi && (
