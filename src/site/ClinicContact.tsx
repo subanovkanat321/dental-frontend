@@ -9,12 +9,12 @@ type Lang = 'ru' | 'ky'
 const TEXTS = {
   ru: {
     write: 'Написать нам', contact: 'Связаться', close: 'Закрыть', usually: 'Обычно отвечаем в рабочее время',
-    whatsapp: 'WhatsApp', telegram: 'Telegram', call: 'Позвонить',
+    whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', map: '2ГИС', call: 'Позвонить',
     book: 'Записаться онлайн', bookShort: 'Записаться', poweredBy: 'Сайт работает на', catalog: 'Клиники Tish',
   },
   ky: {
     write: 'Бизге жазыңыз', contact: 'Байланышуу', close: 'Жабуу', usually: 'Адатта иш убагында жооп беребиз',
-    whatsapp: 'WhatsApp', telegram: 'Telegram', call: 'Чалуу',
+    whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', map: '2ГИС', call: 'Чалуу',
     book: 'Онлайн жазылуу', bookShort: 'Жазылуу', poweredBy: 'Сайт иштейт:', catalog: 'Tish клиникалары',
   },
 }
@@ -25,6 +25,10 @@ export type ContactInfo = {
   telegramUrl?: string | null
   phones?: string[] | null
   hours?: { days: string[]; start: string; end: string } | null
+  /** Instagram клиники — https://instagram.com/<ник> (V304); нет — без иконки */
+  instagram?: string | null
+  /** карточка клиники в 2ГИС — иконка карты в подвале */
+  mapUrl?: string | null
 }
 
 const WaIcon = () => (
@@ -32,6 +36,12 @@ const WaIcon = () => (
 )
 const TgIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21.4 3.6 2.9 10.7c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5ZM9.8 14.3l-.4 4-1.6-5 9.6-6.1-7.6 7.1Z" /></svg>
+)
+export const IgIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2Zm0 1.8c-3.1 0-3.5 0-4.7.1-1.1.1-1.7.2-2.1.4-.5.2-.9.4-1.2.8-.4.4-.6.7-.8 1.2-.2.4-.3 1-.4 2.1C2.7 9.8 2.7 10.2 2.7 12s0 2.2.1 3.4c.1 1.1.2 1.7.4 2.1.2.5.4.9.8 1.2.4.4.7.6 1.2.8.4.2 1 .3 2.1.4 1.2.1 1.6.1 4.7.1s3.5 0 4.7-.1c1.1-.1 1.7-.2 2.1-.4.5-.2.9-.4 1.2-.8.4-.4.6-.7.8-1.2.2-.4.3-1 .4-2.1.1-1.2.1-1.6.1-4.7s0-3.5-.1-4.7c-.1-1.1-.2-1.7-.4-2.1-.2-.5-.4-.9-.8-1.2-.4-.4-.7-.6-1.2-.8-.4-.2-1-.3-2.1-.4C15.5 4 15.1 4 12 4Zm0 3.1a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8Zm0 1.8a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2Zm5.1-2.2a1.1 1.1 0 1 1 0 2.3 1.1 1.1 0 0 1 0-2.3Z" /></svg>
+)
+const MapIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
 )
 const PhoneIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z" /></svg>
@@ -56,7 +66,7 @@ export function ContactWidget({ info, lang, online, showBook, onBook }: {
   const titleId = useId()
   const wa = clinicWaLink(info.whatsapp, info.name, lang)
   const phone = info.phones?.[0] ?? null
-  const hasContacts = Boolean(wa || info.telegramUrl || phone)
+  const hasContacts = Boolean(wa || info.telegramUrl || phone || info.instagram)
   useEffect(() => {
     if (!open) return
     card.current?.querySelector<HTMLElement>('a, button')?.focus()
@@ -97,6 +107,7 @@ export function ContactWidget({ info, lang, online, showBook, onBook }: {
             <div className="cs-contact-ways">
               {wa && <a className="cs-way wa" href={wa} target="_blank" rel="noopener noreferrer"><WaIcon />{t.whatsapp}</a>}
               {info.telegramUrl && <a className="cs-way tg" href={info.telegramUrl} target="_blank" rel="noopener noreferrer"><TgIcon />{t.telegram}</a>}
+              {info.instagram && <a className="cs-way ig" href={info.instagram} target="_blank" rel="noopener noreferrer"><IgIcon />{t.instagram}</a>}
               {phone && <a className="cs-way call" href={`tel:+${phone}`}><PhoneIcon />{t.call} <span className="num nowrap">{formatPhone(phone)}</span></a>}
             </div>
             {online && <button type="button" className="btn primary cs-contact-book" onClick={() => { setOpen(false); onBook() }}>🗓 {t.book}</button>}
@@ -124,10 +135,12 @@ export function ClinicFooter({ info, slogan, address, lang }: { info: ContactInf
         <div className="cs-footer-brand">
           <p className="cs-footer-name">{info.name}</p>
           {slogan && <p className="cs-footer-slogan">{slogan}</p>}
-          {(wa || info.telegramUrl) && (
+          {(wa || info.telegramUrl || info.instagram || info.mapUrl) && (
             <p className="cs-footer-icons">
+              {info.instagram && <a href={info.instagram} target="_blank" rel="noopener noreferrer" aria-label={t.instagram}><IgIcon /></a>}
               {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={t.whatsapp}><WaIcon /></a>}
               {info.telegramUrl && <a href={info.telegramUrl} target="_blank" rel="noopener noreferrer" aria-label={t.telegram}><TgIcon /></a>}
+              {info.mapUrl && <a href={info.mapUrl} target="_blank" rel="noopener noreferrer" aria-label={t.map}><MapIcon /></a>}
             </p>
           )}
         </div>

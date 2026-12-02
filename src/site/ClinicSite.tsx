@@ -10,7 +10,7 @@ import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicBooking } from './ClinicBooking'
 import { ClinicPrices } from './ClinicPrices'
 import { Band, ClinicAbout, ClinicContacts, ClinicFaq, ClinicGallery, ClinicReviews, ClinicServiceCards, ClinicStats, SectionHead } from './ClinicSections'
-import { ClinicFooter, ContactWidget } from './ClinicContact'
+import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
 import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
@@ -224,7 +224,7 @@ export function ClinicSite() {
   const wa = d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.waText)}` : null
   const open = openText(openState(d.hours), lang)
   const isOpen = openState(d.hours)?.open
-  const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours }
+  const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours, instagram: d.instagram, mapUrl: d.mapUrl }
   return (
     <main className="site-page clinic-site" ref={pageRef}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
@@ -233,6 +233,7 @@ export function ClinicSite() {
           <SiteHeader back={t.toCatalog} home="/clinics">
             <span className="cs-header-right">
               {langSwitch}
+              {d.instagram && <a className="cs-round ig" href={d.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><IgIcon /></a>}
               {wa && <a className="cs-round wa" href={wa} target="_blank" rel="noopener noreferrer" aria-label={t.waClinic}><WaGlyph /></a>}
             </span>
           </SiteHeader>

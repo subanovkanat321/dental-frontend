@@ -27014,6 +27014,9 @@
           },
           "mapPoint" : {
             "type" : "string"
+          },
+          "instagram" : {
+            "type" : "string"
           }
         }
       },
@@ -27114,6 +27117,9 @@
           "longitude" : {
             "type" : "number",
             "format" : "double"
+          },
+          "instagram" : {
+            "type" : "string"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -34536,6 +34542,9 @@
           },
           "defaults" : {
             "$ref" : "#/components/schemas/ClinicPageControllerDefaults"
+          },
+          "instagram" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]

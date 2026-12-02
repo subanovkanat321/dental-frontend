@@ -11685,6 +11685,7 @@ export interface components {
             googleReviewUrl?: string;
             installments?: boolean;
             mapPoint?: string;
+            instagram?: string;
         };
         ClinicView: {
             brandName?: string;
@@ -11720,6 +11721,7 @@ export interface components {
             latitude?: number;
             /** Format: double */
             longitude?: number;
+            instagram?: string;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -14657,6 +14659,7 @@ export interface components {
             /** Format: int64 */
             visitsDone?: number;
             defaults?: components["schemas"]["ClinicPageControllerDefaults"];
+            instagram?: string;
         };
         ClinicPageControllerService: {
             name: string;
