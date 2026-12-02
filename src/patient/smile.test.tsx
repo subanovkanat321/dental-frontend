@@ -150,7 +150,7 @@ test('кыргызча: «Менин жылмаюум»', async () => {
   )
   const user = userEvent.setup()
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Менин жылмаюум' }))
+  await user.click(await screen.findByRole('button', { name: 'Жылмаюум' }))
   expect(await screen.findByRole('heading', { name: 'Менин жылмаюум' })).toBeInTheDocument()
   expect(await screen.findByText('🦷 Профилактикалык кароого убакыт келди (мөөнөтү — 30-май, 2026)')).toBeInTheDocument()
   expect(screen.getByText('Сиз')).toBeInTheDocument()
