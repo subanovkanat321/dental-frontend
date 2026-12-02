@@ -278,6 +278,13 @@ export function buildProceduralJawShapes(step = 0.03): [JawShape, MeshData][] {
   })
 }
 
+/**
+ * Формы 3D-челюсти: пока процедурные (2026-12-02, владелец: «3D зубы поправь срочно» — настоящие сетки BodyParts3D
+ * на дуге стояли криво: огромные центральные резцы, боковые торчали из десны). Картинки формулы — на настоящих
+ * сетках (tools/tooth-sprites). Вернуть настоящие в 3D — REAL_METRICS здесь и loadRealTeeth в worker.ts, после подгонки.
+ */
+export const ATLAS_METRICS: ShapeMetrics = PROCEDURAL_METRICS
+
 /** Дуга (левая половина у пациента, x ≥ 0), мм: от середины вперёд-назад. Сглажена Чайкиным. */
 const ARCH_MM: readonly (readonly [number, number])[] = [
   [0, 0], [4, -0.6], [8.5, -2.4], [12.5, -5.2], [16, -9], [18.6, -13.5], [20.6, -19], [22.4, -26], [23.8, -34], [24.8, -43], [25.5, -52], [26, -62],
@@ -355,7 +362,7 @@ function jitter(fdi: number, salt: number): number {
   return (s - Math.floor(s)) * 2 - 1
 }
 
-export function toothPlacement(fdi: number, metrics: ShapeMetrics = REAL_METRICS): Placement {
+export function toothPlacement(fdi: number, metrics: ShapeMetrics = ATLAS_METRICS): Placement {
   const upper = isUpper(fdi)
   const n = fdi % 10
   const widths = WIDTH_MM[upper ? 'upper' : 'lower']
@@ -391,7 +398,7 @@ export function toothPlacement(fdi: number, metrics: ShapeMetrics = REAL_METRICS
 /** Точка над коронкой выделенного зуба — для метки с номером. */
 export function toothTip(fdi: number): [number, number, number] {
   const p = toothPlacement(fdi)
-  const tip = (REAL_METRICS[shapeOf(fdi)].crownH + 0.1) * p.scale
+  const tip = (ATLAS_METRICS[shapeOf(fdi)].crownH + 0.1) * p.scale
   return [p.x, p.upper ? p.y - tip : p.y + tip, p.z]
 }
 

@@ -261,8 +261,6 @@ const UI_RU = {
   resetView: 'Вернуть вид',
   lang: 'Кыргызча',
   langShort: 'KG',
-  // Атрибуция по лицензии CC BY-SA (models/CREDITS.md): формы зубов челюсти и зуба мудрости
-  credit: 'Формы зубов: BodyParts3D © DBCLS',
 }
 export const UI: Record<Lang, Record<keyof typeof UI_RU, string>> = {
   ru: UI_RU,
@@ -292,6 +290,5 @@ export const UI: Record<Lang, Record<keyof typeof UI_RU, string>> = {
     resetView: 'Көрүнүштү кайтаруу',
     lang: 'Русский',
     langShort: 'RU',
-    credit: 'Тиштердин формасы: BodyParts3D © DBCLS',
   },
 }
