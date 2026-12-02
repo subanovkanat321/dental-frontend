@@ -200,6 +200,16 @@ const GROUP_ICON: Record<ServiceGroup, string> = {
   XRAY: '🩻', OTHER: '➕',
 }
 
+/**
+ * «Записаться» в карточке раздела (как у olio.kg — кнопка сразу выбирает причину визита): запись на весь экран с этим
+ * разделом — /c/<код>?group=<раздел>#book (WebBooking берёт раздел из адреса); «Назад» в браузере — снова страница.
+ */
+function bookGroup(group: ServiceGroup) {
+  window.history.pushState({ fromPage: true }, '', `${window.location.pathname}?group=${group}#book`)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+  window.scrollTo?.({ top: 0 })
+}
+
 /** Сколько карточек услуг сразу; остальные — под «Ещё». */
 const CARDS = 8
 
@@ -214,6 +224,7 @@ export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: L
   if (!groups.length) return null
   const shown = all ? groups : groups.slice(0, CARDS)
   const code = clinicCode()
+  const webBooking = Boolean(d.bookingUrl) && !d.settingUp
   return (
     <Band id="uslugi" labelledBy="cs-cards-title">
       <SectionHead id="cs-cards-title" eyebrow={t.servicesEyebrow} title={t.services} lead={t.servicesLead} />
@@ -228,7 +239,7 @@ export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: L
                 <p className="cs-card-meta">{t.servicesCount(items.length)}{prices.length > 0 && <> · <b className="nowrap">{t.from(som(Math.min(...prices)))}</b></>}</p>
                 <p className="hint small cs-card-list">{items.slice(0, 3).map((s) => s.name).join(' · ')}</p>
                 <div className="cs-card-actions">
-                  {onBook && <button type="button" className="btn primary small" onClick={onBook}>{t.bookShort}</button>}
+                  {onBook && <button type="button" className="btn primary small" onClick={() => (webBooking ? bookGroup(group) : onBook())}>{t.bookShort}</button>}
                   {/* Есть страница услуги (/c/<код>/u/<раздел>) — «Подробнее»; нет («Другое») — к ценам ниже */}
                   {code && pageOfGroup(group) ? <a className="btn small" href={serviceUrl(code, pageOfGroup(group)!)}>{t.details} →</a> : (
                     <a className="btn small" href="#ceny" onClick={(e) => {
