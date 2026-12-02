@@ -2,7 +2,7 @@ import { draftSomAt, fitsPolicy, sameDraft } from '../patients/birthdayGift'
 import { somText } from '../lib/time'
 import type { Schemas } from '../api/client'
 import type { DiscountDraft } from '../schedule/discountDraft'
-import { biggestCandidate, type Candidate, type ReferralHint } from './referral'
+import { biggestCandidate, useReferralOffers, type Candidate, type ReferralHint } from './referral'
 
 type Policy = Schemas['DiscountPoliciesPolicy']
 
@@ -48,4 +48,14 @@ export function NoStackNote({ candidates, price, policy }: { candidates: Candida
       {best ? ` Подставляем бо́льшую — ${best.label}.` : ''}
     </p>
   )
+}
+
+/**
+ * Карточка записи до приёма (владелец 2026-12-02: «записался по ссылке со скидкой — в записи не видно»): «🎁 Пришёл по
+ * приглашению — скидка 10 % · в оплате после приёма». Сама скидка — в оплате (ReferralNote): там её проверит политика.
+ */
+export function ReferralUpcoming({ appointment }: { appointment: Schemas['AppointmentView'] }) {
+  const { hints } = useReferralOffers(appointment)
+  if (hints.length === 0) return null
+  return <>{hints.map((h) => <p key={h.key} className="pay-tag-note" role="note">{h.what} · в оплате после приёма</p>)}</>
 }

@@ -32,6 +32,7 @@ import { useAppointmentContacts } from './useAppointmentContacts'
 import { DebtRemindForm } from '../cash/DebtRemind'
 import { ContinueTreatment } from './ContinueTreatment'
 import { VisitTeeth } from './VisitTeeth'
+import { ReferralUpcoming } from '../refer/ReferralNote'
 import { DepositBox } from './DepositBox'
 import { useWaitlist } from '../api/settings'
 import { PaymentBox } from './PaymentBox'
@@ -427,6 +428,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {beforeArrival && !doctorView && contacts.nowhere && <p className="hint small" role="note">{NOWHERE_TEXT}</p>}
           {/* Предоплату уже попросили — на виду; ещё не просили — под «Ещё». Ассистенту деньги не показываем */}
           {(a.status === 'REQUESTED' || a.status === 'SCHEDULED') && seesMoney && a.depositStatus && <DepositBox key={a.depositStatus} appointment={a} />}
+          {/* «Приведи друга»: скидка видна заранее, дают её в оплате */}
+          {(a.status === 'REQUESTED' || a.status === 'SCHEDULED') && seesMoney && <ReferralUpcoming appointment={a} />}
 
           {a.status === 'CANCELLED' && (
             <>
