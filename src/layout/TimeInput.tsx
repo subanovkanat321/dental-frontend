@@ -4,9 +4,12 @@ import { createPortal } from 'react-dom'
 import { focusNext } from '../lib/advance'
 import { useBack } from '../lib/back'
 import { parseTime } from '../lib/time'
+import { holdVerticalSwipes } from '../lib/telegram'
 import { useClosingGuard } from '../lib/unsaved'
 
 import { useSwipeDown } from './useSwipeDown'
+import { Wheel } from './Wheel'
+import { nearestEnabled } from './wheelItems'
 import './timeinput.css'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -24,35 +27,33 @@ const TOUCH = '(pointer: coarse)'
 const isTouch = () => typeof window.matchMedia === 'function' && window.matchMedia(TOUCH).matches
 
 /**
- * Поле времени CRM вместо `<input type="time">`. Системное поле на iPhone открывает колесо, и
- * в Telegram прокрутка колеса вниз закрывала Mini App (свайп «закрыть»). Здесь — панель с чипами,
- * без прокрутки:
- * - сверху крупно выбранное время; есть свободное время врача (`free`) — строка «Свободно»: нажал — готово;
- * - «Час» — только рабочие часы (`hours`, без него 07…21), «Другие часы» — все 24; время вне
- *   рабочих часов — сразу все;
- * - «Минуты» — 00, 15, 30, 45, «Точнее…» — через 5 минут (шаг `step` 15 и больше — только по шагу).
+ * Поле времени CRM вместо `<input type="time">`. Системное колесо iPhone в Telegram закрывало Mini App
+ * (прокрутка вниз = свайп «закрыть»), поэтому колесо своё (владелец 2026-12-02: «как в будильнике iPhone»):
+ * - сверху крупно выбранное время; есть свободное время врача (`free`) — строка «Свободно»: нажал — выбрано и закрыто;
+ * - два барабана (layout/Wheel): «Час» — рабочие часы (`hours`, без него 07…21; ночная смена по порядку смены),
+ *   «Другие часы» — все 24 (время вне рабочих часов — сразу все); «Минуты» — по шагу `step` (5 → 00, 05 … 55;
+ *   15 → четверти). Минута, набранная цифрами не по шагу (12:47), тоже есть на барабане. Вне `min`/`max` —
+ *   бледные, барабан на них не останавливается;
+ * - «Готово» — применить время барабанов; «✕», потянуть шапку вниз (телефон), нажать мимо или Esc — без изменений.
  *
- * Выбор копится в панели: час меняет время только в шапке, нажали минуту — время выбрано и панель
- * закрылась (час, потом минута — два касания). «Готово» на телефоне — применить, если поменяли
- * только час. «✕», потянуть шапку вниз, нажать на фон или Esc — закрыть без изменений.
- * Компьютер: панель под полем, время можно и набрать цифрами («1530», «15:30»). Телефон (палец):
- * поле без клавиатуры, панель — лист снизу. Пока панель открыта, Telegram спросит «закрыть?», если
- * окно всё же потянут вниз (enableClosingConfirmation; старые клиенты — без него).
+ * Компьютер: панель под полем, время можно и набрать цифрами («1530», «15:30»). Телефон (палец): поле без
+ * клавиатуры, панель — лист снизу. Telegram: пока панель открыта, свайп окна выключен (holdVerticalSwipes,
+ * Bot API 7.7) и Telegram спросит «закрыть?» (enableClosingConfirmation) — прокрутка барабана не закроет Mini App.
  *
- * Клавиатура: ↓ в поле — открыть панель; стрелки — по чипам; Enter/пробел — выбрать; Esc — закрыть.
+ * Клавиатура: ↓ в поле — открыть панель; в барабане ↑/↓ — на шаг, Tab — к минутам; Enter — «Готово»; Esc — закрыть.
  */
 export function TimeInput({ value, onChange, step = 5, min, max, hours, free, disabled, required, name, id, className, ...aria }: {
   /** 'HH:MM' (или 'HH:MM:SS' — секунды не показываем); '' — пусто */
   value: string
   onChange: (value: string) => void
-  /** Шаг минут в панели (5 → 00, 15, 30, 45 и «Точнее…» — 00, 05 … 55; 15 → 00, 15, 30, 45). Набрать цифрами можно любую минуту */
+  /** Шаг минут на барабане (не меньше 5): 5 → 00, 05 … 55; 15 → 00, 15, 30, 45. Набрать цифрами можно любую минуту */
   step?: number
   /** 'HH:MM' — раньше выбрать нельзя */
   min?: string
   /** 'HH:MM' — позже выбрать нельзя */
   max?: string
   /**
-   * Рабочие часы — их панель показывает сразу, остальные — по «Другие часы». Оба включительно:
+   * Рабочие часы — их барабан показывает сразу, остальные — по «Другие часы». Оба включительно:
    * { from: 8, to: 19 } → 8…19; ночная смена — from > to: { from: 18, to: 7 } → 18…23 и 0…7.
    * Без него — 7…21. Часы врача из /api/slots — `workHours` (lib/time).
    */
@@ -73,7 +74,6 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
   const [hour, setHour] = useState<string | null>(null)
   const [minute, setMinute] = useState<string | null>(null)
   const [allHours, setAllHours] = useState(false)
-  const [fine, setFine] = useState(false)
   const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const pop = useRef<HTMLDivElement>(null)
@@ -82,17 +82,19 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
 
   const unit = Math.max(step, 5)
   const minutes = Array.from({ length: Math.ceil(60 / unit) }, (_, i) => i * unit).filter((m) => m < 60).map(pad)
-  // Основные минуты — четверти часа, остальные — по «Точнее…» (шаг 5). Шаг 15 — только четверти; шаг 10, 20, 30 — все по шагу
-  const main = 15 % unit === 0 ? minutes.filter((m) => Number(m) % 15 === 0) : minutes
-  const hasFine = main.length < minutes.length
   const allowed = (t: string) => (!min || t >= min.slice(0, 5)) && (!max || t <= max.slice(0, 5))
   const hourAllowed = (h: string) => minutes.some((m) => allowed(`${h}:${m}`))
   const work = hoursOf(hours ?? DEFAULT_HOURS).map(pad)
-  const visibleHours = allHours ? ALL_HOURS.map(pad) : work
-  const visibleMinutes = fine || !hasFine ? minutes : main
+  const hourItems = (allHours ? ALL_HOURS.map(pad) : work).map((h) => ({ value: h, disabled: !hourAllowed(h) }))
+  // Минута не по шагу (набрали 12:47) — тоже на барабане, на своём месте
+  const own = shown.slice(3, 5)
+  const minuteList = own && !minutes.includes(own) ? [...minutes, own].sort() : minutes
+  const minuteItems = minuteList.map((m) => ({ value: m, disabled: !hour || !allowed(`${hour}:${m}`) }))
+  /** Минута для «Готово»: выбранная, а не подходит к часу (min/max) — ближайшая подходящая. */
+  const at = minuteList.indexOf(minute ?? '')
+  const near = hour ? nearestEnabled(minuteItems, at >= 0 ? at : 0) : -1
+  const doneMinute = near >= 0 ? minuteList[near]! : null
   const freeTimes = (free ?? []).map((t) => t.slice(0, 5)).filter(allowed)
-  /** Что применит «Готово»: выбранный час и минута (не подходит к часу — первая доступная). */
-  const doneMinute = hour ? (minute && allowed(`${hour}:${minute}`) ? minute : minutes.find((m) => allowed(`${hour}:${m}`)) ?? null) : null
 
   const close = (refocus = true) => {
     setOpen(false)
@@ -101,24 +103,22 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
   useBack(open ? () => close() : null)
   useSwipeDown(pop, open && sheet ? () => close(false) : null)
   useClosingGuard(open)
+  useEffect(() => (open ? holdVerticalSwipes() : undefined), [open])
 
   const show = (focusInside = false) => {
     if (disabled || open) return
-    const h = shown ? shown.slice(0, 2) : null
-    const m = shown ? shown.slice(3, 5) : null
+    // Пусто — первое свободное, иначе первый доступный рабочий час (барабану нужна строка по центру)
+    const start = shown || freeTimes[0] || ''
+    const h = start ? start.slice(0, 2) : (work.find(hourAllowed) ?? ALL_HOURS.map(pad).find(hourAllowed) ?? null)
     setHour(h)
-    setMinute(m)
-    // Время вне рабочих часов (или рабочие все закрыты min/max) — сразу все часы; минута не по четвертям — все минуты
-    setAllHours(h != null ? !work.includes(h) : !work.some(hourAllowed))
-    setFine(m != null && !main.includes(m))
+    setMinute(start ? start.slice(3, 5) : null)
+    // Время вне рабочих часов (или рабочие все закрыты min/max) — сразу все часы
+    setAllHours(h != null ? !work.includes(h) : true)
     setSheet(touch)
     setOpen(true)
-    if (focusInside || touch) requestAnimationFrame(() => focusChip('.ti-hours'))
+    if (focusInside || touch) requestAnimationFrame(() => focusWheel(0))
   }
-  const focusChip = (grid: string) => {
-    const box = pop.current?.querySelector(grid)
-    ;(box?.querySelector<HTMLButtonElement>('[aria-pressed=true]:not(:disabled)') ?? box?.querySelector<HTMLButtonElement>('button:not(:disabled)'))?.focus()
-  }
+  const focusWheel = (i: number) => pop.current?.querySelectorAll<HTMLElement>('[role=listbox]')[i]?.focus({ preventScroll: true })
   const commit = (t: string) => {
     setDraft(null)
     if (t !== shown) onChange(t)
@@ -133,12 +133,8 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
     close(!moved)
     if (!moved) focusNext(input.current)
   }
-  const pickHour = (h: string) => {
-    setHour(h)
-    requestAnimationFrame(() => focusChip('.ti-minutes'))
-  }
-  const pickMinute = (m: string) => {
-    if (hour) finish(`${hour}:${m}`)
+  const done = () => {
+    if (hour && doneMinute) finish(`${hour}:${doneMinute}`)
   }
 
   // Компьютер: под полем (не влезает — над ним), едет за полем при прокрутке
@@ -149,7 +145,8 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
       if (!r) return
       const left = Math.max(8, Math.min(r.left, window.innerWidth - 300 - 8))
       const below = window.innerHeight - r.bottom - 12
-      setPlace(below >= 300 || below >= r.top ? { left, top: r.bottom + 6 } : { left, bottom: window.innerHeight - r.top + 6 })
+      const need = pop.current?.offsetHeight || 380
+      setPlace(below >= need || below >= r.top ? { left, top: r.bottom + 6 } : { left, bottom: window.innerHeight - r.top + 6 })
     }
     update()
     window.addEventListener('scroll', update, true)
@@ -171,17 +168,6 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
     return () => document.removeEventListener('pointerdown', outside)
   })
 
-  /** Стрелки по сетке чипов: ←→ — на один, ↑↓ — на ряд (`cols` в ряд). */
-  const onGridKey = (cols: number) => (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key]
-    if (!by) return
-    const chips = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]
-    const at = chips.indexOf(document.activeElement as HTMLButtonElement)
-    const next = chips[at + by]
-    if (at < 0 || !next) return
-    e.preventDefault()
-    next.focus()
-  }
   const onPanelKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault()
@@ -190,15 +176,14 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
     }
   }
 
-  const minuteCols = visibleMinutes.length <= 4 ? visibleMinutes.length : 6
   const panel = (
     <div ref={pop} id={panelId} role="dialog" aria-modal={sheet || undefined} aria-label={aria['aria-label'] ? `${aria['aria-label']}: выбор времени` : 'Выбор времени'}
-      className={`ti-pop${sheet ? ' sheet' : ''}${allHours || fine ? ' more' : ''}`} onKeyDown={onPanelKey}
+      className={`ti-pop${sheet ? ' sheet' : ''}`} onKeyDown={onPanelKey}
       style={sheet || !place ? undefined : { left: place.left, top: place.top, bottom: place.bottom }}>
       {/* Шапка — как у листа Select: время крупно и «✕» (закрыть без изменений); потянуть лист вниз — тоже закрыть (useSwipeDown) */}
       <div className="ui-select-head ti-head" data-sheet-grip="">
         <span className="ti-preview num" aria-live="polite">{hour ?? '––'}:{doneMinute ?? '––'}</span>
-        {sheet && <button type="button" className="ui-select-close" aria-label="Закрыть без изменений" onClick={() => close(false)}>✕</button>}
+        <button type="button" className="ui-select-close" aria-label="Закрыть без изменений" onClick={() => close(!sheet)}>✕</button>
       </div>
       {freeTimes.length > 0 && (
         <>
@@ -211,32 +196,17 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
         </>
       )}
       <div className="ti-label-row">
-        <span className="ti-label" id={`${panelId}-h`}>Час</span>
+        <span className="ti-label">{freeTimes.length > 0 ? 'Или выберите время' : 'Время'}</span>
         {!allHours && <button type="button" className="link ti-more" onClick={() => setAllHours(true)}>Другие часы</button>}
       </div>
-      <div className="ti-grid ti-hours" role="group" aria-labelledby={`${panelId}-h`} onKeyDown={onGridKey(6)}>
-        {visibleHours.map((h) => (
-          <button key={h} type="button" className="ti-chip num" aria-pressed={h === hour} aria-label={`${h} ч`}
-            disabled={!hourAllowed(h)} onClick={() => pickHour(h)}>{h}</button>
-        ))}
+      <div className="ti-wheels">
+        <Wheel label="Час" items={hourItems} value={hour} onChange={setHour} onEnter={done} />
+        <span className="ti-colon" aria-hidden="true">:</span>
+        <Wheel label="Минуты" items={minuteItems} value={doneMinute} onChange={setMinute} onEnter={done} />
       </div>
-      <div className="ti-label-row">
-        <span className="ti-label" id={`${panelId}-m`}>{hour ? 'Минуты' : 'Минуты — сначала час'}</span>
-        {hasFine && !fine && <button type="button" className="link ti-more" onClick={() => setFine(true)}>Точнее…</button>}
+      <div className="ti-actions">
+        <button type="button" className="btn primary" disabled={!hour || !doneMinute} onClick={done}>Готово</button>
       </div>
-      <div className={`ti-grid ti-minutes${minuteCols < 6 ? ' ti-main' : ''}`} style={minuteCols < 6 ? { gridTemplateColumns: `repeat(${minuteCols}, 1fr)` } : undefined}
-        role="group" aria-labelledby={`${panelId}-m`} onKeyDown={onGridKey(minuteCols)}>
-        {visibleMinutes.map((m) => (
-          <button key={m} type="button" className="ti-chip num" aria-pressed={Boolean(hour) && m === minute}
-            aria-label={hour ? `${hour}:${m}` : `${m} мин`} disabled={!hour || !allowed(`${hour}:${m}`)}
-            onClick={() => pickMinute(m)}>{m}</button>
-        ))}
-      </div>
-      {sheet && (
-        <div className="ti-actions">
-          <button type="button" className="btn primary" disabled={!hour || !doneMinute} onClick={() => hour && doneMinute && finish(`${hour}:${doneMinute}`)}>Готово</button>
-        </div>
-      )}
     </div>
   )
 
@@ -271,7 +241,7 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
             close()
           } else if (e.key === 'ArrowDown') {
             e.preventDefault()
-            if (open) focusChip('.ti-hours')
+            if (open) focusWheel(0)
             else show(true)
           }
         }} />

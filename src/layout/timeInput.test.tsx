@@ -28,57 +28,91 @@ test('показывает значение «15:30» (секунды отбра
   expect(screen.getByLabelText('Начало')).toHaveAttribute('placeholder', 'чч:мм')
 })
 
-test('панель: час, потом минута — значение выбрано, панель закрылась; системного поля времени нет', async () => {
+/** Барабан панели: «Час» или «Минуты». */
+const wheel = (name: 'Час' | 'Минуты') => screen.getByRole('listbox', { name })
+const values = (name: 'Час' | 'Минуты') => within(wheel(name)).getAllByRole('option').map((o) => o.textContent)
+const selected = (name: 'Час' | 'Минуты') => within(wheel(name)).getByRole('option', { selected: true }).textContent
+/** Нажать строку барабана (в jsdom прокрутки нет — выбор кликом). */
+const pick = (user: ReturnType<typeof userEvent.setup>, name: 'Час' | 'Минуты', value: string) =>
+  user.click(within(wheel(name)).getByRole('option', { name: value }))
+const preview = () => screen.getByRole('dialog').querySelector('.ti-preview')!
+
+test('панель: два барабана — час и минута кликом, «Готово» применяет; системного поля времени нет', async () => {
   const user = userEvent.setup()
   const { container } = render(<Field initial="09:00" />)
   expect(container.querySelector('input[type=time]')).toBeNull()
   await user.click(screen.getByLabelText('Начало'))
   const panel = screen.getByRole('dialog', { name: 'Выбор времени' })
-  const hours = within(panel).getByRole('group', { name: 'Час' })
   // без часов работы — обычный день клиники 07…21, а не все 24
-  expect(within(hours).getAllByRole('button').map((b) => b.textContent)).toEqual(
-    ['07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21'])
-  expect(within(hours).getByRole('button', { name: '09 ч' })).toHaveAttribute('aria-pressed', 'true')
-  const minutes = within(panel).getByRole('group', { name: 'Минуты' })
-  // сразу — четверти часа, остальные через 5 минут — по «Точнее…»
-  expect(within(minutes).getAllByRole('button').map((b) => b.textContent)).toEqual(['00', '15', '30', '45'])
-  await user.click(within(hours).getByRole('button', { name: '15 ч' }))
-  // час выбран — значение ещё прежнее, ждём минуту
+  expect(values('Час')).toEqual(['07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21'])
+  expect(selected('Час')).toBe('09')
+  // шаг 5 — все минуты сразу на барабане, без «Точнее…»
+  expect(values('Минуты')).toEqual(['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'])
+  expect(selected('Минуты')).toBe('00')
+  expect(screen.queryByRole('button', { name: 'Точнее…' })).not.toBeInTheDocument()
+  await pick(user, 'Час', '15')
+  await pick(user, 'Минуты', '30')
+  // барабаны меняют только шапку; значение — по «Готово»
+  expect(preview()).toHaveTextContent('15:30')
+  expect(within(wheel('Час')).getByRole('option', { name: '15' })).toHaveAttribute('aria-selected', 'true')
+  expect(wheel('Час')).toHaveAttribute('aria-activedescendant', within(wheel('Час')).getByRole('option', { name: '15' }).id)
   expect(screen.getByRole('status')).toHaveTextContent('09:00')
-  await user.click(within(panel).getByRole('button', { name: '15:30' }))
+  await user.click(within(panel).getByRole('button', { name: 'Готово' }))
   expect(screen.getByRole('status')).toHaveTextContent('15:30')
   expect(screen.getByLabelText('Начало')).toHaveValue('15:30')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-test('пустое поле: минуты закрыты, пока не выбран час', async () => {
+test('«✕» — закрыть без изменений; открыли снова — барабаны на прежнем времени', async () => {
   const user = userEvent.setup()
-  render(<Field />)
+  const onChange = vi.fn()
+  render(<Field initial="09:30" onChange={onChange} />)
   await user.click(screen.getByLabelText('Начало'))
-  const minutes = screen.getByRole('group', { name: 'Минуты — сначала час' })
-  expect(within(minutes).getAllByRole('button').every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
-  await user.click(screen.getByRole('button', { name: '08 ч' }))
-  await user.click(screen.getByRole('button', { name: '08:15' }))
+  await pick(user, 'Час', '14')
+  await pick(user, 'Минуты', '45')
+  await user.click(screen.getByRole('button', { name: 'Закрыть без изменений' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(onChange).not.toHaveBeenCalled()
+  expect(screen.getByLabelText('Начало')).toHaveValue('09:30')
+  await user.click(screen.getByLabelText('Начало'))
+  expect(selected('Час')).toBe('09')
+  expect(selected('Минуты')).toBe('30')
+})
+
+test('пустое поле: барабаны на первом доступном часе, «Готово» ставит его', async () => {
+  const user = userEvent.setup()
+  render(<Field min="08:10" />)
+  await user.click(screen.getByLabelText('Начало'))
+  expect(selected('Час')).toBe('08')
+  expect(selected('Минуты')).toBe('10')
+  await pick(user, 'Минуты', '15')
+  await user.click(screen.getByRole('button', { name: 'Готово' }))
   expect(screen.getByRole('status')).toHaveTextContent('08:15')
 })
 
-test('шаг 15 минут: 00, 15, 30, 45 — и никакого «Точнее…»', async () => {
+test('шаг 15 минут: только четверти', async () => {
   const user = userEvent.setup()
   render(<Field initial="10:00" step={15} />)
   await user.click(screen.getByLabelText('Начало'))
-  const minutes = screen.getByRole('group', { name: 'Минуты' })
-  expect(within(minutes).getAllByRole('button').map((b) => b.textContent)).toEqual(['00', '15', '30', '45'])
-  expect(screen.queryByRole('button', { name: 'Точнее…' })).not.toBeInTheDocument()
-  await user.click(within(minutes).getByRole('button', { name: '10:45' }))
+  expect(values('Минуты')).toEqual(['00', '15', '30', '45'])
+  await pick(user, 'Минуты', '45')
+  await user.click(screen.getByRole('button', { name: 'Готово' }))
   expect(screen.getByRole('status')).toHaveTextContent('10:45')
 })
 
-test('шаг 10 минут: все по шагу сразу (не четверти), без «Точнее…»', async () => {
+test('шаг 10 минут: все по шагу', async () => {
   const user = userEvent.setup()
   render(<Field initial="10:00" step={10} />)
   await user.click(screen.getByLabelText('Начало'))
-  expect(within(screen.getByRole('group', { name: 'Минуты' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['00', '10', '20', '30', '40', '50'])
-  expect(screen.queryByRole('button', { name: 'Точнее…' })).not.toBeInTheDocument()
+  expect(values('Минуты')).toEqual(['00', '10', '20', '30', '40', '50'])
+})
+
+test('минута не по шагу (набрали 12:47) — есть на барабане и выбрана', async () => {
+  const user = userEvent.setup()
+  render(<Field initial="12:47" step={15} />)
+  await user.click(screen.getByLabelText('Начало'))
+  expect(values('Минуты')).toEqual(['00', '15', '30', '45', '47'])
+  expect(selected('Минуты')).toBe('47')
 })
 
 test('disabled: панель не открывается, набрать нельзя', async () => {
@@ -111,48 +145,99 @@ test('компьютер: время можно набрать цифрами �
   expect(field).toHaveValue('09:05')
 })
 
-test('клавиатура: ↓ открывает панель, стрелки по часам, Enter выбирает, Esc закрывает', async () => {
+test('клавиатура: ↓ открывает панель, ↑/↓ в барабане — на шаг, Tab — к минутам, Enter — «Готово», Esc — закрыть', async () => {
   const user = userEvent.setup()
   render(<Field initial="09:00" />)
   const field = screen.getByLabelText('Начало')
   field.focus()
   await user.keyboard('{ArrowDown}')
-  const panel = await screen.findByRole('dialog', { name: 'Выбор времени' })
-  await waitForSlow(() => expect(within(panel).getByRole('button', { name: '09 ч' })).toHaveFocus())
-  await user.keyboard('{ArrowRight}{ArrowDown}')
-  expect(within(panel).getByRole('button', { name: '16 ч' })).toHaveFocus()
-  await user.keyboard('{Enter}')
-  await waitForSlow(() => expect(within(panel).getByRole('button', { name: '16:00' })).toHaveFocus())
-  await user.keyboard('{ArrowRight}{Enter}')
-  expect(screen.getByRole('status')).toHaveTextContent('16:15')
+  await screen.findByRole('dialog', { name: 'Выбор времени' })
+  await waitForSlow(() => expect(wheel('Час')).toHaveFocus())
+  await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
+  expect(selected('Час')).toBe('10')
+  await user.tab()
+  expect(wheel('Минуты')).toHaveFocus()
+  await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
+  expect(selected('Минуты')).toBe('15')
+  await user.keyboard('{Home}')
+  expect(selected('Минуты')).toBe('00')
+  await user.keyboard('{End}{Enter}')
+  expect(screen.getByRole('status')).toHaveTextContent('10:55')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   await user.keyboard('{ArrowDown}')
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('10:55')
 })
 
-test('min/max: часы и минуты вне рамок закрыты', async () => {
+test('min/max: часы и минуты вне рамок бледные и не выбираются — ни кликом, ни стрелками', async () => {
   const user = userEvent.setup()
   render(<Field initial="09:30" min="09:15" max="18:00" step={15} />)
   await user.click(screen.getByLabelText('Начало'))
-  expect(screen.getByRole('button', { name: '08 ч' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: '19 ч' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: '09:00' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: '09:15' })).toBeEnabled()
+  const hour = (h: string) => within(wheel('Час')).getByRole('option', { name: h })
+  expect(hour('08')).toHaveAttribute('aria-disabled', 'true')
+  expect(hour('19')).toHaveAttribute('aria-disabled', 'true')
+  expect(hour('09')).not.toHaveAttribute('aria-disabled')
+  await pick(user, 'Час', '08')
+  expect(selected('Час')).toBe('09')
+  const minute = (m: string) => within(wheel('Минуты')).getByRole('option', { name: m })
+  expect(minute('00')).toHaveAttribute('aria-disabled', 'true')
+  expect(minute('15')).not.toHaveAttribute('aria-disabled')
+  await pick(user, 'Минуты', '00')
+  expect(selected('Минуты')).toBe('30')
+  // стрелка вверх с 15 — на закрытое 00 не встаёт
+  await pick(user, 'Минуты', '15')
+  wheel('Минуты').focus()
+  await user.keyboard('{ArrowUp}')
+  expect(selected('Минуты')).toBe('15')
+  // 18 ч: открыта только 18:00 — минута сама встала на ближайшую подходящую
+  await pick(user, 'Час', '18')
+  expect(selected('Минуты')).toBe('00')
+  expect(preview()).toHaveTextContent('18:00')
+  // стрелка вниз с 18 — 19 закрыт, остаёмся
+  wheel('Час').focus()
+  await user.keyboard('{ArrowDown}')
+  expect(selected('Час')).toBe('18')
+  await user.click(screen.getByRole('button', { name: 'Готово' }))
+  expect(screen.getByRole('status')).toHaveTextContent('18:00')
 })
 
-test('Telegram: пока панель открыта — подтверждение закрытия Mini App, закрыли — снято', async () => {
+test('Telegram: пока панель открыта — свайпы окна выключены и подтверждение закрытия; закрыли — как было', async () => {
   const on = vi.fn()
   const off = vi.fn()
-  window.Telegram = { WebApp: { initData: 'signed', ready() {}, expand() {}, enableClosingConfirmation: on, disableClosingConfirmation: off } }
+  const disableVerticalSwipes = vi.fn()
+  const enableVerticalSwipes = vi.fn()
+  window.Telegram = { WebApp: { initData: 'signed', ready() {}, expand() {}, isVersionAtLeast: () => true, isVerticalSwipesEnabled: true,
+    disableVerticalSwipes, enableVerticalSwipes, enableClosingConfirmation: on, disableClosingConfirmation: off } }
   try {
     const user = userEvent.setup()
     render(<Field initial="09:00" />)
     await user.click(screen.getByLabelText('Начало'))
     expect(on).toHaveBeenCalledTimes(1)
-    await user.click(screen.getByRole('button', { name: '09:15' }))
+    expect(disableVerticalSwipes).toHaveBeenCalledTimes(1)
+    expect(enableVerticalSwipes).not.toHaveBeenCalled()
+    await pick(user, 'Минуты', '15')
+    await user.click(screen.getByRole('button', { name: 'Готово' }))
     expect(off).toHaveBeenCalled()
+    expect(enableVerticalSwipes).toHaveBeenCalledTimes(1)
+  } finally {
+    delete window.Telegram
+  }
+})
+
+test('Telegram: свайпы уже выключены (startTelegram) — после панели так и остаются выключенными', async () => {
+  const enableVerticalSwipes = vi.fn()
+  const disableVerticalSwipes = vi.fn()
+  window.Telegram = { WebApp: { initData: 'signed', ready() {}, expand() {}, isVerticalSwipesEnabled: false, disableVerticalSwipes, enableVerticalSwipes } }
+  try {
+    const user = userEvent.setup()
+    render(<Field initial="09:00" />)
+    await user.click(screen.getByLabelText('Начало'))
+    expect(disableVerticalSwipes).toHaveBeenCalledTimes(1)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(enableVerticalSwipes).not.toHaveBeenCalled()
   } finally {
     delete window.Telegram
   }
@@ -162,14 +247,14 @@ test('часы работы: сначала только они, «Другие 
   const user = userEvent.setup()
   render(<Field initial="10:00" hours={{ from: 8, to: 19 }} />)
   await user.click(screen.getByLabelText('Начало'))
-  const hours = screen.getByRole('group', { name: 'Час' })
-  expect(within(hours).getAllByRole('button').map((b) => b.textContent)).toEqual(
-    ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'])
+  expect(values('Час')).toEqual(['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'])
   await user.click(screen.getByRole('button', { name: 'Другие часы' }))
-  expect(within(hours).getAllByRole('button')).toHaveLength(24)
+  expect(values('Час')).toHaveLength(24)
+  expect(selected('Час')).toBe('10')
   expect(screen.queryByRole('button', { name: 'Другие часы' })).not.toBeInTheDocument()
-  await user.click(within(hours).getByRole('button', { name: '22 ч' }))
-  await user.click(screen.getByRole('button', { name: '22:30' }))
+  await pick(user, 'Час', '22')
+  await pick(user, 'Минуты', '30')
+  await user.click(screen.getByRole('button', { name: 'Готово' }))
   expect(screen.getByRole('status')).toHaveTextContent('22:30')
 })
 
@@ -177,33 +262,24 @@ test('время вне часов работы — все 24 часа раск�
   const user = userEvent.setup()
   render(<Field initial="22:20" hours={{ from: 8, to: 19 }} />)
   await user.click(screen.getByLabelText('Начало'))
-  expect(within(screen.getByRole('group', { name: 'Час' })).getAllByRole('button')).toHaveLength(24)
-  expect(screen.getByRole('button', { name: '22 ч' })).toHaveAttribute('aria-pressed', 'true')
-  // 20 минут — не четверть: минуты через 5 тоже раскрыты, выбранная видна
-  expect(screen.getByRole('button', { name: '22:20' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.queryByRole('button', { name: 'Точнее…' })).not.toBeInTheDocument()
+  expect(values('Час')).toHaveLength(24)
+  expect(selected('Час')).toBe('22')
+  expect(selected('Минуты')).toBe('20')
 })
 
 test('ночная смена 18–7: часы по порядку смены — 18…23, потом 00…07', async () => {
   const user = userEvent.setup()
   render(<Field initial="23:00" hours={{ from: 18, to: 7 }} />)
   await user.click(screen.getByLabelText('Начало'))
-  expect(within(screen.getByRole('group', { name: 'Час' })).getAllByRole('button').map((b) => b.textContent)).toEqual(
-    ['18', '19', '20', '21', '22', '23', '00', '01', '02', '03', '04', '05', '06', '07'])
-  await user.click(screen.getByRole('button', { name: '02 ч' }))
-  await user.click(screen.getByRole('button', { name: '02:45' }))
+  expect(values('Час')).toEqual(['18', '19', '20', '21', '22', '23', '00', '01', '02', '03', '04', '05', '06', '07'])
+  // ↓ с 23 — следующий по смене 00, а не конец списка
+  wheel('Час').focus()
+  await user.keyboard('{ArrowDown}')
+  expect(selected('Час')).toBe('00')
+  await pick(user, 'Час', '02')
+  await pick(user, 'Минуты', '45')
+  await user.keyboard('{Enter}')
   expect(screen.getByRole('status')).toHaveTextContent('02:45')
-})
-
-test('«Точнее…» — минуты через 5', async () => {
-  const user = userEvent.setup()
-  render(<Field initial="09:00" />)
-  await user.click(screen.getByLabelText('Начало'))
-  await user.click(screen.getByRole('button', { name: 'Точнее…' }))
-  expect(within(screen.getByRole('group', { name: 'Минуты' })).getAllByRole('button').map((b) => b.textContent)).toEqual(
-    ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'])
-  await user.click(screen.getByRole('button', { name: '09:05' }))
-  expect(screen.getByRole('status')).toHaveTextContent('09:05')
 })
 
 test('workHours: часы врача → диапазон листа, ночная смена — from > to', () => {
@@ -220,26 +296,19 @@ describe('телефон: лист снизу', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  test('сменили только час — время в шапке, поле прежнее; «Готово» применяет с прежней минутой', async () => {
+  test('поле без клавиатуры; сменили час — время в шапке, поле прежнее; «Готово» применяет с прежней минутой', async () => {
     const user = userEvent.setup()
     render(<Field initial="09:30" />)
-    await user.click(screen.getByLabelText('Начало'))
+    const field = screen.getByLabelText('Начало')
+    expect(field).toHaveAttribute('readonly')
+    await user.click(field)
     const sheet = screen.getByRole('dialog', { name: 'Выбор времени' })
-    await user.click(within(sheet).getByRole('button', { name: '14 ч' }))
+    expect(sheet).toHaveClass('sheet')
+    await pick(user, 'Час', '14')
     expect(within(sheet).getByText('14:30')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('09:30')
     await user.click(within(sheet).getByRole('button', { name: 'Готово' }))
     expect(screen.getByRole('status')).toHaveTextContent('14:30')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
-  test('выбор минуты — сразу «Готово»: применено и закрыто', async () => {
-    const user = userEvent.setup()
-    render(<Field initial="09:30" />)
-    await user.click(screen.getByLabelText('Начало'))
-    await user.click(screen.getByRole('button', { name: '11 ч' }))
-    await user.click(screen.getByRole('button', { name: '11:45' }))
-    expect(screen.getByRole('status')).toHaveTextContent('11:45')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -249,14 +318,14 @@ describe('телефон: лист снизу', () => {
     render(<Field initial="09:30" onChange={onChange} />)
     const field = screen.getByLabelText('Начало')
     await user.click(field)
-    await user.click(screen.getByRole('button', { name: '14 ч' }))
+    await pick(user, 'Час', '14')
     await user.click(screen.getByRole('button', { name: 'Закрыть без изменений' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(field).toHaveValue('09:30')
     // открыли снова — в шапке снова прежнее время, а не брошенный выбор
     await user.click(field)
     expect(within(screen.getByRole('dialog')).getByText('09:30')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '09 ч' })).toHaveAttribute('aria-pressed', 'true')
+    expect(selected('Час')).toBe('09')
     const head = screen.getByRole('dialog').querySelector('.ui-select-head')!
     // Ручка и шапка: тянем вниз дальше четверти высоты листа (layout/useSwipeDown.ts)
     fireEvent.touchStart(head, { touches: [{ identifier: 1, clientX: 50, clientY: 0 }] })
@@ -265,19 +334,21 @@ describe('телефон: лист снизу', () => {
     // Лист сперва уезжает вниз (180 мс), потом закрывается
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await user.click(field)
-    await user.click(screen.getByRole('button', { name: '15 ч' }))
+    await pick(user, 'Час', '15')
     await user.click(document.querySelector('.ui-select-backdrop')!)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  test('«Свободно»: чип — выбрать и закрыть; время вне min/max не показываем', async () => {
+  test('«Свободно»: чип — выбрать и закрыть; время вне min/max не показываем; пусто — барабаны на первом свободном', async () => {
     const user = userEvent.setup()
     render(<Field initial="" free={['09:00', '09:30:00', '20:00']} max="19:00" />)
     await user.click(screen.getByLabelText('Начало'))
     const free = screen.getByRole('group', { name: 'Свободно' })
     expect(within(free).getAllByRole('button').map((b) => b.textContent)).toEqual(['09:00', '09:30'])
-    expect(screen.getByRole('button', { name: 'Готово' })).toBeDisabled()
+    expect(preview()).toHaveTextContent('09:00')
+    // 20 ч позже max — закрыт
+    expect(within(wheel('Час')).getByRole('option', { name: '20' })).toHaveAttribute('aria-disabled', 'true')
     await user.click(within(free).getByRole('button', { name: '09:30' }))
     expect(screen.getByRole('status')).toHaveTextContent('09:30')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

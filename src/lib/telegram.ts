@@ -39,6 +39,9 @@ type WebApp = {
   expand(): void
   /** Bot API 7.7: свайп по окну больше не сворачивает Mini App */
   disableVerticalSwipes?(): void
+  enableVerticalSwipes?(): void
+  /** Bot API 7.7: false — свайпы окна выключены (startTelegram выключает их сразу) */
+  isVerticalSwipesEnabled?: boolean
   colorScheme?: string
   onEvent?(event: string, cb: () => void): void
   setHeaderColor?(color: string): void
@@ -116,6 +119,40 @@ export function startTelegram(): void {
   }
   app.setHeaderColor?.('#0F2A30')
   document.body.classList.add('in-telegram')
+}
+
+let swipeHolds = 0
+let swipesWereOn = false
+
+/**
+ * Пока открыт барабан времени (layout/Wheel) — свайп по окну не сворачивает и не закрывает Mini App
+ * (Bot API 7.7). Возвращает «отпустить»: последний отпустивший включает свайпы обратно, только если они
+ * были включены до нас — выключенные в startTelegram так и остаются выключенными. Вне Telegram, в старом
+ * клиенте (до 7.7) — ничего; там страхует enableClosingConfirmation (lib/unsaved).
+ */
+export function holdVerticalSwipes(): () => void {
+  const app = telegram()
+  if (!app?.disableVerticalSwipes || (app.isVersionAtLeast && !app.isVersionAtLeast('7.7'))) return () => {}
+  if (swipeHolds++ === 0) {
+    swipesWereOn = app.isVerticalSwipesEnabled !== false
+    try {
+      app.disableVerticalSwipes()
+    } catch {
+      // SDK ругается на версию — пропускаем
+    }
+  }
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    if (--swipeHolds === 0 && swipesWereOn) {
+      try {
+        app.enableVerticalSwipes?.()
+      } catch {
+        // старый клиент
+      }
+    }
+  }
 }
 
 /** Внешняя ссылка: в Telegram — его браузером (Mini App не уходит со страницы), иначе — новая вкладка. */

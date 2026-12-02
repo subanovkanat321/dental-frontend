@@ -15,12 +15,10 @@
 /* Панель: компьютер — карточка под полем, телефон — лист снизу (как календарь DateInput) */
 .ti-pop { position: fixed; z-index: 1000; width: 300px; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 6px; padding: 12px;
   border: 1px solid var(--separator); border-radius: 16px; background: var(--card); color: var(--text); box-shadow: 0 12px 32px rgba(15, 42, 48, .18); animation: pick-in .12s ease-out; }
-/* Лист: не выше ~60% экрана (часы работы и четверти помещаются без прокрутки); раскрыли «Другие часы» или
-   «Точнее…» — выше, с прокруткой, «Готово» прилипает к низу. Шапка и «✕» — стили листа Select (ui-select-head) */
-.ti-pop.sheet { cursor: auto; position: static; width: 100%; max-height: 60vh; max-height: 60dvh; gap: 4px; padding: 8px 14px 0; border: 0; border-radius: 20px 20px 0 0; animation: sheet-up .2s ease-out;
-  /* жест по листу — не прокрутка и не «закрыть» Telegram */
+/* Лист: барабаны и «Готово» помещаются без прокрутки; много «Свободно» — прокручиваются они сами. Шапка и «✕» — стили листа Select (ui-select-head) */
+.ti-pop.sheet { cursor: auto; position: static; width: 100%; max-height: 92vh; max-height: 92dvh; gap: 4px; padding: 8px 14px 0; border: 0; border-radius: 20px 20px 0 0; animation: sheet-up .2s ease-out;
+  /* жест по листу — не «закрыть» Telegram (свайпы окна ещё и выключены на время панели — holdVerticalSwipes) */
   touch-action: manipulation; }
-.ti-pop.sheet.more { max-height: 88vh; max-height: 88dvh; }
 .ti-pop.sheet::before { content: ""; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
 .ti-head { min-height: 32px; }
 .ti-pop.sheet .ti-head { margin-bottom: 2px; }
@@ -29,16 +27,14 @@
 .ti-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ti-more { font-size: .85rem; padding: 0; }
 .ti-pop.sheet .ti-more { min-height: 32px; padding: 0 2px; font-size: .9rem; }
-/* «Свободно» — строка чипов, не влезла — листается вбок */
 /* Свободное — сеткой с переносом, не лентой вправо (владелец 2026-11-30: «уходит направо»); много — прокрутка вниз */
 .ti-free { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px; max-height: 148px; overflow-y: auto;
   overscroll-behavior: contain; padding-bottom: 2px; }
 .ti-free .ti-chip { padding: 0 6px; border-color: var(--accent-soft); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 .ti-free .ti-chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
-.ti-actions { position: sticky; bottom: 0; display: grid; margin-top: 6px; padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--card); }
+.ti-actions { position: sticky; z-index: 2; bottom: 0; display: grid; margin-top: 6px; padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--card); }
 .ti-actions .btn { min-height: 46px; font-size: 1rem; }
 .ti-label { margin-top: 4px; color: var(--hint); font-size: .8rem; }
-.ti-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .ti-chip { min-height: 36px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text);
   font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
 /* Наведение — только мышью: на телефоне подсветка «залипала» на последнем нажатом чипе */
@@ -47,6 +43,27 @@
 .ti-chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
 .ti-chip:disabled { opacity: .4; cursor: default; }
 .ti-pop.sheet .ti-chip { min-height: 44px; font-size: 1.05rem; }
-/* Основные минуты (00, 15, 30, 45) — крупнее: их выбирают чаще всего */
-.ti-main .ti-chip { min-height: 40px; font-size: 1.05rem; }
-.ti-pop.sheet .ti-main .ti-chip { min-height: 50px; font-size: 1.2rem; }
+
+/* Барабаны «Час» и «Минуты» (layout/Wheel), как в будильнике iPhone: видно 5 строк, выбранная — по центру на серой
+   полосе; дальше от центра — бледнее и мельче (--d — расстояние в строках, ставит Wheel при прокрутке) */
+.ti-wheels { --row: 40px; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 2px 0; }
+.ti-wheels::before { content: ""; position: absolute; inset: calc(var(--row) * 2) 0 auto; height: var(--row); border-radius: 10px; background: var(--sunken); pointer-events: none; }
+.ti-wheel { position: relative; height: calc(var(--row) * 5); overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; border-radius: 10px;
+  /* прокрутка барабана не уходит в лист, страницу и окно Telegram */
+  overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; outline: none;
+  /* края тают, как у колеса iPhone */
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.ti-wheel::-webkit-scrollbar { display: none; }
+.ti-wheel:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); mask-image: none; -webkit-mask-image: none; }
+.ti-wheel-pad { height: calc(var(--row) * 2); }
+.ti-opt { --d: 0; display: flex; align-items: center; justify-content: center; height: var(--row); scroll-snap-align: center; scroll-snap-stop: normal;
+  font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--text); cursor: pointer; -webkit-user-select: none; user-select: none;
+  opacity: calc(1 - var(--d) * .27); transform: scale(calc(1 - var(--d) * .1)); }
+.ti-opt[aria-selected=true] { font-weight: 600; }
+/* Вне min/max — ещё бледнее, барабан на них не останавливается */
+.ti-opt[aria-disabled=true] { color: var(--hint); opacity: calc(.38 - var(--d) * .08); cursor: default; }
+.ti-colon { padding: 0 6px; font: 600 1.3rem var(--display, inherit); color: var(--text); position: relative; }
+.ti-pop.sheet .ti-wheels { --row: 44px; }
+.ti-pop.sheet .ti-opt, .ti-pop.sheet .ti-colon { font-size: 1.55rem; }
+.ti-pop:not(.sheet) .ti-actions { position: static; padding: 4px 0 0; margin-top: 2px; }
+.ti-pop:not(.sheet) .ti-actions .btn { min-height: 38px; font-size: .95rem; }

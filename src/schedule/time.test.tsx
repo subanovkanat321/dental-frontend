@@ -113,7 +113,7 @@ test('панель времени: часы врача в этот день (08:
   await freeLoaded(panel)
   await userEvent.click(timeField(panel))
   const pick = screen.getByRole('dialog', { name: 'Время: выбор времени' })
-  expect(within(within(pick).getByRole('group', { name: 'Час' })).getAllByRole('button').map((b) => b.textContent)).toEqual(
+  expect(within(within(pick).getByRole('listbox', { name: 'Час' })).getAllByRole('option').map((o) => o.textContent)).toEqual(
     ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'])
   const free = within(pick).getByRole('group', { name: 'Свободно' })
   expect(within(free).getAllByRole('button').map((b) => b.textContent)).toEqual(['11:00', '11:30'])
@@ -131,7 +131,7 @@ test('панель времени у ночной смены 18:00–08:00: ча
   await freeLoaded(panel)
   await userEvent.click(timeField(panel))
   const pick = screen.getByRole('dialog', { name: 'Время: выбор времени' })
-  expect(within(within(pick).getByRole('group', { name: 'Час' })).getAllByRole('button').map((b) => b.textContent)).toEqual(
+  expect(within(within(pick).getByRole('listbox', { name: 'Час' })).getAllByRole('option').map((o) => o.textContent)).toEqual(
     ['18', '19', '20', '21', '22', '23', '00', '01', '02', '03', '04', '05', '06', '07'])
   expect(within(pick).queryByRole('group', { name: 'Свободно' })).not.toBeInTheDocument()
 })
