@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client'
 import { dentitionOf } from '../medical/dentition'
 import { PlanFormula } from '../medical/PlanFormula'
-import { TOOTH_STATES } from '../medical/toothStates'
+import { TOOTH_ENDO, TOOTH_STATES } from '../medical/toothStates'
 
 type Step = Schemas['TreatmentStepView']
 type Patient = Schemas['PatientView']
@@ -13,6 +13,7 @@ const TEXTS = {
   planned: 'в плане лечения',
   plannedLabel: 'в плане',
   state: (s: keyof typeof TOOTH_STATES) => TOOTH_STATES[s][0],
+  endo: (e: 'PULP_REMOVED' | 'CANALS_FILLED') => TOOTH_ENDO[e],
 }
 
 /**

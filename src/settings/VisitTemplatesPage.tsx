@@ -6,7 +6,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Select } from '../layout/Select'
 import { ServicePicker } from '../clinic/ServicePicker'
 import { ask } from '../lib/confirm'
-import { TOOTH_STATES, type ToothState } from '../medical/toothStates'
+import { TOOTH_ENDO, TOOTH_STATES, type ToothEndo, type ToothState } from '../medical/toothStates'
 import { cleanSections, hasText, SECTIONS, type Sections } from '../schedule/noteSections'
 import { templateSummary } from '../schedule/templates'
 import { NoVisitTemplates } from '../schedule/VisitNoteSheets'
@@ -116,6 +116,7 @@ function TemplateForm({ me, template: t, onDone }: { me: Me; template?: Template
   const [sections, setSections] = useState<Sections>(t?.sections ?? {})
   const [withSections, setWithSections] = useState(!!t?.sections)
   const [state, setState] = useState<ToothState | ''>(t?.toothState ?? '')
+  const [endo, setEndo] = useState<ToothEndo>(t?.toothEndo ?? 'NONE')
   const [plan, setPlan] = useState((t?.plan ?? []).join('\n'))
   // Несколько услуг (шаг 5А): шаблон добавит в приём те, которых там ещё нет
   const [serviceIds, setServiceIds] = useState<number[]>(t?.serviceTypeIds?.length ? t.serviceTypeIds : t?.serviceTypeId != null ? [t.serviceTypeId] : [])
@@ -127,6 +128,7 @@ function TemplateForm({ me, template: t, onDone }: { me: Me; template?: Template
         note: note.trim() || undefined,
         sections: withSections && hasText(cleanSections(sections)) ? cleanSections(sections) : undefined,
         toothState: state || undefined,
+        toothEndo: endo,
         plan: plan.split('\n').map((s) => s.trim()).filter(Boolean),
         serviceTypeId: serviceIds[0],
         serviceTypeIds: serviceIds,
@@ -168,6 +170,13 @@ function TemplateForm({ me, template: t, onDone }: { me: Me; template?: Template
           <Select value={state} onChange={(e) => setState(e.target.value as ToothState | '')}>
             <option value="">Не менять</option>
             {Object.entries(TOOTH_STATES).map(([k, [label, icon]]) => <option key={k} value={k}>{`${icon} ${label}`}</option>)}
+          </Select>
+        </label>
+        <label className="field"><span>Зубам — каналы</span>
+          <Select value={endo} onChange={(e) => setEndo(e.target.value as ToothEndo)}>
+            <option value="NONE">Не менять</option>
+            <option value="PULP_REMOVED">{TOOTH_ENDO.PULP_REMOVED}</option>
+            <option value="CANALS_FILLED">{TOOTH_ENDO.CANALS_FILLED}</option>
           </Select>
         </label>
         <label className="field"><span>Услуги приёма</span>

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Select } from '../layout/Select'
 import { haptic } from '../lib/telegram'
-import { TOOTH_STATES, hasSurfaces, surfacesText, type ToothState } from '../medical/toothStates'
+import { TOOTH_ENDO, TOOTH_STATES, hasCanals, hasSurfaces, surfacesText, type ToothState } from '../medical/toothStates'
 import { Spinner } from '../layout/Loading'
 import { cleanSections, dxLabel, hasText, renderSections, SECTION_TITLE, SECTIONS, type Sections } from './noteSections'
 import type { Review } from './review'
@@ -37,6 +37,7 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
         body: {
           teeth: r.teeth.filter((t) => t.on).map((t) => ({
             tooth: Number(t.tooth), state: t.state, surfaces: hasSurfaces(t.state) ? t.surfaces : [], note: t.note.trim() || undefined,
+            endo: t.endo && hasCanals(t.state) ? t.endo : undefined,
           })),
           plan: r.plan.filter((s) => s.on).map((s) => ({ tooth: s.tooth.trim() ? Number(s.tooth) : undefined, title: s.title.trim() })),
           note: sections ? renderSections(sections) : r.note.trim(),
@@ -104,6 +105,11 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
               {hasSurfaces(t.state) && t.surfaces.length > 0 && (
                 <button type="button" className="chip" disabled={!t.on} aria-label={`Убрать поверхности зуба ${t.tooth}: ${surfacesText(Number(t.tooth), t.surfaces)}`}
                   onClick={() => setTooth(i, { surfaces: [] })}>{surfacesText(Number(t.tooth), t.surfaces)} ✕</button>
+              )}
+              {/* Каналы из шаблона («Пульпит — каналы»): видно и можно убрать */}
+              {t.endo && t.endo !== 'NONE' && hasCanals(t.state) && (
+                <button type="button" className="chip" disabled={!t.on} aria-label={`Не отмечать каналы зуба ${t.tooth}: ${TOOTH_ENDO[t.endo].toLowerCase()}`}
+                  onClick={() => setTooth(i, { endo: undefined })}>{TOOTH_ENDO[t.endo]} ✕</button>
               )}
               <input aria-label={`Пометка к зубу ${t.tooth}`} maxLength={500} value={t.note} placeholder="пометка" disabled={!t.on}
                 onChange={(e) => setTooth(i, { note: e.target.value })} />

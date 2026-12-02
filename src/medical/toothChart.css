@@ -100,3 +100,10 @@
 .surface-diagram.photo [data-on] > .sd-letter { fill: #FFFFFF; stroke: rgb(0 0 0 / .35); }
 .surface-diagram.photo [role=button]:hover > .sd-seg { stroke: var(--accent); stroke-width: 2.5; }
 .surface-diagram.photo { width: 150px; height: 150px; }
+
+/* Каналы в редакторе зуба: подпись и три кнопки под состояниями */
+.endo-picker { display: grid; gap: 6px; }
+.endo-picker .field-label { font-weight: 600; font-size: .9rem; }
+.endo-picker .segments { margin: 0; }
+.tooth-keys { margin-top: 2px; }
+.tooth-key { gap: 6px; }

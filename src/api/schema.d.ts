@@ -9760,6 +9760,8 @@ export interface components {
             plan?: string[];
             shared?: boolean;
             serviceTypeIds?: number[];
+            /** @enum {string} */
+            toothEndo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         VisitTemplatesView: {
             /** Format: int64 */
@@ -9778,6 +9780,8 @@ export interface components {
             usesTeeth: boolean;
             serviceTypeIds?: number[];
             serviceNames?: string[];
+            /** @enum {string} */
+            toothEndo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         NewTask: {
             title: string;
@@ -10657,6 +10661,8 @@ export interface components {
             state?: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
             surfaces?: string[];
             note?: string;
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         ToothView: {
             /** Format: int32 */
@@ -10668,6 +10674,8 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             doctorName?: string;
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         PublicationConsentsRequest: {
             /** @enum {string} */
@@ -11924,6 +11932,8 @@ export interface components {
             state?: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
             surfaces?: string[];
             note?: string;
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         VisitToothView: {
             /** Format: int32 */
@@ -11935,6 +11945,8 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             doctorName?: string;
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         AppointmentLinesLineDiscount: {
             /** Format: int32 */
@@ -12177,6 +12189,8 @@ export interface components {
             state?: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
             surfaces?: ("M" | "O" | "D" | "B" | "L")[];
             stages?: number[];
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         StepPriorityGroup: {
             /** @enum {string} */
@@ -12789,6 +12803,8 @@ export interface components {
             /** @enum {string} */
             state?: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
             surfaces?: string[];
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         ChartControllerMove: {
             up: boolean;
@@ -13661,6 +13677,8 @@ export interface components {
             note?: string;
             /** @enum {string} */
             was?: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         VisitReportControllerSend: {
             text?: string;
@@ -13724,6 +13742,8 @@ export interface components {
             /** @enum {string} */
             state?: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
             surfaces?: string[];
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
         SupplyQueryUsed: {
             /** Format: int64 */

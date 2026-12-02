@@ -232,7 +232,8 @@
 .print-sheet {
   --tooth-enamel: #FFFFFF; --tooth-root: #F3F0E9; --tooth-line: #8A9DA2;
   --tooth-pulp: #F6D3CF; --tooth-canal: #D08A84;
-  --tooth-caries: #5E3714; --tooth-filling: #3D6FD6; --tooth-filling-line: #1642A6;
+  --tooth-caries: #5E3714; --tooth-filling: #139C9F; --tooth-filling-line: #0B6F72;
+  --tooth-endo: #7446C4; --tooth-plan: #A8742A; --tooth-progress: #E0952B; --tooth-record: #1C6FD1;
   --tooth-crown: #F3D9A4; --tooth-crown-line: #9A6A12;
   --tooth-metal: #C5D0D3; --tooth-metal-line: #5F7378; --tooth-treat: #C77700;
   --separator: #C9CFD1; --hint: #555;
