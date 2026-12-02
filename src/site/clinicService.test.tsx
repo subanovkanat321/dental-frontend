@@ -135,3 +135,21 @@ test('Instagram клиники: в шапке, контактах, подвал�
   await screen.findByRole('region', { name: 'Услуги' })
   expect(screen.queryByRole('link', { name: /Instagram/ })).toBeNull()
 })
+
+test('«Почему нас рекомендуют»: карточки из данных клиники, «телефон» с отзывами, плашка «Принимаем по субботам»', async () => {
+  serve({ ...page, rating: { average: 4.8, count: 23 } }, '/c/test1')
+  render(<ClinicSite />)
+  const why = await screen.findByRole('region', { name: 'Почему нас рекомендуют' })
+  expect(within(why).getByText('3 врача в команде')).toBeInTheDocument()
+  expect(within(why).getByText('Опыт — до 12 лет. Выберите своего врача — запись сразу к нему.')).toBeInTheDocument()
+  expect(within(why).getByText('Оценка 4,8 из 5')).toBeInTheDocument()
+  expect(within(why).getByRole('figure', { name: 'Отзывы' })).toHaveTextContent('Поставили имплант за один визит.')
+  expect(within(why).getByRole('note')).toHaveTextContent('Принимаем по субботам. Суббота 9:00–18:00 — удобно прийти без отгула.')
+})
+
+test('«Почему нас рекомендуют»: будни до 18:00, один врач, без отзывов — блока нет', async () => {
+  serve({ ...page, doctors: [page.doctors[1]!], reviews: [], hours: { days: ['MONDAY', 'TUESDAY'], start: '09:00', end: '18:00' } }, '/c/test1')
+  render(<ClinicSite />)
+  await screen.findByRole('region', { name: 'Услуги' })
+  expect(screen.queryByRole('region', { name: 'Почему нас рекомендуют' })).toBeNull()
+})

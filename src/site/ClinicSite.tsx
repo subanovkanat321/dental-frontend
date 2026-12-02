@@ -9,6 +9,7 @@ import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicBooking } from './ClinicBooking'
 import { ClinicPrices } from './ClinicPrices'
+import { ClinicWhy } from './ClinicExtras'
 import { Band, ClinicAbout, ClinicContacts, ClinicFaq, ClinicGallery, ClinicReviews, ClinicServiceCards, ClinicStats, SectionHead } from './ClinicSections'
 import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
 import { useActiveSection, useReveal } from './motion'
@@ -290,6 +291,7 @@ export function ClinicSite() {
         </div></div>
       )}
       {(hasAbout || hasAmenities) && <ClinicAbout d={d} lang={lang} id="o-klinike" onBook={online ? book : null} />}
+      <ClinicWhy d={d} lang={lang} onBook={online ? book : null} />
       <ClinicServiceCards d={d} lang={lang} onBook={online ? book : null} />
       <ClinicPrices page={d} code={code} lang={lang} id="ceny" onBook={online ? book : null} />
       {d.doctors.length > 0 && (
