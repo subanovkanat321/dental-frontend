@@ -245,3 +245,28 @@ test('«Другой вариант» листает 4 готовых текст
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toMatchObject({ slogan: 'Заботимся о ваших зубах в Бишкеке', about: `${ABOUT[2]} Ждём вас!` })
 })
+
+test('«Цвет сайта»: бирюзовый по умолчанию, выбрали синий — уходит с формой', async () => {
+  const sent: Schemas['ClinicProfile'][] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/profile', () => HttpResponse.json(empty)),
+    http.get('*/api/clinic/photos', () => HttpResponse.json([])),
+    http.get('*/web/clinic', () => HttpResponse.json(site)),
+    http.put('*/api/clinic/profile', async ({ request }) => {
+      const body = await request.json() as Schemas['ClinicProfile']
+      sent.push(body)
+      return HttpResponse.json(body)
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const form = await screen.findByRole('form', { name: 'Страница клиники для пациентов' })
+  const colors = within(form).getByRole('group', { name: 'Цвет сайта' })
+  expect(within(colors).getByRole('radio', { name: /Бирюзовый/ })).toBeChecked()
+  await user.click(within(colors).getByRole('radio', { name: /Синий/ }))
+  expect(within(colors).getByRole('radio', { name: /Синий/ }).closest('label')).toHaveClass('on', 'site-color-blue')
+  await user.click(within(form).getByRole('button', { name: 'Сохранить страницу' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ siteColor: 'BLUE' })
+})

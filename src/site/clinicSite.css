@@ -16,6 +16,21 @@ body.site:has(.clinic-site) { background: var(--page); }
   --cs-glass-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 24px 48px -24px rgb(0 0 0 / .7); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .clinic-site { --cs-haze: transparent; --cs-glass: rgb(19 37 42 / .58); --cs-glass-strong: rgb(19 37 42 / .78);
   --cs-glass-line: rgb(255 255 255 / .08); --cs-glass-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 24px 48px -24px rgb(0 0 0 / .7); } }
+/*
+ * Цвет сайта клиники (V304, владелец: «бирюзовый Tish или синий — многие стоматологи используют синий»): бирюза — токены
+ * по умолчанию, синий — те же токены на корне страницы (.site-color-blue). Всё на сайте — кнопки, чипы, бейджи, шапка формы
+ * записи, ссылки, фокус, фон-пятна, монограмма — берёт var(--accent…), поэтому меняется целиком. Контраст (WCAG): белый на
+ * #1E6FD9 — 4,9:1, #1A66CC на фоне — 5,1:1, #0F4FA8 на #E3EEFC — 6,6:1; в тёмной теме #061A33 на #5B9DF0 — 6,3:1.
+ */
+.clinic-site.site-color-blue { --accent: #1E6FD9; --accent-hover: #185FBD; --accent-text: #FFFFFF; --accent-soft: #E3EEFC; --accent-ink: #0F4FA8;
+  --link: #1A66CC; --page: #F3F6FA; }
+:root[data-theme=dark] .clinic-site.site-color-blue { --accent: #5B9DF0; --accent-hover: #79B0F5; --accent-text: #061A33; --accent-soft: #142B4A;
+  --accent-ink: #8DBBF7; --link: #6AA6F2; --page: #0C1621; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .clinic-site.site-color-blue { --accent: #5B9DF0; --accent-hover: #79B0F5;
+  --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; --link: #6AA6F2; --page: #0C1621; } }
+/* Синий сайт: холодное пятно слева — мятное, чтобы фон не стал «весь синий» и остался спокойным */
+.clinic-site.site-color-blue .cs-bg .b2 { background: radial-gradient(closest-side, color-mix(in srgb, #5FC4B8 11%, transparent), transparent); }
+
 .site-page.clinic-site h1, .site-page.clinic-site h2, .site-page.clinic-site h3, .site-page.clinic-site .btn { font-family: inherit; }
 
 /* Общий фон страницы (второй круг, владелец 2026-12-02: «задний фон улучши»): мягкая «сетка» из больших размытых пятен
@@ -464,7 +479,7 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
   padding: 10px var(--cs-gutter) max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
 .cs-dock > * { pointer-events: auto; }
 .cs-dock.with-book { background: linear-gradient(to top, color-mix(in srgb, var(--page) 90%, transparent) 55%, transparent); }
-.cs-dock-book { flex: 1; min-height: 52px !important; font-size: 1.05rem; box-shadow: 0 8px 22px rgb(14 138 128 / .32); transition: transform .2s ease-out, opacity .2s; }
+.cs-dock-book { flex: 1; min-height: 52px !important; font-size: 1.05rem; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 32%, transparent); transition: transform .2s ease-out, opacity .2s; }
 .cs-dock-book.hidden { position: absolute; opacity: 0; transform: translateY(120%); pointer-events: none; }
 .cs-contact-toggle { display: flex; align-items: center; gap: 10px; padding: 4px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card); color: var(--text);
   box-shadow: 0 6px 24px rgb(15 42 48 / .18); cursor: pointer; font: inherit; transition: transform .15s ease-out, box-shadow .15s; }

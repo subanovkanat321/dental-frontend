@@ -226,7 +226,7 @@ export function ClinicSite() {
   const isOpen = openState(d.hours)?.open
   const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours }
   return (
-    <main className="site-page clinic-site" ref={pageRef}>
+    <main className={`site-page clinic-site${d.profile?.siteColor === 'BLUE' ? ' site-color-blue' : ''}`} ref={pageRef}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cs-header">
         <div className="cs-wrap cs-header-row">
