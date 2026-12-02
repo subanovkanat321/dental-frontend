@@ -6,7 +6,9 @@ import { AMENITIES, siteAbout, bishkekNow, daysText, openState, openText, PAYMEN
 import { useCountUp, useSeen } from './motion'
 import { averageText, reviewDate } from './reviewText'
 import type { PublicRating, PublicReview } from './Reviews'
-import type { ClinicPage } from './web'
+import { clinicCode, type ClinicPage } from './web'
+import { clinicServicePages, pageOfGroup, serviceUrl } from '../lib/servicePages'
+import { MorePanels } from './ClinicMore'
 
 /**
  * Разделы страницы клиники как сайта (V291 бэкенда): плитки-цифры, «О клинике», «Что есть в клинике», фото помещений с
@@ -26,7 +28,7 @@ const TEXTS = {
     years: (n: number) => `${yearsWord(n)} работы`, doctors: (n: number): string => (n % 10 === 1 && n % 100 !== 11 ? 'врач' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'врача' : 'врачей'),
     rating: (n: number) => `оценка · ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'отзыв' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'отзыва' : 'отзывов'}`,
     visits: 'приёмов через Tish', everyDay: 'Без выходных', everyDaySub: 'работаем каждый день', stats: 'Клиника в цифрах',
-    whyEyebrow: 'Почему выбирают нас', book: 'Записаться онлайн', bookShort: 'Записаться', prices: 'Цены',
+    whyEyebrow: 'Почему выбирают нас', details: 'Подробнее', book: 'Записаться онлайн', bookShort: 'Записаться', prices: 'Цены',
     servicesEyebrow: 'Что лечим', services: 'Услуги', servicesLead: 'Разделы прайса клиники — цены «от», точную назовёт врач после осмотра.',
     servicesCount: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'услуга' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'услуги' : 'услуг'}`,
     moreServices: (n: number) => `Ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'раздел' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'раздела' : 'разделов'}`, less: 'Свернуть',
@@ -46,7 +48,7 @@ const TEXTS = {
   ky: {
     years: () => 'жыл иштейбиз', doctors: () => 'дарыгер', rating: (n: number) => `баа · ${n} пикир`,
     visits: 'Tish аркылуу кабыл алуу', everyDay: 'Дем алышсыз', everyDaySub: 'күн сайын иштейбиз', stats: 'Клиника сандар менен',
-    whyEyebrow: 'Эмне үчүн бизди тандашат', book: 'Онлайн жазылуу', bookShort: 'Жазылуу', prices: 'Баалар',
+    whyEyebrow: 'Эмне үчүн бизди тандашат', details: 'Кененирээк', book: 'Онлайн жазылуу', bookShort: 'Жазылуу', prices: 'Баалар',
     servicesEyebrow: 'Эмнени дарылайбыз', services: 'Кызматтар', servicesLead: 'Клиниканын прайсынын бөлүмдөрү — баалар «баштап», так бааны дарыгер кароодон кийин айтат.',
     servicesCount: (n: number) => `${n} кызмат`, moreServices: (n: number) => `Дагы ${n} бөлүм`, less: 'Жыйноо',
     route: 'Маршрут', bookOnline: 'Онлайн жазылуу', tourEyebrow: 'Клиниканын сүрөттөрү', reviewsEyebrow: 'Пикирлер', faqEyebrow: 'Суроолор', contactsEyebrow: 'Бизди табуу оңой',
@@ -210,6 +212,7 @@ export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: L
   const groups = groupServices(d.services)
   if (!groups.length) return null
   const shown = all ? groups : groups.slice(0, CARDS)
+  const code = clinicCode()
   return (
     <Band id="uslugi" labelledBy="cs-cards-title">
       <SectionHead id="cs-cards-title" eyebrow={t.servicesEyebrow} title={t.services} lead={t.servicesLead} />
@@ -225,10 +228,13 @@ export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: L
                 <p className="hint small cs-card-list">{items.slice(0, 3).map((s) => s.name).join(' · ')}</p>
                 <div className="cs-card-actions">
                   {onBook && <button type="button" className="btn primary small" onClick={onBook}>{t.bookShort}</button>}
-                  <a className="btn small" href="#ceny" onClick={(e) => {
-                    e.preventDefault()
-                    document.getElementById('ceny')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
-                  }}>{t.prices} →</a>
+                  {/* Есть страница услуги (/c/<код>/u/<раздел>) — «Подробнее»; нет («Другое») — к ценам ниже */}
+                  {code && pageOfGroup(group) ? <a className="btn small" href={serviceUrl(code, pageOfGroup(group)!)}>{t.details} →</a> : (
+                    <a className="btn small" href="#ceny" onClick={(e) => {
+                      e.preventDefault()
+                      document.getElementById('ceny')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+                    }}>{t.prices} →</a>
+                  )}
                 </div>
               </div>
             </li>
@@ -239,6 +245,7 @@ export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: L
         <button type="button" className="btn cs-pill cs-more" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? t.less : t.moreServices(groups.length - CARDS)}</button>
       )}
+      {code && <MorePanels code={code} lang={lang} others={clinicServicePages(d.services)} />}
     </Band>
   )
 }

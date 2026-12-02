@@ -19,3 +19,11 @@ export function doctorFromUrl(search = window.location.search): number | null {
   const id = Number(new URLSearchParams(search).get('doctor'))
   return Number.isInteger(id) && id > 0 ? id : null
 }
+
+const GROUPS = ['EXAM', 'HYGIENE', 'THERAPY', 'SURGERY', 'PROSTHETICS', 'ORTHODONTICS', 'IMPLANTS', 'AESTHETICS', 'KIDS', 'XRAY'] as const
+
+/** Раздел прайса из «Записаться» страницы услуги (/c/<код>?group=IMPLANTS#book): в записи сразу раскрыт он; не тот — null. */
+export function groupFromUrl(search = window.location.search): (typeof GROUPS)[number] | null {
+  const g = new URLSearchParams(search).get('group')
+  return GROUPS.find((x) => x === g) ?? null
+}
