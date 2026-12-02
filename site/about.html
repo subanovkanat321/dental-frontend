@@ -19,6 +19,162 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#F3F6F6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0D1A1D" media="(prefers-color-scheme: dark)" />
+    <!-- Для поисковиков и ИИ (schema.org, без JS): приложение Tish — CRM и онлайн-запись для стоматологий, бесплатно; частые вопросы
+         страницы (FAQPage) — те же, что в src/site/About.tsx (сверяет brandLd.test.ts). Это данные, а не скрипт: CSP их не касается -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://tish.kg/#organization",
+          "name": "Tish",
+          "alternateName": [
+            "Тиш",
+            "Tish.kg",
+            "tish.kg"
+          ],
+          "url": "https://tish.kg/",
+          "logo": "https://tish.kg/icon-512.png",
+          "description": "Онлайн-запись к стоматологу в Кыргызстане и бесплатная CRM для стоматологических клиник.",
+          "areaServed": {
+            "@type": "Country",
+            "name": "Кыргызстан"
+          },
+          "sameAs": [
+            "https://www.instagram.com/tish.app.kg/",
+            "https://t.me/dental_stom_bot",
+            "https://t.me/+tYKBuv9OgZ40YTky"
+          ],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "url": "https://t.me/veratti_16",
+            "availableLanguage": [
+              "ru",
+              "ky"
+            ]
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://tish.kg/#website",
+          "name": "Tish",
+          "alternateName": [
+            "Тиш",
+            "Tish.kg",
+            "tish.kg"
+          ],
+          "url": "https://tish.kg/",
+          "inLanguage": [
+            "ru",
+            "ky"
+          ],
+          "publisher": {
+            "@id": "https://tish.kg/#organization"
+          },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://tish.kg/clinics?q={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://tish.kg/about#app",
+          "name": "Tish",
+          "alternateName": [
+            "Тиш",
+            "Tish.kg",
+            "Tish CRM"
+          ],
+          "description": "CRM и онлайн-запись для стоматологий Кыргызстана: самозапись пациентов 24/7 на русском и кыргызском, напоминания в Telegram и WhatsApp, ИИ-помощник, медкарта, касса, зарплата и склад.",
+          "url": "https://tish.kg/about",
+          "applicationCategory": "BusinessApplication",
+          "applicationSubCategory": "CRM для стоматологии",
+          "operatingSystem": "Web, iOS, Android",
+          "inLanguage": [
+            "ru",
+            "ky"
+          ],
+          "image": "https://tish.kg/about/og-about.jpg",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "KGS"
+          },
+          "publisher": {
+            "@id": "https://tish.kg/#organization"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://tish.kg/about#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Сколько стоит?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Нисколько — Tish бесплатный для любой клиники и частного врача: всё приложение, без пробного срока, оплаты и ограничений по числу врачей. Платно — только сторонние сервисы, если подключите их сами: за сообщения официального WhatsApp Meta берёт с клиники около $5–10 в месяц."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Данные в безопасности?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Данные клиники видит только клиника, у каждого сотрудника — свои права, важные действия — в журнале. Соединение защищено (HTTPS), резервная копия — каждый день, зашифрована и хранится отдельно от сервера."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Где хранятся данные и можно ли их забрать?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "На сервере Tish, не на компьютере клиники — ничего не пропадёт, если сломается телефон. Выгрузка пациентов и записей — в любой момент, в Excel."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Нужен ли Telegram?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Руководителю — да: клиника создаётся и подтверждается одной кнопкой в Telegram. Сотрудникам — не обязательно: они входят на сайте с телефона или компьютера по логину (или номеру) и паролю. Пациентам Telegram удобен для самозаписи и напоминаний; без него пациент запишется на сайте клиники, а напоминание уйдёт в WhatsApp."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "А если ИИ не работает?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Tish работает и без него: бот отвечает пациентам на частые вопросы — адрес, часы, цены, как записаться — по шаблонам из данных вашей клиники, а сообщения после приёма и приглашения вернуться собираются по готовым шаблонам."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Нужно что-то устанавливать?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Нет — работает в браузере. По желанию можно поставить значок на экран телефона, как приложение."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "У нас уже есть база в Excel или другой программе",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Перенесём пациентов и записи — ничего не потеряется. Напишите нам или загрузите таблицу сами в приложении."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
     <link rel="icon" href="/tishka-icon.svg" />
   </head>
   <body class="site">

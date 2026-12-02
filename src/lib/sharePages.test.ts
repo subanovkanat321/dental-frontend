@@ -30,7 +30,7 @@ test('index.html: JSON-LD Organization и WebSite — имя, другие на�
   expect(ld).not.toBeNull()
   const graph = (JSON.parse(ld?.[1] ?? '') as { '@graph': Record<string, unknown>[] })['@graph']
   const org = graph.find((n) => n['@type'] === 'Organization')!
-  expect(org).toMatchObject({ name: 'Tish', alternateName: ['Тиш', 'tish.kg'], url: 'https://tish.kg/', logo: 'https://tish.kg/icon-512.png', sameAs: [TISH_INSTAGRAM, TISH_BOT, TISH_CHANNEL] })
+  expect(org).toMatchObject({ name: 'Tish', alternateName: ['Тиш', 'Tish.kg', 'tish.kg'], url: 'https://tish.kg/', logo: 'https://tish.kg/icon-512.png', sameAs: [TISH_INSTAGRAM, TISH_BOT, TISH_CHANNEL] })
   expect(graph.find((n) => n['@type'] === 'WebSite')).toMatchObject({ name: 'Tish', url: 'https://tish.kg/' })
 })
 

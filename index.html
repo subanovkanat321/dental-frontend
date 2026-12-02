@@ -42,20 +42,58 @@
             "@type": "Organization",
             "@id": "https://tish.kg/#organization",
             "name": "Tish",
-            "alternateName": ["Тиш", "tish.kg"],
+            "alternateName": [
+              "Тиш",
+              "Tish.kg",
+              "tish.kg"
+            ],
             "url": "https://tish.kg/",
             "logo": "https://tish.kg/icon-512.png",
-            "description": "Онлайн-запись к стоматологу в Кыргызстане и программа для стоматологических клиник.",
-            "sameAs": ["https://www.instagram.com/tish.app.kg/", "https://t.me/dental_stom_bot", "https://t.me/+tYKBuv9OgZ40YTky"]
+            "description": "Онлайн-запись к стоматологу в Кыргызстане и бесплатная CRM для стоматологических клиник.",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Кыргызстан"
+            },
+            "sameAs": [
+              "https://www.instagram.com/tish.app.kg/",
+              "https://t.me/dental_stom_bot",
+              "https://t.me/+tYKBuv9OgZ40YTky"
+            ],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer support",
+              "url": "https://t.me/veratti_16",
+              "availableLanguage": [
+                "ru",
+                "ky"
+              ]
+            }
           },
           {
             "@type": "WebSite",
             "@id": "https://tish.kg/#website",
             "name": "Tish",
-            "alternateName": ["Тиш", "tish.kg"],
+            "alternateName": [
+              "Тиш",
+              "Tish.kg",
+              "tish.kg"
+            ],
             "url": "https://tish.kg/",
-            "inLanguage": ["ru", "ky"],
-            "publisher": { "@id": "https://tish.kg/#organization" }
+            "inLanguage": [
+              "ru",
+              "ky"
+            ],
+            "publisher": {
+              "@id": "https://tish.kg/#organization"
+            },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://tish.kg/clinics?q={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            }
           }
         ]
       }
