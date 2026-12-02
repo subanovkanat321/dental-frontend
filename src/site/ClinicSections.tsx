@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { ContactLinks } from '../lib/ContactLinks'
-import { AMENITIES, autoAbout, PAYMENT_AMENITIES, siteTexts, yearsSince, yearsWord } from '../lib/clinicSite'
+import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services'
+import { AMENITIES, autoAbout, bishkekNow, daysText, openState, openText, PAYMENT_AMENITIES, siteTexts, starCounts, yearsSince, yearsWord } from '../lib/clinicSite'
+import { useCountUp, useSeen } from './motion'
+import { averageText, reviewDate } from './reviewText'
+import type { PublicRating, PublicReview } from './Reviews'
 import type { ClinicPage } from './web'
 
 /**
- * Разделы страницы клиники как сайта (V291 бэкенда): плитки «заслуги», «О клинике», «Что есть в клинике», фото помещений с
- * полноэкранным просмотром, частые вопросы, «Как добраться и контакты». Только то, что клиника выложила сама; числа — из
- * базы (сервер), без выдумок.
+ * Разделы страницы клиники как сайта (V291 бэкенда): плитки-цифры, «О клинике», «Что есть в клинике», фото помещений с
+ * полноэкранным просмотром, отзывы, частые вопросы, «Как добраться и контакты». Каждый раздел — полоса во всю ширину окна
+ * (Band), контент внутри — до 1200px по центру. Только то, что клиника выложила сама; числа — из базы (сервер), без выдумок.
  */
 type Lang = 'ru' | 'ky'
 
@@ -21,98 +25,249 @@ const TEXTS = {
   ru: {
     years: (n: number) => `${yearsWord(n)} работы`, doctors: (n: number): string => (n % 10 === 1 && n % 100 !== 11 ? 'врач' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'врача' : 'врачей'),
     rating: (n: number) => `оценка · ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'отзыв' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'отзыва' : 'отзывов'}`,
-    visits: 'приёмов через Tish', everyDay: 'Без выходных', everyDaySub: 'работаем каждый день',
+    visits: 'приёмов через Tish', everyDay: 'Без выходных', everyDaySub: 'работаем каждый день', stats: 'Клиника в цифрах',
+    whyEyebrow: 'Почему выбирают нас', book: 'Записаться онлайн', bookShort: 'Записаться', prices: 'Цены',
+    servicesEyebrow: 'Что лечим', services: 'Услуги', servicesLead: 'Разделы прайса клиники — цены «от», точную назовёт врач после осмотра.',
+    servicesCount: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'услуга' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'услуги' : 'услуг'}`,
+    moreServices: (n: number) => `Ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'раздел' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'раздела' : 'разделов'}`, less: 'Свернуть',
+    route: 'Маршрут', bookOnline: 'Записаться онлайн', tourEyebrow: 'Фото клиники', reviewsEyebrow: 'Отзывы', faqEyebrow: 'Вопросы', contactsEyebrow: 'Нас легко найти',
     about: 'О клинике', amenities: 'Что есть в клинике', implants: 'Импланты', from: (n: string) => `от ${n} сом`,
     photos: 'Какая она — наша клиника', photo: (i: number, n: number) => `Фото ${i} из ${n}`, close: 'Закрыть', prev: 'Предыдущее', next: 'Следующее',
-    faq: 'Частые вопросы', contacts: 'Как добраться и контакты', landmark: 'Ориентир', hours: 'Часы работы', dayOff: 'выходной',
-    gis: '2ГИС', google: 'Google Карты', payments: 'Оплата', cash: 'Наличные', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
-    call: 'Позвонить', whatsapp: 'Написать в WhatsApp',
+    more: (n: number) => `ещё ${n} фото`, count: (n: number) => `${n} фото`,
+    faq: 'Частые вопросы', contacts: 'Как добраться и контакты', landmark: 'Ориентир', hours: 'Часы работы', dayOff: 'выходной', today: 'сегодня',
+    gis: 'Открыть в 2ГИС', google: 'Google Карты', payments: 'Оплата', cash: 'Наличные', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
+    call: 'Позвонить', whatsapp: 'Написать в WhatsApp', map: 'Схема: клиника на карте — открыть в 2ГИС',
+    reviews: 'Отзывы пациентов', of5: 'из 5', ratings: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'оценка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'оценки' : 'оценок'} настоящих приёмов`,
+    lastN: (n: number) => `По последним ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'отзыву' : 'отзывам'}`,
+    starsRow: (s: number, n: number) => `${s} ${s === 1 ? 'звезда' : s < 5 ? 'звезды' : 'звёзд'}: ${n}`,
+    verified: 'Проверенный визит', verifiedHint: 'Отзыв оставил пациент после приёма, записанного в Tish', reply: 'Ответ клиники',
+    doctor: 'Врач', stars: (n: number) => `Оценка ${n} из 5`, average: (a: string) => `Средняя оценка ${a} из 5`, prevReviews: 'Предыдущие отзывы', nextReviews: 'Следующие отзывы',
   },
   ky: {
     years: () => 'жыл иштейбиз', doctors: () => 'дарыгер', rating: (n: number) => `баа · ${n} пикир`,
-    visits: 'Tish аркылуу кабыл алуу', everyDay: 'Дем алышсыз', everyDaySub: 'күн сайын иштейбиз',
+    visits: 'Tish аркылуу кабыл алуу', everyDay: 'Дем алышсыз', everyDaySub: 'күн сайын иштейбиз', stats: 'Клиника сандар менен',
+    whyEyebrow: 'Эмне үчүн бизди тандашат', book: 'Онлайн жазылуу', bookShort: 'Жазылуу', prices: 'Баалар',
+    servicesEyebrow: 'Эмнени дарылайбыз', services: 'Кызматтар', servicesLead: 'Клиниканын прайсынын бөлүмдөрү — баалар «баштап», так бааны дарыгер кароодон кийин айтат.',
+    servicesCount: (n: number) => `${n} кызмат`, moreServices: (n: number) => `Дагы ${n} бөлүм`, less: 'Жыйноо',
+    route: 'Маршрут', bookOnline: 'Онлайн жазылуу', tourEyebrow: 'Клиниканын сүрөттөрү', reviewsEyebrow: 'Пикирлер', faqEyebrow: 'Суроолор', contactsEyebrow: 'Бизди табуу оңой',
     about: 'Клиника жөнүндө', amenities: 'Клиникада эмне бар', implants: 'Импланттар', from: (n: string) => `${n} сомдон баштап`,
     photos: 'Биздин клиника кандай', photo: (i: number, n: number) => `${n} сүрөттүн ${i}-сү`, close: 'Жабуу', prev: 'Мурунку', next: 'Кийинки',
-    faq: 'Көп берилүүчү суроолор', contacts: 'Кантип жетүү жана байланыш', landmark: 'Белги', hours: 'Иш убактысы', dayOff: 'дем алыш',
-    gis: '2ГИС', google: 'Google Карталар', payments: 'Төлөм', cash: 'Накталай', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
-    call: 'Чалуу', whatsapp: 'WhatsApp’ка жазуу',
+    more: (n: number) => `дагы ${n} сүрөт`, count: (n: number) => `${n} сүрөт`,
+    faq: 'Көп берилүүчү суроолор', contacts: 'Кантип жетүү жана байланыш', landmark: 'Белги', hours: 'Иш убактысы', dayOff: 'дем алыш', today: 'бүгүн',
+    gis: '2ГИСте ачуу', google: 'Google Карталар', payments: 'Төлөм', cash: 'Накталай', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
+    call: 'Чалуу', whatsapp: 'WhatsApp’ка жазуу', map: 'Схема: клиника картада — 2ГИСте ачуу',
+    reviews: 'Бейтаптардын пикирлери', of5: '5тен', ratings: (n: number) => `чыныгы кабыл алуулардын ${n} баасы`,
+    lastN: (n: number) => `Акыркы ${n} пикир боюнча`,
+    starsRow: (s: number, n: number) => `${s} жылдыз: ${n}`,
+    verified: 'Текшерилген кабыл алуу', verifiedHint: 'Пикирди Tish аркылуу жазылган кабыл алуудан кийин бейтап калтырган', reply: 'Клиниканын жообу',
+    doctor: 'Дарыгер', stars: (n: number) => `Баа: 5тен ${n}`, average: (a: string) => `Орточо баа: 5тен ${a}`, prevReviews: 'Мурунку пикирлер', nextReviews: 'Кийинки пикирлер',
   },
 }
 
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
 
-/** Плитки-цифры под первым экраном: только настоящие числа; нечего показать — плиток нет. */
+/**
+ * Раздел страницы: без своего фона (фон общий у всей страницы, как у olio.kg), контент — колонка 1120px по центру или узкая
+ * 720px (narrow: цены, вопросы — чтобы строки не растягивались). id — якорь навигации; появляется плавно (.cs-reveal).
+ */
+export function Band({ id, labelledBy, className, children, as = 'section', bandRef, narrow = false }: {
+  id?: string; labelledBy?: string; className?: string; children: ReactNode; as?: 'section' | 'div'
+  bandRef?: React.Ref<HTMLElement>; narrow?: boolean
+}) {
+  const Tag = as
+  return (
+    <Tag className={['cs-band', className].filter(Boolean).join(' ')} id={id} aria-labelledby={labelledBy}
+      ref={bandRef as React.Ref<HTMLElement & HTMLDivElement>}>
+      <div className={`cs-wrap${narrow ? ' narrow' : ''} cs-reveal`}>{children}</div>
+    </Tag>
+  )
+}
+
+/** Заголовок раздела: бейдж-«кикер» над ним, сам h2 и подзаголовок (lead); справа — необязательное действие. */
+export function SectionHead({ id, eyebrow, title, lead, children }: { id: string; eyebrow?: string; title: string; lead?: string; children?: ReactNode }) {
+  return (
+    <div className="cs-head">
+      <div>
+        {eyebrow && <p className="cs-eyebrow" aria-hidden="true">{eyebrow}</p>}
+        <h2 id={id}>{title}</h2>
+        {lead && <p className="cs-lead">{lead}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** Число плитки, которое «доезжает» до итога, когда плитки показались; десятичное — с одним знаком (оценка 4,8). */
+function CountUp({ value, decimals, start }: { value: number; decimals: number; start: boolean }) {
+  const v = useCountUp(value, start)
+  const shown = v >= value ? value : v
+  return <>{new Intl.NumberFormat('ru-RU', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(decimals ? shown : Math.round(shown))}</>
+}
+
+const EQUIPMENT: [string, Record<Lang, string>][] = [
+  ['XRAY_CT', { ru: 'свой КТ на месте', ky: 'өз КТсы ушул жерде' }], ['MICROSCOPE', { ru: 'лечение под микроскопом', ky: 'микроскоп менен дарылоо' }],
+  ['SCANNER_3D', { ru: '3D-сканер без слепков', ky: 'калыпсыз 3D-сканер' }], ['SEDATION', { ru: 'лечение во сне', ky: 'уйку менен дарылоо' }],
+  ['ANESTHESIA', { ru: 'лечение под наркозом', ky: 'наркоз менен дарылоо' }], ['KIDS_ZONE', { ru: 'детская зона', ky: 'балдар бурчу' }],
+]
+
+/**
+ * 4 плитки фактов в первом экране (как у olio.kg): врачи, годы работы (или оснащение), рабочие дни, оценка (или приёмы через
+ * Tish). Только настоящие данные клиники; числа «доезжают» при появлении (меньше движения — сразу итог). Меньше двух — нет.
+ */
 export function ClinicStats({ d, lang }: { d: ClinicPage; lang: Lang }) {
   const t = TEXTS[lang]
+  const [ref, seen] = useSeen<HTMLUListElement>('0px')
   const years = yearsSince(d.profile?.foundedYear)
-  const tiles: [string, string][] = []
-  if (years) tiles.push([String(years), t.years(years)])
-  if (d.doctors.length) tiles.push([String(d.doctors.length), t.doctors(d.doctors.length)])
-  if (d.rating?.average != null) tiles.push([new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1 }).format(d.rating.average), t.rating(d.rating.count)])
-  if (d.visitsDone) tiles.push([som(d.visitsDone), t.visits])
-  if (d.hours?.days.length === 7) tiles.push([t.everyDay, t.everyDaySub])
+  const tiles: { n?: number; dec?: number; text?: string; label: string }[] = []
+  if (d.doctors.length) tiles.push({ n: d.doctors.length, label: t.doctors(d.doctors.length) })
+  const equipment = EQUIPMENT.find(([code]) => d.profile?.amenities.includes(code as never))
+  if (years) tiles.push({ n: years, label: t.years(years) })
+  else if (equipment) tiles.push({ text: lang === 'ru' ? 'Своё' : 'Өз', label: equipment[1][lang] })
+  if (d.hours?.days.length === 7) tiles.push({ text: t.everyDay, label: t.everyDaySub })
+  else if (d.hours?.days.length) tiles.push({ text: daysText(d.hours.days, lang), label: `${d.hours.start.slice(0, 5).replace(/^0/, '')}–${d.hours.end.slice(0, 5)}` })
+  if (d.rating?.average != null) tiles.push({ n: d.rating.average, dec: 1, label: t.rating(d.rating.count) })
+  else if (d.visitsDone) tiles.push({ n: d.visitsDone, label: t.visits })
+  if (tiles.length < 4 && d.visitsDone && d.rating?.average != null) tiles.push({ n: d.visitsDone, label: t.visits })
+  if (tiles.length < 4 && years && equipment) tiles.push({ text: lang === 'ru' ? 'Своё' : 'Өз', label: equipment[1][lang] })
   if (tiles.length < 2) return null
   return (
-    <ul className="cs-stats" aria-label={lang === 'ru' ? 'Клиника в цифрах' : 'Клиника сандар менен'}>
-      {tiles.map(([n, label]) => <li key={label}><b>{n}</b><span>{label}</span></li>)}
+    <ul className="cs-facts" aria-label={t.stats} ref={ref}>
+      {tiles.slice(0, 4).map((tile) => (
+        <li key={tile.label} className="cs-glass">
+          <b className="num">{tile.n != null ? <CountUp value={tile.n} decimals={tile.dec ?? 0} start={seen} /> : tile.text}</b>
+          <span>{tile.label}</span>
+        </li>
+      ))}
     </ul>
   )
 }
 
-/** «О клинике»: свой текст клиники; не написала — короткий честный автотекст из её данных (адрес, врачи, часы, запись). */
-export function ClinicAbout({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
-  const text = d.profile?.about ?? autoAbout(d, lang)
-  if (!text) return null
-  return (
-    <section className="site-card cs-section" id={id} aria-labelledby="cs-about-title">
-      <h2 id="cs-about-title">{TEXTS[lang].about}</h2>
-      <p className="cs-about-text">{text}</p>
-    </section>
-  )
-}
-
-/** «Что есть в клинике» — бейджи; у наркоза/седации — «от N сом» из прайса; бренды имплантов строкой. */
-export function ClinicAmenities({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
+/**
+ * «О клинике» (как «Почему нас рекомендуют» у olio.kg): свой текст клиники или честный автотекст из её данных, рядом — фото
+ * клиники; ниже — «Что есть в клинике» карточками-преимуществами (у наркоза/седации — «от N сом» из прайса, бренды имплантов).
+ */
+export function ClinicAbout({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang; id: string; onBook?: (() => void) | null }) {
   const t = TEXTS[lang]
+  const text = d.profile?.about ?? autoAbout(d, lang)
   const have = AMENITIES.filter((a) => d.profile?.amenities.includes(a.code) && !PAYMENT_AMENITIES.includes(a.code))
   const brands = d.profile?.implantBrands
-  if (!have.length && !brands) return null
+  const photos = (d.photos ?? []).slice(0, 2)
+  if (!text && !have.length && !brands) return null
   return (
-    <section className="site-card cs-section" id={id} aria-labelledby="cs-amenities-title">
-      <h2 id="cs-amenities-title">{t.amenities}</h2>
-      <ul className="cs-badges">
-        {have.map((a) => (
-          <li key={a.code}><span aria-hidden="true">{a.icon}</span> <span>{a[lang]}
-            {(a.code === 'ANESTHESIA' || a.code === 'SEDATION') && d.anesthesiaFromSom != null && <b className="nowrap"> · {t.from(som(d.anesthesiaFromSom))}</b>}
-            {lang === 'ru' && a.hint && <span className="hint small"> — {a.hint}</span>}</span></li>
-        ))}
-      </ul>
-      {brands && <p className="cs-brands"><span className="hint">{t.implants}:</span> {brands}</p>}
-    </section>
+    <Band id={id} as="div" className="cs-about-band">
+      {text && (
+        <section className={`cs-about${photos.length ? ' with-photos' : ''}`} aria-labelledby="cs-about-title">
+          <div className="cs-about-copy">
+            <SectionHead id="cs-about-title" eyebrow={t.whyEyebrow} title={t.about} />
+            <p className="cs-about-text">{text}</p>
+            {onBook && <button type="button" className="btn primary cs-pill" onClick={onBook}>{t.book}</button>}
+          </div>
+          {photos.length > 0 && (
+            <div className={`cs-about-photos n${photos.length}`}>
+              {photos.map((p, i) => <img key={p.id} className="cs-glass" src={p.url} alt={p.caption ?? t.photo(i + 1, d.photos!.length)} loading="lazy" decoding="async" />)}
+            </div>
+          )}
+        </section>
+      )}
+      {(have.length > 0 || brands) && (
+        <section className="cs-amenities" aria-labelledby="cs-amenities-title">
+          <h3 id="cs-amenities-title" className="cs-h3">{t.amenities}</h3>
+          <ul className="cs-tiles">
+            {have.map((a) => (
+              <li key={a.code} className="cs-glass">
+                <span className="cs-tile-icon" aria-hidden="true">{a.icon}</span>
+                <strong>{a[lang]}
+                  {(a.code === 'ANESTHESIA' || a.code === 'SEDATION') && d.anesthesiaFromSom != null && <span className="nowrap"> · {t.from(som(d.anesthesiaFromSom))}</span>}</strong>
+                {lang === 'ru' && a.hint && <span className="hint small">{a.hint}</span>}
+              </li>
+            ))}
+          </ul>
+          {brands && <p className="cs-brands"><span className="hint">{t.implants}:</span> {brands}</p>}
+        </section>
+      )}
+    </Band>
   )
 }
 
-/** Галерея помещений: ленивая загрузка, по нажатию — во весь экран с листанием (стрелки, свайп, клавиши). */
+/** Значок раздела прайса на карточке услуги (фото услуг у клиник нет — «картинка» карточки из значка на мягком фоне). */
+const GROUP_ICON: Record<ServiceGroup, string> = {
+  EXAM: '🩺', HYGIENE: '🪥', THERAPY: '🦷', SURGERY: '🩹', PROSTHETICS: '👑', ORTHODONTICS: '😁', IMPLANTS: '🔩', AESTHETICS: '✨', KIDS: '🧸',
+  XRAY: '🩻', OTHER: '➕',
+}
+
+/** Сколько карточек услуг сразу; остальные — под «Ещё». */
+const CARDS = 8
+
+/**
+ * Услуги карточками (как у olio.kg): раздел прайса клиники — значок, название, сколько услуг и цена «от» (самая низкая в
+ * разделе), две услуги для примера и «Записаться». Видно 8 разделов, остальные — «Ещё». Полный прайс — ниже, в «Цены».
+ */
+export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: Lang; onBook?: (() => void) | null }) {
+  const t = TEXTS[lang]
+  const [all, setAll] = useState(false)
+  const groups = groupServices(d.services)
+  if (!groups.length) return null
+  const shown = all ? groups : groups.slice(0, CARDS)
+  return (
+    <Band id="uslugi" labelledBy="cs-cards-title">
+      <SectionHead id="cs-cards-title" eyebrow={t.servicesEyebrow} title={t.services} lead={t.servicesLead} />
+      <ul className="cs-cards">
+        {shown.map(({ group, items }) => {
+          const prices = items.map((s) => s.priceSom).filter((n): n is number => n != null && n > 0)
+          return (
+            <li key={group} className="cs-card cs-glass">
+              <span className={`cs-card-art g-${group.toLowerCase()}`} aria-hidden="true">{GROUP_ICON[group]}</span>
+              <div className="cs-card-body">
+                <h3>{groupLabel(group, lang)}</h3>
+                <p className="cs-card-meta">{t.servicesCount(items.length)}{prices.length > 0 && <> · <b className="nowrap">{t.from(som(Math.min(...prices)))}</b></>}</p>
+                <p className="hint small cs-card-list">{items.slice(0, 3).map((s) => s.name).join(' · ')}</p>
+                <div className="cs-card-actions">
+                  {onBook && <button type="button" className="btn primary small" onClick={onBook}>{t.bookShort}</button>}
+                  <a className="btn small" href="#ceny" onClick={(e) => {
+                    e.preventDefault()
+                    document.getElementById('ceny')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+                  }}>{t.prices} →</a>
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {groups.length > CARDS && (
+        <button type="button" className="btn cs-pill cs-more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? t.less : t.moreServices(groups.length - CARDS)}</button>
+      )}
+    </Band>
+  )
+}
+
+/** Сколько фото в мозаике сразу; остальные — «ещё N фото» на последней плитке, листаются в полноэкранном просмотре. */
+const MOSAIC = 4
+
+/** Галерея помещений мозаикой (первое фото крупно): ленивая загрузка, по нажатию — во весь экран с листанием. */
 export function ClinicGallery({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
   const t = TEXTS[lang]
   const photos = d.photos ?? []
   const [open, setOpen] = useState<number | null>(null)
   if (!photos.length) return null
+  const shown = photos.slice(0, MOSAIC)
+  const rest = photos.length - shown.length
   return (
-    <section className="site-card cs-section" id={id} aria-labelledby="cs-photos-title">
-      <h2 id="cs-photos-title">{t.photos}</h2>
-      <ul className="cs-gallery">
-        {photos.map((p, i) => (
+    <Band id={id} labelledBy="cs-photos-title">
+      <SectionHead id="cs-photos-title" eyebrow={`${t.tourEyebrow} · ${t.count(photos.length)}`} title={t.photos} />
+      <ul className={`cs-gallery n${shown.length}`}>
+        {shown.map((p, i) => (
           <li key={p.id}>
             <button type="button" onClick={() => setOpen(i)} aria-label={`${p.caption ?? t.photo(i + 1, photos.length)} — открыть`}>
               <img src={p.url} alt={p.caption ?? t.photo(i + 1, photos.length)} loading="lazy" decoding="async" />
+              {p.caption && <span className="cs-gallery-caption">{p.caption}</span>}
+              {rest > 0 && i === shown.length - 1 && <span className="cs-gallery-more">+{rest}<span>{t.more(rest)}</span></span>}
             </button>
-            {p.caption && <span className="cs-gallery-caption">{p.caption}</span>}
           </li>
         ))}
       </ul>
       {open != null && <Lightbox photos={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} t={t} />}
-    </section>
+    </Band>
   )
 }
 
@@ -162,24 +317,127 @@ function Lightbox({ photos, index, onIndex, onClose, t }: {
   )
 }
 
-/** Частые вопросы клиники — раскрывающимися строками (их же видит Google в FAQPage). */
+function Stars({ n, label }: { n: number; label: string }) {
+  return <span className="site-review-stars" role="img" aria-label={label}>{'★'.repeat(n)}<span className="off">{'★'.repeat(5 - n)}</span></span>
+}
+
+/**
+ * Отзывы: слева крупно средняя оценка и полоски 5★…1★ (по присланным последним отзывам — так и подписано), справа — лента
+ * карточек со звёздами, «✓ Проверенный визит» и ответом клиники; на телефоне листается пальцем, на компьютере — и стрелками.
+ */
+export function ClinicReviews({ reviews, rating, lang, id }: { reviews?: PublicReview[] | null; rating?: PublicRating | null; lang: Lang; id: string }) {
+  const t = TEXTS[lang]
+  const track = useRef<HTMLUListElement>(null)
+  if (!reviews?.length) return null
+  const counts = starCounts(reviews)
+  const max = Math.max(1, ...counts.map((c) => c.count))
+  const scroll = (dir: number) => {
+    const el = track.current
+    if (!el) return
+    el.scrollBy?.({ left: dir * Math.max(280, el.clientWidth * 0.8), behavior: 'smooth' })
+  }
+  return (
+    <Band id={id} labelledBy="site-reviews-title" className="cs-reviews-band">
+      <SectionHead id="site-reviews-title" eyebrow={t.reviewsEyebrow} title={t.reviews}>
+        {reviews.length > 1 && (
+          <div className="cs-arrows">
+            <button type="button" className="cs-arrow" onClick={() => scroll(-1)} aria-label={t.prevReviews}>‹</button>
+            <button type="button" className="cs-arrow" onClick={() => scroll(1)} aria-label={t.nextReviews}>›</button>
+          </div>
+        )}
+      </SectionHead>
+      <div className="cs-reviews">
+        <div className="cs-score">
+          {rating?.average != null && <>
+            <p className="cs-score-big num">{averageText(rating.average)}<span> {t.of5}</span></p>
+            <Stars n={Math.round(rating.average)} label={t.average(averageText(rating.average))} />
+            <p className="hint small">{t.ratings(rating.count)}</p>
+          </>}
+          <ul className="cs-bars" aria-label={t.lastN(reviews.length)}>
+            {counts.map((c) => (
+              <li key={c.stars} aria-label={t.starsRow(c.stars, c.count)}>
+                <span aria-hidden="true">{c.stars}★</span>
+                <span className="cs-bar" aria-hidden="true"><span style={{ width: `${(c.count / max) * 100}%` }} /></span>
+                <span className="num" aria-hidden="true">{c.count}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="hint small">{t.lastN(reviews.length)}</p>
+        </div>
+        <ul className="cs-review-track" ref={track}>
+          {reviews.map((r, i) => (
+            <li key={`${r.visitedOn}-${i}`} className="cs-review">
+              <div className="cs-review-top">
+                <span className="cs-review-avatar" aria-hidden="true">{r.author.charAt(0)}</span>
+                <span><strong>{r.author}</strong><span className="hint small">{reviewDate(r.visitedOn, lang)}</span></span>
+              </div>
+              <Stars n={r.rating} label={t.stars(r.rating)} />
+              <p className="cs-review-text">{r.text}</p>
+              <p className="cs-review-meta">
+                <span className="site-badge ok" title={t.verifiedHint}>✓ {t.verified}</span>
+                {r.doctorName && <span className="hint small">{t.doctor}: {r.doctorName}</span>}
+              </p>
+              {r.reply && (
+                <div className="site-review-reply">
+                  <p className="hint small">{t.reply}{r.repliedOn ? ` · ${reviewDate(r.repliedOn, lang)}` : ''}</p>
+                  <p>{r.reply}</p>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Band>
+  )
+}
+
+/** Частые вопросы клиники — аккордеоном с плавным раскрытием (их же видит Google в FAQPage). */
 export function ClinicFaq({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
   const { faq } = siteTexts(d, lang)
   if (!faq.length) return null
   return (
-    <section className="site-card cs-section" id={id} aria-labelledby="cs-faq-title">
-      <h2 id="cs-faq-title">{TEXTS[lang].faq}</h2>
-      <div className="cs-faq">
-        {faq.map((f) => (
-          <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>
-        ))}
+    <Band id={id} labelledBy="cs-faq-title" narrow>
+      <div className="cs-faq-layout">
+        <SectionHead id="cs-faq-title" eyebrow={TEXTS[lang].faqEyebrow} title={TEXTS[lang].faq} />
+        <div className="cs-faq">
+          {faq.map((f) => (
+            <details key={f.q} className="cs-glass"><summary>{f.q}</summary><div className="cs-faq-a"><p>{f.a}</p></div></details>
+          ))}
+        </div>
       </div>
-    </section>
+    </Band>
   )
 }
 
-/** «Как добраться и контакты»: адрес и ориентир, 2ГИС и Google Карты, часы по дням, оплата, телефоны и WhatsApp. */
-export function ClinicContacts({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
+/**
+ * «Карта» без внешних запросов: стилизованные кварталы и улицы (inline SVG) с меткой клиники. Нажатие — 2ГИС (или Google
+ * Карты). Настоящей карты на странице нет нарочно: iframe 2ГИС — сотни килобайт и запросы к чужому сайту на каждом заходе.
+ */
+function MapArt({ href, label, address }: { href: string | null; label: string; address?: string | null }) {
+  const art = (
+    <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="400" height="240" className="m-ground" />
+      <path d="M-10 70 C 80 60, 140 110, 230 96 S 360 60, 420 80" className="m-river" />
+      {[[20, 120, 70, 50], [110, 130, 80, 44], [210, 128, 60, 52], [290, 120, 90, 46], [30, 190, 90, 40], [140, 186, 70, 44], [230, 192, 80, 40],
+        [330, 182, 60, 50], [40, 10, 60, 36], [130, 18, 70, 30], [300, 10, 80, 34]].map(([x, y, w, h]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx="6" className="m-block" />
+      ))}
+      <path d="M0 112 H400 M0 178 H400 M100 0 V240 M200 60 V240 M282 0 V240" className="m-road" />
+      <path d="M0 112 H400 M200 60 V240" className="m-road-main" />
+      <circle cx="200" cy="140" r="34" className="m-pulse" />
+      <path d="M200 98 c-14 0 -24 10 -24 23 c0 17 24 39 24 39 s24 -22 24 -39 c0 -13 -10 -23 -24 -23 z" className="m-pin" />
+      <circle cx="200" cy="121" r="8" className="m-pin-dot" />
+    </svg>
+  )
+  return href ? (
+    <a className="cs-map" href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+      {art}{address && <span className="cs-map-label">📍 {address}</span>}
+    </a>
+  ) : <div className="cs-map">{art}{address && <span className="cs-map-label">📍 {address}</span>}</div>
+}
+
+/** «Как добраться и контакты»: схема-карта, адрес и ориентир, 2ГИС и Google Карты, часы (сегодня выделен, «открыто до»), оплата, связь. */
+export function ClinicContacts({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang; id: string; onBook?: (() => void) | null }) {
   const t = TEXTS[lang]
   const point = d.lat != null && d.lon != null ? `${d.lat},${d.lon}` : null
   const gis = d.mapUrl ?? (point ? `https://2gis.kg/?m=${d.lon},${d.lat}/17` : null)
@@ -187,13 +445,17 @@ export function ClinicContacts({ d, lang, id }: { d: ClinicPage; lang: Lang; id:
     : d.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.city, d.address].filter(Boolean).join(', '))}` : null
   const payments = AMENITIES.filter((a) => PAYMENT_AMENITIES.includes(a.code) && d.profile?.amenities.includes(a.code))
   const hours = d.hours
+  const state = openState(hours)
+  const today = bishkekNow().day
   return (
-    <section className="site-card cs-section" id={id} aria-labelledby="cs-contacts-title">
-      <h2 id="cs-contacts-title">{t.contacts}</h2>
+    <Band id={id} labelledBy="cs-contacts-title">
+      <SectionHead id="cs-contacts-title" eyebrow={t.contactsEyebrow} title={t.contacts} />
       <div className="cs-contacts">
-        <div className="cs-contacts-where">
-          {d.address && <p className="site-address">📍 {d.address}</p>}
+        <MapArt href={gis ?? google} label={t.map} address={d.address} />
+        <div className="cs-contacts-where cs-glass">
+          {d.address && <p className="cs-address">📍 {d.address}</p>}
           {d.profile?.landmark && <p className="cs-landmark"><span className="hint">{t.landmark}:</span> {d.profile.landmark}</p>}
+          {state && <p className={`cs-open ${state.open ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{openText(state, lang)}</p>}
           {(gis || google) && (
             <div className="cs-map-buttons">
               {gis && <a className="btn" href={gis} target="_blank" rel="noopener noreferrer">🗺 {t.gis}</a>}
@@ -204,14 +466,15 @@ export function ClinicContacts({ d, lang, id }: { d: ClinicPage; lang: Lang; id:
             <p className="cs-payments"><span className="hint">{t.payments}:</span> {[t.cash, ...payments.map((a) => a[lang])].join(' · ')}</p>
           )}
           <div className="site-actions"><ContactLinks className={null} phones={d.phones} whatsapp={d.whatsapp} waText={t.waText} texts={t} /></div>
+          {onBook && <button type="button" className="btn primary cs-pill" onClick={onBook}>🗓 {t.bookOnline}</button>}
         </div>
         {hours && hours.days.length > 0 && (
-          <div className="cs-hours">
+          <div className="cs-hours cs-glass">
             <h3>{t.hours}</h3>
             <dl>
               {DAYS.map((day, i) => (
-                <div key={day} className={hours.days.includes(day) ? '' : 'off'}>
-                  <dt>{DAY_NAMES[lang][i]}</dt>
+                <div key={day} className={[hours.days.includes(day) ? '' : 'off', i === today ? 'today' : ''].filter(Boolean).join(' ')}>
+                  <dt>{DAY_NAMES[lang][i]}{i === today && <span className="cs-today"> · {t.today}</span>}</dt>
                   <dd className="num">{hours.days.includes(day) ? `${hours.start.slice(0, 5)}–${hours.end.slice(0, 5)}` : t.dayOff}</dd>
                 </div>
               ))}
@@ -219,6 +482,6 @@ export function ClinicContacts({ d, lang, id }: { d: ClinicPage; lang: Lang; id:
           </div>
         )}
       </div>
-    </section>
+    </Band>
   )
 }

@@ -71,7 +71,7 @@ test('страница клиники: прайс и «Сколько стоит
 test('страница клиники без этапов в прайсе — блока полной цены нет', async () => {
   const page = { name: 'Клиника Тест', doctors: [], services: [{ name: 'Чистка', durationMinutes: 30, priceSom: 2000 }], settingUp: false } satisfies ClinicPage
   render(<ClinicPrices page={page} code="none1" lang="ky" />)
-  expect(await screen.findByText('Кызматтар жана баалар')).toBeInTheDocument()
+  expect(await screen.findByText('Кызматтардын баалары')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Толук дарылоо канча турат' })).not.toBeInTheDocument()
 })
 

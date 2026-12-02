@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { Schemas } from '../api/client'
 import { groupLabel, groupServices } from '../clinic/services'
@@ -89,7 +89,7 @@ const SEARCH_FROM = 8
  * только запросы и шаг «Контакты».
  */
 export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initial, loadFreeDays, loadSlots,
-  noneSoon, errorText, intro, outro, onExit, contacts, askTime, loadShortDays }: {
+  noneSoon, errorText, intro, outro, onExit, contacts, askTime, loadShortDays, onStep }: {
   t: T; lang: Lang; services: WizardService[]; doctors: WizardDoctor[]; doctorServices?: Schemas['DoctorServicesView'][] | null
   /** сколько дней в календаре (daysAhead и сегодня) */
   length: number
@@ -116,6 +116,11 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   askTime?: ((args: AskArgs) => ReactNode) | null
   /** короткие дни врача — «9–14» под датой; нет — без пометки */
   loadShortDays?: ((doctorId: number | null, serviceTypeId: number) => Promise<ShortDay[]>) | null
+  /**
+   * Шаг сменился — что прокрутить. Нет — страницу наверх (мастер на весь экран). Форма внутри страницы (первый экран сайта
+   * клиники) — своя прокрутка к началу формы, а не к началу страницы; при открытии не зовётся.
+   */
+  onStep?: (() => void) | null
 }) {
   const links = doctorServices ?? undefined
   const doesService = (d: WizardDoctor, s: WizardService) => servicesOfDoctor(services, links, d.id).some((x) => x.id === s.id)
@@ -168,13 +173,20 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   const current: Step = step && steps.includes(step) && steps.indexOf(step) <= steps.indexOf(missing) ? step : missing
   const index = steps.indexOf(current)
 
+  const firstStep = useRef(true)
   useEffect(() => {
+    const first = firstStep.current
+    firstStep.current = false
+    if (onStep) {
+      if (!first) onStep()
+      return
+    }
     try {
       window.scrollTo({ top: 0 })
     } catch {
       // jsdom и старые браузеры
     }
-  }, [current])
+  }, [current, onStep])
 
   const freeKey = svc && doc != null ? `${svc.id}|${doc}|${reload}` : null
   const free = useLoad(freeKey, () => loadFreeDays(doctorId, svc!.id))

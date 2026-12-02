@@ -153,3 +153,95 @@ export function autoAbout(d: { city?: string | null; address?: string | null; do
   const city = d.city && !(d.address ?? '').toLowerCase().includes(d.city.toLowerCase()) ? ` в ${d.city === 'Бишкек' ? 'Бишкеке' : d.city}` : ''
   return `Стоматология${city}${d.address ? `, ${d.address}` : ''}${facts.length ? `: ${facts.join(', ')}` : ''}.`
 }
+
+/** Открыта ли клиника сейчас (по Бишкеку): «Сейчас открыто до 18:00» или когда откроется — «завтра в 9:00», «в понедельник в 9:00». */
+export type OpenState =
+  | { open: true; until: string }
+  | { open: false; day: 'today' | 'tomorrow' | number; at: string }
+
+const BISHKEK_PARTS = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Bishkek', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** Индекс дня недели (0 — понедельник) и минуты от полуночи по Бишкеку. */
+export function bishkekNow(now = new Date()): { day: number; minutes: number } {
+  const parts = Object.fromEntries(BISHKEK_PARTS.formatToParts(now).map((p) => [p.type, p.value]))
+  const day = WEEK.indexOf(String(parts.weekday).toUpperCase())
+  return { day, minutes: Number(parts.hour) * 60 + Number(parts.minute) }
+}
+
+/**
+ * Сейчас открыто или когда откроется — по часам клиники (рабочие дни, начало и конец). Нет часов — null. day у закрытой:
+ * 'today' (ещё не открылась), 'tomorrow' или индекс дня недели (0 — понедельник) следующего рабочего дня.
+ */
+export function openState(hours: { days: string[]; start: string; end: string } | null | undefined, now = new Date()): OpenState | null {
+  if (!hours?.days.length) return null
+  const mins = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5))
+  const t = (s: string) => s.slice(0, 5).replace(/^0/, '')
+  const start = mins(hours.start)
+  const end = mins(hours.end)
+  const { day, minutes } = bishkekNow(now)
+  const works = (i: number) => hours.days.includes(WEEK[(i + 7) % 7]!)
+  if (works(day) && minutes >= start && minutes < end) return { open: true, until: t(hours.end) }
+  if (works(day) && minutes < start) return { open: false, day: 'today', at: t(hours.start) }
+  for (let k = 1; k <= 7; k++) {
+    if (works(day + k)) return { open: false, day: k === 1 ? 'tomorrow' : (day + k) % 7, at: t(hours.start) }
+  }
+  return null
+}
+
+const DAY_ACC: Record<'ru' | 'ky', string[]> = {
+  ru: ['в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу', 'в воскресенье'],
+  ky: ['дүйшөмбүдө', 'шейшембиде', 'шаршембиде', 'бейшембиде', 'жумада', 'ишембиде', 'жекшембиде'],
+}
+
+/** «Сейчас открыто до 18:00» / «Закрыто · откроемся завтра в 9:00»; нет часов — null. */
+export function openText(state: OpenState | null, lang: 'ru' | 'ky' = 'ru'): string | null {
+  if (!state) return null
+  if (state.open) return lang === 'ru' ? `Сейчас открыто до ${state.until}` : `Азыр ачык, ${state.until} чейин`
+  const when = state.day === 'today' ? (lang === 'ru' ? 'сегодня' : 'бүгүн') : state.day === 'tomorrow' ? (lang === 'ru' ? 'завтра' : 'эртең') : DAY_ACC[lang][state.day]
+  return lang === 'ru' ? `Закрыто · откроемся ${when} в ${state.at}` : `Жабык · ${when} саат ${state.at} ачылабыз`
+}
+
+/**
+ * Сколько отзывов с каждой оценкой — полоски 5★…1★ над отзывами: [5, 4, 3, 2, 1] → число. Считает только присланные отзывы
+ * (последние с согласием пациента), поэтому подпись у полосок — «по последним N отзывам».
+ */
+export function starCounts(reviews: { rating: number }[] | null | undefined): { stars: number; count: number }[] {
+  const list = reviews ?? []
+  return [5, 4, 3, 2, 1].map((stars) => ({ stars, count: list.filter((r) => Math.round(r.rating) === stars).length }))
+}
+
+/**
+ * Популярные услуги — первыми на сайте клиники, пока список свёрнут: осмотр и консультация (с них начинают), затем по
+ * первой услуге каждого раздела по кругу (в разделе — порядок прайса клиники), пока не наберётся limit. Без цены — в конце.
+ */
+export function popularServices<S extends { group?: string | null; priceSom?: number | null }>(services: S[], order: readonly string[], limit = 8): S[] {
+  const out: S[] = []
+  const take = (list: S[]) => {
+    const byGroup = order.map((g) => list.filter((s) => (s.group ?? 'OTHER') === g && !out.includes(s))).filter((l) => l.length)
+    out.push(...(byGroup.find((l) => l[0]?.group === 'EXAM') ?? []).slice(0, Math.max(0, Math.min(2, limit - out.length))))
+    const rest = byGroup.map((l) => l.filter((s) => !out.includes(s)))
+    for (let round = 0; out.length < limit && rest.some((l) => l.length > round); round++) {
+      for (const l of rest) {
+        if (out.length >= limit) break
+        const s = l[round]
+        if (s) out.push(s)
+      }
+    }
+  }
+  take(services.filter((s) => s.priceSom != null))
+  if (out.length < limit) take(services.filter((s) => s.priceSom == null))
+  return out
+}
+
+/** WhatsApp клиники с готовым текстом «Здравствуйте, <клиника>! Хочу записаться на приём» — виджет «Связаться» и подвал; номера нет — null. */
+export function clinicWaLink(whatsapp: string | null | undefined, name: string, lang: 'ru' | 'ky' = 'ru'): string | null {
+  if (!whatsapp) return null
+  const text = lang === 'ru' ? `Здравствуйте, ${name}! Хочу записаться на приём` : `Саламатсызбы, ${name}! Кабыл алууга жазылгым келет`
+  return `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
+}
+
+/** «Айгерим Тестова Бакытовна» → «Айгерим Т.»: врач на первом экране — коротко. */
+export function doctorShort(fullName: string): string {
+  const [first, last] = fullName.trim().split(/\s+/)
+  return last ? `${first} ${last.charAt(0)}.` : (first ?? '')
+}

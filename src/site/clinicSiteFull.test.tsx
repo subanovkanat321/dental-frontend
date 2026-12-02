@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -35,13 +35,13 @@ test('страница клиники как сайт: слоган, плитк�
   )
   const user = userEvent.setup()
   render(<ClinicSite />)
-  expect(await screen.findByText('Лечим зубы без страха')).toBeInTheDocument()
-  expect(document.title).toBe('Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись')
+  expect(await screen.findByText('Лечим зубы без страха', { selector: '.cs-slogan' })).toBeInTheDocument()
+  await waitFor(() => expect(document.title).toBe('Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись'))
   const stats = screen.getByRole('list', { name: 'Клиника в цифрах' })
   expect(stats).toHaveTextContent(/лет работы/)
-  expect(stats).toHaveTextContent('1 240приёмов через Tish')
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-    'О клинике', 'Что есть в клинике', 'Услуги и цены', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
+  expect(stats).toHaveTextContent('4,8оценка · 23 отзыва')
+  expect(screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('.cs-form')).map((h) => h.textContent)).toEqual([
+    'О клинике', 'Услуги', 'Цены на услуги', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
   ])
   const amenities = screen.getByRole('region', { name: 'Что есть в клинике' })
   expect(amenities).toHaveTextContent('Седация (во сне) · от 6 000 сом')
@@ -52,8 +52,8 @@ test('страница клиники как сайт: слоган, плитк�
   expect(contacts).toHaveTextContent('Ориентир: рядом с площадью Победы')
   expect(contacts).toHaveTextContent('Оплата: Наличные · Оплата картой · Оплата QR')
   expect(within(contacts).getByRole('link', { name: /Google Карты/ })).toHaveAttribute('href', expect.stringContaining('query=42.87,74.57'))
-  expect(contacts).toHaveTextContent('Суббота09:00–19:00')
-  expect(contacts).toHaveTextContent('Воскресеньевыходной')
+  expect(contacts).toHaveTextContent(/Суббота( · сегодня)?09:00–19:00/)
+  expect(contacts).toHaveTextContent(/Воскресенье( · сегодня)?выходной/)
   const doctor = screen.getByRole('link', { name: 'Нурия Абдыкадырова' }).closest('article')!
   expect(doctor).toHaveTextContent('👶 Дети с 3 лет')
   expect(doctor).toHaveTextContent('Элайнеры')
@@ -96,13 +96,14 @@ test('пустая клиника: первый экран с часами, ав
     doctors: [{ fullName: 'Азамат Беков', id: 1 }, { fullName: 'Чолпон Асанова', id: 2 }], services: [],
   } satisfies ClinicPage)))
   render(<ClinicSite />)
-  expect(await screen.findByText('🕘 пн–сб 9:00–18:00')).toBeInTheDocument()
+  expect(await screen.findByRole('list', { name: 'Клиника в цифрах' })).toHaveTextContent('пн–сб9:00–18:00')
   expect(screen.getByRole('region', { name: 'О клинике' }))
     .toHaveTextContent('Стоматология в Бишкеке, ул. Ахунбаева 12: 2 врача, работаем пн–сб 9:00–18:00, запись онлайн.')
   expect(screen.queryByRole('region', { name: 'Что есть в клинике' })).toBeNull()
   expect(screen.queryByRole('region', { name: 'Частые вопросы' })).toBeNull()
-  expect(screen.queryByRole('list', { name: 'Клиника в цифрах' })).toBeNull()
-  expect(screen.getByRole('region', { name: 'Как добраться и контакты' })).toHaveTextContent('Воскресеньевыходной')
+  // Пустая клиника не пустеет: плитки фактов из того, что есть (врачи, рабочие дни)
+  expect(screen.getByRole('list', { name: 'Клиника в цифрах' })).toHaveTextContent('2врача')
+  expect(screen.getByRole('region', { name: 'Как добраться и контакты' })).toHaveTextContent(/Воскресенье( · сегодня)?выходной/)
 })
 
 /** Стандартные тексты с сервера (вымышленная клиника): как ответ /web/clinic у клиники, которая ничего не заполняла. */
@@ -129,11 +130,11 @@ test('стандартные тексты: слоган и вопросы с с�
   server.use(http.get('*/web/clinic', () => HttpResponse.json(fresh)))
   const user = userEvent.setup()
   render(<ClinicSite />)
-  expect(await screen.findByText('Стоматология в Бишкеке — запись онлайн за минуту')).toBeInTheDocument()
+  expect(await screen.findByText('Стоматология в Бишкеке — запись онлайн за минуту', { selector: '.cs-slogan' })).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Частые вопросы' })).toHaveTextContent('Как записаться на приём?')
   expect(screen.getByRole('region', { name: 'О клинике' })).toHaveTextContent('Стоматология в Бишкеке, ул. Ахунбаева 12')
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
-  expect(screen.getByText('Бишкектеги стоматология — бир мүнөттө онлайн жазылуу')).toBeInTheDocument()
+  expect(screen.getByText('Бишкектеги стоматология — бир мүнөттө онлайн жазылуу', { selector: '.cs-slogan' })).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Көп берилүүчү суроолор' })).toHaveTextContent('Кантип жазылса болот?')
 })
 
@@ -154,8 +155,8 @@ test('клиника убрала слоган и вопросы нарочно 
   } satisfies ClinicPage)))
   const user = userEvent.setup()
   render(<ClinicSite />)
-  expect(await screen.findByText('Лечим с заботой')).toBeInTheDocument()
+  expect(await screen.findByText('Лечим с заботой', { selector: '.cs-slogan' })).toBeInTheDocument()
   // Свой текст — один язык: по-кыргызски тот же
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
-  expect(screen.getByText('Лечим с заботой')).toBeInTheDocument()
+  expect(screen.getByText('Лечим с заботой', { selector: '.cs-slogan' })).toBeInTheDocument()
 })

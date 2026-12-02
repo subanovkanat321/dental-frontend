@@ -71,7 +71,8 @@ test('страница клиники: врач — ссылкой на проф
   render(<ClinicSite />)
   const link = await screen.findByRole('link', { name: 'Бермет Касымова' })
   expect(link).toHaveAttribute('href', '/c/abc123/d/7')
-  expect(link.closest('article')).toHaveTextContent('Ортодонт · опыт 14 лет')
+  expect(link.closest('article')).toHaveTextContent('Ортодонт')
+  expect(link.closest('article')).toHaveTextContent('14 лет опыта')
   expect(screen.getByRole('link', { name: /Профиль врача/ })).toHaveAttribute('href', '/c/abc123/d/7')
 })
 
