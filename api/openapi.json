@@ -11785,6 +11785,33 @@
         }
       }
     },
+    "/api/patient/bonuses/{cardId}/qr" : {
+      "post" : {
+        "tags" : [ "cashback-controller" ],
+        "operationId" : "qr",
+        "parameters" : [ {
+          "name" : "cardId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashbackCardQr"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-tags" : {
       "get" : {
         "tags" : [ "patient-tags-controller" ],
@@ -13319,7 +13346,7 @@
     "/api/doctors/{id}/pay/qr" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "qr",
+        "operationId" : "qr_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -14223,7 +14250,7 @@
     "/api/clinic/deposit/qr" : {
       "get" : {
         "tags" : [ "deposit-controller" ],
-        "operationId" : "qr_1",
+        "operationId" : "qr_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -14279,6 +14306,34 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DepositsSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/cashback/scan" : {
+      "post" : {
+        "tags" : [ "cashback-controller" ],
+        "operationId" : "scan_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashbackScanRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashbackScanned"
                 }
               }
             }
@@ -19468,6 +19523,33 @@
         }
       }
     },
+    "/api/patient/bonuses/{cardId}" : {
+      "get" : {
+        "tags" : [ "cashback-controller" ],
+        "operationId" : "card_1",
+        "parameters" : [ {
+          "name" : "cardId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashbackCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
@@ -20450,7 +20532,7 @@
     "/api/clinic/pay/qr" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "qr_2",
+        "operationId" : "qr_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21934,7 +22016,7 @@
     "/api/appointments/by-patient/{patientId}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "card_1",
+        "operationId" : "card_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -27014,6 +27096,9 @@
           },
           "mapPoint" : {
             "type" : "string"
+          },
+          "instagram" : {
+            "type" : "string"
           }
         }
       },
@@ -27114,6 +27199,9 @@
           "longitude" : {
             "type" : "number",
             "format" : "double"
+          },
+          "instagram" : {
+            "type" : "string"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -27423,6 +27511,10 @@
           },
           "faqHidden" : {
             "type" : "boolean"
+          },
+          "siteColor" : {
+            "type" : "string",
+            "enum" : [ "TEAL", "BLUE" ]
           }
         },
         "required" : [ "amenities", "faq" ]
@@ -31320,6 +31412,17 @@
         },
         "required" : [ "startAt" ]
       },
+      "CashbackCardQr" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "PatientSourcesControllerMove" : {
         "properties" : {
           "direction" : {
@@ -32306,6 +32409,26 @@
           }
         },
         "required" : [ "added", "errorCount", "rows", "unchanged", "updated" ]
+      },
+      "CashbackScanRequest" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CashbackScanned" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "balanceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "balanceSom", "patientId" ]
       },
       "AgreementControllerAccept" : {
         "properties" : {
@@ -34536,6 +34659,9 @@
           },
           "defaults" : {
             "$ref" : "#/components/schemas/ClinicPageControllerDefaults"
+          },
+          "instagram" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]
@@ -39022,9 +39148,74 @@
           },
           "patientName" : {
             "type" : "string"
+          },
+          "cardId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "balanceSom", "clinicId", "spendPercent" ]
+        "required" : [ "balanceSom", "cardId", "clinicId", "spendPercent" ]
+      },
+      "CashbackCard" : {
+        "properties" : {
+          "cardId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "balanceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "earnPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "spendPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expireMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CashbackCardEntry"
+            }
+          }
+        },
+        "required" : [ "balanceSom", "cardId", "clinicId", "earnPercent", "expireMonths", "spendPercent" ]
+      },
+      "CashbackCardEntry" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "deltaSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "deltaSom", "id" ]
       },
       "QuestionControllerQuestionList" : {
         "properties" : {

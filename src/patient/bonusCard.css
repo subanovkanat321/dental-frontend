@@ -1,0 +1,20 @@
+/* «🎁 Карта бонусов» пациента (BonusCard): плашка остатка, QR для кассы, правила, история. Только классы .bonus-*. */
+.bonus-card { display: grid; gap: 12px; }
+.bonus-card h2 { margin: 8px 0 0; font-size: 1rem; }
+.bonus-plate {
+  display: grid; gap: 4px; padding: 20px; border-radius: var(--radius, 10px);
+  background: linear-gradient(135deg, var(--accent, #0E8A80), var(--accent-ink, #0B6E66));
+  color: var(--accent-text, #fff); box-shadow: var(--shadow);
+}
+.bonus-plate-label { font-size: .85rem; opacity: .85; }
+.bonus-plate-sum { font-size: 2rem; font-weight: 600; line-height: 1.1; }
+.bonus-plate-clinic { font-size: .9rem; opacity: .9; }
+.bonus-qr { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.bonus-qr .btn { width: 100%; }
+.bonus-qr-plate { width: min(220px, 70vw); padding: 8px; background: #fff; border-radius: var(--radius, 10px); border: 1px solid var(--separator, #DCE4E5); }
+.bonus-qr-plate svg { display: block; width: 100%; height: auto; }
+.bonus-how { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.bonus-log { list-style: none; margin: 0; padding: 0; display: grid; }
+.bonus-log li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--separator, #DCE4E5); }
+.bonus-log li:last-child { border-bottom: 0; }
+.bonus-open { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; }

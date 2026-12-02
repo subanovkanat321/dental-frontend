@@ -21,6 +21,7 @@ import { CommentField, TimeWishFields } from './TimeAsk'
 import { wishText, type TimeWish } from './timeWish'
 import { PlanView } from './PlanView'
 import { SmileScreen } from './SmileScreen'
+import { BonusesScreen } from './BonusCard'
 import { TeethScreen } from './care/TeethScreen'
 import { BrushScreen } from './care/BrushScreen'
 import { BrushReminder } from './care/BrushReminder'
@@ -67,6 +68,8 @@ type Screen =
   | { name: 'teeth'; back: Screen | null }
   /** «🪥 Чистка зубов» (2026-12-02): таймер на 2 минуты, серия дней и вечернее напоминание по согласию — ?screen=brush из бота */
   | { name: 'brush'; back: Screen | null }
+  /** «🎁 Карта бонусов» (V307): остаток, история, QR для кассы — из «Моей улыбки» и кнопкой бота «🎁 Мои бонусы» (?screen=bonuses) */
+  | { name: 'bonuses'; back: Screen | null; cardId?: number }
 
 /** go и reload — с подтверждением что вышло («Запись отменена»): без него экран просто сменился, и непонятно, получилось ли. */
 type Ctx = { me: Me; t: T; lang: Lang; go: (s: Screen, notice?: string) => void; reload: (notice?: string) => void; screen: Screen }
@@ -98,6 +101,7 @@ function firstScreen(me: Me): Screen {
   if (params.get('screen') === 'plan') return { name: 'plan', back: home }
   if (params.get('screen') === 'smile') return { name: 'smile', back: home }
   if (params.get('screen') === 'brush') return { name: 'brush', back: home }
+  if (params.get('screen') === 'bonuses') return { name: 'bonuses', back: home }
   // «📅 Записаться на 1-й этап» под планом — сразу запись, даже если уже есть другая
   if (params.get('screen') === 'book') return bookStart()
   if (nearest && params.get('screen') === 'reschedule') return { name: 'reschedule', id: nearest.id }
@@ -245,6 +249,8 @@ export default function PatientApp({ me }: { me: Me }) {
       {current.name === 'opinion' && <OpinionView ctx={ctx} back={current.back} />}
       {current.name === 'brush' && <BrushScreen t={t} lang={lang} back={current.back ? () => ctx.go(current.back!) : null}
         reminder={<BrushReminder t={t} errorText={(e) => errorText(t, e, me.clinicContact)} />} />}
+      {current.name === 'bonuses' && <BonusesScreen key={current.cardId ?? 'all'} lang={lang} cardId={current.cardId}
+        back={current.back ? () => ctx.go(current.back!) : null} />}
       {current.name === 'teeth' && <TeethScreen t={t} lang={lang} back={current.back ? () => ctx.go(current.back!) : null}
         onPlan={(id) => ctx.go({ name: 'plan', back: current, id })} onBook={() => ctx.go({ name: 'book', back: current })} />}
       {/* Вошёл на сайте или в приложении (ADR 0011 бэкенда) — «Выйти» внизу главной; в Telegram выходить некуда */}
@@ -261,7 +267,7 @@ type Tab = 'home' | 'find' | 'bookings' | 'smile'
 /** Какая вкладка подсвечена: главная (и её «Врачи», «Клиника»), поиск, «Моя улыбка» или всё про записи (запись, перенос, план, новости). */
 function tabOf(s: Screen): Tab {
   if (s.name === 'home' || s.name === 'doctors' || s.name === 'clinic') return 'home'
-  return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' || s.name === 'teeth' || s.name === 'brush' ? 'smile' : 'bookings'
+  return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' || s.name === 'teeth' || s.name === 'brush' || s.name === 'bonuses' ? 'smile' : 'bookings'
 }
 
 /**
@@ -1256,6 +1262,7 @@ function SmileView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
       openPlan: (id) => ctx.go({ name: 'plan', back: ctx.screen, id }),
       teeth: () => ctx.go({ name: 'teeth', back: ctx.screen }),
       brush: () => ctx.go({ name: 'brush', back: ctx.screen }),
+      bonus: (cardId) => ctx.go({ name: 'bonuses', back: ctx.screen, cardId }),
       bookNext: (plan) => next.mutateAsync(plan),
       errorText: (e) => errorText(ctx.t, e, ctx.me.clinicContact),
     }} />
