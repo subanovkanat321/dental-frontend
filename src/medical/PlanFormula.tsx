@@ -1,10 +1,10 @@
 import type { Dentition } from './dentition'
 import { ToothFormula } from './ToothFormula'
 import { ToothFigure, ToothLegendItem } from './ToothGlyph'
-import type { Surface, ToothState } from './toothStates'
+import type { Surface, ToothEndo, ToothState } from './toothStates'
 
 /** Зуб на рисунке плана: номер, состояние с карты и поверхности. */
-export type PlanTooth = { number: number; state?: ToothState | null; surfaces?: readonly Surface[] | null }
+export type PlanTooth = { number: number; state?: ToothState | null; surfaces?: readonly Surface[] | null; endo?: ToothEndo | null }
 
 /** Подписи: печатный лист — по-русски из карты зубов, план пациента — из его i18n (ru/ky). */
 export type PlanFormulaTexts = {
@@ -16,6 +16,8 @@ export type PlanFormulaTexts = {
   planned: string
   plannedLabel?: string
   jaws?: readonly [string, string]
+  /** Каналы (V296) в легенде: «Пульпа удалена», «Каналы запломбированы»; нет — каналы рисуются без легенды */
+  endo?: (e: Exclude<ToothEndo, 'NONE'>) => string
   /** Подпись зуба для скринридера сверх номера и состояния: этапы плана */
   extra?: (n: number) => string | null
 }
@@ -52,7 +54,7 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
         const label = [String(n), state !== 'HEALTHY' ? texts.state(state) : null, inPlan ? (texts.plannedLabel ?? texts.planned) : null, texts.extra?.(n) ?? null]
           .filter(Boolean).join(' · ')
         const cls = `tooth plan-chart-tooth${inPlan ? ' planned' : ''}${selected === n ? ' selected' : ''}`
-        const figure = <ToothFigure number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} />
+        const figure = <ToothFigure number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} endo={t?.endo} />
         return inPlan && onSelect ? (
           <button key={n} type="button" className={cls} data-state={state} aria-label={label} aria-pressed={selected === n}
             onClick={() => onSelect(n)}>{figure}</button>
@@ -62,6 +64,9 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
       }} />
       <p className="plan-chart-legend">
         {used.map((s) => <ToothLegendItem key={s} state={s} label={texts.state(s)} />)}
+        {texts.endo && (['PULP_REMOVED', 'CANALS_FILLED'] as const).filter((e) => teeth.some((t) => t.endo === e)).map((e) => (
+          <ToothLegendItem key={e} state="HEALTHY" endo={e} label={texts.endo!(e)} />
+        ))}
         {planned.size > 0 && <span className="plan-chart-key"><span className="plan-chart-box" aria-hidden="true" /> {texts.planned}</span>}
       </p>
     </section>

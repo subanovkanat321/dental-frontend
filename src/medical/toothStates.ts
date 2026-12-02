@@ -16,6 +16,26 @@ export const TOOTH_STATES: Record<ToothState, [string, string]> = {
   MISSING: ['Удалён', '✖️'],
 }
 
+/** Что в каналах (V296): отдельно от состояния — зуб бывает «Коронка» и «Каналы запломбированы» сразу. */
+export type ToothEndo = NonNullable<Schemas['ToothView']['endo']>
+
+/** Каналы: подпись в редакторе и легенде. NONE — ничего не отмечено. */
+export const TOOTH_ENDO: Record<ToothEndo, string> = {
+  NONE: 'Каналы не отмечены',
+  PULP_REMOVED: 'Пульпа удалена',
+  CANALS_FILLED: 'Каналы запломбированы',
+}
+
+/** У удалённого зуба и импланта каналов нет — кнопок каналов не показываем (сервер их очищает). */
+export function hasCanals(state?: ToothState | null): boolean {
+  return state !== 'MISSING' && state !== 'IMPLANT'
+}
+
+/** «каналы запломбированы» — строчными, для текста после состояния; нет каналов — ''. */
+export function endoText(endo?: ToothEndo | null): string {
+  return endo && endo !== 'NONE' ? TOOTH_ENDO[endo].toLowerCase() : ''
+}
+
 /** Порядок записи, как пишут врачи: «МОД», а не «ДОМ». */
 export const SURFACES: Surface[] = ['M', 'O', 'D', 'B', 'L']
 
@@ -64,16 +84,19 @@ export function surfacesText(n: number, surfaces?: readonly Surface[] | null): s
   return SURFACES.filter((s) => surfaces.includes(s)).map((s) => surfaceLetter(s, n)).join('')
 }
 
-/** «Кариес (МО)» — состояние со стандартной записью поверхностей. */
-export function stateText(n: number, state: ToothState, surfaces?: readonly Surface[] | null): string {
+/** «Кариес (МО)» — состояние со стандартной записью поверхностей; с каналами — «Пломба (МО), каналы запломбированы». */
+export function stateText(n: number, state: ToothState, surfaces?: readonly Surface[] | null, endo?: ToothEndo | null): string {
   const parts = hasSurfaces(state) ? surfacesText(n, surfaces) : ''
-  return `${TOOTH_STATES[state][0]}${parts ? ` (${parts})` : ''}`
+  const canals = hasCanals(state) ? endoText(endo) : ''
+  // Здоровый зуб с удалённой пульпой — главное каналы, «Здоров» лишнее
+  if (state === 'HEALTHY' && canals) return canals[0]!.toUpperCase() + canals.slice(1)
+  return `${TOOTH_STATES[state][0]}${parts ? ` (${parts})` : ''}${canals ? `, ${canals}` : ''}`
 }
 
 /** Что сделали с зубом на приёме: «36 · Пломба (МО) · светоотверждаемая» — в карточке приёма, истории и «Продолжении лечения». */
 export function visitToothText(t: Schemas['VisitToothView'], withNote = true): string {
   const n = t.number
-  return [t.number, stateText(n, t.state ?? 'HEALTHY', t.surfaces), withNote ? t.note : null].filter(Boolean).join(' · ')
+  return [t.number, stateText(n, t.state ?? 'HEALTHY', t.surfaces, t.endo), withNote ? t.note : null].filter(Boolean).join(' · ')
 }
 
 export type Side = 'top' | 'right' | 'bottom' | 'left'

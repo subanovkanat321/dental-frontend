@@ -9,7 +9,8 @@ import { ToothFormula } from '../medical/ToothFormula'
 import { dentitionOf } from '../medical/dentition'
 import { ToothFullscreen } from '../medical/ToothFullscreen'
 import { ToothFigure, ToothPreview } from '../medical/ToothGlyph'
-import { TOOTH_STATES, hasSurfaces, stateText, visitToothText, type Surface, type ToothState } from '../medical/toothStates'
+import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, type Surface, type ToothEndo, type ToothState } from '../medical/toothStates'
+import { EndoPicker } from '../medical/EndoPicker'
 import { EditButton } from '../layout/EditButton'
 
 type Appointment = Schemas['AppointmentView']
@@ -87,14 +88,14 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   const tooth = (n: number) => {
     const t = byNumber.get(n)
     const state = t?.state
-    const label = state ? stateText(n, state, t?.surfaces) : 'не отмечен'
+    const label = state ? stateText(n, state, t?.surfaces, t?.endo) : 'не отмечен'
     const isPicked = picked.includes(n)
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state ?? 'HEALTHY'}
         aria-label={`Зуб ${n}: ${label}`} aria-pressed={multi ? isPicked : open === n}
         onClick={() => (multi ? setPicked(isPicked ? picked.filter((x) => x !== n) : [...picked, n]) : setOpen(open === n ? null : n))}>
         {isPicked && <span aria-hidden="true" className="tooth-check">✓</span>}
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} />
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} />
       </button>
     )
   }
@@ -146,6 +147,7 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
       {!readOnly && open != null && (
         <VisitToothEditor key={open} appointmentId={a.id} number={open} marked={byNumber.get(open)}
           onChart={chart.data?.find((t) => t.number === open)?.state}
+          onChartEndo={chart.data?.find((t) => t.number === open)?.endo}
           onSaved={saved} onCancel={() => { setOpen(null); setPicking(false) }} />
       )}
       {onMedical && <button type="button" className="link" onClick={onMedical}>Карта зубов и план лечения ›</button>}
@@ -158,21 +160,25 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   )
 }
 
-function VisitToothEditor({ appointmentId, number, marked, onChart, onSaved, onCancel }: {
+function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo, onSaved, onCancel }: {
   appointmentId: number
   number: number
   marked?: VisitTooth
   onChart?: ToothState
+  /** Каналы на карте сейчас — с них начинаем: отметка приёма их не стирает */
+  onChartEndo?: ToothEndo
   onSaved: (teeth: VisitTooth[]) => void
   onCancel: () => void
 }) {
   const [state, setState] = useState<ToothState | null>(marked?.state ?? null)
   const [note, setNote] = useState(marked?.note ?? '')
   const [surfaces, setSurfaces] = useState<Surface[]>(marked?.surfaces ?? [])
+  const [endo, setEndo] = useState<ToothEndo>(marked?.endo ?? onChartEndo ?? 'NONE')
+  const sentEndo: ToothEndo = hasCanals(state) ? endo : 'NONE'
   const path = { params: { path: { id: appointmentId, number } } }
   const save = useMutation<VisitTooth[], ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/appointments/{id}/teeth/{number}', {
-      ...path, body: { state: state!, surfaces: hasSurfaces(state) ? surfaces : [], note: note.trim() || undefined },
+      ...path, body: { state: state!, surfaces: hasSurfaces(state) ? surfaces : [], endo: sentEndo, note: note.trim() || undefined },
     })),
     onSuccess: onSaved,
   })
@@ -185,7 +191,7 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onSaved, onC
   return (
     <form className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state) save.mutate() }}>
       <div className="tooth-editor-head">
-        <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} />
+        <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} endo={state ? sentEndo : undefined} />
         <div>
           <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>
         </div>
@@ -196,6 +202,7 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onSaved, onC
         ))}
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
+      {state && hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
       <label className="field"><span>Заметка — необязательно</span>
         <input maxLength={500} value={note} placeholder="Материал" onChange={(e) => setNote(e.target.value)} />
       </label>

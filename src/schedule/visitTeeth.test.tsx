@@ -67,7 +67,7 @@ test('врач отмечает зуб приёма: формула → сост
 
   const list = await within(block).findByRole('list', { name: 'Отмеченные зубы приёма' })
   expect(within(list).getByText('36 · Пломба · светоотверждаемая')).toBeInTheDocument()
-  expect(calls.put).toEqual([{ number: 36, state: 'FILLING', surfaces: [], note: 'светоотверждаемая' }])
+  expect(calls.put).toEqual([{ number: 36, state: 'FILLING', surfaces: [], endo: 'NONE', note: 'светоотверждаемая' }])
 
   await userEvent.click(within(list).getByRole('button', { name: 'Убрать зуб 36 из приёма' }))
   await waitFor(() => expect(calls.del).toEqual(['36']))
@@ -85,7 +85,7 @@ test('«изменить»: в редакторе — то, что уже отм
   expect(within(editor).getByRole('textbox')).toHaveValue('каналы')
   await userEvent.click(within(editor).getByRole('button', { name: /Коронка/ }))
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
-  await waitFor(() => expect(calls.put).toEqual([{ number: 46, state: 'CROWN', surfaces: [], note: 'каналы' }]))
+  await waitFor(() => expect(calls.put).toEqual([{ number: 46, state: 'CROWN', surfaces: [], endo: 'NONE', note: 'каналы' }]))
 })
 
 test('ассистент видит отмеченные зубы, но не отмечает', async () => {

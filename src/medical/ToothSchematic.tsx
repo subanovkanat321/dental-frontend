@@ -1,7 +1,7 @@
 import { memo, useId } from 'react'
 
 import { isPrimaryTooth } from './dentition'
-import { hasSurfaces, type Surface, type ToothState } from './toothStates'
+import { hasSurfaces, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import './toothGlyph.css'
 
 /**
@@ -111,10 +111,12 @@ function SurfaceMarks({ number, surfaces, clip }: { number: number; surfaces: re
   )
 }
 
-export const ToothSchematic = memo(function ToothSchematic({ number, state = 'HEALTHY', surfaces, className }: {
+export const ToothSchematic = memo(function ToothSchematic({ number, state = 'HEALTHY', surfaces, endo, className }: {
   number: number
   state?: ToothState
   surfaces?: readonly Surface[]
+  /** Каналы (V296): по осям корней схемы, как на картинке */
+  endo?: ToothEndo | null
   className?: string
 }) {
   const clip = `tc${useId().replace(/[^a-zA-Z0-9]/g, '')}`
@@ -165,6 +167,11 @@ export const ToothSchematic = memo(function ToothSchematic({ number, state = 'HE
         )}
         {state === 'CROWN' && <path className="tg-crown-margin" d="M10 46.5Q20 49.5 30 46.5" />}
         {state === 'TREATING' && !parts && <circle className="tg-mark" data-part="treating" cx="20" cy="56" r="3.2" />}
+        {endo && endo !== 'NONE' && !missing && !implant && (
+          <g className="tg-endo" data-part={endo === 'CANALS_FILLED' ? 'canals-filled' : 'pulp-removed'} data-endo={endo}>
+            {s.roots.map((r, i) => <path key={i} d={`M20 52L${r.canal.slice(1)}`} />)}
+          </g>
+        )}
       </g>
     </svg>
   )

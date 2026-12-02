@@ -59,3 +59,27 @@
 .tooth-preview { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 8px 6px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); flex: none; }
 .tooth-preview .tooth-glyph { width: 56px; max-width: none; }
 .tooth-preview figcaption { font-size: .75rem; color: var(--hint); }
+
+/* Каналы (V296): «Пульпа удалена» — тонкий пунктир по каналам, «Каналы запломбированы» — сплошной толстый канал */
+.tg-endo path { fill: none; stroke: var(--tooth-endo); stroke-linecap: round; stroke-linejoin: round; }
+.tg-endo[data-endo=PULP_REMOVED] path { stroke-width: 1.5; stroke-dasharray: 2.6 1.9; }
+.tg-endo[data-endo=CANALS_FILLED] path { stroke-width: 3; }
+.tooth-glyph.mini .tg-endo[data-endo=PULP_REMOVED] path { stroke-width: 1.2; stroke-dasharray: none; }
+.tooth-glyph.mini .tg-endo[data-endo=CANALS_FILLED] path { stroke-width: 2.2; }
+
+/* Легенда значками (как на референсе) */
+.tooth-key-icon { width: 16px; height: 10px; flex: none; overflow: visible; }
+.tooth-key-icon.records circle { fill: var(--tooth-record); }
+.tooth-key-icon.filling rect { fill: var(--tooth-filling); }
+.tooth-key-icon.pulp path { stroke: var(--tooth-endo); stroke-width: 2; stroke-linecap: round; }
+.tooth-key-icon.canals path { stroke: var(--tooth-endo); stroke-width: 3.6; stroke-linecap: round; }
+.tooth-key-icon.planned rect { fill: none; stroke: var(--tooth-plan); stroke-width: 1.6; }
+.tooth-key-icon.progress rect { fill: var(--tooth-progress); stroke: var(--tooth-plan); stroke-width: 1.2; }
+
+/* Уголки клетки зуба: квадрат плана слева сверху, точка «есть записи» справа сверху */
+.tooth-corner-plan, .tooth-corner-records { position: absolute; top: 4px; pointer-events: none; }
+.tooth-corner-plan { left: 4px; width: 9px; height: 9px; border-radius: 2px; border: 1.6px solid var(--tooth-plan); box-sizing: border-box; }
+.tooth-corner-plan.progress { background: var(--tooth-progress); }
+.tooth-corner-records { right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--tooth-record); }
+/* Есть и записи, и заметка — точка заметки ниже синей, не поверх неё */
+.tooth-corner-records ~ .tooth-dot { top: 12px; }

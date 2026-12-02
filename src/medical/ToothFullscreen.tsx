@@ -6,10 +6,10 @@ import { telegram } from '../lib/telegram'
 import { ToothFormula } from './ToothFormula'
 import type { Dentition } from './dentition'
 import { ToothFigure, ToothLegendItem } from './ToothGlyph'
-import { TOOTH_STATES, hasSurfaces, surfacesText, type Surface, type ToothState } from './toothStates'
+import { TOOTH_STATES, endoText, hasCanals, hasSurfaces, surfacesText, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import './toothChart.css'
 
-export type ChartTooth = { number?: number; state?: ToothState; surfaces?: Surface[] }
+export type ChartTooth = { number?: number; state?: ToothState; surfaces?: Surface[]; endo?: ToothEndo }
 
 /**
  * «На весь экран»: карта зубов крупно — показать пациенту на ТВ, мониторе или планшете. Только зубы,
@@ -83,7 +83,8 @@ export function ToothFullscreen({ teeth, highlight, patientName, onClose, dentit
     const t = byNumber.get(n)
     const state = t?.state ?? 'HEALTHY'
     const parts = hasSurfaces(state) ? surfacesText(n, t?.surfaces) : ''
-    return `Зуб ${n} — ${TOOTH_STATES[state][0].toLowerCase()}${parts ? ` (${parts})` : ''}`
+    const canals = hasCanals(state) ? endoText(t?.endo) : ''
+    return `Зуб ${n} — ${TOOTH_STATES[state][0].toLowerCase()}${parts ? ` (${parts})` : ''}${canals ? `, ${canals}` : ''}`
   }
 
   const tooth = (n: number) => {
@@ -92,7 +93,7 @@ export function ToothFullscreen({ teeth, highlight, patientName, onClose, dentit
     return (
       <button key={n} type="button" className={`tooth${lit === n ? ' lit' : ''}${visit.has(n) ? ' visit' : ''}`} data-state={state}
         aria-pressed={lit === n} aria-label={caption(n)} onClick={() => setLit(lit === n ? null : n)}>
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} ring />
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} ring />
       </button>
     )
   }
@@ -117,6 +118,8 @@ export function ToothFullscreen({ teeth, highlight, patientName, onClose, dentit
           {(Object.keys(TOOTH_STATES) as ToothState[]).filter((k) => k !== 'HEALTHY').map((k) => (
             <ToothLegendItem key={k} state={k} label={`${TOOTH_STATES[k][0]}${counts[k] ? ` · ${counts[k]}` : ''}`} />
           ))}
+          {teeth.some((t) => t.endo === 'PULP_REMOVED') && <ToothLegendItem state="HEALTHY" endo="PULP_REMOVED" label="Пульпа удалена" />}
+          {teeth.some((t) => t.endo === 'CANALS_FILLED') && <ToothLegendItem state="HEALTHY" endo="CANALS_FILLED" label="Каналы запломбированы" />}
         </p>
       </footer>
     </div>,
