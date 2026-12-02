@@ -184,3 +184,17 @@ export function ToothLegendItem({ state, label }: { state: ToothState; label: st
     </span>
   )
 }
+
+/**
+ * «Схема зуба» в редакторе зуба: тот же рисунок крупно — сразу видно, что отмечено (состояние и поверхности меняются
+ * вместе с кнопками, до сохранения).
+ */
+export function ToothPreview({ number, state, surfaces }: { number: number; state?: ToothState; surfaces?: readonly Surface[] }) {
+  return (
+    // Для диктора — лишнее: состояние и поверхности он уже слышит на кнопках редактора
+    <figure className="tooth-preview" aria-hidden="true">
+      <ToothGlyph number={number} state={state} surfaces={hasSurfaces(state) ? surfaces : undefined} />
+      <figcaption>Схема зуба</figcaption>
+    </figure>
+  )
+}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
 import { ToothFormula } from './ToothFormula'
-import { ToothFigure, ToothGlyph } from './ToothGlyph'
+import { ToothFigure, ToothGlyph, ToothPreview } from './ToothGlyph'
 import type { ToothState } from './toothStates'
 import { setSpriteStatusForTest } from './toothSprites'
 
@@ -96,4 +96,11 @@ test('номер у линии смыкания: у верхнего зуба п
   const [u, l] = [container.children[0]!, container.children[1]!]
   expect(u.firstElementChild!.tagName.toLowerCase()).toBe('svg')
   expect(l.firstElementChild).toHaveClass('tooth-number')
+})
+
+test('«Схема зуба» в редакторе: крупный рисунок с тем же состоянием и поверхностями', () => {
+  render(<ToothPreview number={26} state="FILLING" surfaces={['O']} />)
+  const figure = screen.getByText('Схема зуба').closest('figure')!
+  expect(figure.querySelector('svg.tooth-glyph')).toHaveAttribute('data-state', 'FILLING')
+  expect(figure.querySelector('[data-surface=O]')).not.toBeNull()
 })
