@@ -184,6 +184,7 @@ function PlanTeeth({ chart, t, selected, onSelect }: { chart: Chart; t: T; selec
           title: t('planChart'),
           planned: t('planChartPlanned'),
           state: (s) => t(`tooth${s}`),
+          endo: (e) => t(`tooth${e}`),
           jaws: [t('planChartUpper'), t('planChartLower')],
           extra: (n) => (stagesOf.get(n)?.length ? stagesOf.get(n)!.map((st) => t('planChartStages', { n: st })).join(', ') : null),
         }} />

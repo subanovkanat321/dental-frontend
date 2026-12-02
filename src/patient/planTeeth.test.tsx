@@ -76,6 +76,25 @@ test('страница /plan: обе челюсти, зубы плана в ра
   expect(ky.querySelector('.plan-chart-legend')).toHaveTextContent('дарылоо планында')
 })
 
+test('/plan: каналы на рисунке — и в легенде (ru/ky), только встречающиеся', async () => {
+  window.history.replaceState(null, '', `/plan#${TOKEN}`)
+  const withCanals: Plan = { ...PLAN, chart: { ...PLAN.chart!, teeth: [
+    { number: 36, state: 'CROWN', surfaces: [], stages: [1], endo: 'CANALS_FILLED' },
+    { number: 46, state: 'MISSING', surfaces: [], stages: [2] },
+  ] } }
+  server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json(withCanals)))
+  render(<PlanPage />)
+  const chart = await screen.findByRole('region', { name: 'Зубы в плане' })
+  const legend = chart.querySelector('.plan-chart-legend')!
+  expect(legend).toHaveTextContent('каналы запломбированы')
+  expect(legend).not.toHaveTextContent('пульпа удалена')
+  expect(chart.querySelector('[data-part=canals-filled]')).not.toBeNull()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  const ky = screen.getByRole('region', { name: 'Пландагы тиштер' })
+  expect(ky.querySelector('.plan-chart-legend')).toHaveTextContent('каналдар пломбаланган')
+})
+
 test('план без зубов (только чистка) — без рисунка; сменный прикус ребёнка — молочные и уже пришедшие постоянные', async () => {
   window.history.replaceState(null, '', `/plan#${TOKEN}`)
   server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json({ ...PLAN, chart: undefined })))

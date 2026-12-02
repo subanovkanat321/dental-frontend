@@ -187,6 +187,8 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     toothCROWN: 'коронка',
     toothIMPLANT: 'имплант',
     toothMISSING: 'нет зуба',
+    toothPULP_REMOVED: 'пульпа удалена',
+    toothCANALS_FILLED: 'каналы запломбированы',
     reviewTitle: 'Как прошёл приём?',
     reviewWhere: '{clinic}',
     reviewWhen: '{date} · врач {doctor}',
@@ -674,6 +676,9 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     toothCROWN: 'коронка',
     toothIMPLANT: 'имплант',
     toothMISSING: 'тиш жок',
+    // Каналы (V296): перевод проверить носителю языка
+    toothPULP_REMOVED: 'пульпа алынган',
+    toothCANALS_FILLED: 'каналдар пломбаланган',
     reviewTitle: 'Кабыл алуу кандай өттү?',
     reviewWhere: '{clinic}',
     reviewWhen: '{date} · дарыгер {doctor}',
