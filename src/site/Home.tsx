@@ -5,6 +5,7 @@ import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib
 import { TISH_INSTAGRAM, TISH_TELEGRAM, tishWhatsapp, TISH_CHANNEL } from '../lib/brand'
 import { FreeToday } from './FreeToday'
 import { HomeStats } from './HomeStats'
+import { useReveal, useScrolled } from './homeMotion'
 import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links } from './web'
 import './home.css'
@@ -129,9 +130,13 @@ export function Home() {
     results.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
   const inApp = inAppBrowser()
+  // Шапка: прокрутили больше 24px — линия и мягкая тень под ней; разделы ниже первого экрана плавно проявляются
+  const scrolled = useScrolled(24)
+  const root = useRef<HTMLDivElement>(null)
+  useReveal(root)
   return (
-    <div className="home">
-      <header className="home-top">
+    <div className="home" ref={root}>
+      <header className={scrolled ? 'home-top scrolled' : 'home-top'}>
         <div className="home-wrap home-top-row">
           <a className="home-brand" href="/" aria-label="Tish — на главную">
             <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={20} height={30} />
@@ -214,7 +219,7 @@ export function Home() {
           )}
         </section>
 
-        <section className="home-wrap home-steps" aria-labelledby="home-steps-title">
+        <section className="home-wrap home-steps reveal" aria-labelledby="home-steps-title">
           <h2 id="home-steps-title">{t.stepsTitle}</h2>
           <ol>
             {t.steps.map(([title, text], i) => (
@@ -223,7 +228,7 @@ export function Home() {
           </ol>
         </section>
 
-        <section className="home-wrap" aria-labelledby="home-band-title">
+        <section className="home-wrap reveal" aria-labelledby="home-band-title">
           <div className="home-band">
             <img className="home-band-tishka" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} />
             <div className="home-band-copy">
