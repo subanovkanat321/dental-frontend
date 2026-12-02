@@ -29,6 +29,7 @@ const PARTIAL: Estimate = {
 }
 
 const PAGE: PricePage = {
+  spread: { count: 2, minSom: 3000, medianSom: 4000, maxSom: 5000, cheapestName: 'Полный Прайс Тест', cheapestUrl: '/c/full1' },
   slug: 'implantaciya', title: 'Имплантация зубов', h1: 'Имплантация зубов в Бишкеке — цены в 2 клиниках', description: '…',
   path: '/prices/implantaciya', canonical: '/prices/implantaciya', where: 'в Бишкеке', intro: ['Имплантация — …'],
   clinics: [

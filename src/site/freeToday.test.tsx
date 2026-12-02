@@ -27,11 +27,11 @@ const WINDOW: Window = {
 const clinic = (name: string, extra: Partial<DirectoryClinic> = {}): DirectoryClinic => ({ name, pageUrl: `/c/${name}`, doctors: [], ...extra })
 
 const CLINICS: DirectoryClinic[] = [
-  clinic('Дент', { services: [{ name: 'Удаление зуба', priceSom: 3000, group: 'SURGERY' }, { name: 'Чистка зубов', priceSom: 2500, group: 'HYGIENE' }],
+  clinic('Дент', { services: [{ name: 'Удаление зуба', priceSom: 3000, group: 'SURGERY', topics: [] }, { name: 'Чистка зубов', priceSom: 2500, group: 'HYGIENE', topics: [] }],
     openNow: true, weekends: true, kids: false }),
-  clinic('Улыбка', { services: [{ name: 'Удаление зуба мудрости', priceSom: 1500, group: 'SURGERY' },
-    { name: 'Осмотр ребёнка', group: 'KIDS' }], openNow: false, weekends: false, kids: true }),
-  clinic('Ак-Тиш', { services: [{ name: 'Установка импланта', priceSom: 40000, group: 'IMPLANTS' }], openNow: true, weekends: false, kids: false }),
+  clinic('Улыбка', { services: [{ name: 'Удаление зуба мудрости', priceSom: 1500, group: 'SURGERY', topics: [] },
+    { name: 'Осмотр ребёнка', group: 'KIDS', topics: [] }], openNow: false, weekends: false, kids: true }),
+  clinic('Ак-Тиш', { services: [{ name: 'Установка импланта', priceSom: 40000, group: 'IMPLANTS', topics: [] }], openNow: true, weekends: false, kids: false }),
 ]
 
 afterEach(() => {
@@ -82,7 +82,7 @@ test('каталог: фильтры из ссылки (?kids=1, ?weekend=1) и 
   const user = userEvent.setup()
   const { unmount } = render(<Directory />)
   expect((await screen.findAllByRole('article')).map((c) => within(c).getByRole('heading').textContent)).toEqual(['Улыбка'])
-  expect(screen.getByRole('button', { name: 'Детский врач' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: 'Детский врач' })).toHaveAttribute('aria-pressed', 'true')
   unmount()
 
   window.history.replaceState(null, '', '/clinics?kids=1&weekend=1')

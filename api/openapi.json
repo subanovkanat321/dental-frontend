@@ -6756,6 +6756,58 @@
         }
       }
     },
+    "/web/concern" : {
+      "get" : {
+        "tags" : [ "concern-controller" ],
+        "operationId" : "info",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConcernControllerInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "concern-controller" ],
+        "operationId" : "ask",
+        "parameters" : [ {
+          "name" : "X-Dental-Web",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConcernControllerAsk"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConcernControllerAnswer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/clinic-applications" : {
       "post" : {
         "tags" : [ "join-controller" ],
@@ -6807,7 +6859,7 @@
     "/web/booking" : {
       "get" : {
         "tags" : [ "web-booking-controller" ],
-        "operationId" : "info",
+        "operationId" : "info_1",
         "parameters" : [ {
           "name" : "code",
           "in" : "query",
@@ -7607,7 +7659,7 @@
       },
       "post" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "ask",
+        "operationId" : "ask_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16643,7 +16695,7 @@
     "/web/demo" : {
       "get" : {
         "tags" : [ "demo-controller" ],
-        "operationId" : "info_1",
+        "operationId" : "info_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28933,6 +28985,27 @@
         },
         "required" : [ "expiresAt", "role" ]
       },
+      "ConcernControllerAsk" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ConcernControllerAnswer" : {
+        "properties" : {
+          "topic" : {
+            "type" : "string"
+          },
+          "urgent" : {
+            "type" : "boolean"
+          },
+          "kids" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kids", "urgent" ]
+      },
       "ClinicApplicationsForm" : {
         "properties" : {
           "clinicName" : {
@@ -33297,9 +33370,39 @@
           },
           "where" : {
             "type" : "string"
+          },
+          "spread" : {
+            "$ref" : "#/components/schemas/PricePagesSpread"
           }
         },
-        "required" : [ "count", "name", "slug", "where" ]
+        "required" : [ "count", "name", "slug", "spread", "where" ]
+      },
+      "PricePagesSpread" : {
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "medianSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cheapestName" : {
+            "type" : "string"
+          },
+          "cheapestUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cheapestName", "cheapestUrl", "count", "maxSom", "medianSom", "minSom" ]
       },
       "PricePagesTopic" : {
         "properties" : {
@@ -33338,9 +33441,12 @@
           "fullMinSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "spread" : {
+            "$ref" : "#/components/schemas/PricePagesSpread"
           }
         },
-        "required" : [ "cities", "count", "genitive", "minSom", "slug", "title", "url", "words" ]
+        "required" : [ "cities", "count", "genitive", "minSom", "slug", "spread", "title", "url", "words" ]
       },
       "PricePagesClinic" : {
         "properties" : {
@@ -33519,9 +33625,12 @@
             "items" : {
               "$ref" : "#/components/schemas/PricePagesLink"
             }
+          },
+          "spread" : {
+            "$ref" : "#/components/schemas/PricePagesSpread"
           }
         },
-        "required" : [ "articles", "canonical", "cities", "clinics", "description", "faq", "h1", "intro", "maxSom", "minSom", "path", "related", "slug", "title", "updatedOn", "where" ]
+        "required" : [ "articles", "canonical", "cities", "clinics", "description", "faq", "h1", "intro", "maxSom", "minSom", "path", "related", "slug", "spread", "title", "updatedOn", "where" ]
       },
       "PricePagesSvc" : {
         "properties" : {
@@ -33915,6 +34024,14 @@
         },
         "required" : [ "mailCode", "passwordLogin", "telegramCode", "telegramLogin" ]
       },
+      "ConcernControllerInfo" : {
+        "properties" : {
+          "ai" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "ai" ]
+      },
       "DirectoryControllerClinic" : {
         "properties" : {
           "name" : {
@@ -33988,6 +34105,9 @@
               "type" : "string",
               "enum" : [ "ANESTHESIA", "SEDATION", "XRAY_CT", "MICROSCOPE", "SCANNER_3D", "KIDS_ZONE", "PARKING", "CARD", "QR", "INSURANCE" ]
             }
+          },
+          "evenings" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -34030,9 +34150,15 @@
           "group" : {
             "type" : "string",
             "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "group", "name" ]
+        "required" : [ "group", "name", "topics" ]
       },
       "PromoCodesCatalogPromo" : {
         "properties" : {
@@ -37374,7 +37500,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "STAFF_ASSIST", "SUPPORT", "OTHER" ]
+            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "STAFF_ASSIST", "CONCERN", "SUPPORT", "OTHER" ]
           },
           "label" : {
             "type" : "string"

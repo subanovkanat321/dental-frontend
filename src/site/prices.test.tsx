@@ -13,17 +13,20 @@ afterEach(() => {
   localStorage.clear()
 })
 
+const sp = (minSom: number, cheapestName = 'Дент Ош Тест') => ({ count: 1, minSom, medianSom: minSom, maxSom: minSom, cheapestName, cheapestUrl: '/c/osh1' })
+
 const TOPICS: PriceTopic[] = [
   { slug: 'udalenie-zuba', title: 'Удаление зуба', genitive: 'удаление зуба', url: '/prices/udalenie-zuba', count: 2, minSom: 1200,
-    cities: [{ slug: 'bishkek', name: 'Бишкек', count: 1, where: 'в Бишкеке' }, { slug: 'osh', name: 'Ош', count: 1, where: 'в Оше' }],
-    words: ['удален', 'экстракц'] },
+    cities: [{ slug: 'bishkek', name: 'Бишкек', count: 1, where: 'в Бишкеке', spread: sp(1500) }, { slug: 'osh', name: 'Ош', count: 1, where: 'в Оше', spread: sp(1200) }],
+    words: ['удален', 'экстракц'], spread: sp(1200) },
   { slug: 'udalenie-zuba-mudrosti', title: 'Удаление зуба мудрости', genitive: 'удаление зуба мудрости', url: '/prices/udalenie-zuba-mudrosti',
-    count: 1, minSom: 3000, cities: [{ slug: 'bishkek', name: 'Бишкек', count: 1, where: 'в Бишкеке' }], words: ['удален', 'экстракц'] },
+    count: 1, minSom: 3000, cities: [{ slug: 'bishkek', name: 'Бишкек', count: 1, where: 'в Бишкеке', spread: sp(1500) }], words: ['удален', 'экстракц'], spread: sp(3000) },
   { slug: 'chistka-zubov', title: 'Профессиональная чистка зубов', genitive: 'профессиональную чистку зубов', url: '/prices/chistka-zubov',
-    count: 1, minSom: 800, cities: [], words: ['чистк', 'гигиен', 'камн'] },
+    count: 1, minSom: 800, cities: [], words: ['чистк', 'гигиен', 'камн'], spread: sp(800) },
 ]
 
 const PAGE: PricePage = {
+  spread: sp(1200),
   slug: 'udalenie-zuba', title: 'Удаление зуба', h1: 'Удаление зуба в Оше — цены в 1 клинике', description: '…', path: '/prices/udalenie-zuba/osh',
   canonical: '/prices/udalenie-zuba/osh', city: 'Ош', where: 'в Оше', intro: ['Удаление зуба — одна из самых частых услуг.'],
   clinics: [{ name: 'Дент Ош Тест', pageUrl: '/c/osh1', address: 'Ленина 1', city: 'Ош', priceSom: 1200, services: [{ name: 'Экстракция зуба', priceSom: 1200 }],
@@ -48,6 +51,9 @@ test('страница цен: заголовок, клиника с ценой 
   }))
   render(<Prices />)
   expect(await screen.findByRole('heading', { level: 1, name: 'Удаление зуба в Оше — цены в 1 клинике' })).toBeInTheDocument()
+  // «Где дешевле» — по серверному разбросу цен страницы, с «окончательная цена — после осмотра»
+  expect(screen.getByRole('region', { name: 'Где дешевле' })).toHaveTextContent('Самая доступная цена на удаление зуба в Оше — Дент Ош Тест, от 1 200 сом')
+  expect(screen.getByRole('region', { name: 'Где дешевле' })).toHaveTextContent('окончательная цена — после осмотра')
   expect(asked).toBe('?city=osh')
   expect(document.title).toBe('Удаление зуба в Оше — цены в 1 клинике | Tish')
   const row = within(screen.getByRole('list', { name: 'Клиники и цены' })).getAllByRole('listitem')[0]!
@@ -89,7 +95,7 @@ test('поиск каталога по услуге находит страни�
 
 test('каталог: под поиском «удаление» — «Цены на удаление зуба ›», внизу — все страницы цен', async () => {
   const clinic = (name: string, city: string): DirectoryClinic => ({
-    name, city, pageUrl: `/c/${name}`, doctors: [], services: [{ name: 'Удаление зуба', priceSom: 1500, group: 'SURGERY' }],
+    name, city, pageUrl: `/c/${name}`, doctors: [], services: [{ name: 'Удаление зуба', priceSom: 1500, group: 'SURGERY', topics: [] }],
   })
   server.use(
     http.get('*/web/clinics', () => HttpResponse.json([clinic('Улыбка', 'Бишкек'), clinic('Дент', 'Ош')])),
