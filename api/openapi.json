@@ -16048,6 +16048,24 @@
         }
       }
     },
+    "/web/stats" : {
+      "get" : {
+        "tags" : [ "public-stats-controller" ],
+        "operationId" : "stats",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicStatsControllerStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/signup/telegram/status" : {
       "get" : {
         "tags" : [ "signup-controller" ],
@@ -20855,7 +20873,7 @@
     "/api/appointments/stats" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "stats",
+        "operationId" : "stats_1",
         "parameters" : [ {
           "name" : "weeks",
           "in" : "query",
@@ -32983,6 +33001,30 @@
           }
         },
         "required" : [ "secondsLeft", "state" ]
+      },
+      "PublicStatsControllerStats" : {
+        "properties" : {
+          "clinics" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rating" : {
+            "type" : "number"
+          },
+          "ratings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at" ]
       },
       "SignupControllerAvailability" : {
         "properties" : {

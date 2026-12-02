@@ -36,6 +36,9 @@
 .home-top { position: sticky; top: 0; z-index: 5; padding-top: env(safe-area-inset-top);
   background: color-mix(in srgb, var(--home-page) 92%, transparent); border-bottom: 1px solid transparent;
   backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); }
+/* Прокрутили больше 24px (useScrolled): линия и мягкая тень — шапка «над» страницей */
+.home-top { transition: border-color .2s ease-out, box-shadow .2s ease-out; }
+.home-top.scrolled { border-bottom-color: var(--separator); box-shadow: var(--home-shadow); }
 .home-top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
 .home-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text) !important; font: 700 1.35rem/1 var(--display);
   letter-spacing: -.02em; text-decoration: none; }
@@ -242,3 +245,17 @@
 .home-hits { display: grid; gap: 4px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); list-style: none; }
 .home-hits li { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
 .home-hits li .num { flex: none; font-weight: 600; }
+
+/* «Tish в цифрах» (HomeStats): настоящие числа с сервера; маленьких нет — блока нет */
+.home-stats { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; }
+.home-stats li { display: grid; gap: 0; min-width: 0; }
+.home-stats strong { font: 700 1.35rem/1.2 var(--display); color: var(--text); }
+.home-stats span { color: var(--hint); font-size: .88rem; }
+
+/* Проявление разделов при прокрутке (useReveal): только когда скрипт включил и движение не уменьшено */
+.home.reveal-on .reveal { opacity: 0; transform: translateY(8px); transition: opacity .25s ease-out, transform .25s ease-out; }
+.home.reveal-on .reveal.shown { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home.reveal-on .reveal { opacity: 1; transform: none; transition: none; }
+  .home-top { transition: none; }
+}
