@@ -155,7 +155,7 @@ export function Tour() {
         </section>
       </main>
 
-      <footer className="tour-footer"><a href="/go">tish.kg</a> · <a href="/login">Вход для клиники</a> · © {new Date().getFullYear()} Tish</footer>
+      <footer className="tour-footer"><a href="/go">tish.kg</a> · <a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · © {new Date().getFullYear()} Tish</footer>
     </div>
   )
 }
