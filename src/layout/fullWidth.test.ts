@@ -33,13 +33,13 @@ test('на компьютере страница — во всю рабочую 
 
 test('несколько карточек подряд — сеткой в две колонки от 1280px; широкие и без пары — во всю строку', () => {
   const css = flat(crm)
-  const wide = css.slice(css.indexOf('@media (min-width: 1280px) { :is(.schedule:not(.with-panel)'))
+  const wide = css.slice(css.indexOf('@media (min-width: 1280px) { :is(.schedule:not(:has(> .panel-side))'))
   expect(wide).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))')
   expect(wide).toContain(':has(> .card-block + .card-block)')
   expect(wide).toMatch(/\.card-block:is\(\.wide, details, :has\(:is\(table, \.table-scroll/)
   expect(wide).toContain('grid-column: 1 / -1')
-  // С открытой карточкой справа — только на широком окне
-  expect(css).toContain('@media (min-width: 1760px) { .with-panel :where(.schedule-main')
+  // Карточка приёма свёрнута ⤡ в колонку справа — две колонки только на широком окне; остальные карточки — модалкой, места не занимают
+  expect(css).toContain('@media (min-width: 1760px) { .with-panel:has(> .panel-side) :where(.schedule-main')
 })
 
 test('строки текста в карточках — не длиннее ~75 знаков, а не сужение всей страницы', () => {

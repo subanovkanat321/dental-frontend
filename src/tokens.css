@@ -218,8 +218,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
  * экран поверх (✕ закрывает), таблицы и колонки врачей прокручиваются вбок.
  */
 @media (max-width: 760px) {
-  /* Телефон: текст крупнее; поля не мельче 16px — иначе iPhone приближает страницу при вводе */
-  :root { font-size: calc(16px * var(--text-scale, 1)); }
+  /* Телефон: текст 15px, как на компьютере (владелец 2026-12-02: «шрифт у olio.kg чуть поменьше и смотрится грамотнее —
+     уменьшим чуток, везде»); поля не мельче 16px — иначе iPhone приближает страницу при вводе */
+  :root { font-size: calc(15px * var(--text-scale, 1)); }
   input, select, textarea { font-size: max(16px, 1rem) !important; }
   /* iPhone: «резинка» в конце страницы тянула всю страницу — нижнее меню уезжало вверх, а под ним
      просвечивал список. Резинку у страницы выключаем (у прокручиваемых блоков она своя), а фон меню
@@ -521,7 +522,9 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
   --v2-shadow-float: 0 10px 30px rgba(11, 34, 41, .14), 0 2px 6px rgba(11, 34, 41, .06);
   --v2-r-card: 20px; --v2-r-row: 16px; --v2-r-tile: 12px; --v2-r-control: 14px; --v2-r-pill: 999px;
   --v2-gap: 14px; --v2-pad: 20px;
-  --v2-title: 34px; --v2-group: 20px; --v2-row-title: 17px; --v2-row-sub: 15px;
+  /* В rem от базы 15px (2026-12-02, как olio.kg): заголовок раздела 30px, группа 18, строка 16, подпись строки 14 — и «Крупный
+     текст» (×1.15) их тоже увеличивает */
+  --v2-title: 2rem; --v2-group: 1.2rem; --v2-row-title: 1.0667rem; --v2-row-sub: .9333rem;
   --v2-tile: 44px; --v2-control: 48px; --v2-tabbar-r: 32px;
   /* Старые имена — на значения v2: карточки, кнопки и поля всех экранов скругляются и получают мягкую тень */
   --crm-page: var(--v2-page);

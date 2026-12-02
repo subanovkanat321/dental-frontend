@@ -5,7 +5,6 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useAnamnesis } from '../api/anamnesis'
 import { MedAlertPill } from '../medical/Anamnesis'
 import { useClose } from '../lib/useClose'
-import { useBigByDefault } from '../lib/fullView'
 import { canEditDoctor, isAssistant, seesAdvance, seesMoneyOf, seesAllMoney } from '../lib/roles'
 import { debtLine, remindedText, seesDebts } from '../lib/debt'
 import { DebtPromiseForm, DebtRemindForm } from '../cash/DebtRemind'
@@ -92,7 +91,6 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
 }) {
   useClose(onClose)
   // Компьютер — сразу большой, как карточка приёма (2026-11-23); свернули — запомнится на этом компьютере
-  const [full, toggleFull] = useBigByDefault()
   const [editing, setEditing] = useState(false)
   const [allPast, setAllPast] = useState(false)
   // Вкладка карточки: визиты, медкарта, деньги, прочее — одна за раз
@@ -182,13 +180,13 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   }
 
   if (card.isPending) {
-    return <aside className="panel" aria-label="Карточка пациента"><Loading /></aside>
+    return <aside className="panel panel-full patient-card" aria-label="Карточка пациента"><Loading /></aside>
   }
   if (card.error) {
     // Карточку объединили с другой (шаг 8А): старая ссылка ведёт на основную
     const merged = card.error instanceof ApiError && card.error.code === 'patient-merged' ? Number(card.error.problem.patientId) : null
     return (
-      <aside className="panel" aria-label="Карточка пациента">
+      <aside className="panel panel-full patient-card" aria-label="Карточка пациента">
         <div className="panel-head-actions panel-x-only"><CloseButton onClick={onClose} /></div>
         {merged && onOpenPatient
           ? <EmptyState compact title="Эта карточка объединена с другой"
@@ -246,7 +244,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
 
   return (
     <>
-    <aside className={full ? 'panel panel-full patient-card' : 'panel patient-card'} aria-label="Карточка пациента">
+    <aside className="panel panel-full patient-card" aria-label="Карточка пациента">
       {/* Шапка: имя, телефон, возраст и как ему пишем */}
       <header className="panel-head">
         <div>
@@ -326,8 +324,6 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
               } : undefined}
               onMerge={me.admin ? () => setMerging(true) : undefined} />
           )}
-          <button type="button" className="btn ghost panel-expand" aria-pressed={full} onClick={toggleFull}
-            aria-label={full ? 'Свернуть карточку' : 'Карточка на весь экран'} title={full ? 'Свернуть' : 'На весь экран'}>{full ? '⤡' : '⤢'}</button>
           <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
         </div>
       </header>
@@ -428,8 +424,6 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
         </section>
       )}
     </aside>
-    {/* Подложка — после карточки: карточка остаётся на месте «Загружаем…» (тот же элемент), а подложка под ней по z-index */}
-    {full && <div className="panel-backdrop" onClick={toggleFull} aria-hidden="true" />}
     {familyOpen && patient && family.isSuccess && (
       <FamilySheet patient={patient} me={me} family={family.data} canEdit={Boolean(mine)} onClose={() => setFamilyOpen(false)}
         onOpenPatient={onOpenPatient} onBook={onBook} />

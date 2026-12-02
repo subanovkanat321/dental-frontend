@@ -17,8 +17,6 @@
 .staff-table td.staff-phone, .staff-table th.staff-phone { text-align: right; white-space: nowrap; }
 .staff-table .staff-chev { width: 24px; padding-left: 0; text-align: right; color: var(--hint); }
 .staff-by-clinic { color: var(--faint); font-style: italic; }
-/* С карточкой справа на 1366 места меньше: телефон прячем (он есть в карточке) */
-@media (max-width: 1500px) { .with-panel .staff-table .staff-phone { display: none; } }
 /* Телефон: список строк — аватар, имя и роль, ниже мелко кресло и вход; «›» справа */
 .staff-lines { list-style: none; margin: 0; padding: 0; display: grid; }
 .staff-line { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--separator); }

@@ -661,12 +661,11 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     setDoctorId(id)
   }
 
-  // Компьютер — модалка посередине поверх расписания (владелец 2026-11-30), фон затемнён; телефон — во весь экран, как было.
-  // Нажатие на фон не закрывает: набранное не теряется от случайного клика мимо (закрыть — ✕ или Esc)
+  // Компьютер — модалка посередине поверх расписания (владелец 2026-11-30), фон затемнён (layout/PanelModal); телефон — во весь
+  // экран, как было. Нажатие на фон не закрывает (data-modal-static): набранное не теряется от случайного клика мимо (закрыть — ✕ или Esc)
   return (
     <>
-    <div className="panel-backdrop new-appt-backdrop" aria-hidden="true" />
-    <aside className="panel new-appt" aria-label="Новая запись">
+    <aside className="panel new-appt" aria-label="Новая запись" data-modal-static="">
       <header className="panel-head">
         <div>
           <div className="with-hint"><h2>Новая запись</h2><HelpHint hint="newAppointment" /></div>

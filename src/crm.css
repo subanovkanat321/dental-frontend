@@ -21,7 +21,9 @@
 
 /* Расписание: колонки врачей, слева часы; карточка — справа */
 .schedule { display: grid; grid-template-columns: 1fr; gap: 16px; }
-.schedule.with-panel { grid-template-columns: 1fr 360px; }
+/* Карточка справа колонкой — только «пристыкованная» карточка приёма (`.panel-side`, ⤡); остальные карточки на компьютере —
+   модалкой посередине (ниже, «Карточки — модалкой»), колонка под них не нужна */
+.schedule.with-panel:has(> .panel-side) { grid-template-columns: 1fr 360px; }
 .schedule-main { min-width: 0; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 .day-switch { display: flex; gap: 2px; }
@@ -274,7 +276,7 @@
   /* --nav-gap — Safari на iPhone поставил меню выше низа экрана (над своей панелью): запас снизу растёт на столько же */
   .workspace { padding: 10px 10px calc(72px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
 
-  .schedule.with-panel { grid-template-columns: 1fr; }
+  .schedule.with-panel, .schedule.with-panel:has(> .panel-side) { grid-template-columns: 1fr; }
   .panel {
     position: fixed; inset: 0; z-index: 40; max-height: none; border-radius: 0;
     align-self: stretch; justify-self: stretch; align-content: start;
@@ -646,7 +648,7 @@ details.agreement-box { max-height: none; }
 .page-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (min-width: 1200px) { .page-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Открыта панель справа (обращение, форма) — места меньше: одна колонка, пока окно не очень широкое */
-@media (max-width: 1599px) { .with-panel .page-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1599px) { .with-panel:has(> .panel-side) .page-grid { grid-template-columns: minmax(0, 1fr); } }
 .page-grid > * { min-width: 0; margin: 0; }
 .page-grid > .span-all { grid-column: 1 / -1; }
 .page-grid .facts { grid-template-columns: minmax(140px, 180px) minmax(0, 1fr); }
@@ -656,11 +658,9 @@ details.agreement-box { max-height: none; }
 @media (max-width: 720px) {
   .page-grid .facts { grid-template-columns: 1fr; }
 }
-/* Платформа: редактор договора — панель шире */
-.schedule.with-panel:has(.panel.wide) { grid-template-columns: 1fr 600px; }
+/* Платформа: редактор договора — модалка шире (ширина — в «Карточки — модалкой») */
 .agreement-edit { font: .95rem/1.55 var(--ui); }
 .checks { display: grid; gap: 4px; max-height: 240px; overflow: auto; padding: 8px; border: 1px solid var(--separator); border-radius: var(--r-md); }
-@media (max-width: 720px) { .schedule.with-panel:has(.panel.wide) { grid-template-columns: 1fr; } }
 /* Напоминания админу над рабочей областью */
 .notices { display: grid; gap: 6px; margin-bottom: 12px; }
 .notice { text-align: left; padding: 8px 12px; border: 0; border-left: 3px solid currentColor; border-radius: var(--r-md); font: inherit; font-size: .9rem; cursor: pointer; }
@@ -1587,7 +1587,7 @@ button.ds-money:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(
     position: sticky; top: 0; z-index: 12; margin: -16px 0 12px -20px; padding: 16px 0 12px 20px;
     background: var(--page); transition: box-shadow .15s ease-out;
   }
-  .schedule:not(.with-panel) .toolbar.sticky-head { margin-right: -20px; padding-right: 20px; }
+  .schedule:not(:has(> .panel-side)) .toolbar.sticky-head { margin-right: -20px; padding-right: 20px; }
   .toolbar.sticky-head.stuck { box-shadow: 0 1px 0 var(--separator), 0 8px 16px -10px rgba(15, 42, 48, .22); }
   .schedule-main .table th { top: calc(var(--head-h, 0px) + var(--tabs-h, 0px)); }
   /* Таблица в своём блоке прокрутки (.table-scroll): шапка липнет к нему, а не к окну — отступ под
@@ -3006,25 +3006,25 @@ p.expense-owner { display: block; }
    карточка без .wide и без широкого содержимого» */
 /* Окно от 1280px, карточки справа нет */
 @media (min-width: 1280px) {
-  :is(.schedule:not(.with-panel), .settings-item:not(:has(.with-panel))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) {
+  :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch;
   }
-  :is(.schedule:not(.with-panel), .settings-item:not(:has(.with-panel))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > * { grid-column: 1 / -1; margin: 0; min-width: 0; }
-  :is(.schedule:not(.with-panel), .settings-item:not(:has(.with-panel))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block { grid-column: auto; align-content: start; }
-  :is(.schedule:not(.with-panel), .settings-item:not(:has(.with-panel))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:is(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))),
-  :is(.schedule:not(.with-panel), .settings-item:not(:has(.with-panel))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))):not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *):is(:not(:has(+ .card-block:not(.wide, details))), :has(+ .card-block :is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))),
-  :is(.schedule:not(.with-panel), .settings-item:not(:has(.with-panel))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))):is(:not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form)))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *, :not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form)))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *):is(:not(:has(+ .card-block:not(.wide, details))), :has(+ .card-block :is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) { grid-column: 1 / -1; }
+  :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > * { grid-column: 1 / -1; margin: 0; min-width: 0; }
+  :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block { grid-column: auto; align-content: start; }
+  :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:is(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))),
+  :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))):not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *):is(:not(:has(+ .card-block:not(.wide, details))), :has(+ .card-block :is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))),
+  :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))):is(:not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form)))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *, :not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form)))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *):is(:not(:has(+ .card-block:not(.wide, details))), :has(+ .card-block :is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) { grid-column: 1 / -1; }
 }
 /* Открыта карточка справа (360–600px) — две колонки только на широком окне */
 @media (min-width: 1760px) {
-  .with-panel :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) {
+  .with-panel:has(> .panel-side) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch;
   }
-  .with-panel :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > * { grid-column: 1 / -1; margin: 0; min-width: 0; }
-  .with-panel :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block { grid-column: auto; align-content: start; }
-  .with-panel :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:is(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))),
-  .with-panel :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))):not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *):is(:not(:has(+ .card-block:not(.wide, details))), :has(+ .card-block :is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))),
-  .with-panel :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))):is(:not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form)))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *, :not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form)))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *):is(:not(:has(+ .card-block:not(.wide, details))), :has(+ .card-block :is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) { grid-column: 1 / -1; }
+  .with-panel:has(> .panel-side) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > * { grid-column: 1 / -1; margin: 0; min-width: 0; }
+  .with-panel:has(> .panel-side) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block { grid-column: auto; align-content: start; }
+  .with-panel:has(> .panel-side) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:is(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))),
+  .with-panel:has(> .panel-side) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))):not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *):is(:not(:has(+ .card-block:not(.wide, details))), :has(+ .card-block :is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))),
+  .with-panel:has(> .panel-side) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) > .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))):is(:not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form)))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *, :not(.card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form)))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + .card-block:not(.wide, details, :has(:is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) + *):is(:not(:has(+ .card-block:not(.wide, details))), :has(+ .card-block :is(table, .table-scroll, .vbars, .dbars, .bars, .heatmap, .methods, .money-pair, .fin-tiles, .tile-grid, .expense-form))) { grid-column: 1 / -1; }
 }
 /* Плитки итогов («Мой заработок», «Зарплата», «Расходы на склад») — делят ширину карточки поровну, сколько бы их ни было
    (было: 3–4 колонки заранее, и две плитки занимали половину строки) */
@@ -3765,8 +3765,7 @@ button.history-link:hover .history-text { color: var(--link); }
 .list-aside .empty-state.compact { padding: 4px 0; }
 .list-aside-month.doc-cal { gap: 6px; }
 .list-aside-month .doc-cal-day { min-height: 32px; }
-.schedule.list-one.with-panel { grid-template-columns: minmax(0, 900px) 360px; justify-content: start; }
-.schedule.list-one.with-panel:has(.panel.wide) { grid-template-columns: minmax(0, 900px) 600px; }
+.schedule.list-one.with-panel:has(> .panel-side) { grid-template-columns: minmax(0, 900px) 360px; justify-content: start; }
 @media (min-width: 1600px) {
   .list-cols.with-aside { grid-template-columns: minmax(0, 1fr) 320px; }
   .schedule.list-one > .schedule-main:has(> .list-cols.with-aside) { max-width: calc(900px + 24px + 320px); }
@@ -3792,16 +3791,25 @@ button.history-link:hover .history-text { color: var(--link); }
 .no-phone { white-space: nowrap; }
 .no-phone-hint { margin: 2px 0 0; }
 
-/* «Новая запись» на компьютере — модалка посередине (владелец 2026-11-30: «сразу через модалку посередине»), а не
-   колонка справа: расписание не сжимается, фон затемнён. Без transform — у всплывающих календарей внутри свой fixed */
-.new-appt-backdrop { display: none; }
+/*
+ * Карточки — модалкой (владелец 2026-12-02: «всё, что открывается справа, переделать на модалку — модалка лучше»).
+ * На компьютере любая карточка рабочей области (`.workspace .panel`: сотрудник, услуга, материал, промокод, формы
+ * «Клиники», «Платформы», обращения…) открывается окном посередине поверх затемнённого фона, страница под ней не
+ * сжимается. Фон, Esc, фокус и блокировку прокрутки делает один общий `layout/PanelModal.tsx` (Shell).
+ * Ширина — по содержимому: форма — 560px, широкая (`.wide`, редактор договора) — 760px, «Новая запись» — 600px,
+ * карточки приёма и пациента (`.panel-full`) — 980px (правило выше).
+ * `.panel-side` — карточка приёма, свёрнутая ⤡ в колонку справа: расписание видно рядом, можно щёлкать другие приёмы.
+ * Без transform — у всплывающих календарей и списков внутри свой position: fixed. Телефон — как было: во весь экран.
+ */
 @media (min-width: 761px) {
-  .new-appt-backdrop { display: block; }
-  .schedule.with-panel:has(.panel.new-appt) { grid-template-columns: minmax(0, 1fr); }
-  .schedule.list-one.with-panel:has(.panel.new-appt) { grid-template-columns: 1fr; }
-  .panel.new-appt { position: fixed; z-index: 60; top: max(24px, 6vh); left: 0; right: 0; margin: 0 auto;
-    width: min(600px, calc(100vw - 48px)); max-height: calc(100dvh - max(24px, 6vh) - 24px); }
+  .workspace .panel:not(.panel-side, .panel-full) { position: fixed; z-index: 60; top: max(24px, 6vh); left: 0; right: 0; margin: 0 auto;
+    width: min(560px, calc(100vw - 48px)); max-height: calc(100dvh - max(24px, 6vh) - 24px); }
+  .workspace .panel.wide:not(.panel-side, .panel-full) { width: min(760px, calc(100vw - 48px)); }
+  .workspace .panel.new-appt:not(.panel-side, .panel-full) { width: min(600px, calc(100vw - 48px)); }
+  /* Страница под открытой модалкой не прокручивается (класс ставит PanelModal) */
+  html.panel-modal-open, html.panel-modal-open body { overflow: hidden; }
 }
+.panel:focus { outline: none; }
 
 /* Нижняя полоса дня на компьютере — тоже внизу окна, по ширине колонки дня (DayList useDayBottomBox), а не посреди
    экрана под коротким днём (владелец 2026-11-30). Карточка приёма справа (z 14) — поверх полосы */
