@@ -12301,6 +12301,33 @@ export interface components {
             /** Format: int32 */
             discountSom?: number;
             priorities?: components["schemas"]["StepPriorityGroup"][];
+            progress?: components["schemas"]["PlanOffersProgress"];
+        };
+        PlanOffersProgress: {
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            stagesDone: number;
+            /** Format: int32 */
+            stagesTotal: number;
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: int64 */
+            clinicId: number;
+            next?: components["schemas"]["PlanOffersNext"];
+        };
+        PlanOffersNext: {
+            /** Format: int32 */
+            stage: number;
+            /** Format: int32 */
+            tooth?: number;
+            title?: string;
+            /** Format: int64 */
+            serviceTypeId?: number;
+            /** Format: int64 */
+            doctorId?: number;
         };
         PlanOffersStage: {
             /** Format: int32 */

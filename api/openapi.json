@@ -28588,9 +28588,68 @@
             "items" : {
               "$ref" : "#/components/schemas/StepPriorityGroup"
             }
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/PlanOffersProgress"
           }
         },
         "required" : [ "id", "totalSom" ]
+      },
+      "PlanOffersProgress" : {
+        "properties" : {
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stagesDone" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stagesTotal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/PlanOffersNext"
+          }
+        },
+        "required" : [ "clinicId", "done", "leftSom", "stagesDone", "stagesTotal", "total" ]
+      },
+      "PlanOffersNext" : {
+        "properties" : {
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "stage" ]
       },
       "PlanOffersStage" : {
         "properties" : {
