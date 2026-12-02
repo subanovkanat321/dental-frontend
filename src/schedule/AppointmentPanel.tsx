@@ -355,7 +355,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   )
   // Комментарий записи («Боится уколов») — врачу на приёме у пациента, остальным — у услуги
   const commentBlock = editing === 'comment' ? <CommentEdit appointment={a} onDone={close} /> : a.comment ? (
-    <p className="comment line-edit"><span>{a.comment}</span>
+    <p className="comment line-edit">
+      {/* Пациент написал при самозаписи («Комментарий врачу», V292) — подпись, чтобы не путать со своими заметками */}
+      {a.commentByPatient && <span className="comment-from">💬 от пациента:</span>}<span>{a.comment}</span>
       {canEdit && <EditButton label="Изменить комментарий" onClick={() => setEditing('comment')} />}</p>
   ) : null
   // Что за приём: услуга и комментарий — на виду

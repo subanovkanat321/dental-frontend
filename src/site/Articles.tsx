@@ -5,6 +5,7 @@ import { Loading } from '../layout/Loading'
 import { PriceChecklist } from '../lib/PriceChecklist'
 import { checklistForTopic } from '../lib/priceChecklistKind'
 import { PriceFootnote } from './PriceHonesty'
+import { ReportPrice } from './ReportPrice'
 import { FullPriceBox, PriceRow } from './Prices'
 import { SiteHeader } from './SiteHeader'
 import { getJson } from './web'
@@ -115,6 +116,7 @@ function ArticleView({ slug }: { slug: string }) {
             {page.clinics.map((c) => <PriceRow key={c.pageUrl} clinic={c} showCity={false} />)}
           </ol>
           <PriceFootnote />
+          <ReportPrice />
           <p><a className="price-link" href={page.prices.url}>Все цены: {page.prices.title}{page.clinicCount > page.clinics.length ? ` — ${page.clinicCount} клиник` : ''} ›</a></p>
         </section>
       )}

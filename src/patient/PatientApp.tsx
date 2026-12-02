@@ -15,7 +15,7 @@ import { bookingDays, initials, normalizeLang, serviceEmoji, translator, whenAt,
 import { DayStrip, SlotGrid } from './SlotPicker'
 import { FriendCard } from '../refer/FriendCard'
 import { BookingWizard, type AskArgs, type Chosen, type ContactsArgs } from './Wizard'
-import { TimeWishFields } from './TimeAsk'
+import { CommentField, TimeWishFields } from './TimeAsk'
 import { wishText, type TimeWish } from './timeWish'
 import { PlanView } from './PlanView'
 import { SmileScreen } from './SmileScreen'
@@ -489,13 +489,12 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
   const [promoOpen, setPromoOpen] = useState(() => promo !== '')
   const [phone, setPhone] = useState(me.phone ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [commentOpen, setCommentOpen] = useState(false)
   const [sourceOpen, setSourceOpen] = useState(false)
 
   const book = useMutation<Schemas['BookingViewsBooking'], ApiError, Chosen>({
     mutationFn: (c) => unwrap(api.POST('/api/patient/booking', {
       body: { ...(c.doctorId == null ? {} : { doctorId: c.doctorId }), serviceTypeId: c.service.id, startAt: c.startAt, fullName: name, consent: true,
-        comment, sourceId: sourceId ?? undefined,
+        comment: comment.trim(), sourceId: sourceId ?? undefined,
         promoCode: promo.trim() || undefined,
         patientId: typeof who === 'number' ? who : undefined,
         relative: who === 'new' ? { fullName: relative.fullName, birthDate: relative.birthDate || undefined, relation: relative.relation, phone: relative.phone.trim() || undefined } : undefined },
@@ -522,7 +521,7 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
         const next = { name: own('fullName', 'nameRequired'), phone: own('phone', 'phoneRequired'), consent: own('consent', 'consentRequired'),
           promo: own('promoCode', 'promoInvalid'), relName: own('relative.fullName', 'relativeNameRequired'),
           relBirth: own('relative.birthDate', 'relativeBirthInvalid'), relPhone: own('relative.phone', 'relativePhoneInvalid'),
-          relRelation: own('relative.relation', 'relativeRelationRequired') }
+          relRelation: own('relative.relation', 'relativeRelationRequired'), comment: f.comment ?? '' }
         if (next.promo) setPromoOpen(true)
         if (next.name) setNameOpen(true)
         setErrors(Object.values(next).some(Boolean) ? next : { form: errorText(t, e, me.clinicContact) })
@@ -573,10 +572,7 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
       </div>
       {errors.phone && <p className="error">{errors.phone}</p>}
       {/* Необязательное — свёрнуто: запись короче, кто хочет — раскроет */}
-      {commentOpen ? (
-        <label className="field"><span>{t('comment')}</span>
-          <textarea rows={2} maxLength={500} autoFocus placeholder={t('commentHint')} value={comment} onChange={(e) => setComment(e.target.value)} /></label>
-      ) : <button type="button" className="link promo-open" onClick={() => setCommentOpen(true)}>＋ {t('comment')}</button>}
+      <CommentField t={t} value={comment} onChange={setComment} error={errors.comment} />
       <PromoField ctx={ctx} value={promo} open={promoOpen} error={errors.promo}
         onOpen={() => setPromoOpen(true)} onChange={(v) => { setPromo(v); setErrors({}) }} />
       {(me.sourceChoices ?? []).length > 0 && !sourceOpen && (

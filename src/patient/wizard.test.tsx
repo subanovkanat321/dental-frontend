@@ -331,3 +331,25 @@ test('«Нет удобного времени? Подберите мне»: з�
   expect(await screen.findByText('Заявка отменена')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Ждёт подбора времени' })).toBeNull()
 })
+
+test('«＋ Комментарий врачу» при записи: подсказка «например: болит зуб слева», до 300 символов, уходит с заявкой', async () => {
+  fakeTelegram()
+  let booked: Book | null = null
+  backend(me({ doctors: [{ id: 1, fullName: 'Айгерим Садыкова', active: true, telegramLinked: false }] }), (body) => {
+    booked = body
+    return HttpResponse.json({ id: 9, startAt: body.startAt, status: 'REQUESTED', doctorId: 1, doctorName: 'Айгерим Садыкова', serviceName: 'Удаление зуба', patientId: 0, self: true, waiting: false } satisfies Schemas['BookingViewsBooking'], { status: 201 })
+  })
+  const user = userEvent.setup()
+  renderApp()
+  await pickService(user, 'Хирургия', /Удаление зуба/)
+  await pickSlot(user, tomorrow, '10:00')
+  await user.click(await screen.findByRole('button', { name: '＋ Комментарий врачу' }))
+  const box = screen.getByRole('textbox', { name: /^Комментарий врачу/ })
+  expect(box).toHaveAttribute('placeholder', 'Например: болит зуб слева')
+  expect(box).toHaveAttribute('maxlength', '300')
+  await user.type(box, ' Болит зуб слева ')
+  expect(screen.getByText('17/300')).toBeInTheDocument()
+  await user.click(screen.getByRole('checkbox', { name: /Согласен/ }))
+  await user.click(screen.getByRole('button', { name: 'Записаться' }))
+  await waitForSlow(() => expect(booked).toMatchObject({ comment: 'Болит зуб слева' }))
+})

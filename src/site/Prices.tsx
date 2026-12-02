@@ -11,6 +11,7 @@ import { pricePath } from './pricePath'
 import { getJson } from './web'
 import { EstimateDetails, PriceFootnote, UnitNote } from './PriceHonesty'
 import { PriceChecklist } from '../lib/PriceChecklist'
+import { ReportPrice } from './ReportPrice'
 import { checklistForTopic } from '../lib/priceChecklistKind'
 
 export type PricePage = Schemas['PricePagesPage']
@@ -116,6 +117,7 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
         {page.clinics.map((c) => <PriceRow key={c.pageUrl} clinic={c} showCity={!page.city && page.cities.length > 1} />)}
       </ol>
       <PriceFootnote />
+      <ReportPrice />
       {checklistForTopic(page.slug) && <PriceChecklist kind={checklistForTopic(page.slug)!} open />}
       <div className="site-cols price-more">
         <section className="site-card price-about">

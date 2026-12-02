@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 
 import { todayIn } from '../lib/time'
 import { bookingDays, dayLong, type Lang, type T } from './i18n'
@@ -42,14 +42,19 @@ export function TimeWishFields({ t, lang, length, value, onChange }: {
  * «например: болит зуб слева». Текст уходит в карточку приёма «от пациента»; в Telegram клинике — только «есть
  * комментарий».
  */
-export function CommentField({ t, value, onChange, error }: { t: T; value: string; onChange: (v: string) => void; error?: string }) {
-  const open = value !== '' || error
+export function CommentField({ t, value, onChange, error, inputRef }: {
+  t: T; value?: string; onChange?: (v: string) => void; error?: string
+  /** без состояния: текст читают при отправке (форма сайта — во встроенном браузере Instagram перерисовки закрывали клавиатуру) */
+  inputRef?: RefObject<HTMLTextAreaElement | null>
+}) {
+  const open = Boolean(value) || Boolean(error)
   return (
-    <CommentToggle t={t} initiallyOpen={Boolean(open)}>
+    <CommentToggle t={t} initiallyOpen={open}>
       <label className="field"><span>{t('comment')}</span>
-        <textarea rows={2} maxLength={COMMENT_MAX} autoFocus={!open} placeholder={t('commentHint')} value={value}
-          onChange={(e) => onChange(e.target.value)} />
-        <span className="hint num">{value.length}/{COMMENT_MAX}</span></label>
+        {inputRef ? <textarea ref={inputRef} name="comment" rows={2} maxLength={COMMENT_MAX} autoFocus={!open} placeholder={t('commentHint')} />
+          : <textarea rows={2} maxLength={COMMENT_MAX} autoFocus={!open} placeholder={t('commentHint')} value={value ?? ''}
+            onChange={(e) => onChange?.(e.target.value)} />}</label>
+      {!inputRef && <span className="hint num comment-count" aria-live="polite">{(value ?? '').length}/{COMMENT_MAX}</span>}
       {error && <p className="error" role="alert">{error}</p>}
     </CommentToggle>
   )

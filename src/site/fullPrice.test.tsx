@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -96,4 +96,27 @@ test('чек-лист «Что уточнить, когда сравнивает
   unmount()
   expect(checklistForTopic('udalenie-zuba')).toBeNull()
   expect(checklistForTopic('viniry')).toBe('CROWN')
+})
+
+test('«Спросить в WhatsApp» у услуги и полной цены — только если у клиники есть WhatsApp; «Нашли неточность» — в поддержку Tish', async () => {
+  server.use(
+    http.get('*/web/prices/clinic/wa1', () => HttpResponse.json([FULL] satisfies Estimate[])),
+    http.get('*/web/links', () => HttpResponse.json({ supportWhatsapp: '996700000999', supportUrl: 'https://t.me/tish_support_test' })),
+  )
+  const page = { name: 'Клиника Тест', doctors: [], settingUp: false, whatsapp: '996700000111',
+    services: [{ name: 'Лечение кариеса', durationMinutes: 60, priceSom: 1500 }] } satisfies ClinicPage
+  const { unmount } = render(<ClinicPrices page={page} code="wa1" lang="ru" />)
+  const ask = await screen.findByRole('link', { name: 'Спросить в WhatsApp: Лечение кариеса' })
+  expect(ask).toHaveAttribute('href', `https://wa.me/996700000111?text=${encodeURIComponent('Здравствуйте! Хочу записаться: Лечение кариеса')}`)
+  expect(await screen.findByRole('link', { name: 'Спросить в WhatsApp: Имплант под ключ' })).toHaveTextContent('💬 Спросить в WhatsApp')
+  expect(screen.getByText(/Нашли неточность или устаревшую цену\? Напишите нам — исправим/)).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toContain('https://wa.me/996700000999?text='))
+  expect(decodeURIComponent(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')!)).toContain(window.location.origin)
+  expect(screen.getByRole('link', { name: 'Telegram' }).getAttribute('href')).toMatch(/^https:\/\/t\.me\/tish_support_test\?text=/)
+  unmount()
+
+  // Без WhatsApp у клиники — кнопок «Спросить» нет
+  render(<ClinicPrices page={{ ...page, whatsapp: undefined }} code="wa1" lang="ru" />)
+  await screen.findByRole('region', { name: 'Сколько стоит всё лечение' })
+  expect(screen.queryByRole('link', { name: /Спросить в WhatsApp/ })).not.toBeInTheDocument()
 })

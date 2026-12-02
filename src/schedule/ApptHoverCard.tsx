@@ -39,7 +39,7 @@ export function ApptHoverCard({ id, a, rect, me, doctor }: { id: string; a: Appo
     ['Телефон', phone ? formatPhone(phone) : null],
     ['Врач', doctor],
     [(a.services?.length ?? 0) > 1 ? 'Услуги' : 'Услуга', (a.services?.length ?? 0) > 1 ? a.services!.map((l) => l.name).join(', ') : a.serviceName],
-    ['Комментарий', a.comment?.trim()],
+    [a.commentByPatient ? 'Комментарий пациента' : 'Комментарий', a.comment?.trim()],
     ['Предоплата', deposit],
     ['Долг', money && a.debtSom > 0 ? somText(a.debtSom) : null],
   ]

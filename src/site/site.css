@@ -353,3 +353,10 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .article-card { display: grid; gap: 4px; color: var(--text); text-decoration: none; }
 .article-card strong { font-size: 1.05rem; color: var(--link); }
 @media (min-width: 900px) { .article-cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
+/* «Нашли неточность…» и «Спросить в WhatsApp» у услуги клиники */
+.report-price { margin: 6px 0 0; }
+.report-price a { color: var(--link); }
+.wa-ask-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; margin-left: 4px;
+  border-radius: 999px; text-decoration: none; background: var(--accent-soft); font-size: .95rem; vertical-align: middle; }
+.clinic-estimate { display: grid; gap: 6px; }
+.clinic-estimate .wa-ask { justify-self: start; }
