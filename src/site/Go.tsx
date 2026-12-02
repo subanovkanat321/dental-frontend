@@ -80,7 +80,7 @@ export function Go() {
         </div>
       </div>
 
-      <footer className="site-footer">© {new Date().getFullYear()} Tish</footer>
+      <footer className="site-footer"><a href="/privacy">Конфиденциальность</a> · © {new Date().getFullYear()} Tish</footer>
     </main>
   )
 }

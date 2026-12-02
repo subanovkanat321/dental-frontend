@@ -95,3 +95,24 @@ test('каталог: чип «Кыргызча» — когда хоть оди
   expect(screen.getByRole('heading', { name: 'Улыбка' })).toBeInTheDocument()
   expect(window.location.search).toContain('ky=1')
 })
+
+test('каталог: языки приёма — чип «🗣 English», у врача — «🗣 русский, английский»', async () => {
+  server.use(
+    http.get('*/web/clinics', () => HttpResponse.json([
+      { name: 'Улыбка', pageUrl: '/c/a', doctors: [{ fullName: 'Врач А', pageUrl: '/c/a/d/1', languages: ['ru', 'en'] }] },
+      { name: 'Дент', pageUrl: '/c/b', doctors: [{ fullName: 'Врач Б', pageUrl: '/c/b/d/1', languages: ['ru'] }] },
+    ] satisfies DirectoryClinic[])),
+    http.get('*/web/prices', () => HttpResponse.json([])),
+    http.get('*/web/free-today', () => HttpResponse.json({ slots: [] })),
+  )
+  window.history.replaceState(null, '', '/clinics')
+  const user = userEvent.setup()
+  render(<Directory />)
+  await screen.findByRole('heading', { name: 'Дент' })
+  expect(screen.getByText('🗣 русский, английский')).toBeInTheDocument()
+  // Кыргызского нет ни у кого — и чипа нет
+  expect(screen.queryByRole('button', { name: '🗣 Кыргызча' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: '🗣 English' }))
+  expect(screen.queryByRole('heading', { name: 'Дент' })).toBeNull()
+  expect(window.location.search).toContain('en=1')
+})

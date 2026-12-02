@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import sideUrl from '../assets/teeth/side.webp'
 import topUrl from '../assets/teeth/top.webp'
 import { isPrimaryTooth } from './dentition'
-import { SIDE_CELL, SPRITE_META, SPRITE_ORDER, TOP_CELL, type SpriteShape } from './toothSprites.gen'
+import { SIDE_CELL, SPRITE_CANALS, SPRITE_META, SPRITE_ORDER, TOP_CELL, type SpriteShape } from './toothSprites.gen'
 
 /**
  * Картинки зубов для формулы: две полосы по девять форм, отрисованные из 3D-атласа один раз заранее
@@ -11,7 +11,7 @@ import { SIDE_CELL, SPRITE_META, SPRITE_ORDER, TOP_CELL, type SpriteShape } from
  * ли картинки (нет — формула рисует схематичный зуб, ToothSchematic).
  */
 
-export { SIDE_CELL, SPRITE_META, TOP_CELL, type SpriteShape }
+export { SIDE_CELL, SPRITE_CANALS, SPRITE_META, TOP_CELL, type SpriteShape }
 export const SIDE_URL = sideUrl
 export const TOP_URL = topUrl
 export const SPRITE_COUNT = SPRITE_ORDER.length

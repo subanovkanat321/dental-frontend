@@ -22423,6 +22423,10 @@
               "type" : "integer",
               "format" : "int64"
             }
+          },
+          "toothEndo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         }
       },
@@ -22479,6 +22483,10 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "toothEndo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         },
         "required" : [ "editable", "id", "shared", "title", "usesTeeth" ]
@@ -24684,6 +24692,10 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         }
       },
@@ -24713,6 +24725,10 @@
           },
           "doctorName" : {
             "type" : "string"
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         },
         "required" : [ "number" ]
@@ -26384,6 +26400,15 @@
           },
           "telegramLinked" : {
             "type" : "boolean"
+          },
+          "specialty" : {
+            "type" : "string"
+          },
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
         "required" : [ "active", "id", "telegramLinked" ]
@@ -27415,6 +27440,9 @@
           },
           "prepTip" : {
             "type" : "boolean"
+          },
+          "aftercareTips" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "enabled" ]
@@ -27441,9 +27469,12 @@
           },
           "prepTip" : {
             "type" : "boolean"
+          },
+          "aftercareTips" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "enabled", "hour", "hours", "minute", "prepTip" ]
+        "required" : [ "aftercareTips", "enabled", "hour", "hours", "minute", "prepTip" ]
       },
       "AuditControllerSettingsChange" : {
         "properties" : {
@@ -27821,6 +27852,10 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         }
       },
@@ -27850,6 +27885,10 @@
           },
           "doctorName" : {
             "type" : "string"
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         },
         "required" : [ "number" ]
@@ -28480,6 +28519,10 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         },
         "required" : [ "number" ]
@@ -30002,6 +30045,10 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         }
       },
@@ -32145,6 +32192,10 @@
           "was" : {
             "type" : "string",
             "enum" : [ "HEALTHY", "CARIES", "TREATING", "FILLING", "CROWN", "IMPLANT", "MISSING" ]
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         },
         "required" : [ "tooth" ]
@@ -32307,6 +32358,10 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         }
       },

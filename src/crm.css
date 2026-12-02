@@ -319,16 +319,18 @@
 .teeth[data-count="5"] { grid-template-columns: repeat(5, minmax(30px, calc((100% - 28px) / 8))); }
 .teeth[data-count="5"][data-side="right"] { justify-content: end; }
 .tooth-help { margin: 0 0 6px; }
+/* Клетка зуба — карточка, как на референсе владельца (2026-12-02): белая, скруглённая, тонкая рамка, номер жирный;
+   выбранный зуб — синяя рамка 2px и бледно-голубой фон (вторая линия рамки — тенью, без сдвига раскладки) */
 .tooth {
-  position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; padding: 4px 0; border: 1px solid transparent;
-  border-radius: var(--r-md); background: transparent; color: var(--text); font: inherit; cursor: pointer; min-width: 0;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; padding: 6px 0 4px; border: 1px solid var(--separator);
+  border-radius: 12px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; min-width: 0;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 .tooth:hover { background: var(--sunken); }
-.tooth.active { border-color: var(--accent); background: var(--accent-soft); }
+.tooth.active { border-color: var(--tooth-selected); box-shadow: 0 0 0 1px var(--tooth-selected); background: var(--tooth-selected-soft); }
 .tooth:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.tooth.active .tooth-number { color: var(--link); }
-.tooth-number { font-size: .8rem; font-weight: 600; line-height: 1.2; color: var(--hint); font-variant-numeric: tabular-nums; }
+.tooth.active .tooth-number { color: var(--tooth-selected); }
+.tooth-number { font-size: .85rem; font-weight: 700; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
 /* Точка «есть заметка» — у самого зуба, а не в углу широкой ячейки */
 .tooth-dot { position: absolute; top: 2px; right: max(3px, calc(50% - 24px)); color: var(--status-wait); font-weight: 600; line-height: 1; }
 .tooth[data-state=MISSING] .tooth-number { color: var(--faint); }

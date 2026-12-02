@@ -75,7 +75,7 @@ function ServicesRow() {
 function AutoReminders({ admin }: { admin: boolean }) {
   const client = useQueryClient()
   const current = useQuery<Auto, ApiError>({ queryKey: AUTO_KEY, queryFn: () => unwrap(api.GET('/api/clinic/auto-reminders')) })
-  const save = useMutation<Auto, ApiError, { enabled: boolean; hour?: number; prepTip?: boolean }>({
+  const save = useMutation<Auto, ApiError, { enabled: boolean; hour?: number; prepTip?: boolean; aftercareTips?: boolean }>({
     mutationFn: (body) => unwrap(api.PUT('/api/clinic/auto-reminders', { body })),
     onSuccess: (now) => client.setQueryData(AUTO_KEY, now),
   })
@@ -83,6 +83,7 @@ function AutoReminders({ admin }: { admin: boolean }) {
   const enabled = save.isPending ? save.variables.enabled : v?.enabled
   const hour = save.isPending && save.variables.hour != null ? save.variables.hour : v?.hour
   const prepTip = save.isPending && save.variables.prepTip != null ? save.variables.prepTip : v?.prepTip
+  const aftercare = save.isPending && save.variables.aftercareTips != null ? save.variables.aftercareTips : v?.aftercareTips
   const time = (h: number, m = 0) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
   return (
     <section className="settings-group" aria-label="Напоминания пациентам">
@@ -118,6 +119,15 @@ function AutoReminders({ admin }: { admin: boolean }) {
               </span>
               <input type="checkbox" role="switch" className="switch" checked={Boolean(prepTip)} disabled={!admin || save.isPending}
                 aria-label="Памятка перед первым визитом" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), prepTip: e.target.checked })} />
+            </label>
+            {/* Советы после лечения (V298 бэкенда): отдельные сообщения, а не строка к напоминанию — работают и без него */}
+            <label className="toggle-row">
+              <span className="toggle-row-text">
+                <strong>Советы по уходу после лечения</strong>
+                <span className="hint">После удаления, имплантации, лечения каналов, брекетов или отбеливания бот пришлёт короткие стандартные советы: вечером в день приёма и на следующий день. Только пациентам в боте.</span>
+              </span>
+              <input type="checkbox" role="switch" className="switch" checked={Boolean(aftercare)} disabled={!admin || save.isPending}
+                aria-label="Советы по уходу после лечения" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), aftercareTips: e.target.checked })} />
             </label>
             {!enabled && <p className="reminder-warning" role="status">Бот сам не напоминает — нажимайте «Напомнить» в карточке приёма.</p>}
             {!admin && <p className="hint small">Меняет руководитель клиники.</p>}

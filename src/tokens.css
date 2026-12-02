@@ -229,18 +229,24 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   html { overscroll-behavior-y: none; }
 }
 
-/* Зуб рисунком (ToothGlyph): эмаль, корень, пульпа; состояние — цветом на самом рисунке */
+/* Зуб рисунком (ToothGlyph): эмаль, корень, пульпа; состояние — цветом на самом рисунке.
+   Пломба — бирюзовая, каналы — фиолетовые, уголки клетки: «по плану» / «в процессе» — охра, «есть записи» — синяя точка
+   (решение владельца 2026-12-02: «как на референсе»). */
 :root {
   --tooth-enamel: #FFFFFF; --tooth-root: #F3F0E9; --tooth-line: #8A9DA2;
   --tooth-pulp: #F6D3CF; --tooth-canal: #D08A84;
-  --tooth-caries: #5E3714; --tooth-filling: #3D6FD6; --tooth-filling-line: #1642A6;
+  --tooth-caries: #5E3714; --tooth-filling: #139C9F; --tooth-filling-line: #0B6F72;
+  --tooth-endo: #7446C4; --tooth-plan: #A8742A; --tooth-progress: #E0952B; --tooth-record: #1C6FD1;
+  --tooth-selected: #2F6BD8; --tooth-selected-soft: #EAF1FD;
   --tooth-crown: #F3D9A4; --tooth-crown-line: #9A6A12;
   --tooth-metal: #C5D0D3; --tooth-metal-line: #5F7378; --tooth-treat: #C77700;
 }
 :root[data-theme=dark] {
   --tooth-enamel: #DDE7E6; --tooth-root: #A9BABB; --tooth-line: #DDE7E6;
   --tooth-pulp: #E7AFA9; --tooth-canal: #B5524B;
-  --tooth-caries: #3D2208; --tooth-filling: #5C8BF0; --tooth-filling-line: #2552B8;
+  --tooth-caries: #3D2208; --tooth-filling: #36C2C5; --tooth-filling-line: #1B8A8D;
+  --tooth-endo: #B394F0; --tooth-plan: #D9A55A; --tooth-progress: #F2B04D; --tooth-record: #5EA2F2;
+  --tooth-selected: #6FA0F5; --tooth-selected-soft: #172C4A;
   --tooth-crown: #E9C47A; --tooth-crown-line: #FFD58A;
   --tooth-metal: #8FA2A7; --tooth-metal-line: #C9D6D8; --tooth-treat: #F2C46D;
 }
@@ -248,7 +254,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   :root:not([data-theme]) {
     --tooth-enamel: #DDE7E6; --tooth-root: #A9BABB; --tooth-line: #DDE7E6;
     --tooth-pulp: #E7AFA9; --tooth-canal: #B5524B;
-    --tooth-caries: #3D2208; --tooth-filling: #5C8BF0; --tooth-filling-line: #2552B8;
+    --tooth-caries: #3D2208; --tooth-filling: #36C2C5; --tooth-filling-line: #1B8A8D;
+  --tooth-endo: #B394F0; --tooth-plan: #D9A55A; --tooth-progress: #F2B04D; --tooth-record: #5EA2F2;
+  --tooth-selected: #6FA0F5; --tooth-selected-soft: #172C4A;
     --tooth-crown: #E9C47A; --tooth-crown-line: #FFD58A;
     --tooth-metal: #8FA2A7; --tooth-metal-line: #C9D6D8; --tooth-treat: #F2C46D;
   }

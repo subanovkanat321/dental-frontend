@@ -1,10 +1,11 @@
 import type { Schemas } from '../api/client'
-import type { Surface, ToothState } from '../medical/toothStates'
+import type { Surface, ToothEndo, ToothState } from '../medical/toothStates'
 import { asSections, joinText, mergeSections, renderSections, type Sections } from './noteSections'
 
 type Proposal = Schemas['VisitDictationProposal']
 
-export type ToothRow = { on: boolean; tooth: string; state: ToothState; surfaces: Surface[]; note: string; was?: ToothState }
+/** endo — каналы из шаблона приёма (V296); нет — каналы на карте как были */
+export type ToothRow = { on: boolean; tooth: string; state: ToothState; surfaces: Surface[]; note: string; was?: ToothState; endo?: ToothEndo }
 export type StepRow = { on: boolean; tooth: string; title: string }
 
 /**
@@ -41,7 +42,7 @@ function nextText(next: Proposal['next']): string | null {
 export function reviewOf(p: Proposal, current: CurrentNote, ai: boolean, source?: string): Review {
   const added = p.note ?? ''
   return {
-    teeth: (p.teeth ?? []).map((t) => ({ on: true, tooth: String(t.tooth), state: t.state ?? 'HEALTHY', surfaces: t.surfaces ?? [], note: t.note ?? '', was: t.was })),
+    teeth: (p.teeth ?? []).map((t) => ({ on: true, tooth: String(t.tooth), state: t.state ?? 'HEALTHY', surfaces: t.surfaces ?? [], note: t.note ?? '', was: t.was, endo: t.endo })),
     plan: (p.plan ?? []).map((s) => ({ on: true, tooth: s.tooth != null ? String(s.tooth) : '', title: s.title ?? '' })),
     note: current.sectionsMode ? '' : joinText(joinText(current.note, added), renderSections(p.sections)),
     sections: current.sectionsMode
