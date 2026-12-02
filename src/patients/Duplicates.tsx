@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Sheet } from '../layout/Sheet'
@@ -210,3 +210,43 @@ function NotDuplicates() {
   )
 }
 
+
+/**
+ * «⋯ → Объединить с другой карточкой…» (руководитель, владелец 2026-12-02): когда дубль не попал в «Похожие карточки» —
+ * имя и номер совсем разные. Найти вторую карточку по имени или номеру → то же окно объединения с предпросмотром.
+ */
+export function MergeWithOther({ patient, onClose, onMerged }: {
+  patient: Patient; onClose: () => void; onMerged: (keepId: number) => void
+}) {
+  const [other, setOther] = useState<Patient | null>(null)
+  const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(query.trim()), 300)
+    return () => clearTimeout(t)
+  }, [query])
+  const found = useQuery({
+    queryKey: ['patients', 'search', search],
+    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
+    enabled: search.length >= 2,
+  })
+  if (other) return <MergeSheet a={patient} b={other} onClose={onClose} onBack={() => setOther(null)} onMerged={onMerged} />
+  const list = (found.data ?? []).filter((p) => p.id !== patient.id).slice(0, 8)
+  return (
+    <Sheet label="Объединить с другой карточкой" title="Объединить с другой карточкой" onClose={onClose}>
+      <p className="hint">Найдите вторую карточку «{patient.fullName}» — по имени или номеру. Дальше покажем, что куда перейдёт.</p>
+      <input type="search" autoFocus aria-label="Найти вторую карточку" placeholder="Имя или номер телефона" value={query}
+        onChange={(e) => setQuery(e.target.value)} />
+      {list.length > 0 && (
+        <ul className="calm-list merge-matches" aria-label="Найденные карточки">
+          {list.map((p) => (
+            <CalmRow key={p.id} open={null} name={p.fullName} sub={p.phone ? formatPhone(p.phone) : 'без номера'}
+              action={<button type="button" className="btn small" onClick={() => setOther(p)}>Объединить…</button>} />
+          ))}
+        </ul>
+      )}
+      {search.length >= 2 && found.isSuccess && !list.length && <p className="hint">Не нашли такой карточки.</p>}
+      {found.error && <p className="error" role="alert">{found.error.message}</p>}
+    </Sheet>
+  )
+}
