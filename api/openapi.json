@@ -10868,6 +10868,32 @@
             "description" : "No Content"
           }
         }
+      },
+      "delete" : {
+        "tags" : [ "merge-controller" ],
+        "operationId" : "undoNotDuplicate",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "otherId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
       }
     },
     "/api/patients/{id}/merge/{otherId}" : {
@@ -18609,6 +18635,27 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/PatientListControllerPatientRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/not-duplicates" : {
+      "get" : {
+        "tags" : [ "merge-controller" ],
+        "operationId" : "dismissed",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PatientDuplicatesDismissed"
                   }
                 }
               }
@@ -37479,6 +37526,17 @@
           }
         },
         "required" : [ "id", "telegram" ]
+      },
+      "PatientDuplicatesDismissed" : {
+        "properties" : {
+          "a" : {
+            "$ref" : "#/components/schemas/PatientView"
+          },
+          "b" : {
+            "$ref" : "#/components/schemas/PatientView"
+          }
+        },
+        "required" : [ "a", "b" ]
       },
       "BotCoverageControllerCoverage" : {
         "properties" : {

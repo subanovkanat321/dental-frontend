@@ -35,7 +35,7 @@ import { RatingsTab } from './RatingsTab'
 import { OpinionsTab } from './OpinionsTab'
 import { NoBotTab } from './NoBotTab'
 import { DuplicatePairs } from './Duplicates'
-import { useDuplicatePairs } from './duplicatesModel'
+import { useDismissedPairs, useDuplicatePairs } from './duplicatesModel'
 
 type Me = Schemas['BookingViewsMe']
 type Row = Schemas['PatientListControllerPatientRow']
@@ -98,6 +98,8 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
   const [dupsOnly, setDupsOnly] = useState(false)
   const pairs = useDuplicatePairs(tab === 'all' && Boolean(me.admin))
   const pairCount = pairs.data?.length ?? 0
+  // Пар нет, но есть отмеченные «разные люди» — кнопка остаётся: там «Вернуть», если отметили по ошибке
+  const dismissedCount = useDismissedPairs(tab === 'all' && Boolean(me.admin)).data?.length ?? 0
   const recent = useQuery({
     queryKey: ['patients', 'recent', doctorId],
     queryFn: () => unwrap(api.GET('/api/patients/recent', { params: { query: { doctorId: doctorId ?? undefined } } })),
@@ -161,7 +163,7 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
                   <button type="button" className="btn small" aria-pressed={birthdaysOnly} onClick={() => { setBirthdaysOnly(!birthdaysOnly); setDupsOnly(false) }}
                     title="Сегодня день рождения — поздравить">🎂 Сегодня{birthdayCount ? ` · ${birthdayCount}` : ''}</button>
                 )}
-                {(pairCount > 0 || dupsOnly) && (
+                {(pairCount > 0 || dismissedCount > 0 || dupsOnly) && (
                   <button type="button" className="btn small" aria-pressed={dupsOnly} onClick={() => { setDupsOnly(!dupsOnly); setBirthdaysOnly(false) }}
                     title="Возможно, пациента завели дважды — объединить">👥 Похожие карточки{pairCount ? ` · ${pairCount}` : ''}</button>
                 )}

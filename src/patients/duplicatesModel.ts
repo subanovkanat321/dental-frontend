@@ -29,3 +29,13 @@ export function useDuplicatePairs(enabled: boolean) {
     retry: false,
   })
 }
+
+/** Пары «Это разные люди» — список «Отмечены как разные люди» с «Вернуть» (только руководителю). */
+export function useDismissedPairs(enabled: boolean) {
+  return useQuery({
+    queryKey: ['duplicates', 'dismissed'],
+    queryFn: () => unwrap(api.GET('/api/patients/not-duplicates')),
+    enabled,
+    retry: false,
+  })
+}
