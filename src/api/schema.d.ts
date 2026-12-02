@@ -14301,6 +14301,8 @@ export interface components {
             /** Format: int32 */
             priceSom?: number;
             unit?: string;
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
         };
         ClinicPageControllerTexts: {
             slogan: string;
@@ -15660,7 +15662,7 @@ export interface components {
         PatientDuplicatesMatch: {
             patient: components["schemas"]["PatientView"];
             /** @enum {string} */
-            reason: "PHONE" | "NAME_BIRTH" | "NAME";
+            reason: "PHONE" | "NAME_BIRTH" | "NAME" | "SITE";
         };
         DebtRemindersDraft: {
             text?: string;
@@ -15769,7 +15771,7 @@ export interface components {
             a: components["schemas"]["PatientView"];
             b: components["schemas"]["PatientView"];
             /** @enum {string} */
-            reason: "PHONE" | "NAME_BIRTH" | "NAME";
+            reason: "PHONE" | "NAME_BIRTH" | "NAME" | "SITE";
         };
         MySmileCheckup: {
             name?: string;
@@ -30074,6 +30076,7 @@ export interface operations {
         parameters: {
             query?: {
                 city?: string;
+                code?: string;
             };
             header?: never;
             path?: never;

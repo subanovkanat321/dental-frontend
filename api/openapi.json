@@ -16338,6 +16338,13 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "code",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -33790,6 +33797,10 @@
           },
           "unit" : {
             "type" : "string"
+          },
+          "group" : {
+            "type" : "string",
+            "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
           }
         },
         "required" : [ "durationMinutes", "name" ]
@@ -37261,7 +37272,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "PHONE", "NAME_BIRTH", "NAME" ]
+            "enum" : [ "PHONE", "NAME_BIRTH", "NAME", "SITE" ]
           }
         },
         "required" : [ "patient", "reason" ]
@@ -37540,7 +37551,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "PHONE", "NAME_BIRTH", "NAME" ]
+            "enum" : [ "PHONE", "NAME_BIRTH", "NAME", "SITE" ]
           }
         },
         "required" : [ "a", "b", "reason" ]
