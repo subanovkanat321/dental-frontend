@@ -154,7 +154,7 @@ export function SupportTab({ me, clinic, header, onPanel, initialTicket, initial
 
 /** Тип обращения без эмодзи — для чипа в «Мои обращения». */
 function kindTitle(kind?: string | null): string {
-  return (TICKET_KINDS[kind ?? 'QUESTION'] ?? TICKET_KINDS.QUESTION!).title
+  return kind === 'DELETION' ? 'Удаление клиники' : (TICKET_KINDS[kind ?? 'QUESTION'] ?? TICKET_KINDS.QUESTION!).title
 }
 
 /** «Написать» — карандаш линией (как значки меню «Помощь»), а не эмодзи ✍️. */

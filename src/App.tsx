@@ -10,7 +10,7 @@ import { DownloadPage } from './pwa/DownloadPage'
 import { ErrorBoundary } from './layout/ErrorBoundary'
 import { linkHash, readDeepLink, rememberLaunch, type DeepLink } from './lib/deepLink'
 import { dateOf, minutesOf } from './lib/time'
-import { isDemoPath, isDownloadPath, isInstagramPath, isInvitePath, isLoginPath, isSignupConfirmPath, isSignupPath, usePage, type Page } from './lib/route'
+import { isDemoPath, isDownloadPath, isInstagramPath, isInvitePath, isLoginPath, isMyPath, isSignupConfirmPath, isSignupPath, usePage, type Page } from './lib/route'
 import { SectionActive } from './lib/section'
 import { INSTAGRAM_SIGNUP } from './lib/brand'
 import { telegram } from './lib/telegram'
@@ -42,6 +42,7 @@ const MineSection = lazy(() => import('./settings/SettingsPage').then((m) => ({ 
 const LearnPage = lazy(() => import('./learn/LearnPage').then((m) => ({ default: m.LearnPage })))
 // Самозапись пациента — тоже отдельный чанк: персонал его не скачивает
 const PatientApp = lazy(() => import('./patient/PatientApp'))
+const PatientLogin = lazy(() => import('./patient/PatientLogin').then((m) => ({ default: m.PatientLogin })))
 // 3D-атлас для показа пациенту — свой чанк с three.js (около 0,5 МБ): грузится, только когда его открыли
 const AtlasPage = lazy(() => import('./atlas/AtlasPage'))
 // Ссылка-приглашение (/invite#…) — маленький свой чанк: нужен один раз в жизни сотрудника
@@ -125,6 +126,10 @@ function Screens() {
       }
       // Браузер без входа на главной (пациент набрал tish.kg) — главная для пациентов: поиск клиники и запись,
       // «Вход для клиник» — /login. Запуск с иконки приложения (PWA) — это сотрудник: сразу вход
+      // tish.kg/my — «Мои записи» пациента вне Telegram: вход подтверждением в боте (ADR 0011 бэкенда)
+      if (isMyPath()) {
+        return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><PatientLogin /></Suspense></ErrorBoundary>
+      }
       if (!isLoginPath() && !launchedAsApp()) {
         return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><Home /></Suspense></ErrorBoundary>
       }
@@ -134,7 +139,8 @@ function Screens() {
     return <div className="center error">Нет связи с сервером: {failed.message}</div>
   }
   if (!me.data) return <Loading className="screen" />
-  if (!me.data.doctor && !me.data.platform && telegram()) {
+  // Пациент: в Telegram (Mini App) или вошёл на сайте / в приложении подтверждением в боте (patientLogin, ADR 0011)
+  if (me.data.patientLogin || (!me.data.doctor && !me.data.platform && telegram())) {
     return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><PatientApp me={me.data} /></Suspense></ErrorBoundary>
   }
   if (!me.data.doctor && !me.data.platform) {

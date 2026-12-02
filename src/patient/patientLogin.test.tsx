@@ -1,0 +1,53 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import type { Schemas } from '../api/client'
+import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
+import { PatientLogin } from './PatientLogin'
+
+const LINK = 'https://t.me/tish_test_bot?start=plogin_abcdefghijklmnopqrstuvwxyz012345'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+
+test('«Мои записи» вне Telegram: «Войти через Telegram» → бот → опрос → вошли — страница уходит на /my; без номера и пароля', async () => {
+  const assign = vi.fn()
+  const open = vi.fn()
+  vi.stubGlobal('location', { ...window.location, assign })
+  vi.stubGlobal('open', open)
+  let polls = 0
+  let header: string | null = null
+  server.use(
+    http.post('*/web/login/patient/start', ({ request }) => {
+      header = request.headers.get('X-Dental-Web')
+      return HttpResponse.json({ link: LINK, secondsLeft: 300 } satisfies Schemas['PatientLoginControllerStarted'])
+    }),
+    http.get('*/web/login/patient/status', () => {
+      polls += 1
+      // Первый ответ — при открытии экрана (ничего не ждём), дальше — ждём, потом «вошли»
+      const state = polls === 1 ? 'none' : polls < 3 ? 'waiting' : 'done'
+      return HttpResponse.json({ state, secondsLeft: 200, link: state === 'waiting' ? LINK : undefined } satisfies Schemas['PatientLoginControllerStatus'])
+    }),
+  )
+  render(<PatientLogin />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Мои записи' })).toBeInTheDocument()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Войти через Telegram' }))
+  expect(header).toBe('1')
+  expect(open).toHaveBeenCalledWith(LINK, '_blank', 'noopener')
+  expect(await screen.findByText('Ждём подтверждения в Telegram…')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Открыть Telegram' })).toHaveAttribute('href', LINK)
+  await waitForSlow(() => expect(assign).toHaveBeenCalledWith('/my'), { timeout: 8000 })
+})
+
+test('на кыргызском и «Нет» в боте — понятно, что вход отменён', async () => {
+  localStorage.setItem('clinic.lang', 'ky')
+  server.use(http.get('*/web/login/patient/status', () => HttpResponse.json({ state: 'cancelled', secondsLeft: 0 } satisfies Schemas['PatientLoginControllerStatus'])))
+  render(<PatientLogin />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Менин жазылууларым' })).toBeInTheDocument()
+  expect(await screen.findByRole('status')).toHaveTextContent('Кирүү Telegramда жокко чыгарылды.')
+})

@@ -93,6 +93,9 @@ export const server = setupServer(
   http.get('*/api/push', () => HttpResponse.json({ enabled: false, channel: 'TELEGRAM', devices: [] })),
   // «Логин и пароль»: по умолчанию вошли через Telegram — блока нет
   http.get('*/api/me/name', () => HttpResponse.json({ fullName: 'Айпери', editable: true } satisfies Schemas['StaffMembersOwnName'])),
+  // «Мой профиль → Удаление аккаунта»: обычный сотрудник может удалить свой аккаунт; запроса на удаление клиники нет
+  http.get('*/api/me/account-deletion', () => HttpResponse.json({ allowed: true, lastAdmin: false, admin: false, doctor: false, platform: false } satisfies Schemas['AccountDeletionPreview'])),
+  http.get('*/api/support/clinic-deletion', () => HttpResponse.json({} satisfies Schemas['SupportTicketsClinicDeletion'])),
   http.get('*/api/me/password', () => HttpResponse.json({ phoneLogin: false, passwordSet: false, temporary: false, telegram: false, telegramCode: false } satisfies Schemas['PasswordControllerPasswordState'])),
   // «Мой профиль → Почта»: по умолчанию почта на сервере не настроена — блока нет (почту проверяет profileEmail.test)
   http.get('*/api/me/email', () => HttpResponse.json({ email: undefined, phoneLogin: false, available: false } satisfies Schemas['MyEmailControllerMyEmail'])),

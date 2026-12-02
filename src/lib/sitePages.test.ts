@@ -14,6 +14,9 @@ test('npm run dev: короткие адреса сайта открывают �
   expect(sitePageFor('/pay/tok')).toBe('/site/pay.html')
   expect(sitePageFor('/about')).toBe('/site/about.html')
   expect(sitePageFor('/x')).toBe('/site/x.html')
+  expect(sitePageFor('/privacy')).toBe('/site/privacy.html')
+  expect(sitePageFor('/terms')).toBe('/site/terms.html')
+  expect(sitePageFor('/account-delete')).toBe('/site/account-delete.html')
   // CRM, Mini App, картинки сайта и сами HTML сайта — как есть
   expect(sitePageFor('/')).toBeNull()
   expect(sitePageFor('/start')).toBeNull()

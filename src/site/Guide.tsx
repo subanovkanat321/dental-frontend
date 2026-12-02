@@ -118,7 +118,7 @@ export function Guide() {
 
       <footer className="site-footer manual-footer">
         Не нашли ответа? В Tish: «Помощь» → «Спросить помощника» — ответит сразу, или «Написать в Tish» — команде Tish.
-        <br /><a href="/login">Вход для клиники</a> · © {new Date().getFullYear()} Tish
+        <br /><a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · © {new Date().getFullYear()} Tish
       </footer>
     </main>
   )

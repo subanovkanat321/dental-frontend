@@ -227,6 +227,11 @@ export function isLoginPath(path = window.location.pathname): boolean {
   return /^\/(login|вход|crm|admin)\/?$/i.test(p)
 }
 
+/** «Мои записи» пациента вне Telegram (ADR 0011 бэкенда): tish.kg/my — вход подтверждением в боте, потом экраны пациента. */
+export function isMyPath(path = window.location.pathname): boolean {
+  return /^\/my\/?$/i.test(path)
+}
+
 /** Страница «Скачать Tish» (PWA): tish.kg/app, а также /app/, /download, /скачать. */
 export function isDownloadPath(path = window.location.pathname): boolean {
   let p = path

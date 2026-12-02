@@ -6628,6 +6628,24 @@
         }
       }
     },
+    "/web/login/patient/start" : {
+      "post" : {
+        "tags" : [ "patient-login-controller" ],
+        "operationId" : "start_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientLoginControllerStarted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/invite" : {
       "post" : {
         "tags" : [ "invite-controller" ],
@@ -7461,7 +7479,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "QUESTION", "IDEA", "PROBLEM" ]
+            "enum" : [ "QUESTION", "IDEA", "PROBLEM", "DELETION" ]
           }
         }, {
           "name" : "text",
@@ -7493,6 +7511,49 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SupportTicketsThread"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/support/clinic-deletion" : {
+      "get" : {
+        "tags" : [ "support-controller" ],
+        "operationId" : "clinicDeletion",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportTicketsClinicDeletion"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "support-controller" ],
+        "operationId" : "requestClinicDeletion",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupportControllerDeletionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupportTicketsClinicDeletion"
                 }
               }
             }
@@ -8508,7 +8569,7 @@
     "/api/platform/surveys/{id}/start" : {
       "post" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "start_1",
+        "operationId" : "start_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -12311,7 +12372,7 @@
     "/api/me/telegram-connect" : {
       "post" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "start_2",
+        "operationId" : "start_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -12329,7 +12390,7 @@
     "/api/me/telegram-change" : {
       "post" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "start_3",
+        "operationId" : "start_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -12472,6 +12533,43 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/me/account-deletion" : {
+      "get" : {
+        "tags" : [ "account-deletion-controller" ],
+        "operationId" : "preview_4",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountDeletionPreview"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "account-deletion-controller" ],
+        "operationId" : "delete_19",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountDeletionControllerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -13447,7 +13545,7 @@
     "/api/clinic/starter" : {
       "get" : {
         "tags" : [ "starter-controller" ],
-        "operationId" : "preview_4",
+        "operationId" : "preview_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -13819,7 +13917,7 @@
     "/api/clinic/import/workbook/preview" : {
       "post" : {
         "tags" : [ "workbook-controller" ],
-        "operationId" : "preview_5",
+        "operationId" : "preview_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13853,7 +13951,7 @@
     "/api/clinic/import/preview" : {
       "post" : {
         "tags" : [ "import-controller" ],
-        "operationId" : "preview_6",
+        "operationId" : "preview_7",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -14435,7 +14533,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_19",
+        "operationId" : "delete_20",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -14664,7 +14762,7 @@
     "/api/appointments/{id}/visit-report/preview" : {
       "post" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "preview_7",
+        "operationId" : "preview_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16048,6 +16146,24 @@
         }
       }
     },
+    "/web/stats" : {
+      "get" : {
+        "tags" : [ "public-stats-controller" ],
+        "operationId" : "stats",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicStatsControllerStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/signup/telegram/status" : {
       "get" : {
         "tags" : [ "signup-controller" ],
@@ -16365,6 +16481,24 @@
               "application/json" : {
                 "schema" : {
                   "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/login/patient/status" : {
+      "get" : {
+        "tags" : [ "patient-login-controller" ],
+        "operationId" : "status_6",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientLoginControllerStatus"
                 }
               }
             }
@@ -18422,7 +18556,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_20",
+        "operationId" : "delete_21",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -20552,7 +20686,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20855,7 +20989,7 @@
     "/api/appointments/stats" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "stats",
+        "operationId" : "stats_1",
         "parameters" : [ {
           "name" : "weeks",
           "in" : "query",
@@ -21689,10 +21823,28 @@
         }
       }
     },
+    "/web/login/patient" : {
+      "delete" : {
+        "tags" : [ "patient-login-controller" ],
+        "operationId" : "forget_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21732,7 +21884,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21789,7 +21941,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21848,7 +22000,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21908,7 +22060,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28646,6 +28798,18 @@
           }
         }
       },
+      "PatientLoginControllerStarted" : {
+        "properties" : {
+          "link" : {
+            "type" : "string"
+          },
+          "secondsLeft" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "link", "secondsLeft" ]
+      },
       "InviteControllerTokenRequest" : {
         "properties" : {
           "token" : {
@@ -29164,7 +29328,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "QUESTION", "IDEA", "PROBLEM" ]
+            "enum" : [ "QUESTION", "IDEA", "PROBLEM", "DELETION" ]
           },
           "status" : {
             "type" : "string",
@@ -29192,6 +29356,25 @@
           }
         },
         "required" : [ "clinicId", "escalated", "id", "viaBot" ]
+      },
+      "SupportControllerDeletionRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SupportTicketsClinicDeletion" : {
+        "properties" : {
+          "requestedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "ticketId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       },
       "SupportControllerChatQuestion" : {
         "properties" : {
@@ -31290,6 +31473,13 @@
         },
         "required" : [ "email" ]
       },
+      "AccountDeletionControllerRequest" : {
+        "properties" : {
+          "confirm" : {
+            "type" : "string"
+          }
+        }
+      },
       "LeadControllerStatusChange" : {
         "properties" : {
           "status" : {
@@ -32984,6 +33174,30 @@
         },
         "required" : [ "secondsLeft", "state" ]
       },
+      "PublicStatsControllerStats" : {
+        "properties" : {
+          "clinics" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rating" : {
+            "type" : "number"
+          },
+          "ratings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at" ]
+      },
       "SignupControllerAvailability" : {
         "properties" : {
           "telegram" : {
@@ -33405,6 +33619,22 @@
           }
         },
         "required" : [ "entered", "mail", "phoneMasked", "resendSeconds", "secondsLeft", "step", "temporary" ]
+      },
+      "PatientLoginControllerStatus" : {
+        "properties" : {
+          "state" : {
+            "type" : "string",
+            "enum" : [ "none", "waiting", "cancelled", "done" ]
+          },
+          "secondsLeft" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "link" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "secondsLeft", "state" ]
       },
       "LinksControllerLinks" : {
         "properties" : {
@@ -38142,6 +38372,9 @@
           },
           "timeRequest" : {
             "$ref" : "#/components/schemas/BookingViewsTimeRequest"
+          },
+          "patientLogin" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "admin", "bookingEnabled", "canChangeClinic", "daysAhead", "doctor", "hasCard", "hasReception", "maxRelatives", "owner", "platform", "platformPasswordShort", "reception", "waiting" ]
@@ -38737,6 +38970,26 @@
           }
         },
         "required" : [ "clinicSom", "earnedSom", "expensesSom", "lossesSom", "materialsSom", "rentSom", "rentTwice", "revenueSom", "selfEmployed", "sharedExpensesSom", "unpricedMaterials" ]
+      },
+      "AccountDeletionPreview" : {
+        "properties" : {
+          "allowed" : {
+            "type" : "boolean"
+          },
+          "lastAdmin" : {
+            "type" : "boolean"
+          },
+          "admin" : {
+            "type" : "boolean"
+          },
+          "doctor" : {
+            "type" : "boolean"
+          },
+          "platform" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "admin", "allowed", "doctor", "lastAdmin", "platform" ]
       },
       "LeadControllerSummary" : {
         "properties" : {

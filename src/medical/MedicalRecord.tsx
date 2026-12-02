@@ -200,7 +200,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   }
 
   return (
-    <section className="card-block">
+    // wide — на всю ширину страницы (владелец 2026-12-02: «зубы в полную страницу»), а не колонкой рядом с историей
+    <section className="card-block wide tooth-chart-card">
       <div className="chart-head">
         <h2>Карта зубов</h2>
         {!readOnly && (

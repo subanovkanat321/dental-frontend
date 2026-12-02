@@ -315,6 +315,27 @@ export async function forgetTelegramLogin(): Promise<void> {
 }
 
 /**
+ * «Мои записи» вне Telegram (ADR 0011 бэкенда): пациент подтверждает вход в боте Tish, браузер получает сессию пациента
+ * (только /api/patient/**). Тот же порядок, что у входа сотрудников: start → открыть ссылку → опрос status.
+ */
+export type PatientLoginStarted = Schemas['PatientLoginControllerStarted']
+export type PatientLoginStatus = Schemas['PatientLoginControllerStatus']
+
+export async function startPatientLogin(): Promise<PatientLoginStarted> {
+  const started = await webPost<PatientLoginStarted>('/web/login/patient/start', undefined)
+  if (!started?.link) throw new ApiError(500, 'Сервер не ответил — попробуйте ещё раз')
+  return started
+}
+
+export async function patientLoginStatus(): Promise<PatientLoginStatus> {
+  return await webRequest<PatientLoginStatus>('GET', '/web/login/patient/status') ?? { state: 'none', secondsLeft: 0 }
+}
+
+export async function forgetPatientLogin(): Promise<void> {
+  await webRequest('DELETE', '/web/login/patient')
+}
+
+/**
  * Ссылка-приглашение на сайт (/invite#join_… врачу, /invite#staff_… сотруднику): что за приглашение.
  * kind — DOCTOR или STAFF; botUsername — для
  * «Открыть в Telegram», бот не настроен — null.

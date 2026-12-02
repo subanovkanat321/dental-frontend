@@ -257,6 +257,7 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
         <h4>{t('privacyWhy')}</h4><p>{t('privacyWhyText')}</p>
         <h4>{t('privacyWhere')}</h4><p>{t('privacyWhereText')}</p>
         <h4>{t('privacyRights')}</h4><p>{t('privacyRightsText')}</p>
+        <p><a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener">{t('privacyFull')}</a></p>
       </details>
       {err('consent')}
       {err('form')}
