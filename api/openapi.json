@@ -27429,6 +27429,10 @@
           },
           "faqHidden" : {
             "type" : "boolean"
+          },
+          "siteColor" : {
+            "type" : "string",
+            "enum" : [ "TEAL", "BLUE" ]
           }
         },
         "required" : [ "amenities", "faq" ]

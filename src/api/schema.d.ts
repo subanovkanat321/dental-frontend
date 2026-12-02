@@ -11846,6 +11846,8 @@ export interface components {
             faq: components["schemas"]["ClinicProfileFaq"][];
             sloganHidden?: boolean;
             faqHidden?: boolean;
+            /** @enum {string} */
+            siteColor?: "TEAL" | "BLUE";
         };
         ClinicProfileFaq: {
             q: string;

@@ -170,3 +170,17 @@ test('клиника убрала слоган и вопросы нарочно 
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByText('Лечим с заботой', { selector: '.cs-slogan' })).toBeInTheDocument()
 })
+
+test('цвет сайта: синий — класс палитры на корне страницы, бирюзовый — без него', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({ ...fresh, profile: { ...fresh.profile!, siteColor: 'BLUE' } } satisfies ClinicPage)))
+  const app = render(<ClinicSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Дент' })
+  expect(document.querySelector('main.clinic-site')).toHaveClass('site-color-blue')
+  app.unmount()
+
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({ ...fresh, profile: { ...fresh.profile!, siteColor: 'TEAL' } } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Дент' })
+  expect(document.querySelector('main.clinic-site')).not.toHaveClass('site-color-blue')
+})
