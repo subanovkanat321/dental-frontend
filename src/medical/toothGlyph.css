@@ -3,7 +3,7 @@
  * компонентом — его грузят и CRM (медкарта, лист плана), и страница плана пациента /plan без crm.css.
  * Цвета — токены --tooth-* (tokens.css; на печатном листе — свои светлые, print.css).
  */
-.tooth-glyph { display: block; width: 100%; max-width: 36px; height: auto; overflow: visible; }
+.tooth-glyph { display: block; width: 100%; max-width: 44px; height: auto; overflow: visible; }
 .tooth-glyph * { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .tg-crown { fill: var(--tooth-enamel); stroke: var(--tooth-line); stroke-width: 1; }
 .tg-root { fill: var(--tooth-root); stroke: var(--tooth-line); stroke-width: 1; }
@@ -32,3 +32,23 @@
 .tooth-glyph[data-state=CARIES] .tg-surf-ring { stroke: var(--tooth-caries); }
 .tooth-glyph[data-state=FILLING] .tg-surf-ring { stroke: var(--tooth-filling); }
 .tooth-glyph[data-state=TREATING] .tg-surf-ring { stroke: var(--tooth-treat); }
+
+/*
+ * Зуб картинкой (ToothGlyph, .real): пометки поверх картинки — полупрозрачные, чтобы эмаль и тени под ними
+ * читались; лёгкая тень отделяет светлый зуб от белой карточки.
+ */
+.tooth-glyph.real { filter: drop-shadow(0 .6px .8px rgb(15 42 48 / .22)); }
+.tooth-glyph.real .tg-caries { fill: var(--tooth-caries); opacity: .9; }
+.tooth-glyph.real .tg-filling { fill: var(--tooth-filling); opacity: .82; stroke: none; }
+.tooth-glyph.real .tg-crown-tint { fill: var(--tooth-crown); mix-blend-mode: multiply; opacity: .9; }
+.tooth-glyph.real .tg-crown-margin { stroke: var(--tooth-crown-line); stroke-width: 1.4; }
+.tooth-glyph.real .tg-mark { fill: var(--tooth-treat); stroke: #FFFFFF; stroke-width: 1.2; }
+.tooth-glyph.real .tg-screw { stroke: var(--tooth-metal-line); stroke-width: .8; }
+.tooth-glyph.real .tg-surf { opacity: .85; }
+/* Удалён — бледная тень зуба: место видно, зуба нет */
+.tooth-glyph.real[data-state=MISSING] { filter: grayscale(1); }
+.tooth-glyph.real[data-state=MISSING] .rt-body { opacity: .2; }
+:root[data-theme=dark] .tooth-glyph.real:not([data-state=MISSING]) { filter: drop-shadow(0 .6px 1px rgb(0 0 0 / .5)) brightness(.94); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .tooth-glyph.real:not([data-state=MISSING]) { filter: drop-shadow(0 .6px 1px rgb(0 0 0 / .5)) brightness(.94); }
+}
