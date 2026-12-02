@@ -17,7 +17,7 @@ type Me = Schemas['BookingViewsMe']
 
 afterEach(() => { window.location.hash = '' })
 
-function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19], prepTip: true }) {
+function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19], prepTip: true, aftercareTips: false }) {
   const sent: Schemas['AutoRemindersControllerAutoRemindersRequest'][] = []
   let now = start
   server.use(
@@ -26,7 +26,7 @@ function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: 
     http.put('*/api/clinic/auto-reminders', async ({ request }) => {
       const body = await request.json() as Schemas['AutoRemindersControllerAutoRemindersRequest']
       sent.push(body)
-      now = { ...now, enabled: body.enabled, hour: body.hour ?? now.hour, prepTip: body.prepTip ?? now.prepTip }
+      now = { ...now, enabled: body.enabled, hour: body.hour ?? now.hour, prepTip: body.prepTip ?? now.prepTip, aftercareTips: body.aftercareTips ?? now.aftercareTips }
       return HttpResponse.json(now)
     }),
   )
@@ -107,4 +107,16 @@ test('«Памятка перед первым визитом» в «Напом�
   await userEvent.click(tip)
   await waitFor(() => expect(sent).toEqual([{ enabled: true, prepTip: false }]))
   await waitFor(() => expect(within(box).getByRole('switch', { name: 'Памятка перед первым визитом' })).not.toBeChecked())
+})
+
+test('«Советы по уходу после лечения»: выключены по умолчанию, включаются сразу', async () => {
+  const sent = autoBackend()
+  openItem('main')
+  renderApp()
+  const box = await screen.findByRole('region', { name: 'Напоминания пациентам' })
+  const tips = await within(box).findByRole('switch', { name: 'Советы по уходу после лечения' })
+  expect(tips).not.toBeChecked()
+  await userEvent.click(tips)
+  await waitFor(() => expect(sent).toEqual([{ enabled: true, aftercareTips: true }]))
+  await waitFor(() => expect(within(box).getByRole('switch', { name: 'Советы по уходу после лечения' })).toBeChecked())
 })
