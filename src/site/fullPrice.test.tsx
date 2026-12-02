@@ -47,7 +47,7 @@ test('страница цен: «Сколько стоит всё лечение
   server.use(http.get('*/web/prices/implantaciya', () => HttpResponse.json(PAGE)))
   render(<Prices />)
   const box = await screen.findByRole('region', { name: 'Сколько стоит всё лечение' })
-  expect(box).toHaveTextContent('кт или снимок + имплант + формирователь или абатмент + коронка')
+  expect(box).toHaveTextContent('КТ или снимок + имплант + формирователь или абатмент + коронка')
   expect(box).toHaveTextContent(/≈ от 63\s800 сом за всё — в 1 клинике/)
   const [full, partial] = Array.from(screen.getByRole('list', { name: 'Клиники и цены' }).querySelectorAll<HTMLElement>('.price-row'))
   expect(full).toHaveTextContent(/≈ 63\s800 сом за всё/)
@@ -80,7 +80,7 @@ test('«за что цена» после цены и постоянная сн�
     services: [{ name: 'Лечение кариеса', durationMinutes: 60, priceSom: 1500, unit: 'за один зуб' }] } satisfies ClinicPage
   render(<ClinicPrices page={page} code="none1" lang="ru" />)
   const item = (await screen.findByText('Лечение кариеса')).closest('li')!
-  expect(item).toHaveTextContent(/от 1\s500 сом · за один зуб/)
+  expect(item).toHaveTextContent(/от 1\s500 сомза один зуб/)
   expect(screen.getByText(/Цена — за одну услугу\. Может стать выше, если нужен снимок/)).toBeInTheDocument()
 })
 

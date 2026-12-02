@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { inlineStages } from './stageText'
 
 /** Полная цена лечения по этапам (GET /web/prices/clinic/{code}, PricePages.Clinic.estimate): считает сервер. */
 export type Estimate = Schemas['TreatmentEstimate']
@@ -33,14 +34,14 @@ export function EstimateDetails({ estimate: e, lang = 'ru', title = false }: { e
         {title ? <strong>{e.title}</strong> : <span className="hint">{t.full}</span>}
         {e.totalSom != null
           ? <span><b className="num">≈ {som(e.totalSom)} сом</b> {t.forAll}</span>
-          : <span className="hint">{t.ask}: {e.missing.join(', ').toLowerCase()}</span>}
+          : <span className="hint">{t.ask}: {inlineStages(e.missing, ', ')}</span>}
       </p>
       {e.steps.length > 0 && (
         <details className="estimate-steps">
           <summary>{t.stages}</summary>
           <ul>
             {e.steps.map((s) => (
-              <li key={s.stage}><span><strong>{s.stage}</strong> <span className="hint">{s.service}{s.unit ? ` · ${s.unit}` : ''}</span></span>
+              <li key={s.stage}><span className="estimate-step"><strong>{s.stage}</strong><span className="hint small">{s.service}{s.unit ? ` · ${s.unit}` : ''}</span></span>
                 <span className="num nowrap">{t.from(s.priceSom)}</span></li>
             ))}
             {e.totalSom == null && e.missing.map((m) => <li key={m}><span><strong>{m}</strong></span><span className="hint nowrap">{t.ask}</span></li>)}
@@ -61,6 +62,7 @@ export function PriceFootnote({ lang = 'ru' }: { lang?: Lang }) {
 }
 
 /** «от 1 500 сом · за один зуб»: за что цена (V290) — серым после цены, если клиника указала. */
-export function UnitNote({ unit }: { unit?: string | null }) {
-  return unit ? <span className="price-unit hint"> · {unit}</span> : null
+export function UnitNote({ unit, block = false }: { unit?: string | null; block?: boolean }) {
+  if (!unit) return null
+  return block ? <span className="price-unit block hint">{unit}</span> : <span className="price-unit hint"> · {unit}</span>
 }

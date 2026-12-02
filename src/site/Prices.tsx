@@ -8,6 +8,7 @@ import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { reviewDate } from './reviewText'
 import { SiteHeader } from './SiteHeader'
 import { pricePath } from './pricePath'
+import { inlineStages } from './stageText'
 import { getJson } from './web'
 import { EstimateDetails, PriceFootnote, UnitNote } from './PriceHonesty'
 import { PriceChecklist } from '../lib/PriceChecklist'
@@ -163,8 +164,8 @@ export function FullPriceBox({ full }: { full: NonNullable<PricePage['fullPrice'
   return (
     <section className="site-card full-price" aria-labelledby="full-price-title">
       <h2 id="full-price-title">Сколько стоит всё лечение</h2>
-      <p>Цена в таблице — за одну услугу. {full.title} складывается из этапов: <strong>{full.stages.join(' + ').toLowerCase()}</strong>
-        {full.optional.length > 0 && <>, при необходимости — {full.optional.join(', ').toLowerCase()}</>}.</p>
+      <p>Цена в таблице — за одну услугу. {full.title} складывается из этапов: <strong>{inlineStages(full.stages, ' + ')}</strong>
+        {full.optional.length > 0 && <>, при необходимости — {inlineStages(full.optional, ', ')}</>}.</p>
       {full.minSom != null
         ? <p className="full-price-sum"><b className="num">≈ от {som(full.minSom)} сом</b> за всё — в {full.count} {plural(full.count, 'клинике', 'клиниках', 'клиниках')} с ценами на все этапы</p>
         : <p className="hint">Цены на все этапы клиники пока не указали — уточните их при записи.</p>}

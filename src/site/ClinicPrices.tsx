@@ -50,7 +50,7 @@ export function ClinicPrices({ page: d, code, lang, id }: { page: ClinicPage; co
       <ul className="site-list site-services">
         {d.services.map((s) => (
           <li key={s.name}><span><strong>{s.name}</strong><span className="hint"> ⏱ {s.durationMinutes} {t.min}</span></span>
-            <span className="site-price">{s.priceSom != null && <><b className="nowrap">{price(s.priceSom)}</b><UnitNote unit={s.unit} /></>}
+            <span className="site-price">{s.priceSom != null && <><b className="nowrap">{price(s.priceSom)}</b><UnitNote unit={s.unit} block /></>}
               {ask(s.name)}</span></li>
         ))}
       </ul>
