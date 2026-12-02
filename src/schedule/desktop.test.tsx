@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -66,7 +66,11 @@ test('компьютер: сводка дня справа — первый пр
   await userEvent.click(within(summary).getByRole('button', { name: 'Записать к врачу Айгерим Садыкова на 13:00' }))
   // «Новая запись» — модалка посередине поверх затемнённого фона (2026-11-30); сводка под ней остаётся на месте
   const panel = await screen.findByRole('complementary', { name: 'Новая запись' })
-  expect(panel.previousElementSibling).toHaveClass('new-appt-backdrop')
+  // Общая подложка модалок (layout/PanelModal); по фону «Новая запись» не закрывается — набранное не теряется
+  await waitFor(() => expect(document.querySelector('.panel-modal-backdrop')).not.toBeNull())
+  expect(panel).toHaveAttribute('data-modal-static')
+  await userEvent.click(document.querySelector<HTMLElement>('.panel-modal-backdrop')!)
+  expect(screen.getByRole('complementary', { name: 'Новая запись' })).toBeInTheDocument()
   expect(screen.getByRole('complementary', { name: 'Сводка дня' })).toBeInTheDocument()
   expect(document.querySelector('.schedule')).toHaveClass('with-summary')
 })

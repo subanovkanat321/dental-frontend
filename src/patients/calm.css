@@ -160,10 +160,6 @@
   .patients-table .pl-arrow { font-size: .75rem; opacity: .55; }
   .patients-table .pl-sort[aria-pressed=true] .pl-arrow { opacity: 1; color: var(--accent); }
   .patients-table > .pl-head + .calm-row { border-top: 0; }
-  /* Открыта карточка справа — места меньше: метки убираем (они есть в карточке), колонки уже */
-  .with-panel .calm-list.patients-table { grid-template-columns: minmax(150px, 1.4fr) 136px minmax(110px, 1fr) max-content max-content; }
-  .with-panel .calm-list.patients-table.with-money { grid-template-columns: minmax(150px, 1.4fr) 136px minmax(110px, 1fr) max-content max-content max-content; }
-  .with-panel .patients-table :is(.pl-tags, .pl-h-tags) { display: none; }
 }
 .rating-complaint.good { border-left-color: var(--ok-ink); }
 .ui-v2 .review-reply-text { border-radius: 12px; }

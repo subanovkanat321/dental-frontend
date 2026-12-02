@@ -555,8 +555,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
 
   return (
     <>
-    {full && <div className="panel-backdrop" onClick={toggleFull} aria-hidden="true" />}
-    <aside className={full ? 'panel panel-full appt-card' : 'panel appt-card'} aria-label="Карточка приёма">
+    <aside className={full ? 'panel panel-full appt-card' : 'panel panel-side appt-card'} aria-label="Карточка приёма">
       {/* Шапка: когда и у кого — коротко, без переноса («пт, 20 нояб · Айгерим С.»); справа — показать пациенту, на весь
           экран, закрыть */}
       <header className="panel-head">
@@ -581,7 +580,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
               disabled={remove.isPending} items={[{ label: 'Удалить запись', icon: 'trash', danger: true, onSelect: () => void removeAppointment() }]} />
           )}
           <button type="button" className="btn ghost panel-expand" aria-pressed={full} onClick={toggleFull}
-            aria-label={full ? 'Свернуть карточку' : 'Карточка на весь экран'} title={full ? 'Свернуть' : 'На весь экран'}>{full ? '⤡' : '⤢'}</button>
+            aria-label={full ? 'Свернуть карточку' : 'Карточка на весь экран'} title={full ? 'Свернуть в колонку справа — расписание рядом' : 'Окном посередине'}>{full ? '⤡' : '⤢'}</button>
           <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
         </div>
       </header>
