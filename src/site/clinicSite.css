@@ -34,7 +34,7 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding-inline: var(--cs-gutter); box-sizing: border-box; min-width: 0; }
 .cs-wrap.narrow { max-width: 760px; }
 .cs-band { padding-block: var(--cs-band-y); scroll-margin-top: 104px; }
-.cs-band > .cs-wrap { display: grid; gap: 24px; }
+.cs-band > .cs-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .site-page.clinic-site h2 { font-weight: 700; font-size: clamp(26px, 7.4vw, 32px); line-height: 1.1; letter-spacing: -.025em; color: var(--cs-ink); }
 .cs-h3, .site-page.clinic-site h3 { font-weight: 700; font-size: 18px; line-height: 1.15; margin: 0; }
 .cs-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
@@ -218,7 +218,7 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-doctor-body { display: grid; gap: 6px; padding: 16px 18px 18px; }
 .cs-doctor-body h3 a { color: inherit; text-decoration: none; }
 .cs-doctor-body h3 a:hover { color: var(--link); }
-.cs-doctor-role { color: var(--accent-ink); font-size: 14px; font-weight: 800; }
+.cs-doctor-role { color: var(--accent-ink); font-size: 14px; font-weight: 700; }
 .cs-doctor-kids { font-size: 14px; color: var(--ok-ink); font-weight: 600; }
 .cs-doctor-more summary { cursor: pointer; color: var(--accent-ink); font-weight: 700; font-size: 14px; list-style: none; }
 .cs-doctor-more summary::-webkit-details-marker { display: none; }
@@ -470,3 +470,8 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
 .site-page.clinic-site .cs-form h3 { font-size: 1rem; }
 @media (min-width: 1000px) { .cs-header-row .site-top { min-height: 36px; } .cs-header .site-back { min-height: 32px; } }
 @media (min-width: 640px) { .cs-gallery.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cs-gallery.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cs-gallery.n2 li { aspect-ratio: 4 / 3; } }
+/* Ленты на телефоне: первая карточка — на поле страницы, а не у края; прайс не шире колонки */
+.cs-cards, .cs-tiles, .cs-doctors { scroll-padding-inline: var(--cs-gutter); }
+.cs-service-groups, .cs-service-group { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.clinic-prices .site-services li > span:first-child { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+@media (max-width: 639px) { .cs-service-groups { padding: 8px; } .clinic-prices .site-services li { padding: 12px 12px 12px 14px; } .clinic-prices .site-price b { font-size: 16px; } }

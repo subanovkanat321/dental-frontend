@@ -14,6 +14,9 @@ import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
 import { autoAbout, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
+// Сайт клиники — один шрифт и плотные заголовки 700 (как olio.kg); файл шрифта грузится, только когда он нужен странице
+import '@fontsource/golos-text/cyrillic-700.css'
+import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
 
 export { InAppHint } from './ClinicBooking'
