@@ -170,27 +170,19 @@ describe('новый пациент: номер из телефона, а не �
     expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveValue('700 112 233')
   })
 
-  test('iPhone (Safari): записной книжки нет — кнопка «Выбрать из контактов» ставит курсор в имя и подсказывает «Автозаполнение контакта»', async () => {
+  test('iPhone (Safari): кнопки контактов нет (путала), автозаполнение — касанием полей имени и номера', async () => {
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', configurable: true })
     try {
       await userEvent.click(await openForm())
       const form = screen.getByRole('form', { name: 'Новый пациент' })
-      // Поля открыты автозаполнению Safari: имя и номер контакта — над клавиатурой
+      // Поля открыты автозаполнению Safari: касание поля имени — «Автозаполнение» → «Контакты»
       expect(within(form).getByLabelText('Имя пациента')).toHaveAttribute('autocomplete', 'name')
       expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveAttribute('autocomplete', 'tel')
-      // Буфер кнопка не читает (iPhone показал бы одно «Paste»): курсор в имя и подсказка про «Автозаполнение» → «Контакты»
-      const readText = vi.fn(() => Promise.resolve('+996 555 12 34 56'))
-      Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true })
-      await userEvent.click(within(form).getByRole('button', { name: 'Выбрать из контактов' }))
-      expect(within(form).getByLabelText('Имя пациента')).toHaveFocus()
-      await waitForSlow(() => expect(within(form).getByRole('status')).toHaveTextContent('«Автозаполнение» (AutoFill) → «Контакты»'))
-      expect(readText).not.toHaveBeenCalled()
-      expect(within(form).getByRole('textbox', { name: 'Телефон' })).toHaveValue('')
+      expect(within(form).queryByRole('button', { name: 'Выбрать из контактов' })).toBeNull()
       // Запасной путь остаётся
       expect(within(form).getByRole('button', { name: '📋 Вставить номер' })).toBeInTheDocument()
     } finally {
       Reflect.deleteProperty(navigator, 'userAgent')
-      Reflect.deleteProperty(navigator, 'clipboard')
     }
   })
 
