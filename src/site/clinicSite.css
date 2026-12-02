@@ -131,8 +131,32 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-kicker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-self: start; padding: 6px 14px; border-radius: 999px; background: var(--cs-glass-strong);
   border: 1px solid var(--cs-glass-line); color: var(--accent-ink); font-size: .85rem; font-weight: 700; box-shadow: var(--cs-glass-shadow); }
 .cs-kicker .cs-verified { padding: 0; background: none; color: var(--accent-ink); font-weight: 700; }
-.clinic-site .cs-hero h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 9.2vw, 40px); line-height: 1.06; letter-spacing: -.025em; text-wrap: balance; color: var(--cs-ink); }
-.cs-slogan { font-size: 17px; line-height: 1.5; color: var(--cs-muted); max-width: 46ch; }
+/*
+ * Название и слоган (владелец: «покрасивее по дизайну и расположению»): монограмма-знак слева от названия (логотипа у клиник
+ * нет), название — плотный жирный набор, размер от длины (size-s/m/l), длинное ложится в 2 строки без переносов по слогам;
+ * слоган — лид с акцентной чертой слева, хвост после « — » акцентным цветом. Ритм: бейдж → 18 → название → 14 → слоган → 24 → плитки.
+ */
+.cs-hero-intro { gap: 0; }
+.cs-hero-intro .cs-kicker { margin-bottom: 18px; }
+.cs-title { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.cs-monogram { --m: 44px; flex: none; display: grid; place-items: center; width: var(--m); height: var(--m); margin-top: .04em; border-radius: 15px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 78%, #fff) 0%, var(--accent) 55%, color-mix(in srgb, var(--accent) 70%, #000) 100%);
+  color: #fff; font-weight: 800; font-size: calc(var(--m) * .46); letter-spacing: -.02em; line-height: 1;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent); }
+.clinic-site .cs-hero h1 { margin: 0; min-width: 0; font-weight: 800; font-size: 34px; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance;
+  overflow-wrap: break-word; hyphens: manual; color: var(--cs-ink); }
+.clinic-site .cs-title.size-m h1 { font-size: 30px; }
+.cs-nowrap { white-space: nowrap; }
+.clinic-site .cs-title.size-l h1 { font-size: 26px; line-height: 1.08; letter-spacing: -.03em; }
+.cs-title.size-m .cs-monogram { --m: 40px; border-radius: 14px; }
+.cs-title.size-l .cs-monogram { --m: 38px; border-radius: 13px; }
+.cs-slogan { position: relative; margin: 14px 0 0 !important; padding-left: 16px; font-size: 18px; line-height: 1.45; font-weight: 500; color: var(--cs-ink);
+  max-width: 36ch; text-wrap: pretty; letter-spacing: -.005em; }
+.cs-slogan::before { content: ''; position: absolute; left: 0; top: .2em; bottom: .2em; width: 3px; border-radius: 3px;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); }
+.cs-slogan-dash { color: var(--cs-muted); font-weight: 400; }
+.cs-slogan-tail { color: var(--accent-ink); font-weight: 600; }
+.cs-hero-grid > .cs-hero-more { padding-top: 8px; }
 .cs-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
 .cs-facts li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 18px; background: var(--cs-glass-strong); }
 .cs-facts b { font-weight: 700; font-size: 19px; line-height: 1.1; color: var(--accent-ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -514,8 +538,16 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
   .cs-hero:not(.with-form) .cs-hero-photo { order: 0; }
   .cs-hero-visual { width: 78%; justify-self: end; aspect-ratio: 4 / 3; }
   .cs-hero-visual + .cs-form { margin: -30% 0 0; width: 92%; }
-  .clinic-site .cs-hero h1 { font-size: clamp(38px, 4.4vw, 60px); }
-  .cs-slogan { font-size: 18px; }
+  .clinic-site .cs-hero h1 { font-size: clamp(44px, 4.2vw, 60px); }
+  .clinic-site .cs-title.size-m h1 { font-size: clamp(38px, 3.5vw, 50px); }
+  .clinic-site .cs-title.size-l h1 { font-size: clamp(32px, 2.9vw, 42px); }
+  .cs-monogram { --m: 64px; border-radius: 20px; }
+  .cs-title.size-m .cs-monogram { --m: 56px; border-radius: 18px; }
+  .cs-title.size-l .cs-monogram { --m: 50px; border-radius: 16px; }
+  .cs-title { gap: 18px; }
+  .cs-hero-intro .cs-kicker { margin-bottom: 22px; }
+  .cs-slogan { margin-top: 18px !important; font-size: 21px; padding-left: 18px; }
+  .cs-hero-grid > .cs-hero-more { padding-top: 12px; }
   .cs-lead { font-size: 18px; }
   .cs-faq summary { font-size: 18px; padding: 16px 22px; }
   .cs-tiles.n3, .cs-tiles.n6, .cs-tiles.n9 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -35,7 +35,7 @@ test('страница клиники как сайт: слоган, плитк�
   )
   const user = userEvent.setup()
   render(<ClinicSite />)
-  expect(await screen.findByText('Лечим зубы без страха', { selector: '.cs-slogan' })).toBeInTheDocument()
+  await waitFor(() => expect(document.querySelector('.cs-slogan')).toHaveTextContent('Лечим зубы без страха'))
   await waitFor(() => expect(document.title).toBe('Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись'))
   const stats = screen.getByRole('list', { name: 'Клиника в цифрах' })
   expect(stats).toHaveTextContent(/лет работы/)
@@ -135,13 +135,16 @@ test('стандартные тексты: слоган и вопросы с с�
   server.use(http.get('*/web/clinic', () => HttpResponse.json(fresh)))
   const user = userEvent.setup()
   render(<ClinicSite />)
-  expect(await screen.findByText('Стоматология в Бишкеке — запись онлайн за минуту', { selector: '.cs-slogan' })).toBeInTheDocument()
+  await waitFor(() => expect(document.querySelector('.cs-slogan')).toHaveTextContent('Стоматология в Бишкеке — запись онлайн за минуту'))
+  // Хвост после « — » — акцентом; название — с монограммой по имени клиники
+  expect(document.querySelector('.cs-slogan-tail')).toHaveTextContent('запись онлайн за минуту')
+  expect(document.querySelector('.cs-monogram')).toHaveTextContent('Д')
   expect(screen.getByRole('region', { name: 'Частые вопросы' })).toHaveTextContent('Как записаться на приём?')
   expect(screen.getByRole('region', { name: 'О клинике' })).toHaveTextContent('Стоматология «Дент» в Бишкеке принимает пациентов')
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   // «О клинике» — на языке страницы: стандартный кыргызский вариант
   expect(screen.getByRole('region', { name: 'Клиника жөнүндө' })).toHaveTextContent('Бишкектеги тиш дарылоо')
-  expect(screen.getByText('Бишкектеги стоматология — бир мүнөттө онлайн жазылуу', { selector: '.cs-slogan' })).toBeInTheDocument()
+  expect(document.querySelector('.cs-slogan')).toHaveTextContent('Бишкектеги стоматология — бир мүнөттө онлайн жазылуу')
   expect(screen.getByRole('region', { name: 'Көп берилүүчү суроолор' })).toHaveTextContent('Кантип жазылса болот?')
 })
 

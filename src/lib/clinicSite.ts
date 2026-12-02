@@ -260,6 +260,31 @@ export function clinicWaLink(whatsapp: string | null | undefined, name: string, 
   return `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
 }
 
+/** Слова-«род занятий» в названии: монограмма берёт букву не из них, а из имени клиники. */
+const GENERIC_WORDS = /^(стоматолог\S*|клиник\S*|центр\S*|семейн\S*|детск\S*|dental|dent|clinic|центр|медицинск\S*|кабинет\S*|студи\S*|ооо|осоо|ип)$/i
+
+/**
+ * Буква монограммы рядом с названием на первом экране (своего логотипа у клиники нет): первая буква имени клиники без
+ * «Стоматологическая клиника»: «Стоматологическая клиника Ак-Тиш Премиум» → «А», «Улыбка» → «У». Одни общие слова — первая буква.
+ */
+export function brandInitial(name: string): string {
+  const words = name.replace(/[«»"“”„'()]/g, ' ').trim().split(/\s+/).filter(Boolean)
+  const word = words.find((w) => !GENERIC_WORDS.test(w)) ?? words[0] ?? 'T'
+  return (word.match(/\p{L}|\d/u)?.[0] ?? 'T').toUpperCase()
+}
+
+/** Слоган на две части для акцента: до « — » — основная мысль, после — выделенный хвост; без тире — tail null. */
+export function sloganParts(slogan: string): { lead: string; tail: string | null } {
+  const i = slogan.indexOf(' — ')
+  return i > 0 ? { lead: slogan.slice(0, i), tail: slogan.slice(i + 3) } : { lead: slogan, tail: null }
+}
+
+/** Длина названия для размера шрифта: короткое — крупно, длинное — мельче, чтобы ложилось в 2 строки. */
+export function nameSize(name: string): 's' | 'm' | 'l' {
+  const n = name.trim().length
+  return n > 26 ? 'l' : n > 16 ? 'm' : 's'
+}
+
 /** «Айгерим Тестова Бакытовна» → «Айгерим Т.»: врач на первом экране — коротко. */
 export function doctorShort(fullName: string): string {
   const [first, last] = fullName.trim().split(/\s+/)
