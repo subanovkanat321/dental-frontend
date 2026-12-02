@@ -39,7 +39,7 @@ import { PlanProgressLine } from '../medical/PlanProgress'
 import { PatientTagsLine } from '../tags/TagDots'
 import { serviceLabel } from '../schedule/lineLabel'
 import { PatientHistory } from './PatientHistory'
-import { DuplicatesLine } from './Duplicates'
+import { DuplicatesLine, MergeWithOther } from './Duplicates'
 import { MoneySummary } from './MoneySummary'
 
 type Me = Schemas['BookingViewsMe']
@@ -101,6 +101,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   const [adding, setAdding] = useState<'task' | 'lab' | null>(null)
   // «⋯ → Ссылка «Приведи друга»» — открыть «Прочее» со ссылкой для друзей (2026-11-24)
   const [referralLink, setReferralLink] = useState(false)
+  // «⋯ → Объединить с другой карточкой…» (руководитель)
+  const [merging, setMerging] = useState(false)
   // Деньги и заметки — админу и врачу; регистратуре сервер их не отдаст
   const staff = Boolean(me.admin || me.doctorId != null)
   // Медкарту сервер (ChartService) открывает админу клиники, врачам и ассистентам; регистратуре — никогда
@@ -302,7 +304,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
               onContract={mine && !isAssistant(me) ? () => {
                 setTab('more')
                 setContractAsked((a) => ({ id: patient.id, n: a?.id === patient.id ? a.n + 1 : 1 }))
-              } : undefined} />
+              } : undefined}
+              onMerge={me.admin ? () => setMerging(true) : undefined} />
           )}
           <button type="button" className="btn ghost panel-expand" aria-pressed={full} onClick={toggleFull}
             aria-label={full ? 'Свернуть карточку' : 'Карточка на весь экран'} title={full ? 'Свернуть' : 'На весь экран'}>{full ? '⤡' : '⤢'}</button>
@@ -407,6 +410,10 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
     </aside>
     {/* Подложка — после карточки: карточка остаётся на месте «Загружаем…» (тот же элемент), а подложка под ней по z-index */}
     {full && <div className="panel-backdrop" onClick={toggleFull} aria-hidden="true" />}
+    {merging && patient && (
+      <MergeWithOther patient={patient} onClose={() => setMerging(false)}
+        onMerged={(keep) => { setMerging(false); if (onOpenPatient) onOpenPatient(keep) }} />
+    )}
     </>
   )
 }
@@ -416,8 +423,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
  * и «Оформить договор» (договор по желанию: строки договора у каждого пациента нет; не ассистенту). Сверху — имя пациента.
  * Закрывается нажатием мимо, Esc и «назад» телефона — карточка пациента при этом остаётся.
  */
-function MoreActions({ title, onTask, onLab, onReferral, onContract }: {
-  title: string; onTask: () => void; onLab?: () => void; onReferral: () => void; onContract?: () => void
+function MoreActions({ title, onTask, onLab, onReferral, onContract, onMerge }: {
+  title: string; onTask: () => void; onLab?: () => void; onReferral: () => void; onContract?: () => void; onMerge?: () => void
 }) {
   // Общее меню действий (layout/ActionMenu): компьютер — карточка у кнопки, телефон — лист; Esc закрывает только меню
   const items: ActionItem[] = [
@@ -425,6 +432,7 @@ function MoreActions({ title, onTask, onLab, onReferral, onContract }: {
     ...(onLab ? [{ label: 'Заказ в лабораторию', hint: 'работа технику', icon: 'lab' as const, onSelect: onLab }] : []),
     { label: 'Ссылка «Приведи друга»', hint: 'отправить пациенту в WhatsApp', icon: 'send' as const, onSelect: onReferral },
     ...(onContract ? [{ label: 'Оформить договор', hint: 'на подпись пациенту', icon: 'contract' as const, onSelect: onContract }] : []),
+    ...(onMerge ? [{ label: 'Объединить с другой карточкой…', hint: 'если пациента завели дважды', icon: 'task' as const, onSelect: onMerge }] : []),
   ]
   return (
     <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn ghost more-actions-btn" content="⋯" caret={false} align="right"

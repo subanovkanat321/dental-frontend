@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -125,6 +125,39 @@ test('«Похожие карточки: 1» → предпросмотр → «
 
   expect(merged).toEqual(['8<-7'])
   expect(await screen.findByRole('complementary', { name: 'Карточка пациента' })).toHaveTextContent('в боте')
+})
+
+test('«⋯ → Объединить с другой карточкой…»: дубль с другим именем и номером — найти поиском и объединить', async () => {
+  const merged: string[] = []
+  backend([
+    http.post('*/api/patients/search', () => HttpResponse.json([
+      { id: 7, fullName: 'Айжан Тестова', phone: '996700000011', telegram: false },
+      { id: 9, fullName: 'Вымышленная Айка', phone: '996700000099', telegram: false },
+    ] satisfies Schemas['PatientView'][])),
+    http.get('*/api/patients/:id/merge/:other', ({ params }) => HttpResponse.json({
+      keep: { id: Number(params.id), fullName: 'Айжан Тестова', telegram: false }, other: { id: Number(params.other), fullName: 'Вымышленная Айка', telegram: false },
+      keepVisits: 1, otherVisits: 1, moves: [{ label: 'Записи и приёмы', count: 1 }], fills: [], stays: [],
+    } satisfies Schemas['PatientMergesPreview'])),
+    http.post('*/api/patients/:id/merge/:other', ({ params }) => {
+      merged.push(`${params.id}<-${params.other}`)
+      return HttpResponse.json({ id: Number(params.id), fullName: 'Айжан Тестова', telegram: false } satisfies Schemas['PatientView'])
+    }),
+  ])
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Айжан Тестова' }))
+  const panel = await screen.findByRole('complementary', { name: 'Карточка пациента' })
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Ещё действия' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: /Объединить с другой карточкой/ }))
+  const pick = await screen.findByRole('dialog', { name: 'Объединить с другой карточкой' })
+  await userEvent.type(within(pick).getByRole('searchbox', { name: 'Найти вторую карточку' }), 'Айка')
+  const found = await within(pick).findByRole('list', { name: 'Найденные карточки' })
+  // Саму себя не предлагаем
+  expect(found).not.toHaveTextContent('Айжан Тестова')
+  await userEvent.click(within(found).getByRole('button', { name: 'Объединить…' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Объединить карточки' })
+  expect(await within(sheet).findByText('Записи и приёмы')).toBeInTheDocument()
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Объединить' }))
+  await waitFor(() => expect(merged).toEqual(['7<-9']))
 })
 
 test('старая ссылка на объединённую карточку: «Эта карточка объединена с другой» → «Открыть основную карточку»', async () => {
