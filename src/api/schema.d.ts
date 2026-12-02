@@ -2452,6 +2452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/login/patient/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/invite": {
         parameters: {
             query?: never;
@@ -3213,7 +3229,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_1"];
+        post: operations["start_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4797,7 +4813,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_2"];
+        post: operations["start_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4813,7 +4829,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_3"];
+        post: operations["start_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6575,6 +6591,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["forget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/login/patient/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9460,6 +9492,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/login/patient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["forget_3"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/time-off/{id}": {
         parameters: {
             query?: never;
@@ -12327,6 +12375,11 @@ export interface components {
             channel?: "auto" | "mail";
             login?: string;
         };
+        PatientLoginControllerStarted: {
+            link: string;
+            /** Format: int64 */
+            secondsLeft: number;
+        };
         InviteControllerTokenRequest: {
             token?: string;
         };
@@ -14257,6 +14310,13 @@ export interface components {
             /** @enum {string} */
             entered: "phone" | "login" | "email";
         };
+        PatientLoginControllerStatus: {
+            /** @enum {string} */
+            state: "none" | "waiting" | "cancelled" | "done";
+            /** Format: int64 */
+            secondsLeft: number;
+            link?: string;
+        };
         LinksControllerLinks: {
             supportTelegram?: string;
             supportUrl?: string;
@@ -16063,6 +16123,7 @@ export interface components {
             maxRelatives: number;
             platformPasswordShort: boolean;
             timeRequest?: components["schemas"]["BookingViewsTimeRequest"];
+            patientLogin?: boolean;
         };
         ClinicLinksChoice: {
             /** Format: int64 */
@@ -22547,6 +22608,26 @@ export interface operations {
             };
         };
     };
+    start_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientLoginControllerStarted"];
+                };
+            };
+        };
+    };
     view_3: {
         parameters: {
             query?: never;
@@ -24111,7 +24192,7 @@ export interface operations {
             };
         };
     };
-    start_1: {
+    start_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -27095,7 +27176,7 @@ export interface operations {
             };
         };
     };
-    start_2: {
+    start_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -27115,7 +27196,7 @@ export interface operations {
             };
         };
     };
-    start_3: {
+    start_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -30365,6 +30446,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    status_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientLoginControllerStatus"];
                 };
             };
         };
@@ -34404,6 +34505,26 @@ export interface operations {
         };
     };
     forget_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    forget_3: {
         parameters: {
             query?: never;
             header?: never;

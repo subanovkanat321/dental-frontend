@@ -255,6 +255,8 @@ export function Home() {
           <nav aria-label={t.patients}>
             <strong>{t.patients}</strong>
             <a href="/clinics">{t.allClinics}</a>
+            {/* «Мои записи» вне Telegram — вход подтверждением в боте (ADR 0011 бэкенда) */}
+            <a href="/my">{lang === 'ky' ? 'Менин жазылууларым' : 'Мои записи'}</a>
             <a href="/privacy">{LEGAL_UI[lang].privacy}</a>
           </nav>
           <nav aria-label={t.clinics}>

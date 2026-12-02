@@ -4,7 +4,7 @@ import { phoneFromInput } from '../clinic/phone'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { api, ApiError, isUpdatingError, unwrap, upload, type Schemas } from '../api/client'
+import { api, ApiError, isUpdatingError, logout, type Schemas, unwrap, upload } from '../api/client'
 import { dateOf, formatPhone, slotInstant, todayIn } from '../lib/time'
 import { OfflineNotice } from '../layout/OfflineNotice'
 import { updateAtSafeMoment } from '../pwa/version'
@@ -233,6 +233,10 @@ export default function PatientApp({ me }: { me: Me }) {
       {current.name === 'plan' && <PlanScreen ctx={ctx} back={current.back} id={current.id} />}
       {current.name === 'smile' && <SmileView ctx={ctx} back={current.back} />}
       {current.name === 'opinion' && <OpinionView ctx={ctx} back={current.back} />}
+      {/* Вошёл на сайте или в приложении (ADR 0011 бэкенда) — «Выйти» внизу главной; в Telegram выходить некуда */}
+      {me.patientLogin && current.name === 'home' && (
+        <p className="patient-web-logout"><button type="button" className="link" onClick={() => void logout().finally(() => window.location.assign('/my'))}>{t('webLogout')}</button></p>
+      )}
       {current.name !== 'privacy' && <TabBar ctx={ctx} />}
     </div>
   )

@@ -336,3 +336,4 @@
 .patient .doctor-row { cursor: default; align-items: flex-start; }
 .patient .doctor-row .btn { justify-self: start; margin-top: 4px; }
 .patient .clinic-name { margin: 0; font: 700 1.1rem var(--display); }
+.patient-web-logout { text-align: center; margin: 8px 0 0; }

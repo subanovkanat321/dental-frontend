@@ -6628,6 +6628,24 @@
         }
       }
     },
+    "/web/login/patient/start" : {
+      "post" : {
+        "tags" : [ "patient-login-controller" ],
+        "operationId" : "start_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientLoginControllerStarted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/invite" : {
       "post" : {
         "tags" : [ "invite-controller" ],
@@ -8551,7 +8569,7 @@
     "/api/platform/surveys/{id}/start" : {
       "post" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "start_1",
+        "operationId" : "start_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -12354,7 +12372,7 @@
     "/api/me/telegram-connect" : {
       "post" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "start_2",
+        "operationId" : "start_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -12372,7 +12390,7 @@
     "/api/me/telegram-change" : {
       "post" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "start_3",
+        "operationId" : "start_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -16463,6 +16481,24 @@
               "application/json" : {
                 "schema" : {
                   "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/login/patient/status" : {
+      "get" : {
+        "tags" : [ "patient-login-controller" ],
+        "operationId" : "status_6",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientLoginControllerStatus"
                 }
               }
             }
@@ -21773,6 +21809,24 @@
       "delete" : {
         "tags" : [ "telegram-login-controller" ],
         "operationId" : "forget_2",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/login/patient" : {
+      "delete" : {
+        "tags" : [ "patient-login-controller" ],
+        "operationId" : "forget_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28744,6 +28798,18 @@
           }
         }
       },
+      "PatientLoginControllerStarted" : {
+        "properties" : {
+          "link" : {
+            "type" : "string"
+          },
+          "secondsLeft" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "link", "secondsLeft" ]
+      },
       "InviteControllerTokenRequest" : {
         "properties" : {
           "token" : {
@@ -33554,6 +33620,22 @@
         },
         "required" : [ "entered", "mail", "phoneMasked", "resendSeconds", "secondsLeft", "step", "temporary" ]
       },
+      "PatientLoginControllerStatus" : {
+        "properties" : {
+          "state" : {
+            "type" : "string",
+            "enum" : [ "none", "waiting", "cancelled", "done" ]
+          },
+          "secondsLeft" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "link" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "secondsLeft", "state" ]
+      },
       "LinksControllerLinks" : {
         "properties" : {
           "supportTelegram" : {
@@ -38290,6 +38372,9 @@
           },
           "timeRequest" : {
             "$ref" : "#/components/schemas/BookingViewsTimeRequest"
+          },
+          "patientLogin" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "admin", "bookingEnabled", "canChangeClinic", "daysAhead", "doctor", "hasCard", "hasReception", "maxRelatives", "owner", "platform", "platformPasswordShort", "reception", "waiting" ]
