@@ -101,7 +101,7 @@ export function PatientTableRow({ p, open, active, money, doctors, colorDoctors,
       <span className="pl-cell pl-last">{p.lastVisit ? <>был {pastDate(p.lastVisit)}</> : <span className="pl-none">ещё не был</span>}</span>
       <span className="pl-cell pl-next">{p.nextVisit ? <span className="calm-meta-strong">{shortDate(p.nextVisit, true)}</span> : null}</span>
       <span className="pl-cell pl-tags">
-        {shownTags.map((t) => <span key={t.id} className="tag-chip"><span className={`tag-dot tag-${t.color ?? 'gray'}`} aria-hidden="true" />{t.name}</span>)}
+        {shownTags.map((t) => <span key={t.id} className="tag-chip" title={t.name}><span className={`tag-dot tag-${t.color ?? 'gray'}`} aria-hidden="true" /><span className="tag-chip-text">{t.name}</span></span>)}
       </span>
     </li>
   )
