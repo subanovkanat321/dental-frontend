@@ -16,8 +16,8 @@ const TEXTS = {
 export function MorePanels({ code, lang, others, info }: { code: string; lang: Lang; others: ServicePageInfo[]; info?: ServicePageInfo | null }) {
   const t = TEXTS[lang]
   const sources = info ? [info] : others
-  const lessons = [...new Set(sources.flatMap((p) => p.learn))].slice(0, 6)
-  const articles = [...new Map(sources.flatMap((p) => p.articles)).entries()].slice(0, 6)
+  const lessons = [...new Set(sources.flatMap((p) => p.learn))].slice(0, info ? 6 : 4)
+  const articles = [...new Map(sources.flatMap((p) => p.articles)).entries()].slice(0, 4)
   const origin = typeof window === 'undefined' ? '' : window.location.origin
   if (!others.length && !lessons.length && !articles.length) return null
   return (

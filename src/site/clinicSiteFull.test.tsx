@@ -41,7 +41,7 @@ test('страница клиники как сайт: слоган, плитк�
   expect(stats).toHaveTextContent(/лет работы/)
   expect(stats).toHaveTextContent('4,8оценка · 23 отзыва')
   expect(screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('.cs-form')).map((h) => h.textContent)).toEqual([
-    'О клинике', 'Услуги', 'Цены на услуги', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
+    'О клинике', 'Почему нас рекомендуют', 'Услуги', 'Цены на услуги', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
   ])
   const amenities = screen.getByRole('region', { name: 'Что есть в клинике' })
   expect(within(amenities).getByText('Седация (во сне)').parentElement).toHaveTextContent(/Седация \(во сне\)\s*от 6\s000 сом/)

@@ -53,7 +53,7 @@ function patientData() {
   server.use(
     http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
     http.get('*/api/patient/plans', () => HttpResponse.json([plan])),
-    http.get('*/api/patient/bonuses', () => HttpResponse.json([{ clinicId: 1, clinicName: 'Стоматология «Тест»', balanceSom: 1200, spendPercent: 20 }] satisfies Schemas['CashbackBalance'][])),
+    http.get('*/api/patient/bonuses', () => HttpResponse.json([{ clinicId: 1, clinicName: 'Стоматология «Тест»', balanceSom: 1200, spendPercent: 20, cardId: 5 }] satisfies Schemas['CashbackBalance'][])),
   )
 }
 

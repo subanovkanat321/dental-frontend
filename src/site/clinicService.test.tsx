@@ -135,3 +135,41 @@ test('Instagram клиники: в шапке, контактах, подвал�
   await screen.findByRole('region', { name: 'Услуги' })
   expect(screen.queryByRole('link', { name: /Instagram/ })).toBeNull()
 })
+
+test('«Почему нас рекомендуют»: карточки из данных клиники, «телефон» с отзывами, плашка «Принимаем по субботам»', async () => {
+  serve({ ...page, rating: { average: 4.8, count: 23 } }, '/c/test1')
+  render(<ClinicSite />)
+  const why = await screen.findByRole('region', { name: 'Почему нас рекомендуют' })
+  expect(within(why).getByText('3 врача в команде')).toBeInTheDocument()
+  expect(within(why).getByText('Опыт — до 12 лет. Выберите своего врача — запись сразу к нему.')).toBeInTheDocument()
+  expect(within(why).getByText('Оценка 4,8 из 5')).toBeInTheDocument()
+  expect(within(why).getByRole('figure', { name: 'Отзывы' })).toHaveTextContent('Поставили имплант за один визит.')
+  expect(within(why).getByRole('note')).toHaveTextContent('Принимаем по субботам. Суббота 9:00–18:00 — удобно прийти без отгула.')
+})
+
+test('«Почему нас рекомендуют»: будни до 18:00, один врач, без отзывов — блока нет', async () => {
+  serve({ ...page, doctors: [page.doctors[1]!], reviews: [], hours: { days: ['MONDAY', 'TUESDAY'], start: '09:00', end: '18:00' } }, '/c/test1')
+  render(<ClinicSite />)
+  await screen.findByRole('region', { name: 'Услуги' })
+  expect(screen.queryByRole('region', { name: 'Почему нас рекомендуют' })).toBeNull()
+})
+
+test('«Записаться» в карточке раздела: запись на весь экран сразу с этим разделом (?group=), «Назад» — снова страница', async () => {
+  serve(page, '/c/test1')
+  const user = userEvent.setup()
+  render(<ClinicSite />)
+  const cards = await screen.findByRole('region', { name: 'Услуги' })
+  const implants = within(cards).getAllByRole('listitem').find((li) => li.textContent?.includes('Имплантация'))!
+  await user.click(within(implants).getByRole('button', { name: 'Записаться' }))
+  expect(window.location.search).toBe('?group=IMPLANTS')
+  expect(window.location.hash).toBe('#book')
+  // Раздел «Имплантация» раскрыт: его услуги — сразу кнопками, без «Что вас беспокоит?»
+  expect(await screen.findByRole('button', { name: /Имплант Straumann/ })).toBeInTheDocument()
+})
+
+test('страница услуги синей клиники — та же синяя палитра, что у сайта клиники', async () => {
+  serve({ ...page, profile: { amenities: [], faq: [], siteColor: 'BLUE' } })
+  const { container } = render(<ClinicServicePage />)
+  await screen.findByRole('heading', { level: 1, name: /Имплантация зубов/ })
+  expect(container.querySelector('main')).toHaveClass('site-color-blue')
+})

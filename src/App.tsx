@@ -105,6 +105,14 @@ function Screens() {
   const openPatient = (patientId: number) => linkTo({ page: 'patients', patientId })
   // Визит или долг в карточке пациента → «Расписание» с карточкой этого приёма
   const openAppointment = (appointmentId: number) => linkTo({ page: 'schedule', appointmentId })
+  // QR карты бонусов пациента (?bonus=…): сотрудник навёл камеру телефона — карточка этого пациента своей клиники
+  const bonusToken = me.data ? link?.bonusToken : undefined
+  useEffect(() => {
+    if (!bonusToken) return
+    unwrap(api.POST('/api/clinic/cashback/scan', { body: { token: bonusToken } }))
+      .then((found) => linkTo({ page: 'patients', patientId: found.patientId }))
+      .catch((e: unknown) => void notify(e instanceof ApiError && e.status !== 404 ? e.message : 'QR карты бонусов устарел — попросите пациента открыть карту заново'))
+  }, [bonusToken])
   // «Записать» из карточки пациента: в «Расписание» с открытой «Новой записью» на него
   const [booking, setBooking] = useState<Schemas['PatientView'] | null>(null)
 
