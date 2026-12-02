@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { PhoneInput } from '../clinic/PhoneInput'
+import type { ServiceGroup } from '../clinic/services'
 import { phoneFromInput } from '../clinic/phone'
 import { ContactLinks } from '../lib/ContactLinks'
 import { translator, whenAt, type Lang, type T } from '../patient/i18n'
@@ -9,7 +10,7 @@ import { stripLength } from '../patient/slots'
 import { BookingPlate, BookingWizard, type ContactsArgs } from '../patient/Wizard'
 import { CommentField } from '../patient/TimeAsk'
 import '../patient/patient.css'
-import { doctorFromUrl, presetFromUrl } from './bookingPreset'
+import { doctorFromUrl, groupFromUrl, presetFromUrl } from './bookingPreset'
 import { channelSlug, getJson, postJson, referralCode, withChannel, type SiteProblem, type WebBooked, type WebBookingInfo } from './web'
 import { Loading } from '../layout/Loading'
 import { TimeRequestSent, WebTimeRequest, type TimeRequested } from './TimeRequest'
@@ -38,8 +39,10 @@ function callText(t: T, phones?: string[] | null): string {
  * тот же пошаговый мастер, что в Telegram (услуга → врач или «любой свободный» → дата → время), и
  * имя, телефон, согласие → «Записаться». Заявку клиника подтверждает звонком.
  */
-export default function WebBooking({ code, lang, onClose, embedded = false }: {
+export default function WebBooking({ code, lang, onClose, embedded = false, group }: {
   code: string | null; lang: Lang; onClose?: (() => void) | null
+  /** раздел прайса — форма на странице услуги (/c/<код>/u/<раздел>); нет — из ?group= адреса */
+  group?: ServiceGroup | null
   /** форма внутри страницы клиники (первый экран): без «Закрыть» и своей шапки, прокрутка — к началу формы */
   embedded?: boolean
 }) {
@@ -61,6 +64,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false }: {
   const [preset] = useState(() => presetFromUrl())
   // «Записаться к врачу» со страницы врача: /c/<код>?doctor=<id>#book — врач уже выбран
   const [initialDoctor] = useState(() => doctorFromUrl())
+  const [initialGroup] = useState(() => group ?? groupFromUrl())
 
   useEffect(() => {
     const ref = referralCode()
@@ -126,7 +130,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false }: {
     <div className="web-book" aria-label={t('webTitle')} role="region" ref={box}>
       {back}
       <BookingWizard t={t} lang={lang} services={info.services} doctors={info.doctors} doctorServices={info.doctorServices}
-        length={stripLength(info.daysAhead)} initial={preset} initialDoctor={initialDoctor} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
+        length={stripLength(info.daysAhead)} initial={preset} initialDoctor={initialDoctor} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
         noneSoon={`${t('noFreeSoon')} ${callText(t, info.phones)}`} errorText={() => t('noConnection')}
         onStep={embedded ? toForm : null}
         intro={<div>{!embedded && <><h2>{t('webTitle')}</h2><p className="hint">{t('webSub')}</p></>}

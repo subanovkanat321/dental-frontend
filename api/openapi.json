@@ -34115,6 +34115,13 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+            }
           }
         },
         "required" : [ "fullName" ]

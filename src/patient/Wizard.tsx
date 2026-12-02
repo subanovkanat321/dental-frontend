@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { Schemas } from '../api/client'
-import { groupLabel, groupServices } from '../clinic/services'
+import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services'
 import { Loading } from '../layout/Loading'
 import { servicesOfDoctor } from '../lib/doctorServices'
 import { BackButton } from '../lib/MainButton'
@@ -88,7 +88,7 @@ const SEARCH_FROM = 8
  * Общий для записи в Telegram (PatientApp) и на сайте без Telegram (site/WebBooking): разные у них
  * только запросы и шаг «Контакты».
  */
-export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initial, loadFreeDays, loadSlots,
+export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initial, initialGroup, loadFreeDays, loadSlots,
   noneSoon, errorText, intro, outro, onExit, contacts, askTime, loadShortDays, onStep }: {
   t: T; lang: Lang; services: WizardService[]; doctors: WizardDoctor[]; doctorServices?: Schemas['DoctorServicesView'][] | null
   /** сколько дней в календаре (daysAhead и сегодня) */
@@ -101,6 +101,11 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
    * «Время» с подсказкой.
    */
   initial?: { serviceId: number; doctorId: number; date: string; time: string } | null
+  /**
+   * Раздел прайса со страницы услуги сайта клиники (/c/<код>/u/<раздел>, ?group=IMPLANTS): шага «Причина визита» нет, в
+   * шаге «Услуга» раскрыт этот раздел; услуга в разделе одна — уже выбрана. Нет таких услуг — запись как обычно.
+   */
+  initialGroup?: ServiceGroup | null
   loadFreeDays: (doctorId: number | null, serviceTypeId: number) => Promise<string[]>
   loadSlots: (date: string, doctorId: number | null, serviceTypeId: number) => Promise<Slots>
   /** «В ближайшие дни свободного времени нет. Позвоните…» */
@@ -133,7 +138,9 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
     const d = doctors.find((x) => x.id === initial.doctorId)
     return s && d && doesService(d, s) ? { service: s, ...initial } : null
   })()
-  const [service, setService] = useState<WizardService | null>(() => preset?.service ?? null)
+  // Услуги раздела со страницы услуги (initialGroup) — решаем один раз при открытии
+  const [inGroup] = useState(() => (initialGroup && !preset ? offered.filter((s) => (s.group ?? 'OTHER') === initialGroup) : []))
+  const [service, setService] = useState<WizardService | null>(() => preset?.service ?? (inGroup.length === 1 ? inGroup[0]! : null))
   const [doctor, setDoctor] = useState<DoctorPick | null>(() => (preset ? preset.doctorId
     : doctors.some((d) => d.id === initialDoctor) ? initialDoctor! : null))
   const [date, setDate] = useState(() => preset?.date ?? '')
@@ -149,7 +156,7 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   // Решаем один раз при открытии: шаг не появляется и не исчезает посреди записи
   const [reasons] = useState(() => {
     const all = visitReasons(offered)
-    const fromScratch = !preset && !doctors.some((d) => d.id === initialDoctor) && offered.length > 1
+    const fromScratch = !preset && !inGroup.length && !doctors.some((d) => d.id === initialDoctor) && offered.length > 1
     return fromScratch && all.length >= 2 ? all : []
   })
   const [reason, setReason] = useState<ReasonKey | 'other' | null>(null)
@@ -334,7 +341,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
 
       {current === 'reason' && <ReasonStep t={t} lang={lang} reasons={reasons} chosen={reason} onPick={pickReason} />}
       {current === 'service' && (
-        <ServiceStep t={t} lang={lang} services={offered} chosen={svc} query={query} onQuery={setQuery} onPick={pickService} />
+        <ServiceStep t={t} lang={lang} services={offered} chosen={svc} query={query} onQuery={setQuery} onPick={pickService}
+          openFirst={inGroup.length ? initialGroup : null} />
       )}
       {current === 'doctor' && <DoctorStep t={t} doctors={eligible} chosen={doc} onPick={pickDoctor} />}
       {current === 'date' && (
@@ -451,12 +459,14 @@ function ReasonStep({ t, lang, reasons, chosen, onPick }: {
 }
 
 /** Услуги по разделам (V169), крупными строками: значок, название, длительность, цена «от». Много — поиск. */
-function ServiceStep({ t, lang, services, chosen, query, onQuery, onPick }: {
+function ServiceStep({ t, lang, services, chosen, query, onQuery, onPick, openFirst }: {
   t: T; lang: Lang; services: WizardService[]; chosen: WizardService | null; query: string; onQuery: (q: string) => void
   onPick: (s: WizardService) => void
+  /** раздел, раскрытый сразу (пришли со страницы услуги) */
+  openFirst?: string | null
 }) {
-  // Раскрыт раздел выбранной услуги (вернулись по «Изменить»), иначе — ни один
-  const [openGroup, setOpenGroup] = useState<string | null>(() => (chosen ? (chosen.group ?? 'OTHER') : null))
+  // Раскрыт раздел выбранной услуги (вернулись по «Изменить») или со страницы услуги, иначе — ни один
+  const [openGroup, setOpenGroup] = useState<string | null>(() => (chosen ? (chosen.group ?? 'OTHER') : openFirst ?? null))
   if (!services.length) return <p className="hint">{t('unavailable')}</p>
   const shown = services.filter((s) => textMatches(s.name, query))
   const groups = groupServices(shown)

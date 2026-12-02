@@ -14492,6 +14492,7 @@ export interface components {
             /** Format: int32 */
             childrenFrom?: number;
             methods?: string[];
+            groups?: ("EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER")[];
         };
         ClinicPageControllerHours: {
             days: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
