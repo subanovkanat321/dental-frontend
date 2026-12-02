@@ -391,7 +391,7 @@ function OpenedAppointment({ id, me, onClose, onOpenPatient }: { id: number; me:
     queryKey: ['appointment', id],
     queryFn: () => unwrap(api.GET('/api/appointments/{id}', { params: { path: { id } } })),
   })
-  if (a.isPending) return <aside className="panel" aria-label="Карточка приёма"><Loading /></aside>
-  if (a.error) return <aside className="panel" aria-label="Карточка приёма"><p className="error">{a.error.message}</p></aside>
+  if (a.isPending) return <aside className="panel panel-full appt-card" aria-label="Карточка приёма"><Loading /></aside>
+  if (a.error) return <aside className="panel panel-full appt-card" aria-label="Карточка приёма"><p className="error">{a.error.message}</p></aside>
   return <AppointmentPanel key={a.data.id} appointment={a.data} me={me} onClose={onClose} onOpenPatient={onOpenPatient} />
 }

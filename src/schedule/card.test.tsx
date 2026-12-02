@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -205,10 +205,13 @@ test('до начала приёма — без заметки и материа
   await userEvent.click(within(panel).getByRole('button', { name: 'Показать сейчас' }))
   expect(await within(panel).findByRole('form', { name: 'Заметка о приёме' })).toBeInTheDocument()
 
-  // Компьютер — всегда сразу на весь экран; свернули — только эту карточку, не запоминается
+  // Компьютер — всегда сразу окном посередине; ⤡ — в колонку справа (расписание рядом), только эту карточку, не запоминается
   expect(panel).toHaveClass('panel-full')
+  expect(document.querySelector('.panel-modal-backdrop')).not.toBeNull()
   await userEvent.click(within(panel).getByRole('button', { name: 'Свернуть карточку' }))
   expect(panel).not.toHaveClass('panel-full')
+  expect(panel).toHaveClass('panel-side')
+  await waitFor(() => expect(document.querySelector('.panel-modal-backdrop')).toBeNull())
   expect(localStorage.getItem('tish.full.appointment')).toBeNull()
   await userEvent.click(within(panel).getByRole('button', { name: 'Карточка на весь экран' }))
   expect(panel).toHaveClass('panel-full')
