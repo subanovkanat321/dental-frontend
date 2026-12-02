@@ -1,0 +1,15 @@
+/* Правовые страницы (/privacy, /terms, /account-delete): спокойный текст для чтения — одна колонка, оглавление карточкой */
+.legal { max-width: 720px; }
+.legal-updated { margin-top: -12px !important; }
+.legal-draft { padding: 12px 14px; border-radius: 12px; background: var(--promo-bg); border: 1px solid var(--promo-line); color: var(--promo-ink);
+  font-size: .9rem; line-height: 1.45; }
+.legal-lead { font-size: 1.05rem; }
+.legal-toc { padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
+.legal-toc ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.legal-toc a { color: var(--link); }
+.legal-section { display: grid; gap: 8px; scroll-margin-top: 16px; }
+.legal-section ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.legal-todo { padding: 0 3px; border-radius: 4px; background: var(--promo-badge); color: var(--promo-ink); }
+.legal-steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.legal-card { display: grid; gap: 10px; padding: 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
+.legal-footer { line-height: 2; }
