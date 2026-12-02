@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { EstimateDetails, PriceFootnote, UnitNote, type Estimate } from './PriceHonesty'
+import { ReportPrice } from './ReportPrice'
 import { getJson, type ClinicPage } from './web'
 
 const TEXTS = {
@@ -8,11 +9,13 @@ const TEXTS = {
     services: 'Услуги и цены', min: 'мин', full: 'Сколько стоит всё лечение',
     fullSub: 'Цена в прайсе — за одну услугу. Лечение складывается из этапов — сложили цены клиники:',
     from: (n: string) => `от ${n} сом`,
+    ask: 'Спросить в WhatsApp', askText: (what: string) => `Здравствуйте! Хочу записаться: ${what}`,
   },
   ky: {
     services: 'Кызматтар жана баалар', min: 'мүн.', full: 'Толук дарылоо канча турат',
     fullSub: 'Прайстагы баа — бир кызмат үчүн. Дарылоо бир нече этаптан турат — клиниканын бааларын кошуп чыктык:',
     from: (n: string) => `${n} сомдон баштап`,
+    ask: 'WhatsApp’тан суроо', askText: (what: string) => `Саламатсызбы! Жазылгым келет: ${what}`,
   },
 }
 
@@ -32,21 +35,37 @@ export function ClinicPrices({ page: d, code, lang, id }: { page: ClinicPage; co
   }, [code])
   if (!d.services.length) return null
   const price = (som: number) => t.from(new Intl.NumberFormat('ru-RU').format(som))
+  // «Спросить в WhatsApp» с готовым текстом про услугу — только если у клиники есть WhatsApp
+  const wa = (what: string) => (d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.askText(what))}` : null)
+  const ask = (what: string, label = false) => {
+    const href = wa(what)
+    return href ? (
+      <a className={label ? 'btn small wa-ask' : 'wa-ask-icon'} href={href} target="_blank" rel="noopener noreferrer"
+        aria-label={`${t.ask}: ${what}`}>{label ? `💬 ${t.ask}` : '💬'}</a>
+    ) : null
+  }
   return (
     <section className="site-card cs-section clinic-prices" id={id} aria-labelledby="cs-services-title">
       <h2 id="cs-services-title">{t.services}</h2>
       <ul className="site-list site-services">
         {d.services.map((s) => (
           <li key={s.name}><span><strong>{s.name}</strong><span className="hint"> ⏱ {s.durationMinutes} {t.min}</span></span>
-            {s.priceSom != null && <span className="site-price"><b className="nowrap">{price(s.priceSom)}</b><UnitNote unit={s.unit} /></span>}</li>
+            <span className="site-price">{s.priceSom != null && <><b className="nowrap">{price(s.priceSom)}</b><UnitNote unit={s.unit} /></>}
+              {ask(s.name)}</span></li>
         ))}
       </ul>
       <PriceFootnote lang={lang} />
+      <ReportPrice lang={lang} />
       {estimates.length > 0 && (
         <section className="clinic-full-prices" aria-labelledby="clinic-full-title">
           <h3 id="clinic-full-title">{t.full}</h3>
           <p className="hint">{t.fullSub}</p>
-          {estimates.map((e) => <EstimateDetails key={e.slug} estimate={e} lang={lang} title />)}
+          {estimates.map((e) => (
+            <div key={e.slug} className="clinic-estimate">
+              <EstimateDetails estimate={e} lang={lang} title />
+              {ask(e.title, true)}
+            </div>
+          ))}
         </section>
       )}
     </section>
