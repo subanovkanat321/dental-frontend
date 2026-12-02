@@ -23,6 +23,7 @@ import { PlanView } from './PlanView'
 import { SmileScreen } from './SmileScreen'
 import { FindScreen, type FindPreset } from './FindScreen'
 import { OpinionScreen } from './OpinionScreen'
+import { DoctorsScreen, HomeScreen } from './HomeScreen'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
 import { Loading } from '../layout/Loading'
@@ -33,6 +34,12 @@ type Booking = Schemas['BookingViewsBooking']
 type Relation = NonNullable<Schemas['RelativesRelative']['relation']>
 
 type Screen =
+  /** Главная (2026-12-02): ближайший приём и быстрые действия — первый экран, когда есть запись */
+  | { name: 'home' }
+  /** «Врачи клиники» с главной */
+  | { name: 'doctors' }
+  /** «О клинике» с главной: адрес, связаться, план, новости */
+  | { name: 'clinic' }
   /** «🔎 Найти врача» (этап 2а, п. 6): свободно сегодня, поиск по услуге и цене, фильтры — ?screen=find из бота */
   | { name: 'find'; back: Screen | null }
   /**
@@ -78,13 +85,13 @@ function firstScreen(me: Me): Screen {
   if (me.clinicChoices?.length || params.get('screen') === 'find') return { name: 'find', back: null }
   const again = (me.doctors ?? []).find((d) => d.id === Number(params.get('doctor')))
   const nearest = bookingsOf(me)[0]
-  const home: Screen = nearest ? { name: 'booking' } : again ? { name: 'book', doctorId: again.id } : bookStart()
+  const home: Screen = nearest ? { name: 'home' } : again ? { name: 'book', doctorId: again.id } : bookStart()
   if (params.get('screen') === 'plan') return { name: 'plan', back: home }
   if (params.get('screen') === 'smile') return { name: 'smile', back: home }
   // «📅 Записаться на 1-й этап» под планом — сразу запись, даже если уже есть другая
   if (params.get('screen') === 'book') return bookStart()
   if (nearest && params.get('screen') === 'reschedule') return { name: 'reschedule', id: nearest.id }
-  if (nearest) return { name: 'booking' }
+  if (nearest) return { name: 'home' }
   if (again) return { name: 'book', doctorId: again.id }
   return bookStart()
 }
@@ -212,6 +219,10 @@ export default function PatientApp({ me }: { me: Me }) {
       <OfflineNotice text={t('offline')} updatingText={t('updatingNotice')} />
       {notice && <p className="notice tone-ok" role="status">{notice}</p>}
       {me.elsewhere?.booking?.startAt && current.name !== 'privacy' && current.name !== 'find' && <Elsewhere ctx={ctx} />}
+      {current.name === 'home' && <HomeView ctx={ctx} bookings={bookings} />}
+      {current.name === 'doctors' && <DoctorsScreen t={t} me={me} top={<ClinicSwitch ctx={ctx} />} onBack={() => ctx.go({ name: 'home' })}
+        onBook={(doctorId) => ctx.go({ name: 'book', doctorId, back: { name: 'doctors' } })} />}
+      {current.name === 'clinic' && <ClinicScreen ctx={ctx} />}
       {current.name === 'find' && <FindView ctx={ctx} back={current.back} />}
       {current.name === 'book' && <BookScreen ctx={ctx} initialDoctor={current.doctorId} preset={current.preset} back={current.back} />}
       {current.name === 'booking' && (opened ? <BookingScreen key={opened.id} ctx={ctx} b={opened} />
@@ -227,15 +238,16 @@ export default function PatientApp({ me }: { me: Me }) {
   )
 }
 
-type Tab = 'find' | 'bookings' | 'smile'
+type Tab = 'home' | 'find' | 'bookings' | 'smile'
 
-/** Какая вкладка подсвечена: поиск, «Моя улыбка» или всё про записи (запись, перенос, план, новости). */
+/** Какая вкладка подсвечена: главная (и её «Врачи», «Клиника»), поиск, «Моя улыбка» или всё про записи (запись, перенос, план, новости). */
 function tabOf(s: Screen): Tab {
+  if (s.name === 'home' || s.name === 'doctors' || s.name === 'clinic') return 'home'
   return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' ? 'smile' : 'bookings'
 }
 
 /**
- * Нижние вкладки Mini App, как в приложениях Telegram: «🔎 Найти врача», «📅 Мои записи», «😁 Моя улыбка». Высота 60px
+ * Нижние вкладки Mini App, как в приложениях Telegram: «🏠 Главная», «🔎 Найти врача», «📅 Мои записи», «😁 Моя улыбка». Высота 60px
  * и отступ безопасной зоны iPhone; открытая — цветом и полоской. Пока внизу своя главная кнопка («Записаться»,
  * «Перенести») — вкладки прячутся (patient.css, :has): две полосы внизу путают. «Назад» Telegram — у каждого экрана свой.
  */
@@ -243,12 +255,13 @@ function TabBar({ ctx }: { ctx: Ctx }) {
   const { me, t } = ctx
   const active = tabOf(ctx.screen)
   const go = (tab: Tab) => {
-    if (tab === 'find') ctx.go({ name: 'find', back: null })
+    if (tab === 'home') ctx.go({ name: 'home' })
+    else if (tab === 'find') ctx.go({ name: 'find', back: null })
     else if (tab === 'smile') ctx.go({ name: 'smile', back: null })
     // Записей нет: клиника выбрана — запись в ней; не выбрана — «Записей пока нет» и «Найти врача»
     else ctx.go(bookingsOf(me).length || me.clinicChoices?.length ? { name: 'booking' } : bookStart())
   }
-  const tabs: [Tab, string, string][] = [['find', '🔎', t('tabFind')], ['bookings', '📅', t('tabBookings')], ['smile', '😁', t('tabSmile')]]
+  const tabs: [Tab, string, string][] = [['home', '🏠', t('tabHome')], ['find', '🔎', t('tabFind')], ['bookings', '📅', t('tabBookings')], ['smile', '😁', t('tabSmile')]]
   return (
     <nav className="tab-bar" aria-label={t('tabs')}>
       {tabs.map(([tab, icon, label]) => (
@@ -258,6 +271,48 @@ function TabBar({ ctx }: { ctx: Ctx }) {
         </button>
       ))}
     </nav>
+  )
+}
+
+/** Главная: экран — в HomeScreen, здесь — переходы. */
+function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
+  const { me, t, lang } = ctx
+  const client = useQueryClient()
+  return (
+    <HomeScreen t={t} lang={lang} me={me} bookings={bookings} top={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /></>} actions={{
+      open: (id) => ctx.go({ name: 'booking', id }),
+      move: (id) => ctx.go({ name: 'reschedule', id }),
+      all: () => ctx.go(bookings.length || me.clinicChoices?.length ? { name: 'booking' } : bookStart()),
+      book: () => ctx.go({ name: 'book', back: { name: 'home' } }),
+      doctors: () => ctx.go({ name: 'doctors' }),
+      clinic: () => ctx.go({ name: 'clinic' }),
+      cancelled: (id) => {
+        client.setQueryData<Me>(['me'], (old) => {
+          if (!old) return old
+          const rest = bookingsOf(old).filter((x) => x.id !== id)
+          return { ...old, booking: rest[0], bookings: rest, waiting: rest[0]?.waiting ?? false }
+        })
+        ctx.reload(t('cancelled'))
+      },
+      errorText: (e) => errorText(t, e, me.clinicContact),
+    }} />
+  )
+}
+
+/** «О клинике» с главной: адрес и 2ГИС, позвонить и WhatsApp, план лечения, новости, «Приведи друга». */
+function ClinicScreen({ ctx }: { ctx: Ctx }) {
+  const { me, t } = ctx
+  const c = me.clinic
+  return (
+    <section className="screen">
+      <BackButton onBack={() => ctx.go({ name: 'home' })} />
+      <h1>{t('clinicTitle')}</h1>
+      <ClinicSwitch ctx={ctx} />
+      {(c?.brandName || c?.name) && <p className="big clinic-name">🏥 {c.brandName || c.name}</p>}
+      <ClinicCard ctx={ctx} />
+      <ClinicContacts ctx={ctx} />
+      <Footer ctx={ctx} />
+    </section>
   )
 }
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { api, ApiError, unwrap } from '../api/client'
 import { telegram } from '../lib/telegram'
-import { currentSubscription, pushSupport } from './push'
+import { connectedHere, pushSupport } from './push'
 import { PUSH_KEY, useEnablePush, type PushView } from './useEnablePush'
 import './pwa.css'
 
@@ -45,13 +45,23 @@ function NotificationsBody() {
 
   useEffect(() => {
     let alive = true
-    void currentSubscription().then((s) => { if (alive) setHere(s != null) })
+    void connectedHere().then((s) => { if (alive) setHere(s) })
     return () => { alive = false }
   }, [])
 
   if (view.isPending) return null
+  // Приложение для iPhone из App Store: своих уведомлений пока нет (src/native/push.ts) — честно говорим, куда они идут
+  if (support === 'native-later') {
+    return (
+      <Section>
+        <p>Уведомления о записях, переносах и вопросах пациентов приходят в Telegram — от бота клиники.</p>
+        <p className="hint">Уведомления в приложение Tish для iPhone появятся в следующей версии.</p>
+      </Section>
+    )
+  }
+  const native = support === 'native'
   // Ключей нет на сервере — выбора нет, всё в Telegram: так и говорим, а не пустая страница с одним заголовком
-  if (!view.data?.enabled || !view.data.publicKey) {
+  if (!view.data?.enabled || (native ? !view.data.nativePush : !view.data.publicKey)) {
     return (
       <Section>
         <p>Уведомления о записях, переносах и вопросах пациентов приходят в Telegram — от бота клиники.</p>
@@ -60,7 +70,7 @@ function NotificationsBody() {
     )
   }
   const data = view.data
-  const publicKey = view.data.publicKey
+  const publicKey = view.data.publicKey ?? null
   const app = data.channel === 'APP'
   const devices = data.devices ?? []
   // Вход по SMS: Telegram нет — только приложение; не включил — о записях узнает администратор
@@ -110,6 +120,9 @@ function NotificationsBody() {
     status = <p>{noTelegram ? 'Этот браузер не умеет уведомления — сообщения о записях получит руководитель.'
       : 'Этот браузер не умеет уведомления — они приходят в Telegram.'} Подойдут Chrome, Edge, Firefox,
       Safari на Mac, а на iPhone — приложение с экрана «Домой».</p>
+  } else if (allowed === 'denied' && native) {
+    status = <p className="pwa-warn">🚫 Уведомления для Tish запрещены в телефоне. Разрешите: «Настройки» телефона →
+      «Приложения» → Tish → «Уведомления». Потом нажмите «В приложение» ещё раз.</p>
   } else if (allowed === 'denied') {
     status = <p className="pwa-warn">🚫 Уведомления для Tish запрещены в браузере. Разрешите: значок слева от адреса
       (🔒) → «Уведомления» → «Разрешить»; в приложении на телефоне — «Настройки» телефона → Tish → «Уведомления».
@@ -146,7 +159,7 @@ function NotificationsBody() {
         <div className="field"><span>Куда присылать</span>
           <div className="segments" role="group" aria-label="Куда присылать уведомления">
             <button type="button" aria-pressed={!app} disabled={busy} onClick={() => void toTelegram()}>Telegram</button>
-            <button type="button" aria-pressed={app} disabled={busy || support !== 'ok'} onClick={() => { if (!(app && here)) void toApp() }}>В приложение</button>
+            <button type="button" aria-pressed={app} disabled={busy || (support !== 'ok' && !native)} onClick={() => { if (!(app && here)) void toApp() }}>В приложение</button>
           </div>
         </div>
       )}

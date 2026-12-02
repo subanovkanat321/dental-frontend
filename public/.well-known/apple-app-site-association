@@ -1,0 +1,27 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["REPLACE_WITH_TEAM_ID.kg.tish.app"],
+        "components": [
+          { "/": "/" },
+          { "/": "/c/*" },
+          { "/": "/clinics" },
+          { "/": "/clinic" },
+          { "/": "/prices*" },
+          { "/": "/articles*" },
+          { "/": "/login" },
+          { "/": "/start*" },
+          { "/": "/invite" },
+          { "/": "/app" },
+          { "/": "/demo" },
+          { "/": "/atlas*" },
+          { "/": "/learn*" },
+          { "/": "/r/*" },
+          { "/": "/pay/*" },
+          { "/": "/plan" }
+        ]
+      }
+    ]
+  }
+}

@@ -68,6 +68,7 @@ test('у мамы своя запись: «Записать ещё» → «Ко�
   })
   const user = userEvent.setup()
   renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Подробнее' }))
   expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: '＋ Записать ещё — себя или ребёнка' }))
 
@@ -166,6 +167,9 @@ test('«Мои записи» по-русски и по-кыргызски: чь
   )
   const user = userEvent.setup()
   renderApp()
+  // Главная: ближайшая — своя запись, «Бардык жазылуулар: 2» — список
+  expect(await screen.findByRole('heading', { name: 'Жакынкы кабыл алууңуз' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Бардык жазылуулар: 2/ }))
   expect(await screen.findByRole('heading', { name: 'Менин жазылууларым' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Сиз/ })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /Аружан Асанова/ }))
@@ -175,6 +179,6 @@ test('«Мои записи» по-русски и по-кыргызски: чь
   expect(screen.getByRole('heading', { name: 'Запись: Аружан Асанова' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Отменить запись' }))
   await user.click(screen.getByRole('button', { name: /Точно отменить/ }))
-  expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Ваш ближайший приём' })).toBeInTheDocument()
   expect(cancelled).toEqual(['12'])
 })

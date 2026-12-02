@@ -196,6 +196,9 @@ test('«Ваша запись» по-кыргызски: хочу раньше �
   )
   const user = userEvent.setup()
   renderApp()
+  // Первым — главная с ближайшим приёмом; «Толугураак» — сама запись
+  expect(await screen.findByRole('heading', { name: 'Жакынкы кабыл алууңуз' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Толугураак' }))
   expect(await screen.findByRole('heading', { name: 'Сиздин жазылууңуз' })).toBeInTheDocument()
   expect(screen.getByText('✅ Ырасталды')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /Эртерээк келгим келет/ }))
@@ -224,6 +227,7 @@ test('своя запись: «Позвонить» на каждый номер
   }))))
   const user = userEvent.setup()
   const first = renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Подробнее' }))
   const calls = await screen.findAllByRole('link', { name: /Позвонить/ })
   expect(calls.map((a) => a.getAttribute('href'))).toEqual(['tel:+996555000111', 'tel:+77012345678'])
   // В Telegram tel: не работает — звонок через свою страницу call.html в браузере
@@ -234,6 +238,7 @@ test('своя запись: «Позвонить» на каждый номер
 
   whatsappPhone = undefined
   renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Подробнее' }))
   expect(await screen.findAllByRole('link', { name: /Позвонить/ })).toHaveLength(2)
   expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument()
 })

@@ -3076,6 +3076,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/push/app-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["appToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/push/app-token/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeAppToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchases": {
         parameters: {
             query?: never;
@@ -10086,6 +10118,7 @@ export interface components {
             channel?: string;
             devices?: string[];
             noTelegram: boolean;
+            nativePush: boolean;
         };
         PromoCodesRequest: {
             code?: string;
@@ -12556,6 +12589,13 @@ export interface components {
             endpoint?: string;
             p256dh?: string;
             auth?: string;
+        };
+        PushControllerAppTokenForm: {
+            token?: string;
+            platform?: string;
+        };
+        PushControllerAppTokenRemoveForm: {
+            token?: string;
         };
         PurchaseViewsSend: {
             /** Format: int64 */
@@ -23701,6 +23741,54 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PushControllerSubscriptionForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushControllerPushView"];
+                };
+            };
+        };
+    };
+    appToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushControllerAppTokenForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushControllerPushView"];
+                };
+            };
+        };
+    };
+    removeAppToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushControllerAppTokenRemoveForm"];
             };
         };
         responses: {

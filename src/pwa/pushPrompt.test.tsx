@@ -23,7 +23,7 @@ const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/test-device'
 const WAIT = { timeout: 3000 }
 
 function view(patch: Partial<Schemas['PushControllerPushView']> = {}): Schemas['PushControllerPushView'] {
-  return { enabled: true, publicKey: KEY, channel: 'TELEGRAM', devices: [], noTelegram: false, ...patch }
+  return { enabled: true, publicKey: KEY, channel: 'TELEGRAM', devices: [], noTelegram: false, nativePush: false, ...patch }
 }
 
 function subscription(): PushSubscription {

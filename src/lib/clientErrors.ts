@@ -1,4 +1,5 @@
 import { reportClientError } from '../api/client'
+import { isNativeApp } from '../native/native'
 import { isIos, isStandalone } from '../pwa/pwa'
 
 /**
@@ -175,7 +176,7 @@ export function platform(): string {
     const p = app.platform ?? ''
     return `tg-${p === 'ios' || p === 'android' ? p : p ? 'desktop' : os}`
   }
-  return `${isStandalone() ? 'pwa' : 'browser'}-${os}`
+  return `${isNativeApp() ? 'app' : isStandalone() ? 'pwa' : 'browser'}-${os}`
 }
 
 /** Коротко о браузере: «iPhone OS 17_4 · Safari 17», «Android 14 · Chrome 129». */

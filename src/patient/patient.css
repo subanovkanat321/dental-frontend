@@ -319,3 +319,20 @@
 .time-ask-fields { display: grid; gap: 16px; }
 .time-ask-fields .field { margin: 0; }
 .comment-count { display: block; margin-top: -6px; text-align: right; font-size: .8rem; }
+
+/* Главная (2026-12-02, идеи с zenova-med.com): карточка ближайшего приёма и четыре быстрых действия плитками */
+.patient .home-next-title { margin: 0; font-size: .95rem; color: var(--hint); }
+.patient .home-doctor { display: flex; align-items: center; gap: 12px; }
+.patient .home-doctor > img, .patient .home-doctor .doctor-initials { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; font-size: 1.1rem; }
+.patient .home-next-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.patient .home-cancel { justify-self: start; color: var(--hint); }
+.patient .quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.patient .quick-action { display: grid; justify-items: center; gap: 6px; min-height: 84px; padding: 10px 2px; border: 1px solid var(--separator);
+  border-radius: 16px; background: var(--card); color: var(--text); font: 500 .85rem/1.2 var(--body, inherit); text-align: center; cursor: pointer; }
+.patient .quick-action:active { background: var(--sunken); }
+/* Подпись — 13px, как у вкладок (база телефона 17px: «Записаться» не влезало в четверть ширины) */
+.patient .quick-action > span:last-child { max-width: 100%; font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }
+.patient .quick-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); font-size: 1.35rem; }
+.patient .doctor-row { cursor: default; align-items: flex-start; }
+.patient .doctor-row .btn { justify-self: start; margin-top: 4px; }
+.patient .clinic-name { margin: 0; font: 700 1.1rem var(--display); }

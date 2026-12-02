@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Фирменный бирюзовый Tish (tokens.css фронта: --accent) — под полосой статуса и полосой навигации -->
+    <color name="tish_brand">#0E8A80</color>
+</resources>

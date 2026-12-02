@@ -1,3 +1,5 @@
+import { nativeConnected, nativePermission, nativePushLater, nativePushSupported } from '../native/push'
+import { isNativeApp } from '../native/native'
 import { isIos, isStandalone } from './pwa'
 
 /**
@@ -7,10 +9,15 @@ import { isIos, isStandalone } from './pwa'
  * В localStorage ничего не кладём: подписку браузер хранит сам.
  */
 
-/** ok — можно; ios-install — iPhone в Safari: push только у приложения с экрана «Домой»; unsupported — браузер не умеет. */
-export type PushSupport = 'ok' | 'ios-install' | 'unsupported'
+/**
+ * ok — можно (Web Push); ios-install — iPhone в Safari: push только у приложения с экрана «Домой»; unsupported — браузер
+ * не умеет; native — приложение из магазина, свои уведомления (FCM, src/native/push.ts); native-later — приложение для
+ * iPhone, где их ещё нет (уведомления пока в Telegram).
+ */
+export type PushSupport = 'ok' | 'ios-install' | 'unsupported' | 'native' | 'native-later'
 
 export function pushSupport(): PushSupport {
+  if (isNativeApp()) return nativePushSupported() ? 'native' : nativePushLater() ? 'native-later' : 'unsupported'
   if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) return 'ok'
   return isIos() && !isStandalone() ? 'ios-install' : 'unsupported'
 }
@@ -50,6 +57,12 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   } catch {
     return null
   }
+}
+
+/** Это устройство получает уведомления: подписка браузера или (приложение из магазина) подключено и разрешено. */
+export async function connectedHere(): Promise<boolean> {
+  if (pushSupport() === 'native') return nativeConnected() && (await nativePermission()) === 'granted'
+  return (await currentSubscription()) != null
 }
 
 export type DeviceSubscription = { endpoint: string; p256dh: string; auth: string }
