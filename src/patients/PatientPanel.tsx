@@ -45,6 +45,7 @@ import { serviceLabel } from '../schedule/lineLabel'
 import { PatientHistory } from './PatientHistory'
 import { DuplicatesLine, MergeWithOther } from './Duplicates'
 import { MoneySummary } from './MoneySummary'
+import { BonusBalance } from './BonusBalance'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -279,6 +280,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           {patient && <PatientTagsLine patient={patient} me={me} />}
           {/* «Похожие карточки: 1» — возможный дубль (шаг 8А); руководитель объединяет из окна */}
           {patient && <DuplicatesLine patient={patient} me={me} onOpenPatient={onOpenPatient} />}
+          {/* «🎁 Бонусы: X» (V288) — бонусы клиники включены и остаток больше нуля; ассистент денег не видит */}
+          {patient?.id != null && seesAdvance(me) && <BonusBalance patientId={patient.id} />}
           {(moneyLine || treatingName || next || (noShow ?? 0) > 0) && (
             <div className="patient-facts">
               {moneyLine && (

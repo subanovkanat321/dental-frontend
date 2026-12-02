@@ -8,7 +8,7 @@ type Account = Schemas['CashbackAccount']
 const KIND: Record<string, string> = { EARN: 'начислено', EARN_UNDO: 'начисление отменено', SPEND: 'списано', SPEND_UNDO: 'списание отменено' }
 
 /**
- * «🎁 Списать бонусы (доступно X)» в оплате (п. 11): ставит скидку «Бонусы» суммой — не больше остатка и предела клиники;
+ * «🎁 Бонусы: X · Списать N» в оплате (п. 11): ставит скидку «Бонусы» суммой — не больше остатка и предела клиники;
  * стоимость со скидкой считает и проверяет сервер. Списано — строка с суммой и «Не списывать»; ниже — журнал бонусов.
  *
  * @param spentHere уже списано в этой оплате (при «Изменить» — доступно снова)
@@ -29,12 +29,13 @@ export function BonusNote({ account, price, spentHere, discount, onChange }: {
         </>
       ) : (
         <>
-          <span>🎁 У пациента бонусы: <strong className="num">{somText(available)}</strong> · списать можно до {account.spendPercent} % счёта</span>
+          <span>🎁 Бонусы: <strong className="num">{somText(available)}</strong> · </span>
           <button type="button" className="btn small" disabled={max < 1 || (discount != null && discount.reason !== '')}
             title={discount ? 'Бонусы и другая скидка в одной оплате не складываются' : undefined}
             onClick={() => onChange({ kind: 'som', value: String(max), reason: 'BONUS', comment: '' })}>
-            Списать бонусы{max > 0 ? ` (${somText(max)})` : ''}
+            Списать{max > 0 ? ` ${somText(max)}` : ''}
           </button>
+          {' '}<span className="hint small">до {account.spendPercent} % счёта{max < 1 && !price ? ' — укажите стоимость' : ''}</span>
         </>
       )}
       {discount != null && !using && <span className="hint small">Бонусы и другая скидка в одной оплате не складываются.</span>}

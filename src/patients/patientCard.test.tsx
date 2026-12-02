@@ -158,3 +158,19 @@ test('чужой пациент врача (access.medical = false): анкет�
   expect(await screen.findByText('Карту зубов видят врачи, у которых был приём с этим пациентом, и руководитель')).toBeInTheDocument()
   expect(asked).toEqual([])
 })
+
+test('«🎁 Бонусы: X» в шапке — только когда бонусы клиники включены и остаток больше нуля', async () => {
+  backend({ patient: { id: 6, fullName: 'Бермет Бонусова', phone: '996777555600', telegram: true }, done: 2, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] },
+    me, [http.get('*/api/patients/6/cashback', () => HttpResponse.json({ enabled: true, balanceSom: 1250, earnPercent: 5, spendPercent: 30, entries: [] } satisfies Schemas['CashbackAccount']))])
+  renderApp()
+  const panel = await openCard('Бермет Бонусова')
+  expect(await within(panel).findByText(/🎁 Бонусы:/)).toHaveTextContent(/🎁 Бонусы: 1\s250 сом · списать до 30 % счёта/)
+})
+
+test('бонусы выключены — строки бонусов в шапке нет', async () => {
+  backend({ patient: { id: 7, fullName: 'Без Бонусов', phone: '996777555601', telegram: true }, done: 2, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] })
+  renderApp()
+  const panel = await openCard('Без Бонусов')
+  await within(panel).findByText(/в боте/)
+  expect(panel).not.toHaveTextContent('🎁 Бонусы')
+})
