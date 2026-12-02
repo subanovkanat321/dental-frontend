@@ -64,6 +64,26 @@ export function siteTexts(d: { profile?: { slogan?: string; faq: Faq[] }; defaul
   }
 }
 
+/**
+ * «О клинике» на языке страницы: свой текст клиники; не написала — стандартный с сервера (defaults[lang].about, ClinicSiteDefaults
+ * бэкенда: один из 4 вариантов, выбранный по коду клиники); ответ без defaults (бэкенд старее) — автотекст из данных.
+ */
+export function siteAbout(d: Parameters<typeof autoAbout>[0] & { profile?: { about?: string }; defaults?: Schemas['ClinicPageControllerDefaults'] },
+  lang: 'ru' | 'ky'): string | null {
+  const std = d.defaults
+  if (std?.about && std[lang].about) return std[lang].about
+  return d.profile?.about ?? autoAbout(d, lang)
+}
+
+/**
+ * «Другой вариант» в CRM: следующий из вариантов стандартного текста по кругу; current не из списка — первый.
+ */
+export function nextVariant(variants: readonly string[], current: string): string {
+  if (!variants.length) return current
+  const i = variants.indexOf(current)
+  return variants[(i + 1) % variants.length]!
+}
+
 /** Подсказки-шаблоны частых вопросов: вопрос подставляется, ответ клиника пишет сама (a — только пример в поле). */
 export const FAQ_TEMPLATES: { q: string; a: string }[] = [
   { q: 'Будет ли больно?', a: 'Лечим с современной анестезией — большинство пациентов ничего не чувствуют.' },

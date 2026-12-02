@@ -44,3 +44,12 @@
 .cs-std { justify-self: start; margin: 0; padding: 4px 10px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink);
   font-size: .85rem; font-weight: 500; }
 .cs-std-reset { margin: 0; }
+
+/* «Другой вариант» / «Взять этот текст»: 4 готовых варианта стандартного слогана и «О клинике» — карточка-образец под полем */
+.cs-variants { display: grid; gap: 8px; margin-top: 4px; padding: 12px 14px; border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md); background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.cs-variants-head { margin: 0; color: var(--accent-ink); font-weight: 600; }
+.cs-variant-text { margin: 0; font-size: .95rem; line-height: 1.5; white-space: pre-line; }
+.cs-variants-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-variant-take:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.cs-variant-take:disabled { opacity: .55; cursor: default; }
