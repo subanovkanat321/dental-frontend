@@ -3839,3 +3839,10 @@ button.history-link:hover .history-text { color: var(--link); }
 /* «Отмечены как разные люди» → «Вернуть» (Duplicates.tsx) */
 .plain-list { list-style: none; margin: 0; padding: 0; }
 .not-dup-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--separator); }
+
+/* «Мой профиль → Удаление аккаунта» (DeleteAccountSection): что удалится и что останется — списком, кнопка — красной заливкой */
+.delete-account h3, .delete-clinic h3 { margin: 0; font-size: 1rem; }
+.delete-account-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.delete-account .row-actions, .delete-clinic .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.danger-fill { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+.btn.danger-fill:disabled { opacity: .5; }

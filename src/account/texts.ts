@@ -64,9 +64,12 @@ export const TICKET_KINDS: Record<string, { title: string; emoji: string; hint: 
   IDEA: { title: 'Идея', emoji: '💡', hint: 'Что сделать удобнее или добавить?' },
 }
 
+/** Запрос руководителя «Удалить клинику» («Мой профиль») — в форме «Написать в Tish» его не выбрать, только показать. */
+const DELETION_KIND = { title: 'Удаление клиники', emoji: '🗑', hint: '' }
+
 /** Тип обращения одной строкой: «⚠️ Что-то не работает». */
 export function ticketKind(kind?: string | null): string {
-  const k = TICKET_KINDS[kind ?? 'QUESTION'] ?? TICKET_KINDS.QUESTION!
+  const k = (kind === 'DELETION' ? DELETION_KIND : TICKET_KINDS[kind ?? 'QUESTION']) ?? TICKET_KINDS.QUESTION!
   return `${k.emoji} ${k.title}`
 }
 

@@ -223,8 +223,9 @@ test('с Telegram «Логин и пароль» — внизу профиля, 
   await userEvent.setup().click(within(section).getByRole('button', { name: 'Подсказка: Пароль' }))
   expect(within(section).getByRole('note')).toHaveTextContent('Логин и пароль нужны, только если вы входите без Telegram — по логину или номеру телефона.')
   // После «Телефона» и всего профиля — последним блоком
-  // Последний раздел профиля — «Логин и пароль»; ниже только «Выход»
-  const groups = screen.getAllByRole('region').filter((r) => r.classList.contains('settings-group') && r.getAttribute('aria-label') !== 'Выход')
+  // Последний раздел профиля — «Логин и пароль»; ниже только «Удаление аккаунта» и «Выход»
+  const groups = screen.getAllByRole('region').filter((r) => r.classList.contains('settings-group')
+    && !['Выход', 'Удаление аккаунта'].includes(r.getAttribute('aria-label') ?? ''))
   expect(groups.at(-1)).toBe(section)
 })
 

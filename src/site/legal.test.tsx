@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { Privacy, Terms } from './Legal'
-import { PRIVACY, TERMS } from './legal/content'
+import { AccountDelete, Privacy, Terms } from './Legal'
+import { DELETION, PRIVACY, TERMS } from './legal/content'
 
 beforeEach(() => {
   localStorage.clear()
@@ -38,7 +38,7 @@ test('/privacy?lang=ky — сразу на кыргызском (ссылка и
 })
 
 test('ru и ky — одни и те же разделы', () => {
-  for (const docs of [PRIVACY, TERMS]) expect(docs.ky.sections.map((s) => s.id)).toEqual(docs.ru.sections.map((s) => s.id))
+  for (const docs of [PRIVACY, TERMS, DELETION]) expect(docs.ky.sections.map((s) => s.id)).toEqual(docs.ru.sections.map((s) => s.id))
 })
 
 test('/terms: условия со ссылкой на политику', () => {
@@ -46,4 +46,14 @@ test('/terms: условия со ссылкой на политику', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Условия использования Tish' })).toBeInTheDocument()
   expect(screen.getByText(/не ставит диагнозов/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Политика конфиденциальности' })).toHaveAttribute('href', '/privacy')
+})
+
+test('/account-delete: как удалить аккаунт, клинику и данные пациента; после удаления — «Ваш аккаунт удалён», без пометки-черновика', () => {
+  window.history.replaceState(null, '', '/account-delete?done=1')
+  render(<AccountDelete />)
+  expect(screen.getByRole('heading', { level: 1, name: 'Как удалить аккаунт Tish' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Ваш аккаунт удалён')
+  expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  expect(screen.getByText(/«Мой профиль» → внизу «Удалить аккаунт»/)).toBeInTheDocument()
+  expect(screen.getByText(/Попросить удалить клинику/)).toBeInTheDocument()
 })

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, type ReactNode } from 'react'
 
-import { PLACEHOLDER, PRIVACY, TERMS, type Block, type Lang, type LegalDoc } from './legal/content'
+import { DELETION, PLACEHOLDER, PRIVACY, TERMS, type Block, type Lang, type LegalDoc } from './legal/content'
 import { UI } from './legal/labels'
 import { SiteHeader } from './SiteHeader'
 import { useSiteLang } from './web'
@@ -46,7 +46,7 @@ export function LegalLinks({ lang = 'ru' }: { lang?: Lang }) {
 }
 
 /** Страница-документ: заголовок, пометка-черновик для владельца, оглавление, разделы. */
-export function LegalPage({ docs, children }: { docs: Record<Lang, LegalDoc>; children?: (lang: Lang) => ReactNode }) {
+export function LegalPage({ docs, draft = true, children }: { docs: Record<Lang, LegalDoc>; draft?: boolean; children?: (lang: Lang) => ReactNode }) {
   const [lang, setLang] = useLegalLang()
   const doc = docs[lang]
   const t = UI[lang]
@@ -63,7 +63,7 @@ export function LegalPage({ docs, children }: { docs: Record<Lang, LegalDoc>; ch
       <h1>{doc.title}</h1>
       <p className="hint legal-updated">{t.updated}</p>
       {/* Пометка владельцу: пока текст не проверен юристом. Убрать вместе с «[заполнит владелец]» в content.ts */}
-      <aside className="legal-draft" role="note">⚖️ {t.draft}</aside>
+      {draft && <aside className="legal-draft" role="note">⚖️ {t.draft}</aside>}
       <p className="legal-lead">{doc.lead}</p>
       {children?.(lang)}
       {doc.sections.length > 3 && (
@@ -91,4 +91,16 @@ export function Privacy() {
 
 export function Terms() {
   return <LegalPage docs={TERMS} />
+}
+
+/** /account-delete — после удаления (?done=1) сверху «Аккаунт удалён». */
+export function AccountDelete() {
+  const done = new URLSearchParams(window.location.search).get('done') === '1'
+  return (
+    <LegalPage docs={DELETION} draft={false}>
+      {(lang) => done && (
+        <p className="legal-done" role="status">{lang === 'ky' ? '✅ Аккаунтуңуз өчүрүлдү. Tishти колдонгонуңуз үчүн рахмат.' : '✅ Ваш аккаунт удалён. Спасибо, что пользовались Tish.'}</p>
+      )}
+    </LegalPage>
+  )
 }

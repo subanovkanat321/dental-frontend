@@ -14,6 +14,7 @@ import { useCountdown } from '../lib/otp'
 import { Icon } from '../layout/Icon'
 import { telegram } from '../lib/telegram'
 import { PasswordSection } from './PasswordSection'
+import { DeleteAccountSection } from './DeleteAccountSection'
 import { TelegramSection } from './TelegramSection'
 import { showsPlatform } from '../platform/platformAccess'
 import { HelpHint } from '../help/HelpHint'
@@ -64,6 +65,8 @@ export function ProfilePage({ me, onBack, footer }: { me: Me; onBack: () => void
       <TelegramSection />
       {/* Внизу, не «надо сделать»: логин с паролем — для входа без Telegram */}
       <PasswordSection platform={showsPlatform(me)} />
+      {/* Совсем внизу: удалить свой аккаунт, руководителю — попросить удалить клинику (Apple 5.1.1(v)) */}
+      <DeleteAccountSection />
       {footer}
     </section>
   )

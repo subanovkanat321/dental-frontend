@@ -2788,6 +2788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/support/clinic-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinicDeletion"];
+        put?: never;
+        post: operations["requestClinicDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/support/chat": {
         parameters: {
             query?: never;
@@ -4900,6 +4916,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/account-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview_4"];
+        put?: never;
+        post: operations["delete_19"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads": {
         parameters: {
             query?: never;
@@ -5275,7 +5307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_4"];
+        get: operations["preview_5"];
         put?: never;
         post: operations["apply_3"];
         delete?: never;
@@ -5389,7 +5421,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_5"];
+        post: operations["preview_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5405,7 +5437,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_6"];
+        post: operations["preview_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5630,7 +5662,7 @@ export interface paths {
         get: operations["get_8"];
         put?: never;
         post: operations["rotate"];
-        delete: operations["delete_19"];
+        delete: operations["delete_20"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5725,7 +5757,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_7"];
+        post: operations["preview_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6316,6 +6348,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["tariffs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7662,7 +7710,7 @@ export interface paths {
         get: operations["content"];
         put?: never;
         post?: never;
-        delete: operations["delete_20"];
+        delete: operations["delete_21"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8926,7 +8974,7 @@ export interface paths {
         get: operations["get_18"];
         put?: never;
         post?: never;
-        delete: operations["delete_21"];
+        delete: operations["delete_22"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9083,7 +9131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["stats"];
+        get: operations["stats_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9422,7 +9470,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_22"];
+        delete: operations["delete_23"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9454,7 +9502,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_23"];
+        delete: operations["delete_24"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9486,7 +9534,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_24"];
+        delete: operations["delete_25"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9534,7 +9582,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_25"];
+        delete: operations["delete_26"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9582,7 +9630,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_26"];
+        delete: operations["delete_27"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12481,7 +12529,7 @@ export interface components {
             clinicId: number;
             clinicName?: string;
             /** @enum {string} */
-            kind?: "QUESTION" | "IDEA" | "PROBLEM";
+            kind?: "QUESTION" | "IDEA" | "PROBLEM" | "DELETION";
             /** @enum {string} */
             status?: "OPEN" | "ANSWERED" | "CLOSED";
             author?: string;
@@ -12492,6 +12540,15 @@ export interface components {
             updatedAt?: string;
             viaBot: boolean;
             escalated: boolean;
+        };
+        SupportControllerDeletionRequest: {
+            reason?: string;
+        };
+        SupportTicketsClinicDeletion: {
+            /** Format: date-time */
+            requestedAt?: string;
+            /** Format: int64 */
+            ticketId?: number;
         };
         SupportControllerChatQuestion: {
             /** Format: int64 */
@@ -13367,6 +13424,9 @@ export interface components {
         MyEmailControllerEmailCode: {
             email: string;
         };
+        AccountDeletionControllerRequest: {
+            confirm?: string;
+        };
         LeadControllerStatusChange: {
             /** @enum {string} */
             status?: "NEW" | "NO_ANSWER" | "THINKING" | "BOOKED" | "REFUSED";
@@ -14036,6 +14096,17 @@ export interface components {
             /** Format: int64 */
             secondsLeft: number;
             error?: string;
+        };
+        PublicStatsControllerStats: {
+            /** Format: int32 */
+            clinics?: number;
+            /** Format: int64 */
+            visits?: number;
+            rating?: number;
+            /** Format: int64 */
+            ratings?: number;
+            /** Format: date-time */
+            at: string;
         };
         SignupControllerAvailability: {
             telegram: boolean;
@@ -16227,6 +16298,13 @@ export interface components {
             /** Format: int64 */
             clinicAfterSharedSom?: number;
             rentTwice: boolean;
+        };
+        AccountDeletionPreview: {
+            allowed: boolean;
+            lastAdmin: boolean;
+            admin: boolean;
+            doctor: boolean;
+            platform: boolean;
         };
         LeadControllerSummary: {
             /** Format: int32 */
@@ -23126,7 +23204,7 @@ export interface operations {
     create_3: {
         parameters: {
             query?: {
-                kind?: "QUESTION" | "IDEA" | "PROBLEM";
+                kind?: "QUESTION" | "IDEA" | "PROBLEM" | "DELETION";
                 text?: string;
             };
             header?: never;
@@ -23149,6 +23227,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupportTicketsThread"];
+                };
+            };
+        };
+    };
+    clinicDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketsClinicDeletion"];
+                };
+            };
+        };
+    };
+    requestClinicDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupportControllerDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketsClinicDeletion"];
                 };
             };
         };
@@ -27157,6 +27279,48 @@ export interface operations {
             };
         };
     };
+    preview_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionPreview"];
+                };
+            };
+        };
+    };
+    delete_19: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionControllerRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_10: {
         parameters: {
             query?: never;
@@ -27943,7 +28107,7 @@ export interface operations {
             };
         };
     };
-    preview_4: {
+    preview_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -28178,7 +28342,7 @@ export interface operations {
             };
         };
     };
-    preview_5: {
+    preview_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -28205,7 +28369,7 @@ export interface operations {
             };
         };
     };
-    preview_6: {
+    preview_7: {
         parameters: {
             query: {
                 kind: "PATIENTS" | "SERVICES";
@@ -28685,7 +28849,7 @@ export interface operations {
             };
         };
     };
-    delete_19: {
+    delete_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -28854,7 +29018,7 @@ export interface operations {
             };
         };
     };
-    preview_7: {
+    preview_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -29885,6 +30049,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Tariffs"];
+                };
+            };
+        };
+    };
+    stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStatsControllerStats"];
                 };
             };
         };
@@ -31781,7 +31965,7 @@ export interface operations {
             };
         };
     };
-    delete_20: {
+    delete_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -33527,7 +33711,7 @@ export interface operations {
             };
         };
     };
-    delete_21: {
+    delete_22: {
         parameters: {
             query?: {
                 force?: boolean;
@@ -33750,7 +33934,7 @@ export interface operations {
             };
         };
     };
-    stats: {
+    stats_1: {
         parameters: {
             query?: {
                 weeks?: number;
@@ -34239,7 +34423,7 @@ export interface operations {
             };
         };
     };
-    delete_22: {
+    delete_23: {
         parameters: {
             query?: never;
             header?: never;
@@ -34279,7 +34463,7 @@ export interface operations {
             };
         };
     };
-    delete_23: {
+    delete_24: {
         parameters: {
             query?: never;
             header?: never;
@@ -34325,7 +34509,7 @@ export interface operations {
             };
         };
     };
-    delete_24: {
+    delete_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -34385,7 +34569,7 @@ export interface operations {
             };
         };
     };
-    delete_25: {
+    delete_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -34445,7 +34629,7 @@ export interface operations {
             };
         };
     };
-    delete_26: {
+    delete_27: {
         parameters: {
             query?: never;
             header?: never;
