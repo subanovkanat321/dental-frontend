@@ -6,23 +6,25 @@ import { Select } from '../layout/Select'
 import { somText } from '../lib/time'
 import { planSaved } from '../lib/planStatus'
 import { SurfacePicker } from './SurfaceDiagram'
-import { TOOTH_STATES, hasSurfaces, type Surface, type ToothState } from './toothStates'
+import { EndoPicker } from './EndoPicker'
+import { TOOTH_STATES, hasCanals, hasSurfaces, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import './toothChart.css'
 
 type Step = Schemas['TreatmentStepView']
 
 /**
  * Панель «Выбрать несколько»: одно действие сразу всем отмеченным зубам — состояние (и одни и те же
- * поверхности: «кариес О» на нескольких молярах — обычное дело), «В план лечения» (этап на каждый зуб)
+ * поверхности: «кариес О» на нескольких молярах — обычное дело) и каналы (V296: по умолчанию «Не менять» — endo
+ * в запрос не идёт, у каждого зуба остаются свои; «Нет» — снять), «В план лечения» (этап на каждый зуб)
  * и «Снять выбор». Запросы — пакетные (один запрос — всё или ничего), права проверяет сервер, как у одного зуба.
  *
- * @param onApply поставить состояние всем; панель показывает его ошибку и ожидание
+ * @param onApply поставить состояние всем; endo undefined — каналы не менять; панель показывает его ошибку и ожидание
  * @param patientId есть — доступно «В план лечения»
  */
 export function MultiToothPanel({ numbers, states, onApply, applying, error, patientId, onClear }: {
   numbers: number[]
   states: ToothState[]
-  onApply: (state: ToothState, surfaces: Surface[]) => void
+  onApply: (state: ToothState, surfaces: Surface[], endo?: ToothEndo) => void
   applying: boolean
   error: ApiError | null
   patientId?: number
@@ -30,6 +32,7 @@ export function MultiToothPanel({ numbers, states, onApply, applying, error, pat
 }) {
   const [state, setState] = useState<ToothState | null>(null)
   const [surfaces, setSurfaces] = useState<Surface[]>([])
+  const [endo, setEndo] = useState<ToothEndo | null>(null)
   const [planning, setPlanning] = useState(false)
   const sorted = [...numbers].sort((a, b) => a - b)
   if (numbers.length === 0) {
@@ -44,10 +47,11 @@ export function MultiToothPanel({ numbers, states, onApply, applying, error, pat
         ))}
       </div>
       {hasSurfaces(state) && <SurfacePicker value={surfaces} onChange={setSurfaces} state={state} />}
+      {state && hasCanals(state) && <EndoPicker keep value={endo} onChange={setEndo} />}
       {error && <p className="error" role="alert">{Object.values(error.fieldErrors)[0] ?? error.message}</p>}
       <div className="actions">
         <button type="button" className="btn primary" disabled={!state || applying}
-          onClick={() => state && onApply(state, hasSurfaces(state) ? surfaces : [])}>
+          onClick={() => state && onApply(state, hasSurfaces(state) ? surfaces : [], hasCanals(state) && endo ? endo : undefined)}>
           Поставить всем{state ? `: ${TOOTH_STATES[state][0].toLowerCase()}` : ''}
         </button>
         {patientId != null && (

@@ -50,9 +50,9 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
     enabled: patientId != null && (open != null || full || picking),
     retry: false,
   })
-  const many = useMutation<VisitTooth[], ApiError, { state: ToothState; surfaces: Surface[] }>({
-    mutationFn: ({ state, surfaces }) => unwrap(api.POST('/api/appointments/{id}/teeth/batch', {
-      params: { path: { id: a.id } }, body: { numbers: picked, state, surfaces },
+  const many = useMutation<VisitTooth[], ApiError, { state: ToothState; surfaces: Surface[]; endo?: ToothEndo }>({
+    mutationFn: ({ state, surfaces, endo }) => unwrap(api.POST('/api/appointments/{id}/teeth/batch', {
+      params: { path: { id: a.id } }, body: { numbers: picked, state, surfaces, endo },
     })),
     onSuccess: (fresh) => saved(fresh),
   })
@@ -138,7 +138,7 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
           <ToothFormula className="visit-formula" render={tooth} dentition={dentition} teeth={chart.data} />
           {multi && (
             <MultiToothPanel key={picked.length === 0 ? 'empty' : 'picked'} numbers={picked} states={STATES} patientId={patientId}
-              onApply={(state, surfaces) => many.mutate({ state, surfaces })} applying={many.isPending} error={many.error}
+              onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}
               onClear={() => { setPicked([]); many.reset() }} />
           )}
           <button type="button" className="btn ghost" onClick={cancelPicking}>Отмена</button>
