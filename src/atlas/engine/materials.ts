@@ -34,19 +34,15 @@ export function createMaterials() {
     vein: phys({ color: '#3a5fb8', roughness: 0.35, clearcoat: 0.6 }),
     nerve: phys({ color: '#efd27a', roughness: 0.4, clearcoat: 0.4 }),
     // Зубы челюсти: цвет по вершинам (тёплая шейка, полупрозрачный режущий край — считает воркер)
-    // Как живая эмаль на фото (2026-12-02): матовее и мягче, чем пластик, — шероховатость выше, лак тоньше и размытее,
-    // лёгкий тёплый «бархат» (sheen) на краях вместо резкого белого блика
-    toothJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.22, specularIntensity: 0.55,
-      sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff1e0') }),
+    toothJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.4, clearcoat: 0.85, clearcoatRoughness: 0.08, specularIntensity: 0.7 }),
     // Десна челюсти: цвет по вершинам (у края светлее, к переходной складке краснее), влажная
-    // (2026-12-02) Влажная, но не лакированная: резкий лак давал на десне белую «полосу» блика, как у пластика
-    gumJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.32, sheen: 0.45, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffc6cc'), side: THREE.DoubleSide }),
+    gumJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.14, sheen: 0.35, sheenColor: new THREE.Color('#ffc6cc'), side: THREE.DoubleSide }),
     // Кость «как на снимке»: полупрозрачная, со своим тёплым свечением — иначе на тёмном фоне она серая
     boneGlass: phys({ color: '#fff3dc', emissive: new THREE.Color('#e9d5ad'), emissiveIntensity: 0.7, roughness: 0.85, transparent: true, opacity: 0.72, depthWrite: false }),
   }
   // «Живая» поверхность (surface.ts). AO — только у сеток из воркера: у них есть атрибут ao
   applySurface(m.enamel, { kind: 'enamel', ao: true, sss: 0.45, sssColor: '#ffe2cc' })
-  applySurface(m.toothJaw, { kind: 'tooth', ao: true, sss: 0.4, sssColor: '#f2e4d6' })
+  applySurface(m.toothJaw, { kind: 'tooth', ao: true, sss: 0.45, sssColor: '#ffe2cc' })
   applySurface(m.ceramic, { kind: 'tooth', ao: true, sss: 0.35, sssColor: '#ffd9b8' }, 0.4)
   applySurface(m.dentin, { kind: 'dentin', ao: true, sss: 0.3, sssColor: '#ffb070' })
   applySurface(m.pulp, { kind: 'pulp', ao: true, sss: 0.5, sssColor: '#ff6050' })

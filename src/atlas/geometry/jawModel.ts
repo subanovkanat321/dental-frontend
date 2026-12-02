@@ -51,12 +51,10 @@ interface FrontParams {
 
 function frontTooth(x: number, y: number, z: number, p: FrontParams): number {
   const t = clamp01(y / p.h)
-  // Ниже шейки коронка плавно сужается в корень (шейка зуба — перетяжка), а не обрывается полкой
-  const below = 1 - 0.3 * smoothstep(0.0, -0.22, y)
-  const hw = (p.neck + (p.wide - p.neck) * smoothstep(-0.05, 0.75, t)) * below
+  const hw = p.neck + (p.wide - p.neck) * smoothstep(-0.05, 0.75, t)
   const q = x / hw
   const q2 = Math.min(q * q, 1.4)
-  const neckIn = (0.86 + 0.14 * smoothstep(0, 0.18, t)) * below
+  const neckIn = 0.86 + 0.14 * smoothstep(0, 0.18, t)
   // Губная поверхность выпуклая и к краю уходит к язычной; поперёк — тоже выпуклая
   const zLab = (p.edge + (p.lab - p.edge) * (1 - t ** 1.7)) * neckIn - 0.07 * q2 * (1 - 0.4 * t)
     // две пологие бороздки между долями (три доли роста видны на губной стороне у края)
@@ -90,8 +88,7 @@ function posteriorBody(x: number, y: number, z: number, hw: number, hb: number, 
   const t = clamp01(y / h)
   const bulgeB = 1 + 0.16 * Math.sin(Math.PI * Math.min(1, t * 1.6)) - 0.1 * t * t
   const bulgeL = 1 + 0.14 * Math.sin(Math.PI * Math.min(1, t * 1.1))
-  // Ниже шейки — перетяжка к корню (см. frontTooth)
-  const neck = (0.84 + 0.16 * smoothstep(0, 0.3, t)) * (1 - 0.22 * smoothstep(0.0, -0.22, y))
+  const neck = 0.84 + 0.16 * smoothstep(0, 0.3, t)
   const w = hw * (neck + 0.08 * Math.sin(Math.PI * Math.min(1, t * 1.2)))
   const zr = z >= 0 ? hb * bulgeB * neck : hl * bulgeL * neck
   const ax = Math.abs(x) / w, az = Math.abs(z) / zr
@@ -212,34 +209,31 @@ export function shapeOf(fdi: number): JawShape {
 const lin = (c: number) => c ** 2.2
 
 /**
- * Цвет зуба по вершинам — как у живого зуба на фото, а не однотонный «мультяшный» кремовый:
- * эмаль — тёплая серо-бежевая слоновая кость; у шейки эмаль тонкая и чуть желтее (просвечивает дентин);
- * режущий край резцов и клыков полупрозрачный — сероголубой; клыки чуть желтее резцов. Корень — цемент того же
- * тона, чуть темнее и матовее (не оранжевый: на белой карточке насыщенный жёлтый корень читался рисунком).
- * Граница эмали и цемента — мягкая, без цветной полосы (решение владельца 2026-12-02: «живые зубы, как на фото»).
+ * Цвет зуба по вершинам — как у живого зуба, а не однотонный белый:
+ * у шейки эмаль тонкая и просвечивает жёлтый дентин; в середине — цвет слоновой кости; режущий край
+ * резцов и клыков полупрозрачный — сероголубой; клыки чуть желтее резцов; корень — желтоватый цемент.
  */
 export function toothColor(shape: JawShape, x: number, y: number, z: number, out: Float32Array, o: number, h = CROWN_H[shape]): void {
   const front = shape.startsWith('incisor') || shape.startsWith('canine')
   const prox = (x * x) / (x * x + z * z + 1e-6)
   const cej = -0.04 + CEJ_ARC[shape] * prox
-  const enamel = smoothstep(cej - 0.05, cej + 0.06, y)
+  const enamel = smoothstep(cej - 0.025, cej + 0.025, y)
   const t = clamp01((y - cej) / (h - cej))
   // Эмаль: шейка → тело → край
-  let r = 0.905, g = 0.885, b = 0.845
-  const neck = 1 - smoothstep(0.0, 0.4, t)
-  r += (0.89 - r) * neck; g += (0.85 - g) * neck; b += (0.77 - b) * neck
-  if (shape.startsWith('canine')) { r -= 0.005; g -= 0.015; b -= 0.03 }
+  let r = 0.94, g = 0.925, b = 0.875
+  const neck = 1 - smoothstep(0.0, 0.32, t)
+  r += (0.92 - r) * neck; g += (0.85 - g) * neck; b += (0.71 - b) * neck
+  if (shape.startsWith('canine')) { r -= 0.01; g -= 0.025; b -= 0.05 }
   if (front) {
-    const edge = smoothstep(0.75, 1.0, t) * 0.55
-    r += (0.8 - r) * edge; g += (0.82 - g) * edge; b += (0.84 - b) * edge
+    const edge = smoothstep(0.72, 1.0, t) * 0.75
+    r += (0.73 - r) * edge; g += (0.78 - g) * edge; b += (0.85 - b) * edge
   } else {
     // Вершины бугров — эмаль толще, светлее
-    const tip = smoothstep(0.85, 1.05, t) * 0.45
-    r += (0.94 - r) * tip; g += (0.93 - g) * tip; b += (0.9 - b) * tip
+    const tip = smoothstep(0.85, 1.05, t) * 0.5
+    r += (0.97 - r) * tip; g += (0.95 - g) * tip; b += (0.9 - b) * tip
   }
-  // Корень — цемент: тот же тёплый серо-бежевый, темнее к верхушке
-  const apex = smoothstep(-0.2, -1.6, y)
-  const cr = 0.84 - 0.06 * apex, cg = 0.8 - 0.07 * apex, cb = 0.72 - 0.07 * apex
+  // Корень — цемент
+  const cr = 0.84, cg = 0.72, cb = 0.52
   out[o] = lin(cr + (r - cr) * enamel)
   out[o + 1] = lin(cg + (g - cg) * enamel)
   out[o + 2] = lin(cb + (b - cb) * enamel)

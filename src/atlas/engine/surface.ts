@@ -90,8 +90,7 @@ const COLOR = /* glsl */ `
     diffuseColor.rgb *= mix(vec3(1.0), vec3(0.9, 0.93, 0.97), cutFace);
     diffuseColor.rgb *= 0.97 + 0.06 * sNoise(sp * 9.0);
   #elif SURF_KIND == 2
-    // Живая эмаль неоднородная: крупные пятна тона и мелкая зернистость (как на фото, а не ровная заливка)
-    diffuseColor.rgb *= 0.955 + 0.07 * sNoise(sp * 9.0) + 0.035 * sNoise(sp * 38.0) * sFade(38.0, pix);
+    diffuseColor.rgb *= 0.97 + 0.05 * sNoise(sp * 9.0);
   #elif SURF_KIND == 3
     // Дентин на срезе: канальцы — тонкие S-образные линии от пульпы к эмали (в корне — поперёк корня)
     vec2 q = abs(vSurfNrm.x) > abs(vSurfNrm.z) ? vec2(sp.z, sp.y) : vec2(sp.x, sp.y);

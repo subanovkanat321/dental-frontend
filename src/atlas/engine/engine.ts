@@ -115,8 +115,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   const room = new RoomEnvironment()
   const env = pmrem.fromScene(room, 0.04).texture
   scene.environment = env
-  // Рассеянного света чуть меньше, ключевого чуть больше — объём и тени в фиссурах читаются, эмаль не «плоская»
-  scene.environmentIntensity = 0.5
+  scene.environmentIntensity = 0.6
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 100)
   const controls = new OrbitControls(camera, canvas)
@@ -134,7 +133,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
 
   // Свет как на фото в клинике: мягкий ключевой сверху-спереди с тенями, заполняющий с другой стороны
   // (тени не чёрные), холодный контровой сзади — отделяет край зуба от тёмного фона
-  const key = new THREE.DirectionalLight('#fff6ec', 2.35)
+  const key = new THREE.DirectionalLight('#fff6ec', 2.1)
   key.position.set(3.5, 6, 5)
   key.castShadow = true
   key.shadow.mapSize.set(2048, 2048)

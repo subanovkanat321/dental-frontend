@@ -194,10 +194,14 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', 
  * @param ring кружок поверхностей под рисунком (медкарта, «На весь экран»): у каждого зуба, чтобы ряды
  *   стояли ровно; закрашен — где отмечены поверхности
  */
-export function ToothFigure({ number, state, surfaces, endo, ring = false }: {
+export function ToothFigure({ number, state, surfaces, endo, ring = false, schematic = false }: {
   number: number; state?: ToothState; surfaces?: readonly Surface[]; endo?: ToothEndo | null; ring?: boolean
+  /** Прежний схематичный рисунок вместо «живого» — в плане лечения (владелец 2026-12-02: «в плане зубы были нормальные — верни») */
+  schematic?: boolean
 }) {
-  const glyph = <ToothGlyph number={number} state={state} surfaces={surfaces} endo={endo} />
+  const glyph = schematic
+    ? <ToothSchematic number={number} state={state} surfaces={surfaces} endo={endo} />
+    : <ToothGlyph number={number} state={state} surfaces={surfaces} endo={endo} />
   const label = <span className="tooth-number">{number}</span>
   const circle = ring && (
     <SurfaceDiagram className="tooth-ring" number={number} value={hasSurfaces(state) ? (surfaces ?? []) : []} state={state} />
@@ -207,10 +211,10 @@ export function ToothFigure({ number, state, surfaces, endo, ring = false }: {
 }
 
 /** Легенда карты: тот же рисунок зуба (первый моляр), что и в формуле. */
-export function ToothLegendItem({ state, endo, label }: { state: ToothState; endo?: ToothEndo; label: string }) {
+export function ToothLegendItem({ state, endo, label, schematic = false }: { state: ToothState; endo?: ToothEndo; label: string; schematic?: boolean }) {
   return (
     <span className="tooth-legend-item">
-      <ToothGlyph number={36} state={state} endo={endo} className="mini" />
+      {schematic ? <ToothSchematic number={36} state={state} endo={endo} className="mini" /> : <ToothGlyph number={36} state={state} endo={endo} className="mini" />}
       {label}
     </span>
   )
