@@ -20,7 +20,9 @@
     <link rel="icon" href="/tishka-icon.svg" />
   </head>
   <body class="site">
-    <div id="root"></div>
+    <!-- Робот без JS (и ИИ-поисковик) видит каталог: nginx (SSI) вставляет HTML-срез — клиники по городам с адресом и ценами «от»
+         (/seo/clinics-body, LlmsController бэкенда). Без SSI (npm run dev) или если приложение не ответило — пусто, рисует JS -->
+    <div id="root"><!--# include virtual="/seo/clinics-body" --></div>
     <script type="module" src="/src/site/entry/clinics.tsx"></script>
   </body>
 </html>
