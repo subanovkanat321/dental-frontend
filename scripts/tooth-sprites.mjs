@@ -1,9 +1,9 @@
-// Спрайты зубов зубной формулы (src/medical/RealTooth) — из форм 3D-атласа, без стоков.
+// Спрайты зубов зубной формулы (src/medical/RealTooth) — из настоящих форм зубов 3D-атласа (BodyParts3D, CC BY-SA 2.1 JP).
 //   node scripts/tooth-sprites.mjs   — src/assets/teeth/side.webp (вид сбоку с корнями), top.webp (жевательная
 //                                      поверхность) и src/medical/toothSprites.gen.ts (где на картинке шейка и коронка)
 //   TOOTH_SPRITES_URL=http://localhost:5173 … — взять уже запущенный vite dev (иначе скрипт поднимает свой на :5198)
-// Как работает: vite dev отдаёт служебную страницу tools/tooth-sprites/index.html, она строит девять форм
-// (jawModel.ts) и рисует их three.js с прозрачным фоном втрое крупнее нужного (сглаживание при уменьшении); ffmpeg уменьшает и жмёт в WebP.
+// Как работает: vite dev отдаёт служебную страницу tools/tooth-sprites/index.html, она грузит девять форм
+// (src/atlas/models/teeth.glb — делает scripts/tooth-meshes.mjs) и рисует их three.js с прозрачным фоном втрое крупнее нужного (сглаживание при уменьшении); ffmpeg уменьшает и жмёт в WebP.
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'

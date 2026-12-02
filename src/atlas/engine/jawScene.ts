@@ -84,9 +84,9 @@ export function gumGeometry(upper: boolean): THREE.BufferGeometry {
   const q = upper ? [1, 2] : [4, 3]
   // Соседние зубы по порядку вдоль дуги: правая сторона (от 8 к 1), затем левая (от 1 к 8)
   const order = [...[8, 7, 6, 5, 4, 3, 2, 1].map((n) => q[0]! * 10 + n), ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => q[1]! * 10 + n)]
-  const P = order.map(toothPlacement)
+  const P = order.map((n) => toothPlacement(n))
   // Сечение: (n — от середины валика к щеке, d — от шейки вглубь челюсти)
-  const profile = smoothProfile([[0.7, 1.75], [0.98, 1.15], [1.03, 0.4], [0.82, -0.08], [0.3, -0.12], [-0.3, -0.12], [-0.8, -0.08], [-0.99, 0.4], [-0.96, 1.15], [-0.68, 1.75]])
+  const profile = smoothProfile([[0.7, 2.15], [0.98, 1.3], [1.03, 0.4], [0.82, -0.08], [0.3, -0.12], [-0.3, -0.12], [-0.8, -0.08], [-0.99, 0.4], [-0.96, 1.3], [-0.68, 2.15]])
   const verts: number[] = []
   const colors: number[] = []
   const rows: number[] = []

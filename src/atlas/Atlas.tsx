@@ -186,6 +186,13 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
             {/* Два этапа: сначала грузится движок (three.js — свой чанк), потом строится модель */}
             {status === 'loading' && <Loading variant="overlay" tone="dark" text={engine ? t.loading : t.loadingEngine} />}
             {status === 'error' && <div className="atlas-loading error" role="alert">{error}</div>}
+            {/* Челюсть и зуб мудрости — настоящие формы зубов из BodyParts3D: лицензия CC BY-SA требует подписи */}
+            {view !== 'tooth' && (
+              <p className="atlas-credit">
+                {t.credit},{' '}
+                <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener noreferrer">CC BY-SA 2.1 JP</a>
+              </p>
+            )}
           </>
         )}
 

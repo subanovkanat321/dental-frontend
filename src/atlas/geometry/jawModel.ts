@@ -1,13 +1,17 @@
 import type { WisdomPosition } from '../content'
 import { isPatientRight, isUpper, toothKind, type ToothKind } from '../fdi'
 import { makeGrid, sample, surfaceNets, type MeshData } from './mesher'
+import { REAL_TEETH } from './realTeeth.gen'
 import { clamp01, sdRoot, sdRoundBox, sdRoundCone, smax, smin, smoothstep } from './sdf'
 import { groove, hill, lowerMolarTop, rootOuter } from './toothModel'
 
 /**
- * Челюсти: формы зубов по типам (резец, клык, премоляр, моляр) и их места на дуге.
- * Готовые модели с Wikimedia Commons не подошли (сервер отдаёт 429 нашему адресу — см. models/CREDITS.md),
- * поэтому дуга процедурная: 32 зуба по реальным ширинам в миллиметрах. Единица — 9 мм, как у модели зуба.
+ * Челюсти: формы зубов по типам (резец, клык, премоляр, моляр) и их места на дуге: 32 зуба по реальным ширинам
+ * в миллиметрах. Единица — 9 мм, как у модели зуба.
+ *
+ * Формы в атласе и на картинках формулы — настоящие (BodyParts3D, realTeeth.ts). Процедурные формы ниже (SHAPES)
+ * остались для картинок «Для пациента» (learnModel, learnScene): там из полей расстояний строятся состояния —
+ * камень, трещины, лунка, — которых в сетке базы нет.
  */
 
 export type JawShape =
@@ -164,16 +168,24 @@ export const SHAPES: Record<JawShape, (x: number, y: number, z: number) => numbe
   molarLower: (x, y, z) => molar(x, y, z, false),
 }
 
-/** Ширина коронки формы (по x) в единицах модели — от неё масштаб под ширину реального зуба. */
+/** Ширина коронки процедурной формы (по x) в единицах модели — от неё масштаб под ширину реального зуба. */
 const SHAPE_WIDTH: Record<JawShape, number> = {
   incisorUpperCentral: 0.84, incisorUpperLateral: 0.74, incisorLower: 0.54, canineUpper: 0.78, canineLower: 0.7,
   premolarUpper: 0.66, premolarLower: 0.66, molarUpper: 1.1, molarLower: 1.1,
 }
-/** Высота коронки формы (от шейки до режущего края или бугров) — зубы стоят кончиками на плоскости смыкания. */
+/** Высота коронки процедурной формы (от шейки до режущего края или бугров) — зубы стоят кончиками на плоскости смыкания. */
 export const CROWN_H: Record<JawShape, number> = {
   incisorUpperCentral: 1.05, incisorUpperLateral: 0.95, incisorLower: 0.95, canineUpper: 1.05, canineLower: 1.1,
   premolarUpper: 0.84, premolarLower: 0.8, molarUpper: 0.72, molarLower: 0.72,
 }
+/**
+ * Размеры форм для расстановки на дуге: настоящие (по умолчанию — атлас) или процедурные (картинки «Для пациента»).
+ */
+export type ShapeMetrics = Record<JawShape, { width: number; crownH: number }>
+export const REAL_METRICS: ShapeMetrics = REAL_TEETH
+export const PROCEDURAL_METRICS = Object.fromEntries((Object.keys(SHAPE_WIDTH) as JawShape[])
+  .map((k) => [k, { width: SHAPE_WIDTH[k], crownH: CROWN_H[k] }])) as ShapeMetrics
+
 /** Граница эмали и цемента: на губной и язычной сторонах ниже, между зубами (проксимально) — выше. */
 const CEJ_ARC: Record<JawShape, number> = {
   incisorUpperCentral: 0.2, incisorUpperLateral: 0.18, incisorLower: 0.16, canineUpper: 0.16, canineLower: 0.14,
@@ -206,9 +218,8 @@ const lin = (c: number) => c ** 2.2
  * тона, чуть темнее и матовее (не оранжевый: на белой карточке насыщенный жёлтый корень читался рисунком).
  * Граница эмали и цемента — мягкая, без цветной полосы (решение владельца 2026-12-02: «живые зубы, как на фото»).
  */
-export function toothColor(shape: JawShape, x: number, y: number, z: number, out: Float32Array, o: number): void {
+export function toothColor(shape: JawShape, x: number, y: number, z: number, out: Float32Array, o: number, h = CROWN_H[shape]): void {
   const front = shape.startsWith('incisor') || shape.startsWith('canine')
-  const h = CROWN_H[shape]
   const prox = (x * x) / (x * x + z * z + 1e-6)
   const cej = -0.04 + CEJ_ARC[shape] * prox
   const enamel = smoothstep(cej - 0.05, cej + 0.06, y)
@@ -235,10 +246,28 @@ export function toothColor(shape: JawShape, x: number, y: number, z: number, out
 }
 
 /**
- * Сетки форм с цветом по вершинам (см. toothColor) и AO (мешер).
+ * Раскрасить настоящую сетку формы по вершинам (toothColor). Плюс тень у контактов: боковые (проксимальные) стороны
+ * коронки чуть темнее — соседние зубы на дуге касаются, и без этой тени два центральных резца сливались в одну
+ * светлую плашку (сетки разные, затенение впадин между ними не считается).
+ */
+export function colorize(name: JawShape, mesh: MeshData, metrics: { crownH: number; width: number; center: number }): MeshData {
+  const p = mesh.positions
+  const colors = new Float32Array(p.length)
+  const half = metrics.width / 2
+  for (let v = 0; v < p.length; v += 3) {
+    toothColor(name, p[v]!, p[v + 1]!, p[v + 2]!, colors, v, metrics.crownH)
+    const side = smoothstep(0.72, 1.0, Math.abs(p[v]! - metrics.center) / half) * smoothstep(-0.05, 0.25, p[v + 1]!)
+    for (let k = 0; k < 3; k++) colors[v + k]! *= 1 - 0.3 * side
+  }
+  mesh.colors = colors
+  return mesh
+}
+
+/**
+ * Процедурные сетки форм с цветом по вершинам (см. toothColor) и AO (мешер) — для картинок «Для пациента».
  * Шаг крупнее, чем у разреза: зуб на дуге маленький.
  */
-export function buildJawShapes(step = 0.03): [JawShape, MeshData][] {
+export function buildProceduralJawShapes(step = 0.03): [JawShape, MeshData][] {
   return (Object.keys(SHAPES) as JawShape[]).map((name) => {
     const g = makeGrid([-0.75, -2.2, -0.75], [0.75, 1.2, 0.75], step)
     const mesh = surfaceNets(g, sample(g, SHAPES[name]))
@@ -326,7 +355,7 @@ function jitter(fdi: number, salt: number): number {
   return (s - Math.floor(s)) * 2 - 1
 }
 
-export function toothPlacement(fdi: number): Placement {
+export function toothPlacement(fdi: number, metrics: ShapeMetrics = REAL_METRICS): Placement {
   const upper = isUpper(fdi)
   const n = fdi % 10
   const widths = WIDTH_MM[upper ? 'upper' : 'lower']
@@ -337,11 +366,11 @@ export function toothPlacement(fdi: number): Placement {
   // Нижняя дуга чуть уже и короче — нижние резцы стоят за верхними
   const a = archAt(s, upper ? 1 : 0.94)
   const shape = shapeOf(fdi)
-  const scale = ((w * MM) / SHAPE_WIDTH[shape]) * (1 + 0.025 * jitter(fdi, 1))
+  const scale = ((w * MM) / metrics[shape].width) * (1 + 0.025 * jitter(fdi, 1))
   const side = isPatientRight(fdi) ? -1 : 1
   // Кончики коронок — на плоскости смыкания; кривая Шпее: премоляры ниже на ~1,3 мм
   const spee = -1.3 * Math.exp(-(((s - 22) / 12) ** 2)) * MM
-  const crownH = CROWN_H[shape] * scale
+  const crownH = metrics[shape].crownH * scale
   const y = upper ? JAW_GAP + crownH + spee : -JAW_GAP - crownH + spee
   const [tip, torque] = ANGLES[upper ? 'upper' : 'lower'][n - 1]!
   return {
@@ -362,7 +391,7 @@ export function toothPlacement(fdi: number): Placement {
 /** Точка над коронкой выделенного зуба — для метки с номером. */
 export function toothTip(fdi: number): [number, number, number] {
   const p = toothPlacement(fdi)
-  const tip = (CROWN_H[shapeOf(fdi)] + 0.1) * p.scale
+  const tip = (REAL_METRICS[shapeOf(fdi)].crownH + 0.1) * p.scale
   return [p.x, p.upper ? p.y - tip : p.y + tip, p.z]
 }
 

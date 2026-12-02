@@ -3,8 +3,9 @@
  * Сетки считаются в Web Worker — отдельном потоке браузера: пока строится модель (около секунды),
  * экран не замирает, кнопки и вращение работают. Готовые массивы передаём без копирования (transfer).
  */
-import { buildJawShapes } from './jawModel'
+import { colorize, type JawShape } from './jawModel'
 import type { MeshData } from './mesher'
+import { loadRealTeeth, REAL_TEETH } from './realTeeth'
 import { createToothBuilder, type ToothGroup } from './toothModel'
 
 export type GeometryRequest = { group: ToothGroup | 'jaw' }
@@ -12,10 +13,16 @@ export type GeometryResponse = { group: ToothGroup | 'jaw'; meshes: [string, Mes
 
 const tooth = createToothBuilder()
 
-self.onmessage = (e: MessageEvent<GeometryRequest>) => {
+/** Челюсть — настоящие формы зубов (models/teeth.glb, скачивается здесь же, в воркере) с цветом по вершинам. */
+async function jaw(): Promise<[string, MeshData][]> {
+  const shapes = await loadRealTeeth()
+  return [...shapes].map(([name, mesh]) => [name, colorize(name, mesh, REAL_TEETH[name as JawShape])])
+}
+
+self.onmessage = async (e: MessageEvent<GeometryRequest>) => {
   const { group } = e.data
   try {
-    const meshes: [string, MeshData][] = group === 'jaw' ? buildJawShapes() : tooth.build(group)
+    const meshes: [string, MeshData][] = group === 'jaw' ? await jaw() : tooth.build(group)
     const transfer: Transferable[] = []
     for (const [, m] of meshes) {
       transfer.push(m.positions.buffer, m.normals.buffer, m.indices.buffer)

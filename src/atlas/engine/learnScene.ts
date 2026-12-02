@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 import { ALL_FDI, isUpper } from '../fdi'
-import { buildJawShapes, toothPlacement, shapeOf, JAW_GAP } from '../geometry/jawModel'
+import { buildProceduralJawShapes, toothPlacement, shapeOf, JAW_GAP, PROCEDURAL_METRICS } from '../geometry/jawModel'
 import { buildLearn, isSegment, type LearnGeoId, type LearnId, type LearnMat } from '../geometry/learnModel'
 import type { MeshData } from '../geometry/mesher'
 import type { CustomScene } from './engine'
@@ -262,7 +262,7 @@ const AFTER = new THREE.Color('#ffffff')
  * оттенок всех зубов меняется от «до» к «после».
  */
 function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], split: boolean): (t: number) => void {
-  const shapes = new Map(buildJawShapes(0.022).map(([name, mesh]) => [name, toGeometry(mesh)]))
+  const shapes = new Map(buildProceduralJawShapes(0.022).map(([name, mesh]) => [name, toGeometry(mesh)]))
   for (const g of shapes.values()) bag.push(g)
   const before = cloneSurface(m.toothJaw)
   const after = cloneSurface(m.toothJaw)
@@ -275,7 +275,7 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
   root.add(lower)
   for (const fdi of ALL_FDI) {
     if (fdi % 10 > 6) continue
-    const p = toothPlacement(fdi)
+    const p = toothPlacement(fdi, PROCEDURAL_METRICS)
     const place = new THREE.Group()
     place.position.set(p.x, p.y, p.z)
     place.rotation.set(0, p.rotY, p.upper ? Math.PI : 0, 'YXZ')
@@ -313,7 +313,7 @@ export const shadeX = (i: number) => (i - (SHADES.length - 1) / 2) * SHADE_STEP
 
 function shadeGuide(m: Materials, root: THREE.Group, bag: { dispose(): void }[]): void {
   // Коронка центрального резца (форма атласа) без корня — на стержне в держателе
-  const tab = buildJawShapes(0.02).find(([n]) => n === 'incisorUpperCentral')![1]
+  const tab = buildProceduralJawShapes(0.02).find(([n]) => n === 'incisorUpperCentral')![1]
   const geo = toGeometry(cropCrown(tab))
   bag.push(geo)
   const stemGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.5, 20)
