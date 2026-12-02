@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import { server } from '../test/server'
@@ -116,4 +117,21 @@ test('главная клиники: «Подробнее →» в карточ�
   expect(within(cards).getByRole('link', { name: 'Цены →' })).toBeInTheDocument()
   expect(within(cards).getByRole('navigation', { name: 'Подробно об услугах' })).toBeInTheDocument()
   expect(within(cards).getByRole('navigation', { name: 'Полезно знать' })).toBeInTheDocument()
+})
+
+test('Instagram клиники: в шапке, контактах, подвале и в «Написать нам»; нет — нигде', async () => {
+  serve({ ...page, instagram: 'https://instagram.com/smile.kg', mapUrl: 'https://2gis.kg/bishkek/firm/1' }, '/c/test1')
+  const { unmount } = render(<ClinicSite />)
+  await screen.findByRole('region', { name: 'Услуги' })
+  const links = screen.getAllByRole('link', { name: /Instagram/ })
+  expect(links.length).toBeGreaterThanOrEqual(3)
+  links.forEach((a) => expect(a).toHaveAttribute('href', 'https://instagram.com/smile.kg'))
+  expect(screen.getByRole('link', { name: '2ГИС' })).toHaveAttribute('href', 'https://2gis.kg/bishkek/firm/1')
+  await userEvent.setup().click(screen.getByRole('button', { name: /Связаться/ }))
+  expect(within(screen.getByRole('dialog')).getByRole('link', { name: /Instagram/ })).toHaveAttribute('href', 'https://instagram.com/smile.kg')
+  unmount()
+  serve(page, '/c/test1')
+  render(<ClinicSite />)
+  await screen.findByRole('region', { name: 'Услуги' })
+  expect(screen.queryByRole('link', { name: /Instagram/ })).toBeNull()
 })

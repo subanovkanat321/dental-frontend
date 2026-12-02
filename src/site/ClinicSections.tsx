@@ -9,6 +9,7 @@ import type { PublicRating, PublicReview } from './Reviews'
 import { clinicCode, type ClinicPage } from './web'
 import { clinicServicePages, pageOfGroup, serviceUrl } from '../lib/servicePages'
 import { MorePanels } from './ClinicMore'
+import { IgIcon } from './ClinicContact'
 
 /**
  * Разделы страницы клиники как сайта (V291 бэкенда): плитки-цифры, «О клинике», «Что есть в клинике», фото помещений с
@@ -474,7 +475,8 @@ export function ClinicContacts({ d, lang, id, onBook }: { d: ClinicPage; lang: L
           {payments.length > 0 && (
             <p className="cs-payments"><span className="hint">{t.payments}:</span> {[t.cash, ...payments.map((a) => a[lang])].join(' · ')}</p>
           )}
-          <div className="site-actions"><ContactLinks className={null} phones={d.phones} whatsapp={d.whatsapp} waText={t.waText} texts={t} /></div>
+          <div className="site-actions"><ContactLinks className={null} phones={d.phones} whatsapp={d.whatsapp} waText={t.waText} texts={t} />
+            {d.instagram && <a className="btn cs-ig" href={d.instagram} target="_blank" rel="noopener noreferrer"><IgIcon /> Instagram</a>}</div>
           {onBook && <button type="button" className="btn primary cs-pill" onClick={onBook}>🗓 {t.bookOnline}</button>}
         </div>
         {hours && hours.days.length > 0 && (

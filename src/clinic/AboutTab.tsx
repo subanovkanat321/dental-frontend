@@ -26,7 +26,7 @@ import { Loading } from '../layout/Loading'
 type Me = Schemas['BookingViewsMe']
 type Clinic = Schemas['ClinicView']
 
-const FIELDS = ['brandName', 'phones', 'whatsappPhone', 'legalName', 'address', 'city', 'mapUrl', 'googleReviewUrl', 'mapPoint', 'supportTelegram', 'supportPhone', 'workEnd', 'workDays'] as const
+const FIELDS = ['brandName', 'phones', 'whatsappPhone', 'instagram', 'legalName', 'address', 'city', 'mapUrl', 'googleReviewUrl', 'mapPoint', 'supportTelegram', 'supportPhone', 'workEnd', 'workDays'] as const
 
 /**
  * «О клинике»: что видят пациенты (название, телефоны, WhatsApp, адрес, 2ГИС, часы), как работают врачи
@@ -110,7 +110,7 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
   const canEdit = canEditPrices(me)
   const [f, setF] = useState({
     brandName: c.brandName ?? '', phones: phonesToInput(c.phones), whatsappPhone: phoneToInput(c.whatsappPhone), legalName: c.legalName ?? '', address: c.address ?? '', city: c.city ?? '',
-    mapUrl: c.mapUrl ?? '', googleReviewUrl: c.googleReviewUrl ?? '', supportTelegram: c.supportTelegram ? `@${c.supportTelegram}` : '', supportPhone: phoneToInput(c.supportPhone),
+    mapUrl: c.mapUrl ?? '', googleReviewUrl: c.googleReviewUrl ?? '', instagram: c.instagram ? `@${c.instagram}` : '', supportTelegram: c.supportTelegram ? `@${c.supportTelegram}` : '', supportPhone: phoneToInput(c.supportPhone),
     workStart: (c.workStart ?? '09:00').slice(0, 5), workEnd: (c.workEnd ?? '18:00').slice(0, 5),
     independentDoctors: Boolean(c.independentDoctors), separateSupplies: Boolean(c.separateSupplies), listed: c.listed !== false,
     // Каталог (V285): «Есть рассрочка» и «Точка на карте» — ссылка 2ГИС/Google или координаты, сервер разберёт сам
@@ -207,6 +207,11 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
           <Row error={err('whatsappPhone')} hint="Если WhatsApp на другом номере — укажите его. Пусто — кнопки «Написать в WhatsApp» нет.">
             <label className="field"><span>WhatsApp</span>
               <PhoneInput label="WhatsApp клиники" value={f.whatsappPhone} onChange={set('whatsappPhone')} /></label>
+          </Row>
+          <Row error={err('instagram')} hint="Ник (@clinic) или ссылка на профиль. Иконка Instagram — на сайте клиники: в шапке, контактах, подвале и «Написать нам».">
+            <label className="field"><span>Instagram</span>
+              <input value={f.instagram} maxLength={120} placeholder="@clinic" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                onChange={text('instagram')} /></label>
           </Row>
           {/* «Техподдержка приложения» убрана: у клиники своей нет — в /help бота контакты Tish.
               Старые значения уходят при сохранении как были (сервер их не стирает молча). */}
