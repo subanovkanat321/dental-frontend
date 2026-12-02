@@ -29,6 +29,8 @@ const PARTIAL: Estimate = {
 }
 
 const PAGE: PricePage = {
+  // Статьи к цене — в контракте бэкенда (агент цен/контента), фронт под них — его работа; здесь просто пусто
+  articles: [],
   slug: 'implantaciya', title: 'Имплантация зубов', h1: 'Имплантация зубов в Бишкеке — цены в 2 клиниках', description: '…',
   path: '/prices/implantaciya', canonical: '/prices/implantaciya', where: 'в Бишкеке', intro: ['Имплантация — …'],
   clinics: [

@@ -406,6 +406,7 @@
 /* Подписи без эмодзи: метка Telegram в таблице, комментарий к записи */
 .tg { margin-left: 8px; color: var(--faint); font-size: .8rem; font-weight: 500; }
 .comment { padding: 8px 10px; border-radius: var(--r-md); background: var(--sunken); font-size: .93rem; }
+.comment .comment-from { margin-right: 6px; color: var(--hint); font-size: .85rem; white-space: nowrap; }
 
 /* Карточка приёма: строки с «изменить», вложенные формы, материалы */
 .line-edit { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }

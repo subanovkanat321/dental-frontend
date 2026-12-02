@@ -161,3 +161,15 @@ test('врач — до прихода пациента порядок обыч�
   const panel = renderPanel(base)
   expect(within(panel).queryByRole('region', { name: 'О записи' })).not.toBeInTheDocument()
 })
+
+test('комментарий из самозаписи — с подписью «от пациента»; свой комментарий клиники — без неё', () => {
+  backend()
+  const panel = renderPanel({ ...base, comment: 'Болит зуб слева', commentByPatient: true })
+  expect(within(panel).getByText('Болит зуб слева').closest('.comment')).toHaveTextContent('💬 от пациента:Болит зуб слева')
+})
+
+test('свой комментарий клиники — без подписи «от пациента»', () => {
+  backend()
+  const panel = renderPanel({ ...base, comment: 'Перезвонить', commentByPatient: false })
+  expect(within(panel).queryByText('💬 от пациента:')).toBeNull()
+})

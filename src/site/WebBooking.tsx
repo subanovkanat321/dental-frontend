@@ -7,6 +7,7 @@ import { ContactLinks } from '../lib/ContactLinks'
 import { translator, whenAt, type Lang, type T } from '../patient/i18n'
 import { stripLength } from '../patient/slots'
 import { BookingWizard, type ContactsArgs } from '../patient/Wizard'
+import { CommentField } from '../patient/TimeAsk'
 import '../patient/patient.css'
 import { doctorFromUrl, presetFromUrl } from './bookingPreset'
 import { channelSlug, getJson, postJson, referralCode, withChannel, type SiteProblem, type WebBooked, type WebBookingInfo } from './web'
@@ -145,7 +146,6 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
   const [sending, setSending] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
   const commentRef = useRef<HTMLTextAreaElement>(null)
-  const [commentOpen, setCommentOpen] = useState(false)
   const [sourceOpen, setSourceOpen] = useState(false)
   const websiteRef = useRef<HTMLInputElement>(null)
   const holder = info.legalName || t('holderDefault')
@@ -187,7 +187,7 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
     setSending(true)
     const { status, data, problem } = await postJson<WebBooked>(url('/web/booking', code), {
       ...(chosen.doctorId == null ? {} : { doctorId: chosen.doctorId }), serviceTypeId: chosen.service.id, startAt: chosen.startAt, fullName: name,
-      phone: phoneFromInput(phone), comment: commentRef.current?.value ?? '', consent: true, sourceId, website: websiteRef.current?.value ?? '',
+      phone: phoneFromInput(phone), comment: commentRef.current?.value.trim() ?? '', consent: true, sourceId, website: websiteRef.current?.value ?? '',
       // Метка канала из ссылки (?from=instagram): заявка попадёт в «Пациенты от Tish» с этим каналом (V232)
       ...(channelSlug() ? { from: channelSlug() } : {}),
       // «Приведи друга»: код ссылки друга (?ref=…) — сервер запишет, кто пригласил (только нового пациента)
@@ -208,11 +208,7 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
         <span className="hint">{t('webPhoneHint')}</span></label>
       {err('phone')}
       {/* Необязательное — свёрнуто: запись короче, кто хочет — раскроет */}
-      {commentOpen ? (
-        <label className="field"><span>{t('comment')}</span>
-          <textarea ref={commentRef} name="comment" rows={2} maxLength={500} autoFocus placeholder={t('commentHint')} /></label>
-      ) : <button type="button" className="link" onClick={() => setCommentOpen(true)}>＋ {t('comment')}</button>}
-      {err('comment')}
+      <CommentField t={t} inputRef={commentRef} error={errors.comment} />
       {(info.sources ?? []).length > 0 && !sourceOpen && (
         <button type="button" className="link" onClick={() => setSourceOpen(true)}>＋ {t('sourceQuestion')}</button>
       )}

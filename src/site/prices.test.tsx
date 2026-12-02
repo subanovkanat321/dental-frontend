@@ -24,6 +24,8 @@ const TOPICS: PriceTopic[] = [
 ]
 
 const PAGE: PricePage = {
+  // Статьи к цене — в контракте бэкенда (агент цен/контента), фронт под них — его работа; здесь просто пусто
+  articles: [],
   slug: 'udalenie-zuba', title: 'Удаление зуба', h1: 'Удаление зуба в Оше — цены в 1 клинике', description: '…', path: '/prices/udalenie-zuba/osh',
   canonical: '/prices/udalenie-zuba/osh', city: 'Ош', where: 'в Оше', intro: ['Удаление зуба — одна из самых частых услуг.'],
   clinics: [{ name: 'Дент Ош Тест', pageUrl: '/c/osh1', address: 'Ленина 1', city: 'Ош', priceSom: 1200, services: [{ name: 'Экстракция зуба', priceSom: 1200 }],
