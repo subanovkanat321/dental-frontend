@@ -72,7 +72,7 @@ test('услуга + «Дешевле всего»: «Где дешевле» п
   expect(within(cheapest).getByRole('link', { name: /Сравнить все цены/ })).toHaveAttribute('href', '/prices/lechenie-kariesa/bishkek')
 
   await user.click(within(screen.getByRole('group', { name: 'Что важнее' })).getByRole('button', { name: /Дешевле всего/ }))
-  const cards = screen.getAllByRole('listitem').filter((li) => li.classList.contains('pick-card'))
+  const cards = screen.getAllByRole('listitem').filter((li) => li.classList.contains('finder-card'))
   expect(cards.map((c) => within(c).getByRole('heading').textContent)).toEqual(['Ак-Тиш', 'Улыбка'])
   expect(within(cards[0]!).getByRole('list', { name: 'Почему здесь' })).toHaveTextContent('Кариес и пломба — от 2 500 сом, дешевле всех в Бишкеке')
   expect(within(cards[1]!).getByRole('list', { name: 'Почему здесь' })).toHaveTextContent('★ 4,8 по 80 проверенным отзывам')
@@ -84,7 +84,7 @@ test('«Лучшая оценка» — байесовская: 4,8 по 80 вы
   const user = userEvent.setup()
   render(<Page />)
   await user.click(screen.getByRole('button', { name: /Лучшая оценка/ }))
-  const cards = screen.getAllByRole('listitem').filter((li) => li.classList.contains('pick-card'))
+  const cards = screen.getAllByRole('listitem').filter((li) => li.classList.contains('finder-card'))
   expect(cards[0]).toHaveTextContent('Улыбка')
   expect(cards[0]).toHaveTextContent('лучшая оценка в Бишкеке')
   expect(cards[1]).toHaveTextContent('★ 5,0 · мало отзывов (4)')
@@ -106,7 +106,7 @@ test('«Опишите, что беспокоит»: без ИИ понимае�
   expect(answer).toHaveTextContent('Это не диагноз')
   expect(within(screen.getByRole('group', { name: 'Услуга' })).getByRole('button', { name: 'Лечение каналов' })).toHaveAttribute('aria-pressed', 'true')
   await user.click(await within(answer).findByRole('button', { name: /Свободно сегодня/ }))
-  const card = screen.getAllByRole('listitem').find((li) => li.classList.contains('pick-card'))!
+  const card = screen.getAllByRole('listitem').find((li) => li.classList.contains('finder-card'))!
   expect(card).toHaveTextContent(/Сегодня свободно в \d\d:\d\d/)
   expect(within(card).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/smile?at=1#book')
 })
@@ -134,5 +134,5 @@ test('по-кыргызски: город, кнопки и «почему зде
   render(<Page lang="ky" />)
   expect(screen.getByRole('heading', { name: 'Клиника тандап берели' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /Эң арзан/ }))
-  expect(screen.getAllByRole('listitem').find((li) => li.classList.contains('pick-card'))).toHaveTextContent('Консультация — 500 сомдон')
+  expect(screen.getAllByRole('listitem').find((li) => li.classList.contains('finder-card'))).toHaveTextContent('Консультация — 500 сомдон')
 })

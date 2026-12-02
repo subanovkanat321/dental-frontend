@@ -54,7 +54,7 @@ export function Cheapest({ spread, what, where, date, lang, compareUrl, headless
   const at = s.maxSom > s.minSom ? Math.round(((s.medianSom - s.minSom) / (s.maxSom - s.minSom)) * 100) : 50
   return (
     <section className="cheapest" aria-label={t.title}>
-      {!headless && <p className="pick-kicker">{t.title}</p>}
+      {!headless && <p className="finder-kicker">{t.title}</p>}
       <p className="cheapest-lead">
         {t.lead(what, where)} <a href={s.cheapestUrl}><strong>{s.cheapestName}</strong></a>, <b className="num">{t.from(s.minSom)}</b>
       </p>
