@@ -371,12 +371,12 @@ test('страница клиники как сайт: разделы по по�
   const nav = screen.getByRole('navigation', { name: 'Разделы страницы' })
   expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Услуги', 'Врачи', 'Как добраться', 'Запись'])
   const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-  expect(titles).toEqual(['Услуги и цены', 'Врачи', 'Как добраться', 'Записаться онлайн'])
+  expect(titles).toEqual(['Услуги и цены', 'Врачи', 'Как добраться и контакты', 'Записаться онлайн'])
   expect(screen.getByRole('link', { name: 'Записаться к врачу' })).toHaveAttribute('href', '/c/abc123?doctor=3#book')
   expect(within(screen.getByRole('navigation', { name: 'Навигация' })).getByRole('link', { name: /Клиники Tish/ })).toHaveAttribute('href', '/clinics')
   const booking = screen.getByRole('region', { name: 'Записаться онлайн' })
   expect(within(booking).getByText(/бот напомнит о приёме и покажет свободное время/)).toBeInTheDocument()
-  expect(document.title).toBe('Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись')
+  expect(document.title).toBe('Стоматология «Улыбка» — врачи, цены, онлайн-запись')
 })
 
 test('страница клиники: самозапись выключена — «Записаться через WhatsApp» и «Подберите мне время»', async () => {

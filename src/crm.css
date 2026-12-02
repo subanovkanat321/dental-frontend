@@ -3821,3 +3821,13 @@ button.history-link:hover .history-text { color: var(--link); }
 .pay-bonus details { flex-basis: 100%; }
 .pay-bonus summary { color: var(--link); cursor: pointer; }
 .pay-bonus-log { margin: 4px 0 0; padding-left: 18px; color: var(--hint); }
+/* «Профиль на сайте» врача: методики тегами (V291) — выбранные с «×», подсказки чипами, своя — полем */
+.doctor-site-profile .method-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.doctor-site-profile .method-tags li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-ink); font-size: .88rem; font-weight: 500; }
+.doctor-site-profile .method-tags .link { min-width: 28px; min-height: 28px; font-size: 1.1rem; line-height: 1; color: inherit; text-decoration: none; }
+.doctor-site-profile .method-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.doctor-site-profile .method-pick .chip { cursor: pointer; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit;
+  font-size: .85rem; padding: 5px 10px; border-radius: 999px; }
+.doctor-site-profile .method-own { display: flex; gap: 8px; }
+.doctor-site-profile .method-own input { flex: 1; min-width: 0; }
