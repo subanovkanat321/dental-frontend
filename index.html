@@ -70,6 +70,8 @@
       <h1>Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке</h1>
       <p>Выберите клинику и врача, посмотрите свободное время и запишитесь за минуту.</p>
       <p><a href="/clinics">Все клиники</a> · <a href="/about">Для клиник</a> · <a href="/tour">Тур по Tish</a> · <a href="/login">Вход для клиник</a></p>
+      <!-- Клиники каталога и цены — nginx (SSI, только для «/») вставляет их от приложения (/seo/home-body) -->
+      <!--# include virtual="/seo/home-body" -->
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

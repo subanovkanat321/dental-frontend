@@ -29,8 +29,6 @@ const PARTIAL: Estimate = {
 }
 
 const PAGE: PricePage = {
-  // Статьи к цене — в контракте бэкенда (агент цен/контента), фронт под них — его работа; здесь просто пусто
-  articles: [],
   slug: 'implantaciya', title: 'Имплантация зубов', h1: 'Имплантация зубов в Бишкеке — цены в 2 клиниках', description: '…',
   path: '/prices/implantaciya', canonical: '/prices/implantaciya', where: 'в Бишкеке', intro: ['Имплантация — …'],
   clinics: [
@@ -39,7 +37,7 @@ const PAGE: PricePage = {
     { name: 'Без абатмента Тест', pageUrl: '/c/part1', priceSom: 30000, services: [{ name: 'Установка импланта', priceSom: 30000 }],
       rating: { count: 0 }, estimate: PARTIAL },
   ],
-  minSom: 3000, maxSom: 30000, faq: [], cities: [], related: [], updatedOn: '2026-12-01',
+  minSom: 3000, maxSom: 30000, faq: [], cities: [], related: [], articles: [{ slug: 'skolko-stoit-implant', title: 'Сколько стоит имплант в Бишкеке', url: '/articles/skolko-stoit-implant' }], updatedOn: '2026-12-01',
   fullPrice: { title: 'Имплант под ключ', stages: ['КТ или снимок', 'Имплант', 'Формирователь или абатмент', 'Коронка'], optional: ['Консультация'],
     minSom: 63800, count: 1, note: 'Не входят наращивание кости.', disclaimer: 'Ориентир.' },
 }

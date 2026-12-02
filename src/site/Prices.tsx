@@ -57,7 +57,7 @@ function PriceIndex() {
           ))}
         </ul>
       )}
-      <footer className="site-footer"><a href="/clinics">Все клиники</a> · <a href="/about">Для клиник</a></footer>
+      <footer className="site-footer"><a href="/clinics">Все клиники</a> · <a href="/articles">Полезно знать</a> · <a href="/about">Для клиник</a></footer>
     </main>
   )
 }
@@ -132,6 +132,14 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
           ))}
         </section>
       </div>
+      {page.articles.length > 0 && (
+        <section className="price-related" aria-labelledby="price-articles-title">
+          <h2 id="price-articles-title">Полезно знать</h2>
+          <ul className="price-related-list">
+            {page.articles.map((a) => <li key={a.slug}><a href={a.url}>{a.title}</a></li>)}
+          </ul>
+        </section>
+      )}
       {page.related.length > 0 && (
         <section className="price-related" aria-labelledby="price-related-title">
           <h2 id="price-related-title">Другие цены</h2>
@@ -140,7 +148,7 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
           </ul>
         </section>
       )}
-      <footer className="site-footer"><a href="/clinics">Все клиники</a> · <a href="/prices">Все цены</a> · <a href="/about">Для клиник</a></footer>
+      <footer className="site-footer"><a href="/clinics">Все клиники</a> · <a href="/prices">Все цены</a> · <a href="/articles">Полезно знать</a> · <a href="/about">Для клиник</a></footer>
     </main>
   )
 }
@@ -149,7 +157,7 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
  * «Сколько стоит всё лечение» над таблицей (имплантация, коронка, каналы, брекеты, зуб мудрости): цена в таблице — за одну
  * услугу, а лечение складывается из этапов. «≈ от …» — самая низкая сумма по этапам среди клиник (сервер), иначе — только этапы.
  */
-function FullPriceBox({ full }: { full: NonNullable<PricePage['fullPrice']> }) {
+export function FullPriceBox({ full }: { full: NonNullable<PricePage['fullPrice']> }) {
   return (
     <section className="site-card full-price" aria-labelledby="full-price-title">
       <h2 id="full-price-title">Сколько стоит всё лечение</h2>
@@ -163,7 +171,7 @@ function FullPriceBox({ full }: { full: NonNullable<PricePage['fullPrice']> }) {
   )
 }
 
-function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: boolean }) {
+export function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: boolean }) {
   const book = c.bookingUrl ?? c.telegramUrl ?? `${c.pageUrl}#book`
   const where = [showCity ? c.city : null, c.address].filter(Boolean).join(', ')
   return (

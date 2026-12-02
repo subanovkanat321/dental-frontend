@@ -21,3 +21,9 @@ test('npm run dev: короткие адреса сайта открывают �
   expect(sitePageFor('/site/clinic.html')).toBeNull()
   expect(sitePageFor('/api/patient/me')).toBeNull()
 })
+
+test('статьи «Полезно знать»: /articles и /articles/<статья>', () => {
+  expect(sitePageFor('/articles')).toBe('/site/articles.html')
+  expect(sitePageFor('/articles/skolko-stoit-implant')).toBe('/site/articles.html')
+  expect(sitePageFor('/articles/a/b')).toBeNull()
+})

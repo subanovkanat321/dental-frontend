@@ -33932,7 +33932,8 @@
               "type" : "string"
             }
           }
-        }
+        },
+        "required" : [ "heading", "items", "paragraphs" ]
       },
       "WaitlistWindowsFreeWindow" : {
         "properties" : {

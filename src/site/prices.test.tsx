@@ -24,15 +24,13 @@ const TOPICS: PriceTopic[] = [
 ]
 
 const PAGE: PricePage = {
-  // Статьи к цене — в контракте бэкенда (агент цен/контента), фронт под них — его работа; здесь просто пусто
-  articles: [],
   slug: 'udalenie-zuba', title: 'Удаление зуба', h1: 'Удаление зуба в Оше — цены в 1 клинике', description: '…', path: '/prices/udalenie-zuba/osh',
   canonical: '/prices/udalenie-zuba/osh', city: 'Ош', where: 'в Оше', intro: ['Удаление зуба — одна из самых частых услуг.'],
   clinics: [{ name: 'Дент Ош Тест', pageUrl: '/c/osh1', address: 'Ленина 1', city: 'Ош', priceSom: 1200, services: [{ name: 'Экстракция зуба', priceSom: 1200 }],
     rating: { average: 4.8, count: 5 }, bookingUrl: '/c/osh1#book' }],
   minSom: 1200, maxSom: 1200, faq: [{ question: 'Сколько стоит удаление зуба в Оше?', answer: 'В 1 клинике Tish в Оше — от 1 200 сом.' }],
   cities: TOPICS[0]!.cities, related: [{ slug: 'chistka-zubov', title: 'Профессиональная чистка зубов', url: '/prices/chistka-zubov' }],
-  updatedOn: '2026-11-30',
+  updatedOn: '2026-11-30', articles: [],
 }
 
 test('адрес страницы цен: услуга и город', () => {
@@ -102,5 +100,7 @@ test('каталог: под поиском «удаление» — «Цены 
   render(<Directory />)
   expect(await screen.findByRole('link', { name: 'Цены на удаление зуба ›' })).toHaveAttribute('href', '/prices/udalenie-zuba')
   const nav = screen.getByRole('navigation', { name: 'Цены на услуги' })
-  expect(within(nav).getAllByRole('link')).toHaveLength(3)
+  // Три страницы цен и «Полезно знать» (статьи)
+  expect(within(nav).getAllByRole('link')).toHaveLength(4)
+  expect(within(nav).getByRole('link', { name: '📖 Полезно знать' })).toHaveAttribute('href', '/articles')
 })

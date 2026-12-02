@@ -14328,9 +14328,9 @@ export interface components {
             updatedOn: string;
         };
         ArticleSection: {
-            heading?: string;
-            paragraphs?: string[];
-            items?: string[];
+            heading: string;
+            paragraphs: string[];
+            items: string[];
         };
         WaitlistWindowsFreeWindow: {
             /** Format: int64 */
