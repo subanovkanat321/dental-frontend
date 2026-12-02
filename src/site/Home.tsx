@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
+import { ClinicPicker } from './ClinicPicker'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
 import { TISH_INSTAGRAM, TISH_TELEGRAM, tishWhatsapp, TISH_CHANNEL } from '../lib/brand'
 import { FreeToday } from './FreeToday'
@@ -170,16 +171,6 @@ export function Home() {
                 </label>
                 <button type="submit" className="home-btn home-btn-primary home-search-go">{t.find}</button>
               </form>
-              {filter.showCities && (
-                <div className="home-cities" role="group" aria-label={t.cities}>
-                  <button type="button" aria-pressed={!filter.city} onClick={() => filter.setCity('')}>{t.allCities}</button>
-                  {filter.cities.map(({ city, count }) => (
-                    <button key={city} type="button" aria-pressed={filter.city === city} onClick={() => filter.setCity(filter.city === city ? '' : city)}>
-                      {cityName(city, lang)} <span className="count">{count}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
               {popular.length > 0 && (
                 <nav className="home-prices" aria-label={t.prices}>
                   <span>{t.prices}:</span>
@@ -194,6 +185,13 @@ export function Home() {
         </section>
 
         {inApp && <p className="home-wrap home-inapp">{t.inApp}</p>}
+
+        {/* «Подобрать клинику» (2026-12-02): город крупно, «опишите, что беспокоит», «дешевле всего», «лучшая оценка»… с «почему здесь» */}
+        {Array.isArray(clinics) && clinics.length > 1 && (
+          <div className="home-wrap">
+            <ClinicPicker clinics={clinics} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity} />
+          </div>
+        )}
 
         {/* «Болит зуб? Свободно сегодня» — сразу под первым экраном: человеку к врачу сегодня — есть что нажать. Пусто — блока нет */}
         <div className="home-wrap home-free-today"><FreeToday lang={lang} city={filter.city} /></div>

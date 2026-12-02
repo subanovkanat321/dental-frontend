@@ -28,3 +28,11 @@
 .care-entry-text .hint { font-size: .86rem; }
 .care-hero-mark { flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; background: var(--card); font-size: 2.4rem; }
 
+/* «Ваше лечение»: прогресс плана — полоса, «Пройдено 2 из 5», дальше и остаток */
+.care-progress p { margin: 0; }
+.care-progress h2 { margin: 0; }
+.care-progress.finished { background: var(--ok-bg); border-color: transparent; }
+.care-progress-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
+.care-bar { height: 10px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.care-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
+.care-progress-actions { display: grid; gap: 8px; margin-top: 4px; }

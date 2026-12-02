@@ -29,6 +29,8 @@ export const server = setupServer(
   http.get('*/web/clinics', () => HttpResponse.json([] satisfies Schemas['DirectoryControllerClinic'][])),
   http.get('*/web/free-today', () => HttpResponse.json([] satisfies Schemas['FreeTodayWindow'][])),
   http.get('*/web/prices', () => HttpResponse.json([] satisfies Schemas['PricePagesTopic'][])),
+  // «Опишите, что беспокоит» (подбор клиники): ИИ по умолчанию выключен — работают только правила lib/concern.ts
+  http.get('*/web/concern', () => HttpResponse.json({ ai: false } satisfies Schemas['ConcernControllerInfo'])),
   http.get('*/web/links', () => HttpResponse.json({} satisfies Schemas['LinksControllerLinks'])),
   http.get('*/web/prices/clinic/:code', () => HttpResponse.json([] satisfies Schemas['TreatmentEstimate'][])),
   http.get('*/api/supplies', () => HttpResponse.json([])),

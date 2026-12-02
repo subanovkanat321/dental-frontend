@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { ContactLinks } from '../lib/ContactLinks'
 import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services'
-import { AMENITIES, autoAbout, bishkekNow, daysText, openState, openText, PAYMENT_AMENITIES, siteTexts, starCounts, yearsSince, yearsWord } from '../lib/clinicSite'
+import { AMENITIES, siteAbout, bishkekNow, daysText, openState, openText, PAYMENT_AMENITIES, siteTexts, starCounts, yearsSince, yearsWord } from '../lib/clinicSite'
 import { useCountUp, useSeen } from './motion'
 import { averageText, reviewDate } from './reviewText'
 import type { PublicRating, PublicReview } from './Reviews'
@@ -150,7 +150,7 @@ export function ClinicStats({ d, lang }: { d: ClinicPage; lang: Lang }) {
  */
 export function ClinicAbout({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang; id: string; onBook?: (() => void) | null }) {
   const t = TEXTS[lang]
-  const text = d.profile?.about ?? autoAbout(d, lang)
+  const text = siteAbout(d, lang)
   const have = AMENITIES.filter((a) => d.profile?.amenities.includes(a.code) && !PAYMENT_AMENITIES.includes(a.code))
   const brands = d.profile?.implantBrands
   // Первое фото уже в первом экране — здесь следующие два, если фото хватает

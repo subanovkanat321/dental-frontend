@@ -8,6 +8,8 @@ import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { CareEntry } from './care/CareEntry'
 import { hasTeeth, mouthsOf } from './care/mouths'
+import { PlanProgress } from './care/PlanProgress'
+import { showsProgress } from './care/progress'
 import { dateYear, initials, monthTitle, serviceEmoji, whenAt, type Lang, type T } from './i18n'
 
 type Smile = Schemas['MySmileView']
@@ -30,6 +32,8 @@ export type SmileActions = {
   openPlan: (id: number) => void
   /** «🦷 Мои зубы» — когда врачи отмечали зубы или в плане есть зубы */
   teeth?: () => void
+  /** «Записаться на следующий шаг» плана лечения — в клинике плана, с услугой и врачом этапа */
+  bookNext?: (plan: Schemas['PlanOffersPatientPlan']) => Promise<void>
   errorText: (e: unknown) => string
 }
 
@@ -81,6 +85,10 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
           {t('smileEmptyHint')}
         </EmptyState>
       )}
+      {plans.data?.filter(showsProgress).map((p) => (
+        <PlanProgress key={p.id} plan={p} t={t} busy={go.isPending} onOpen={() => actions.openPlan(p.id)}
+          onBook={actions.bookNext ? () => go.mutate(() => actions.bookNext!(p)) : undefined} />
+      ))}
       {d && (d.checkups?.length ?? 0) > 0 && (
         <>
           <h2>{t('smileCheckups')}</h2>

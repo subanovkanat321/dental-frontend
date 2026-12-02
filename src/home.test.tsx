@@ -127,16 +127,17 @@ test('Telegram Mini App с устаревшей подписью — как ра
 
 test('главная: «Свободно сегодня», поиск по услуге с ценой «от» (дешевле — выше), цены и «Все фильтры» (2026-12-01)', async () => {
   const withPrices: Schemas['DirectoryControllerClinic'][] = [
-    { ...CLINICS[0]!, services: [{ name: 'Удаление зуба мудрости', group: 'SURGERY', priceSom: 3000 }] },
-    { ...CLINICS[1]!, services: [{ name: 'Удаление зуба', group: 'SURGERY', priceSom: 1200 }, { name: 'Чистка', group: 'HYGIENE', priceSom: 2000 }] },
-    { name: 'Без удаления', address: 'ул. Тест 1', city: 'Бишкек', pageUrl: '/c/none', doctors: [], services: [{ name: 'Чистка', group: 'HYGIENE', priceSom: 1500 }] },
+    { ...CLINICS[0]!, services: [{ name: 'Удаление зуба мудрости', group: 'SURGERY', priceSom: 3000, topics: [] }] },
+    { ...CLINICS[1]!, services: [{ name: 'Удаление зуба', group: 'SURGERY', priceSom: 1200, topics: [] }, { name: 'Чистка', group: 'HYGIENE', priceSom: 2000, topics: [] }] },
+    { name: 'Без удаления', address: 'ул. Тест 1', city: 'Бишкек', pageUrl: '/c/none', doctors: [], services: [{ name: 'Чистка', group: 'HYGIENE', priceSom: 1500, topics: [] }] },
   ]
   const soon = new Date(Date.now() + 3 * 3600_000).toISOString()
   server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(withPrices)),
     http.get('*/web/free-today', () => HttpResponse.json([{ bookingUrl: '/c/aktish?doctor=1#book', clinicCode: 'aktish', clinicName: 'Ак-Тиш',
       doctorId: 1, doctorName: 'Айгуль Асанова', durationMinutes: 30, pageUrl: '/c/aktish', serviceName: 'Осмотр', serviceTypeId: 1, startAt: soon }] satisfies Schemas['FreeTodayWindow'][])),
     http.get('*/web/prices', () => HttpResponse.json([
-      { slug: 'udalenie-zuba', title: 'Удаление зуба', genitive: 'удаления зуба', url: '/prices/udalenie-zuba', count: 2, minSom: 1200, cities: [], words: [] },
+      { slug: 'udalenie-zuba', title: 'Удаление зуба', genitive: 'удаления зуба', url: '/prices/udalenie-zuba', count: 2, minSom: 1200, cities: [], words: [],
+        spread: { count: 2, minSom: 1200, medianSom: 2100, maxSom: 3000, cheapestName: 'Улыбка', cheapestUrl: '/c/smile' } },
     ] satisfies Schemas['PricePagesTopic'][])))
   const user = userEvent.setup()
   renderApp()

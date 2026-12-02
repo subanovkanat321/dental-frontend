@@ -88,13 +88,15 @@ const SEARCH_FROM = 8
  * Общий для записи в Telegram (PatientApp) и на сайте без Telegram (site/WebBooking): разные у них
  * только запросы и шаг «Контакты».
  */
-export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initial, initialGroup, loadFreeDays, loadSlots,
+export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initialService, initial, initialGroup, loadFreeDays, loadSlots,
   noneSoon, errorText, intro, outro, onExit, contacts, askTime, loadShortDays, onStep }: {
   t: T; lang: Lang; services: WizardService[]; doctors: WizardDoctor[]; doctorServices?: Schemas['DoctorServicesView'][] | null
   /** сколько дней в календаре (daysAhead и сегодня) */
   length: number
   /** «Записаться снова» к этому врачу (?doctor=ID) */
   initialDoctor?: number | null
+  /** Услуга уже известна — «Записаться на следующий этап» плана лечения: шаг «Услуга» пропускаем (если она есть в записи) */
+  initialService?: number | null
   /**
    * Уже выбранные услуга, врач и время — «Свободно сегодня» в каталоге (/c/<код>?service=&doctor=&at=#book): мастер
    * сразу на шаге «Контакты». Чего-то нет (услугу убрали, врач её не делает) — с начала; время заняли — к шагу
@@ -140,7 +142,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   })()
   // Услуги раздела со страницы услуги (initialGroup) — решаем один раз при открытии
   const [inGroup] = useState(() => (initialGroup && !preset ? offered.filter((s) => (s.group ?? 'OTHER') === initialGroup) : []))
-  const [service, setService] = useState<WizardService | null>(() => preset?.service ?? (inGroup.length === 1 ? inGroup[0]! : null))
+  const [service, setService] = useState<WizardService | null>(() => preset?.service ?? offered.find((x) => x.id === initialService)
+    ?? (inGroup.length === 1 ? inGroup[0]! : null))
   const [doctor, setDoctor] = useState<DoctorPick | null>(() => (preset ? preset.doctorId
     : doctors.some((d) => d.id === initialDoctor) ? initialDoctor! : null))
   const [date, setDate] = useState(() => preset?.date ?? '')
@@ -156,7 +159,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   // Решаем один раз при открытии: шаг не появляется и не исчезает посреди записи
   const [reasons] = useState(() => {
     const all = visitReasons(offered)
-    const fromScratch = !preset && !inGroup.length && !doctors.some((d) => d.id === initialDoctor) && offered.length > 1
+    const fromScratch = !preset && !inGroup.length && !doctors.some((d) => d.id === initialDoctor) && !offered.some((x) => x.id === initialService)
+      && offered.length > 1
     return fromScratch && all.length >= 2 ? all : []
   })
   const [reason, setReason] = useState<ReasonKey | 'other' | null>(null)
