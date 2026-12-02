@@ -1,4 +1,4 @@
-import { clinicWaLink, doctorShort, openState, openText, popularServices, starCounts } from './clinicSite'
+import { clinicWaLink, doctorShort, nextVariant, openState, openText, popularServices, siteAbout, starCounts } from './clinicSite'
 
 /** Бишкек — UTC+6: 2026-12-02 (среда) 10:00 по Бишкеку = 04:00Z. */
 const at = (iso: string) => new Date(iso)
@@ -29,4 +29,24 @@ test('полоски звёзд, короткое имя врача, WhatsApp к
   expect(doctorShort('Айгерим Тестова Бакытовна')).toBe('Айгерим Т.')
   expect(decodeURIComponent(clinicWaLink('996700000111', 'Улыбка Тест')!)).toBe('https://wa.me/996700000111?text=Здравствуйте, Улыбка Тест! Хочу записаться на приём')
   expect(clinicWaLink(null, 'Улыбка Тест')).toBeNull()
+})
+
+describe('стандартное «О клинике» и варианты', () => {
+  const base = { city: 'Бишкек', address: 'ул. Тестовая 7', doctors: [], hours: null }
+  const texts = (about: string) => ({ slogan: 'С', about, faq: [], slogans: [], abouts: [] })
+
+  it('siteAbout: стандартный — на языке страницы; свой — как есть; без defaults — автотекст', () => {
+    const defaults = { slogan: true, about: true, faq: true, ru: texts('Про клинику'), ky: texts('Клиника жөнүндө') }
+    expect(siteAbout({ ...base, profile: { about: 'Про клинику' }, defaults }, 'ky')).toBe('Клиника жөнүндө')
+    expect(siteAbout({ ...base, profile: { about: 'Своё' }, defaults: { ...defaults, about: false } }, 'ky')).toBe('Своё')
+    expect(siteAbout(base, 'ru')).toBe('Стоматология в Бишкеке, ул. Тестовая 7.')
+  })
+
+  it('nextVariant: по кругу; текст не из списка — первый', () => {
+    const v = ['a', 'b', 'c', 'd']
+    expect(nextVariant(v, 'a')).toBe('b')
+    expect(nextVariant(v, 'd')).toBe('a')
+    expect(nextVariant(v, 'своё')).toBe('a')
+    expect(nextVariant([], 'x')).toBe('x')
+  })
 })

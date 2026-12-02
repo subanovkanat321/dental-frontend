@@ -14,7 +14,7 @@ import { ClinicFooter, ContactWidget } from './ClinicContact'
 import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
-import { autoAbout, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
+import { siteAbout, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
 // Сайт клиники — один шрифт и плотные заголовки 700 (как olio.kg); файл шрифта грузится, только когда он нужен странице
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
@@ -186,7 +186,7 @@ export function ClinicSite() {
   const p = d?.profile
   const texts = d ? siteTexts(d, lang, t.tagline) : { slogan: null, faq: [] }
   const hasAmenities = Boolean(p?.implantBrands) || (p?.amenities ?? []).some((a) => !PAYMENT_AMENITIES.includes(a))
-  const hasAbout = Boolean(d && (p?.about ?? autoAbout(d, lang)))
+  const hasAbout = Boolean(d && siteAbout(d, lang))
   const sections = d ? ([
     [hasAbout || hasAmenities, 'o-klinike', t.about],
     [d.services.length > 0, 'uslugi', t.services],

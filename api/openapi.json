@@ -28559,6 +28559,30 @@
           }
         }
       },
+      "PlanOffersNext" : {
+        "properties" : {
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "stage" ]
+      },
       "PlanOffersPatientPlan" : {
         "properties" : {
           "id" : {
@@ -28640,9 +28664,44 @@
             "items" : {
               "$ref" : "#/components/schemas/StepPriorityGroup"
             }
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/PlanOffersProgress"
           }
         },
         "required" : [ "id", "totalSom" ]
+      },
+      "PlanOffersProgress" : {
+        "properties" : {
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stagesDone" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stagesTotal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/PlanOffersNext"
+          }
+        },
+        "required" : [ "clinicId", "done", "leftSom", "stagesDone", "stagesTotal", "total" ]
       },
       "PlanOffersStage" : {
         "properties" : {
@@ -34241,6 +34300,13 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+            }
           }
         },
         "required" : [ "fullName" ]
@@ -34387,14 +34453,29 @@
           "slogan" : {
             "type" : "string"
           },
+          "about" : {
+            "type" : "string"
+          },
           "faq" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ClinicProfileFaq"
             }
+          },
+          "slogans" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "abouts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "faq", "slogan" ]
+        "required" : [ "about", "abouts", "faq", "slogan", "slogans" ]
       },
       "PatientSourcesChoice" : {
         "properties" : {

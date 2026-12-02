@@ -12288,6 +12288,17 @@ export interface components {
             /** @enum {string} */
             priority?: "URGENT" | "DESIRED" | "LATER";
         };
+        PlanOffersNext: {
+            /** Format: int32 */
+            stage: number;
+            /** Format: int32 */
+            tooth?: number;
+            title?: string;
+            /** Format: int64 */
+            serviceTypeId?: number;
+            /** Format: int64 */
+            doctorId?: number;
+        };
         PlanOffersPatientPlan: {
             /** Format: int64 */
             id: number;
@@ -12317,6 +12328,22 @@ export interface components {
             /** Format: int32 */
             discountSom?: number;
             priorities?: components["schemas"]["StepPriorityGroup"][];
+            progress?: components["schemas"]["PlanOffersProgress"];
+        };
+        PlanOffersProgress: {
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            stagesDone: number;
+            /** Format: int32 */
+            stagesTotal: number;
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: int64 */
+            clinicId: number;
+            next?: components["schemas"]["PlanOffersNext"];
         };
         PlanOffersStage: {
             /** Format: int32 */
@@ -14536,6 +14563,7 @@ export interface components {
             /** Format: int32 */
             childrenFrom?: number;
             methods?: string[];
+            groups?: ("EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER")[];
         };
         ClinicPageControllerHours: {
             days: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
@@ -14584,7 +14612,10 @@ export interface components {
         };
         ClinicPageControllerTexts: {
             slogan: string;
+            about: string;
             faq: components["schemas"]["ClinicProfileFaq"][];
+            slogans: string[];
+            abouts: string[];
         };
         PatientSourcesChoice: {
             /** Format: int64 */

@@ -110,6 +110,10 @@ test('«Мой сайт»: ссылка tish.kg/<код>, «Сайт запол�
   expect(window.location.hash).toBe('#/clinic/services')
 })
 
+/** Четыре варианта стандартного «О клинике» (вымышленная клиника); для сайта выбран второй. */
+const ABOUT = ['Стоматология «Тест» в Бишкеке — забота о зубах.', 'Стоматология «Тест» в Бишкеке принимает пациентов.',
+  'Стоматология «Тест» помогает сохранить зубы здоровыми.', 'Стоматология «Тест»: лечим зубы.']
+
 /** /web/clinic вымышленной клиники, которая ничего не заполняла: стандартные слоган и вопросы с сервера. */
 const site: Schemas['ClinicPageControllerPage'] = {
   name: 'Тест', city: 'Бишкек', address: 'ул. Тестовая 7', settingUp: false, bookingUrl: '/c/test1#book', photos: [],
@@ -119,10 +123,12 @@ const site: Schemas['ClinicPageControllerPage'] = {
     { q: 'Нужно ли есть перед приёмом?', a: 'Лучше поесть заранее.' }] },
   defaults: {
     slogan: true, about: true, faq: true,
-    ru: { slogan: 'Стоматология в Бишкеке — запись онлайн за минуту', faq: [
+    ru: { slogan: 'Стоматология в Бишкеке — запись онлайн за минуту', about: ABOUT[1]!, faq: [
       { q: 'Как записаться на приём?', a: 'Нажмите «Записаться онлайн».' }, { q: 'Будет ли больно?', a: 'Врач сделает обезболивание.' },
-      { q: 'Нужно ли есть перед приёмом?', a: 'Лучше поесть заранее.' }] },
-    ky: { slogan: 'Бишкектеги стоматология', faq: [] },
+      { q: 'Нужно ли есть перед приёмом?', a: 'Лучше поесть заранее.' }],
+    slogans: ['Стоматология в Бишкеке — запись онлайн за минуту', 'Заботимся о ваших зубах в Бишкеке', 'Лечим зубы в Бишкеке', 'Здоровая улыбка начинается с осмотра'],
+    abouts: ABOUT },
+    ky: { slogan: 'Бишкектеги стоматология', about: 'Биздин клиника тиштерди дарылайт.', faq: [], slogans: [], abouts: [] },
   },
 }
 
@@ -145,7 +151,7 @@ test('стандартные тексты в форме: пометка, без 
   const slogan = within(form).getByRole('textbox', { name: 'Слоган' })
   expect(slogan).toHaveValue('Стоматология в Бишкеке — запись онлайн за минуту')
   expect(within(form).getByText('Стандартный текст — можно изменить')).toBeInTheDocument()
-  expect(within(form).getByRole('textbox', { name: 'О клинике' })).toHaveValue('Стоматология в Бишкеке, ул. Тестовая 7: 1 врач, работаем пн, вт 9:00–18:00, запись онлайн.')
+  expect(within(form).getByRole('textbox', { name: 'О клинике' })).toHaveValue(ABOUT[1])
   expect(within(form).getByRole('textbox', { name: 'Вопрос 1' })).toHaveValue('Как записаться на приём?')
   expect(within(form).getByText(/Стандартные вопросы — можно изменить/)).toBeInTheDocument()
 
@@ -192,4 +198,50 @@ test('«Мой сайт»: стандартные тексты — «запол�
   expect(within(card).getByRole('button', { name: /Расскажите о клинике своими словами/ })).toBeInTheDocument()
   expect(within(card).getByRole('button', { name: /Добавьте свои вопросы/ })).toBeInTheDocument()
   expect(within(card).getByRole('button', { name: /Фото клиники/ })).toBeInTheDocument()
+})
+
+test('«Другой вариант» листает 4 готовых текста, не трогая поле; «Взять этот текст» — в поле: не выбранный сайтом вариант сохраняется своим', async () => {
+  const sent: Schemas['ClinicProfile'][] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/profile', () => HttpResponse.json(empty)),
+    http.get('*/api/clinic/photos', () => HttpResponse.json([])),
+    http.get('*/web/clinic', () => HttpResponse.json(site)),
+    http.put('*/api/clinic/profile', async ({ request }) => {
+      const body = await request.json() as Schemas['ClinicProfile']
+      sent.push(body)
+      return HttpResponse.json({ ...body, slogan: body.slogan || undefined, about: body.about || undefined })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const form = await screen.findByRole('form', { name: 'Страница клиники для пациентов' })
+  const slogan = within(form).getByRole('textbox', { name: 'Слоган' })
+  const box = within(form).getByRole('group', { name: 'Варианты слогана' })
+  expect(box).toHaveTextContent('вариант 1 из 4 · сейчас в поле')
+  expect(within(box).getByRole('button', { name: 'Взять этот текст' })).toBeDisabled()
+  // Листаем по кругу: 2, 3, 4, снова 1 — поле не меняется
+  await user.click(within(box).getByRole('button', { name: '↻ Другой вариант' }))
+  expect(box).toHaveTextContent('Заботимся о ваших зубах в Бишкеке')
+  expect(box).toHaveTextContent('вариант 2 из 4')
+  expect(slogan).toHaveValue('Стоматология в Бишкеке — запись онлайн за минуту')
+  for (let i = 0; i < 3; i++) await user.click(within(box).getByRole('button', { name: '↻ Другой вариант' }))
+  expect(box).toHaveTextContent('вариант 1 из 4')
+  await user.click(within(box).getByRole('button', { name: '↻ Другой вариант' }))
+  await user.click(within(box).getByRole('button', { name: 'Взять этот текст' }))
+  expect(slogan).toHaveValue('Заботимся о ваших зубах в Бишкеке')
+  expect(within(form).queryByText('Стандартный текст — можно изменить')).toBeNull()
+
+  // «О клинике»: начинаем с выбранного сайтом (второй), берём третий — его можно поправить
+  const about = within(form).getByRole('textbox', { name: 'О клинике' })
+  expect(about).toHaveAttribute('placeholder', ABOUT[1])
+  const aboutBox = within(form).getByRole('group', { name: 'Варианты текста «О клинике»' })
+  expect(aboutBox).toHaveTextContent('вариант 2 из 4 · сейчас в поле')
+  await user.click(within(aboutBox).getByRole('button', { name: '↻ Другой вариант' }))
+  await user.click(within(aboutBox).getByRole('button', { name: 'Взять этот текст' }))
+  await user.type(about, ' Ждём вас!')
+
+  await user.click(within(form).getByRole('button', { name: 'Сохранить страницу' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ slogan: 'Заботимся о ваших зубах в Бишкеке', about: `${ABOUT[2]} Ждём вас!` })
 })
