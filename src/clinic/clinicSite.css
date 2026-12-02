@@ -58,7 +58,7 @@
 .cs-colors { border: 0; padding: 0; margin: 0; min-width: 0; }
 .cs-colors legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 .cs-color-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.cs-color.site-color-blue { --accent: #1E6FD9; --accent-hover: #185FBD; --accent-text: #FFFFFF; --accent-soft: #E3EEFC; --accent-ink: #0F4FA8; }
+.cs-color.site-color-blue { --accent: #1A73E8; --accent-hover: #1667D1; --accent-text: #FFFFFF; --accent-soft: #E8F1FE; --accent-ink: #1458C4; }
 :root[data-theme=dark] .cs-color.site-color-blue { --accent: #5B9DF0; --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cs-color.site-color-blue { --accent: #5B9DF0; --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; } }
 .cs-color { position: relative; display: grid; gap: 10px; padding: 10px; border: 2px solid var(--separator); border-radius: var(--r-lg, 16px); background: var(--card);

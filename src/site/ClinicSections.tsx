@@ -107,10 +107,14 @@ function CountUp({ value, decimals, start }: { value: number; decimals: number; 
   return <>{new Intl.NumberFormat('ru-RU', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(decimals ? shown : Math.round(shown))}</>
 }
 
-const EQUIPMENT: [string, Record<Lang, string>][] = [
-  ['XRAY_CT', { ru: 'свой КТ на месте', ky: 'өз КТсы ушул жерде' }], ['MICROSCOPE', { ru: 'лечение под микроскопом', ky: 'микроскоп менен дарылоо' }],
-  ['SCANNER_3D', { ru: '3D-сканер без слепков', ky: 'калыпсыз 3D-сканер' }], ['SEDATION', { ru: 'лечение во сне', ky: 'уйку менен дарылоо' }],
-  ['ANESTHESIA', { ru: 'лечение под наркозом', ky: 'наркоз менен дарылоо' }], ['KIDS_ZONE', { ru: 'детская зона', ky: 'балдар бурчу' }],
+// Плитка оснащения: крупно — что есть, мелко — что это даёт («Своё / свой КТ на месте» читалось как повтор)
+const EQUIPMENT: [string, Record<Lang, string>, Record<Lang, string>][] = [
+  ['XRAY_CT', { ru: 'КТ', ky: 'КТ' }, { ru: 'снимок прямо в клинике', ky: 'сүрөт ушул эле клиникада' }],
+  ['MICROSCOPE', { ru: 'Микроскоп', ky: 'Микроскоп' }, { ru: 'лечение под увеличением', ky: 'чоңойтуп дарылоо' }],
+  ['SCANNER_3D', { ru: '3D', ky: '3D' }, { ru: 'сканер без слепков', ky: 'калыпсыз сканер' }],
+  ['SEDATION', { ru: 'Во сне', ky: 'Уйкуда' }, { ru: 'лечение под седацией', ky: 'седация менен дарылоо' }],
+  ['ANESTHESIA', { ru: 'Наркоз', ky: 'Наркоз' }, { ru: 'лечение под наркозом', ky: 'наркоз менен дарылоо' }],
+  ['KIDS_ZONE', { ru: 'Детям', ky: 'Балдарга' }, { ru: 'детская зона', ky: 'балдар бурчу' }],
 ]
 
 /**
@@ -125,13 +129,13 @@ export function ClinicStats({ d, lang }: { d: ClinicPage; lang: Lang }) {
   if (d.doctors.length) tiles.push({ n: d.doctors.length, label: t.doctors(d.doctors.length) })
   const equipment = EQUIPMENT.find(([code]) => d.profile?.amenities.includes(code as never))
   if (years) tiles.push({ n: years, label: t.years(years) })
-  else if (equipment) tiles.push({ text: lang === 'ru' ? 'Своё' : 'Өз', label: equipment[1][lang] })
+  else if (equipment) tiles.push({ text: equipment[1][lang], label: equipment[2][lang] })
   if (d.hours?.days.length === 7) tiles.push({ text: t.everyDay, label: t.everyDaySub })
   else if (d.hours?.days.length) tiles.push({ text: daysText(d.hours.days, lang), label: `${d.hours.start.slice(0, 5).replace(/^0/, '')}–${d.hours.end.slice(0, 5)}` })
   if (d.rating?.average != null) tiles.push({ n: d.rating.average, dec: 1, label: t.rating(d.rating.count) })
   else if (d.visitsDone) tiles.push({ n: d.visitsDone, label: t.visits })
   if (tiles.length < 4 && d.visitsDone && d.rating?.average != null) tiles.push({ n: d.visitsDone, label: t.visits })
-  if (tiles.length < 4 && years && equipment) tiles.push({ text: lang === 'ru' ? 'Своё' : 'Өз', label: equipment[1][lang] })
+  if (tiles.length < 4 && years && equipment) tiles.push({ text: equipment[1][lang], label: equipment[2][lang] })
   if (tiles.length < 2) return null
   return (
     <ul className="cs-facts" aria-label={t.stats} ref={ref}>
