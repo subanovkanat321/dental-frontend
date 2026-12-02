@@ -13,6 +13,9 @@ const EARN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 const SPEND = [10, 20, 30, 50, 100]
 
+/** «Сгорают через»: 0 — не сгорают (по умолчанию, бэкенд V308). */
+const EXPIRE = [0, 3, 6, 12, 24]
+
 /**
  * «Настройки → Привлечение пациентов → Бонусы» (бэклог 2026-11-30, п. 11, бэкенд `/api/clinic/cashback`, V288): кешбэк
  * клиники. Включает и меняет руководитель (сервер: 403 остальным); сохраняется сразу. Сколько начислить и списать, считает
@@ -57,6 +60,20 @@ export function CashbackPage({ onBack }: { onBack: () => void }) {
                   onChange={(e) => change({ spendPercent: Number(e.target.value) })}>
                   {[...new Set([...SPEND, value.spendPercent])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} % счёта</option>)}
                 </Select>
+              </label>
+              <label>
+                Бонусы сгорают
+                <Select aria-label="Бонусы сгорают" value={value.expireMonths ?? 0} disabled={off}
+                  onChange={(e) => change({ expireMonths: Number(e.target.value) })}>
+                  {[...new Set([...EXPIRE, value.expireMonths ?? 0])].sort((a, b) => a - b).map((n) => (
+                    <option key={n} value={n}>{n === 0 ? 'Не сгорают' : `Через ${n} мес. после начисления`}</option>
+                  ))}
+                </Select>
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={value.expireRemind ?? false} disabled={off || !value.expireMonths}
+                  onChange={(e) => change({ expireRemind: e.target.checked })} />
+                <span>Напоминать пациенту в боте за 14 дней до сгорания<span className="hint"> — «⏳ 300 бонусов сгорят 15.03 — спишите при визите».</span></span>
               </label>
               <p className="hint small" role="note">
                 Например: оплатили 10 000 сом — пациенту {example} бонусов. Сняли или изменили оплату — бонусы пересчитаются сами.

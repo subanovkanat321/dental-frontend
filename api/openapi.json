@@ -27777,6 +27777,13 @@
           "spendPercent" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "expireMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expireRemind" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "earnPercent", "enabled", "spendPercent" ]
