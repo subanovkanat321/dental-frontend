@@ -16604,6 +16604,53 @@
         }
       }
     },
+    "/web/articles" : {
+      "get" : {
+        "tags" : [ "article-controller" ],
+        "operationId" : "all_7",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ArticlePagesSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/articles/{slug}" : {
+      "get" : {
+        "tags" : [ "article-controller" ],
+        "operationId" : "page_5",
+        "parameters" : [ {
+          "name" : "slug",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ArticlePagesPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/waitlist/windows" : {
       "get" : {
         "tags" : [ "waitlist-controller" ],
@@ -17268,7 +17315,7 @@
     "/api/platform/support/tickets" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "all_7",
+        "operationId" : "all_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18529,7 +18576,7 @@
     "/api/patients/duplicates" : {
       "get" : {
         "tags" : [ "merge-controller" ],
-        "operationId" : "all_8",
+        "operationId" : "all_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19467,7 +19514,7 @@
     "/api/families" : {
       "get" : {
         "tags" : [ "family-controller" ],
-        "operationId" : "all_9",
+        "operationId" : "all_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21880,6 +21927,9 @@
           },
           "whatsapp" : {
             "$ref" : "#/components/schemas/MessengerMarksWhatsAppMark"
+          },
+          "commentByPatient" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "chairManual", "debtSom", "doctorId", "endAt", "firstVisit", "id", "lockedForDoctors", "patient", "source", "startAt", "status", "version" ]
@@ -28468,7 +28518,7 @@
           },
           "comment" : {
             "type" : "string",
-            "maxLength" : 500,
+            "maxLength" : 300,
             "minLength" : 0
           },
           "consent" : {
@@ -30398,7 +30448,7 @@
           },
           "comment" : {
             "type" : "string",
-            "maxLength" : 500,
+            "maxLength" : 300,
             "minLength" : 0
           },
           "sourceId" : {
@@ -32907,9 +32957,15 @@
           },
           "fullPrice" : {
             "$ref" : "#/components/schemas/PricePagesFullPrice"
+          },
+          "articles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesLink"
+            }
           }
         },
-        "required" : [ "canonical", "cities", "clinics", "description", "faq", "h1", "intro", "maxSom", "minSom", "path", "related", "slug", "title", "updatedOn", "where" ]
+        "required" : [ "articles", "canonical", "cities", "clinics", "description", "faq", "h1", "intro", "maxSom", "minSom", "path", "related", "slug", "title", "updatedOn", "where" ]
       },
       "PricePagesSvc" : {
         "properties" : {
@@ -33782,6 +33838,102 @@
             "type" : "string"
           }
         }
+      },
+      "ArticlePagesSummary" : {
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "slug", "title", "url" ]
+      },
+      "ArticlePagesPage" : {
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ArticleSection"
+            }
+          },
+          "faq" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesFaq"
+            }
+          },
+          "prices" : {
+            "$ref" : "#/components/schemas/PricePagesLink"
+          },
+          "clinics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PricePagesClinic"
+            }
+          },
+          "clinicCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fullPrice" : {
+            "$ref" : "#/components/schemas/PricePagesFullPrice"
+          },
+          "related" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ArticlePagesSummary"
+            }
+          },
+          "updatedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "clinicCount", "clinics", "description", "faq", "path", "related", "sections", "slug", "title", "updatedOn" ]
+      },
+      "ArticleSection" : {
+        "properties" : {
+          "heading" : {
+            "type" : "string"
+          },
+          "paragraphs" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "heading", "items", "paragraphs" ]
       },
       "WaitlistWindowsFreeWindow" : {
         "properties" : {

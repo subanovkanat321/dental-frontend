@@ -6676,6 +6676,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["all_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/articles/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["page_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/waitlist/windows": {
         parameters: {
             query?: never;
@@ -7051,7 +7083,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["all_7"];
+        get: operations["all_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7723,7 +7755,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["all_8"];
+        get: operations["all_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8315,7 +8347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["all_9"];
+        get: operations["all_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9552,6 +9584,7 @@ export interface components {
             /** Format: date-time */
             soonRemindedAt?: string;
             whatsapp?: components["schemas"]["MessengerMarksWhatsAppMark"];
+            commentByPatient?: boolean;
         };
         FamiliesBooker: {
             fullName?: string;
@@ -13965,6 +13998,7 @@ export interface components {
             /** Format: date */
             updatedOn: string;
             fullPrice?: components["schemas"]["PricePagesFullPrice"];
+            articles: components["schemas"]["PricePagesLink"][];
         };
         PricePagesSvc: {
             name: string;
@@ -14268,6 +14302,35 @@ export interface components {
             end?: string;
             title?: string;
             emoji?: string;
+        };
+        ArticlePagesSummary: {
+            slug: string;
+            title: string;
+            description: string;
+            url: string;
+        };
+        ArticlePagesPage: {
+            slug: string;
+            title: string;
+            description: string;
+            path: string;
+            sections: components["schemas"]["ArticleSection"][];
+            faq: components["schemas"]["PricePagesFaq"][];
+            prices?: components["schemas"]["PricePagesLink"];
+            clinics: components["schemas"]["PricePagesClinic"][];
+            /** Format: int32 */
+            clinicCount: number;
+            /** Format: int32 */
+            minSom?: number;
+            fullPrice?: components["schemas"]["PricePagesFullPrice"];
+            related: components["schemas"]["ArticlePagesSummary"][];
+            /** Format: date */
+            updatedOn: string;
+        };
+        ArticleSection: {
+            heading: string;
+            paragraphs: string[];
+            items: string[];
         };
         WaitlistWindowsFreeWindow: {
             /** Format: int64 */
@@ -30135,6 +30198,48 @@ export interface operations {
             };
         };
     };
+    all_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePagesSummary"][];
+                };
+            };
+        };
+    };
+    page_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlePagesPage"];
+                };
+            };
+        };
+    };
     windows: {
         parameters: {
             query?: never;
@@ -30654,7 +30759,7 @@ export interface operations {
             };
         };
     };
-    all_7: {
+    all_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -31645,7 +31750,7 @@ export interface operations {
             };
         };
     };
-    all_8: {
+    all_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -32446,7 +32551,7 @@ export interface operations {
             };
         };
     };
-    all_9: {
+    all_10: {
         parameters: {
             query?: never;
             header?: never;
