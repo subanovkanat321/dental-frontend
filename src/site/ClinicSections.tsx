@@ -151,7 +151,9 @@ export function ClinicAbout({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang
   const text = d.profile?.about ?? autoAbout(d, lang)
   const have = AMENITIES.filter((a) => d.profile?.amenities.includes(a.code) && !PAYMENT_AMENITIES.includes(a.code))
   const brands = d.profile?.implantBrands
-  const photos = (d.photos ?? []).slice(0, 2)
+  // Первое фото уже в первом экране — здесь следующие два, если фото хватает
+  const all = d.photos ?? []
+  const photos = all.length >= 3 ? all.slice(1, 3) : all.slice(0, 2)
   if (!text && !have.length && !brands) return null
   return (
     <Band id={id} as="div" className="cs-about-band">
@@ -164,7 +166,7 @@ export function ClinicAbout({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang
           </div>
           {photos.length > 0 && (
             <div className={`cs-about-photos n${photos.length}`}>
-              {photos.map((p, i) => <img key={p.id} className="cs-glass" src={p.url} alt={p.caption ?? t.photo(i + 1, d.photos!.length)} loading="lazy" decoding="async" />)}
+              {photos.map((p) => <img key={p.id} className="cs-glass" src={p.url} alt={p.caption ?? t.photo(all.indexOf(p) + 1, all.length)} loading="lazy" decoding="async" />)}
             </div>
           )}
         </section>
@@ -172,12 +174,12 @@ export function ClinicAbout({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang
       {(have.length > 0 || brands) && (
         <section className="cs-amenities" aria-labelledby="cs-amenities-title">
           <h3 id="cs-amenities-title" className="cs-h3">{t.amenities}</h3>
-          <ul className="cs-tiles">
+          <ul className={`cs-tiles n${have.length}`}>
             {have.map((a) => (
               <li key={a.code} className="cs-glass">
                 <span className="cs-tile-icon" aria-hidden="true">{a.icon}</span>
-                <strong>{a[lang]}
-                  {(a.code === 'ANESTHESIA' || a.code === 'SEDATION') && d.anesthesiaFromSom != null && <span className="nowrap"> · {t.from(som(d.anesthesiaFromSom))}</span>}</strong>
+                <strong>{a[lang]}</strong>
+                {(a.code === 'ANESTHESIA' || a.code === 'SEDATION') && d.anesthesiaFromSom != null && <span className="cs-tile-price">{t.from(som(d.anesthesiaFromSom))}</span>}
                 {lang === 'ru' && a.hint && <span className="hint small">{a.hint}</span>}
               </li>
             ))}

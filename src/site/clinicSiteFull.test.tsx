@@ -44,7 +44,7 @@ test('страница клиники как сайт: слоган, плитк�
     'О клинике', 'Услуги', 'Цены на услуги', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
   ])
   const amenities = screen.getByRole('region', { name: 'Что есть в клинике' })
-  expect(amenities).toHaveTextContent('Седация (во сне) · от 6 000 сом')
+  expect(within(amenities).getByText('Седация (во сне)').parentElement).toHaveTextContent(/Седация \(во сне\)\s*от 6\s000 сом/)
   expect(amenities).toHaveTextContent('Импланты: Straumann, Osstem')
   // Оплата — в контактах, не бейджем
   expect(amenities).not.toHaveTextContent('Оплата картой')
@@ -67,7 +67,10 @@ test('страница клиники как сайт: слоган, плитк�
   expect(screen.getByRole('dialog', { name: 'Кабинет 1' })).toHaveTextContent('2 / 2')
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(screen.getAllByRole('img', { name: 'Холл' })[0]).toHaveAttribute('loading', 'lazy')
+  // Фото ниже первого экрана — лениво; первое фото клиники в первом экране (рядом с формой записи) — сразу
+  expect(within(screen.getByRole('button', { name: 'Холл — открыть' })).getByRole('img')).toHaveAttribute('loading', 'lazy')
+  const hero = screen.getByRole('heading', { level: 1 }).closest('section')!
+  expect(within(hero).getByRole('img', { name: 'Холл' })).toHaveAttribute('loading', 'eager')
 })
 
 test('каталог: чипы «Наркоз/седация», «КТ на месте», «Детская зона» — если отмечено хоть у одной клиники; фильтруют', async () => {

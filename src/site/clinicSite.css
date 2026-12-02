@@ -11,23 +11,34 @@ body.site:has(.clinic-site) { background: var(--page); }
 .clinic-site { --cs-gutter: 20px; --cs-r: 24px; --cs-band-y: 48px;
   --cs-glass: rgb(255 255 255 / .55); --cs-glass-strong: rgb(255 255 255 / .72); --cs-glass-line: rgb(255 255 255 / .8);
   --cs-glass-shadow: 0 1px 2px rgb(15 42 48 / .04), 0 24px 48px -24px rgb(15 42 48 / .28);
-  --cs-ink: var(--text); --cs-muted: var(--hint); --cs-star: #FFB400; }
-:root[data-theme=dark] .clinic-site { --cs-glass: rgb(19 37 42 / .58); --cs-glass-strong: rgb(19 37 42 / .78); --cs-glass-line: rgb(255 255 255 / .08);
+  --cs-ink: var(--text); --cs-muted: var(--hint); --cs-star: #FFB400; --cs-haze: rgb(255 255 255 / .55); }
+:root[data-theme=dark] .clinic-site { --cs-haze: transparent; --cs-glass: rgb(19 37 42 / .58); --cs-glass-strong: rgb(19 37 42 / .78); --cs-glass-line: rgb(255 255 255 / .08);
   --cs-glass-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 24px 48px -24px rgb(0 0 0 / .7); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .clinic-site { --cs-glass: rgb(19 37 42 / .58); --cs-glass-strong: rgb(19 37 42 / .78);
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .clinic-site { --cs-haze: transparent; --cs-glass: rgb(19 37 42 / .58); --cs-glass-strong: rgb(19 37 42 / .78);
   --cs-glass-line: rgb(255 255 255 / .08); --cs-glass-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 24px 48px -24px rgb(0 0 0 / .7); } }
 .site-page.clinic-site h1, .site-page.clinic-site h2, .site-page.clinic-site h3, .site-page.clinic-site .btn { font-family: inherit; }
 
-/* Общий фон страницы: база page + мягкие пятна бирюзы и тёплое — фиксированно, за всем контентом */
+/* Общий фон страницы (второй круг, владелец 2026-12-02: «задний фон улучши»): мягкая «сетка» из больших размытых пятен
+   цвета клиники (--accent) — бирюза сверху справа, холодная голубая слева, тёплая внизу, светлая мятная в середине; поверх —
+   едва заметное зерно (SVG-шум плиткой 160px), чтобы на плавных переходах не было ступенек. Всё — CSS и крошечный SVG,
+   без картинок. Пятна медленно плывут (transform — только композитор, прокрутку не тормозит); меньше движения — стоят. */
 .cs-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
-  background: radial-gradient(60% 50% at 85% 5%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(50% 45% at 5% 40%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
-    radial-gradient(45% 40% at 95% 85%, color-mix(in srgb, #F2A65A 14%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 70%, var(--page)) 0%, var(--page) 60%); }
-.cs-bg span { position: absolute; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--accent) 16%, transparent); }
-.cs-bg span:nth-child(1) { width: 520px; height: 520px; right: -180px; top: -160px; }
-.cs-bg span:nth-child(2) { width: 260px; height: 260px; left: -90px; top: 46%; }
-.cs-bg span:nth-child(3) { width: 140px; height: 140px; right: 12%; bottom: 8%; }
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 60%, var(--page)) 0%, var(--page) 45%, color-mix(in srgb, var(--accent-soft) 30%, var(--page)) 100%); }
+.cs-bg i { position: absolute; border-radius: 50%; will-change: transform; }
+.cs-bg .b1 { width: 72vmax; height: 72vmax; right: -24vmax; top: -34vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 20%, transparent), transparent);
+  animation: cs-drift-a 46s ease-in-out infinite alternate; }
+.cs-bg .b2 { width: 60vmax; height: 60vmax; left: -28vmax; top: 18%; background: radial-gradient(closest-side, color-mix(in srgb, #4F9BE0 13%, transparent), transparent);
+  animation: cs-drift-b 54s ease-in-out infinite alternate; }
+.cs-bg .b3 { width: 58vmax; height: 58vmax; right: -22vmax; bottom: -26vmax; background: radial-gradient(closest-side, color-mix(in srgb, #F2A65A 15%, transparent), transparent);
+  animation: cs-drift-a 60s ease-in-out infinite alternate-reverse; }
+.cs-bg .b4 { width: 44vmax; height: 44vmax; left: 22%; top: 42%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
+  animation: cs-drift-b 50s ease-in-out infinite alternate-reverse; }
+.cs-bg::after { content: ''; position: absolute; inset: 0; opacity: .05; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .16 0 0 0 0 .18 0 0 0 1.2 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@keyframes cs-drift-a { to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.08); } }
+@keyframes cs-drift-b { to { transform: translate3d(7vmax, -4vmax, 0) scale(.94); } }
+:root[data-theme=dark] .cs-bg::after { mix-blend-mode: screen; opacity: .03; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cs-bg::after { mix-blend-mode: screen; opacity: .03; } }
 
 .cs-glass { background: var(--cs-glass); border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow); border-radius: var(--cs-r);
   -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
@@ -49,13 +60,31 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-pill { justify-self: start; padding-inline: 24px !important; }
 
 /* Появление разделов при прокрутке: прячем, только если движение включено (html.cs-motion ставит motion.ts) */
-.cs-motion .cs-reveal { opacity: 0; transform: translateY(18px); transition: opacity .5s ease-out, transform .5s ease-out; }
+/* Раздел проявляется и чуть поднимается (0,6 с, 20px); его карточки — следом, лесенкой по 70 мс. У карточек — animation с
+   fill-mode backwards, а не transition: после появления она не мешает «подъёму» при наведении. */
+.cs-motion .cs-reveal { opacity: 0; transform: translateY(20px); transition: opacity .6s cubic-bezier(.2, .7, .2, 1), transform .6s cubic-bezier(.2, .7, .2, 1); }
 .cs-motion .cs-reveal.in { opacity: 1; transform: none; }
+.cs-motion .cs-reveal :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > * { opacity: 0; }
+.cs-motion .cs-reveal.in :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > * { opacity: 1;
+  animation: cs-rise .6s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(120ms + var(--cs-i, 0) * 70ms); }
+.cs-reveal :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > :nth-child(2) { --cs-i: 1; }
+.cs-reveal :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > :nth-child(3) { --cs-i: 2; }
+.cs-reveal :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > :nth-child(4) { --cs-i: 3; }
+.cs-reveal :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > :nth-child(5) { --cs-i: 4; }
+.cs-reveal :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > :nth-child(6) { --cs-i: 5; }
+.cs-reveal :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > :nth-child(n+7) { --cs-i: 6; }
+@keyframes cs-rise { from { opacity: 0; transform: translateY(16px); } }
 
 /* ── Липкая шапка: «‹ Клиники Tish», язык, WhatsApp; ниже — название и разделы ── */
-.cs-header { position: sticky; top: 0; z-index: 25; background: color-mix(in srgb, var(--card) 55%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border-bottom: 1px solid var(--cs-glass-line);
-  box-shadow: 0 10px 30px -18px rgb(15 42 48 / .35); }
+.cs-header { position: sticky; top: 0; z-index: 25; background: color-mix(in srgb, var(--card) 62%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 8%, transparent), 0 12px 32px -22px rgb(15 42 48 / .4); }
+/* Где браузер умеет анимацию от прокрутки (Chrome, Edge): наверху страницы шапка почти прозрачна и без тени, за первые
+   140px прокрутки «густеет» до стекла. Остальные браузеры сразу показывают стекло — это и есть итоговое состояние. */
+@supports (animation-timeline: scroll()) {
+  .cs-header { animation: cs-header-glass linear both; animation-timeline: scroll(root); animation-range: 0 140px; }
+  @keyframes cs-header-glass { from { background: color-mix(in srgb, var(--card) 25%, transparent); box-shadow: inset 0 -1px 0 transparent, 0 12px 32px -22px transparent; } }
+}
 .cs-header-row .site-top { min-height: 44px; }
 .cs-header .site-back { min-height: 40px; font-size: .88rem; white-space: nowrap; padding-right: 6px; }
 @media (max-width: 420px) { .cs-header .lang-switch button { font-size: .78rem !important; padding: 2px 8px !important; } .cs-header-right { gap: 6px; } }
@@ -74,9 +103,31 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-nav-links a:focus-visible, .cs-nav-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ── Первый экран: слева факты, справа запись ── */
-.cs-hero { padding: 28px 0 36px; }
-.cs-hero-grid { display: grid; gap: 28px; align-items: start; }
-.cs-hero-text { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.cs-hero { position: relative; padding: 28px 0 40px; }
+/* Свечение за формой записи — «глубина» первого экрана над общим фоном; разделы ниже — спокойнее */
+.cs-hero-glow { position: absolute; inset: -90px 0 -60px; z-index: -1; pointer-events: none;
+  background: radial-gradient(70% 30% at 50% 40%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%),
+    radial-gradient(60% 24% at 20% 12%, var(--cs-haze), transparent 70%); }
+/* Телефон: название → фото и форма записи → факты; компьютер — слева название и факты, справа форма (сетка областей) */
+.cs-hero-grid { display: grid; gap: 24px; align-items: start; }
+.cs-hero-intro, .cs-hero-more { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.cs-hero:not(.with-form) .cs-hero-photo { order: 3; }
+.cs-hero-side { position: relative; display: grid; min-width: 0; }
+.cs-hero-visual { position: relative; aspect-ratio: 16 / 9; border-radius: 28px; overflow: hidden; background: var(--sunken); border: 1px solid var(--cs-glass-line);
+  box-shadow: var(--cs-glass-shadow); }
+.cs-hero-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cs-hero-visual::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(8 24 28 / .18), transparent 35%); }
+.cs-hero-visual + .cs-form { position: relative; z-index: 1; margin-top: -56px; }
+.cs-hero-team { margin-bottom: 12px; }
+.cs-team { position: absolute; z-index: 1; left: 12px; top: 12px; display: inline-flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 5px 14px 5px 5px;
+  border-radius: 999px; background: rgb(255 255 255 / .88); color: #0F2A30; box-shadow: 0 8px 24px -10px rgb(15 42 48 / .45);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.cs-hero-team .cs-team { position: static; max-width: 100%; }
+.cs-team-faces { display: flex; flex: none; }
+.cs-team-faces img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; object-fit: cover; background: #E0F2EF; }
+.cs-team-faces img + img { margin-left: -10px; }
+.cs-team-text { display: grid; min-width: 0; line-height: 1.2; font-size: 12px; color: #4C6268; }
+.cs-team-text b { font-size: 14px; color: #0F2A30; }
 .cs-kicker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-self: start; padding: 6px 14px; border-radius: 999px; background: var(--cs-glass-strong);
   border: 1px solid var(--cs-glass-line); color: var(--accent-ink); font-size: .85rem; font-weight: 700; box-shadow: var(--cs-glass-shadow); }
 .cs-kicker .cs-verified { padding: 0; background: none; color: var(--accent-ink); font-weight: 700; }
@@ -109,7 +160,8 @@ body.site:has(.clinic-site) { background: var(--page); }
 @keyframes cs-live { 0% { box-shadow: 0 0 0 0 rgb(31 163 92 / .5); } 70% { box-shadow: 0 0 0 8px rgb(31 163 92 / 0); } 100% { box-shadow: 0 0 0 0 rgb(31 163 92 / 0); } }
 
 /* Онлайн-запись в первом экране: стеклянная карточка с бирюзовой шапкой, внутри — мастер записи (patient.css) */
-.cs-form { border-radius: 28px; overflow: hidden; scroll-margin-top: 110px; background: var(--cs-glass-strong); }
+.cs-form { border-radius: 28px; overflow: hidden; scroll-margin-top: 110px; background: color-mix(in srgb, var(--card) 84%, transparent);
+  box-shadow: 0 1px 2px rgb(15 42 48 / .05), 0 40px 80px -36px color-mix(in srgb, var(--accent) 55%, rgb(15 42 48 / .5)), 0 0 0 1px rgb(255 255 255 / .55); }
 .cs-form-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; background: linear-gradient(135deg, var(--accent), var(--accent-hover)); color: var(--accent-text); }
 .cs-form-head strong { display: block; font-size: 20px; letter-spacing: -.02em; }
 .cs-form-head span span { display: block; font-size: 13px; opacity: .9; }
@@ -118,6 +170,13 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-form .web-book { padding: 0; }
 .cs-form .screen.wizard { padding: 0; min-height: 0; background: none; }
 .cs-form .wiz-title { font-size: 1.1rem; }
+@media (max-width: 479px) {
+  .cs-form-head { padding: 14px 16px; }
+  .cs-form-body { padding: 12px 16px 18px; }
+  .cs-form .web-book .hint { font-size: 14px; }
+  .cs-form .wiz-progress { gap: 4px; }
+  .cs-form .wiz-progress li { font-size: .7rem; letter-spacing: -.01em; }
+}
 .cs-hero-photo { aspect-ratio: 4 / 3; overflow: hidden; display: grid; place-items: center; border-radius: 28px; }
 .cs-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
 .cs-hero-photo .cs-hero-mascot { width: 40%; height: auto; object-fit: contain; opacity: .9; }
@@ -142,8 +201,10 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-tiles::-webkit-scrollbar { display: none; }
 .cs-tiles li { scroll-snap-align: start; display: grid; gap: 6px; align-content: start; padding: 20px; transition: transform .2s ease-out; }
 .cs-tile-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent-soft); font-size: 1.4rem; margin-bottom: 4px; }
-.cs-tiles strong { font-size: 16px; line-height: 1.3; }
-.cs-brands { color: var(--cs-ink); }
+.cs-tiles strong { font-size: 16px; line-height: 1.3; text-wrap: balance; }
+.cs-tile-price { justify-self: start; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cs-brands { color: var(--cs-ink); margin-top: 14px !important; }
+.cs-brands .hint { color: inherit; font-weight: 600; }
 
 /* ── Услуги карточками ── */
 .cs-cards { display: grid; grid-auto-flow: column; grid-auto-columns: min(74%, 274px); gap: 16px; margin: 0 calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px;
@@ -198,7 +259,8 @@ body.site:has(.clinic-site) { background: var(--page); }
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); overflow: hidden; }
 .clinic-full-prices summary { display: flex; align-items: center; gap: 14px; padding: 18px 20px; cursor: pointer; list-style: none; }
 .clinic-full-prices summary::-webkit-details-marker { display: none; }
-.clinic-full-prices summary::after { content: '+'; margin-left: auto; flex: none; color: var(--accent); font-size: 24px; line-height: 1; transition: transform .25s; }
+.clinic-full-prices summary::after { content: '+'; margin-left: auto; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-ink); font-size: 22px; font-weight: 500; line-height: 1; transition: transform .25s; }
 .clinic-full-prices details[open] summary::after { transform: rotate(45deg); }
 .clinic-full-prices summary > span:nth-child(2) { display: grid; gap: 2px; }
 .cs-full-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent-soft); font-size: 1.4rem; }
@@ -207,15 +269,18 @@ body.site:has(.clinic-site) { background: var(--page); }
 
 /* ── Врачи ── */
 .cs-doctors { display: grid; grid-auto-flow: column; grid-auto-columns: min(74%, 274px); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
-  margin-inline: calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px; scrollbar-width: none; align-items: start; }
+  margin-inline: calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px; scrollbar-width: none; align-items: stretch; }
 .cs-doctors::-webkit-scrollbar { display: none; }
-.cs-doctor { scroll-snap-align: start; overflow: hidden; display: grid; transition: transform .2s ease-out; }
+.cs-doctor { scroll-snap-align: start; overflow: hidden; display: grid; grid-template-rows: auto 1fr; transition: transform .2s ease-out, box-shadow .2s ease-out; }
 .cs-doctor-photo { position: relative; aspect-ratio: 5 / 4; background: var(--sunken); overflow: hidden; }
-.cs-doctor-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease-out; }
+.cs-doctor-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; transition: transform .4s ease-out; }
+.cs-doctor-photo::after { content: ''; position: absolute; inset: auto 0 0; height: 40%; pointer-events: none; background: linear-gradient(0deg, rgb(8 24 28 / .22), transparent); }
+.cs-doctor-exp { z-index: 1; }
 .cs-doctor-initials { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 3.4rem; color: var(--accent-ink);
   background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .55), transparent 60%), linear-gradient(160deg, var(--accent-soft), color-mix(in srgb, var(--accent) 25%, var(--accent-soft))); }
 .cs-doctor-exp { position: absolute; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 999px; background: rgb(255 255 255 / .92); color: #0F2A30; font-size: .8rem; font-weight: 700; }
-.cs-doctor-body { display: grid; gap: 6px; padding: 16px 18px 18px; }
+.cs-doctor-body { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 18px; }
+.cs-doctor-body > * { margin: 0; }
 .cs-doctor-body h3 a { color: inherit; text-decoration: none; }
 .cs-doctor-body h3 a:hover { color: var(--link); }
 .cs-doctor-role { color: var(--accent-ink); font-size: 14px; font-weight: 700; }
@@ -230,7 +295,8 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-doctor-about { font-size: 14px; line-height: 1.5; color: var(--cs-muted); white-space: pre-line; }
 .cs-doctor-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .cs-doctor-tags li { padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .8rem; font-weight: 600; }
-.cs-doctor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.cs-doctor-actions { display: grid; gap: 8px; margin-top: auto !important; padding-top: 8px; }
+.cs-doctor-actions .btn { width: 100%; }
 
 /* ── Фото клиники ── */
 .cs-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -295,7 +361,9 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-faq details:hover { transform: translateX(4px); }
 .cs-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; font-size: 17px; font-weight: 700; list-style: none; }
 .cs-faq summary::-webkit-details-marker { display: none; }
-.cs-faq summary::after { content: '+'; flex: none; color: var(--accent); font-size: 24px; line-height: 1; transition: transform .3s ease-out; }
+.cs-faq summary::after { content: '+'; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft);
+  color: var(--accent-ink); font-size: 22px; font-weight: 500; line-height: 1; transition: transform .3s ease-out, background .2s, color .2s; }
+.cs-faq details[open] summary::after { background: var(--accent); color: var(--accent-text); }
 .cs-faq details[open] summary::after { transform: rotate(45deg); }
 .cs-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--cs-r); }
 .cs-faq-a { padding: 0 20px 16px; }
@@ -320,14 +388,16 @@ body.site:has(.clinic-site) { background: var(--page); }
 @keyframes cs-pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
 .cs-map .m-pin { fill: var(--accent); stroke: #fff; stroke-width: 2; }
 .cs-map .m-pin-dot { fill: #fff; }
-.cs-map-label { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 16px; background: var(--cs-glass-strong); color: var(--cs-ink);
-  backdrop-filter: blur(10px); font-size: .9rem; font-weight: 600; }
+.cs-map-label { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 16px; background: var(--card); color: var(--cs-ink);
+  box-shadow: 0 8px 24px -12px rgb(15 42 48 / .35); font-size: .9rem; font-weight: 600; }
 a.cs-map:hover { transform: rotate(-.4deg); }
 a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .cs-contacts-where { display: grid; gap: 12px; align-content: start; padding: 20px; }
 .cs-address { font-size: 1.1rem; font-weight: 700; }
 .cs-map-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-map-buttons .btn { flex: 1 1 170px; }
+.cs-map-buttons .btn { flex: 1 1 130px; }
+@media (max-width: 999px) { .cs-contacts-where > .cs-pill { justify-self: stretch; } }
+.cs-landmark .hint, .cs-payments .hint { color: inherit; font-weight: 600; }
 .cs-contacts-where .site-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cs-contacts-where .site-actions .btn { flex: 1 1 200px; }
 .cs-hours { padding: 18px; align-self: start; }
@@ -348,6 +418,7 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
 .cs-step-n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
 .cs-booking-ways { display: grid; gap: 16px; align-content: start; }
 .cs-booking-way { display: grid; gap: 6px; }
+.cs-booking-way .btn { text-wrap: balance; }
 
 /* ── Подвал клиники ── */
 .cs-footer { margin-top: 24px; background: rgb(10 30 50 / .9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: rgb(255 255 255 / .86); padding: 40px 0 120px; }
@@ -404,6 +475,15 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
 
 @media (max-width: 380px) { .cs-facts li { padding: 10px 12px; } }
 
+/* Подъём карточек при наведении — только там, где есть настоящая мышь (на телефоне :hover «залипает» после касания) */
+@media (hover: hover) and (pointer: fine) {
+  .cs-tiles li:hover, .cs-card:hover, .cs-doctor:hover, .cs-review:hover, .cs-facts li:hover, .cs-slot:hover { transform: translateY(-4px);
+    box-shadow: 0 1px 2px rgb(15 42 48 / .05), 0 32px 56px -28px rgb(15 42 48 / .38); }
+  .cs-gallery button:hover { transform: translateY(-4px); }
+}
+.cs-facts li, .cs-review, .cs-slot, .cs-gallery button { transition: transform .2s ease-out, box-shadow .2s ease-out; }
+.cs-tiles li { transition: transform .2s ease-out, box-shadow .2s ease-out; }
+
 /* ── Планшет ── */
 @media (min-width: 640px) {
   .clinic-site { --cs-gutter: 24px; --cs-band-y: 56px; }
@@ -424,20 +504,32 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
   .cs-nav-logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: .95rem; flex: none; }
   .cs-nav-links { justify-content: flex-end; mask-image: none; padding-block: 8px; }
   .cs-nav-links a { font-size: 15px; }
-  .cs-hero { padding: 48px 0 56px; }
-  .cs-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; }
+  .cs-hero { padding: 48px 0 64px; }
+  .cs-hero-glow { background: radial-gradient(38% 60% at 74% 46%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 72%),
+    radial-gradient(34% 40% at 16% 18%, var(--cs-haze), transparent 70%); }
+  .cs-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: 'intro side' 'more side'; grid-template-rows: auto 1fr; gap: 20px 48px; }
+  .cs-hero-intro { grid-area: intro; }
+  .cs-hero-more { grid-area: more; }
+  .cs-hero-side, .cs-hero-photo { grid-area: side; }
+  .cs-hero:not(.with-form) .cs-hero-photo { order: 0; }
+  .cs-hero-visual { width: 78%; justify-self: end; aspect-ratio: 4 / 3; }
+  .cs-hero-visual + .cs-form { margin: -30% 0 0; width: 92%; }
   .clinic-site .cs-hero h1 { font-size: clamp(38px, 4.4vw, 60px); }
   .cs-slogan { font-size: 18px; }
+  .cs-lead { font-size: 18px; }
+  .cs-faq summary { font-size: 18px; padding: 16px 22px; }
+  .cs-tiles.n3, .cs-tiles.n6, .cs-tiles.n9 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-tiles.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .cs-facts b { font-size: 26px; }
   .cs-facts li { padding: 14px 16px; }
   .cs-form-body { padding: 18px 24px 24px; }
   .cs-about { grid-template-columns: minmax(0, 648fr) minmax(0, 432fr); gap: 40px; align-items: center; }
   .cs-about:not(.with-photos) { grid-template-columns: minmax(0, 1fr); }
   .cs-tiles { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; overflow: visible; }
-  .cs-tiles li:hover, .cs-card:hover, .cs-doctor:hover { transform: translateY(-4px); }
   .cs-cards { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; overflow: visible; }
   .cs-chips { margin-inline: 0; padding-inline: 0; mask-image: linear-gradient(90deg, #000 88%, transparent); }
   .cs-doctors { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: visible; margin-inline: 0; padding-inline: 0; }
+  .cs-doctors:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cs-doctor:hover .cs-doctor-photo img { transform: scale(1.04); }
   .cs-arrows { display: flex; }
   .cs-score { grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; }
@@ -458,6 +550,10 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
 
 @media (prefers-reduced-motion: reduce) {
   .cs-motion .cs-reveal { opacity: 1; transform: none; transition: none; }
+  .cs-motion .cs-reveal :is(.cs-facts, .cs-tiles, .cs-cards, .cs-doctors, .cs-gallery, .cs-review-track, .cs-faq) > * { opacity: 1; animation: none; }
+  .cs-bg i, .cs-header { animation: none; }
+  .cs-facts li, .cs-review, .cs-slot, .cs-gallery button { transition: none; }
+  .cs-review:hover, .cs-facts li:hover, .cs-slot:hover, .cs-gallery button:hover { transform: none; }
   .cs-live, .cs-map .m-pulse, .cs-contact-card { animation: none; }
   .cs-card, .cs-doctor, .cs-doctor-photo img, .cs-gallery img, .cs-tiles li, .cs-dock-book, .cs-faq details, .cs-faq summary::after, .cs-map, .clinic-site .btn.primary { transition: none; }
   .cs-card:hover, .cs-doctor:hover, .cs-tiles li:hover, .cs-faq details:hover, a.cs-map:hover, .clinic-site .btn.primary:hover { transform: none; }
