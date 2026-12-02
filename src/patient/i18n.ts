@@ -1,4 +1,5 @@
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
+import { CARE_TEXTS } from './care/texts'
 
 /**
  * Язык экранов пациента: русский или кыргызский (персонал — на русском). Все тексты — здесь, в
@@ -1003,7 +1004,7 @@ export type T = (key: string, vars?: Record<string, string | number>) => string
 
 /** Тексты языка; {name} — подстановки. Нет перевода — русский (лучше, чем пустая строка). */
 export function translator(lang: Lang): T {
-  return (key, vars = {}) => (TEXTS[lang][key] ?? TEXTS.ru[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''))
+  return (key, vars = {}) => (TEXTS[lang][key] ?? CARE_TEXTS[lang][key] ?? TEXTS.ru[key] ?? CARE_TEXTS.ru[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''))
 }
 
 /** «сегодня» / «в среду, 3 июня» — и «бүгүн» / «3-июнь, шаршемби». */

@@ -64,6 +64,26 @@ export function siteTexts(d: { profile?: { slogan?: string; faq: Faq[] }; defaul
   }
 }
 
+/**
+ * «О клинике» на языке страницы: свой текст клиники; не написала — стандартный с сервера (defaults[lang].about, ClinicSiteDefaults
+ * бэкенда: один из 4 вариантов, выбранный по коду клиники); ответ без defaults (бэкенд старее) — автотекст из данных.
+ */
+export function siteAbout(d: Parameters<typeof autoAbout>[0] & { profile?: { about?: string }; defaults?: Schemas['ClinicPageControllerDefaults'] },
+  lang: 'ru' | 'ky'): string | null {
+  const std = d.defaults
+  if (std?.about && std[lang].about) return std[lang].about
+  return d.profile?.about ?? autoAbout(d, lang)
+}
+
+/**
+ * «Другой вариант» в CRM: следующий из вариантов стандартного текста по кругу; current не из списка — первый.
+ */
+export function nextVariant(variants: readonly string[], current: string): string {
+  if (!variants.length) return current
+  const i = variants.indexOf(current)
+  return variants[(i + 1) % variants.length]!
+}
+
 /** Подсказки-шаблоны частых вопросов: вопрос подставляется, ответ клиника пишет сама (a — только пример в поле). */
 export const FAQ_TEMPLATES: { q: string; a: string }[] = [
   { q: 'Будет ли больно?', a: 'Лечим с современной анестезией — большинство пациентов ничего не чувствуют.' },
@@ -238,6 +258,31 @@ export function clinicWaLink(whatsapp: string | null | undefined, name: string, 
   if (!whatsapp) return null
   const text = lang === 'ru' ? `Здравствуйте, ${name}! Хочу записаться на приём` : `Саламатсызбы, ${name}! Кабыл алууга жазылгым келет`
   return `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
+}
+
+/** Слова-«род занятий» в названии: монограмма берёт букву не из них, а из имени клиники. */
+const GENERIC_WORDS = /^(стоматолог\S*|клиник\S*|центр\S*|семейн\S*|детск\S*|dental|dent|clinic|центр|медицинск\S*|кабинет\S*|студи\S*|ооо|осоо|ип)$/i
+
+/**
+ * Буква монограммы рядом с названием на первом экране (своего логотипа у клиники нет): первая буква имени клиники без
+ * «Стоматологическая клиника»: «Стоматологическая клиника Ак-Тиш Премиум» → «А», «Улыбка» → «У». Одни общие слова — первая буква.
+ */
+export function brandInitial(name: string): string {
+  const words = name.replace(/[«»"“”„'()]/g, ' ').trim().split(/\s+/).filter(Boolean)
+  const word = words.find((w) => !GENERIC_WORDS.test(w)) ?? words[0] ?? 'T'
+  return (word.match(/\p{L}|\d/u)?.[0] ?? 'T').toUpperCase()
+}
+
+/** Слоган на две части для акцента: до « — » — основная мысль, после — выделенный хвост; без тире — tail null. */
+export function sloganParts(slogan: string): { lead: string; tail: string | null } {
+  const i = slogan.indexOf(' — ')
+  return i > 0 ? { lead: slogan.slice(0, i), tail: slogan.slice(i + 3) } : { lead: slogan, tail: null }
+}
+
+/** Длина названия для размера шрифта: короткое — крупно, длинное — мельче, чтобы ложилось в 2 строки. */
+export function nameSize(name: string): 's' | 'm' | 'l' {
+  const n = name.trim().length
+  return n > 26 ? 'l' : n > 16 ? 'm' : 's'
 }
 
 /** «Айгерим Тестова Бакытовна» → «Айгерим Т.»: врач на первом экране — коротко. */

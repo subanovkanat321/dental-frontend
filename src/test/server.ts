@@ -29,6 +29,8 @@ export const server = setupServer(
   http.get('*/web/clinics', () => HttpResponse.json([] satisfies Schemas['DirectoryControllerClinic'][])),
   http.get('*/web/free-today', () => HttpResponse.json([] satisfies Schemas['FreeTodayWindow'][])),
   http.get('*/web/prices', () => HttpResponse.json([] satisfies Schemas['PricePagesTopic'][])),
+  // «Опишите, что беспокоит» (подбор клиники): ИИ по умолчанию выключен — работают только правила lib/concern.ts
+  http.get('*/web/concern', () => HttpResponse.json({ ai: false } satisfies Schemas['ConcernControllerInfo'])),
   http.get('*/web/links', () => HttpResponse.json({} satisfies Schemas['LinksControllerLinks'])),
   http.get('*/web/prices/clinic/:code', () => HttpResponse.json([] satisfies Schemas['TreatmentEstimate'][])),
   http.get('*/api/supplies', () => HttpResponse.json([])),
@@ -158,6 +160,9 @@ export const server = setupServer(
   http.get('*/api/appointments/:id/visit-report', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/clinic/visit-report-ai', () => HttpResponse.json({ available: false, on: false } satisfies Schemas['VisitReportControllerAiSetting'])),
   http.get('*/api/patients/:id/family', () => new HttpResponse(null, { status: 204 })),
+  // Окно «Семья» и сегмент «Семьи» (2026-12-02): по умолчанию пациент не в семье, семей нет
+  http.get('*/api/patients/:id/family/overview', () => new HttpResponse(null, { status: 204 })),
+  http.get('*/api/families/summary', () => HttpResponse.json([])),
   http.get('*/api/service-types', () => HttpResponse.json([])),
   // «Часто» в выборе услуги: по умолчанию записей нет; раздел новой услуги — «Другое»
   http.get('*/api/service-types/popular', () => HttpResponse.json({ ids: [] } satisfies Schemas['ServiceTypeControllerPopular'])),
@@ -269,6 +274,9 @@ export const server = setupServer(
   // План с ценами (V140): по умолчанию не отправляли, у пациента в Mini App плана нет
   http.get('*/api/patients/:id/plan/offers', () => HttpResponse.json([] satisfies Schemas['PlanOffersOfferView'][])),
   http.get('*/api/patient/plans', () => HttpResponse.json([] satisfies Schemas['PlanOffersPatientPlan'][])),
+  // «Моя улыбка» и «Для вас» на главной: по умолчанию визитов нет; вечернее напоминание о чистке выключено
+  http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, clinics: [], checkups: [] } satisfies Schemas['MySmileView'])),
+  http.get('*/api/patient/brush-reminder', () => HttpResponse.json({ enabled: false, hour: 21 } satisfies Schemas['BrushReminderView'])),
   http.get('*/api/patients/:id/plan/message', () => HttpResponse.json({ text: '', telegram: false } satisfies Schemas['PatientMessage'])),
   // Метки пациентов (V239): по умолчанию у клиники только встроенная «ВИП» (свои тесты — tags/tags.test.tsx)
   http.get('*/api/patient-tags', () => HttpResponse.json([{ id: 1, code: 'VIP', name: 'ВИП', color: 'yellow', position: 10, patients: 0 }] satisfies Schemas['PatientTagsTag'][])),

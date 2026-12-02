@@ -31,8 +31,9 @@ export type PlanFormulaTexts = {
  * @param teeth зубы, которые рисовать со своим состоянием; остальные — здоровыми
  * @param chartTeeth что отмечено на карте — сменному прикусу решить, где ещё молочный; по умолчанию {@code teeth}
  * @param onSelect есть — зубы в рамке становятся кнопками (план пациента: нажал — подсветить этапы)
+ * @param selectable какие ещё зубы — кнопки, кроме зубов в рамке («Мои зубы» пациента: у зуба есть история визитов)
  */
-export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, texts, selected, onSelect, className = '' }: {
+export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, texts, selected, onSelect, selectable, className = '' }: {
   dentition: Dentition
   teeth: readonly PlanTooth[]
   chartTeeth?: readonly PlanTooth[]
@@ -40,6 +41,7 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
   texts: PlanFormulaTexts
   selected?: number | null
   onSelect?: (n: number) => void
+  selectable?: ReadonlySet<number>
   className?: string
 }) {
   const byNumber = new Map(teeth.map((t) => [t.number, t]))
@@ -55,7 +57,7 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
           .filter(Boolean).join(' · ')
         const cls = `tooth plan-chart-tooth${inPlan ? ' planned' : ''}${selected === n ? ' selected' : ''}`
         const figure = <ToothFigure number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} endo={t?.endo} schematic />
-        return inPlan && onSelect ? (
+        return onSelect && (inPlan || selectable?.has(n)) ? (
           <button key={n} type="button" className={cls} data-state={state} aria-label={label} aria-pressed={selected === n}
             onClick={() => onSelect(n)}>{figure}</button>
         ) : (

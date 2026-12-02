@@ -35,7 +35,7 @@ test('страница клиники как сайт: слоган, плитк�
   )
   const user = userEvent.setup()
   render(<ClinicSite />)
-  expect(await screen.findByText('Лечим зубы без страха', { selector: '.cs-slogan' })).toBeInTheDocument()
+  await waitFor(() => expect(document.querySelector('.cs-slogan')).toHaveTextContent('Лечим зубы без страха'))
   await waitFor(() => expect(document.title).toBe('Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись'))
   const stats = screen.getByRole('list', { name: 'Клиника в цифрах' })
   expect(stats).toHaveTextContent(/лет работы/)
@@ -112,11 +112,13 @@ test('пустая клиника: первый экран с часами, ав
 /** Стандартные тексты с сервера (вымышленная клиника): как ответ /web/clinic у клиники, которая ничего не заполняла. */
 const defaults: NonNullable<ClinicPage['defaults']> = {
   slogan: true, about: true, faq: true,
-  ru: { slogan: 'Стоматология в Бишкеке — запись онлайн за минуту', faq: [
+  ru: { slogan: 'Стоматология в Бишкеке — запись онлайн за минуту', about: 'Стоматология «Дент» в Бишкеке принимает пациентов: лечение зубов, профилактика и гигиена.',
+    slogans: [], abouts: [], faq: [
     { q: 'Как записаться на приём?', a: 'Нажмите «Записаться онлайн» на этой странице и выберите врача и удобное время.' },
     { q: 'Будет ли больно?', a: 'Если это нужно для лечения, врач сделает обезболивание.' },
   ] },
-  ky: { slogan: 'Бишкектеги стоматология — бир мүнөттө онлайн жазылуу', faq: [
+  ky: { slogan: 'Бишкектеги стоматология — бир мүнөттө онлайн жазылуу', about: '«Дент» стоматологиясы — Бишкектеги тиш дарылоо, алдын алуу жана гигиена.',
+    slogans: [], abouts: [], faq: [
     { q: 'Кантип жазылса болот?', a: 'Ушул барактагы «Онлайн жазылуу» баскычын басыңыз.' },
     { q: 'Ооруйбу?', a: 'Дарылоо үчүн керек болсо, дарыгер ооруну басуучу дары сайып берет.' },
   ] },
@@ -133,11 +135,16 @@ test('стандартные тексты: слоган и вопросы с с�
   server.use(http.get('*/web/clinic', () => HttpResponse.json(fresh)))
   const user = userEvent.setup()
   render(<ClinicSite />)
-  expect(await screen.findByText('Стоматология в Бишкеке — запись онлайн за минуту', { selector: '.cs-slogan' })).toBeInTheDocument()
+  await waitFor(() => expect(document.querySelector('.cs-slogan')).toHaveTextContent('Стоматология в Бишкеке — запись онлайн за минуту'))
+  // Хвост после « — » — акцентом; название — с монограммой по имени клиники
+  expect(document.querySelector('.cs-slogan-tail')).toHaveTextContent('запись онлайн за минуту')
+  expect(document.querySelector('.cs-monogram')).toHaveTextContent('Д')
   expect(screen.getByRole('region', { name: 'Частые вопросы' })).toHaveTextContent('Как записаться на приём?')
-  expect(screen.getByRole('region', { name: 'О клинике' })).toHaveTextContent('Стоматология в Бишкеке, ул. Ахунбаева 12')
+  expect(screen.getByRole('region', { name: 'О клинике' })).toHaveTextContent('Стоматология «Дент» в Бишкеке принимает пациентов')
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
-  expect(screen.getByText('Бишкектеги стоматология — бир мүнөттө онлайн жазылуу', { selector: '.cs-slogan' })).toBeInTheDocument()
+  // «О клинике» — на языке страницы: стандартный кыргызский вариант
+  expect(screen.getByRole('region', { name: 'Клиника жөнүндө' })).toHaveTextContent('Бишкектеги тиш дарылоо')
+  expect(document.querySelector('.cs-slogan')).toHaveTextContent('Бишкектеги стоматология — бир мүнөттө онлайн жазылуу')
   expect(screen.getByRole('region', { name: 'Көп берилүүчү суроолор' })).toHaveTextContent('Кантип жазылса болот?')
 })
 
@@ -162,4 +169,18 @@ test('клиника убрала слоган и вопросы нарочно 
   // Свой текст — один язык: по-кыргызски тот же
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByText('Лечим с заботой', { selector: '.cs-slogan' })).toBeInTheDocument()
+})
+
+test('цвет сайта: синий — класс палитры на корне страницы, бирюзовый — без него', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({ ...fresh, profile: { ...fresh.profile!, siteColor: 'BLUE' } } satisfies ClinicPage)))
+  const app = render(<ClinicSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Дент' })
+  expect(document.querySelector('main.clinic-site')).toHaveClass('site-color-blue')
+  app.unmount()
+
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({ ...fresh, profile: { ...fresh.profile!, siteColor: 'TEAL' } } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Дент' })
+  expect(document.querySelector('main.clinic-site')).not.toHaveClass('site-color-blue')
 })

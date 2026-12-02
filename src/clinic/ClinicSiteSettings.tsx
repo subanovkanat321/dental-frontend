@@ -4,7 +4,7 @@ import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } fro
 import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
 import { SaveBar } from '../layout/SaveBar'
-import { AMENITIES, autoAbout, FAQ_TEMPLATES, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
+import { AMENITIES, autoAbout, FAQ_TEMPLATES, nextVariant, siteAbout, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
 import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
 import { openClinic } from '../lib/route'
@@ -15,8 +15,11 @@ import './clinicSite.css'
 type Profile = Schemas['ClinicProfile']
 type Photo = Schemas['ClinicPhotosPhoto']
 type Faq = Schemas['ClinicProfileFaq']
-/** Стандартные тексты сайта (по-русски): слоган и вопросы — с сервера, «О клинике» — автотекст из данных клиники. */
-type Standard = { slogan: string; about: string | null; faq: Faq[] }
+/**
+ * Стандартные тексты сайта (по-русски, с сервера): слоган, «О клинике» и вопросы, выбранные для клиники, и все 4 варианта слогана
+ * и «О клинике» — для «Другой вариант». Бэкенд без вариантов — «О клинике» автотекстом, вариантов нет.
+ */
+type Standard = { slogan: string; about: string | null; faq: Faq[]; slogans: string[]; abouts: string[] }
 
 const MAX_FAQ = 10
 const MAX_PHOTOS = 8
@@ -35,7 +38,11 @@ export function ClinicSiteSettings({ canEdit, page, code }: { canEdit: boolean; 
     enabled: Boolean(code),
   })
   const d = site.data
-  const standard: Standard | null = d?.defaults ? { slogan: d.defaults.ru.slogan, about: autoAbout(d, 'ru'), faq: d.defaults.ru.faq } : null
+  const std = d?.defaults
+  const standard: Standard | null = d && std ? {
+    slogan: std.ru.slogan, about: std.ru.about || autoAbout(d, 'ru'), faq: std.ru.faq,
+    slogans: std.ru.slogans ?? [], abouts: std.ru.abouts ?? [],
+  } : null
   return (
     <>
       {profile.isPending || (code && site.isPending) ? <Loading /> : profile.error ? <p className="error">{profile.error.message}</p>
@@ -70,6 +77,65 @@ function StdNote({ std, can, onReset, text = 'Стандартный текст 
   )
 }
 
+/**
+ * «Другой вариант» / «Взять этот текст» под полем: стандартный текст есть в 4 вариантах (сервер выбирает один по коду клиники).
+ * Листаем варианты, не трогая поле; «Взять» — кладёт вариант в поле, дальше его можно поправить. Выбранный для сайта вариант
+ * остаётся «стандартным» (сервер обновит его при смене адреса или часов), другой — становится своим текстом клиники.
+ */
+function Variants({ label, variants, current, onTake }: { label: string; variants: string[]; current: string; onTake: (text: string) => void }) {
+  const [shown, setShown] = useState(variants.includes(current) ? current : variants[0] ?? '')
+  if (variants.length < 2) return null
+  const n = variants.indexOf(shown) + 1
+  const inField = shown === current
+  return (
+    <div className="cs-variants" role="group" aria-label={label}>
+      <p className="cs-variants-head hint small">
+        <span aria-hidden="true">✨</span> Готовый текст · вариант {n} из {variants.length}{inField && ' · сейчас в поле'}
+      </p>
+      <p className="cs-variant-text">{shown}</p>
+      <div className="cs-variants-actions">
+        <button type="button" className="chip" onClick={() => setShown(nextVariant(variants, shown))}>↻ Другой вариант</button>
+        <button type="button" className="chip cs-variant-take" disabled={inField} onClick={() => onTake(shown)}>Взять этот текст</button>
+      </div>
+    </div>
+  )
+}
+
+type SiteColor = NonNullable<Profile['siteColor']>
+
+const SITE_COLORS: { code: SiteColor; title: string; hint: string }[] = [
+  { code: 'TEAL', title: 'Бирюзовый', hint: 'Фирменный цвет Tish' },
+  { code: 'BLUE', title: 'Синий', hint: 'Классический, как у многих стоматологий' },
+]
+
+/**
+ * «Цвет сайта» (V304 бэкенда): две карточки с живым образцом — кнопка «Записаться», бейдж и шапка формы записи в цветах сайта
+ * (те же токены, что на странице клиники: класс site-color-blue). Сохраняется вместе с формой.
+ */
+function SiteColorPicker({ value, onChange }: { value: SiteColor; onChange: (c: SiteColor) => void }) {
+  return (
+    <fieldset id="cs-field-siteColor" className="about-row cs-colors">
+      <legend>Цвет сайта</legend>
+      <div className="cs-color-options">
+        {SITE_COLORS.map((c) => (
+          <label key={c.code} className={`cs-color${value === c.code ? ' on' : ''}${c.code === 'BLUE' ? ' site-color-blue' : ''}`}>
+            <input type="radio" name="siteColor" value={c.code} checked={value === c.code} onChange={() => onChange(c.code)} />
+            <span className="cs-color-preview" aria-hidden="true">
+              <span className="cs-color-head"><i />Запись</span>
+              <span className="cs-color-body">
+                <span className="cs-color-chip">✓ Проверена</span>
+                <span className="cs-color-btn">Записаться</span>
+              </span>
+            </span>
+            <span className="cs-color-name"><strong>{c.title}</strong><span className="hint small">{c.hint}</span></span>
+          </label>
+        ))}
+      </div>
+      <p className="hint">Кнопки, бейджи, форма записи и фон сайта клиники. Тексты и разделы не меняются.</p>
+    </fieldset>
+  )
+}
+
 function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; standard: Standard | null; canEdit: boolean; page: string | null }) {
   const client = useQueryClient()
   // Своё не написано (null) и не убрано нарочно — в поле стандартный текст, его можно поправить (V294 бэкенда)
@@ -82,6 +148,7 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
     foundedYear: saved.foundedYear ? String(saved.foundedYear) : '',
     about: saved.about ?? (aboutStd ? standard!.about! : ''), aboutStd,
     faq: faqStd ? standard!.faq : saved.faq, faqStd,
+    siteColor: saved.siteColor ?? 'TEAL',
   })
   const { dirty, commit } = useDirty(f)
   const faqOwn = f.faq.filter((x) => x.q.trim() || x.a.trim())
@@ -97,6 +164,7 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
         about: f.aboutStd ? '' : f.about,
         faq: f.faqStd ? [] : faqOwn,
         faqHidden: !f.faqStd && faqOwn.length === 0 && (Boolean(standard) || Boolean(saved.faqHidden)),
+        siteColor: f.siteColor,
       },
     })),
     onSuccess: (p) => {
@@ -128,12 +196,15 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
         <Group title="Страница клиники — как свой сайт" hint={<>Первый экран и «О клинике» на странице для пациентов{page && <> — <a href={page} target="_blank" rel="noopener noreferrer">открыть страницу ›</a></>}.</>}>
           <div className="about-row">
             <label className="field"><span>Слоган</span>
-              <input id="cs-field-slogan" value={f.slogan} maxLength={120} placeholder="Например: Лечим зубы без боли и страха" onChange={(e) => set({ slogan: e.target.value, sloganStd: false })} /></label>
+              <input id="cs-field-slogan" value={f.slogan} maxLength={120} placeholder={standard?.slogan ?? 'Например: Семейная стоматология у дома'} onChange={(e) => set({ slogan: e.target.value, sloganStd: false })} /></label>
             <p className="hint">Одна строка под названием на первом экране. До 120 символов.</p>
             {standard && <StdNote std={f.sloganStd} can={canEdit} onReset={() => set({ slogan: standard.slogan, sloganStd: true })}>
               {!f.slogan.trim() && 'Пусто — на сайте не будет слогана.'}</StdNote>}
+            {standard && canEdit && <Variants label="Варианты слогана" variants={standard.slogans} current={f.slogan}
+              onTake={(slogan) => set({ slogan, sloganStd: slogan === standard.slogan })} />}
             {errors.slogan && <p className="error">{errors.slogan}</p>}
           </div>
+          <SiteColorPicker value={f.siteColor} onChange={(siteColor) => set({ siteColor })} />
           <div className="about-row">
             <label className="field"><span>Работаем с года</span>
               <input id="cs-field-foundedYear" inputMode="numeric" value={f.foundedYear} maxLength={4} placeholder="2015" onChange={(e) => set({ foundedYear: e.target.value.replace(/\D/g, '') })} /></label>
@@ -142,11 +213,13 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
           </div>
           <div className="about-row">
             <label className="field"><span>О клинике</span>
-              <textarea id="cs-field-about" rows={5} maxLength={1000} value={f.about} placeholder="Кто вы, чем гордитесь, для кого клиника: семьи с детьми, сложное лечение, импланты…"
+              <textarea id="cs-field-about" rows={5} maxLength={1000} value={f.about} placeholder={standard?.about ?? 'Кто вы, чем гордитесь, для кого клиника: семьи с детьми, сложное лечение, импланты…'}
                 onChange={(e) => set({ about: e.target.value, aboutStd: false })} /></label>
             <p className="hint">{f.about.length} из 1000 символов.</p>
-            {standard?.about && <StdNote std={f.aboutStd} can={canEdit} text="Стандартный текст из адреса, врачей и часов клиники — можно изменить"
+            {standard?.about && <StdNote std={f.aboutStd} can={canEdit} text="Стандартный текст из названия, адреса, врачей и часов клиники — можно изменить"
               onReset={() => set({ about: standard.about!, aboutStd: true })}>{!f.about.trim() && 'Пусто — на сайте будет стандартный текст.'}</StdNote>}
+            {standard && canEdit && <Variants label="Варианты текста «О клинике»" variants={standard.abouts} current={f.about}
+              onTake={(about) => set({ about, aboutStd: about === standard.about })} />}
             {errors.about && <p className="error">{errors.about}</p>}
           </div>
         </Group>
@@ -335,7 +408,7 @@ export function MySite({ code }: { code: string }) {
     const withSpecialty = d.doctors.filter((x) => x.specialty).length
     const noPrice = d.services.filter((x) => x.priceSom == null).length
     const std = d.defaults
-    const about = Boolean(p?.about) || Boolean(std?.about && autoAbout(d, 'ru'))
+    const about = Boolean(p?.about) || Boolean(std?.about && siteAbout(d, 'ru'))
     steps.push(
       { title: 'Слоган', done: Boolean(p?.slogan), go: () => focusField('cs-field-slogan'),
         soft: std?.slogan ? 'Напишите свой слоган (сейчас стандартный)' : undefined },

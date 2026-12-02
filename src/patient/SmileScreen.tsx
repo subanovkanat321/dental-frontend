@@ -6,6 +6,11 @@ import { haptic, openLink } from '../lib/telegram'
 import { BackButton } from '../lib/MainButton'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
+import { CareEntry } from './care/CareEntry'
+import { hasTeeth, mouthsOf } from './care/mouths'
+import { PlanProgress } from './care/PlanProgress'
+import { showsProgress } from './care/progress'
+import { BrushEntry } from './care/BrushEntry'
 import { dateYear, initials, monthTitle, serviceEmoji, whenAt, type Lang, type T } from './i18n'
 
 type Smile = Schemas['MySmileView']
@@ -26,6 +31,12 @@ export type SmileActions = {
   /** Открыть запись впереди */
   openBooking: (clinicId: number, id: number, current: boolean) => Promise<void>
   openPlan: (id: number) => void
+  /** «🦷 Мои зубы» — когда врачи отмечали зубы или в плане есть зубы */
+  teeth?: () => void
+  /** «🪥 Чистка зубов» — таймер и серия дней */
+  brush?: () => void
+  /** «Записаться на следующий шаг» плана лечения — в клинике плана, с услугой и врачом этапа */
+  bookNext?: (plan: Schemas['PlanOffersPatientPlan']) => Promise<void>
   errorText: (e: unknown) => string
 }
 
@@ -68,12 +79,20 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
       </div>
       {smile.isPending && <Loading text={t('loading')} offlineText={t('offlineWait')} />}
       {smile.error && <p className="error" role="alert">{actions.errorText(smile.error)}</p>}
+      {actions.teeth && mouthsOf(d, plans.data).some(hasTeeth) && (
+        <CareEntry icon="🦷" title={t('teethOpen')} hint={t('teethOpenHint')} onClick={actions.teeth} />
+      )}
       {go.error != null && <p className="error" role="alert">{actions.errorText(go.error)}</p>}
       {empty && (
         <EmptyState title={t('smileEmpty')} action={<button type="button" className="btn primary" onClick={actions.find ?? openCatalog}>{t('smileFind')}</button>}>
           {t('smileEmptyHint')}
         </EmptyState>
       )}
+      {actions.brush && <BrushEntry t={t} onClick={actions.brush} />}
+      {plans.data?.filter(showsProgress).map((p) => (
+        <PlanProgress key={p.id} plan={p} t={t} busy={go.isPending} onOpen={() => actions.openPlan(p.id)}
+          onBook={actions.bookNext ? () => go.mutate(() => actions.bookNext!(p)) : undefined} />
+      ))}
       {d && (d.checkups?.length ?? 0) > 0 && (
         <>
           <h2>{t('smileCheckups')}</h2>

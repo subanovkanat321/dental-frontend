@@ -1,0 +1,145 @@
+/*
+ * «Подобрать клинику» и «Где дешевле» (src/site/ClinicPicker.tsx, Cheapest.tsx) — на главной tish.kg и в каталоге /clinics.
+ * Исключение DESIGN.md (2026-12-02, владелец: «оформление на высшем уровне»): как сайт клиники — мягкое свечение от
+ * бирюзового за блоком и «стекло» панели, таблетки; только внутри этого блока, страница вокруг — по обычным правилам.
+ * Один залитый цвет действия — бирюзовый («Подобрать», «Записаться»); выбранная таблетка — primary-soft и primary-ink.
+ * Не зависит ни от site.css, ни от home.css — только токены (tokens.css). Тёмная тема — токенами.
+ */
+.finder {
+  --finder-glass: rgb(255 255 255 / .62); --finder-glass-strong: rgb(255 255 255 / .82); --finder-line: rgb(255 255 255 / .9);
+  --finder-shadow: 0 1px 2px rgb(15 42 48 / .05), 0 28px 56px -28px rgb(15 42 48 / .32);
+  position: relative; isolation: isolate; margin: 8px 0 24px; color: var(--text); font: 400 1rem/1.5 var(--ui);
+}
+:root[data-theme=dark] .finder { --finder-glass: rgb(19 37 42 / .62); --finder-glass-strong: rgb(19 37 42 / .85); --finder-line: rgb(255 255 255 / .08);
+  --finder-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 28px 56px -28px rgb(0 0 0 / .7); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .finder { --finder-glass: rgb(19 37 42 / .62); --finder-glass-strong: rgb(19 37 42 / .85);
+  --finder-line: rgb(255 255 255 / .08); --finder-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 28px 56px -28px rgb(0 0 0 / .7); } }
+.finder *, .finder *::before, .finder *::after { box-sizing: border-box; }
+.finder h2, .finder h3, .finder p, .finder ul, .finder ol, .finder dl, .finder dd { margin: 0; }
+.finder button, .finder input { font: inherit; color: inherit; }
+.finder a { color: var(--link); text-underline-offset: 3px; }
+.finder button:focus-visible, .finder a:focus-visible, .finder input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Свечение за панелью: три размытых пятна от бирюзового — холодное, мятное, тёплое; меньше движения — стоят */
+.finder-glow { position: absolute; inset: -24px -8px; z-index: -1; overflow: hidden; pointer-events: none; border-radius: 40px; }
+.finder-glow i { position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; filter: blur(56px); opacity: .55;
+  animation: finder-drift 18s ease-in-out infinite alternate; }
+.finder-glow i:nth-child(1) { left: -10%; top: -20%; background: color-mix(in srgb, var(--accent) 45%, #7FB8FF); }
+.finder-glow i:nth-child(2) { right: -12%; top: 10%; background: color-mix(in srgb, var(--accent) 35%, #B8F0DC); animation-delay: -6s; }
+.finder-glow i:nth-child(3) { left: 25%; bottom: -35%; background: color-mix(in srgb, var(--accent) 20%, #FFD9B0); opacity: .4; animation-delay: -12s; }
+:root[data-theme=dark] .finder-glow i { opacity: .22; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .finder-glow i { opacity: .22; } }
+@keyframes finder-drift { to { transform: translate(6%, 8%) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .finder-glow i { animation: none; } }
+
+.finder-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px 16px; border-radius: 24px; background: var(--finder-glass);
+  border: 1px solid var(--finder-line); box-shadow: var(--finder-shadow);
+  -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px); }
+@media (min-width: 768px) { .finder-panel { gap: 20px; padding: 32px; border-radius: 28px; } }
+
+.finder-kicker { color: var(--accent-ink); font: 700 .72rem/1.2 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
+.finder-head { display: grid; gap: 6px; }
+.finder .finder-head h2 { font: 700 1.6rem/1.15 var(--display); letter-spacing: -.025em; }
+@media (min-width: 768px) { .finder .finder-head h2 { font-size: 2.1rem; } }
+.finder-sub { max-width: 64ch; color: var(--hint); }
+
+/* Город — крупные таблетки, видно сразу; выбранный — залит бирюзовым (он решает всё ниже) */
+.finder-cities { display: flex; flex-wrap: wrap; gap: 8px; }
+.finder-cities button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--finder-glass-strong); font-weight: 600; font-size: 1.02rem; cursor: pointer;
+  transition: background-color .15s ease-out, border-color .15s ease-out; }
+.finder-cities button:hover { border-color: var(--accent); }
+.finder-cities .count { color: var(--faint); font-weight: 500; font-size: .9rem; }
+.finder-cities button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+.finder-cities button[aria-pressed=true] .count { color: inherit; opacity: .8; }
+
+.finder-one-city { justify-self: start; display: inline-flex; gap: 6px; padding: 8px 16px; border-radius: 999px; background: var(--accent-soft);
+  color: var(--accent-ink); font-weight: 600; }
+
+/* «Опишите, что беспокоит» */
+.finder-concern { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.finder-concern > label { font-weight: 600; }
+.finder-concern-row { display: flex; gap: 8px; }
+.finder-concern-row input { flex: 1; min-width: 0; min-height: 52px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: var(--card); font-size: 1rem; }
+.finder-concern-row input::placeholder { color: var(--faint); }
+.finder-go, .finder-book { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0;
+  border-radius: 999px; background: var(--accent); color: var(--accent-text) !important; font-weight: 600; text-decoration: none;
+  white-space: nowrap; cursor: pointer; transition: background-color .15s ease-out; }
+.finder-go { min-height: 52px; }
+.finder-go:hover, .finder-book:hover { background: var(--accent-hover); }
+.finder-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.finder-examples button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px dashed var(--line-strong); background: transparent;
+  color: var(--hint); font-size: .88rem; cursor: pointer; }
+.finder-examples button:hover { border-color: var(--accent); color: var(--text); }
+.finder-answer { display: grid; gap: 4px; padding: 12px 16px; border-radius: 16px; background: var(--accent-soft); color: var(--text); }
+.finder-answer strong { color: var(--accent-ink); }
+.finder-fine { color: var(--hint); font-size: .85rem; }
+.finder-link { padding: 0; border: 0; background: none; color: var(--link); font-weight: 600; cursor: pointer; text-decoration: underline;
+  text-underline-offset: 3px; }
+.finder-link:disabled { opacity: .6; cursor: progress; }
+
+/* Ряды: подпись слева (компьютер) или сверху (телефон), таблетки переносятся, а не уезжают за край */
+.finder-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 900px) { .finder-row { grid-template-columns: 132px 1fr; align-items: start; } .finder-label { padding-top: 10px; } }
+.finder-label { color: var(--hint); font-size: .88rem; font-weight: 600; }
+.finder-chips, .finder-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.finder-chips button, .finder-presets button { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 15px;
+  border-radius: 999px; border: 1px solid var(--separator); background: var(--finder-glass-strong); font-weight: 500; cursor: pointer;
+  transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
+.finder-chips button:hover, .finder-presets button:hover { border-color: var(--accent); }
+.finder-chips button[aria-pressed=true], .finder-presets button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft);
+  color: var(--accent-ink); font-weight: 600; }
+.finder-chips .finder-more { border-style: dashed; color: var(--hint); }
+.finder-presets .finder-reset { border-color: transparent; background: transparent; color: var(--hint); text-decoration: underline; text-underline-offset: 3px; }
+.finder-district { display: grid; gap: 6px; color: var(--hint); font-size: .92rem; }
+.finder-district input { min-height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--card); }
+
+/* «Где дешевле»: ответ одной фразой и полоса «ниже всего — обычно — выше всего» */
+.cheapest { display: grid; gap: 10px; padding: 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--separator); color: var(--text);
+  font: 400 1rem/1.5 var(--ui); }
+.cheapest p, .cheapest dl, .cheapest dd { margin: 0; }
+.cheapest-lead { font-size: 1.08rem; }
+.cheapest-lead a { color: var(--text); text-decoration-color: var(--accent); }
+.cheapest-lead b { color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
+.cheapest-range { display: grid; gap: 8px; }
+.cheapest-bar { position: relative; height: 8px; border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, transparent), color-mix(in srgb, var(--accent) 15%, transparent)); }
+.cheapest-bar span { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--card);
+  border: 3px solid var(--accent); transform: translate(-50%, -50%); }
+.cheapest-range dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cheapest-range dl div:nth-child(2) { text-align: center; }
+.cheapest-range dl div:nth-child(3) { text-align: right; }
+.cheapest-range dt { color: var(--hint); font-size: .8rem; }
+.cheapest-range dd { font-weight: 600; }
+.cheapest-count, .cheapest-note { color: var(--hint); font-size: .84rem; }
+.cheapest-more { justify-self: start; font-weight: 600; }
+@media (min-width: 768px) { .cheapest { padding: 20px 24px; } }
+
+/* Подборка: карточки клиник с «почему здесь» */
+.finder-results { display: grid; gap: 12px; }
+.finder-count { color: var(--hint); font-weight: 600; font-size: .92rem; }
+.finder-list { display: grid; gap: 10px; padding: 0; list-style: none; }
+@media (min-width: 900px) { .finder-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.finder-card { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: var(--finder-glass-strong); border: 1px solid var(--finder-line);
+  box-shadow: 0 1px 2px rgb(15 42 48 / .05); transition: transform .2s ease-out, box-shadow .2s ease-out; }
+@media (hover: hover) { .finder-card:hover { transform: translateY(-2px); box-shadow: var(--finder-shadow); } }
+@media (prefers-reduced-motion: reduce) { .finder-card, .finder-card:hover { transition: none; transform: none; } }
+.finder-card-main { display: grid; gap: 6px; min-width: 0; }
+.finder .finder-card h3 { font: 700 1.1rem/1.25 var(--display); letter-spacing: -.01em; }
+.finder-card h3 a { color: var(--text); text-decoration: none; }
+.finder-card h3 a:hover { text-decoration: underline; }
+.finder-why { display: grid; gap: 3px; padding: 0; list-style: none; font-size: .93rem; color: var(--hint); }
+.finder-why li { position: relative; padding-left: 20px; }
+.finder-why li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+.finder-why li.main { color: var(--text); font-weight: 600; }
+.finder-why li.ok::before { content: none; }
+.finder-why li.ok { padding-left: 0; color: var(--status-ok); }
+.finder-address { color: var(--faint); font-size: .85rem; }
+.finder-card-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.finder-card-actions .finder-book { min-height: 44px; }
+.finder-ghost { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: transparent; color: var(--text) !important; font-weight: 600; text-decoration: none; cursor: pointer; }
+.finder-ghost:hover { border-color: var(--accent); }
+.finder-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.finder-all { font-weight: 600; }

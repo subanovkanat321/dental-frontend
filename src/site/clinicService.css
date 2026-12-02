@@ -1,0 +1,92 @@
+/*
+ * Страница услуги сайта клиники /c/<код>/u/<раздел> (ClinicService.tsx) и панели ссылок «Подробно об услугах» / «Полезно
+ * знать» — поверх системы clinicSite.css (стекло, радиус 24, кнопки-таблетки, колонка 1120/720). Цвет — только --accent*
+ * (у клиники может быть свой цвет сайта), без своих бирюзовых.
+ */
+.csv-hero { padding-block: 28px 20px; }
+.csv-hero-grid { display: grid; gap: 28px; align-items: center; }
+.csv-hero-copy { display: grid; gap: 16px; min-width: 0; }
+.csv-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--cs-muted); }
+.csv-crumbs a { color: var(--accent-ink); text-decoration: none; font-weight: 600; }
+.csv-crumbs a:hover { text-decoration: underline; }
+.clinic-site .csv-hero h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 9.2vw, 40px); line-height: 1.06; letter-spacing: -.025em;
+  text-wrap: balance; color: var(--cs-ink); }
+.csv-emoji { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: .3em; border-radius: .32em; vertical-align: -.18em;
+  font-size: .8em; background: linear-gradient(150deg, var(--accent-soft), color-mix(in srgb, var(--accent) 22%, var(--accent-soft)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6); }
+.csv-intro { margin: 0; font-size: 17px; line-height: 1.55; color: var(--cs-muted); max-width: 60ch; }
+.csv-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.csv-facts li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 18px; min-width: 0; }
+.csv-facts b { font-size: 18px; line-height: 1.15; letter-spacing: -.02em; color: var(--accent-ink); display: flex; align-items: center; gap: 8px; }
+.csv-facts span { font-size: 13px; color: var(--cs-muted); overflow-wrap: anywhere; }
+.csv-facts .csv-open { grid-column: 1 / -1; }
+.csv-open b { font-size: 15px; letter-spacing: 0; }
+.csv-open.is-open b { color: var(--ok-ink); }
+.csv-open.is-open .cs-open-dot { background: #1FA35C; box-shadow: 0 0 0 4px rgb(31 163 92 / .18); }
+.csv-open.is-closed .cs-open-dot { background: #C98A00; }
+.csv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.csv-actions .btn { margin: 0; }
+/* Лица врачей раздела — веером, как фото кабинета у olio.kg; на телефоне не показываем (место — тексту и кнопке) */
+.csv-hero-faces { display: none; position: relative; height: 360px; }
+.csv-hero-faces img { position: absolute; width: 220px; height: 280px; object-fit: cover; border-radius: 28px; padding: 6px; box-sizing: border-box; }
+.csv-hero-faces .f0 { left: 50%; top: 10px; transform: translateX(-50%) rotate(-2deg); z-index: 3; }
+.csv-hero-faces .f1 { left: 4%; top: 60px; transform: rotate(-8deg); z-index: 2; opacity: .92; }
+.csv-hero-faces .f2 { right: 4%; top: 64px; transform: rotate(7deg); z-index: 1; opacity: .88; }
+
+.csv-two { display: grid; gap: 32px; }
+.csv-two > section { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.csv-checks, .csv-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.csv-checks li, .csv-steps li { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 18px; font-size: 15.5px; line-height: 1.45; }
+.csv-check { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink);
+  font-size: 13px; font-weight: 800; }
+.csv-steps { counter-reset: none; position: relative; }
+.csv-step-n { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+  color: var(--accent-text); font-weight: 800; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+
+.csv-doctors { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.csv-doctor { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+.csv-doctor img, .csv-doctor-initials { flex: none; width: 88px; height: 88px; border-radius: 20px; object-fit: cover; }
+.csv-doctor-initials { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 1.6rem; }
+.csv-doctor > div { display: grid; gap: 4px; min-width: 0; }
+.csv-doctor h3 { margin: 0; font-size: 17px; }
+.csv-doctor h3 a { color: inherit; text-decoration: none; }
+.csv-doctor h3 a:hover { color: var(--accent-ink); }
+.csv-doctor p { margin: 0; }
+.csv-doctor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.csv-doctor-actions .btn { margin: 0; }
+
+.csv-reviews { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.csv-form { overflow: hidden; }
+.csv-note { margin: 4px 0 0; }
+
+/* Панели ссылок: «Подробно об услугах» и «Полезно знать» (номера 01, 02… и стрелка, как у olio.kg) */
+.csv-panels { display: grid; gap: 16px; }
+.csv-panel { padding: 20px 22px; display: grid; gap: 12px; align-content: start; }
+.csv-panel h3 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+.csv-panel h3 span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--accent-soft); font-size: 1rem; }
+.csv-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: csv; }
+.csv-links a { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-radius: 12px; color: var(--cs-ink); text-decoration: none; font-weight: 600;
+  font-size: 15px; transition: background .15s, transform .15s; }
+.csv-links a:hover { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); transform: translateX(3px); }
+.csv-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.csv-links i { margin-left: auto; font-style: normal; color: var(--accent-ink); font-size: 1.2rem; }
+.csv-links.numbered li { counter-increment: csv; }
+.csv-links.numbered a::before { content: counter(csv, decimal-leading-zero); flex: none; width: 26px; color: var(--accent-ink); font-size: 13px; font-weight: 800;
+  font-variant-numeric: tabular-nums; }
+.csv-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em; }
+
+@media (min-width: 720px) {
+  .csv-doctors, .csv-reviews { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .csv-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .csv-hero { padding-block: 48px 28px; }
+  .csv-hero-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; }
+  .csv-hero-faces { display: block; }
+  .clinic-site .csv-hero h1 { font-size: clamp(38px, 4.4vw, 56px); }
+  .csv-intro { font-size: 18px; }
+  .csv-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+  .csv-doctors, .csv-reviews { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .csv-links a { transition: none; } .csv-links a:hover { transform: none; } }

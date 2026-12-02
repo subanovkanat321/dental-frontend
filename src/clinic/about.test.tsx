@@ -413,3 +413,28 @@ test('«О клинике»: «Есть рассрочка» и «Точка н�
   await waitForSlow(() => expect(sent.at(-1)).toMatchObject({ installments: true, mapPoint: 'https://2gis.kg/bishkek/firm/1?m=74.603491%2C42.869578%2F16' }))
   expect(await within(form).findByRole('link', { name: 'проверить на карте' })).toHaveAttribute('href', 'https://www.google.com/maps?q=42.869578,74.603491')
 })
+
+test('«О клинике»: Instagram — ник или ссылка уходит на сервер как есть, ошибка — под полем, сохранённый ник — с @', async () => {
+  let saved: Schemas['ClinicControllerRequest'] | null = null
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.put('*/api/clinic', async ({ request }) => {
+      saved = await request.json() as Schemas['ClinicControllerRequest']
+      return saved.instagram?.includes('evil')
+        ? HttpResponse.json({ status: 422, errors: [{ field: 'instagram', message: 'Нужен ник Instagram (@clinic) или ссылка на профиль: instagram.com/clinic' }] }, { status: 422 })
+        : HttpResponse.json({ ...clinic, ...saved, instagram: 'smile.kg' })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const form = await screen.findByRole('form', { name: 'О клинике' })
+  const field = within(form).getByRole('textbox', { name: 'Instagram' })
+  await user.type(field, 'https://evil.example/x')
+  await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
+  expect((await within(form).findAllByText(/Нужен ник Instagram/)).length).toBeGreaterThan(0)
+  await user.clear(field)
+  await user.type(field, 'https://www.instagram.com/smile.kg/')
+  await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
+  expect(await within(form).findByRole('status')).toHaveTextContent('«О клинике» сохранено')
+  expect(saved).toMatchObject({ instagram: 'https://www.instagram.com/smile.kg/' })
+})

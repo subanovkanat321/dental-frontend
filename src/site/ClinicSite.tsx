@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { SiteHeader } from './SiteHeader'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
@@ -10,11 +10,11 @@ import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicBooking } from './ClinicBooking'
 import { ClinicPrices } from './ClinicPrices'
 import { Band, ClinicAbout, ClinicContacts, ClinicFaq, ClinicGallery, ClinicReviews, ClinicServiceCards, ClinicStats, SectionHead } from './ClinicSections'
-import { ClinicFooter, ContactWidget } from './ClinicContact'
+import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
 import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
-import { autoAbout, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
+import { brandInitial, nameSize, siteAbout, sloganParts, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
 // Сайт клиники — один шрифт и плотные заголовки 700 (как olio.kg); файл шрифта грузится, только когда он нужен странице
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
@@ -186,7 +186,7 @@ export function ClinicSite() {
   const p = d?.profile
   const texts = d ? siteTexts(d, lang, t.tagline) : { slogan: null, faq: [] }
   const hasAmenities = Boolean(p?.implantBrands) || (p?.amenities ?? []).some((a) => !PAYMENT_AMENITIES.includes(a))
-  const hasAbout = Boolean(d && (p?.about ?? autoAbout(d, lang)))
+  const hasAbout = Boolean(d && siteAbout(d, lang))
   const sections = d ? ([
     [hasAbout || hasAmenities, 'o-klinike', t.about],
     [d.services.length > 0, 'uslugi', t.services],
@@ -224,15 +224,16 @@ export function ClinicSite() {
   const wa = d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.waText)}` : null
   const open = openText(openState(d.hours), lang)
   const isOpen = openState(d.hours)?.open
-  const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours }
+  const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours, instagram: d.instagram, mapUrl: d.mapUrl }
   return (
-    <main className="site-page clinic-site" ref={pageRef}>
+    <main className={`site-page clinic-site${d.profile?.siteColor === 'BLUE' ? ' site-color-blue' : ''}`} ref={pageRef}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cs-header">
         <div className="cs-wrap cs-header-row">
           <SiteHeader back={t.toCatalog} home="/clinics">
             <span className="cs-header-right">
               {langSwitch}
+              {d.instagram && <a className="cs-round ig" href={d.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><IgIcon /></a>}
               {wa && <a className="cs-round wa" href={wa} target="_blank" rel="noopener noreferrer" aria-label={t.waClinic}><WaGlyph /></a>}
             </span>
           </SiteHeader>
@@ -244,8 +245,11 @@ export function ClinicSite() {
         <div className="cs-wrap cs-hero-grid">
           <div className="cs-hero-intro cs-reveal">
             <p className="cs-kicker">{t.kicker(d.city)}{d.verified && <> · <VerifiedBadge lang={lang} className="cs-verified" /></>}</p>
-            <h1 id="cs-name">{name}</h1>
-            {d.settingUp ? <p role="status" className="cs-slogan">{t.settingUp}</p> : texts.slogan && <p className="cs-slogan">{texts.slogan}</p>}
+            <div className={`cs-title size-${nameSize(name)}`}>
+              <span className="cs-monogram" aria-hidden="true">{brandInitial(name)}</span>
+              <h1 id="cs-name"><NameText name={name} /></h1>
+            </div>
+            {d.settingUp ? <p role="status" className="cs-slogan">{t.settingUp}</p> : texts.slogan && <Slogan text={texts.slogan} />}
             {d.verified && <p className="sr-only">{VERIFIED_TEXTS[lang].hint}</p>}
           </div>
           {webBooking ? (
@@ -384,7 +388,7 @@ function SectionNav({ sections, label, active, name }: { sections: [string, stri
         <a className="cs-nav-name" href="#cs-name" onClick={(e) => {
           e.preventDefault()
           window.scrollTo?.({ top: 0, behavior: 'smooth' })
-        }}><span className="cs-nav-logo" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>{name}</a>
+        }}><span className="cs-nav-logo" aria-hidden="true">{brandInitial(name)}</span>{name}</a>
         <div className="cs-nav-links" ref={ref}>
           {sections.map(([id, text]) => (
             <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={(e) => {
@@ -433,4 +437,16 @@ function DoctorCard({ doc, t, lang, bookingUrl }: { doc: SiteDoctor; t: Texts; l
       </div>
     </article>
   )
+}
+
+/** Слоган первого экрана: основная мысль — тёмным, хвост после « — » (как «запись онлайн за минуту») — акцентным цветом. */
+function Slogan({ text }: { text: string }) {
+  const { lead, tail } = sloganParts(text)
+  return <p className="cs-slogan">{lead}{tail && <> <span className="cs-slogan-dash" aria-hidden="true">—</span> <span className="cs-slogan-tail">{tail}</span></>}</p>
+}
+
+/** Название без разрыва внутри слова через дефис: «Ак-Тиш» не делится на «Ак-» и «Тиш» в конце строки. */
+function NameText({ name }: { name: string }) {
+  const words = name.split(' ')
+  return <>{words.map((w, i) => <Fragment key={i}>{i > 0 && ' '}{w.includes('-') ? <span className="cs-nowrap">{w}</span> : w}</Fragment>)}</>
 }

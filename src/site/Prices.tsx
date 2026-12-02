@@ -14,6 +14,7 @@ import { EstimateDetails, PriceFootnote, UnitNote } from './PriceHonesty'
 import { PriceChecklist } from '../lib/PriceChecklist'
 import { ReportPrice } from './ReportPrice'
 import { checklistForTopic } from '../lib/priceChecklistKind'
+import { Cheapest } from './Cheapest'
 
 export type PricePage = Schemas['PricePagesPage']
 export type PriceTopic = Schemas['PricePagesTopic']
@@ -113,6 +114,8 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
           ))}
         </nav>
       )}
+      {/* «Где дешевле» (2026-12-02): самая доступная клиника и разброс цен — считает сервер по той же таблице */}
+      <Cheapest spread={page.spread} what={genitiveOf(page)} where={page.where} date={page.updatedOn} lang="ru" />
       {page.fullPrice && <FullPriceBox full={page.fullPrice} />}
       <ol className="price-list" aria-label="Клиники и цены">
         {page.clinics.map((c) => <PriceRow key={c.pageUrl} clinic={c} showCity={!page.city && page.cities.length > 1} />)}
@@ -196,4 +199,16 @@ export function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCit
       </div>
     </li>
   )
+}
+
+/** «удаление зуба» для «Самая доступная цена на …»: из заголовка «Удаление зуба в Бишкеке — цены…» не вырезаем, а берём название услуги. */
+function genitiveOf(page: PricePage): string {
+  return GENITIVE[page.slug] ?? page.title.charAt(0).toLowerCase() + page.title.slice(1)
+}
+
+/** Винительный падеж там, где он отличается от названия страницы (как genitive у тем /web/prices). */
+const GENITIVE: Record<string, string> = {
+  'chistka-zubov': 'профессиональную чистку зубов', 'lechenie-kariesa': 'лечение кариеса и пломбу', 'implantaciya': 'имплантацию зубов',
+  'koronka-na-zub': 'коронку на зуб', 'konsultaciya-stomatologa': 'консультацию стоматолога', 'detskiy-stomatolog': 'приём детского стоматолога',
+  'lechenie-kanalov': 'лечение каналов зуба',
 }

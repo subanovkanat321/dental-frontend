@@ -44,3 +44,37 @@
 .cs-std { justify-self: start; margin: 0; padding: 4px 10px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink);
   font-size: .85rem; font-weight: 500; }
 .cs-std-reset { margin: 0; }
+
+/* «Другой вариант» / «Взять этот текст»: 4 готовых варианта стандартного слогана и «О клинике» — карточка-образец под полем */
+.cs-variants { display: grid; gap: 8px; margin-top: 4px; padding: 12px 14px; border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md); background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.cs-variants-head { margin: 0; color: var(--accent-ink); font-weight: 600; }
+.cs-variant-text { margin: 0; font-size: .95rem; line-height: 1.5; white-space: pre-line; }
+.cs-variants-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-variant-take:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.cs-variant-take:disabled { opacity: .55; cursor: default; }
+
+/* «Цвет сайта»: две карточки-образца; синие токены — тем же классом, что на сайте клиники (site-color-blue) */
+.cs-colors { border: 0; padding: 0; margin: 0; min-width: 0; }
+.cs-colors legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.cs-color-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cs-color.site-color-blue { --accent: #1E6FD9; --accent-hover: #185FBD; --accent-text: #FFFFFF; --accent-soft: #E3EEFC; --accent-ink: #0F4FA8; }
+:root[data-theme=dark] .cs-color.site-color-blue { --accent: #5B9DF0; --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cs-color.site-color-blue { --accent: #5B9DF0; --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; } }
+.cs-color { position: relative; display: grid; gap: 10px; padding: 10px; border: 2px solid var(--separator); border-radius: var(--r-lg, 16px); background: var(--card);
+  cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.cs-color:hover { border-color: var(--line-strong); }
+.cs-color.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.cs-color input { position: absolute; opacity: 0; pointer-events: none; }
+.cs-color:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-color-preview { display: grid; overflow: hidden; border-radius: 12px; border: 1px solid var(--separator);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent-soft) 80%, var(--card)), var(--card)); }
+.cs-color-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+  color: var(--accent-text); font-size: .8rem; font-weight: 700; }
+.cs-color-head i { width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--accent-text) 30%, transparent); }
+.cs-color-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 10px; }
+.cs-color-chip { white-space: nowrap; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .72rem; font-weight: 700; }
+.cs-color-btn { white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: .78rem; font-weight: 700; }
+.cs-color-name { display: grid; gap: 2px; }
+.cs-color-name strong { display: flex; align-items: center; gap: 6px; }
+.cs-color.on .cs-color-name strong::after { content: '✓'; color: var(--accent-ink); }

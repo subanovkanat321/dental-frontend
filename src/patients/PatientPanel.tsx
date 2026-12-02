@@ -20,6 +20,10 @@ import { VisitDocs } from '../print/VisitDocs'
 import { WaitlistBox } from './WaitlistTab'
 import { SourceLine } from './SourceLine'
 import { FamilyBox } from './FamilyBox'
+import { FamilyLine, FamilySheet } from './FamilyView'
+import { useFamilyOverview } from './family'
+import { useMedia } from '../lib/useMedia'
+import type { BookPreset } from './ComebackTab'
 import { ReferralBox } from '../refer/ReferralBox'
 import { AdvanceBox } from './AdvanceBox'
 import { advanceText, useAdvance } from './advance'
@@ -76,7 +80,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   patientId: number
   me: Me
   onClose: () => void
-  onBook: (p: Patient) => void
+  /** preset — «Записать ещё одного члена семьи» из окна «Семья»: врач, день и время следом */
+  onBook: (p: Patient, preset?: BookPreset) => void
   onMedical: (p: Patient) => void
   /** Визит или долг → карточка приёма в «Расписании». */
   onOpenAppointment?: (appointmentId: number) => void
@@ -101,6 +106,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   const [referralLink, setReferralLink] = useState(false)
   // «⋯ → Объединить с другой карточкой…» (руководитель)
   const [merging, setMerging] = useState(false)
+  // Окно «Семья» (чип под именем): состав, записи, деньги семьи
+  const [familyOpen, setFamilyOpen] = useState(false)
   // Деньги и заметки — админу и врачу; регистратуре сервер их не отдаст
   const staff = Boolean(me.admin || me.doctorId != null)
   // Медкарту сервер (ChartService) открывает админу клиники, врачам и ассистентам; регистратуре — никогда
@@ -120,6 +127,10 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   // Аванс (V243): остаток счёта пациента или его семьи — в строке денег шапки и во вкладке «Деньги»
   const advance = useAdvance(patientId, seesAdvance(me))
   const advanceSom = advance.data?.balanceSom ?? 0
+  // Семья целиком (владелец 2026-12-02: «семейный бюджет … сейчас незаметно»): чип под именем и окно «Семья»
+  const family = useFamilyOverview(patientId)
+  // Телефон: рядом с именем — кнопки, левая колонка шапки узкая: семья — своей строкой во всю ширину под шапкой
+  const phone = useMedia('(max-width: 640px)')
   const debts = useQuery({
     queryKey: ['debts', 'patient', patientId],
     queryFn: () => unwrap(api.GET('/api/appointments/debts', { params: { query: { patientId } } })),
@@ -227,6 +238,9 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
     patient?.workplace ? `💼 ${patient.workplace}` : null,
   ].filter(Boolean).join(' · ')
 
+  const familyLine = patient && <FamilyLine patientId={patient.id} family={family.isSuccess ? family.data : undefined} canEdit={Boolean(mine)}
+    onOpen={() => setFamilyOpen(true)} onOpenPatient={onOpenPatient} />
+
   return (
     <>
     <aside className="panel panel-full patient-card" aria-label="Карточка пациента">
@@ -234,6 +248,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
       <header className="panel-head">
         <div>
           <h2>{patient?.fullName}{patient?.vip && <span className="patient-vip" role="img" aria-label="ВИП — особое внимание" title="ВИП — особое внимание"> ⭐</span>}</h2>
+          {/* «👨‍👩‍👧 Семья Маматовых · 4» и чипы родных — сразу под именем; не в семье — «＋ Семья» */}
+          {!phone && familyLine}
           {/* «+996 … · 38 лет · в боте»; без телефона — без «·» в начале; у ребёнка возраст — в бейдже «Ребёнок, 7 лет» */}
           <span className="hint">
             {[
@@ -308,6 +324,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
         </div>
       </header>
+      {phone && familyLine}
       <div className="patient-actions">
         <button type="button" className="btn primary" onClick={() => patient && onBook(patient)}>＋ Записать</button>
         {/* Есть представитель — звоним и пишем ему. Номер в шапке уже открывает «Связаться» — здесь значок, «＋ Записать» шире */}
@@ -404,6 +421,10 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
         </section>
       )}
     </aside>
+    {familyOpen && patient && family.isSuccess && (
+      <FamilySheet patient={patient} me={me} family={family.data} canEdit={Boolean(mine)} onClose={() => setFamilyOpen(false)}
+        onOpenPatient={onOpenPatient} onBook={onBook} />
+    )}
     {merging && patient && (
       <MergeWithOther patient={patient} onClose={() => setMerging(false)}
         onMerged={(keep) => { setMerging(false); if (onOpenPatient) onOpenPatient(keep) }} />

@@ -81,7 +81,7 @@ export function AdvanceBox({ patientId, me }: { patientId: number; me: Me }) {
 }
 
 /** «Внести аванс» (сумма, способ, комментарий) или «Вернуть аванс» (сумма до остатка, способ, причина). */
-function AdvanceForm({ patientId, kind, balance, onDone }: { patientId: number; kind: 'in' | 'refund'; balance: number; onDone: () => void }) {
+export function AdvanceForm({ patientId, kind, balance, onDone }: { patientId: number; kind: 'in' | 'refund'; balance: number; onDone: () => void }) {
   const client = useQueryClient()
   const refund = kind === 'refund'
   const [amount, setAmount] = useState(refund ? String(balance) : '')
@@ -98,7 +98,7 @@ function AdvanceForm({ patientId, kind, balance, onDone }: { patientId: number; 
     onSuccess: (data) => {
       client.setQueryData(['advance', patientId], data)
       // Остаток семьи — у каждого её пациента; касса и касса дня видят внесение и возврат
-      for (const k of ['advance', 'revenue', 'cash-entries', 'cash-day']) void client.invalidateQueries({ queryKey: [k] })
+      for (const k of ['advance', 'revenue', 'cash-entries', 'cash-day', 'family', 'families']) void client.invalidateQueries({ queryKey: [k] })
       onDone()
     },
   })

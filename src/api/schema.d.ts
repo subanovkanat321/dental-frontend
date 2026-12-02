@@ -980,6 +980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/brush-reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view"];
+        put: operations["set_3"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-tags/{id}": {
         parameters: {
             query?: never;
@@ -1180,7 +1196,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_2"];
-        put: operations["set_3"];
+        put: operations["set_4"];
         post?: never;
         delete: operations["remove_1"];
         options?: never;
@@ -1324,7 +1340,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["set_4"];
+        put: operations["set_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1387,7 +1403,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view"];
+        get: operations["view_1"];
         put: operations["update_20"];
         post?: never;
         delete?: never;
@@ -1451,7 +1467,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_1"];
+        get: operations["view_2"];
         put: operations["update_21"];
         post?: never;
         delete?: never;
@@ -1516,7 +1532,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_6"];
-        put: operations["set_5"];
+        put: operations["set_6"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1724,7 +1740,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_7"];
-        put: operations["set_6"];
+        put: operations["set_7"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1803,7 +1819,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_2"];
+        get: operations["view_3"];
         put: operations["update_26"];
         post?: never;
         delete?: never;
@@ -2493,7 +2509,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["view_3"];
+        post: operations["view_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2526,6 +2542,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["enter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/concern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["info"];
+        put?: never;
+        post: operations["ask"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2571,7 +2603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["info"];
+        get: operations["info_1"];
         put?: never;
         post: operations["book"];
         delete?: never;
@@ -2845,7 +2877,7 @@ export interface paths {
         };
         get: operations["chatInfo"];
         put?: never;
-        post: operations["ask"];
+        post: operations["ask_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4139,7 +4171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_4"];
+        get: operations["view_5"];
         put?: never;
         post: operations["deposit"];
         delete?: never;
@@ -6235,7 +6267,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_5"];
+        get: operations["view_6"];
         put?: never;
         post: operations["report_1"];
         delete?: never;
@@ -6699,7 +6731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["info_1"];
+        get: operations["info_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7131,7 +7163,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_6"];
+        get: operations["view_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7876,6 +7908,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/family/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/recent": {
         parameters: {
             query?: never;
@@ -8564,6 +8612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/families/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/expenses/shared": {
         parameters: {
             query?: never;
@@ -8763,7 +8827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_7"];
+        get: operations["view_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11094,6 +11158,16 @@ export interface components {
             /** Format: int64 */
             clinicId?: number;
         };
+        BrushReminderRequest: {
+            enabled?: boolean;
+            /** Format: int32 */
+            hour?: number;
+        };
+        BrushReminderView: {
+            enabled: boolean;
+            /** Format: int32 */
+            hour: number;
+        };
         PatientTagsRequest: {
             name?: string;
             color?: string;
@@ -11611,6 +11685,7 @@ export interface components {
             googleReviewUrl?: string;
             installments?: boolean;
             mapPoint?: string;
+            instagram?: string;
         };
         ClinicView: {
             brandName?: string;
@@ -11646,6 +11721,7 @@ export interface components {
             latitude?: number;
             /** Format: double */
             longitude?: number;
+            instagram?: string;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -11770,6 +11846,8 @@ export interface components {
             faq: components["schemas"]["ClinicProfileFaq"][];
             sloganHidden?: boolean;
             faqHidden?: boolean;
+            /** @enum {string} */
+            siteColor?: "TEAL" | "BLUE";
         };
         ClinicProfileFaq: {
             q: string;
@@ -12272,6 +12350,17 @@ export interface components {
             /** @enum {string} */
             priority?: "URGENT" | "DESIRED" | "LATER";
         };
+        PlanOffersNext: {
+            /** Format: int32 */
+            stage: number;
+            /** Format: int32 */
+            tooth?: number;
+            title?: string;
+            /** Format: int64 */
+            serviceTypeId?: number;
+            /** Format: int64 */
+            doctorId?: number;
+        };
         PlanOffersPatientPlan: {
             /** Format: int64 */
             id: number;
@@ -12301,6 +12390,22 @@ export interface components {
             /** Format: int32 */
             discountSom?: number;
             priorities?: components["schemas"]["StepPriorityGroup"][];
+            progress?: components["schemas"]["PlanOffersProgress"];
+        };
+        PlanOffersProgress: {
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            stagesDone: number;
+            /** Format: int32 */
+            stagesTotal: number;
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: int64 */
+            clinicId: number;
+            next?: components["schemas"]["PlanOffersNext"];
         };
         PlanOffersStage: {
             /** Format: int32 */
@@ -12435,6 +12540,14 @@ export interface components {
             role: "OWNER" | "RECEPTION" | "DOCTOR";
             /** Format: date-time */
             expiresAt: string;
+        };
+        ConcernControllerAsk: {
+            text?: string;
+        };
+        ConcernControllerAnswer: {
+            topic?: string;
+            urgent: boolean;
+            kids: boolean;
         };
         ClinicApplicationsForm: {
             clinicName?: string;
@@ -14207,6 +14320,19 @@ export interface components {
             /** Format: int32 */
             count: number;
             where: string;
+            spread: components["schemas"]["PricePagesSpread"];
+        };
+        PricePagesSpread: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            minSom: number;
+            /** Format: int32 */
+            medianSom: number;
+            /** Format: int32 */
+            maxSom: number;
+            cheapestName: string;
+            cheapestUrl: string;
         };
         PricePagesTopic: {
             slug: string;
@@ -14221,6 +14347,7 @@ export interface components {
             words: string[];
             /** Format: int32 */
             fullMinSom?: number;
+            spread: components["schemas"]["PricePagesSpread"];
         };
         PricePagesClinic: {
             name: string;
@@ -14278,6 +14405,7 @@ export interface components {
             updatedOn: string;
             fullPrice?: components["schemas"]["PricePagesFullPrice"];
             articles: components["schemas"]["PricePagesLink"][];
+            spread: components["schemas"]["PricePagesSpread"];
         };
         PricePagesSvc: {
             name: string;
@@ -14425,6 +14553,9 @@ export interface components {
             telegramLogin: boolean;
             mailCode: boolean;
         };
+        ConcernControllerInfo: {
+            ai: boolean;
+        };
         DirectoryControllerClinic: {
             name?: string;
             address?: string;
@@ -14447,6 +14578,7 @@ export interface components {
             /** Format: double */
             lon?: number;
             amenities?: ("ANESTHESIA" | "SEDATION" | "XRAY_CT" | "MICROSCOPE" | "SCANNER_3D" | "KIDS_ZONE" | "PARKING" | "CARD" | "QR" | "INSURANCE")[];
+            evenings?: boolean;
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -14462,6 +14594,7 @@ export interface components {
             priceSom?: number;
             /** @enum {string} */
             group: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            topics: string[];
         };
         PromoCodesCatalogPromo: {
             title: string;
@@ -14492,6 +14625,7 @@ export interface components {
             /** Format: int32 */
             childrenFrom?: number;
             methods?: string[];
+            groups?: ("EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER")[];
         };
         ClinicPageControllerHours: {
             days: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
@@ -14527,6 +14661,7 @@ export interface components {
             /** Format: int64 */
             visitsDone?: number;
             defaults?: components["schemas"]["ClinicPageControllerDefaults"];
+            instagram?: string;
         };
         ClinicPageControllerService: {
             name: string;
@@ -14540,7 +14675,10 @@ export interface components {
         };
         ClinicPageControllerTexts: {
             slogan: string;
+            about: string;
             faq: components["schemas"]["ClinicProfileFaq"][];
+            slogans: string[];
+            abouts: string[];
         };
         PatientSourcesChoice: {
             /** Format: int64 */
@@ -15757,7 +15895,7 @@ export interface components {
         };
         AiUsageStoreKindRow: {
             /** @enum {string} */
-            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "STAFF_ASSIST" | "SUPPORT" | "OTHER";
+            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "STAFF_ASSIST" | "CONCERN" | "SUPPORT" | "OTHER";
             label?: string;
             /** Format: int64 */
             actions: number;
@@ -15957,6 +16095,74 @@ export interface components {
             fills: string[];
             stays: components["schemas"]["PatientMergesItem"][];
             blocked?: string;
+        };
+        FamilyOverviewsBookNext: {
+            /** Format: int64 */
+            doctorId: number;
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            minutes: number;
+            /** Format: int64 */
+            afterAppointmentId: number;
+        };
+        FamilyOverviewsEntry: {
+            /** Format: date-time */
+            at?: string;
+            /** @enum {string} */
+            kind?: "DEPOSIT" | "REFUND" | "TRANSFER" | "PAYMENT";
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            comment?: string;
+            /** Format: int64 */
+            patientId: number;
+            patient?: string;
+            by?: string;
+            /** Format: date-time */
+            appointmentStartAt?: string;
+        };
+        FamilyOverviewsMember: {
+            /** Format: int64 */
+            id: number;
+            fullName?: string;
+            /** @enum {string} */
+            relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
+            /** Format: date */
+            birthDate?: string;
+            next?: components["schemas"]["FamilyOverviewsVisit"];
+            /** Format: date-time */
+            lastVisit?: string;
+            /** Format: date */
+            checkupOn?: string;
+            checkupDue: boolean;
+            /** Format: int32 */
+            planLeftSom?: number;
+            /** Format: int32 */
+            debtSom?: number;
+        };
+        FamilyOverviewsMoney: {
+            /** Format: int32 */
+            advanceSom: number;
+            /** Format: int32 */
+            debtSom: number;
+            history?: components["schemas"]["FamilyOverviewsEntry"][];
+        };
+        FamilyOverviewsOverview: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            members?: components["schemas"]["FamilyOverviewsMember"][];
+            bookNext?: components["schemas"]["FamilyOverviewsBookNext"];
+            money?: components["schemas"]["FamilyOverviewsMoney"];
+        };
+        FamilyOverviewsVisit: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: date-time */
+            startAt?: string;
+            doctor?: string;
         };
         PatientListControllerPatientRow: {
             /** Format: int64 */
@@ -16485,6 +16691,31 @@ export interface components {
             otherSom: number;
             /** Format: int64 */
             profitSom: number;
+        };
+        FamilyOverviewsRow: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            members?: components["schemas"]["FamilyOverviewsRowMember"][];
+            /** Format: int32 */
+            debtSom?: number;
+            /** Format: int32 */
+            advanceSom?: number;
+            next?: components["schemas"]["FamilyOverviewsRowVisit"];
+        };
+        FamilyOverviewsRowMember: {
+            /** Format: int64 */
+            id: number;
+            fullName?: string;
+        };
+        FamilyOverviewsRowVisit: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: date-time */
+            startAt?: string;
+            /** Format: int64 */
+            patientId: number;
+            patient?: string;
         };
         ExpenseControllerCategories: {
             standard?: string[];
@@ -19416,6 +19647,50 @@ export interface operations {
             };
         };
     };
+    view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrushReminderView"];
+                };
+            };
+        };
+    };
+    set_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrushReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrushReminderView"];
+                };
+            };
+        };
+    };
     update_14: {
         parameters: {
             query?: never;
@@ -19828,7 +20103,7 @@ export interface operations {
             };
         };
     };
-    set_3: {
+    set_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -20222,7 +20497,7 @@ export interface operations {
             };
         };
     };
-    set_4: {
+    set_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -20370,7 +20645,7 @@ export interface operations {
             };
         };
     };
-    view: {
+    view_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -20494,7 +20769,7 @@ export interface operations {
             };
         };
     };
-    view_1: {
+    view_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -20690,7 +20965,7 @@ export interface operations {
             };
         };
     };
-    set_5: {
+    set_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -21166,7 +21441,7 @@ export interface operations {
             };
         };
     };
-    set_6: {
+    set_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -21346,7 +21621,7 @@ export interface operations {
             };
         };
     };
-    view_2: {
+    view_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -22686,7 +22961,7 @@ export interface operations {
             };
         };
     };
-    view_3: {
+    view_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -22758,6 +23033,52 @@ export interface operations {
             };
         };
     };
+    info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcernControllerInfo"];
+                };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Dental-Web"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConcernControllerAsk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcernControllerAnswer"];
+                };
+            };
+        };
+    };
     submit: {
         parameters: {
             query?: never;
@@ -22804,7 +23125,7 @@ export interface operations {
             };
         };
     };
-    info: {
+    info_1: {
         parameters: {
             query?: {
                 code?: string;
@@ -23434,7 +23755,7 @@ export interface operations {
             };
         };
     };
-    ask: {
+    ask_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -25975,7 +26296,7 @@ export interface operations {
             };
         };
     };
-    view_4: {
+    view_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -29923,7 +30244,7 @@ export interface operations {
             };
         };
     };
-    view_5: {
+    view_6: {
         parameters: {
             query: {
                 month: string;
@@ -30614,7 +30935,7 @@ export interface operations {
             };
         };
     };
-    info_1: {
+    info_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -31205,7 +31526,7 @@ export interface operations {
             };
         };
     };
-    view_6: {
+    view_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -32321,6 +32642,28 @@ export interface operations {
             };
         };
     };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyOverviewsOverview"];
+                };
+            };
+        };
+    };
     recent: {
         parameters: {
             query?: {
@@ -33251,6 +33594,26 @@ export interface operations {
             };
         };
     };
+    summary_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyOverviewsRow"][];
+                };
+            };
+        };
+    };
     shared: {
         parameters: {
             query: {
@@ -33511,7 +33874,7 @@ export interface operations {
             };
         };
     };
-    view_7: {
+    view_8: {
         parameters: {
             query?: never;
             header?: never;
