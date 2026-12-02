@@ -232,6 +232,26 @@ export function isMyPath(path = window.location.pathname): boolean {
   return /^\/my\/?$/i.test(path)
 }
 
+/**
+ * «Мой кабинет» пациента (ADR 0011 бэкенда, дополнение): tish.kg/me — ссылка из бота /me#t=<секрет> в браузере; в Telegram —
+ * кнопка Mini App «🌐 Мой кабинет» (/?screen=cabinet).
+ */
+export function isCabinetPath(path = window.location.pathname): boolean {
+  return /^\/me\/?$/i.test(path)
+}
+
+/**
+ * Секрет из ссылки «Мой кабинет» (#t=…) — забрать и сразу стереть из адреса (history.replaceState): не остаётся ни в
+ * истории браузера, ни в закладке, ни в скриншоте адресной строки. Нет секрета — null.
+ */
+export function takeCabinetToken(): string | null {
+  if (!isCabinetPath()) return null
+  const match = /^#t=([A-Za-z0-9_-]{20,100})$/.exec(window.location.hash)
+  if (!match) return null
+  window.history.replaceState(window.history.state, '', window.location.pathname)
+  return match[1]!
+}
+
 /** Страница «Скачать Tish» (PWA): tish.kg/app, а также /app/, /download, /скачать. */
 export function isDownloadPath(path = window.location.pathname): boolean {
   let p = path
