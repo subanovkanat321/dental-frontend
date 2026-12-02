@@ -395,7 +395,9 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
 .cs-contacts-where { display: grid; gap: 12px; align-content: start; padding: 20px; }
 .cs-address { font-size: 1.1rem; font-weight: 700; }
 .cs-map-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-map-buttons .btn { flex: 1 1 170px; }
+.cs-map-buttons .btn { flex: 1 1 130px; }
+@media (max-width: 999px) { .cs-contacts-where > .cs-pill { justify-self: stretch; } }
+.cs-landmark .hint, .cs-payments .hint { color: inherit; font-weight: 600; }
 .cs-contacts-where .site-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cs-contacts-where .site-actions .btn { flex: 1 1 200px; }
 .cs-hours { padding: 18px; align-self: start; }
