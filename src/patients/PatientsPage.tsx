@@ -36,6 +36,8 @@ import { OpinionsTab } from './OpinionsTab'
 import { NoBotTab } from './NoBotTab'
 import { DuplicatePairs } from './Duplicates'
 import { useDismissedPairs, useDuplicatePairs } from './duplicatesModel'
+import { FamiliesList } from './FamiliesList'
+import { useFamilyRows } from './family'
 
 type Me = Schemas['BookingViewsMe']
 type Row = Schemas['PatientListControllerPatientRow']
@@ -100,6 +102,15 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
   const pairCount = pairs.data?.length ?? 0
   // Пар нет, но есть отмеченные «разные люди» — кнопка остаётся: там «Вернуть», если отметили по ошибке
   const dismissedCount = useDismissedPairs(tab === 'all' && Boolean(me.admin)).data?.length ?? 0
+  // «👨‍👩‍👧 Семьи» (владелец 2026-12-02): семьи строками; у членов семьи в списке — значок «👨‍👩‍👧 4»
+  const [familiesOnly, setFamiliesOnly] = useState(false)
+  const familyRows = useFamilyRows(tab === 'all')
+  const familyCount = familyRows.data?.length ?? 0
+  const familyOf = useMemo(() => {
+    const map = new Map<number, { name?: string; count: number }>()
+    for (const f of familyRows.data ?? []) for (const m of f.members ?? []) map.set(m.id, { name: f.name, count: f.members?.length ?? 0 })
+    return map
+  }, [familyRows.data])
   const recent = useQuery({
     queryKey: ['patients', 'recent', doctorId],
     queryFn: () => unwrap(api.GET('/api/patients/recent', { params: { query: { doctorId: doctorId ?? undefined } } })),
@@ -160,12 +171,16 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
                   <DoctorFilter label="Чьи пациенты" value={doctorId} onChange={setDoctorId} options={doctorOptions(doctors, { me })} />
                 )}
                 {(birthdayCount > 0 || birthdaysOnly) && (
-                  <button type="button" className="btn small" aria-pressed={birthdaysOnly} onClick={() => { setBirthdaysOnly(!birthdaysOnly); setDupsOnly(false) }}
+                  <button type="button" className="btn small" aria-pressed={birthdaysOnly} onClick={() => { setBirthdaysOnly(!birthdaysOnly); setDupsOnly(false); setFamiliesOnly(false) }}
                     title="Сегодня день рождения — поздравить">🎂 Сегодня{birthdayCount ? ` · ${birthdayCount}` : ''}</button>
                 )}
                 {(pairCount > 0 || dismissedCount > 0 || dupsOnly) && (
-                  <button type="button" className="btn small" aria-pressed={dupsOnly} onClick={() => { setDupsOnly(!dupsOnly); setBirthdaysOnly(false) }}
+                  <button type="button" className="btn small" aria-pressed={dupsOnly} onClick={() => { setDupsOnly(!dupsOnly); setBirthdaysOnly(false); setFamiliesOnly(false) }}
                     title="Возможно, пациента завели дважды — объединить">👥 Похожие карточки{pairCount ? ` · ${pairCount}` : ''}</button>
+                )}
+                {(familyCount > 0 || familiesOnly) && (
+                  <button type="button" className="btn small" aria-pressed={familiesOnly} onClick={() => { setFamiliesOnly(!familiesOnly); setBirthdaysOnly(false); setDupsOnly(false) }}
+                    title="Семьи: долг и аванс вместе, кто записан">👨‍👩‍👧 Семьи{familyCount ? ` · ${familyCount}` : ''}</button>
                 )}
                 {/* На компьютере порядок — заголовками колонок таблицы (calm.css прячет этот список) */}
                 <span className="patients-order">
@@ -196,22 +211,23 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
         {tab === 'opinions' && <OpinionsTab me={me} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
-        {tab === 'all' && dupsOnly && <DuplicatePairs onOpen={setSelected} />}
-        {tab === 'all' && birthdaysOnly && !dupsOnly && <section className="card-block" aria-label="Дни рождения сегодня"><BirthdayList onOpen={setSelected} /></section>}
-        {tab === 'all' && !birthdaysOnly && !dupsOnly && recent.error && <p className="error">{recent.error.message}</p>}
-        {tab === 'all' && !birthdaysOnly && !dupsOnly && recent.isSuccess && sorted.length === 0 && (
+        {tab === 'all' && familiesOnly && <FamiliesList query={query} money={money} onOpen={setSelected} />}
+        {tab === 'all' && dupsOnly && !familiesOnly && <DuplicatePairs onOpen={setSelected} />}
+        {tab === 'all' && birthdaysOnly && !dupsOnly && !familiesOnly && <section className="card-block" aria-label="Дни рождения сегодня"><BirthdayList onOpen={setSelected} /></section>}
+        {tab === 'all' && !birthdaysOnly && !dupsOnly && !familiesOnly && recent.error && <p className="error">{recent.error.message}</p>}
+        {tab === 'all' && !birthdaysOnly && !dupsOnly && !familiesOnly && recent.isSuccess && sorted.length === 0 && (
           <EmptyState fill title={text ? (remote.isFetching ? 'Ищем по всей клинике…' : `Никого не нашли по «${query.trim()}»`) : doctorId != null ? 'У этого врача пока не было пациентов' : 'Пациентов пока нет'}
             /* UI v2 (черновик): у пустого списка — своя кнопка-«таблетка», верхняя «Новый пациент» тогда прячется (ui-v2.css) */
             action={isUiV2() && !text && doctorId == null ? <button type="button" className="btn primary" onClick={() => setSelected('new')}>＋ Добавить пациента</button> : undefined}>
             {text ? (remote.isFetching ? undefined : 'Попробуйте последние цифры телефона.') : doctorId == null ? 'Появятся с первой записью.' : undefined}
           </EmptyState>
         )}
-        {tab === 'all' && !birthdaysOnly && !dupsOnly && sorted.length > 0 && (
+        {tab === 'all' && !birthdaysOnly && !dupsOnly && !familiesOnly && sorted.length > 0 && (
           <ul className={money ? 'calm-list patients-table with-money' : 'calm-list patients-table'} aria-label="Пациенты">
             <PatientTableHead sort={sort} onSort={setSort} money={money} />
             {sorted.map((p) => (
               <PatientTableRow key={p.id} p={p} open={() => setSelected(p.id)} active={p.id === selected} money={money}
-                doctors={me.doctors ?? []} colorDoctors={colorDoctors} tags={tags.data} />
+                doctors={me.doctors ?? []} colorDoctors={colorDoctors} tags={tags.data} family={familyOf.get(p.id)} />
             ))}
           </ul>
         )}

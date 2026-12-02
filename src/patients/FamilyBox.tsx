@@ -91,7 +91,7 @@ export function FamilyBox({ patient, me, onOpenPatient }: { patient: Patient; me
 }
 
 /** Найти родственника по имени или номеру и добавить в семью. */
-function AddRelative({ patient, onDone }: { patient: Patient; onDone: () => void }) {
+export function AddRelative({ patient, onDone }: { patient: Patient; onDone: () => void }) {
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   useEffect(() => {
@@ -129,14 +129,14 @@ function AddRelative({ patient, onDone }: { patient: Patient; onDone: () => void
 }
 
 /** Одна оплата на всю семью: сумма (по умолчанию весь долг) и способ; сервер раскладывает сам. */
-function FamilyPay({ familyId, total, advance, onDone }: { familyId: number; total: number; advance: number; onDone: () => void }) {
+export function FamilyPay({ familyId, total, advance, onDone }: { familyId: number; total: number; advance: number; onDone: () => void }) {
   const client = useQueryClient()
   const [amount, setAmount] = useState(String(total))
   const [method, setMethod] = useState<Method>('CASH')
   const pay = useMutation<Schemas['FamilyMoneyControllerPaid'], ApiError>({
     mutationFn: () => unwrap(api.POST('/api/families/{id}/pay', { params: { path: { id: familyId } }, body: { amountSom: Number(amount || 0), method } })),
     onSuccess: () => {
-      for (const k of ['debts', 'patient-card', 'appointments', 'revenue', 'report', 'to-pay', 'advance']) void client.invalidateQueries({ queryKey: [k] })
+      for (const k of ['debts', 'patient-card', 'appointments', 'revenue', 'report', 'to-pay', 'advance', 'family', 'families']) void client.invalidateQueries({ queryKey: [k] })
     },
   })
   const submit = (e: FormEvent) => {

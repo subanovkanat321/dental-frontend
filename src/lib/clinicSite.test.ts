@@ -1,4 +1,4 @@
-import { clinicWaLink, doctorShort, nextVariant, openState, openText, popularServices, siteAbout, starCounts } from './clinicSite'
+import { clinicWaLink, doctorShort, brandInitial, nameSize, nextVariant, sloganParts, openState, openText, popularServices, siteAbout, starCounts } from './clinicSite'
 
 /** Бишкек — UTC+6: 2026-12-02 (среда) 10:00 по Бишкеку = 04:00Z. */
 const at = (iso: string) => new Date(iso)
@@ -48,5 +48,27 @@ describe('стандартное «О клинике» и варианты', () 
     expect(nextVariant(v, 'd')).toBe('a')
     expect(nextVariant(v, 'своё')).toBe('a')
     expect(nextVariant([], 'x')).toBe('x')
+  })
+})
+
+describe('первый экран: монограмма, размер названия, слоган с акцентом', () => {
+  it('brandInitial — буква имени, а не «Стоматологическая клиника»', () => {
+    expect(brandInitial('Стоматологическая клиника Ак-Тиш Премиум')).toBe('А')
+    expect(brandInitial('Стоматология «Улыбка»')).toBe('У')
+    expect(brandInitial('улыбка')).toBe('У')
+    expect(brandInitial('Дент Плюс')).toBe('Д')
+    expect(brandInitial('Стоматология')).toBe('С')
+    expect(brandInitial('')).toBe('T')
+  })
+
+  it('nameSize — по длине: короткое крупно, длинное мельче', () => {
+    expect(nameSize('Ак-Тиш')).toBe('s')
+    expect(nameSize('Стоматология «Улыбка»')).toBe('m')
+    expect(nameSize('Стоматологическая клиника Ак-Тиш Премиум')).toBe('l')
+  })
+
+  it('sloganParts — хвост после « — »', () => {
+    expect(sloganParts('Стоматология в Бишкеке — запись онлайн за минуту')).toEqual({ lead: 'Стоматология в Бишкеке', tail: 'запись онлайн за минуту' })
+    expect(sloganParts('Лечим с заботой')).toEqual({ lead: 'Лечим с заботой', tail: null })
   })
 })

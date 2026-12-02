@@ -52,6 +52,9 @@ export type DeepLink = {
   bookDoctorId?: number
   bookServiceId?: number
   bookDuration?: number
+  /** «Записать ещё одного члена семьи»: день и минута дня свободного времени после записи пациента */
+  bookDate?: string
+  bookMinutes?: number
   patientId?: number
   questionId?: number
   /** «Открыть» под напоминанием о задаче — «Пациенты → Задачи», эта задача */

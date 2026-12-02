@@ -160,6 +160,9 @@ export const server = setupServer(
   http.get('*/api/appointments/:id/visit-report', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/clinic/visit-report-ai', () => HttpResponse.json({ available: false, on: false } satisfies Schemas['VisitReportControllerAiSetting'])),
   http.get('*/api/patients/:id/family', () => new HttpResponse(null, { status: 204 })),
+  // Окно «Семья» и сегмент «Семьи» (2026-12-02): по умолчанию пациент не в семье, семей нет
+  http.get('*/api/patients/:id/family/overview', () => new HttpResponse(null, { status: 204 })),
+  http.get('*/api/families/summary', () => HttpResponse.json([])),
   http.get('*/api/service-types', () => HttpResponse.json([])),
   // «Часто» в выборе услуги: по умолчанию записей нет; раздел новой услуги — «Другое»
   http.get('*/api/service-types/popular', () => HttpResponse.json({ ids: [] } satisfies Schemas['ServiceTypeControllerPopular'])),

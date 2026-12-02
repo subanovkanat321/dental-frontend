@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { clinicWaLink, hoursLine, openState, openText } from '../lib/clinicSite'
+import { brandInitial, clinicWaLink, hoursLine, openState, openText } from '../lib/clinicSite'
 import { formatPhone } from '../lib/time'
 import { UI as LEGAL_UI } from './legal/labels'
 
@@ -79,7 +79,7 @@ export function ContactWidget({ info, lang, online, showBook, onBook }: {
   }, [open])
   if (!hasContacts && !online) return null
   const status = openText(openState(info.hours), lang) ?? t.usually
-  const letter = info.name.trim().charAt(0).toUpperCase() || 'T'
+  const letter = brandInitial(info.name)
   return (
     <div className={`cs-dock${showBook && online ? ' with-book' : ''}${online ? '' : ' no-book'}`}>
       {online && (
