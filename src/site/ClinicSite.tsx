@@ -71,6 +71,8 @@ const TEXTS = {
     promoTitle: 'Акция клиники', more: 'Ещё', min: 'мин',
     prices: 'Цены', waClinic: 'WhatsApp клиники', formTitle: 'Онлайн-запись', formSub: 'Выберите нажатием — набрать нужно только имя и телефон',
     details: 'Подробнее', doctorsLead: 'Врачи клиники — выберите своего, запись сразу к нему.', home: 'Главная',
+    team: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'врач' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'врача' : 'врачей'}`,
+    teamSub: 'запись к любому онлайн',
   },
   ky: {
     title: 'Стоматология', tagline: 'Бир мүнөттө онлайн жазылыңыз — бот кабыл алуу тууралуу эскертет 😊', book: 'Онлайн жазылуу', bookShort: 'Жазылуу',
@@ -89,6 +91,8 @@ const TEXTS = {
     promoTitle: 'Клиниканын акциясы', more: 'Дагы', min: 'мүн',
     prices: 'Баалар', waClinic: 'Клиниканын WhatsApp’ы', formTitle: 'Онлайн жазылуу', formSub: 'Басып тандаңыз — атыңызды жана телефонуңузду гана жазасыз',
     details: 'Кененирээк', doctorsLead: 'Клиниканын дарыгерлери — өзүңүздүкүн тандаңыз, ошол замат ага жазыласыз.', home: 'Башкы',
+    team: (n: number) => `${n} дарыгер`,
+    teamSub: 'каалаганына онлайн жазылуу',
   },
 }
 
@@ -223,7 +227,7 @@ export function ClinicSite() {
   const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours }
   return (
     <main className="site-page clinic-site" ref={pageRef}>
-      <div className="cs-bg" aria-hidden="true"><span /><span /><span /></div>
+      <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cs-header">
         <div className="cs-wrap cs-header-row">
           <SiteHeader back={t.toCatalog} home="/clinics">
@@ -235,13 +239,32 @@ export function ClinicSite() {
         </div>
         <SectionNav sections={sections} label={t.sections} active={heroVisible ? null : active} name={name} />
       </header>
-      <section className="cs-hero" ref={heroRef} aria-labelledby="cs-name">
+      <section className={`cs-hero${webBooking ? ' with-form' : ''}`} ref={heroRef} aria-labelledby="cs-name">
+        <div className="cs-hero-glow" aria-hidden="true" />
         <div className="cs-wrap cs-hero-grid">
-          <div className="cs-hero-text cs-reveal">
+          <div className="cs-hero-intro cs-reveal">
             <p className="cs-kicker">{t.kicker(d.city)}{d.verified && <> · <VerifiedBadge lang={lang} className="cs-verified" /></>}</p>
             <h1 id="cs-name">{name}</h1>
             {d.settingUp ? <p role="status" className="cs-slogan">{t.settingUp}</p> : texts.slogan && <p className="cs-slogan">{texts.slogan}</p>}
             {d.verified && <p className="sr-only">{VERIFIED_TEXTS[lang].hint}</p>}
+          </div>
+          {webBooking ? (
+            <div className="cs-hero-side cs-reveal">
+              <HeroVisual d={d} t={t} />
+              <div className="cs-form cs-glass" id="forma">
+                <div className="cs-form-head">
+                  <span className="cs-form-icon" aria-hidden="true">🗓</span>
+                  <span><strong>{t.formTitle}</strong><span>{t.formSub}</span></span>
+                </div>
+                <div className="cs-form-body">
+                  <Suspense fallback={<Loading className="site-message" text={t.loading} />}>
+                    <WebBooking code={code} lang={lang} embedded />
+                  </Suspense>
+                </div>
+              </div>
+            </div>
+          ) : <HeroPhoto d={d} />}
+          <div className="cs-hero-more cs-reveal">
             <ClinicStats d={d} lang={lang} />
             <div className="cs-hero-facts">
               {open && <p className={`cs-open ${isOpen ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{open}</p>}
@@ -255,19 +278,6 @@ export function ClinicSite() {
               </div>
             )}
           </div>
-          {webBooking ? (
-            <div className="cs-form cs-glass" id="forma">
-              <div className="cs-form-head">
-                <span className="cs-form-icon" aria-hidden="true">🗓</span>
-                <span><strong>{t.formTitle}</strong><span>{t.formSub}</span></span>
-              </div>
-              <div className="cs-form-body">
-                <Suspense fallback={<Loading className="site-message" text={t.loading} />}>
-                  <WebBooking code={code} lang={lang} embedded />
-                </Suspense>
-              </div>
-            </div>
-          ) : <HeroPhoto d={d} />}
         </div>
       </section>
       {promo && (
@@ -309,6 +319,34 @@ function HeroPhoto({ d }: { d: ClinicPage }) {
     <div className="cs-hero-photo cs-glass cs-reveal">
       {cover ? <img src={cover.url} alt={cover.caption ?? ''} width={1200} height={900} loading="eager" fetchPriority="high" decoding="async" />
         : <img className="cs-hero-mascot" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={160} height={152} />}
+    </div>
+  )
+}
+
+/** Врачи с фото для «команды» в первом экране — до 4 лиц. */
+function teamFaces(doctors: SiteDoctor[]): SiteDoctor[] {
+  return doctors.filter((doc) => doc.photoUrl).slice(0, 4)
+}
+
+/**
+ * Картинка первого экрана рядом с формой записи (как фото кабинета с плашкой врача у olio.kg): первое фото клиники, поверх —
+ * лица врачей «командой»; форма записи наезжает на фото снизу. Фото нет — только «команда» (если у врачей есть фото); нет и
+ * их — ничего. Число врачей уже есть в плитках, поэтому «команда» для экранного диктора скрыта.
+ */
+function HeroVisual({ d, t }: { d: ClinicPage; t: Texts }) {
+  const cover = d.photos?.[0]
+  const faces = teamFaces(d.doctors)
+  const team = faces.length >= 2 && (
+    <span className="cs-team" aria-hidden="true">
+      <span className="cs-team-faces">{faces.map((doc) => <img key={doc.id ?? doc.fullName} src={doc.photoUrl!} alt="" width={40} height={40} loading="eager" decoding="async" />)}</span>
+      <span className="cs-team-text"><b>{t.team(d.doctors.length)}</b>{t.teamSub}</span>
+    </span>
+  )
+  if (!cover) return team ? <div className="cs-hero-team">{team}</div> : null
+  return (
+    <div className="cs-hero-visual">
+      <img className="cs-hero-cover" src={cover.url} alt={cover.caption ?? ''} width={1200} height={900} loading="eager" fetchPriority="high" decoding="async" />
+      {team}
     </div>
   )
 }
