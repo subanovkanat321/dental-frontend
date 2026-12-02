@@ -1,5 +1,5 @@
 import type { Schemas } from '../api/client'
-import { TOOTH_STATES } from '../medical/toothStates'
+import { TOOTH_ENDO, TOOTH_STATES } from '../medical/toothStates'
 import { renderSections } from './noteSections'
 
 type Template = Schemas['VisitTemplatesView']
@@ -10,6 +10,7 @@ export function templateSummary(t: Template): string {
   return [
     text.length > 60 ? `${text.slice(0, 60)}…` : text,
     t.toothState ? `зубы: ${TOOTH_STATES[t.toothState][0].toLowerCase()}` : '',
+    t.toothEndo && t.toothEndo !== 'NONE' ? TOOTH_ENDO[t.toothEndo].toLowerCase() : '',
     t.plan?.length ? `план: ${t.plan.length}` : '',
     (t.serviceNames?.length ?? 0) > 1 ? `услуги: ${t.serviceNames!.join(', ')}` : t.serviceName ? `услуга: ${t.serviceName}` : '',
   ].filter(Boolean).join(' · ')

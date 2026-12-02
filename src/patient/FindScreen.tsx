@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
-import { amenityFlags, CATALOG_FLAGS, catalogRows, hasFlag, kmText, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
+import { amenityFlags, CATALOG_FLAGS, catalogRows, doctorLanguages, hasFlag, kmText, LANG_LABELS, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails } from '../lib/catalogPromo'
 import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
@@ -65,7 +65,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
   const { flags, toggle, max, setMax, reset } = useCatalogFlags()
   const query = filter.showSearch ? filter.query : ''
   const entryOf = (c: Found): CatalogEntry => ({ base: base(c), services: c.catalog?.services, openNow: c.catalog?.openNow,
-    weekends: c.catalog?.weekends, kids: c.catalog?.kids, ky: c.catalog?.doctors.some((d) => d.languages?.includes('ky')),
+    weekends: c.catalog?.weekends, kids: c.catalog?.kids, languages: doctorLanguages(c.catalog?.doctors),
     promo: Boolean(c.catalog?.promos?.length), verified: c.catalog?.verified, installments: c.catalog?.installments,
     ...amenityFlags(c.catalog?.amenities),
     point: c.catalog?.lat != null && c.catalog?.lon != null ? { lat: c.catalog.lat, lon: c.catalog.lon } : null })
@@ -79,7 +79,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
   })
   // Чип — только если хоть одна клиника под него подходит (или он уже включён)
   // — как на сайте: «Открыто сейчас» и подобные — от двух клиник, «Кыргызча» и «Акции» — когда есть хоть у одной
-  const labels: Partial<Record<CatalogFlag, string>> = { open: t('openNow'), weekend: t('weekends'), kids: t('kids'), ky: t('kyrgyz'),
+  const labels: Partial<Record<CatalogFlag, string>> = { open: t('openNow'), weekend: t('weekends'), kids: t('kids'), ky: t('kyrgyz'), ...LANG_LABELS,
     promo: t('promos'), verified: VERIFIED_TEXTS[lang].filter, installments: t('installments'), anesthesia: t('anesthesiaFilter'),
     ct: t('ctFilter'), kidsZone: t('kidsZoneFilter') }
   const entries = clinics.map(entryOf)

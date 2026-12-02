@@ -74,7 +74,7 @@ async function openMedical() {
 test('медкарта: зуб 16 — кариес с заметкой; отметить 26 «Пломба»; план — сумма, отметить сделанным, добавить этап', async () => {
   const sent = backend()
   await openMedical()
-  expect(await screen.findByRole('button', { name: 'Зуб 16: Кариес, есть заметка' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Зуб 16: Кариес, по плану, есть заметка' })).toBeInTheDocument()
 
   await userEvent.click(screen.getByRole('button', { name: 'Зуб 26: Здоров' }))
   const editor = screen.getByRole('form', { name: 'Зуб 26' })
@@ -82,7 +82,7 @@ test('медкарта: зуб 16 — кариес с заметкой; отме
   await userEvent.type(within(editor).getByLabelText('Заметка'), 'композит')
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('button', { name: 'Зуб 26: Пломба, есть заметка' })).toBeInTheDocument()
-  expect(sent).toContainEqual({ tooth: 26, state: 'FILLING', surfaces: [], note: 'композит' })
+  expect(sent).toContainEqual({ tooth: 26, state: 'FILLING', surfaces: [], endo: 'NONE', note: 'композит' })
 
   // Зубы и план — разные вкладки медкарты
   await medTab('План лечения')
@@ -131,7 +131,7 @@ test('отмеченные зубы списком; зуб → «В план л�
   const marked = await screen.findByRole('list', { name: 'Отмеченные зубы' })
   expect(marked).toHaveTextContent(/16.*Кариес.*глубокий/)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Зуб 16: Кариес, есть заметка' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 16: Кариес, по плану, есть заметка' }))
   await userEvent.click(within(screen.getByRole('form', { name: 'Зуб 16' })).getByRole('button', { name: 'В план лечения' }))
   // Сразу открылось «Что сделать: 16» — зуб уже выбран
   const sheet = await screen.findByRole('dialog', { name: 'Что сделать: 16' })

@@ -26,7 +26,7 @@ const booking: Booking = { id: 9, startAt: at, status: 'SCHEDULED', doctorId: 1,
 
 const patient = (extra: Partial<Me> = {}): Me => ({
   doctor: false, platform: false, bookingEnabled: true, lang: 'ru', daysAhead: 14, fullName: 'Айгуль Асанова', phone: '996700111222',
-  doctors: [{ id: 1, fullName: 'Айгерим Садыкова', about: 'Терапевт, лечу бережно', active: true, telegramLinked: false },
+  doctors: [{ id: 1, fullName: 'Айгерим Садыкова', about: 'Лечу бережно', active: true, telegramLinked: false, specialty: 'Терапевт', languages: ['ru', 'ky'] },
     { id: 2, fullName: 'Дастан Токтогулов', active: true, telegramLinked: false }],
   services: [{ id: 5, name: 'Лечение кариеса', durationMinutes: 60, priceSom: 2500, category: 'Терапия', active: true }],
   clinic: { brandName: 'Стоматология «Тест»', legalName: 'ИП Тест', address: 'Бишкек, Шевченко 6', phones: ['996555000111'], independentDoctors: false,
@@ -44,6 +44,7 @@ test('главная: ближайший приём (врач, когда, ус�
   expect(await screen.findByRole('heading', { name: 'Здравствуйте, Айгуль!' })).toBeInTheDocument()
   const card = screen.getByRole('region', { name: 'Ваш ближайший приём' })
   expect(within(card).getByText('Айгерим Садыкова')).toBeInTheDocument()
+  expect(within(card).getByText('Терапевт')).toBeInTheDocument()
   expect(within(card).getByText(`📅 ${whenAt('ru', at)}`)).toBeInTheDocument()
   expect(within(card).getByText(/Лечение кариеса/)).toBeInTheDocument()
   expect(within(card).getByText(/Стоматология «Тест»/)).toBeInTheDocument()
@@ -53,7 +54,8 @@ test('главная: ближайший приём (врач, когда, ус�
   expect(within(quick).getAllByRole('button').map((b) => b.textContent)).toEqual(['📅Записаться', '🧑‍⚕️Врачи', '🗂️Мои записи', '🏥Клиника'])
   await user.click(within(quick).getByRole('button', { name: 'Врачи' }))
   expect(await screen.findByRole('heading', { name: 'Врачи клиники' })).toBeInTheDocument()
-  expect(screen.getByText('Терапевт, лечу бережно')).toBeInTheDocument()
+  expect(screen.getByText('Лечу бережно')).toBeInTheDocument()
+  expect(screen.getByText('🗣 русский, кыргызский')).toBeInTheDocument()
   // «Записаться» у врача — запись сразу к нему: шаг врача пропущен
   await user.click(screen.getByRole('button', { name: 'Записаться: Дастан Токтогулов' }))
   expect(await screen.findByRole('heading', { name: /Выберите дату|Выберите день/ })).toBeInTheDocument()

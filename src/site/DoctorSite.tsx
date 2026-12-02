@@ -7,6 +7,7 @@ import { RatingBadge, ReviewList } from './Reviews'
 import { SiteHeader } from './SiteHeader'
 import { doctorPath } from './doctorPath'
 import { childrenBadge } from '../lib/clinicSite'
+import { languageName } from '../lib/doctorLanguages'
 import './clinicSite.css'
 import { getJson, initials, useSiteLang } from './web'
 
@@ -19,7 +20,6 @@ const TEXTS = {
     book: 'Записаться к врачу', bookTg: 'Записаться в Telegram', experience: (n: number) => `Опыт ${n} ${years(n)}`,
     languages: 'Приём на языках', about: 'О враче', education: 'Образование и сертификаты', services: 'Услуги и цены', min: 'мин',
     from: (n: string) => `от ${n} сом`, clinic: 'Клиника', dentist: 'Стоматолог', methods: 'Методики',
-    lang: { ru: 'русский', ky: 'кыргызский', en: 'английский' } as Record<string, string>,
   },
   ky: {
     back: 'Артка', loading: 'Жүктөлүүдө…', error: 'Барак жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.',
@@ -27,7 +27,6 @@ const TEXTS = {
     book: 'Дарыгерге жазылуу', bookTg: 'Telegram аркылуу жазылуу', experience: (n: number) => `Тажрыйбасы ${n} жыл`,
     languages: 'Кабыл алуу тилдери', about: 'Дарыгер жөнүндө', education: 'Билими жана сертификаттары', services: 'Кызматтар жана баалар', min: 'мүн.',
     from: (n: string) => `${n} сомдон баштап`, clinic: 'Клиника', dentist: 'Тиш дарыгери', methods: 'Ыкмалар',
-    lang: { ru: 'орусча', ky: 'кыргызча', en: 'англисче' } as Record<string, string>,
   },
 }
 
@@ -86,7 +85,7 @@ export function DoctorSite() {
           <p className="doctor-specialty">{d.specialty ?? t.dentist}</p>
           <p className="site-badges">
             {d.experienceYears != null && d.experienceYears > 0 && <span className="site-badge ok">{t.experience(d.experienceYears)}</span>}
-            {d.languages.map((l) => <span key={l} className="site-badge">{t.lang[l] ?? l}</span>)}
+            {d.languages.map((l) => <span key={l} className="site-badge">{languageName(l, lang)}</span>)}
             {childrenBadge(d.childrenFrom, lang) && <span className="site-badge ok">{childrenBadge(d.childrenFrom, lang)}</span>}
           </p>
           {(d.methods?.length ?? 0) > 0 && (

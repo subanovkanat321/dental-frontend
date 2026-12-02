@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { SiteHeader } from './SiteHeader'
+import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { clinicCode, getJson, initials, channelSlug, promoCode, useSiteLang, withChannel, withPromo, type ClinicPage, type SiteDoctor } from './web'
 import { Loading } from '../layout/Loading'
 import { RatingBadge } from './Reviews'
@@ -374,6 +375,7 @@ function DoctorCard({ doc, t, lang, bookingUrl }: { doc: SiteDoctor; t: Texts; l
       <div className="cs-doctor-body">
         <h3>{doc.pageUrl ? <a href={doc.pageUrl}>{doc.fullName}</a> : doc.fullName}</h3>
         {doc.specialty && <p className="cs-doctor-role">{doc.specialty}</p>}
+        {speaksMore(doc.languages) && <p className="cs-doctor-langs">🗣 {languagesText(doc.languages, lang)}</p>}
         <RatingBadge rating={doc.rating} lang={lang} />
         {kids && <p className="cs-doctor-kids">{kids}</p>}
         {more && (

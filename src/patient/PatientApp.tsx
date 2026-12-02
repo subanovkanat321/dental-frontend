@@ -220,7 +220,7 @@ export default function PatientApp({ me }: { me: Me }) {
       {notice && <p className="notice tone-ok" role="status">{notice}</p>}
       {me.elsewhere?.booking?.startAt && current.name !== 'privacy' && current.name !== 'find' && <Elsewhere ctx={ctx} />}
       {current.name === 'home' && <HomeView ctx={ctx} bookings={bookings} />}
-      {current.name === 'doctors' && <DoctorsScreen t={t} me={me} top={<ClinicSwitch ctx={ctx} />} onBack={() => ctx.go({ name: 'home' })}
+      {current.name === 'doctors' && <DoctorsScreen t={t} lang={lang} me={me} top={<ClinicSwitch ctx={ctx} />} onBack={() => ctx.go({ name: 'home' })}
         onBook={(doctorId) => ctx.go({ name: 'book', doctorId, back: { name: 'doctors' } })} />}
       {current.name === 'clinic' && <ClinicScreen ctx={ctx} />}
       {current.name === 'find' && <FindView ctx={ctx} back={current.back} />}

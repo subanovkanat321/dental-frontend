@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { haptic } from '../lib/telegram'
 import { BackButton } from '../lib/MainButton'
+import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { initials, serviceEmoji, whenAt, type Lang, type T } from './i18n'
 
 type Me = Schemas['BookingViewsMe']
@@ -24,7 +25,7 @@ export type HomeActions = {
 }
 
 /**
- * Главная Mini App (идеи с zenova-med.com, 2026-12-02): вверху — «Ваш ближайший приём» (врач, когда —
+ * Главная Mini App (идеи с zenova-med.com, 2026-12-02): вверху — «Ваш ближайший приём» (врач и его специальность, когда —
  * по Бишкеку, услуга, клиника, статус; «Подробнее», «Перенести», «Отменить» вторым нажатием), под ним — четыре быстрых
  * действия: записаться, врачи клиники, мои записи, клиника. Записей нет — приглашение записаться. Это первый экран
  * пациента, у которого есть запись; без записи первым остаётся сама запись — так короче.
@@ -93,6 +94,7 @@ function NextCard({ t, lang, me, b, count, actions }: { t: T; lang: Lang; me: Me
           : <span className="doctor-initials" aria-hidden="true">{initials(name)}</span>}
         <div>
           <strong>{name}</strong>
+          {doctor?.specialty && <div className="hint">{doctor.specialty}</div>}
         </div>
       </div>
       <p className="big">📅 {whenAt(lang, b.startAt!)}</p>
@@ -112,9 +114,9 @@ function NextCard({ t, lang, me, b, count, actions }: { t: T; lang: Lang; me: Me
   )
 }
 
-/** «Врачи клиники»: фото, пара слов о себе — и «Записаться» сразу к этому врачу. */
-export function DoctorsScreen({ t, me, top, onBack, onBook }: {
-  t: T; me: Me; top?: ReactNode; onBack: () => void; onBook: (doctorId: number) => void
+/** «Врачи клиники»: фото, специальность, языки приёма, пара слов о себе — и «Записаться» сразу к этому врачу. */
+export function DoctorsScreen({ t, lang, me, top, onBack, onBook }: {
+  t: T; lang: Lang; me: Me; top?: ReactNode; onBack: () => void; onBook: (doctorId: number) => void
 }) {
   const doctors = me.doctors ?? []
   return (
@@ -130,6 +132,8 @@ export function DoctorsScreen({ t, me, top, onBack, onBook }: {
                 : <span className="doctor-initials" aria-hidden="true">{initials(d.fullName)}</span>}
               <span className="doctor-card-text">
                 <strong>{d.fullName}</strong>
+                {d.specialty && <span className="hint">{d.specialty}</span>}
+                {speaksMore(d.languages) && <span className="hint">🗣 {languagesText(d.languages, lang)}</span>}
                 {d.about && <span className="hint">{d.about}</span>}
                 <button type="button" className="btn" aria-label={t('doctorBookTo', { name: d.fullName ?? '' })}
                   onClick={() => onBook(d.id)}>{t('doctorBook')}</button>
