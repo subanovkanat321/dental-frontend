@@ -1,0 +1,193 @@
+import type { Lang } from '../i18n'
+
+/** Тексты «Моего кабинета» на русском и кыргызском; {name} — подстановки, {n} — число (окончания — ruPlural). */
+const RU: Record<string, string> = {
+  title: 'Мой кабинет',
+  eyebrow: 'Мой кабинет · Tish',
+  hello: 'Здравствуйте, {name}',
+  helloAnon: 'Здравствуйте!',
+  lead: 'Ваше лечение во всех клиниках Tish: ближайшая запись, визиты и зубы, план лечения, бонусы — для вас и семьи.',
+  family: 'Чьё лечение показать',
+  everyone: 'Вся семья',
+  me: 'Вы',
+  quick: 'Быстрые действия',
+  bookAgain: 'Записаться снова',
+  whatsapp: 'Написать в WhatsApp',
+  telegram: 'Написать в Telegram',
+  call: 'Позвонить',
+  factVisits: 'визит|визита|визитов',
+  factClinics: 'клиника|клиники|клиник',
+  factTeeth: 'зуб лечили|зуба лечили|зубов лечили',
+  factBonus: 'бонусов',
+  loadError: 'Не получилось загрузить историю — проверьте связь и обновите страницу.',
+  loading: 'Загружаем…',
+  clinicsEyebrow: 'Клиники',
+  clinicsTitle: 'Где я лечился',
+  historyEyebrow: 'История',
+  historyTitle: 'Лечение по датам',
+  historyEmpty: 'Состоявшихся визитов пока нет — после приёма они появятся здесь.',
+  planEyebrow: 'План',
+  planTitle: 'Мой план лечения',
+  careEyebrow: 'Забота',
+  careTitle: 'Осмотры и бонусы',
+  nextLabel: 'Ближайшая запись',
+  nextNone: 'Записей впереди нет',
+  nextNoneHint: 'Запишитесь на удобное время — клиника подтвердит запись.',
+  requested: 'Ждёт подтверждения',
+  book: 'Записаться',
+  doctor: 'Врач',
+  service: 'Услуга',
+  clinic: 'Клиника',
+  forWhom: 'Для кого',
+  move: 'Перенести',
+  moveOrCancel: 'Подробнее или отменить',
+  callClinic: 'Позвонить в клинику',
+  moreUpcoming: 'И ещё записей впереди: {n}',
+  visitsWord: 'визит|визита|визитов',
+  lastVisit: 'Последний —',
+  clinicSite: 'Сайт клиники',
+  visit: 'Визит',
+  teeth: 'Зубы этого визита',
+  tips: 'Рекомендации после приёма',
+  tipsHide: 'Скрыть рекомендации',
+  planSent: 'от {date}',
+  planTotal: 'К оплате',
+  planDiscount: 'скидка {sum}',
+  stage: 'Этап {n}',
+  planAgreed: '✓ Вы согласились {date}',
+  planNew: 'Ждёт вашего решения',
+  planValid: 'Цены действительны до {date}',
+  planOpen: 'Открыть план',
+  planAgree: 'Посмотреть и согласиться',
+  checkMe: 'Вы',
+  checkBooked: 'Записаны на осмотр: {when}',
+  checkDue: 'Пора на профилактический осмотр',
+  checkLater: 'Следующий осмотр — {date}',
+  checkNew: 'Визитов ещё не было',
+  checkEvery: 'раз в {n} мес.',
+  bonusAt: 'бонусов в «{clinic}»',
+  bonusSpend: 'Можно оплатить до {p}% приёма',
+  remindTitle: 'Напоминать о профосмотре в боте',
+  remindHint: 'Не чаще раза в месяц, без подробностей о лечении.',
+  privacy: '🔒 Эту страницу видите только вы. Здесь то, что клиника и так показывает вам: без заметок врача и комментариев сотрудников.',
+  logout: 'Выйти из кабинета',
+  staleTitle: 'Ссылка устарела',
+  staleText: 'Ссылка на кабинет одноразовая и действует 15 минут. Откройте кабинет снова из бота Tish — он пришлёт новую.',
+  staleNone: 'Кабинет открывается из бота Tish: напишите боту /cabinet — он пришлёт кнопку и ссылку.',
+  openBot: 'Открыть бота Tish',
+  loginInstead: 'Войти через Telegram',
+  entering: 'Открываем ваш кабинет…',
+  noConnection: 'Нет связи — проверьте интернет и попробуйте ещё раз.',
+  retry: 'Повторить',
+}
+
+const KY: Record<string, string> = {
+  title: 'Менин кабинетим',
+  eyebrow: 'Менин кабинетим · Tish',
+  hello: 'Саламатсызбы, {name}',
+  helloAnon: 'Саламатсызбы!',
+  lead: 'Tish клиникаларындагы дарылооңуз: жакынкы жазылуу, кабыл алуулар жана тиштер, дарылоо планы, бонустар — өзүңүзгө жана үй-бүлөңүзгө.',
+  family: 'Кимдин дарылоосун көрсөтүү',
+  everyone: 'Бүт үй-бүлө',
+  me: 'Сиз',
+  quick: 'Тез аракеттер',
+  bookAgain: 'Кайра жазылуу',
+  whatsapp: 'WhatsApp’ка жазуу',
+  telegram: 'Telegram’га жазуу',
+  call: 'Чалуу',
+  factVisits: 'кабыл алуу',
+  factClinics: 'клиника',
+  factTeeth: 'тиш дарыланды',
+  factBonus: 'бонус',
+  loadError: 'Тарыхты жүктөй алган жокпуз — байланышты текшерип, баракты жаңыртыңыз.',
+  loading: 'Жүктөлүүдө…',
+  clinicsEyebrow: 'Клиникалар',
+  clinicsTitle: 'Кайда дарыландым',
+  historyEyebrow: 'Тарых',
+  historyTitle: 'Дарылоо күндөр боюнча',
+  historyEmpty: 'Азырынча кабыл алуулар жок — кабыл алуудан кийин ушул жерде чыгат.',
+  planEyebrow: 'План',
+  planTitle: 'Менин дарылоо планым',
+  careEyebrow: 'Кам көрүү',
+  careTitle: 'Кароолор жана бонустар',
+  nextLabel: 'Жакынкы жазылуу',
+  nextNone: 'Алдыда жазылуу жок',
+  nextNoneHint: 'Ыңгайлуу убакытка жазылыңыз — клиника ырастайт.',
+  requested: 'Ырастоону күтүүдө',
+  book: 'Жазылуу',
+  doctor: 'Дарыгер',
+  service: 'Кызмат',
+  clinic: 'Клиника',
+  forWhom: 'Ким үчүн',
+  move: 'Которуу',
+  moveOrCancel: 'Кененирээк же жокко чыгаруу',
+  callClinic: 'Клиникага чалуу',
+  moreUpcoming: 'Алдыда дагы жазылуулар: {n}',
+  visitsWord: 'кабыл алуу',
+  lastVisit: 'Акыркысы —',
+  clinicSite: 'Клиниканын сайты',
+  visit: 'Кабыл алуу',
+  teeth: 'Бул кабыл алуудагы тиштер',
+  tips: 'Кабыл алуудан кийинки кеңештер',
+  tipsHide: 'Кеңештерди жашыруу',
+  planSent: '{date}',
+  planTotal: 'Төлөө',
+  planDiscount: 'арзандатуу {sum}',
+  stage: '{n}-этап',
+  planAgreed: '✓ Сиз макул болдуңуз: {date}',
+  planNew: 'Сиздин чечимиңизди күтүүдө',
+  planValid: 'Баалар {date} чейин',
+  planOpen: 'Планды ачуу',
+  planAgree: 'Көрүп, макул болуу',
+  checkMe: 'Сиз',
+  checkBooked: 'Кароого жазылгансыз: {when}',
+  checkDue: 'Профилактикалык кароого убакыт келди',
+  checkLater: 'Кийинки кароо — {date}',
+  checkNew: 'Азырынча кабыл алуу болгон эмес',
+  checkEvery: '{n} айда бир',
+  bonusAt: '«{clinic}» бонустары',
+  bonusSpend: 'Кабыл алуунун {p}% чейин төлөсө болот',
+  remindTitle: 'Профилактикалык кароо тууралуу ботто эскертүү',
+  remindHint: 'Айына бир жолудан көп эмес, дарылоонун чоо-жайысыз.',
+  privacy: '🔒 Бул баракты сиз гана көрөсүз. Бул жерде клиника сизге көрсөткөн маалымат гана: дарыгердин жазууларысыз.',
+  logout: 'Кабинеттен чыгуу',
+  staleTitle: 'Шилтеменин мөөнөтү бүттү',
+  staleText: 'Кабинетке шилтеме бир жолку жана 15 мүнөт иштейт. Кабинетти Tish ботунан кайра ачыңыз — ал жаңысын жөнөтөт.',
+  staleNone: 'Кабинет Tish ботунан ачылат: ботко /cabinet деп жазыңыз — ал баскыч жана шилтеме жөнөтөт.',
+  openBot: 'Tish ботун ачуу',
+  loginInstead: 'Telegram аркылуу кирүү',
+  entering: 'Кабинетиңизди ачып жатабыз…',
+  noConnection: 'Байланыш жок — интернетти текшерип, кайра аракет кылыңыз.',
+  retry: 'Кайталоо',
+}
+
+const TEXTS: Record<Lang, Record<string, string>> = { ru: RU, ky: KY }
+
+export type CT = (key: string, vars?: Record<string, string | number>) => string
+
+/** «1 визит / 2 визита / 5 визитов»: формы через «|»; одна форма — как есть (кыргызский не склоняет после числа). */
+function plural(text: string, n: number): string {
+  const forms = text.split('|')
+  if (forms.length < 3) return forms[0]!
+  const m10 = n % 10
+  const m100 = n % 100
+  return forms[m10 === 1 && m100 !== 11 ? 0 : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 1 : 2]!
+}
+
+export function cabinetText(lang: Lang): CT {
+  return (key, vars = {}) => {
+    const raw = TEXTS[lang][key] ?? RU[key] ?? key
+    const text = typeof vars.n === 'number' ? plural(raw, vars.n) : raw.split('|')[0]!
+    return text.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''))
+  }
+}
+
+const TOOTH: Record<Lang, Record<string, string>> = {
+  ru: { HEALTHY: 'здоров', CARIES: 'кариес', TREATING: 'лечение', FILLING: 'пломба', CROWN: 'коронка', IMPLANT: 'имплант', MISSING: 'удалён' },
+  ky: { HEALTHY: 'дени сак', CARIES: 'кариес', TREATING: 'дарылоо', FILLING: 'пломба', CROWN: 'таажы', IMPLANT: 'имплант', MISSING: 'алынды' },
+}
+
+/** Что стало с зубом на визите — словами пациента. */
+export function toothStateText(lang: Lang, state?: string | null): string {
+  return TOOTH[lang][state ?? 'HEALTHY'] ?? ''
+}

@@ -2,15 +2,15 @@ import { api, ApiError, isUpdatingError, logout, unwrap } from './api/client'
 import { ConfirmHost } from './layout/Confirm'
 import { notify } from './lib/confirm'
 import { useMe } from './api/me'
-import { useQuery } from '@tanstack/react-query'
-import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Schemas } from './api/client'
 import { DownloadPage } from './pwa/DownloadPage'
 import { ErrorBoundary } from './layout/ErrorBoundary'
-import { linkHash, readDeepLink, rememberLaunch, type DeepLink } from './lib/deepLink'
+import { launchSearch, linkHash, readDeepLink, rememberLaunch, type DeepLink } from './lib/deepLink'
 import { dateOf, minutesOf } from './lib/time'
-import { isDemoPath, isDownloadPath, isInstagramPath, isInvitePath, isLoginPath, isMyPath, isSignupConfirmPath, isSignupPath, usePage, type Page } from './lib/route'
+import { isCabinetPath, isDemoPath, isDownloadPath, isInstagramPath, isInvitePath, isLoginPath, isMyPath, takeCabinetToken, isSignupConfirmPath, isSignupPath, usePage, type Page } from './lib/route'
 import { SectionActive } from './lib/section'
 import { INSTAGRAM_SIGNUP } from './lib/brand'
 import { telegram } from './lib/telegram'
@@ -43,6 +43,13 @@ const LearnPage = lazy(() => import('./learn/LearnPage').then((m) => ({ default:
 // Самозапись пациента — тоже отдельный чанк: персонал его не скачивает
 const PatientApp = lazy(() => import('./patient/PatientApp'))
 const PatientLogin = lazy(() => import('./patient/PatientLogin').then((m) => ({ default: m.PatientLogin })))
+// «Мой кабинет» пациента (/me, ADR 0011 бэкенда, дополнение) — свой чанк: сотрудник и обычная самозапись его не скачивают
+const CabinetRoute = lazy(() => import('./patient/cabinet/CabinetEntry').then((m) => ({ default: m.CabinetRoute })))
+const CabinetEnter = lazy(() => import('./patient/cabinet/CabinetEntry').then((m) => ({ default: m.CabinetEnter })))
+const CabinetStale = lazy(() => import('./patient/cabinet/CabinetEntry').then((m) => ({ default: m.CabinetStale })))
+
+/** Кабинет пациента: адрес /me (браузер, ссылка из бота) или кнопка Mini App «🌐 Мой кабинет» (?screen=cabinet). */
+const cabinetWanted = () => isCabinetPath() || new URLSearchParams(launchSearch()).get('screen') === 'cabinet'
 // 3D-атлас для показа пациенту — свой чанк с three.js (около 0,5 МБ): грузится, только когда его открыли
 const AtlasPage = lazy(() => import('./atlas/AtlasPage'))
 // Ссылка-приглашение (/invite#…) — маленький свой чанк: нужен один раз в жизни сотрудника
@@ -75,6 +82,12 @@ function Screens() {
     }
     return found
   })
+  // Ссылка из бота /me#t=<секрет>: секрет снимаем с адреса сразу, до любых запросов, и меняем на сессию (CabinetEnter)
+  const [cabinetToken, setCabinetToken] = useState(takeCabinetToken)
+  const queryClient = useQueryClient()
+  const cabinetEntered = useCallback(() => {
+    void queryClient.resetQueries({ queryKey: ['me'] }).finally(() => setCabinetToken(null))
+  }, [queryClient])
   const [page, goPage] = usePage()
   const atlas = useAtlasRoute()
   // Разделы, где уже были, остаются открытыми (скрыты): вернулись — та же карточка, поиск, вкладка
@@ -112,6 +125,7 @@ function Screens() {
   if (isSignupConfirmPath()) return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><SignupConfirmPage /></Suspense></ErrorBoundary>
   // 3D-атлас (#/atlas, /atlas) — без входа: на экране нет данных пациентов, его можно открыть на ТВ
   if (atlas) return <ErrorBoundary><Suspense fallback={<AtlasBoot />}><AtlasPage route={atlas} onClose={closeAtlas} byUrl /></Suspense></ErrorBoundary>
+  if (cabinetToken) return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><CabinetEnter token={cabinetToken} onDone={cabinetEntered} /></Suspense></ErrorBoundary>
   if (me.isPending) {
     // Tish обновляется — «кто вошёл» повторяется сам; вместо вечной «Загрузки…» — что происходит
     return isUpdatingError(me.failureReason) ? <UpdatingScreen /> : <Loading className="screen" />
@@ -127,6 +141,10 @@ function Screens() {
       // Браузер без входа на главной (пациент набрал tish.kg) — главная для пациентов: поиск клиники и запись,
       // «Вход для клиник» — /login. Запуск с иконки приложения (PWA) — это сотрудник: сразу вход
       // tish.kg/my — «Мои записи» пациента вне Telegram: вход подтверждением в боте (ADR 0011 бэкенда)
+      // tish.kg/me без входа (ссылку уже обменяли в другом браузере, сессия вышла) — открыть кабинет снова из бота
+      if (isCabinetPath()) {
+        return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><CabinetStale /></Suspense></ErrorBoundary>
+      }
       if (isMyPath()) {
         return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><PatientLogin /></Suspense></ErrorBoundary>
       }
@@ -141,6 +159,9 @@ function Screens() {
   if (!me.data) return <Loading className="screen" />
   // Пациент: в Telegram (Mini App) или вошёл на сайте / в приложении подтверждением в боте (patientLogin, ADR 0011)
   if (me.data.patientLogin || (!me.data.doctor && !me.data.platform && telegram())) {
+    if (cabinetWanted()) {
+      return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><CabinetRoute me={me.data} /></Suspense></ErrorBoundary>
+    }
     return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><PatientApp me={me.data} /></Suspense></ErrorBoundary>
   }
   if (!me.data.doctor && !me.data.platform) {

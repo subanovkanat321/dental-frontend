@@ -336,6 +336,14 @@ export async function forgetPatientLogin(): Promise<void> {
 }
 
 /**
+ * «Мой кабинет» по одноразовой ссылке из бота (/me#t=…, ADR 0011 бэкенда, дополнение): секрет — телом POST, не в адресе;
+ * в ответ — cookie-сессия пациента. 410 (code link-expired) — ссылка использована, истекла или не наша.
+ */
+export async function exchangeCabinetLink(token: string): Promise<void> {
+  await webPost<Schemas['CabinetLinkControllerEntered']>('/web/login/patient/link', { token })
+}
+
+/**
  * Ссылка-приглашение на сайт (/invite#join_… врачу, /invite#staff_… сотруднику): что за приглашение.
  * kind — DOCTOR или STAFF; botUsername — для
  * «Открыть в Telegram», бот не настроен — null.

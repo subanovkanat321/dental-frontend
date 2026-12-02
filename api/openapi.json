@@ -6646,6 +6646,33 @@
         }
       }
     },
+    "/web/login/patient/link" : {
+      "post" : {
+        "tags" : [ "cabinet-link-controller" ],
+        "operationId" : "exchange",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CabinetLinkControllerExchange"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CabinetLinkControllerEntered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/invite" : {
       "post" : {
         "tags" : [ "invite-controller" ],
@@ -28810,6 +28837,22 @@
         },
         "required" : [ "link", "secondsLeft" ]
       },
+      "CabinetLinkControllerExchange" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CabinetLinkControllerEntered" : {
+        "properties" : {
+          "state" : {
+            "type" : "string",
+            "enum" : [ "done" ]
+          }
+        },
+        "required" : [ "state" ]
+      },
       "InviteControllerTokenRequest" : {
         "properties" : {
           "token" : {
@@ -38044,9 +38087,39 @@
             "items" : {
               "$ref" : "#/components/schemas/MySmileVisit"
             }
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "phones" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "whatsappPhone" : {
+            "type" : "string"
+          },
+          "telegram" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
           }
         },
         "required" : [ "canBook", "clinicId", "current" ]
+      },
+      "MySmileTooth" : {
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "state" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number" ]
       },
       "MySmileUpcoming" : {
         "properties" : {
@@ -38121,6 +38194,12 @@
           },
           "report" : {
             "type" : "string"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MySmileTooth"
+            }
           }
         },
         "required" : [ "id", "self" ]

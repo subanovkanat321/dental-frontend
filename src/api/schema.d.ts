@@ -2468,6 +2468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/login/patient/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/invite": {
         parameters: {
             query?: never;
@@ -12380,6 +12396,13 @@ export interface components {
             /** Format: int64 */
             secondsLeft: number;
         };
+        CabinetLinkControllerExchange: {
+            token?: string;
+        };
+        CabinetLinkControllerEntered: {
+            /** @enum {string} */
+            state: "done";
+        };
         InviteControllerTokenRequest: {
             token?: string;
         };
@@ -16014,6 +16037,16 @@ export interface components {
             canBook: boolean;
             upcoming?: components["schemas"]["MySmileUpcoming"][];
             visits?: components["schemas"]["MySmileVisit"][];
+            code?: string;
+            phones?: string[];
+            whatsappPhone?: string;
+            telegram?: string;
+            address?: string;
+        };
+        MySmileTooth: {
+            /** Format: int32 */
+            number: number;
+            state?: string;
         };
         MySmileUpcoming: {
             /** Format: int64 */
@@ -16042,6 +16075,7 @@ export interface components {
             patientName?: string;
             self: boolean;
             report?: string;
+            teeth?: components["schemas"]["MySmileTooth"][];
         };
         PatientReferralsPatientLink: {
             enabled: boolean;
@@ -22624,6 +22658,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientLoginControllerStarted"];
+                };
+            };
+        };
+    };
+    exchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CabinetLinkControllerExchange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CabinetLinkControllerEntered"];
                 };
             };
         };
