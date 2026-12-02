@@ -1,0 +1,20 @@
+/* Фон tish.kg (2026-12-02, владелец: «добавь фон к сайту»): мягкие размытые пятна — бирюза сверху справа, холодная голубая
+   слева, тёплая внизу — и едва заметное зерно, как у сайтов клиник (clinicSite.css .cs-bg), но спокойнее. Фиксированный слой
+   под страницей; пятна медленно плывут (только transform), «меньше движения» — стоят. У страницы клиники свой фон. */
+.site-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 55%, var(--page)) 0%, var(--page) 40%, color-mix(in srgb, var(--accent-soft) 28%, var(--page)) 100%); }
+.site-bg i { position: absolute; border-radius: 50%; will-change: transform; }
+.site-bg .b1 { width: 70vmax; height: 70vmax; right: -26vmax; top: -34vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 17%, transparent), transparent);
+  animation: site-drift-a 50s ease-in-out infinite alternate; }
+.site-bg .b2 { width: 58vmax; height: 58vmax; left: -28vmax; top: 22%; background: radial-gradient(closest-side, color-mix(in srgb, #4F9BE0 11%, transparent), transparent);
+  animation: site-drift-b 58s ease-in-out infinite alternate; }
+.site-bg .b3 { width: 56vmax; height: 56vmax; right: -20vmax; bottom: -26vmax; background: radial-gradient(closest-side, color-mix(in srgb, #F2A65A 12%, transparent), transparent);
+  animation: site-drift-a 64s ease-in-out infinite alternate-reverse; }
+.site-bg::after { content: ''; position: absolute; inset: 0; opacity: .045; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .16 0 0 0 0 .18 0 0 0 1.2 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@keyframes site-drift-a { to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.08); } }
+@keyframes site-drift-b { to { transform: translate3d(7vmax, -4vmax, 0) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .site-bg i { animation: none; } }
+body:has(.cs-bg) .site-bg { display: none; }
+/* Слой фона — снизу (z-index -1): непрозрачный фон страницы над ним его бы закрыл. Цвет страницы даёт сам слой */
+html:has(.site-bg), html:has(.site-bg) body, .home:has(> .site-bg) { background: transparent; }
