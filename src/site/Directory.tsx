@@ -10,6 +10,7 @@ import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
 import { FreeToday } from './FreeToday'
+import { UI as LEGAL_UI } from './legal/labels'
 import { InAppHint, LangSwitch } from './ClinicSite'
 import { RatingBadge } from './Reviews'
 import { SiteHeader } from './SiteHeader'
@@ -255,7 +256,7 @@ export function Directory() {
           </ul>
         </nav>
       )}
-      <footer className="site-footer">{t.forClinics}: <a href="/about">{t.about}</a> · <a href="/login">{t.login}</a> · <a href="/join">{t.join}</a></footer>
+      <footer className="site-footer">{t.forClinics}: <a href="/about">{t.about}</a> · <a href="/login">{t.login}</a> · <a href="/join">{t.join}</a> · <a href="/privacy">{LEGAL_UI[lang].privacy}</a></footer>
     </main>
   )
 }

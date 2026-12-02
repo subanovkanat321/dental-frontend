@@ -6,6 +6,7 @@ import { TISH_INSTAGRAM, TISH_TELEGRAM, tishWhatsapp, TISH_CHANNEL } from '../li
 import { FreeToday } from './FreeToday'
 import { HomeStats } from './HomeStats'
 import { useReveal, useScrolled } from './homeMotion'
+import { UI as LEGAL_UI } from './legal/labels'
 import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links } from './web'
 import './home.css'
@@ -254,6 +255,7 @@ export function Home() {
           <nav aria-label={t.patients}>
             <strong>{t.patients}</strong>
             <a href="/clinics">{t.allClinics}</a>
+            <a href="/privacy">{LEGAL_UI[lang].privacy}</a>
           </nav>
           <nav aria-label={t.clinics}>
             <strong>{t.clinics}</strong>

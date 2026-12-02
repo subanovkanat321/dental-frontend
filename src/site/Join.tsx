@@ -181,7 +181,7 @@ export function Join() {
           </form>
         </aside>
       </div>
-      <footer className="site-footer"><a href="/about">Для клиник: всё о Tish</a> · <a href="/tour">Тур по Tish</a> · <a href="/login">Вход для клиники</a> · © {new Date().getFullYear()} Tish</footer>
+      <footer className="site-footer"><a href="/about">Для клиник: всё о Tish</a> · <a href="/tour">Тур по Tish</a> · <a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · © {new Date().getFullYear()} Tish</footer>
     </main>
   )
 }

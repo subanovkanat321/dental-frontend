@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import { clinicWaLink, hoursLine, openState, openText } from '../lib/clinicSite'
 import { formatPhone } from '../lib/time'
+import { UI as LEGAL_UI } from './legal/labels'
 
 type Lang = 'ru' | 'ky'
 
@@ -138,7 +139,7 @@ export function ClinicFooter({ info, slogan, address, lang }: { info: ContactInf
       </div>
       <div className="cs-wrap cs-footer-bottom">
         <span>© {new Date().getFullYear()} {info.name} · <a href="/clinics">{t.catalog}</a></span>
-        <span className="cs-powered">{t.poweredBy} <a href="https://tish.kg" target="_blank" rel="noopener">Tish</a></span>
+        <span className="cs-powered">{t.poweredBy} <a href="https://tish.kg" target="_blank" rel="noopener">Tish</a> · <a href="/privacy">{LEGAL_UI[lang].privacy}</a></span>
       </div>
     </footer>
   )

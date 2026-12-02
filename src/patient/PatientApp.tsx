@@ -1234,6 +1234,8 @@ function PrivacyScreen({ ctx, back }: { ctx: Ctx; back: Screen }) {
       {section(t('privacyWhere'), t('privacyWhereText'))}
       {section(t('privacyRights'), t('privacyRightsText'))}
       {me.clinicContact && <p>{t('privacyContact', { phone: me.clinicContact })}</p>}
+      {/* Полная политика Tish — страница сайта: в Telegram открывается его браузером */}
+      <p><button type="button" className="link" onClick={() => openLink(`${window.location.origin}/privacy?lang=${ctx.lang}`)}>{t('privacyFull')}</button></p>
     </section>
   )
 }
