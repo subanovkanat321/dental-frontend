@@ -24,6 +24,8 @@ import { SmileScreen } from './SmileScreen'
 import { TeethScreen } from './care/TeethScreen'
 import { BrushScreen } from './care/BrushScreen'
 import { BrushReminder } from './care/BrushReminder'
+import { ForYou } from './care/ForYou'
+import { lessonUrl, type TopicSlug } from '../learn/catalog'
 import { FindScreen, type FindPreset } from './FindScreen'
 import { OpinionScreen } from './OpinionScreen'
 import { DoctorsScreen, HomeScreen } from './HomeScreen'
@@ -295,7 +297,8 @@ function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
   const { me, t, lang } = ctx
   const client = useQueryClient()
   return (
-    <HomeScreen t={t} lang={lang} me={me} bookings={bookings} top={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /></>} actions={{
+    <HomeScreen t={t} lang={lang} me={me} bookings={bookings} top={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /></>}
+      bottom={<ForYouView ctx={ctx} />} actions={{
       open: (id) => ctx.go({ name: 'booking', id }),
       move: (id) => ctx.go({ name: 'reschedule', id }),
       all: () => ctx.go(bookings.length || me.clinicChoices?.length ? { name: 'booking' } : bookStart()),
@@ -312,6 +315,37 @@ function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
       },
       errorText: (e) => errorText(t, e, me.clinicContact),
     }} />
+  )
+}
+
+/** «Для вас» на главной: экран — в care/ForYou, здесь — переходы (запись в другой клинике — сначала выбрать её). */
+function ForYouView({ ctx }: { ctx: Ctx }) {
+  const { me, t, lang } = ctx
+  const client = useQueryClient()
+  const next = useBookNext(ctx)
+  const checkup = useMutation<void, ApiError, Schemas['MySmileCheckup']>({
+    mutationFn: async (c) => {
+      if (!c.current) {
+        await unwrap(api.PUT('/api/patient/clinic', { body: { clinicId: c.clinicId } }))
+        await client.invalidateQueries({ queryKey: ['me'] })
+      }
+      ctx.go({ name: 'book', back: ctx.screen })
+    },
+    onError: () => haptic('error'),
+  })
+  const error = next.error ?? checkup.error
+  return (
+    <>
+      <ForYou t={t} lang={lang} actions={{
+        teeth: () => ctx.go({ name: 'teeth', back: ctx.screen }),
+        brush: () => ctx.go({ name: 'brush', back: ctx.screen }),
+        openPlan: (id) => ctx.go({ name: 'plan', back: ctx.screen, id }),
+        bookNext: (plan) => next.mutate(plan),
+        bookCheckup: (c) => checkup.mutate(c),
+        learn: (slug) => openLink(lessonUrl(window.location.origin, slug as TopicSlug, me.clinic?.code, lang)),
+      }} />
+      {error && <p className="error" role="alert">{errorText(t, error, me.clinicContact)}</p>}
+    </>
   )
 }
 

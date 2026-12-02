@@ -271,6 +271,9 @@ export const server = setupServer(
   // План с ценами (V140): по умолчанию не отправляли, у пациента в Mini App плана нет
   http.get('*/api/patients/:id/plan/offers', () => HttpResponse.json([] satisfies Schemas['PlanOffersOfferView'][])),
   http.get('*/api/patient/plans', () => HttpResponse.json([] satisfies Schemas['PlanOffersPatientPlan'][])),
+  // «Моя улыбка» и «Для вас» на главной: по умолчанию визитов нет; вечернее напоминание о чистке выключено
+  http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, clinics: [], checkups: [] } satisfies Schemas['MySmileView'])),
+  http.get('*/api/patient/brush-reminder', () => HttpResponse.json({ enabled: false, hour: 21 } satisfies Schemas['BrushReminderView'])),
   http.get('*/api/patients/:id/plan/message', () => HttpResponse.json({ text: '', telegram: false } satisfies Schemas['PatientMessage'])),
   // Метки пациентов (V239): по умолчанию у клиники только встроенная «ВИП» (свои тесты — tags/tags.test.tsx)
   http.get('*/api/patient-tags', () => HttpResponse.json([{ id: 1, code: 'VIP', name: 'ВИП', color: 'yellow', position: 10, patients: 0 }] satisfies Schemas['PatientTagsTag'][])),

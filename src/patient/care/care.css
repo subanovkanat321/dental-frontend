@@ -60,3 +60,9 @@
 .care-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
 .care-progress-actions { display: grid; gap: 8px; margin-top: 4px; }
 .brush-remind .consent { align-items: flex-start; }
+
+/* «Для вас» на главной */
+.care-for-you { display: grid; gap: 10px; margin-top: 4px; }
+.care-for-you > h2 { margin: 6px 0 0; }
+.care-due { gap: 6px; }
+.care-due .btn { justify-self: start; min-height: 44px; }

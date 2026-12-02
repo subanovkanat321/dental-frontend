@@ -30,8 +30,11 @@ export type HomeActions = {
  * действия: записаться, врачи клиники, мои записи, клиника. Записей нет — приглашение записаться. Это первый экран
  * пациента, у которого есть запись; без записи первым остаётся сама запись — так короче.
  */
-export function HomeScreen({ t, lang, me, bookings, top, actions }: {
-  t: T; lang: Lang; me: Me; bookings: Booking[]; top?: ReactNode; actions: HomeActions
+export function HomeScreen({ t, lang, me, bookings, top, bottom, actions }: {
+  t: T; lang: Lang; me: Me; bookings: Booking[]; top?: ReactNode
+  /** под быстрыми действиями — «Для вас» (care/ForYou) */
+  bottom?: ReactNode
+  actions: HomeActions
 }) {
   const first = (me.fullName ?? '').trim().split(/\s+/)[0] ?? ''
   const nearest = bookings[0]
@@ -62,6 +65,7 @@ export function HomeScreen({ t, lang, me, bookings, top, actions }: {
           </button>
         ))}
       </nav>
+      {bottom}
     </section>
   )
 }
