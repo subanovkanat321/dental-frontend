@@ -932,6 +932,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/brush-reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["brushReminderView"];
+        put: operations["brushReminderSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/news/subscription": {
         parameters: {
             query?: never;
@@ -12345,6 +12361,16 @@ export interface components {
             /** Format: int64 */
             doctorId?: number;
         };
+        BrushReminderView: {
+            enabled: boolean;
+            /** Format: int32 */
+            hour: number;
+        };
+        BrushReminderRequest: {
+            enabled?: boolean;
+            /** Format: int32 */
+            hour?: number;
+        };
         PlanOffersStage: {
             /** Format: int32 */
             stage: number;
@@ -19416,6 +19442,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    brushReminderView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrushReminderView"];
+                };
+            };
+        };
+    };
+    brushReminderSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrushReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrushReminderView"];
+                };
             };
         };
     };

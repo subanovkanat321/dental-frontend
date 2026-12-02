@@ -2768,6 +2768,50 @@
         }
       }
     },
+    "/api/patient/brush-reminder" : {
+      "get" : {
+        "tags" : [ "brush-controller" ],
+        "operationId" : "brushReminderView",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrushReminderView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "brush-controller" ],
+        "operationId" : "brushReminderSet",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BrushReminderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrushReminderView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/news/subscription" : {
       "put" : {
         "tags" : [ "news-controller" ],
@@ -28702,6 +28746,29 @@
           }
         },
         "required" : [ "stage" ]
+      },
+      "BrushReminderView" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "enabled", "hour" ]
+      },
+      "BrushReminderRequest" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "PlanOffersStage" : {
         "properties" : {
