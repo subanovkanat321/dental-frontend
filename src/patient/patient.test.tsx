@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -307,10 +307,11 @@ test('в сетке дня свободного не осталось — одн
   expect(await screen.findByText('На этот день свободного времени нет')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Показать ближайшее свободное время' }))
   expect(await screen.findByRole('button', { name: '10:00' })).toBeInTheDocument()
-  expect(screen.getByText(dayLong('ru', later), { selector: '.day-nav-title' })).toBeInTheDocument()
+  // «Завтра, четверг, 12 ноября» или просто «Четверг, 12 ноября» — смотря какой сегодня день
+  expect(document.querySelector('.day-nav-title')?.textContent?.toLowerCase()).toContain(dayLong('ru', later).toLowerCase())
   // Стрелка назад — к прошлому свободному дню
   await user.click(screen.getByRole('button', { name: 'Предыдущий день' }))
-  expect(await screen.findByText(dayLong('ru', soon), { selector: '.day-nav-title' })).toBeInTheDocument()
+  await waitFor(() => expect(document.querySelector('.day-nav-title')?.textContent).toBe(`Завтра, ${dayLong('ru', soon).toLowerCase()}`))
 })
 
 test('клиник несколько — сначала «Найти стоматолога»: выбрать клинику и записаться', async () => {

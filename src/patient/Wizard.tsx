@@ -7,12 +7,14 @@ import { servicesOfDoctor } from '../lib/doctorServices'
 import { BackButton } from '../lib/MainButton'
 import { textMatches } from '../lib/search'
 import { addDays, slotInstant, timeOf, todayIn } from '../lib/time'
-import { dayLong, initials, monthTitle, priceText, serviceEmoji, weekdaysShort, type Lang, type T } from './i18n'
+import { dayLong, dayShort, initials, monthTitle, priceText, serviceEmoji, weekdaysShort, type Lang, type T } from './i18n'
 import { SlotGrid } from './SlotPicker'
-import { aboutParts, minutesOf } from './slots'
+import { aboutParts, hoursShort, minutesOf } from './slots'
 import { REASON_EMOJI, visitReasons, type Reason, type ReasonKey } from './reasons'
 
 type Slots = Schemas['BookingViewsSlots']
+type ShortDay = Schemas['BookingServiceShortDay']
+
 /** Услуга в мастере: и из /api/patient/me (ServiceTypeView), и из /web/booking (без active и recallMonths). */
 export type WizardService = Schemas['ServiceTypeView'] | Schemas['WebBookingServiceService']
 /** Врач в мастере: и из /api/patient/me (DoctorView), и из /web/booking. */
@@ -25,7 +27,11 @@ export const ANY = 'any'
 type DoctorPick = number | typeof ANY
 
 /** Что выбрано к шагу «Контакты». doctorId null — «любой свободный врач». */
-export type Chosen = { service: WizardService; doctorId: number | null; doctor?: WizardDoctor; date: string; time: string; startAt: string }
+export type Chosen = {
+  service: WizardService; doctorId: number | null; doctor?: WizardDoctor; date: string; time: string; startAt: string
+  /** чип причины визита, если услугу выбрал он («Болит зуб») */
+  reason?: ReasonKey
+}
 
 /** Шаг «Контакты» рисует хозяин мастера (бот и сайт спрашивают разное); мастер его не размонтирует. */
 export type ContactsArgs = {
@@ -83,7 +89,7 @@ const SEARCH_FROM = 8
  * только запросы и шаг «Контакты».
  */
 export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initial, loadFreeDays, loadSlots,
-  noneSoon, errorText, intro, outro, onExit, contacts, askTime }: {
+  noneSoon, errorText, intro, outro, onExit, contacts, askTime, loadShortDays }: {
   t: T; lang: Lang; services: WizardService[]; doctors: WizardDoctor[]; doctorServices?: Schemas['DoctorServicesView'][] | null
   /** сколько дней в календаре (daysAhead и сегодня) */
   length: number
@@ -108,6 +114,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   contacts: (args: ContactsArgs) => ReactNode
   /** «Подберите мне время» — форма заявки; нет — кнопки нет */
   askTime?: ((args: AskArgs) => ReactNode) | null
+  /** короткие дни врача — «9–14» под датой; нет — без пометки */
+  loadShortDays?: ((doctorId: number | null, serviceTypeId: number) => Promise<ShortDay[]>) | null
 }) {
   const links = doctorServices ?? undefined
   const doesService = (d: WizardDoctor, s: WizardService) => servicesOfDoctor(services, links, d.id).some((x) => x.id === s.id)
@@ -173,6 +181,10 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   const slotsKey = svc && doc != null && date ? `${svc.id}|${doc}|${date}|${reload}` : null
   const slots = useLoad(slotsKey, () => loadSlots(date, doctorId, svc!.id))
   const freeDays = free && free !== 'loading' && free.ok ? free.value : null
+  const shortKey = loadShortDays && svc && doc != null ? `${svc.id}|${doc}|${reload}` : null
+  const short = useLoad(shortKey, () => loadShortDays!(doctorId, svc!.id))
+  // Не пришло — просто без пометок: календарь от этого не зависит
+  const hours = new Map((short && short !== 'loading' && short.ok ? short.value : []).map((d) => [d.date, hoursShort(d)]))
 
   // Готовое время заняли, пока пациент открывал ссылку, — к шагу «Время» со свежей сеткой этого дня. Сверяем один раз,
   // когда пришла сетка, прямо при отрисовке (как «состояние из прошлой отрисовки» в документации React), без эффекта
@@ -239,7 +251,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
 
   const chosenDoctor = typeof doc === 'number' ? doctors.find((d) => d.id === doc) : undefined
   const chosen: Chosen | null = svc && doc != null && date && time
-    ? { service: svc, doctorId, doctor: chosenDoctor, date, time, startAt: slotInstant(date, minutesOf(time)) }
+    ? { service: svc, doctorId, doctor: chosenDoctor, date, time, startAt: slotInstant(date, minutesOf(time)),
+      reason: reason && reason !== 'other' ? reason : undefined }
     : null
   const label: Record<Step, string> = {
     reason: t('wizStepReason'), service: t('wizStepService'), doctor: t('wizStepDoctor'), date: t('wizStepDate'), time: t('wizStepTime'), contacts: t('wizStepContacts'),
@@ -316,11 +329,11 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
         free === 'loading' || !free ? <Loading text={t('loading')} offlineText={t('offlineWait')} />
           : !free.ok ? <p className="error" role="alert">{errorText(free.error)}</p>
             : !free.value.length ? <><p className="hint" role="status">{noneSoon}</p>{askButton}</>
-              : <><Calendar t={t} lang={lang} length={length} free={free.value} chosen={date} onPick={pickDate} />{askButton}</>
+              : <><Calendar t={t} lang={lang} length={length} free={free.value} hours={hours} chosen={date} onPick={pickDate} />{askButton}</>
       )}
       {current === 'time' && (
         <div className="wiz-time">
-          <DayNav t={t} lang={lang} date={date} freeDays={freeDays} onPick={pickDate} />
+          <DayNav t={t} lang={lang} date={date} freeDays={freeDays} hours={hours.get(date)} onPick={pickDate} />
           {notice && <p className="error" role="alert">{notice}</p>}
           {slots === 'loading' || !slots ? <Loading text={t('loading')} offlineText={t('offlineWait')} />
             : !slots.ok ? <p className="error" role="alert">{errorText(slots.error)}</p>
@@ -339,6 +352,29 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
       </div>
       {index === 0 && outro}
     </section>
+  )
+}
+
+/** «Айгерим Садыкова» → «Айгерим С.» — коротко в плашке-итоге. */
+function doctorShort(name: string): string {
+  const [first, second] = name.trim().split(/\s+/)
+  return second ? `${first} ${second.charAt(0)}.` : first ?? ''
+}
+
+/**
+ * Плашка-итог прямо над «Записаться»: что выбрано и как подтвердят — «Болит зуб · пт 5 дек, 15:30 · Айгерим С. —
+ * подтвердим в Telegram». Пациент видит всё одной строкой, не листая к «Вашей записи» наверху.
+ *
+ * @param via как клиника подтвердит: telegram — бот (Mini App), call — звонком (сайт без Telegram)
+ */
+export function BookingPlate({ t, lang, chosen, via }: { t: T; lang: Lang; chosen: Chosen; via: 'telegram' | 'call' }) {
+  const what = chosen.reason ? t(`reason_${chosen.reason}`) : chosen.service.name
+  const who = chosen.doctorId == null ? t('anyDoctorShort') : doctorShort(chosen.doctor?.fullName ?? '')
+  return (
+    <p className="book-plate" role="note">
+      <strong>{[what, `${dayShort(lang, chosen.date)}, ${chosen.time}`, who].filter(Boolean).join(' · ')}</strong>
+      {' — '}{t(via === 'telegram' ? 'plateTg' : 'plateWeb')}
+    </p>
   )
 }
 
@@ -498,10 +534,11 @@ const weekday = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6
  * Календарь на столько дней, на сколько можно записаться: по месяцам, неделя с понедельника; дни без
  * свободного времени приглушены и не нажимаются. Сверху — «Ближайшее свободное» одним нажатием.
  */
-function Calendar({ t, lang, length, free, chosen, onPick }: {
-  t: T; lang: Lang; length: number; free: string[]; chosen: string; onPick: (d: string) => void
+function Calendar({ t, lang, length, free, hours, chosen, onPick }: {
+  t: T; lang: Lang; length: number; free: string[]; hours: Map<string, string>; chosen: string; onPick: (d: string) => void
 }) {
   const today = todayIn()
+  const tomorrow = addDays(today, 1)
   const days = Array.from({ length }, (_, i) => addDays(today, i))
   const months: string[][] = []
   for (const d of days) {
@@ -523,11 +560,17 @@ function Calendar({ t, lang, length, free, chosen, onPick }: {
             {Array.from({ length: weekday(month[0]!) }, (_, i) => <span key={`pad${i}`} />)}
             {month.map((d) => {
               const open = freeSet.has(d)
+              // Под числом: «Сегодня» / «Завтра», а в короткий день врача — его часы «9–14»
+              const near = d === today ? t('today') : d === tomorrow ? t('tomorrow') : ''
+              const short = open ? hours.get(d) : undefined
+              const sub = short ?? near
               return (
-                <button key={d} type="button" className={d === today ? 'cal-day today' : 'cal-day'} disabled={!open}
-                  aria-pressed={d === chosen} aria-label={open ? dayLong(lang, d) : `${dayLong(lang, d)} — ${t('dayFull')}`}
+                <button key={d} type="button" className={`cal-day${d === today ? ' today' : ''}${sub ? ' with-sub' : ''}`} disabled={!open}
+                  aria-pressed={d === chosen}
+                  aria-label={open ? [dayLong(lang, d), short ? t('shortDay', { hours: short }) : ''].filter(Boolean).join(', ') : `${dayLong(lang, d)} — ${t('dayFull')}`}
                   onClick={() => onPick(d)}>
-                  {Number(d.slice(8))}
+                  <span className="cal-num">{Number(d.slice(8))}</span>
+                  {sub && <span className={short ? 'cal-sub cal-hours num' : 'cal-sub'} aria-hidden="true">{sub}</span>}
                 </button>
               )
             })}
@@ -539,13 +582,18 @@ function Calendar({ t, lang, length, free, chosen, onPick }: {
 }
 
 /** Над сеткой времени: выбранный день и стрелки к соседним свободным дням. */
-function DayNav({ t, lang, date, freeDays, onPick }: { t: T; lang: Lang; date: string; freeDays: string[] | null; onPick: (d: string) => void }) {
+function DayNav({ t, lang, date, freeDays, hours, onPick }: {
+  t: T; lang: Lang; date: string; freeDays: string[] | null; hours?: string; onPick: (d: string) => void
+}) {
+  const today = todayIn()
+  const near = date === today ? t('today') : date === addDays(today, 1) ? t('tomorrow') : ''
   const prev = freeDays ? [...freeDays].reverse().find((d) => d < date) : undefined
   const next = freeDays?.find((d) => d > date)
   return (
     <div className="day-nav">
       <button type="button" className="day-nav-arrow" aria-label={t('prevDay')} disabled={!prev} onClick={() => prev && onPick(prev)}>‹</button>
-      <strong className="day-nav-title">{dayLong(lang, date)}</strong>
+      <strong className="day-nav-title">{near && `${near}, `}{near ? dayLong(lang, date).toLowerCase() : dayLong(lang, date)}
+        {hours && <span className="hint day-nav-hours num"> · {t('shortDay', { hours })}</span>}</strong>
       <button type="button" className="day-nav-arrow" aria-label={t('nextDay')} disabled={!next} onClick={() => next && onPick(next)}>›</button>
     </div>
   )

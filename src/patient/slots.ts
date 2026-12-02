@@ -25,3 +25,12 @@ export function aboutParts(about?: string | null): { specialty: string; rest: st
   const lines = (about ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
   return { specialty: lines[0] ?? '', rest: lines.slice(1).join(' ') }
 }
+
+/** «09:00:00»–«14:00:00» → «9–14»; минуты — если не ровно: «9:30–14». */
+export function hoursShort(d: { from: string; to: string }): string {
+  const h = (t: string) => {
+    const [hh, mm] = t.split(':')
+    return mm && mm !== '00' ? `${Number(hh)}:${mm}` : String(Number(hh))
+  }
+  return `${h(d.from)}–${h(d.to)}`
+}

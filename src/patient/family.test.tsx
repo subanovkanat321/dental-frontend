@@ -122,12 +122,12 @@ test('первая запись — сразу ребёнка: спрашива�
   await user.type(ownName, 'Жылдыз Асанова')
   await user.type(screen.getByRole('textbox', { name: 'Имя и фамилия' }), 'Аружан')
   await user.click(within(screen.getByRole('group', { name: 'Кем приходится вам' })).getByRole('button', { name: 'Брат или сестра' }))
-  await user.type(screen.getByRole('textbox', { name: /Его телефон/ }), '0700 11 22 33')
+  await user.type(screen.getByRole('textbox', { name: /телефон/i }), '0700 11 22 33')
   await user.click(screen.getByRole('checkbox'))
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
   await waitForSlow(() => expect(booked).not.toBeNull())
   expect(booked!.fullName).toBe('Жылдыз Асанова')
-  expect(booked!.relative).toEqual({ fullName: 'Аружан', relation: 'SIBLING', phone: '0700 11 22 33' })
+  expect(booked!.relative).toEqual({ fullName: 'Аружан', relation: 'SIBLING', phone: '0700112233' })
 })
 
 test('по-кыргызски: «Кимди жаздырабыз?» — бала тизмеден', async () => {

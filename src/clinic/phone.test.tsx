@@ -148,3 +148,14 @@ test('без нуля «772666666» — фокус дальше после 9-й 
   expect(sent()).toBe('996772666666')
   expect(screen.getByRole('textbox', { name: 'Дальше' })).toHaveFocus()
 })
+
+test('ОАЭ и США в списке стран: номер группами своей страны и с кодом', async () => {
+  render(<Form />)
+  await choose(country(), 'ОАЭ')
+  expect(number()).toHaveAttribute('placeholder', '50 123 4567')
+  await userEvent.type(number(), '501234567')
+  expect(number()).toHaveValue('50 123 4567')
+  expect(sent()).toBe('+971501234567')
+  expect(formatPhone('971501234567')).toBe('+971 50 123 4567')
+  expect(formatPhone('12015550123')).toBe('+1 201 555 0123')
+})

@@ -83,6 +83,8 @@ test('запись на сайте: врач, услуга, время, данн
   })
   const user = userEvent.setup()
   await fillForm(user)
+  // Плашка-итог над «Записаться»: что выбрано и как подтвердят (на сайте — звонком)
+  expect(screen.getByRole('note')).toHaveTextContent(/^Консультация \/ осмотр · .+, 10:00 · Бакыт М\. — клиника подтвердит звонком$/)
   // Необязательное свёрнуто — раскрыть «Откуда вы о нас узнали?»
   await user.click(screen.getByRole('button', { name: '＋ Откуда вы о нас узнали?' }))
   await user.click(screen.getByRole('button', { name: /Instagram/ }))

@@ -16577,6 +16577,51 @@
         }
       }
     },
+    "/web/booking/short-days" : {
+      "get" : {
+        "tags" : [ "web-booking-controller" ],
+        "operationId" : "shortDays",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "serviceTypeId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BookingServiceShortDay"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/booking/free-days" : {
       "get" : {
         "tags" : [ "web-booking-controller" ],
@@ -18685,6 +18730,44 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/BookingViewsSlots"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/short-days" : {
+      "get" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "shortDays_1",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "serviceTypeId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BookingServiceShortDay"
+                  }
                 }
               }
             }
@@ -33863,6 +33946,23 @@
             "type" : "string"
           }
         }
+      },
+      "BookingServiceShortDay" : {
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "time-local"
+          }
+        },
+        "required" : [ "date", "from", "to" ]
       },
       "ArticlePagesSummary" : {
         "properties" : {

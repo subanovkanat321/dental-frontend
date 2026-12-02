@@ -407,6 +407,9 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     // Пошаговый мастер записи (Wizard.tsx): услуга → врач → дата → время → контакты
     wizStep: 'Шаг {n} из {total}',
     wizStepReason: 'Причина',
+    shortDay: 'приём {hours}',
+    plateTg: 'подтвердим в Telegram',
+    plateWeb: 'клиника подтвердит звонком',
     askButton: 'Нет удобного времени? Подберите мне',
     askTitle: 'Подберём время',
     askSub: 'Это не запись, а заявка: клиника подберёт время и подтвердит его вам.',
@@ -866,6 +869,9 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     // Кадам-кадам жазылуу (Wizard.tsx): кызмат → дарыгер → күн → убакыт → байланыш
     wizStep: '{total} кадамдын {n}-кадамы',
     wizStepReason: 'Себеп',
+    shortDay: 'кабыл алуу {hours}',
+    plateTg: 'Telegram аркылуу ырастайбыз',
+    plateWeb: 'клиника чалып ырастайт',
     askButton: 'Ыңгайлуу убакыт жокпу? Мага тандап бериңиз',
     askTitle: 'Убакыт тандап беребиз',
     askSub: 'Бул жазылуу эмес, өтүнмө: клиника убакыт тандап, сизге ырастайт.',
@@ -986,6 +992,15 @@ export function dayLong(lang: Lang, date: string): string {
   if (lang === 'ky') return `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]}, ${KY_WEEKDAYS[d.getUTCDay()]}`
   const text = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(d)
   return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** «пт 5 дек» — «Жм 5-дек»: коротко в плашке-итоге перед «Записаться». */
+export function dayShort(lang: Lang, date: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  if (lang === 'ky') return `${KY_WEEKDAYS_SHORT[d.getUTCDay()]} ${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]!.slice(0, 3)}`
+  const weekday = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'short' }).format(d)
+  const month = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'short' }).format(d).replace('.', '')
+  return `${weekday} ${d.getUTCDate()} ${month}`
 }
 
 /** «Ноябрь 2026» — «Ноябрь 2026»: заголовок месяца в календаре записи. */

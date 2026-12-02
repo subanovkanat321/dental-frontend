@@ -6,7 +6,7 @@ import { phoneFromInput } from '../clinic/phone'
 import { ContactLinks } from '../lib/ContactLinks'
 import { translator, whenAt, type Lang, type T } from '../patient/i18n'
 import { stripLength } from '../patient/slots'
-import { BookingWizard, type ContactsArgs } from '../patient/Wizard'
+import { BookingPlate, BookingWizard, type ContactsArgs } from '../patient/Wizard'
 import { CommentField } from '../patient/TimeAsk'
 import '../patient/patient.css'
 import { doctorFromUrl, presetFromUrl } from './bookingPreset'
@@ -118,6 +118,10 @@ export default function WebBooking({ code, lang, onClose }: { code: string | nul
             <p className="notice tone-ok" role="note">{t('webReferral', { bonus: (lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) ?? '' })}</p>
           )}
           {info.whatsapp && <p className="hint">{t('webWaPrefer')} <a href={waLink(info.whatsapp, t('webWaAsk'))} target="_blank" rel="noopener noreferrer">{t('webWaPreferLink')}</a></p>}</div>}
+        loadShortDays={async (doctorId, serviceTypeId) => {
+          const { data } = await getJson<Schemas['BookingServiceShortDay'][]>(url('/web/booking/short-days', code, query(doctorId, { serviceTypeId })))
+          return data ?? []
+        }}
         askTime={(a) => <WebTimeRequest code={code} lang={lang} info={info} serviceId={a.service.id} doctorId={a.doctorId} date={a.date}
           onSent={(r) => {
             setAsked(r)
@@ -240,6 +244,7 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
       </details>
       {err('consent')}
       {err('form')}
+      {chosen && <BookingPlate t={t} lang={lang} chosen={chosen} via="call" />}
       {active && <button type="submit" className="btn primary book-submit" disabled={sending}>{sending ? t('webSending') : t('webSubmit')}</button>}
       {info.telegramUrl && <p className="hint">{t('webTgHint')} <a href={withChannel(info.telegramUrl, channelSlug()) ?? info.telegramUrl} target="_blank" rel="noopener noreferrer">{t('webTgLink')}</a></p>}
     </form>

@@ -12,6 +12,9 @@ export const PHONE_COUNTRIES: PhoneCountry[] = [
   { id: 'UZ', code: '998', flag: '🇺🇿', name: 'Узбекистан', groups: [2, 3, 2, 2], example: '90 123 45 67' },
   { id: 'TJ', code: '992', flag: '🇹🇯', name: 'Таджикистан', groups: [2, 3, 2, 2], example: '93 123 45 67' },
   { id: 'TR', code: '90', flag: '🇹🇷', name: 'Турция', groups: [3, 3, 2, 2], example: '532 123 45 67' },
+  // Пациенты из диаспоры и туристы (идеи с сайта olio.kg, 2026-12-01)
+  { id: 'AE', code: '971', flag: '🇦🇪', name: 'ОАЭ', groups: [2, 3, 4], example: '50 123 4567' },
+  { id: 'US', code: '1', flag: '🇺🇸', name: 'США', groups: [3, 3, 4], example: '201 555 0123' },
 ]
 
 /** «Другая страна»: код набирают сами, после «+». */

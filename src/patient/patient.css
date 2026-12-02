@@ -166,6 +166,11 @@
 .cal-day:disabled { background: transparent; color: var(--hint); font-weight: 400; opacity: .55; cursor: default; }
 .cal-day.today::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .cal-day[aria-pressed=true] { background: var(--accent); color: var(--accent-text, #fff); }
+.cal-day.with-sub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 1px; line-height: 1.05; }
+.cal-day .cal-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .56rem; font-weight: 500; opacity: .85; }
+.cal-day .cal-hours { font-weight: 600; }
+.cal-day.today.with-sub::after { display: none; }
+.day-nav-hours { font-weight: 400; font-size: .85rem; }
 
 /* Над сеткой времени — день и стрелки к соседним свободным дням */
 .wiz-time { display: grid; gap: 12px; }
@@ -305,3 +310,7 @@
 .opinion-checklist summary { cursor: pointer; }
 .opinion-checklist p { margin: 6px 0 4px; }
 .opinion-checklist .checklist { display: grid; gap: 4px; margin: 0; padding-left: 1.2em; line-height: 1.4; }
+
+/* Плашка-итог над «Записаться»: что выбрано и как подтвердят */
+.book-plate { margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: .92rem; line-height: 1.35; }
+.book-plate strong { font-weight: 600; }

@@ -1,4 +1,6 @@
 import { DateInput } from '../layout/DateInput'
+import { PhoneInput } from '../clinic/PhoneInput'
+import { phoneFromInput } from '../clinic/phone'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
@@ -14,7 +16,7 @@ import { BackButton, MainButton } from '../lib/MainButton'
 import { bookingDays, initials, normalizeLang, serviceEmoji, translator, whenAt, type Lang, type T } from './i18n'
 import { DayStrip, SlotGrid } from './SlotPicker'
 import { FriendCard } from '../refer/FriendCard'
-import { BookingWizard, type AskArgs, type Chosen, type ContactsArgs } from './Wizard'
+import { BookingPlate, BookingWizard, type AskArgs, type Chosen, type ContactsArgs } from './Wizard'
 import { CommentField, TimeWishFields } from './TimeAsk'
 import { wishText, type TimeWish } from './timeWish'
 import { PlanView } from './PlanView'
@@ -461,6 +463,7 @@ function BookScreen({ ctx, initialDoctor, preset, back }: { ctx: Ctx; initialDoc
       loadFreeDays={loadFreeDays} loadSlots={loadSlots}
       noneSoon={`${t('noFreeSoon')} ${callText(t, me.clinicContact)}`} errorText={(e) => errorText(t, e, me.clinicContact)}
       askTime={(args) => <AskTimeMini ctx={ctx} {...args} />}
+      loadShortDays={(doctorId, serviceTypeId) => unwrap(api.GET('/api/patient/short-days', { params: { query: { serviceTypeId, ...(doctorId == null ? {} : { doctorId }) } } }))}
       intro={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /><Hero t={t} title={t('bookTitle')} subtitle={doctors.length > 1 ? t('pickDoctorSub') : t('pickServiceSub')}
         doctor={doctors.length === 1 ? doctors[0] : undefined} />{doctors.length === 1 && <ClinicCard ctx={ctx} />}</>}
       outro={<>{doctors.length > 1 && <ClinicCard ctx={ctx} />}<Footer ctx={ctx} /></>}
@@ -497,7 +500,7 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
         comment: comment.trim(), sourceId: sourceId ?? undefined,
         promoCode: promo.trim() || undefined,
         patientId: typeof who === 'number' ? who : undefined,
-        relative: who === 'new' ? { fullName: relative.fullName, birthDate: relative.birthDate || undefined, relation: relative.relation, phone: relative.phone.trim() || undefined } : undefined },
+        relative: who === 'new' ? { fullName: relative.fullName, birthDate: relative.birthDate || undefined, relation: relative.relation, phone: phoneFromInput(relative.phone) || undefined } : undefined },
     })),
     onSuccess: (booking) => {
       haptic('success')
@@ -598,6 +601,7 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
       <button type="button" className="link privacy-link" onClick={() => ctx.go({ name: 'privacy', back: ctx.screen })}>{t('privacy')}</button>
       {errors.consent && <p className="error">{errors.consent}</p>}
       {errors.form && <p className="error" role="alert">{errors.form}</p>}
+      {chosen && <BookingPlate t={t} lang={lang} chosen={chosen} via="telegram" />}
       {active && <MainButton busy={book.isPending} onClick={submit} text={t('book')} />}
     </div>
   )
@@ -801,8 +805,8 @@ function RelativeFields({ ctx, value, errors, onChange }: {
         <DateInput birth locale={ctx.lang} min="1900-01-01" max={todayIn()} value={value.birthDate} onChange={(e) => onChange({ ...value, birthDate: e.target.value })} /></label>
       {errors.relBirth && <p className="error">{errors.relBirth}</p>}
       <label className="field"><span>{t('relativePhone')}</span>
-        <input type="tel" inputMode="tel" value={value.phone} maxLength={30} autoComplete="off"
-          onChange={(e) => onChange({ ...value, phone: e.target.value })} />
+        {/* Код страны — списком (KG, KZ, RU, UZ, TJ, TR, AE, US, другая): родственник может жить не в Кыргызстане */}
+        <PhoneInput label={t('relativePhone')} value={value.phone} onChange={(phone) => onChange({ ...value, phone })} />
         <span className="hint">{t('relativePhoneHint')}</span></label>
       {errors.relPhone && <p className="error">{errors.relPhone}</p>}
     </div>
