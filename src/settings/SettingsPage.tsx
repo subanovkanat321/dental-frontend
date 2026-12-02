@@ -21,6 +21,7 @@ import { CLINIC_ALIAS, CLINIC_ITEMS, HELP_ITEMS, ME_ITEMS, SETTINGS_ALIAS, SETTI
 import { ItemChrome, ItemHost, type ItemHostKind } from './itemHost'
 import { ItemTabs } from './ItemTabs'
 import { SubHeader } from './SubHeader'
+import { getWaApp, isAndroid, setWaApp, type WaApp } from '../lib/whatsappApp'
 
 // Экраны пунктов — своими чанками: список «Настроек» открывается сразу (~10 КБ вместо ~110 КБ),
 // код «Договора» или «Услуг» скачивается, только когда пункт открыли
@@ -272,10 +273,13 @@ function LogoutSection() {
  * акцента; размер — переключатель и живая строка-образец под ним. На компьютере — две карточки рядом, на телефоне —
  * столбиком (общая сетка пунктов, crm.css).
  */
+const WA_APPS: [WaApp, string][] = [['any', 'Как в системе'], ['personal', 'WhatsApp'], ['business', 'Business']]
+
 function AppearancePage({ title, onBack }: { title: string; onBack: () => void }) {
   const [theme, setTheme] = useState(themeChoice)
   const [size, setSize] = useState(textSize)
   const [sound, setSound] = useState(splashSound)
+  const [wa, setWa] = useState<WaApp>(getWaApp)
   return (
     <div className="settings appearance-page">
       <SubHeader title={title} onBack={onBack}><span className="head-note">Сохраняется на этом устройстве</span></SubHeader>
@@ -316,6 +320,21 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
           <p className="hint small">Телефон включает звук только после касания экрана — при первом открытии может промолчать.</p>
         </div>
       </section>
+      {/* Два WhatsApp на телефоне (обычный и Business) — какой открывать для напоминаний и сообщений; только Android */}
+      {isAndroid() && (
+        <section className="settings-group" aria-label="WhatsApp на этом телефоне">
+          <h2>WhatsApp на этом телефоне</h2>
+          <div className="card-block">
+            <div className="segments" role="group" aria-label="Какой WhatsApp открывать">
+              {WA_APPS.map(([code, label]) => (
+                <button key={code} type="button" aria-pressed={wa === code} onClick={() => { setWaApp(code); setWa(code) }}>{label}</button>
+              ))}
+            </div>
+            <p className="hint small">Если на телефоне и WhatsApp, и WhatsApp Business: напоминания и сообщения пациентам откроются в выбранном.
+              Сообщение уходит с номера того приложения, в котором вы его отправили.</p>
+          </div>
+        </section>
+      )}
       {/* «Чем красить запись» в расписании — тот же выбор, что строкой под сеткой «Дня» (на телефоне — только здесь) */}
       <section className="settings-group" aria-label="Расписание: чем красить запись">
         <h2>Расписание: чем красить запись</h2>

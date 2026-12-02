@@ -8,7 +8,7 @@ import { EmptyState } from '../layout/EmptyState'
 import { formatPhone, shortDate } from '../lib/time'
 import { plural } from '../lib/plural'
 import { CalmRow } from './CalmList'
-import { reasonText, useDuplicatePairs, useDuplicates } from './duplicatesModel'
+import { reasonText, useDismissedPairs, useDuplicatePairs, useDuplicates } from './duplicatesModel'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -156,8 +156,14 @@ export function DuplicatePairs({ onOpen }: { onOpen: (id: number) => void }) {
   const [merging, setMerging] = useState<Pair | null>(null)
   if (pairs.isPending) return <Loading />
   if (pairs.error) return <p className="error">{pairs.error.message}</p>
-  if (!pairs.data.length) return <EmptyState title="Похожих карточек нет">Если пациента завели дважды, он появится здесь.</EmptyState>
+  if (!pairs.data.length) return (
+    <>
+      <EmptyState title="Похожих карточек нет">Если пациента завели дважды, он появится здесь.</EmptyState>
+      <NotDuplicates />
+    </>
+  )
   return (
+    <>
     <section className="card-block" aria-label="Похожие карточки">
       <p className="hint small">Возможно, один и тот же пациент заведён дважды. Объединить — перенести всё в одну карточку.</p>
       <ul className="calm-list" aria-label="Пары похожих карточек">
@@ -169,6 +175,38 @@ export function DuplicatePairs({ onOpen }: { onOpen: (id: number) => void }) {
       </ul>
       {merging && <MergeSheet a={merging.a} b={merging.b} onClose={() => setMerging(null)} onMerged={(keep) => { setMerging(null); onOpen(keep) }} />}
     </section>
+    <NotDuplicates />
+    </>
+  )
+}
+
+/**
+ * «Отмечены как разные люди» — свёрнуто под списком: отметили по ошибке (владелец 2026-12-02: «нажали случайно, теперь не
+ * можем объединить») — «Вернуть», и пара снова в «Похожих карточках», там «Объединить…».
+ */
+function NotDuplicates() {
+  const client = useQueryClient()
+  const list = useDismissedPairs(true)
+  const undo = useMutation({
+    mutationFn: (p: Schemas['PatientDuplicatesDismissed']) =>
+      unwrap(api.DELETE('/api/patients/{id}/not-duplicate/{otherId}', { params: { path: { id: p.a.id, otherId: p.b.id } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['duplicates'] }),
+  })
+  if (!list.data?.length) return null
+  return (
+    <details className="card-block fold">
+      <summary>Отмечены как разные люди: {list.data.length}</summary>
+      <p className="hint small">Отметили по ошибке — «Вернуть», и пара снова появится в похожих карточках: там её можно объединить.</p>
+      <ul className="plain-list" aria-label="Отмечены как разные люди">
+        {list.data.map((p) => (
+          <li key={`${p.a.id}-${p.b.id}`} className="not-dup-row">
+            <span>{p.a.fullName} · {p.b.fullName}</span>
+            <button type="button" className="btn small" disabled={undo.isPending} onClick={() => undo.mutate(p)}>Вернуть</button>
+          </li>
+        ))}
+      </ul>
+      {undo.error && <p className="error">{(undo.error as ApiError).message}</p>}
+    </details>
   )
 }
 

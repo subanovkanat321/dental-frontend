@@ -4110,7 +4110,7 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["notDuplicate"];
-        delete?: never;
+        delete: operations["undoNotDuplicate"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7756,6 +7756,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/not-duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dismissed"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15741,6 +15757,10 @@ export interface components {
             /** Format: int32 */
             advanceSom?: number;
             tagIds?: number[];
+        };
+        PatientDuplicatesDismissed: {
+            a: components["schemas"]["PatientView"];
+            b: components["schemas"]["PatientView"];
         };
         BotCoverageControllerCoverage: {
             /** Format: int64 */
@@ -25697,6 +25717,27 @@ export interface operations {
             };
         };
     };
+    undoNotDuplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                otherId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     preview_2: {
         parameters: {
             query?: never;
@@ -31843,6 +31884,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientListControllerPatientRow"][];
+                };
+            };
+        };
+    };
+    dismissed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientDuplicatesDismissed"][];
                 };
             };
         };
