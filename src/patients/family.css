@@ -2,7 +2,7 @@
    строка «Аванс семьи · Долг семьи» в оплате. Цвета и радиусы — токены DESIGN.md; деньги — цифрами Golos (.num). */
 
 .family-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; }
-.family-line .chip { cursor: pointer; font: inherit; }
+.family-line .chip { cursor: pointer; font: inherit; white-space: nowrap; flex: none; }
 .family-chip { border: 1px solid transparent; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; font-size: .85rem; padding: 3px 10px; border-radius: 9999px; }
 .family-chip:hover { border-color: var(--accent); }
 .family-member-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-strong); background: var(--card); color: var(--text);
@@ -34,12 +34,13 @@
 
 .family-money { display: grid; gap: 10px; }
 .family-money-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.family-tile { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); }
+.family-tile { display: grid; align-content: start; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); }
 .family-tile b { font-size: 1.2rem; font-weight: 600; }
 .family-debtors { overflow-wrap: anywhere; }
 .family-money .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* «Пациенты → Семьи» */
+.families-list .family-row-money { display: block; }
 .families-list .family-row-members { color: var(--hint); font-size: .85rem; overflow-wrap: anywhere; }
 .family-badge { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 7px; border-radius: 9999px; background: var(--accent-soft);
   color: var(--accent-ink); font-size: .74rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
@@ -50,6 +51,9 @@
 .family-pay-line .actions { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 
 @media (max-width: 640px) {
+  /* Телефон: шапка узкая (рядом кнопки) — родные одной строкой, листается вбок, а не столбиком */
+  .family-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -8px; padding-bottom: 2px; }
+  .family-line::-webkit-scrollbar { display: none; }
   .family-member-row { grid-template-columns: 32px minmax(0, 1fr); }
   .family-avatar { width: 32px; height: 32px; }
   .family-member-side { grid-column: 2; justify-items: start; display: flex; flex-wrap: wrap; gap: 4px 10px; }

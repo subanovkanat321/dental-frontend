@@ -49,10 +49,13 @@ function FamilyLine({ f, money, onOpen }: { f: FamilyRow; money: boolean; onOpen
         </span>
       </span>
       <span className="calm-meta">
-        {money && (f.debtSom ?? 0) > 0 && <span className="num tone-bad">долг {somText(f.debtSom!)}</span>}
-        {money && (f.debtSom ?? 0) > 0 && (f.advanceSom ?? 0) > 0 && ' · '}
-        {money && (f.advanceSom ?? 0) > 0 && <span className="num tone-ok">аванс {somText(f.advanceSom!)}</span>}
-        {(money && ((f.debtSom ?? 0) > 0 || (f.advanceSom ?? 0) > 0)) && <br />}
+        {money && ((f.debtSom ?? 0) > 0 || (f.advanceSom ?? 0) > 0) && (
+          <span className="family-row-money">
+            {(f.debtSom ?? 0) > 0 && <span className="num tone-bad">долг {somText(f.debtSom!)}</span>}
+            {(f.debtSom ?? 0) > 0 && (f.advanceSom ?? 0) > 0 && ' · '}
+            {(f.advanceSom ?? 0) > 0 && <span className="num tone-ok">аванс {somText(f.advanceSom!)}</span>}
+          </span>
+        )}
         {f.next?.startAt
           ? <span className="calm-meta-strong">{f.next.patient}: {shortDate(f.next.startAt, true)}</span>
           : <span className="hint">никто не записан</span>}
