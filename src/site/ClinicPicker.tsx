@@ -176,17 +176,17 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
   const busy = preset || topic
 
   return (
-    <section className="pick" aria-labelledby="pick-title">
-      <div className="pick-glow" aria-hidden="true"><i /><i /><i /></div>
-      <div className="pick-panel">
-        <header className="pick-head">
-          <p className="pick-kicker">{t.kicker}</p>
-          <h2 id="pick-title">{t.title}</h2>
-          <p className="pick-sub">{t.sub}</p>
+    <section className="finder" aria-labelledby="finder-title">
+      <div className="finder-glow" aria-hidden="true"><i /><i /><i /></div>
+      <div className="finder-panel">
+        <header className="finder-head">
+          <p className="finder-kicker">{t.kicker}</p>
+          <h2 id="finder-title">{t.title}</h2>
+          <p className="finder-sub">{t.sub}</p>
         </header>
 
         {cities.length > 1 ? (
-          <div className="pick-cities" role="group" aria-label={t.city}>
+          <div className="finder-cities" role="group" aria-label={t.city}>
             <button type="button" aria-pressed={!city} onClick={() => onCity('')}>{t.allCities}</button>
             {cities.map((c) => (
               <button key={c.city} type="button" aria-pressed={city === c.city} onClick={() => onCity(city === c.city ? '' : c.city)}>
@@ -196,45 +196,45 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
           </div>
         ) : cities.length === 1 && (
           // Город в каталоге один — выбирать нечего, просто видно, где ищем
-          <p className="pick-one-city"><span aria-hidden="true">📍</span> {cityName(cities[0]!.city, lang)}</p>
+          <p className="finder-one-city"><span aria-hidden="true">📍</span> {cityName(cities[0]!.city, lang)}</p>
         )}
 
-        <form className="pick-concern" onSubmit={submit} role="search" aria-label={t.concern}>
-          <label htmlFor="pick-concern">{t.concern}</label>
-          <div className="pick-concern-row">
-            <input id="pick-concern" type="text" value={text} maxLength={300} placeholder={t.concernPh} enterKeyHint="search" autoComplete="off"
+        <form className="finder-concern" onSubmit={submit} role="search" aria-label={t.concern}>
+          <label htmlFor="finder-concern">{t.concern}</label>
+          <div className="finder-concern-row">
+            <input id="finder-concern" type="text" value={text} maxLength={300} placeholder={t.concernPh} enterKeyHint="search" autoComplete="off"
               onChange={(e) => { setText(e.target.value); if (match) setMatch(undefined) }} />
-            <button type="submit" className="pick-go">{t.concernGo}</button>
+            <button type="submit" className="finder-go">{t.concernGo}</button>
           </div>
-          <div className="pick-examples">
+          <div className="finder-examples">
             {CONCERN_EXAMPLES[lang].map((ex) => (
               <button key={ex} type="button" onClick={() => { setText(ex); applyMatch(matchConcern(ex)) }}>{ex}</button>
             ))}
           </div>
           {matched && (
-            <div className="pick-answer" role="status">
+            <div className="finder-answer" role="status">
               <p><span>{t.looks}</span> <strong>{label(matched.topic, lang)}</strong>{matched.kids && matched.topic !== 'detskiy-stomatolog' ? ` · ${p.presets.kids.toLowerCase()}` : ''}</p>
               {matched.urgent && available.includes('today') && (
-                <p>{t.urgent} <button type="button" className="pick-link" onClick={() => choose('today')}>{t.showToday} →</button></p>
+                <p>{t.urgent} <button type="button" className="finder-link" onClick={() => choose('today')}>{t.showToday} →</button></p>
               )}
-              <p className="pick-fine">{t.notDiagnosis}</p>
+              <p className="finder-fine">{t.notDiagnosis}</p>
             </div>
           )}
           {match === 'none' && (
-            <div className="pick-answer" role="status">
+            <div className="finder-answer" role="status">
               <p>{aiState === 'failed' ? t.aiFailed : t.unknown}</p>
               {ai && aiState !== 'failed' && (
-                <p><button type="button" className="pick-link" disabled={aiState === 'asking'} onClick={() => void askAi()}>
-                  ✨ {aiState === 'asking' ? t.aiAsking : t.askAi}</button> <span className="pick-fine">{t.aiNote} {t.notDiagnosis}</span></p>
+                <p><button type="button" className="finder-link" disabled={aiState === 'asking'} onClick={() => void askAi()}>
+                  ✨ {aiState === 'asking' ? t.aiAsking : t.askAi}</button> <span className="finder-fine">{t.aiNote} {t.notDiagnosis}</span></p>
               )}
             </div>
           )}
         </form>
 
         {topicChips.length > 0 && (
-          <div className="pick-row">
-            <span className="pick-label" id="pick-service">{t.service}</span>
-            <div className="pick-chips" role="group" aria-labelledby="pick-service">
+          <div className="finder-row">
+            <span className="finder-label" id="finder-service">{t.service}</span>
+            <div className="finder-chips" role="group" aria-labelledby="finder-service">
               <button type="button" aria-pressed={!topic} onClick={() => setTopic(null)}>{t.anyService}</button>
               {visibleTopics.map((slug) => (
                 <button key={slug} type="button" aria-pressed={topic === slug} onClick={() => { setTopic(topic === slug ? null : slug); setShown(ROWS_SHOWN) }}>
@@ -242,7 +242,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
                 </button>
               ))}
               {topicChips.length > TOPICS_SHOWN && (
-                <button type="button" className="pick-more" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
+                <button type="button" className="finder-more" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
                   {allTopics ? t.lessTopics : `${t.moreTopics} · ${topicChips.length - TOPICS_SHOWN}`}
                 </button>
               )}
@@ -250,20 +250,20 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
           </div>
         )}
 
-        <div className="pick-row">
-          <span className="pick-label" id="pick-presets">{t.presets}</span>
-          <div className="pick-presets" role="group" aria-labelledby="pick-presets">
+        <div className="finder-row">
+          <span className="finder-label" id="finder-presets">{t.presets}</span>
+          <div className="finder-presets" role="group" aria-labelledby="finder-presets">
             {available.map((k) => (
               <button key={k} type="button" aria-pressed={preset === k} aria-busy={k === 'near' && near.state.status === 'asking'} onClick={() => choose(k)}>
                 <span aria-hidden="true">{PRESET_ICON[k]}</span> {k === 'near' && near.state.status === 'asking' ? t.nearAsking : p.presets[k]}
               </button>
             ))}
-            {busy && <button type="button" className="pick-reset" onClick={reset}>{t.reset}</button>}
+            {busy && <button type="button" className="finder-reset" onClick={reset}>{t.reset}</button>}
           </div>
         </div>
-        {preset === 'near' && near.state.status === 'on' && <p className="pick-fine" role="status">{t.nearHint}</p>}
+        {preset === 'near' && near.state.status === 'on' && <p className="finder-fine" role="status">{t.nearHint}</p>}
         {preset === 'near' && near.state.status === 'denied' && (
-          <label className="pick-district">
+          <label className="finder-district">
             <span>{t.nearDenied}</span>
             <input type="text" value={district} placeholder={t.districtPh} autoComplete="off" onChange={(e) => setDistrict(e.target.value)} />
           </label>
@@ -277,31 +277,31 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
         )}
 
         {(busy || matched) && (
-          <div className="pick-results" aria-live="polite">
-            <p className="pick-count">{rows.length ? t.results(rows.length) : (preset === 'cheap' || (topic && !rows.length)) && topic ? t.noPrice : t.none}</p>
+          <div className="finder-results" aria-live="polite">
+            <p className="finder-count">{rows.length ? t.results(rows.length) : (preset === 'cheap' || (topic && !rows.length)) && topic ? t.noPrice : t.none}</p>
             {rows.length > 0 && (
-              <ol className="pick-list">
+              <ol className="finder-list">
                 {rows.slice(0, shown).map(({ c, reasons, free: slot }) => (
-                  <li key={c.pageUrl} className="pick-card">
-                    <div className="pick-card-main">
+                  <li key={c.pageUrl} className="finder-card">
+                    <div className="finder-card-main">
                       <h3><a href={c.pageUrl}>{c.name || 'Стоматология'}</a></h3>
-                      <ul className="pick-why" aria-label={t.why}>
+                      <ul className="finder-why" aria-label={t.why}>
                         {reasons.map((r) => <li key={r.text} className={r.main ? 'main' : undefined}>{r.text}</li>)}
                         {c.verified && <li className="ok">{t.verified}</li>}
                       </ul>
-                      {c.address && <p className="pick-address">{c.address}</p>}
+                      {c.address && <p className="finder-address">{c.address}</p>}
                     </div>
-                    <div className="pick-card-actions">
-                      <a className="pick-book" href={(preset === 'today' && slot?.bookingUrl) || c.bookingUrl || `${c.pageUrl}#book`}>{t.book}</a>
-                      <a className="pick-ghost" href={c.pageUrl}>{t.more}</a>
+                    <div className="finder-card-actions">
+                      <a className="finder-book" href={(preset === 'today' && slot?.bookingUrl) || c.bookingUrl || `${c.pageUrl}#book`}>{t.book}</a>
+                      <a className="finder-ghost" href={c.pageUrl}>{t.more}</a>
                     </div>
                   </li>
                 ))}
               </ol>
             )}
-            <div className="pick-foot">
-              {rows.length > shown && <button type="button" className="pick-ghost" onClick={() => setShown(ROWS_MORE)}>{t.showMore}</button>}
-              <a className="pick-all" href={catalogLink(preset, topic ? label(topic, 'ru') : '')}>{t.all}</a>
+            <div className="finder-foot">
+              {rows.length > shown && <button type="button" className="finder-ghost" onClick={() => setShown(ROWS_MORE)}>{t.showMore}</button>}
+              <a className="finder-all" href={catalogLink(preset, topic ? label(topic, 'ru') : '')}>{t.all}</a>
             </div>
           </div>
         )}

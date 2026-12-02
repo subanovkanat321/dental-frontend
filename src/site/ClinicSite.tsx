@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { SiteHeader } from './SiteHeader'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
@@ -14,7 +14,7 @@ import { ClinicFooter, ContactWidget } from './ClinicContact'
 import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
-import { siteAbout, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
+import { brandInitial, nameSize, siteAbout, sloganParts, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
 // Сайт клиники — один шрифт и плотные заголовки 700 (как olio.kg); файл шрифта грузится, только когда он нужен странице
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
@@ -244,8 +244,11 @@ export function ClinicSite() {
         <div className="cs-wrap cs-hero-grid">
           <div className="cs-hero-intro cs-reveal">
             <p className="cs-kicker">{t.kicker(d.city)}{d.verified && <> · <VerifiedBadge lang={lang} className="cs-verified" /></>}</p>
-            <h1 id="cs-name">{name}</h1>
-            {d.settingUp ? <p role="status" className="cs-slogan">{t.settingUp}</p> : texts.slogan && <p className="cs-slogan">{texts.slogan}</p>}
+            <div className={`cs-title size-${nameSize(name)}`}>
+              <span className="cs-monogram" aria-hidden="true">{brandInitial(name)}</span>
+              <h1 id="cs-name"><NameText name={name} /></h1>
+            </div>
+            {d.settingUp ? <p role="status" className="cs-slogan">{t.settingUp}</p> : texts.slogan && <Slogan text={texts.slogan} />}
             {d.verified && <p className="sr-only">{VERIFIED_TEXTS[lang].hint}</p>}
           </div>
           {webBooking ? (
@@ -384,7 +387,7 @@ function SectionNav({ sections, label, active, name }: { sections: [string, stri
         <a className="cs-nav-name" href="#cs-name" onClick={(e) => {
           e.preventDefault()
           window.scrollTo?.({ top: 0, behavior: 'smooth' })
-        }}><span className="cs-nav-logo" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>{name}</a>
+        }}><span className="cs-nav-logo" aria-hidden="true">{brandInitial(name)}</span>{name}</a>
         <div className="cs-nav-links" ref={ref}>
           {sections.map(([id, text]) => (
             <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={(e) => {
@@ -433,4 +436,16 @@ function DoctorCard({ doc, t, lang, bookingUrl }: { doc: SiteDoctor; t: Texts; l
       </div>
     </article>
   )
+}
+
+/** Слоган первого экрана: основная мысль — тёмным, хвост после « — » (как «запись онлайн за минуту») — акцентным цветом. */
+function Slogan({ text }: { text: string }) {
+  const { lead, tail } = sloganParts(text)
+  return <p className="cs-slogan">{lead}{tail && <> <span className="cs-slogan-dash" aria-hidden="true">—</span> <span className="cs-slogan-tail">{tail}</span></>}</p>
+}
+
+/** Название без разрыва внутри слова через дефис: «Ак-Тиш» не делится на «Ак-» и «Тиш» в конце строки. */
+function NameText({ name }: { name: string }) {
+  const words = name.split(' ')
+  return <>{words.map((w, i) => <Fragment key={i}>{i > 0 && ' '}{w.includes('-') ? <span className="cs-nowrap">{w}</span> : w}</Fragment>)}</>
 }
