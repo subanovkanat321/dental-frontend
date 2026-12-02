@@ -45,11 +45,11 @@ const CHOICES: Schemas['ClinicLinksChoice'][] = [
 
 const CATALOG: Schemas['DirectoryControllerClinic'][] = [
   { name: 'Стоматология «Тест»', pageUrl: '/c/test01', doctors: [{ fullName: 'Бакыт Маматов' }],
-    services: [{ name: 'Удаление зуба', priceSom: 3000, group: 'SURGERY' }], openNow: true, weekends: false, kids: false },
+    services: [{ name: 'Удаление зуба', priceSom: 3000, group: 'SURGERY', topics: [] }], openNow: true, weekends: false, kids: false },
   { name: 'Улыбка', pageUrl: '/c/smile3', doctors: [{ fullName: 'Айгерим Садыкова' }, { fullName: 'Нурлан Т.' }, { fullName: 'Эрмек А.' }],
-    services: [{ name: 'Удаление зуба мудрости', priceSom: 1500, group: 'SURGERY' }, { name: 'Осмотр ребёнка', group: 'KIDS' }],
+    services: [{ name: 'Удаление зуба мудрости', priceSom: 1500, group: 'SURGERY', topics: [] }, { name: 'Осмотр ребёнка', group: 'KIDS', topics: [] }],
     openNow: false, weekends: true, kids: true },
-  { name: 'Ак-Тиш', pageUrl: '/c/aktish', doctors: [], services: [{ name: 'Установка импланта', priceSom: 40000, group: 'IMPLANTS' }],
+  { name: 'Ак-Тиш', pageUrl: '/c/aktish', doctors: [], services: [{ name: 'Установка импланта', priceSom: 40000, group: 'IMPLANTS', topics: [] }],
     openNow: true, weekends: false, kids: false },
 ]
 

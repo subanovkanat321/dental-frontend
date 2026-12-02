@@ -27,7 +27,7 @@ function backend(list: DirectoryClinic[]) {
   )
 }
 
-const cards = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent).filter((n) => n !== 'Цены на услуги')
+const cards = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent).filter((n) => n !== 'Цены на услуги' && n !== 'Подобрать клинику')
 
 test('акция: бейдж «🎁 Акция», заголовок, условия, срок и промокод — ссылкой с промокодом; фильтр «🎁 Акции» в адресе', async () => {
   backend([

@@ -9,6 +9,7 @@ import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
+import { ClinicPicker } from './ClinicPicker'
 import { FreeToday } from './FreeToday'
 import { UI as LEGAL_UI } from './legal/labels'
 import { InAppHint, LangSwitch } from './ClinicSite'
@@ -153,10 +154,12 @@ export function Directory() {
         <div><h1>{t.title}</h1><p>{t.tagline}</p></div>
       </div>
       <InAppHint text={t.inAppTop} link="" />
+      {/* «Подобрать клинику» (2026-12-02): город крупно — общий со списком ниже, кнопки «дешевле всего», «лучшая оценка»… */}
+      {list.length > 1 && <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity} />}
       <FreeToday lang={lang} city={filter.city} />
       {clinics === 'error' ? <p className="site-message">{t.error}</p> : clinics === null ? <Loading className="site-message" text={t.loading} /> : (
         <>
-          <ClinicFilters filter={filter} texts={t} lang={lang} />
+          <ClinicFilters filter={filter} texts={t} lang={lang} cities={list.length <= 1} />
           {(flagChips.length > 0 || byService || withPoints) && (
             <div className="catalog-chips">
               {(flagChips.length > 0 || withPoints) && (

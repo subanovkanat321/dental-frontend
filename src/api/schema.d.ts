@@ -2532,6 +2532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/concern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["info"];
+        put?: never;
+        post: operations["ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/clinic-applications": {
         parameters: {
             query?: never;
@@ -2571,7 +2587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["info"];
+        get: operations["info_1"];
         put?: never;
         post: operations["book"];
         delete?: never;
@@ -2845,7 +2861,7 @@ export interface paths {
         };
         get: operations["chatInfo"];
         put?: never;
-        post: operations["ask"];
+        post: operations["ask_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6699,7 +6715,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["info_1"];
+        get: operations["info_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12463,6 +12479,14 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
+        ConcernControllerAsk: {
+            text?: string;
+        };
+        ConcernControllerAnswer: {
+            topic?: string;
+            urgent: boolean;
+            kids: boolean;
+        };
         ClinicApplicationsForm: {
             clinicName?: string;
             contactName?: string;
@@ -14234,6 +14258,19 @@ export interface components {
             /** Format: int32 */
             count: number;
             where: string;
+            spread: components["schemas"]["PricePagesSpread"];
+        };
+        PricePagesSpread: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            minSom: number;
+            /** Format: int32 */
+            medianSom: number;
+            /** Format: int32 */
+            maxSom: number;
+            cheapestName: string;
+            cheapestUrl: string;
         };
         PricePagesTopic: {
             slug: string;
@@ -14248,6 +14285,7 @@ export interface components {
             words: string[];
             /** Format: int32 */
             fullMinSom?: number;
+            spread: components["schemas"]["PricePagesSpread"];
         };
         PricePagesClinic: {
             name: string;
@@ -14305,6 +14343,7 @@ export interface components {
             updatedOn: string;
             fullPrice?: components["schemas"]["PricePagesFullPrice"];
             articles: components["schemas"]["PricePagesLink"][];
+            spread: components["schemas"]["PricePagesSpread"];
         };
         PricePagesSvc: {
             name: string;
@@ -14452,6 +14491,9 @@ export interface components {
             telegramLogin: boolean;
             mailCode: boolean;
         };
+        ConcernControllerInfo: {
+            ai: boolean;
+        };
         DirectoryControllerClinic: {
             name?: string;
             address?: string;
@@ -14474,6 +14516,7 @@ export interface components {
             /** Format: double */
             lon?: number;
             amenities?: ("ANESTHESIA" | "SEDATION" | "XRAY_CT" | "MICROSCOPE" | "SCANNER_3D" | "KIDS_ZONE" | "PARKING" | "CARD" | "QR" | "INSURANCE")[];
+            evenings?: boolean;
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -14489,6 +14532,7 @@ export interface components {
             priceSom?: number;
             /** @enum {string} */
             group: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            topics: string[];
         };
         PromoCodesCatalogPromo: {
             title: string;
@@ -15784,7 +15828,7 @@ export interface components {
         };
         AiUsageStoreKindRow: {
             /** @enum {string} */
-            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "STAFF_ASSIST" | "SUPPORT" | "OTHER";
+            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "STAFF_ASSIST" | "CONCERN" | "SUPPORT" | "OTHER";
             label?: string;
             /** Format: int64 */
             actions: number;
@@ -22785,6 +22829,52 @@ export interface operations {
             };
         };
     };
+    info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcernControllerInfo"];
+                };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Dental-Web"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConcernControllerAsk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcernControllerAnswer"];
+                };
+            };
+        };
+    };
     submit: {
         parameters: {
             query?: never;
@@ -22831,7 +22921,7 @@ export interface operations {
             };
         };
     };
-    info: {
+    info_1: {
         parameters: {
             query?: {
                 code?: string;
@@ -23461,7 +23551,7 @@ export interface operations {
             };
         };
     };
-    ask: {
+    ask_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -30641,7 +30731,7 @@ export interface operations {
             };
         };
     };
-    info_1: {
+    info_2: {
         parameters: {
             query?: never;
             header?: never;
