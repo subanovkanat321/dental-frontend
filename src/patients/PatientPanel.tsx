@@ -23,6 +23,7 @@ import { SourceLine } from './SourceLine'
 import { FamilyBox } from './FamilyBox'
 import { FamilyLine, FamilySheet } from './FamilyView'
 import { useFamilyOverview } from './family'
+import { useMedia } from '../lib/useMedia'
 import type { BookPreset } from './ComebackTab'
 import { ReferralBox } from '../refer/ReferralBox'
 import { AdvanceBox } from './AdvanceBox'
@@ -130,6 +131,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   const advanceSom = advance.data?.balanceSom ?? 0
   // Семья целиком (владелец 2026-12-02: «семейный бюджет … сейчас незаметно»): чип под именем и окно «Семья»
   const family = useFamilyOverview(patientId)
+  // Телефон: рядом с именем — кнопки, левая колонка шапки узкая: семья — своей строкой во всю ширину под шапкой
+  const phone = useMedia('(max-width: 640px)')
   const debts = useQuery({
     queryKey: ['debts', 'patient', patientId],
     queryFn: () => unwrap(api.GET('/api/appointments/debts', { params: { query: { patientId } } })),
@@ -237,6 +240,9 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
     patient?.workplace ? `💼 ${patient.workplace}` : null,
   ].filter(Boolean).join(' · ')
 
+  const familyLine = patient && <FamilyLine patientId={patient.id} family={family.isSuccess ? family.data : undefined} canEdit={Boolean(mine)}
+    onOpen={() => setFamilyOpen(true)} onOpenPatient={onOpenPatient} />
+
   return (
     <>
     <aside className={full ? 'panel panel-full patient-card' : 'panel patient-card'} aria-label="Карточка пациента">
@@ -245,8 +251,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
         <div>
           <h2>{patient?.fullName}{patient?.vip && <span className="patient-vip" role="img" aria-label="ВИП — особое внимание" title="ВИП — особое внимание"> ⭐</span>}</h2>
           {/* «👨‍👩‍👧 Семья Маматовых · 4» и чипы родных — сразу под именем; не в семье — «＋ Семья» */}
-          {patient && <FamilyLine patientId={patient.id} family={family.isSuccess ? family.data : undefined} canEdit={Boolean(mine)}
-            onOpen={() => setFamilyOpen(true)} onOpenPatient={onOpenPatient} />}
+          {!phone && familyLine}
           {/* «+996 … · 38 лет · в боте»; без телефона — без «·» в начале; у ребёнка возраст — в бейдже «Ребёнок, 7 лет» */}
           <span className="hint">
             {[
@@ -323,6 +328,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
         </div>
       </header>
+      {phone && familyLine}
       <div className="patient-actions">
         <button type="button" className="btn primary" onClick={() => patient && onBook(patient)}>＋ Записать</button>
         {/* Есть представитель — звоним и пишем ему. Номер в шапке уже открывает «Связаться» — здесь значок, «＋ Записать» шире */}

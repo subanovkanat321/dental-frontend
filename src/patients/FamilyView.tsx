@@ -7,7 +7,7 @@ import { ageYears, yearsText } from '../lib/age'
 import { RELATION } from '../lib/relations'
 import { seesAdvance, takesAdvance } from '../lib/roles'
 import { dayMonth } from '../lib/debt'
-import { shortDate, shortDay, somText } from '../lib/time'
+import { dateOf, shortDate, shortDay, somText } from '../lib/time'
 import { AdvanceForm } from './AdvanceBox'
 import { AddRelative, FamilyPay } from './FamilyBox'
 import { familyChipText, firstName, initials, kidAge, peopleText, useFamilyOverview, type FamilyMember, type FamilyOverview } from './family'
@@ -19,6 +19,11 @@ type Patient = Schemas['PatientView']
 type Entry = Schemas['FamilyOverviewsEntry']
 
 const METHOD_TEXT: Record<string, string> = { CASH: 'наличными', TRANSFER: 'переводом', CARD: 'картой', ADVANCE: 'с аванса' }
+
+/** Член семьи уже записан в этот день (по Бишкеку) — «следом» ему не предлагаем, только обычное «＋ Записать». */
+function sameDay(m: FamilyMember, date?: string): boolean {
+  return Boolean(date && m.next?.startAt && dateOf(m.next.startAt) === date)
+}
 
 /** 660 → «11:00». */
 function clock(minutes: number): string {
@@ -66,7 +71,7 @@ export function FamilyLine({ patientId, family, canEdit, onOpen, onOpenPatient }
           <button key={m.id} type="button" className="chip small family-member-chip" title={m.fullName}
             aria-label={`Карточка: ${m.fullName}`} onClick={() => onOpenPatient(m.id)}>
             <span className="family-initials" aria-hidden="true">{initials(m.fullName)}</span>
-            {firstName(m.fullName)}{age ? <span className="hint">, {age}</span> : null}
+            <span>{firstName(m.fullName)}{age ? <span className="hint">, {age}</span> : null}</span>
           </button>
         )
       })}
@@ -123,8 +128,9 @@ export function FamilySheet({ patient, me, family, canEdit, onClose, onOpenPatie
         {form === 'rename' && <RenameFamily family={family} onDone={() => { setForm(null); refresh() }} />}
 
         {book && onBook && current?.next && (
-          <p className="hint family-book-hint">Пришли вместе? Записать следом за {firstName(patient.fullName)} ({current.next.startAt ? shortDate(current.next.startAt, true) : ''}):
-            свободно <b className="num">{book.date ? `${shortDay(book.date)}, ` : ''}{clock(book.minutes)}</b>{doctorName(book.doctorId) ? ` у ${doctorName(book.doctorId)}` : ''}.</p>
+          <p className="hint family-book-hint">Пришли вместе? После записи этой карточки ({current.next.startAt ? shortDate(current.next.startAt, true) : ''})
+            свободно <b className="num">{book.date ? `${shortDay(book.date)}, ` : ''}{clock(book.minutes)}</b>{doctorName(book.doctorId) ? ` у ${doctorName(book.doctorId)}` : ''} —
+            «Записать в {clock(book.minutes)}» у того, кого записать.</p>
         )}
         <ul className="family-members-list" aria-label="Члены семьи">
           {members.map((m) => (
@@ -133,9 +139,9 @@ export function FamilySheet({ patient, me, family, canEdit, onClose, onOpenPatie
               onBook={onBook && m.id !== patient.id ? () => {
                 onClose()
                 onBook({ id: m.id, fullName: m.fullName ?? '', telegram: false, birthDate: m.birthDate },
-                  book ? { doctorId: book.doctorId, date: book.date, minutes: book.minutes } : undefined)
+                  book && !sameDay(m, book.date) ? { doctorId: book.doctorId, date: book.date, minutes: book.minutes } : undefined)
               } : undefined}
-              bookLabel={book ? `Записать в ${clock(book.minutes)}` : '＋ Записать'} />
+              bookLabel={book && !sameDay(m, book.date) ? `Записать в ${clock(book.minutes)}` : '＋ Записать'} />
           ))}
         </ul>
         {canEdit && form !== 'add' && <button type="button" className="link" onClick={() => setForm('add')}>＋ Добавить родственника</button>}

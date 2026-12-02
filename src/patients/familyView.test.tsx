@@ -102,7 +102,9 @@ test('окно «Семья»: возраст, записи, «пора на о�
   expect(rows[2]).toHaveTextContent(/долг 2\s000 сом/)
   expect(rows[3]).toHaveTextContent(/план 10\s000 сом/)
   expect(rows[0]).toHaveTextContent(/Запись: .*10:30/)
-  expect(within(dialog).getByText(/Записать следом за Гульнара/)).toHaveTextContent(/11:00 у Айгерим Садыкова/)
+  expect(within(dialog).getByText(/После записи этой карточки/)).toHaveTextContent(/11:00 у Айгерим Садыкова/)
+  // Папа уже записан в тот же день — ему «следом» не предлагаем
+  expect(within(rows[0]!).getByRole('button', { name: '＋ Записать' })).toBeInTheDocument()
 
   const money = within(dialog).getByRole('region', { name: 'Деньги семьи' })
   expect(money).toHaveTextContent(/Аванс семьи\s*20\s000 сом/)
