@@ -186,7 +186,7 @@ function Screens() {
   const section = (p: Page) => {
     const l = linkOf(p)
     switch (p) {
-      case 'patients': return <PatientsPage me={me.data} initialPatient={l?.patientId} initialQuestion={l?.questionId} initialTask={l?.taskId} initialTaskDraft={l?.taskDraft} initialBooked={l?.tab === 'booked' ? { date: l.date, unconfirmed: l.unconfirmed, unmarked: l.unmarked, doctorId: l.doctorId } : undefined} onOpenAppointment={openAppointment} onBook={(x, preset) => linkTo({ page: 'schedule', bookPatientId: x.id, ...(preset && { bookDoctorId: preset.doctorId, bookServiceId: preset.serviceId, bookDuration: preset.duration }) })} />
+      case 'patients': return <PatientsPage me={me.data} initialPatient={l?.patientId} initialQuestion={l?.questionId} initialTask={l?.taskId} initialTaskDraft={l?.taskDraft} initialBooked={l?.tab === 'booked' ? { date: l.date, unconfirmed: l.unconfirmed, unmarked: l.unmarked, doctorId: l.doctorId } : undefined} onOpenAppointment={openAppointment} onBook={(x, preset) => linkTo({ page: 'schedule', bookPatientId: x.id, ...(preset && { bookDoctorId: preset.doctorId, bookServiceId: preset.serviceId, bookDuration: preset.duration, bookDate: preset.date, bookMinutes: preset.minutes }) })} />
       case 'cash': return <CashPage me={me.data} onOpenPatient={openPatient} />
       case 'stock': return <StockPage me={me.data} initialSupply={l?.supplyId} initialLabOrder={l?.labOrderId} onOpenPatient={openPatient} />
       case 'learn': return <LearnPage />
@@ -386,5 +386,5 @@ function LinkedSchedule({ link, me, onNavigate, onOpenPatient }: {
   const leadContact = lead.data && lead.data.patientId == null ? { fullName: lead.data.fullName ?? '', phone: lead.data.phone ?? '' } : null
   return <SchedulePage me={me} openAppointment={appointment.data} bookPatient={patient.data?.patient ?? null} bookContact={contact.data ?? leadContact}
     bookLeadId={lead.data && lead.data.status !== 'BOOKED' ? lead.data.id : undefined}
-    bookPreset={{ doctorId: link.bookDoctorId, serviceId: link.bookServiceId, duration: link.bookDuration }} onNavigate={onNavigate} onOpenPatient={onOpenPatient} />
+    bookPreset={{ doctorId: link.bookDoctorId, serviceId: link.bookServiceId, duration: link.bookDuration, date: link.bookDate, minutes: link.bookMinutes }} onNavigate={onNavigate} onOpenPatient={onOpenPatient} />
 }

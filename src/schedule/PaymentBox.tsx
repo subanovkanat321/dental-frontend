@@ -14,6 +14,7 @@ import { serviceOptions, usePopularServices } from '../clinic/serviceOptions'
 import { useEarnings } from '../earnings/earnings'
 import { canEditDoctor, seesAdvance, seesOwnEarnings } from '../lib/roles'
 import { useAdvance } from '../patients/advance'
+import { FamilyPayLine } from '../patients/FamilyView'
 import { BonusNote } from './BonusNote'
 import { useCashback } from './cashback'
 import { Loading } from '../layout/Loading'
@@ -532,6 +533,11 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   }
   const waiting = a.paidSom == null && a.chargeSom != null
   return (
+    <>
+    {/* Пациент в семье с авансом или долгами родных — «Аванс семьи · Долг семьи» и действия в одно нажатие (вне формы:
+        «Оплатить за всю семью» — своя форма) */}
+    {a.patient?.id != null && <FamilyPayLine patientId={a.patient.id} me={me} enabled={a.status === 'DONE'} ownDebt={a.debtSom}
+      onFromAdvance={advance > 0 ? () => setHow('ADVANCE') : undefined} />}
     <form className="pay-form" aria-label="Оплата" onSubmit={(e) => { e.preventDefault(); save() }}>
       {waiting && <p className="payment-done">К оплате на кассе: {somText(a.chargeSom!)}</p>}
       {/* Сумма и способ подставлены заранее — без этой строки казалось, что оплата уже отмечена */}
@@ -620,6 +626,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
       {a.paidSom != null && <button type="button" className="link danger-link" disabled={action.isPending} onClick={unmark}>Снять отметку оплаты</button>}
       {cancel}
     </form>
+    </>
   )
 }
 

@@ -43,7 +43,8 @@ type Cancelled = NonNullable<Candidate['cancelled']>
 type Member = Schemas['SegmentServiceMember']
 
 /** «Записать» из «Отменили»: тот же врач, та же услуга и длительность, что у отменённой записи. */
-export type BookPreset = { doctorId?: number; serviceId?: number; duration?: number }
+/** date и minutes — «Записать ещё одного члена семьи»: свободное время сразу после записи пациента (окно «Семья») */
+export type BookPreset = { doctorId?: number; serviceId?: number; duration?: number; date?: string; minutes?: number }
 
 const REASONS: Record<Reason, string> = {
   PLAN: 'Лечение не закончено',

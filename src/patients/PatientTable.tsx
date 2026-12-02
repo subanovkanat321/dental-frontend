@@ -58,7 +58,7 @@ function pastDate(instant: string): string {
 
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
 
-export function PatientTableRow({ p, open, active, money, doctors, colorDoctors, tags }: {
+export function PatientTableRow({ p, open, active, money, doctors, colorDoctors, tags, family }: {
   p: Row
   open: () => void
   active: boolean
@@ -69,13 +69,16 @@ export function PatientTableRow({ p, open, active, money, doctors, colorDoctors,
   /** По какому списку красить — как «Расписание» (colorDoctorsOf) */
   colorDoctors: readonly Doctor[]
   tags: Tag[] | undefined
+  /** В семье: значок «👨‍👩‍👧 4» у имени (название семьи — подсказкой) */
+  family?: { name?: string; count: number }
 }) {
   const doctor = p.doctorId != null ? doctors.find((d) => d.id === p.doctorId) : undefined
   const shownTags = tagsOf(p, tags)
   return (
     <li {...rowOpen(open, 'calm-row pl-row', active && 'active')}>
       <span className="calm-main">
-        <span className="calm-title"><button type="button" className="row-link calm-name" onClick={open}>{p.fullName}</button></span>
+        <span className="calm-title"><button type="button" className="row-link calm-name" onClick={open}>{p.fullName}</button>
+          {family && <span className="family-badge" title={family.name} aria-label={`${family.name ?? 'Семья'}: ${family.count}`}><span aria-hidden="true">👨‍👩‍👧 {family.count}</span></span>}</span>
         <span className="calm-sub">{p.phone ? <span className="num">{formatPhone(p.phone)}</span> : 'без телефона'}</span>
       </span>
       {/* Телефон: одна дата справа — следующая запись или когда был */}
