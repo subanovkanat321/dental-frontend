@@ -242,3 +242,9 @@
 .home-hits { display: grid; gap: 4px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); list-style: none; }
 .home-hits li { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
 .home-hits li .num { flex: none; font-weight: 600; }
+
+/* «Tish в цифрах» (HomeStats): настоящие числа с сервера; маленьких нет — блока нет */
+.home-stats { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; }
+.home-stats li { display: grid; gap: 0; min-width: 0; }
+.home-stats strong { font: 700 1.35rem/1.2 var(--display); color: var(--text); }
+.home-stats span { color: var(--hint); font-size: .88rem; }

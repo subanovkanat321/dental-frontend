@@ -6324,6 +6324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/signup/telegram/status": {
         parameters: {
             query?: never;
@@ -9083,7 +9099,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["stats"];
+        get: operations["stats_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14036,6 +14052,17 @@ export interface components {
             /** Format: int64 */
             secondsLeft: number;
             error?: string;
+        };
+        PublicStatsControllerStats: {
+            /** Format: int32 */
+            clinics?: number;
+            /** Format: int64 */
+            visits?: number;
+            rating?: number;
+            /** Format: int64 */
+            ratings?: number;
+            /** Format: date-time */
+            at: string;
         };
         SignupControllerAvailability: {
             telegram: boolean;
@@ -29889,6 +29916,26 @@ export interface operations {
             };
         };
     };
+    stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStatsControllerStats"];
+                };
+            };
+        };
+    };
     telegramStatus: {
         parameters: {
             query?: never;
@@ -33750,7 +33797,7 @@ export interface operations {
             };
         };
     };
-    stats: {
+    stats_1: {
         parameters: {
             query?: {
                 weeks?: number;

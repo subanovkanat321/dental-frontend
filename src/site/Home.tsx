@@ -4,6 +4,7 @@ import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
 import { TISH_INSTAGRAM, TISH_TELEGRAM, tishWhatsapp, TISH_CHANNEL } from '../lib/brand'
 import { FreeToday } from './FreeToday'
+import { HomeStats } from './HomeStats'
 import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links } from './web'
 import './home.css'
@@ -179,6 +180,7 @@ export function Home() {
                   {popular.map((p) => <a key={p.slug} href={p.url}>{p.title}</a>)}
                 </nav>
               )}
+              <HomeStats lang={lang} />
               <p className="home-clinic-cta">{t.clinicAsk} <a href="/join">{t.clinicGo}</a></p>
             </div>
             <BookingPreview t={t.preview} book={t.book} onBook={showClinics} />
