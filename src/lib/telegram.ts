@@ -1,3 +1,4 @@
+import { preferredWhatsApp } from './whatsappApp'
 /**
  * CRM внутри Telegram (ADR 0002 бэкенда): та же CRM открывается из бота как Mini App. Тогда вход —
  * подписанная Telegram строка initData (заголовок `Authorization: tma …`, как у старого Mini App),
@@ -156,7 +157,9 @@ export function holdVerticalSwipes(): () => void {
 }
 
 /** Внешняя ссылка: в Telegram — его браузером (Mini App не уходит со страницы), иначе — новая вкладка. */
-export function openLink(url: string): void {
+export function openLink(rawUrl: string): void {
+  // wa.me — в выбранный на этом телефоне WhatsApp (обычный или Business, whatsappApp.ts)
+  const url = preferredWhatsApp(rawUrl)
   const app = telegram()
   if (app?.openLink) app.openLink(url)
   else window.open(url, '_blank', 'noopener')

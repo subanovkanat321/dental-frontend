@@ -223,6 +223,7 @@ export const server = setupServer(
   http.get('*/api/patients/:id/notes', () => HttpResponse.json([])),
   // Шаг 8А: похожих карточек и событий ленты по умолчанию нет
   http.get('*/api/patients/duplicates', () => HttpResponse.json([] satisfies Schemas['PatientDuplicatesPair'][])),
+  http.get('*/api/patients/not-duplicates', () => HttpResponse.json([] satisfies Schemas['PatientDuplicatesDismissed'][])),
   http.get('*/api/patients/:id/duplicates', () => HttpResponse.json([] satisfies Schemas['PatientDuplicatesMatch'][])),
   http.get('*/api/patients/:id/timeline', () => HttpResponse.json({ items: [] } satisfies Schemas['PatientTimelinePage'])),
   // «Зубы этого приёма» и история зубов по визитам (V155): по умолчанию ничего не отмечено

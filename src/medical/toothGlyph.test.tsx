@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
 import { ToothFormula } from './ToothFormula'
-import { ToothFigure, ToothGlyph } from './ToothGlyph'
+import { ToothFigure, ToothGlyph, ToothPreview } from './ToothGlyph'
 import type { ToothState } from './toothStates'
+import { setSpriteStatusForTest } from './toothSprites'
 
 // Карта вымышленного пациента: состояние — прямо на рисунке зуба
 const chart: Record<number, ToothState> = { 16: 'CARIES', 36: 'FILLING', 11: 'CROWN', 46: 'IMPLANT', 48: 'MISSING', 14: 'TREATING' }
@@ -35,16 +36,15 @@ test('формула: 32 зуба рисунками, состояние — н�
   expect(glyph('Зуб 36: FILLING').querySelector('[data-part=filling]')).not.toBeNull()
   expect(glyph('Зуб 11: CROWN').querySelector('[data-part=crown-cap]')).not.toBeNull()
   expect(glyph('Зуб 14: TREATING').querySelector('[data-part=treating]')).not.toBeNull()
-  // Имплант — винт вместо корней и без каналов; удалённый — без пульпы
+  // Имплант — винт, а от картинки зуба — только коронка (обрезана по шейке)
   const implant = glyph('Зуб 46: IMPLANT')
   expect(implant.querySelector('[data-part=implant]')).not.toBeNull()
-  expect(implant.querySelector('.tg-root, [data-part=pulp]')).toBeNull()
+  expect(implant.querySelector('[data-part=tooth]')).toHaveAttribute('clip-path')
   expect(glyph('Зуб 48: MISSING')).toHaveAttribute('data-state', 'MISSING')
-  expect(glyph('Зуб 48: MISSING').querySelector('[data-part=pulp]')).toBeNull()
-  // Здоровый зуб — с пульпой и каналами, без пометок
+  // Здоровый зуб — картинка без пометок
   const healthy = glyph('Зуб 21: HEALTHY')
-  expect(healthy.querySelector('[data-part=pulp]')).not.toBeNull()
-  expect(healthy.querySelector('[data-part=caries], [data-part=filling]')).toBeNull()
+  expect(healthy.querySelector('[data-part=tooth] image')).not.toBeNull()
+  expect(healthy.querySelector('[data-part=caries], [data-part=filling], mask')).toBeNull()
 
   await userEvent.click(screen.getByRole('button', { name: 'Зуб 36: FILLING' }))
   expect(screen.getByRole('button', { name: 'Зуб 36: FILLING' })).toHaveAttribute('aria-pressed', 'true')
@@ -55,20 +55,40 @@ test('формула: 32 зуба рисунками, состояние — н�
   expect(screen.getByText('Выбран: 37')).toBeInTheDocument()
 })
 
-test('форма и корни по группе: верхний моляр — 3 корня, нижний — 2, 14 — 2, резец — 1; рисунок скрыт от экранного диктора', () => {
-  const roots = (n: number) => {
+test('картинка по типу зуба: форма, верх/низ и зеркало для левой и правой стороны; рисунок скрыт от диктора', () => {
+  const look = (n: number) => {
     const { container, unmount } = render(<ToothGlyph number={n} />)
     const svg = container.querySelector('svg')!
-    const r = { count: svg.querySelectorAll('.tg-root').length, shape: svg.dataset.shape, hidden: svg.getAttribute('aria-hidden') }
+    const r = { shape: svg.dataset.shape, mirrored: svg.querySelector('svg > g')!.getAttribute('transform')!.includes('scale(-1'), hidden: svg.getAttribute('aria-hidden') }
     unmount()
     return r
   }
-  expect(roots(16)).toEqual({ count: 3, shape: 'molar3', hidden: 'true' })
-  expect(roots(36).count).toBe(2)
-  expect(roots(14).count).toBe(2)
-  expect(roots(45)).toMatchObject({ count: 1, shape: 'premolar1' })
-  expect(roots(13).shape).toBe('canine')
-  expect(roots(31)).toMatchObject({ count: 1, shape: 'incisor' })
+  expect(look(16)).toEqual({ shape: 'molarUpper', mirrored: false, hidden: 'true' })
+  expect(look(26)).toMatchObject({ shape: 'molarUpper', mirrored: true })
+  expect(look(36)).toMatchObject({ shape: 'molarLower', mirrored: false })
+  expect(look(46)).toMatchObject({ shape: 'molarLower', mirrored: true })
+  expect(look(14).shape).toBe('premolarUpper')
+  expect(look(45).shape).toBe('premolarLower')
+  expect(look(13).shape).toBe('canineUpper')
+  expect(look(11).shape).toBe('incisorUpperCentral')
+  expect(look(12).shape).toBe('incisorUpperLateral')
+  expect(look(31).shape).toBe('incisorLower')
+})
+
+test('пометки обрезаны по силуэту картинки; картинки не загрузились — схематичный зуб', () => {
+  const { container, unmount } = render(<ToothGlyph number={36} state="CARIES" surfaces={['M', 'O']} />)
+  const marks = container.querySelector('.rt-marks')!
+  expect(marks.getAttribute('mask')).toMatch(/^url\(#m/)
+  expect([...marks.querySelectorAll('[data-surface]')].map((x) => x.getAttribute('data-surface'))).toEqual(['O', 'M'])
+  unmount()
+  act(() => setSpriteStatusForTest('failed'))
+  try {
+    const fallback = render(<ToothGlyph number={16} />)
+    expect(fallback.container.querySelectorAll('.tg-root')).toHaveLength(3)
+    expect(fallback.container.querySelector('image')).toBeNull()
+  } finally {
+    act(() => setSpriteStatusForTest('loading'))
+  }
 })
 
 test('номер у линии смыкания: у верхнего зуба под рисунком, у нижнего — над', () => {
@@ -76,4 +96,11 @@ test('номер у линии смыкания: у верхнего зуба п
   const [u, l] = [container.children[0]!, container.children[1]!]
   expect(u.firstElementChild!.tagName.toLowerCase()).toBe('svg')
   expect(l.firstElementChild).toHaveClass('tooth-number')
+})
+
+test('«Схема зуба» в редакторе: крупный рисунок с тем же состоянием и поверхностями', () => {
+  render(<ToothPreview number={26} state="FILLING" surfaces={['O']} />)
+  const figure = screen.getByText('Схема зуба').closest('figure')!
+  expect(figure.querySelector('svg.tooth-glyph')).toHaveAttribute('data-state', 'FILLING')
+  expect(figure.querySelector('[data-surface=O]')).not.toBeNull()
 })

@@ -152,3 +152,23 @@ test('«Пациенты»: руководителю — «👥 Похожие �
   expect(list).toHaveTextContent('тот же номер, похожее имя')
   expect(within(list).getByRole('button', { name: 'Объединить…' })).toBeInTheDocument()
 })
+
+test('«Отмечены как разные люди» — «Вернуть»: отметку снимаем, пара снова в похожих', async () => {
+  let dismissed: Schemas['PatientDuplicatesDismissed'][] = [{
+    a: { id: 7, fullName: 'Айжан Тестова', phone: '996700000011', telegram: false }, b: { id: 8, fullName: 'Айка', phone: '996700000011', telegram: false },
+  }]
+  const undone: string[] = []
+  backend([
+    http.get('*/api/patients/duplicates', () => HttpResponse.json(dismissed.length ? [] : [{ ...{
+      a: { id: 7, fullName: 'Айжан Тестова', phone: '996700000011', telegram: false }, b: { id: 8, fullName: 'Айка', phone: '996700000011', telegram: false } }, reason: 'SITE' }] satisfies Schemas['PatientDuplicatesPair'][])),
+    http.get('*/api/patients/not-duplicates', () => HttpResponse.json(dismissed)),
+    http.delete('*/api/patients/:id/not-duplicate/:otherId', ({ params }) => { undone.push(`${params.id}-${params.otherId}`); dismissed = []; return new HttpResponse(null, { status: 204 }) }),
+  ])
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Похожие карточки/ }))
+  await userEvent.click(await screen.findByText('Отмечены как разные люди: 1'))
+  await userEvent.click(within(screen.getByRole('list', { name: 'Отмечены как разные люди' })).getByRole('button', { name: 'Вернуть' }))
+  const list = await screen.findByRole('list', { name: 'Пары похожих карточек' })
+  expect(undone).toEqual(['7-8'])
+  expect(list).toHaveTextContent('записался с сайта под другим именем')
+})

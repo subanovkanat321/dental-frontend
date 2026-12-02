@@ -1,6 +1,7 @@
-import type { KeyboardEvent } from 'react'
+import { useId, type KeyboardEvent } from 'react'
 
 import { SURFACES, surfaceLayout, surfaceLetter, surfaceName, surfacesText, type Side, type Surface, type ToothState } from './toothStates'
+import { isMirrored, spriteIndex, spriteShape, SPRITE_COUNT, TOP_CELL, TOP_URL, useSpritesOk } from './toothSprites'
 import './toothChart.css'
 
 /**
@@ -60,6 +61,10 @@ export function SurfaceDiagram({ number, value, onChange, state, className, labe
     }
   }
   const interactive = Boolean(onChange)
+  const spritesOk = useSpritesOk()
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  // В редакторе зуба под кружком — сам зуб сверху (жевательная поверхность из 3D-атласа), части кружка поверх него
+  const photo = interactive && spritesOk
   const part = (s: Surface, d: string | null, at: [number, number]) => {
     const on = value.includes(s)
     const shape = d ? <path className="sd-seg" d={d} /> : <circle className="sd-seg" cx={C} cy={C} r={r} />
@@ -77,13 +82,36 @@ export function SurfaceDiagram({ number, value, onChange, state, className, labe
   }
   const text = number != null ? surfacesText(number, value) : value.map((s) => surfaceLetter(s)).join('')
   return (
-    <svg className={`surface-diagram${interactive ? ' interactive' : ''}${className ? ` ${className}` : ''}`} viewBox="0 0 100 100"
+    <svg className={`surface-diagram${interactive ? ' interactive' : ''}${photo ? ' photo' : ''}${className ? ` ${className}` : ''}`} viewBox="0 0 100 100"
       data-state={state ?? undefined} role={interactive ? 'group' : undefined}
       aria-label={interactive ? (label ?? 'Поверхности зуба') : undefined} aria-hidden={interactive ? undefined : true}
       focusable="false" data-text={text || undefined}>
+      {photo && <Occlusal number={number} clip={`o${uid}`} />}
       {(Object.keys(SECTORS) as Side[]).map((side) => part(layout[side], SECTORS[side].d, SECTORS[side].label))}
       {part('O', null, [C, C])}
     </svg>
+  )
+}
+
+/**
+ * Зуб «сверху» под кружком: картинка жевательной поверхности, повёрнутая как кружок — щёчная сторона наружу от линии
+ * смыкания, мезиальная к середине ряда (картинка — 1-я четверть у верхних и 3-я у нижних, чётные — зеркало).
+ * Без номера (несколько зубов) — верхний моляр, как общая раскладка кружка.
+ */
+function Occlusal({ number, clip }: { number?: number; clip: string }) {
+  const n = number ?? 16
+  const flip = isMirrored(n)
+  return (
+    <g data-part="occlusal">
+      <clipPath id={clip}><circle cx={C} cy={C} r={R} /></clipPath>
+      <circle className="sd-bg" cx={C} cy={C} r={R} />
+      <g clipPath={`url(#${clip})`} transform={flip ? `translate(${2 * C} 0) scale(-1 1)` : undefined}>
+        <svg x={C - R} y={C - R} width={2 * R} height={2 * R} viewBox={`${spriteIndex(spriteShape(n)) * TOP_CELL} 0 ${TOP_CELL} ${TOP_CELL}`}
+          preserveAspectRatio="none">
+          <image href={TOP_URL} width={TOP_CELL * SPRITE_COUNT} height={TOP_CELL} />
+        </svg>
+      </g>
+    </g>
   )
 }
 

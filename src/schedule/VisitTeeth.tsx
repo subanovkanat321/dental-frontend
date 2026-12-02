@@ -8,7 +8,7 @@ import { SurfacePicker } from '../medical/SurfaceDiagram'
 import { ToothFormula } from '../medical/ToothFormula'
 import { dentitionOf } from '../medical/dentition'
 import { ToothFullscreen } from '../medical/ToothFullscreen'
-import { ToothFigure } from '../medical/ToothGlyph'
+import { ToothFigure, ToothPreview } from '../medical/ToothGlyph'
 import { TOOTH_STATES, hasSurfaces, stateText, visitToothText, type Surface, type ToothState } from '../medical/toothStates'
 import { EditButton } from '../layout/EditButton'
 
@@ -184,11 +184,16 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onSaved, onC
   const busy = save.isPending || remove.isPending
   return (
     <form className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state) save.mutate() }}>
-      <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>
-      <div className="segments wrap" role="group" aria-label="Что сделали">
-        {STATES.map((k) => (
-          <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k)}>{TOOTH_STATES[k][1]} {TOOTH_STATES[k][0]}</button>
-        ))}
+      <div className="tooth-editor-head">
+        <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} />
+        <div>
+          <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>
+          <div className="segments wrap" role="group" aria-label="Что сделали">
+            {STATES.map((k) => (
+              <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k)}>{TOOTH_STATES[k][1]} {TOOTH_STATES[k][0]}</button>
+            ))}
+          </div>
+        </div>
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       <label className="field"><span>Заметка — необязательно</span>

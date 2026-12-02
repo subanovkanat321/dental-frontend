@@ -59,9 +59,9 @@ describe('подсказки и выбор бо́льшей скидки', () =>
 })
 
 describe('оплата: «Приведи друга»', () => {
-  function backend({ offers = [offer()], tagIds }: { offers?: ReferralOffer[]; tagIds?: number[] } = {}) {
+  function backend({ offers = [offer()], tagIds, status = 'DONE' }: { offers?: ReferralOffer[]; tagIds?: number[]; status?: Schemas['AppointmentView']['status'] } = {}) {
     const a = appointment(10, 1, '10:00', 'Вымышленный Бакыт', {
-      status: 'DONE', servicePriceSom: 6000, version: 1,
+      status, servicePriceSom: 6000, version: 1,
       patient: { id: 10, fullName: 'Вымышленный Бакыт', phone: '996555123456', telegram: false, tagIds },
     })
     const tags: Tag[] = [{ id: 2, name: 'Родственник', color: 'blue', position: 20, patients: 1, discountPercent: 15, discountReason: 'FAMILY' }]
@@ -100,6 +100,14 @@ describe('оплата: «Приведи друга»', () => {
     await waitForSlow(() => expect(sent).toEqual([{
       amountSom: 5400, method: 'CASH', priceSom: 6000, discount: { percent: 10, reason: 'PROMO', comment: FRIEND_COMMENT },
     }]))
+  })
+
+  test('запись до приёма: скидка по приглашению видна в карточке заранее', async () => {
+    backend({ status: 'SCHEDULED' })
+    renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: /Вымышленный Бакыт/ }))
+    const card = screen.getByRole('complementary', { name: 'Карточка приёма' })
+    expect(await within(card).findByText('🎁 Пришёл по приглашению — скидка 10 % · в оплате после приёма')).toBeInTheDocument()
   })
 
   test('с меткой 15 % — подставлена метка, бонус подсказкой; скидки не складываются', async () => {

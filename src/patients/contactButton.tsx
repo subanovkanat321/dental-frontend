@@ -44,7 +44,9 @@ export function useContactButton(onContact: (name: string, raw: string) => boole
   // «Автозаполнение контакта» над клавиатурой
   const [tap, setTap] = useState(0)
   const android = contactsSupported()
-  if (!android && !(typeof navigator !== 'undefined' && isIos())) return { button: null, hint: null }
+  // iPhone — без кнопки (владелец 2026-12-02: «больше путает, чем помогает»): записной книжки для сайтов там нет, а
+  // «Автозаполнение» открывается касанием поля имени (autoComplete="name"/"tel" — iosAutofill). Кнопка — только Android
+  if (!android) return { button: null, hint: null }
   const click = async () => {
     if (android) {
       void selectContact(onContact)

@@ -1,3 +1,4 @@
+import { preferredWhatsApp } from './whatsappApp'
 import type { Schemas } from '../api/client'
 import { applyTemplate, usesVariable } from './reminderTemplate'
 export { quoteClinic } from './clinicName'
@@ -53,8 +54,9 @@ export function smsUrl(phone: string, text: string): string {
  */
 export function whatsappUrl(phone: string, text: string, windows: boolean = isWindows(), mobile: boolean = isMobile()): string {
   const body = encodeURIComponent(safePlus(windows ? withoutEmoji(text) : text))
+  // Телефон: в выбранный WhatsApp (обычный или Business, «Настройки → Оформление»; на Android)
   return mobile
-    ? `https://wa.me/${phone}?text=${body}`
+    ? preferredWhatsApp(`https://wa.me/${phone}?text=${body}`)
     : `https://api.whatsapp.com/send/?${phone ? `phone=${phone}&` : ''}text=${body}`
 }
 

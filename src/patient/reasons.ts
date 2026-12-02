@@ -6,13 +6,16 @@ import type { ServiceGroup } from '../clinic/services'
  * (V169) и словам в названии; нет подходящей услуги — чипа нет. Выбор услуги — только подсказка: время, цену и врачей
  * всё равно проверяет сервер, а «Другое — все услуги» ведёт к полному прайсу.
  */
-export type ReasonKey = 'pain' | 'exam' | 'kid' | 'clean' | 'remove' | 'unsure'
+export type ReasonKey = 'pain' | 'exam' | 'treat' | 'kid' | 'clean' | 'remove' | 'ortho' | 'unsure'
 
-/** Порядок чипов на экране. */
-export const REASON_KEYS: readonly ReasonKey[] = ['pain', 'exam', 'kid', 'clean', 'remove', 'unsure']
+/**
+ * Порядок чипов на экране. «Лечение» и «Ортодонтия» — с 2026-12-02 (владелец: «как на olio — варианты, а не детализация;
+ * потом врач поменяет услугу»): общие слова вместо прайса, услугу уточнит клиника.
+ */
+export const REASON_KEYS: readonly ReasonKey[] = ['pain', 'exam', 'treat', 'clean', 'remove', 'ortho', 'kid', 'unsure']
 
 export const REASON_EMOJI: Record<ReasonKey | 'other', string> = {
-  pain: '😣', exam: '🔍', kid: '🧒', clean: '✨', remove: '🦷', unsure: '🤔', other: '📋',
+  pain: '😣', exam: '🔍', treat: '🩹', kid: '🧒', clean: '✨', remove: '🦷', ortho: '😁', unsure: '🤔', other: '📋',
 }
 
 type Svc = { id: number; name: string; group?: ServiceGroup | null }
@@ -58,6 +61,10 @@ export function visitReasons<S extends Svc>(services: S[]): Reason<S>[] {
     kid: pick(services, { groups: ['KIDS'], names: ['детск', 'ребен'], prefer: ['осмотр', 'консультац'] }),
     clean: pick(services, { groups: ['HYGIENE'], names: ['чистк', 'гигиен'], prefer: ['чистк', 'гигиен'], avoid: ['детск', 'ребен'] }),
     remove: pick(services, { groups: [], names: ['удален'], prefer: ['удален'], avoid: ['детск', 'ребен', 'нерв', 'налет', 'камн'] }),
+    // Лечение — из раздела «Терапия» (кариес, пломба), не «острая боль»: для неё свой чип
+    treat: pick(services, { groups: ['THERAPY'], names: [], prefer: ['кариес', 'лечени', 'пломб'], avoid: ['детск', 'ребен', 'остр', 'неотлож'] }),
+    // Ортодонтия — сначала консультация ортодонта, а не «брекеты под ключ»
+    ortho: pick(services, { groups: ['ORTHODONTICS'], names: ['ортодонт', 'брекет', 'элайнер'], prefer: ['консультац', 'осмотр', 'ортодонт'] }),
     unsure: exam,
   }
   return REASON_KEYS.flatMap((key) => (found[key] ? [{ key, service: found[key] }] : []))
