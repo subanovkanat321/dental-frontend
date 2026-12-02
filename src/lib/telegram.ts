@@ -26,7 +26,7 @@ type WebApp = {
   initData: string
   initDataUnsafe?: { user?: { language_code?: string } }
   MainButton?: MainButton
-  HapticFeedback?: { notificationOccurred(type: 'success' | 'warning' | 'error'): void }
+  HapticFeedback?: { notificationOccurred(type: 'success' | 'warning' | 'error'): void; impactOccurred?(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void }
   /** try_browser — открыть сразу во внешнем браузере (Android: chrome); на iPhone Telegram открывает свой */
   openLink?(url: string, options?: { try_browser?: string; try_instant_view?: boolean }): void
   /** t.me-ссылка внутри Telegram (например, «поделиться»), без браузера */
@@ -181,4 +181,9 @@ export function inTelegram(url: string): (e: MouseEvent) => void {
 /** Лёгкая вибрация в Telegram: успех, предупреждение, ошибка. Вне Telegram — ничего. */
 export function haptic(type: 'success' | 'warning' | 'error'): void {
   telegram()?.HapticFeedback?.notificationOccurred(type)
+}
+
+/** Короткий «тук» в Telegram — смена шага без слов (таймер чистки: следующая четверть). Вне Telegram — ничего. */
+export function hapticTap(): void {
+  telegram()?.HapticFeedback?.impactOccurred?.('medium')
 }
