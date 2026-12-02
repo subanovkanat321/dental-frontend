@@ -47,7 +47,7 @@ type Screen =
    * Пошаговая запись (Wizard); doctorId — «Записаться снова» к этому врачу; preset — окно «Свободно сегодня» из поиска
    * (услуга, врач и время уже выбраны); back — куда «Назад» с первого шага
    */
-  | { name: 'book'; doctorId?: number; preset?: FindPreset; back?: Screen }
+  | { name: 'book'; doctorId?: number; serviceId?: number; preset?: FindPreset; back?: Screen }
   /** Без id: одна запись — она, несколько — список «Мои записи» */
   | { name: 'booking'; id?: number }
   | { name: 'reschedule'; id: number }
@@ -227,7 +227,7 @@ export default function PatientApp({ me }: { me: Me }) {
         onBook={(doctorId) => ctx.go({ name: 'book', doctorId, back: { name: 'doctors' } })} />}
       {current.name === 'clinic' && <ClinicScreen ctx={ctx} />}
       {current.name === 'find' && <FindView ctx={ctx} back={current.back} />}
-      {current.name === 'book' && <BookScreen ctx={ctx} initialDoctor={current.doctorId} preset={current.preset} back={current.back} />}
+      {current.name === 'book' && <BookScreen ctx={ctx} initialDoctor={current.doctorId} initialService={current.serviceId} preset={current.preset} back={current.back} />}
       {current.name === 'booking' && (opened ? <BookingScreen key={opened.id} ctx={ctx} b={opened} />
         : bookings.length > 0 ? <MyBookingsScreen ctx={ctx} bookings={bookings} /> : <NoBookingsScreen ctx={ctx} />)}
       {current.name === 'reschedule' && opened && <RescheduleScreen ctx={ctx} b={opened} />}
@@ -514,7 +514,9 @@ function defaultWho(me: Me): Who {
  * Запись — пошаговый мастер (Wizard): услуга → врач (или «любой свободный») → дата → время →
  * кого записываем, имя, телефон из Telegram, согласие → «Записаться».
  */
-function BookScreen({ ctx, initialDoctor, preset, back }: { ctx: Ctx; initialDoctor?: number; preset?: FindPreset; back?: Screen }) {
+function BookScreen({ ctx, initialDoctor, initialService, preset, back }: {
+  ctx: Ctx; initialDoctor?: number; initialService?: number; preset?: FindPreset; back?: Screen
+}) {
   const { me, t, lang } = ctx
   const doctors = me.doctors ?? []
   const loadSlots = (date: string, doctorId: number | null, serviceTypeId: number) =>
@@ -523,7 +525,7 @@ function BookScreen({ ctx, initialDoctor, preset, back }: { ctx: Ctx; initialDoc
     unwrap(api.GET('/api/patient/free-days', { params: { query: { serviceTypeId, ...(doctorId == null ? {} : { doctorId }) } } }))
   return (
     <BookingWizard t={t} lang={lang} services={me.services ?? []} doctors={doctors} doctorServices={me.doctorServices}
-      length={daysOf(me)} initialDoctor={initialDoctor} initial={preset} onExit={back ? () => ctx.go(back) : null}
+      length={daysOf(me)} initialDoctor={initialDoctor} initialService={initialService} initial={preset} onExit={back ? () => ctx.go(back) : null}
       loadFreeDays={loadFreeDays} loadSlots={loadSlots}
       noneSoon={`${t('noFreeSoon')} ${callText(t, me.clinicContact)}`} errorText={(e) => errorText(t, e, me.clinicContact)}
       askTime={(args) => <AskTimeMini ctx={ctx} {...args} />}
@@ -1136,6 +1138,7 @@ function PlanScreen({ ctx, back, id }: { ctx: Ctx; back: Screen; id?: number }) 
   const plans = useQuery({ queryKey: ['patient-plans'], queryFn: () => unwrap(api.GET('/api/patient/plans')) })
   // Из «Моей улыбки» — выбранный план (их может быть несколько, в разных клиниках); иначе — последний
   const plan = (id != null ? plans.data?.find((p) => p.id === id) : undefined) ?? plans.data?.[0]
+  const next = useBookNext(ctx)
   // variant — выбранный вариант плана (V254), если врач прислал несколько
   const answer = useMutation<Schemas['PlanOffersPatientPlan'], ApiError, { kind: 'agree' | 'question'; variant?: number }>({
     mutationFn: ({ kind, variant }) => unwrap(kind === 'agree'
@@ -1155,11 +1158,34 @@ function PlanScreen({ ctx, back, id }: { ctx: Ctx; back: Screen; id?: number }) 
       {plans.isSuccess && !plan && <><h1>{t('planTitle')}</h1><p className="hint">{t('planNone')}</p></>}
       {plan && (
         <PlanView plan={plan} t={t} busy={answer.isPending} onAgree={(variant) => answer.mutate({ kind: 'agree', variant })} onAsk={() => answer.mutate({ kind: 'question' })}
-          onBook={() => ctx.go(bookStart())}
-          error={answer.error ? (answer.error.status === 404 ? t('planGone') : errorText(t, answer.error, ctx.me.clinicContact)) : null} />
+          onBook={() => ctx.go(bookStart())} onBookNext={() => next.mutate(plan)}
+          error={next.error ? errorText(t, next.error, ctx.me.clinicContact)
+            : answer.error ? (answer.error.status === 404 ? t('planGone') : errorText(t, answer.error, ctx.me.clinicContact)) : null} />
       )}
     </section>
   )
+}
+
+/**
+ * «Записаться на следующий шаг» плана: запись — в клинике плана (выбрана другая — сначала переключаем, как «Моя улыбка»),
+ * с услугой и врачом этапа; чего-то нет в записи клиники — мастер просто спросит это сам.
+ */
+function useBookNext(ctx: Ctx) {
+  const client = useQueryClient()
+  return useMutation<void, ApiError, Schemas['PlanOffersPatientPlan']>({
+    mutationFn: async (plan) => {
+      const p = plan.progress
+      if (!p) return
+      const smile = await client.fetchQuery({ queryKey: ['patient-smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
+      const current = smile.clinics?.find((c) => c.clinicId === p.clinicId)?.current ?? true
+      if (!current) {
+        await unwrap(api.PUT('/api/patient/clinic', { body: { clinicId: p.clinicId } }))
+        await client.invalidateQueries({ queryKey: ['me'] })
+      }
+      ctx.go({ name: 'book', serviceId: p.next?.serviceTypeId, doctorId: p.next?.doctorId, back: ctx.screen })
+    },
+    onError: () => haptic('error'),
+  })
 }
 
 /**
@@ -1168,6 +1194,7 @@ function PlanScreen({ ctx, back, id }: { ctx: Ctx; back: Screen; id?: number }) 
  */
 function SmileView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
   const client = useQueryClient()
+  const next = useBookNext(ctx)
   const switchTo = async (clinicId: number, current: boolean) => {
     if (current) return
     await unwrap(api.PUT('/api/patient/clinic', { body: { clinicId } }))
@@ -1187,6 +1214,7 @@ function SmileView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
       },
       openPlan: (id) => ctx.go({ name: 'plan', back: ctx.screen, id }),
       teeth: () => ctx.go({ name: 'teeth', back: ctx.screen }),
+      bookNext: (plan) => next.mutateAsync(plan),
       errorText: (e) => errorText(ctx.t, e, ctx.me.clinicContact),
     }} />
   )

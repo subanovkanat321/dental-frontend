@@ -5,6 +5,8 @@ import { ContactLinks } from '../lib/ContactLinks'
 import { PlanFormula } from '../medical/PlanFormula'
 import { somText, ZONE } from '../lib/time'
 import type { T } from './i18n'
+import { PlanProgress } from './care/PlanProgress'
+import { showsProgress } from './care/progress'
 import './planView.css'
 
 type Plan = Schemas['PlanOffersPatientPlan']
@@ -23,14 +25,17 @@ const dayOf = (instant: string) =>
  * (PatientApp) и на странице по ссылке из WhatsApp (site/PlanPage) — запросы делает тот, кто вставил.
  *
  * @param onBook нет — кнопки записи нет (на странице по ссылке записываются в боте или по телефону)
+ * @param onBookNext лечение идёт (прогресс с сервера) — «Записаться на следующий шаг» с услугой и врачом этапа вместо
+ *        «на 1-й этап»; нет — прогресс без кнопки
  */
-export function PlanView({ plan, t, onAgree, onAsk, onBook, busy = false, error }: {
+export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = false, error }: {
   plan: Plan
   t: T
   /** variantId — выбранный вариант, если врач прислал несколько (V254) */
   onAgree: (variantId?: number) => void
   onAsk: () => void
   onBook?: () => void
+  onBookNext?: () => void
   busy?: boolean
   error?: string | null
 }) {
@@ -47,6 +52,8 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, busy = false, error 
   const priorities = variant ? variant.priorities : plan.priorities
   const agreed = Boolean(plan.agreedAt)
   const [tooth, setTooth] = useState<number | null>(null)
+  // Лечение уже идёт — запись на следующий шаг в карточке прогресса, а не «на 1-й этап»
+  const nextInProgress = Boolean(onBookNext && showsProgress(plan) && plan.progress?.next)
   const label = (n: number, name?: string | null) => `${t('planVariant', { n })}${name ? ` — ${name}` : ''}`
   return (
     <div className="plan-view">
@@ -68,6 +75,7 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, busy = false, error 
         </>
       )}
       {plan.chosenNumber != null && <p className="tone-ok plan-view-chosen">✅ {t('planChosen', { v: label(plan.chosenNumber, plan.chosenName) })}</p>}
+      <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
       {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} t={t} selected={tooth} onSelect={(n) => setTooth((cur) => (cur === n ? null : n))} />}
       {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} />
         : <Stages stages={stages} t={t} tooth={tooth} />}
@@ -90,7 +98,7 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, busy = false, error 
             {variant ? `${t('planChoose')}: ${label(variant.number, variant.name)}` : t('planAgree')}
           </button>
         )}
-        {onBook && <button type="button" className={agreed ? 'btn primary' : 'btn'} onClick={onBook}>{t('planBook')}</button>}
+        {onBook && !nextInProgress && <button type="button" className={agreed ? 'btn primary' : 'btn'} onClick={onBook}>{t('planBook')}</button>}
         {!agreed && !plan.questionAt && <button type="button" className="btn" disabled={busy} onClick={onAsk}>{t('planAsk')}</button>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
