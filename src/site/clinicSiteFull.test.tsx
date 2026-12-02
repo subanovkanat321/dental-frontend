@@ -104,3 +104,58 @@ test('пустая клиника: первый экран с часами, ав
   expect(screen.queryByRole('list', { name: 'Клиника в цифрах' })).toBeNull()
   expect(screen.getByRole('region', { name: 'Как добраться и контакты' })).toHaveTextContent('Воскресеньевыходной')
 })
+
+/** Стандартные тексты с сервера (вымышленная клиника): как ответ /web/clinic у клиники, которая ничего не заполняла. */
+const defaults: NonNullable<ClinicPage['defaults']> = {
+  slogan: true, about: true, faq: true,
+  ru: { slogan: 'Стоматология в Бишкеке — запись онлайн за минуту', faq: [
+    { q: 'Как записаться на приём?', a: 'Нажмите «Записаться онлайн» на этой странице и выберите врача и удобное время.' },
+    { q: 'Будет ли больно?', a: 'Если это нужно для лечения, врач сделает обезболивание.' },
+  ] },
+  ky: { slogan: 'Бишкектеги стоматология — бир мүнөттө онлайн жазылуу', faq: [
+    { q: 'Кантип жазылса болот?', a: 'Ушул барактагы «Онлайн жазылуу» баскычын басыңыз.' },
+    { q: 'Ооруйбу?', a: 'Дарылоо үчүн керек болсо, дарыгер ооруну басуучу дары сайып берет.' },
+  ] },
+}
+const fresh: ClinicPage = {
+  name: 'Дент', city: 'Бишкек', address: 'ул. Ахунбаева 12', settingUp: false, bookingUrl: '/c/abc123#book',
+  hours: { days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], start: '09:00', end: '18:00' },
+  doctors: [{ fullName: 'Азамат Беков', id: 1 }], services: [],
+  profile: { amenities: [], slogan: defaults.ru.slogan, faq: defaults.ru.faq, sloganHidden: false, faqHidden: false }, defaults,
+}
+
+test('стандартные тексты: слоган и вопросы с сервера — по-русски и по-кыргызски', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json(fresh)))
+  const user = userEvent.setup()
+  render(<ClinicSite />)
+  expect(await screen.findByText('Стоматология в Бишкеке — запись онлайн за минуту')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Частые вопросы' })).toHaveTextContent('Как записаться на приём?')
+  expect(screen.getByRole('region', { name: 'О клинике' })).toHaveTextContent('Стоматология в Бишкеке, ул. Ахунбаева 12')
+  await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  expect(screen.getByText('Бишкектеги стоматология — бир мүнөттө онлайн жазылуу')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Көп берилүүчү суроолор' })).toHaveTextContent('Кантип жазылса болот?')
+})
+
+test('клиника убрала слоган и вопросы нарочно — их нет; свой слоган главнее стандартного', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({
+    ...fresh, profile: { amenities: [], faq: [], sloganHidden: true, faqHidden: true }, defaults: { ...defaults, slogan: false, faq: false },
+  } satisfies ClinicPage)))
+  const app = render(<ClinicSite />)
+  expect(await screen.findByRole('heading', { level: 1, name: 'Дент' })).toBeInTheDocument()
+  expect(document.querySelector('.cs-slogan')).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Частые вопросы' })).toBeNull()
+  expect(screen.queryByText(/Запишитесь онлайн за минуту/)).toBeNull()
+  app.unmount()
+
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({
+    ...fresh, profile: { ...fresh.profile!, slogan: 'Лечим с заботой' }, defaults: { ...defaults, slogan: false },
+  } satisfies ClinicPage)))
+  const user = userEvent.setup()
+  render(<ClinicSite />)
+  expect(await screen.findByText('Лечим с заботой')).toBeInTheDocument()
+  // Свой текст — один язык: по-кыргызски тот же
+  await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  expect(screen.getByText('Лечим с заботой')).toBeInTheDocument()
+})

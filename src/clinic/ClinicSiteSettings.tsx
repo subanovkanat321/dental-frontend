@@ -4,7 +4,7 @@ import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } fro
 import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
 import { SaveBar } from '../layout/SaveBar'
-import { AMENITIES, FAQ_TEMPLATES, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
+import { AMENITIES, autoAbout, FAQ_TEMPLATES, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
 import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
 import { openClinic } from '../lib/route'
@@ -14,6 +14,9 @@ import './clinicSite.css'
 
 type Profile = Schemas['ClinicProfile']
 type Photo = Schemas['ClinicPhotosPhoto']
+type Faq = Schemas['ClinicProfileFaq']
+/** Стандартные тексты сайта (по-русски): слоган и вопросы — с сервера, «О клинике» — автотекст из данных клиники. */
+type Standard = { slogan: string; about: string | null; faq: Faq[] }
 
 const MAX_FAQ = 10
 const MAX_PHOTOS = 8
@@ -23,12 +26,20 @@ const MAX_PHOTOS = 8
  * «О клинике», ориентир, бренды имплантов, частые вопросы и фото помещений. Своё «Сохранить» (адрес /api/clinic/profile),
  * отдельно от формы контактов выше. Меняет руководитель; остальные смотрят.
  */
-export function ClinicSiteSettings({ canEdit, page }: { canEdit: boolean; page: string | null }) {
+export function ClinicSiteSettings({ canEdit, page, code }: { canEdit: boolean; page: string | null; code: string | null }) {
   const profile = useQuery({ queryKey: ['clinic-profile'], queryFn: () => unwrap(api.GET('/api/clinic/profile')) })
+  // Стандартные тексты — из того же ответа, что видят пациенты (GET /web/clinic, кэш общий с «Мой сайт»)
+  const site = useQuery({
+    queryKey: ['clinic-site', code],
+    queryFn: () => unwrap(api.GET('/web/clinic', { params: { query: { code: code! } } })),
+    enabled: Boolean(code),
+  })
+  const d = site.data
+  const standard: Standard | null = d?.defaults ? { slogan: d.defaults.ru.slogan, about: autoAbout(d, 'ru'), faq: d.defaults.ru.faq } : null
   return (
     <>
-      {profile.isPending ? <Loading /> : profile.error ? <p className="error">{profile.error.message}</p>
-        : <ProfileForm saved={profile.data} canEdit={canEdit} page={page} />}
+      {profile.isPending || (code && site.isPending) ? <Loading /> : profile.error ? <p className="error">{profile.error.message}</p>
+        : <ProfileForm saved={profile.data} standard={standard} canEdit={canEdit} page={page} />}
       <ClinicPhotos canEdit={canEdit} />
     </>
   )
@@ -47,20 +58,51 @@ function Group({ id: anchor, title, hint, children }: { id?: string; title: stri
   )
 }
 
-function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolean; page: string | null }) {
+/** «Стандартный текст — можно изменить» или «Вернуть стандартный» под полем со стандартным значением. */
+function StdNote({ std, can, onReset, text = 'Стандартный текст — можно изменить', reset = 'Вернуть стандартный', children }: {
+  std: boolean; can: boolean; onReset: () => void; text?: string; reset?: string; children?: ReactNode
+}) {
+  if (std) return <p className="cs-std" role="note"><span aria-hidden="true">✨</span> {text}</p>
+  if (!can) return children ?? null
+  return (
+    <p className="hint cs-std-reset">{children}{children && ' '}
+      <button type="button" className="link" onClick={onReset}>{reset}</button></p>
+  )
+}
+
+function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; standard: Standard | null; canEdit: boolean; page: string | null }) {
   const client = useQueryClient()
+  // Своё не написано (null) и не убрано нарочно — в поле стандартный текст, его можно поправить (V294 бэкенда)
+  const sloganStd = Boolean(standard) && !saved.slogan && !saved.sloganHidden
+  const aboutStd = Boolean(standard?.about) && !saved.about
+  const faqStd = Boolean(standard) && saved.faq.length === 0 && !saved.faqHidden
   const [f, setF] = useState({
-    amenities: saved.amenities, implantBrands: saved.implantBrands ?? '', landmark: saved.landmark ?? '', slogan: saved.slogan ?? '',
-    foundedYear: saved.foundedYear ? String(saved.foundedYear) : '', about: saved.about ?? '', faq: saved.faq,
+    amenities: saved.amenities, implantBrands: saved.implantBrands ?? '', landmark: saved.landmark ?? '',
+    slogan: saved.slogan ?? (sloganStd ? standard!.slogan : ''), sloganStd,
+    foundedYear: saved.foundedYear ? String(saved.foundedYear) : '',
+    about: saved.about ?? (aboutStd ? standard!.about! : ''), aboutStd,
+    faq: faqStd ? standard!.faq : saved.faq, faqStd,
   })
   const { dirty, commit } = useDirty(f)
+  const faqOwn = f.faq.filter((x) => x.q.trim() || x.a.trim())
   const save = useMutation<Profile, ApiError>({
+    // Стандартное не сохраняем текстом — пусто: сервер подставит стандарт и обновит его, когда поменяются данные клиники.
+    // Своё стёрли до пусто — «не показывать» (нет стандартных текстов — оставляем как было)
     mutationFn: () => unwrap(api.PUT('/api/clinic/profile', {
-      body: { ...f, foundedYear: f.foundedYear ? Number(f.foundedYear) : undefined, faq: f.faq.filter((x) => x.q.trim() || x.a.trim()) },
+      body: {
+        amenities: f.amenities, implantBrands: f.implantBrands, landmark: f.landmark,
+        foundedYear: f.foundedYear ? Number(f.foundedYear) : undefined,
+        slogan: f.sloganStd ? '' : f.slogan,
+        sloganHidden: !f.sloganStd && !f.slogan.trim() && (Boolean(standard) || Boolean(saved.sloganHidden)),
+        about: f.aboutStd ? '' : f.about,
+        faq: f.faqStd ? [] : faqOwn,
+        faqHidden: !f.faqStd && faqOwn.length === 0 && (Boolean(standard) || Boolean(saved.faqHidden)),
+      },
     })),
     onSuccess: (p) => {
       commit()
       client.setQueryData(['clinic-profile'], p)
+      void client.invalidateQueries({ queryKey: ['clinic-site'] })
     },
   })
   const set = (patch: Partial<typeof f>) => {
@@ -70,7 +112,9 @@ function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolea
   const toggle = (code: Amenity) => set({
     amenities: AMENITIES.map((a) => a.code).filter((c) => (c === code ? !f.amenities.includes(c) : f.amenities.includes(c))),
   })
-  const setFaq = (i: number, patch: Partial<{ q: string; a: string }>) => set({ faq: f.faq.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
+  // Любая правка списка делает его своим: после сохранения стандартные вопросы больше не подставляются
+  const setFaq = (i: number, patch: Partial<Faq>) => set({ faq: f.faq.map((x, j) => (j === i ? { ...x, ...patch } : x)), faqStd: false })
+  const setFaqList = (faq: Faq[]) => set({ faq, faqStd: false })
   const unusedTemplates = FAQ_TEMPLATES.filter((t) => !f.faq.some((x) => x.q.trim() === t.q))
   const errors = save.error?.fieldErrors ?? {}
   const years = yearsSince(Number(f.foundedYear) || null)
@@ -84,8 +128,10 @@ function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolea
         <Group title="Страница клиники — как свой сайт" hint={<>Первый экран и «О клинике» на странице для пациентов{page && <> — <a href={page} target="_blank" rel="noopener noreferrer">открыть страницу ›</a></>}.</>}>
           <div className="about-row">
             <label className="field"><span>Слоган</span>
-              <input id="cs-field-slogan" value={f.slogan} maxLength={120} placeholder="Например: Лечим зубы без боли и страха" onChange={(e) => set({ slogan: e.target.value })} /></label>
+              <input id="cs-field-slogan" value={f.slogan} maxLength={120} placeholder="Например: Лечим зубы без боли и страха" onChange={(e) => set({ slogan: e.target.value, sloganStd: false })} /></label>
             <p className="hint">Одна строка под названием на первом экране. До 120 символов.</p>
+            {standard && <StdNote std={f.sloganStd} can={canEdit} onReset={() => set({ slogan: standard.slogan, sloganStd: true })}>
+              {!f.slogan.trim() && 'Пусто — на сайте не будет слогана.'}</StdNote>}
             {errors.slogan && <p className="error">{errors.slogan}</p>}
           </div>
           <div className="about-row">
@@ -97,8 +143,10 @@ function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolea
           <div className="about-row">
             <label className="field"><span>О клинике</span>
               <textarea id="cs-field-about" rows={5} maxLength={1000} value={f.about} placeholder="Кто вы, чем гордитесь, для кого клиника: семьи с детьми, сложное лечение, импланты…"
-                onChange={(e) => set({ about: e.target.value })} /></label>
+                onChange={(e) => set({ about: e.target.value, aboutStd: false })} /></label>
             <p className="hint">{f.about.length} из 1000 символов.</p>
+            {standard?.about && <StdNote std={f.aboutStd} can={canEdit} text="Стандартный текст из адреса, врачей и часов клиники — можно изменить"
+              onReset={() => set({ about: standard.about!, aboutStd: true })}>{!f.about.trim() && 'Пусто — на сайте будет стандартный текст.'}</StdNote>}
             {errors.about && <p className="error">{errors.about}</p>}
           </div>
         </Group>
@@ -127,22 +175,25 @@ function ProfileForm({ saved, canEdit, page }: { saved: Profile; canEdit: boolea
         </Group>
 
         <Group id="cs-field-faq" title="Частые вопросы" hint={`До ${MAX_FAQ} вопросов с ответами — внизу страницы клиники и в поиске Google.`}>
+          {standard && <StdNote std={f.faqStd} can={canEdit} text="Стандартные вопросы — можно изменить, убрать или добавить свои. После сохранения правок список станет вашим"
+            reset="Вернуть стандартные вопросы" onReset={() => set({ faq: standard.faq, faqStd: true })}>
+            {f.faq.length === 0 && 'Вопросов на сайте не будет.'}</StdNote>}
           {f.faq.map((x, i) => (
             <div key={i} className="cs-faq-item">
               <label className="field"><span>Вопрос {i + 1}</span>
                 <input value={x.q} maxLength={150} onChange={(e) => setFaq(i, { q: e.target.value })} /></label>
               <label className="field"><span>Ответ</span>
-                <textarea rows={2} maxLength={600} value={x.a} placeholder={FAQ_TEMPLATES.find((t) => t.q === x.q)?.a ?? 'Ответ клиники'}
+                <textarea rows={3} maxLength={600} value={x.a} placeholder={FAQ_TEMPLATES.find((t) => t.q === x.q)?.a ?? 'Ответ клиники'}
                   onChange={(e) => setFaq(i, { a: e.target.value })} /></label>
-              <button type="button" className="link danger" onClick={() => set({ faq: f.faq.filter((_, j) => j !== i) })}>Убрать вопрос</button>
+              <button type="button" className="link danger" onClick={() => setFaqList(f.faq.filter((_, j) => j !== i))}>Убрать вопрос</button>
             </div>
           ))}
           {f.faq.length < MAX_FAQ && (
             <div className="cs-faq-add">
               {unusedTemplates.map((t) => (
-                <button key={t.q} type="button" className="chip" onClick={() => set({ faq: [...f.faq, { q: t.q, a: '' }] })}>+ {t.q}</button>
+                <button key={t.q} type="button" className="chip" onClick={() => setFaqList([...f.faq, { q: t.q, a: '' }])}>+ {t.q}</button>
               ))}
-              <button type="button" className="chip" onClick={() => set({ faq: [...f.faq, { q: '', a: '' }] })}>+ Свой вопрос</button>
+              <button type="button" className="chip" onClick={() => setFaqList([...f.faq, { q: '', a: '' }])}>+ Свой вопрос</button>
             </div>
           )}
           {errors.faq && <p className="error">{errors.faq}</p>}
@@ -241,7 +292,8 @@ function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
   )
 }
 
-type Step = { title: string; done: boolean; go: () => void; count?: string }
+/** Пункт «Сайт заполнен на N%»; soft — заполнено базово (стандартным текстом): в процент идёт, но в советах остаётся. */
+type Step = { title: string; done: boolean; go: () => void; count?: string; soft?: string }
 
 /** Перейти к полю на этой странице: прокрутить и поставить курсор. */
 function focusField(id: string) {
@@ -282,12 +334,17 @@ export function MySite({ code }: { code: string }) {
     const withPhoto = d.doctors.filter((x) => x.photoUrl).length
     const withSpecialty = d.doctors.filter((x) => x.specialty).length
     const noPrice = d.services.filter((x) => x.priceSom == null).length
+    const std = d.defaults
+    const about = Boolean(p?.about) || Boolean(std?.about && autoAbout(d, 'ru'))
     steps.push(
-      { title: 'Слоган', done: Boolean(p?.slogan), go: () => focusField('cs-field-slogan') },
-      { title: 'Текст «О клинике»', done: Boolean(p?.about), go: () => focusField('cs-field-about') },
+      { title: 'Слоган', done: Boolean(p?.slogan), go: () => focusField('cs-field-slogan'),
+        soft: std?.slogan ? 'Напишите свой слоган (сейчас стандартный)' : undefined },
+      { title: 'Текст «О клинике»', done: about, go: () => focusField('cs-field-about'),
+        soft: std?.about && about ? 'Расскажите о клинике своими словами (сейчас стандартный текст)' : undefined },
       { title: 'Что есть в клинике', done: Boolean(p?.amenities.length), go: () => focusField('cs-field-amenities') },
       { title: 'Фото клиники', count: `${photos} из 8`, done: photos >= 3, go: () => focusField('cs-field-photos') },
-      { title: 'Частые вопросы', count: `${p?.faq.length ?? 0}`, done: (p?.faq.length ?? 0) >= 3, go: () => focusField('cs-field-faq') },
+      { title: 'Частые вопросы', count: `${p?.faq.length ?? 0}`, done: (p?.faq.length ?? 0) >= 3, go: () => focusField('cs-field-faq'),
+        soft: std?.faq ? 'Добавьте свои вопросы — о ценах, рассрочке, детях (сейчас стандартные)' : undefined },
       { title: 'Работаем с года', done: Boolean(p?.foundedYear), go: () => focusField('cs-field-foundedYear') },
       { title: 'Ориентир «Как нас найти»', done: Boolean(p?.landmark), go: () => focusField('cs-field-landmark') },
       { title: 'Точка на карте', done: d.lat != null, go: () => focusField('about-mapPoint') },
@@ -305,6 +362,7 @@ export function MySite({ code }: { code: string }) {
   const done = steps.filter((x) => x.done).length
   const percent = steps.length ? Math.round((done / steps.length) * 100) : 0
   const todo = steps.filter((x) => !x.done)
+  const better = steps.filter((x) => x.done && x.soft)
   return (
     <section id="my-site" className="card-block about-card my-site" aria-labelledby="my-site-title">
       <header className="about-card-head">
@@ -324,7 +382,7 @@ export function MySite({ code }: { code: string }) {
       {site.isPending && <Loading />}
       {d && (
         <div className="my-site-ready">
-          <p className="my-site-percent"><b>Сайт заполнен на {percent}%</b>{todo.length === 0 && ' — всё готово 🎉'}</p>
+          <p className="my-site-percent"><b>Сайт заполнен на {percent}%</b>{todo.length === 0 && (better.length ? ' — базово готово' : ' — всё готово 🎉')}</p>
           <div className="my-site-bar" role="progressbar" aria-label="Сайт заполнен" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${percent}%` }} />
           </div>
@@ -335,6 +393,14 @@ export function MySite({ code }: { code: string }) {
                 {todo.map((x) => (
                   <li key={x.title}><button type="button" className="link" onClick={x.go}>{x.title}{x.count && <span className="hint small"> ({x.count})</span>}</button></li>
                 ))}
+              </ul>
+            </>
+          )}
+          {better.length > 0 && (
+            <>
+              <p className="hint small">Стандартные тексты уже на сайте — сделайте их своими:</p>
+              <ul className="my-site-todo soft">
+                {better.map((x) => <li key={x.title}><button type="button" className="link" onClick={x.go}>{x.soft}</button></li>)}
               </ul>
             </>
           )}

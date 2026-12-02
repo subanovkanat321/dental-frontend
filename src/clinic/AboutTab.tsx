@@ -46,7 +46,7 @@ export function AboutTab({ me }: { me: Me }) {
       {clinic.data.code && <MySite code={clinic.data.code} />}
       <AboutForm me={me} clinic={clinic.data} />
       {/* Страница клиники как её сайт (V291): что есть в клинике, слоган, «О клинике», вопросы, фото — своё «Сохранить» */}
-      <ClinicSiteSettings canEdit={canEditPrices(me)} page={clinic.data.code ? `${window.location.origin}/c/${clinic.data.code}` : null} />
+      <ClinicSiteSettings canEdit={canEditPrices(me)} code={clinic.data.code ?? null} page={clinic.data.code ? `${window.location.origin}/c/${clinic.data.code}` : null} />
       {clinic.data.code && <BookingLinks clinicCode={clinic.data.code} />}
       {me.admin && <DepositSettings />}
     </>

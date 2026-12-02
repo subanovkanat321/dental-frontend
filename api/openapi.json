@@ -26933,6 +26933,12 @@
             "items" : {
               "$ref" : "#/components/schemas/ClinicProfileFaq"
             }
+          },
+          "sloganHidden" : {
+            "type" : "boolean"
+          },
+          "faqHidden" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "amenities", "faq" ]
@@ -33588,6 +33594,26 @@
         },
         "required" : [ "code", "title" ]
       },
+      "ClinicPageControllerDefaults" : {
+        "properties" : {
+          "slogan" : {
+            "type" : "boolean"
+          },
+          "about" : {
+            "type" : "boolean"
+          },
+          "faq" : {
+            "type" : "boolean"
+          },
+          "ru" : {
+            "$ref" : "#/components/schemas/ClinicPageControllerTexts"
+          },
+          "ky" : {
+            "$ref" : "#/components/schemas/ClinicPageControllerTexts"
+          }
+        },
+        "required" : [ "about", "faq", "ky", "ru", "slogan" ]
+      },
       "ClinicPageControllerDoctor" : {
         "properties" : {
           "fullName" : {
@@ -33742,6 +33768,9 @@
           "visitsDone" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "defaults" : {
+            "$ref" : "#/components/schemas/ClinicPageControllerDefaults"
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]
@@ -33764,6 +33793,20 @@
           }
         },
         "required" : [ "durationMinutes", "name" ]
+      },
+      "ClinicPageControllerTexts" : {
+        "properties" : {
+          "slogan" : {
+            "type" : "string"
+          },
+          "faq" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClinicProfileFaq"
+            }
+          }
+        },
+        "required" : [ "faq", "slogan" ]
       },
       "PatientSourcesChoice" : {
         "properties" : {

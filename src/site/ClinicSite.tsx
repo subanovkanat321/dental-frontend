@@ -9,7 +9,7 @@ import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicBooking } from './ClinicBooking'
 import { ClinicPrices } from './ClinicPrices'
 import { ClinicAbout, ClinicAmenities, ClinicContacts, ClinicFaq, ClinicGallery, ClinicStats } from './ClinicSections'
-import { autoAbout, childrenBadge, clinicTitle, hoursLine, PAYMENT_AMENITIES } from '../lib/clinicSite'
+import { autoAbout, childrenBadge, clinicTitle, hoursLine, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
 import './clinicSite.css'
 
 export { InAppHint } from './ClinicBooking'
@@ -153,6 +153,8 @@ export function ClinicSite() {
   const wa = d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.waText)}` : null
   const hasReviews = (d.reviews?.length ?? 0) > 0
   const p = d.profile
+  // Слоган и вопросы: свои или стандартные с сервера на языке страницы; убраны нарочно — нет
+  const texts = siteTexts(d, lang, t.tagline)
   const hasAmenities = Boolean(p?.implantBrands) || (p?.amenities ?? []).some((a) => !PAYMENT_AMENITIES.includes(a))
   const sections = ([
     [Boolean(p?.about ?? autoAbout(d, lang)), 'o-klinike', t.about],
@@ -160,7 +162,7 @@ export function ClinicSite() {
     [d.doctors.length > 0, 'vrachi', t.doctors],
     [(d.photos?.length ?? 0) > 0, 'foto', t.photos],
     [hasReviews, 'otzyvy', t.reviews],
-    [(p?.faq.length ?? 0) > 0, 'voprosy', t.faq],
+    [texts.faq.length > 0, 'voprosy', t.faq],
     [true, 'kontakty', t.contacts],
     [true, 'zapis', t.booking],
   ] as [boolean, string, string][]).filter(([on]) => on).map(([, id, text]) => [id, text] as [string, string])
@@ -171,7 +173,7 @@ export function ClinicSite() {
         <img className="cs-logo" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} />
         <div className="cs-hero-text">
           <h1>{name}</h1>
-          {d.settingUp ? <p role="status">{t.settingUp}</p> : <p className="cs-slogan">{p?.slogan ?? t.tagline}</p>}
+          {d.settingUp ? <p role="status">{t.settingUp}</p> : texts.slogan && <p className="cs-slogan">{texts.slogan}</p>}
           <div className="cs-hero-facts">
             <RatingBadge rating={d.rating} lang={lang} className="site-hero-rating" />
             {/* «✓ Проверена Tish» (V284) — здесь места хватает: подсказка текстом, не только во всплывающей подписи */}

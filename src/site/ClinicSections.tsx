@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { ContactLinks } from '../lib/ContactLinks'
-import { AMENITIES, autoAbout, PAYMENT_AMENITIES, yearsSince, yearsWord } from '../lib/clinicSite'
+import { AMENITIES, autoAbout, PAYMENT_AMENITIES, siteTexts, yearsSince, yearsWord } from '../lib/clinicSite'
 import type { ClinicPage } from './web'
 
 /**
@@ -164,7 +164,7 @@ function Lightbox({ photos, index, onIndex, onClose, t }: {
 
 /** Частые вопросы клиники — раскрывающимися строками (их же видит Google в FAQPage). */
 export function ClinicFaq({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
-  const faq = d.profile?.faq ?? []
+  const { faq } = siteTexts(d, lang)
   if (!faq.length) return null
   return (
     <section className="site-card cs-section" id={id} aria-labelledby="cs-faq-title">

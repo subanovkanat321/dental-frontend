@@ -11597,6 +11597,8 @@ export interface components {
             foundedYear?: number;
             about?: string;
             faq: components["schemas"]["ClinicProfileFaq"][];
+            sloganHidden?: boolean;
+            faqHidden?: boolean;
         };
         ClinicProfileFaq: {
             q: string;
@@ -14234,6 +14236,13 @@ export interface components {
             validUntil?: string;
             code: string;
         };
+        ClinicPageControllerDefaults: {
+            slogan: boolean;
+            about: boolean;
+            faq: boolean;
+            ru: components["schemas"]["ClinicPageControllerTexts"];
+            ky: components["schemas"]["ClinicPageControllerTexts"];
+        };
         ClinicPageControllerDoctor: {
             fullName: string;
             about?: string;
@@ -14283,6 +14292,7 @@ export interface components {
             anesthesiaFromSom?: number;
             /** Format: int64 */
             visitsDone?: number;
+            defaults?: components["schemas"]["ClinicPageControllerDefaults"];
         };
         ClinicPageControllerService: {
             name: string;
@@ -14291,6 +14301,10 @@ export interface components {
             /** Format: int32 */
             priceSom?: number;
             unit?: string;
+        };
+        ClinicPageControllerTexts: {
+            slogan: string;
+            faq: components["schemas"]["ClinicProfileFaq"][];
         };
         PatientSourcesChoice: {
             /** Format: int64 */

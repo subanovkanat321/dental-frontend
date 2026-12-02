@@ -39,3 +39,8 @@
 .my-site-todo .link { text-align: left; }
 .my-site-qr summary { cursor: pointer; color: var(--link); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .my-site-bar span { transition: none; } }
+
+/* Стандартный текст сайта (ClinicSiteDefaults бэкенда): пометка под полем и «Вернуть стандартный» */
+.cs-std { justify-self: start; margin: 0; padding: 4px 10px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink);
+  font-size: .85rem; font-weight: 500; }
+.cs-std-reset { margin: 0; }

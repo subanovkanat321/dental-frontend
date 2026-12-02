@@ -48,6 +48,22 @@ export const METHOD_SUGGESTIONS = [
   'Лечение каналов под микроскопом',
 ]
 
+type Faq = Schemas['ClinicProfileFaq']
+
+/**
+ * Слоган и частые вопросы на странице клиники на языке страницы. Свои тексты клиники — как есть; не написала — стандартные с
+ * сервера (defaults, ClinicSiteDefaults бэкенда: честные общие тексты из её данных, ru и ky); убрала нарочно — null и [].
+ * Ответ без defaults (бэкенд старее) — как раньше: свой слоган или fallback.
+ */
+export function siteTexts(d: { profile?: { slogan?: string; faq: Faq[] }; defaults?: Schemas['ClinicPageControllerDefaults'] },
+  lang: 'ru' | 'ky', fallback: string | null = null): { slogan: string | null; faq: Faq[] } {
+  const std = d.defaults
+  return {
+    slogan: std?.slogan ? std[lang].slogan : d.profile?.slogan ?? (std ? null : fallback),
+    faq: std?.faq ? std[lang].faq : d.profile?.faq ?? [],
+  }
+}
+
 /** Подсказки-шаблоны частых вопросов: вопрос подставляется, ответ клиника пишет сама (a — только пример в поле). */
 export const FAQ_TEMPLATES: { q: string; a: string }[] = [
   { q: 'Будет ли больно?', a: 'Лечим с современной анестезией — большинство пациентов ничего не чувствуют.' },
