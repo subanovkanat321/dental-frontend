@@ -90,3 +90,13 @@
 /* Прикус над картой зубов: «Постоянные / Молочные / Сменный» и «по возрасту» рядом */
 .dentition-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
 .dentition-switch .segments { margin: 0; }
+
+/* Кружок в редакторе зуба поверх картинки зуба сверху: части прозрачные с тонкой границей, отмеченные — цветом
+   состояния (полупрозрачно, зуб под ними виден); буквы с белой обводкой — читаются на эмали */
+.sd-bg { fill: var(--sunken); }
+.surface-diagram.photo .sd-seg { fill: transparent; stroke: rgb(255 255 255 / .85); stroke-width: 1.5; }
+.surface-diagram.photo [data-on] > .sd-seg { fill: var(--sd-on); fill-opacity: .62; stroke: #FFFFFF; }
+.surface-diagram.photo .sd-letter { fill: var(--text); stroke: rgb(255 255 255 / .9); stroke-width: 3.5px; paint-order: stroke; }
+.surface-diagram.photo [data-on] > .sd-letter { fill: #FFFFFF; stroke: rgb(0 0 0 / .35); }
+.surface-diagram.photo [role=button]:hover > .sd-seg { stroke: var(--accent); stroke-width: 2.5; }
+.surface-diagram.photo { width: 150px; height: 150px; }

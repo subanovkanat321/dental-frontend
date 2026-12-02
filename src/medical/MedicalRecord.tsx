@@ -13,7 +13,7 @@ import { PatientFiles } from './PatientFiles'
 import { ToothFormula } from './ToothFormula'
 import { DentitionSwitch } from './DentitionSwitch'
 import { dentitionByAge, type Dentition } from './dentition'
-import { ToothFigure, ToothLegendItem } from './ToothGlyph'
+import { ToothFigure, ToothLegendItem, ToothPreview } from './ToothGlyph'
 import { TeethHistory } from './TeethHistory'
 import { SurfacePicker } from './SurfaceDiagram'
 import { MultiToothPanel } from './MultiTeeth'
@@ -266,11 +266,16 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
   })
   return (
     <form className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-      <h3>Зуб {number}{tooth?.updatedAt ? <span className="hint"> · {tooth.doctorName ? `${tooth.doctorName}, ` : ''}{shortDate(tooth.updatedAt)}</span> : null}</h3>
-      <div className="segments wrap" role="group" aria-label="Состояние">
-        {Object.entries(TOOTH_STATES).map(([k, [label, icon]]) => (
-          <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k as State)}>{icon} {label}</button>
-        ))}
+      <div className="tooth-editor-head">
+        <ToothPreview number={number} state={state} surfaces={surfaces} />
+        <div>
+          <h3>Зуб {number}{tooth?.updatedAt ? <span className="hint"> · {tooth.doctorName ? `${tooth.doctorName}, ` : ''}{shortDate(tooth.updatedAt)}</span> : null}</h3>
+          <div className="segments wrap" role="group" aria-label="Состояние">
+            {Object.entries(TOOTH_STATES).map(([k, [label, icon]]) => (
+              <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k as State)}>{icon} {label}</button>
+            ))}
+          </div>
+        </div>
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       <label className="field"><span>Заметка</span>
