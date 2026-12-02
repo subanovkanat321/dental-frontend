@@ -83,7 +83,8 @@ function TimeRequestForm({ t, lang, code, info, serviceId, doctorId, date, onSen
   const websiteRef = useRef<HTMLInputElement>(null)
   const holder = info.legalName || t('holderDefault')
 
-  if (!info.available) {
+  // Самозапись выключена (off) — заявку всё равно принимаем: это не запись; настраивается или пауза — нет
+  if (!info.available && info.unavailable !== 'off') {
     return <p className="site-message" role="status">{info.unavailable === 'setting-up' ? t('settingUp') : t('webOff')}</p>
   }
 

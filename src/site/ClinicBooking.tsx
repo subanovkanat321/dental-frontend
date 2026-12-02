@@ -1,13 +1,16 @@
-import { forwardRef } from 'react'
+import { forwardRef, lazy, Suspense, useState } from 'react'
 
-import { inAppBrowser, tgLink } from './web'
+import { clinicCode, inAppBrowser, tgLink } from './web'
+
+// «Подберите мне время» — отдельным чанком, как форма записи: нужна только тем, кто нажал
+const WebTimeRequest = lazy(() => import('./TimeRequest').then((m) => ({ default: m.WebTimeRequest })))
 
 const TEXTS = {
   ru: {
     title: 'Записаться онлайн', book: 'Записаться онлайн в Telegram', bookWeb: 'Записаться на сайте — без Telegram',
     webHint: 'Выберите услугу, врача и свободное время — клиника подтвердит запись звонком.',
     tgHint: 'Запишитесь в Telegram: бот напомнит о приёме и покажет свободное время.',
-    off: 'Онлайн-запись в клинике сейчас по сообщению: напишите — подберём удобное время.',
+    off: 'Онлайн-записи в клинике сейчас нет: оставьте заявку — клиника подберёт удобное время и подтвердит. Или напишите.',
     pick: 'Подберите мне время', waBook: 'Записаться через WhatsApp', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
     soon: 'Клиника ещё настраивается — онлайн-запись откроется скоро. Пока можно позвонить или написать.',
     howTitle: 'Как записаться',
@@ -20,7 +23,7 @@ const TEXTS = {
     title: 'Онлайн жазылуу', book: 'Telegram аркылуу онлайн жазылуу', bookWeb: 'Сайтта жазылуу — Telegram’сыз',
     webHint: 'Кызматты, дарыгерди жана бош убакытты тандаңыз — клиника чалып ырастайт.',
     tgHint: 'Telegram аркылуу жазылыңыз: бот кабыл алуу тууралуу эскертет жана бош убакытты көрсөтөт.',
-    off: 'Клиникага азыр билдирүү аркылуу жазылышат: жазыңыз — ыңгайлуу убакыт табабыз.',
+    off: 'Клиникада азыр онлайн жазылуу жок: өтүнмө калтырыңыз — клиника ыңгайлуу убакыт тандап, ырастайт. Же жазыңыз.',
     pick: 'Мага убакыт тандап бериңиз', waBook: 'WhatsApp аркылуу жазылуу', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
     soon: 'Клиника азыр даярдалып жатат — онлайн жазылуу жакында ачылат. Азырынча чалсаңыз же жазсаңыз болот.',
     howTitle: 'Кантип жазылуу керек',
@@ -52,6 +55,7 @@ export type ClinicBookingProps = {
 export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(function ClinicBooking(
   { lang, bookingUrl, telegramUrl, settingUp, phones, whatsapp, promo, onBook }, ref) {
   const t = TEXTS[lang]
+  const [asking, setAsking] = useState(false)
   const online = Boolean(bookingUrl || telegramUrl)
   const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(t.waText)}` : null
   return (
@@ -76,10 +80,11 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
         <div className="cs-booking-way">
           <p>{t.off}</p>
           <div className="site-actions">
-            {wa && <a className="btn primary" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.waBook}</a>}
-            {wa && <a className="btn" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`${t.waText} ${t.pick}.`)}`}
-              target="_blank" rel="noopener noreferrer">🕑 {t.pick}</a>}
+            {/* Заявка в лист ожидания клиники (не запись): клиника подберёт время и подтвердит */}
+            <button type="button" className="btn primary" aria-expanded={asking} onClick={() => setAsking(!asking)}>🕑 {t.pick}</button>
+            {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.waBook}</a>}
           </div>
+          {asking && <Suspense fallback={null}><WebTimeRequest code={clinicCode()} lang={lang} /></Suspense>}
         </div>
       )}
       {(settingUp || !online) && !wa && phones?.length ? <p className="hint">{t.callHint}</p> : null}

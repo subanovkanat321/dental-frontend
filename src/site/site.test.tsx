@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
+import type { Schemas } from '../api/client'
 import { FREE_LINE, OFFER } from '../lib/brand'
 import { server } from '../test/server'
 import { Call } from './Call'
@@ -389,5 +390,10 @@ test('страница клиники: самозапись выключена �
   render(<ClinicSite />)
   const booking = await screen.findByRole('region', { name: 'Записаться онлайн' })
   expect(within(booking).getByRole('link', { name: /Записаться через WhatsApp/ })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996700999888/))
-  expect(within(booking).getByRole('link', { name: /Подберите мне время/ })).toBeInTheDocument()
+  // «Подберите мне время» — настоящая заявка в лист ожидания (не ссылка в WhatsApp)
+  server.use(http.get('*/web/booking', () => HttpResponse.json({ clinicName: 'Улыбка', available: false, unavailable: 'off', daysAhead: 14,
+    doctors: [], services: [{ id: 5, name: 'Осмотр и консультация', durationMinutes: 30 }] } satisfies Schemas['WebBookingServiceInfo'])))
+  await userEvent.click(within(booking).getByRole('button', { name: /Подберите мне время/ }))
+  expect(await within(booking).findByRole('form', { name: 'Подберём время' })).toBeInTheDocument()
+  expect(within(booking).getByRole('combobox', { name: 'Услуга' })).toHaveDisplayValue('Осмотр и консультация')
 })
