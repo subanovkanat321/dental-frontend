@@ -270,12 +270,12 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
         <ToothPreview number={number} state={state} surfaces={surfaces} />
         <div>
           <h3>Зуб {number}{tooth?.updatedAt ? <span className="hint"> · {tooth.doctorName ? `${tooth.doctorName}, ` : ''}{shortDate(tooth.updatedAt)}</span> : null}</h3>
-          <div className="segments wrap" role="group" aria-label="Состояние">
-            {Object.entries(TOOTH_STATES).map(([k, [label, icon]]) => (
-              <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k as State)}>{icon} {label}</button>
-            ))}
-          </div>
         </div>
+      </div>
+      <div className="segments wrap" role="group" aria-label="Состояние">
+        {Object.entries(TOOTH_STATES).map(([k, [label, icon]]) => (
+          <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k as State)}>{icon} {label}</button>
+        ))}
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       <label className="field"><span>Заметка</span>

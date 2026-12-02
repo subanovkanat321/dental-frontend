@@ -188,12 +188,12 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onSaved, onC
         <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} />
         <div>
           <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>
-          <div className="segments wrap" role="group" aria-label="Что сделали">
-            {STATES.map((k) => (
-              <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k)}>{TOOTH_STATES[k][1]} {TOOTH_STATES[k][0]}</button>
-            ))}
-          </div>
         </div>
+      </div>
+      <div className="segments wrap" role="group" aria-label="Что сделали">
+        {STATES.map((k) => (
+          <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k)}>{TOOTH_STATES[k][1]} {TOOTH_STATES[k][0]}</button>
+        ))}
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       <label className="field"><span>Заметка — необязательно</span>
