@@ -16031,6 +16031,25 @@
         }
       }
     },
+    "/web/short/{code}" : {
+      "get" : {
+        "tags" : [ "short-link-controller" ],
+        "operationId" : "shortLink",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/web/referral" : {
       "get" : {
         "tags" : [ "referral-controller" ],
@@ -27191,6 +27210,9 @@
           "hour" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "prepTip" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "enabled" ]
@@ -27214,9 +27236,12 @@
               "type" : "integer",
               "format" : "int32"
             }
+          },
+          "prepTip" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "enabled", "hour", "hours", "minute" ]
+        "required" : [ "enabled", "hour", "hours", "minute", "prepTip" ]
       },
       "AuditControllerSettingsChange" : {
         "properties" : {

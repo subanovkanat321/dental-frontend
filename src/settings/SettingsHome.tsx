@@ -75,13 +75,14 @@ function ServicesRow() {
 function AutoReminders({ admin }: { admin: boolean }) {
   const client = useQueryClient()
   const current = useQuery<Auto, ApiError>({ queryKey: AUTO_KEY, queryFn: () => unwrap(api.GET('/api/clinic/auto-reminders')) })
-  const save = useMutation<Auto, ApiError, { enabled: boolean; hour?: number }>({
+  const save = useMutation<Auto, ApiError, { enabled: boolean; hour?: number; prepTip?: boolean }>({
     mutationFn: (body) => unwrap(api.PUT('/api/clinic/auto-reminders', { body })),
     onSuccess: (now) => client.setQueryData(AUTO_KEY, now),
   })
   const v = current.data
   const enabled = save.isPending ? save.variables.enabled : v?.enabled
   const hour = save.isPending && save.variables.hour != null ? save.variables.hour : v?.hour
+  const prepTip = save.isPending && save.variables.prepTip != null ? save.variables.prepTip : v?.prepTip
   const time = (h: number, m = 0) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
   return (
     <section className="settings-group" aria-label="Напоминания пациентам">
@@ -109,6 +110,15 @@ function AutoReminders({ admin }: { admin: boolean }) {
                 {!v.hours.includes(v.hour) && <span className="hint small">Сейчас — в {time(v.hour, v.minute)}</span>}
               </div>
             )}
+            {/* Памятка первого визита (V293 бэкенда): строка к стандартному тексту, свой текст клиники не меняется */}
+            <label className="toggle-row">
+              <span className="toggle-row-text">
+                <strong>Памятка перед первым визитом</strong>
+                <span className="hint">Новому пациенту — строка «перед приёмом лучше поесть и почистить зубы; возьмите список лекарств», ребёнку — как его подготовить. Только в стандартном тексте.</span>
+              </span>
+              <input type="checkbox" role="switch" className="switch" checked={Boolean(prepTip)} disabled={!admin || save.isPending}
+                aria-label="Памятка перед первым визитом" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), prepTip: e.target.checked })} />
+            </label>
             {!enabled && <p className="reminder-warning" role="status">Бот сам не напоминает — нажимайте «Напомнить» в карточке приёма.</p>}
             {!admin && <p className="hint small">Меняет руководитель клиники.</p>}
             {save.error && <p className="error" role="alert">{save.error.fieldErrors.hour ?? save.error.message}</p>}

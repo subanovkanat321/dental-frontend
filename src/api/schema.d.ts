@@ -6340,6 +6340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/short/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shortLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/referral": {
         parameters: {
             query?: never;
@@ -11698,6 +11714,7 @@ export interface components {
             enabled: boolean;
             /** Format: int32 */
             hour?: number;
+            prepTip?: boolean;
         };
         AutoRemindersControllerAutoRemindersView: {
             enabled: boolean;
@@ -11706,6 +11723,7 @@ export interface components {
             /** Format: int32 */
             minute: number;
             hours: number[];
+            prepTip: boolean;
         };
         AuditControllerSettingsChange: {
             disabled: string[];
@@ -29721,6 +29739,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ClinicLeadsMatch"][];
                 };
+            };
+        };
+    };
+    shortLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

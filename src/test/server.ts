@@ -167,7 +167,7 @@ export const server = setupServer(
   http.get('*/api/birthdays/today', () => HttpResponse.json({ date: '2026-11-20', items: [] } satisfies Schemas['BirthdaysToday'])),
   http.get('*/api/clinic/birthday-settings', () => HttpResponse.json({ autoGreet: false, greetHour: 10 } satisfies Schemas['BirthdaysSettings'])),
   // «Настройки → Главное»: напоминания накануне включены в 18:00 (V276), оценка — через 2 часа, «Позвать снова» выключено
-  http.get('*/api/clinic/auto-reminders', () => HttpResponse.json({ enabled: true, hour: 18, minute: 0, hours: [12, 15, 18] } satisfies Schemas['AutoRemindersControllerAutoRemindersView'])),
+  http.get('*/api/clinic/auto-reminders', () => HttpResponse.json({ enabled: true, hour: 18, minute: 0, hours: [12, 15, 18], prepTip: true } satisfies Schemas['AutoRemindersControllerAutoRemindersView'])),
   http.get('*/api/clinic/review-timing', () => HttpResponse.json({ timing: 'TWO_HOURS' } satisfies Schemas['ReviewSettingsControllerReviewTimingView'])),
   http.get('*/api/clinic/comeback-auto', () => HttpResponse.json({
     settings: { enabled: false, plan: true, recall: true, noShow: true, cancelled: true, sendHour: 11, dailyLimit: 20 },

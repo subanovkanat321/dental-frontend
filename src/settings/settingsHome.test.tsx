@@ -17,7 +17,7 @@ type Me = Schemas['BookingViewsMe']
 
 afterEach(() => { window.location.hash = '' })
 
-function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19] }) {
+function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19], prepTip: true }) {
   const sent: Schemas['AutoRemindersControllerAutoRemindersRequest'][] = []
   let now = start
   server.use(
@@ -26,7 +26,7 @@ function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: 
     http.put('*/api/clinic/auto-reminders', async ({ request }) => {
       const body = await request.json() as Schemas['AutoRemindersControllerAutoRemindersRequest']
       sent.push(body)
-      now = { ...now, enabled: body.enabled, hour: body.hour ?? now.hour }
+      now = { ...now, enabled: body.enabled, hour: body.hour ?? now.hour, prepTip: body.prepTip ?? now.prepTip }
       return HttpResponse.json(now)
     }),
   )
@@ -95,4 +95,16 @@ test('частная практика: в «Пациенты и скидки» �
   // По адресу — открывается
   openItem('patients/discounts')
   expect(await screen.findByRole('tab', { name: 'Скидки' })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('«Памятка перед первым визитом» в «Напоминаниях пациентам»: включена по умолчанию, выключается сразу', async () => {
+  const sent = autoBackend()
+  openItem('main')
+  renderApp()
+  const box = await screen.findByRole('region', { name: 'Напоминания пациентам' })
+  const tip = await within(box).findByRole('switch', { name: 'Памятка перед первым визитом' })
+  expect(tip).toBeChecked()
+  await userEvent.click(tip)
+  await waitFor(() => expect(sent).toEqual([{ enabled: true, prepTip: false }]))
+  await waitFor(() => expect(within(box).getByRole('switch', { name: 'Памятка перед первым визитом' })).not.toBeChecked())
 })
