@@ -252,6 +252,8 @@ export function Directory() {
           <h2 id="catalog-prices">{t.prices}</h2>
           <ul className="price-related-list">
             {topics.map((p) => <li key={p.slug}><a href={p.url}>{p.title}</a></li>)}
+            {/* Статьи «Полезно знать» (/articles): сколько стоит имплант, болит зуб… — с ценами клиник */}
+            <li><a href="/articles">📖 {lang === 'ky' ? 'Пайдалуу маалымат' : 'Полезно знать'}</a></li>
           </ul>
         </nav>
       )}

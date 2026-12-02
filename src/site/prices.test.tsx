@@ -30,7 +30,7 @@ const PAGE: PricePage = {
     rating: { average: 4.8, count: 5 }, bookingUrl: '/c/osh1#book' }],
   minSom: 1200, maxSom: 1200, faq: [{ question: 'Сколько стоит удаление зуба в Оше?', answer: 'В 1 клинике Tish в Оше — от 1 200 сом.' }],
   cities: TOPICS[0]!.cities, related: [{ slug: 'chistka-zubov', title: 'Профессиональная чистка зубов', url: '/prices/chistka-zubov' }],
-  updatedOn: '2026-11-30',
+  updatedOn: '2026-11-30', articles: [],
 }
 
 test('адрес страницы цен: услуга и город', () => {
@@ -100,5 +100,7 @@ test('каталог: под поиском «удаление» — «Цены 
   render(<Directory />)
   expect(await screen.findByRole('link', { name: 'Цены на удаление зуба ›' })).toHaveAttribute('href', '/prices/udalenie-zuba')
   const nav = screen.getByRole('navigation', { name: 'Цены на услуги' })
-  expect(within(nav).getAllByRole('link')).toHaveLength(3)
+  // Три страницы цен и «Полезно знать» (статьи)
+  expect(within(nav).getAllByRole('link')).toHaveLength(4)
+  expect(within(nav).getByRole('link', { name: '📖 Полезно знать' })).toHaveAttribute('href', '/articles')
 })
