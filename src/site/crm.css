@@ -1,0 +1,8 @@
+/* Лендинг /crm (Crm.tsx): заголовки разделов с отступом, частые вопросы — как на страницах цен. */
+.crm-page > h2 { margin-top: 28px; margin-bottom: 10px; }
+.crm-page .site-ctas { flex-wrap: wrap; }
+.crm-faq details { border-bottom: 1px solid var(--separator); padding: 10px 0; }
+.crm-faq details:last-child { border-bottom: none; }
+.crm-faq summary { cursor: pointer; font-weight: 600; }
+.crm-faq details p { margin-top: 8px; color: var(--hint); }
+.crm-page > .hint { margin-top: 24px; }
