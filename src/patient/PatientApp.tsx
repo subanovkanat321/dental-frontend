@@ -595,13 +595,14 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
           <span className="hint">{t('sourceOptional')}</span>
         </div>
       )}
+      {/* Итог — над согласием: кнопка «Записаться» в Telegram внизу экрана (MainButton) и плашку под собой не закрывает */}
+      {chosen && <BookingPlate t={t} lang={lang} chosen={chosen} via="telegram" />}
       <label className="consent"><input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErrors({}) }} />
         {' '}{who === 'self' ? t('consent', { holder: me.clinic?.legalName || t('holderDefault') })
           : t('consentFor', { name: relativeName || t('relativeDefault'), holder: me.clinic?.legalName || t('holderDefault') })}</label>
       <button type="button" className="link privacy-link" onClick={() => ctx.go({ name: 'privacy', back: ctx.screen })}>{t('privacy')}</button>
       {errors.consent && <p className="error">{errors.consent}</p>}
       {errors.form && <p className="error" role="alert">{errors.form}</p>}
-      {chosen && <BookingPlate t={t} lang={lang} chosen={chosen} via="telegram" />}
       {active && <MainButton busy={book.isPending} onClick={submit} text={t('book')} />}
     </div>
   )
