@@ -1,77 +1,248 @@
 /*
- * Страница клиники /c/<код> как одностраничный сайт клиники (ClinicSite): первый экран, чипы разделов, разделы друг под
- * другом, плавающая «Записаться» на телефоне. Цвета и отступы — токены DESIGN.md (site.css задаёт их для сайта).
+ * Сайт клиники /c/<код> (короткий tish.kg/<код>) — по системе «как olio.kg» (владелец, 2026-12-02; разбор — DESIGN.md,
+ * Decisions Log): один общий мягкий фон на всю страницу (.cs-bg — фиксированный слой), разделы без своих фонов, контент —
+ * колонка 1120px (.cs-wrap; узкая 720px — .narrow: цены, вопросы), карточки — «стекло» (.cs-glass: полупрозрачный фон,
+ * размытие, белая рамка, мягкая длинная тень), радиус 24, кнопки-«таблетки», один шрифт (Golos Text). Цвет действия —
+ * бирюзовый Tish (primary), тёплый — только акция. Тёмная тема — те же роли на тёмном стекле.
  */
-.clinic-site { padding-bottom: 96px; }
-.clinic-site .cs-section, .clinic-site .cs-anchor { scroll-margin-top: 64px; }
+.site-page.clinic-site { max-width: none; margin: 0; padding: 0; display: block; overflow-x: clip; position: relative; isolation: isolate;
+  font-family: 'Golos Text', system-ui, sans-serif; background: transparent; }
+body.site:has(.clinic-site) { background: var(--page); }
+.clinic-site { --cs-gutter: 20px; --cs-r: 24px; --cs-band-y: 48px;
+  --cs-glass: rgb(255 255 255 / .55); --cs-glass-strong: rgb(255 255 255 / .72); --cs-glass-line: rgb(255 255 255 / .8);
+  --cs-glass-shadow: 0 1px 2px rgb(15 42 48 / .04), 0 24px 48px -24px rgb(15 42 48 / .28);
+  --cs-ink: var(--text); --cs-muted: var(--hint); --cs-star: #FFB400; }
+:root[data-theme=dark] .clinic-site { --cs-glass: rgb(19 37 42 / .58); --cs-glass-strong: rgb(19 37 42 / .78); --cs-glass-line: rgb(255 255 255 / .08);
+  --cs-glass-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 24px 48px -24px rgb(0 0 0 / .7); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .clinic-site { --cs-glass: rgb(19 37 42 / .58); --cs-glass-strong: rgb(19 37 42 / .78);
+  --cs-glass-line: rgb(255 255 255 / .08); --cs-glass-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 24px 48px -24px rgb(0 0 0 / .7); } }
+.site-page.clinic-site h1, .site-page.clinic-site h2, .site-page.clinic-site h3, .site-page.clinic-site .btn { font-family: inherit; }
 
-.cs-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; padding: 20px;
-  border-radius: 16px; background: var(--accent-soft); }
-.cs-logo { width: 64px; height: auto; }
-.cs-logo.photo { width: 72px; height: 72px; border-radius: 16px; object-fit: cover; background: var(--card); }
-.cs-hero-text { display: grid; gap: 8px; min-width: 0; }
-.cs-slogan { color: var(--hero-ink); font-size: 1.02rem; }
-.cs-hero-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.cs-hero-facts .site-hero-rating { margin: 0; }
-.cs-hero .site-badge.verified { background: var(--card); }
-.cs-hero-address { color: var(--hero-ink); }
-.cs-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.cs-hero-actions .btn { flex: 0 1 auto; padding-inline: 18px; }
-.cs-hero-actions .btn.primary { flex: 1 1 100%; }
+/* Общий фон страницы: база page + мягкие пятна бирюзы и тёплое — фиксированно, за всем контентом */
+.cs-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background: radial-gradient(60% 50% at 85% 5%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 5% 40%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 95% 85%, color-mix(in srgb, #F2A65A 14%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 70%, var(--page)) 0%, var(--page) 60%); }
+.cs-bg span { position: absolute; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--accent) 16%, transparent); }
+.cs-bg span:nth-child(1) { width: 520px; height: 520px; right: -180px; top: -160px; }
+.cs-bg span:nth-child(2) { width: 260px; height: 260px; left: -90px; top: 46%; }
+.cs-bg span:nth-child(3) { width: 140px; height: 140px; right: 12%; bottom: 8%; }
 
-.cs-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; margin: 0 -16px; padding: 8px 16px; overflow-x: auto;
-  scrollbar-width: none; background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(6px); }
-.cs-nav::-webkit-scrollbar { display: none; }
-.cs-nav a { flex: none; padding: 6px 14px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
-  color: var(--text); font-size: .9rem; text-decoration: none; white-space: nowrap; }
-.cs-nav a:hover { border-color: var(--accent); color: var(--link); }
-.cs-nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cs-glass { background: var(--cs-glass); border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow); border-radius: var(--cs-r);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+.cs-wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding-inline: var(--cs-gutter); box-sizing: border-box; min-width: 0; }
+.cs-wrap.narrow { max-width: 760px; }
+.cs-band { padding-block: var(--cs-band-y); scroll-margin-top: 104px; }
+.cs-band > .cs-wrap { display: grid; gap: 24px; }
+.site-page.clinic-site h2 { font-weight: 700; font-size: clamp(26px, 7.4vw, 32px); line-height: 1.1; letter-spacing: -.025em; color: var(--cs-ink); }
+.cs-h3, .site-page.clinic-site h3 { font-weight: 700; font-size: 18px; line-height: 1.15; margin: 0; }
+.cs-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.cs-eyebrow { margin: 0 0 6px !important; color: var(--accent-ink); font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.cs-lead { margin-top: 10px !important; color: var(--cs-muted); font-size: 16px; line-height: 1.55; max-width: 720px; }
+.clinic-site .btn { border-radius: 999px; font-weight: 700; }
+.clinic-site .btn.primary { box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--accent) 70%, transparent); transition: transform .15s ease-out, box-shadow .15s ease-out; }
+.clinic-site .btn.primary:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--accent) 80%, transparent); }
+.clinic-site .btn.small { min-height: 36px; padding: 7px 14px; font-size: 14px; }
+.clinic-site .btn:not(.primary):not([data-tone]) { background: var(--cs-glass-strong); border-color: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--accent-ink); }
+.clinic-site .btn[data-tone=wa] { background: #25A35A; border-color: #25A35A; color: #fff; box-shadow: 0 12px 26px -10px rgb(37 163 90 / .7); }
+.cs-pill { justify-self: start; padding-inline: 24px !important; }
 
-.cs-doctors { display: grid; gap: 12px; }
-.cs-doctor { display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid var(--separator); border-radius: 12px; }
-.cs-doctor .site-doctor img, .cs-doctor .site-doctor .initials { width: 64px; height: 64px; }
-.cs-doctor .site-doctor a { color: inherit; }
-.cs-doctor-about { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.cs-doctor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.cs-doctor-actions .btn { flex: 1 1 150px; min-height: 44px; padding-inline: 10px; white-space: nowrap; }
+/* Появление разделов при прокрутке: прячем, только если движение включено (html.cs-motion ставит motion.ts) */
+.cs-motion .cs-reveal { opacity: 0; transform: translateY(18px); transition: opacity .5s ease-out, transform .5s ease-out; }
+.cs-motion .cs-reveal.in { opacity: 1; transform: none; }
 
-.cs-booking { border-color: var(--accent); }
-.cs-booking-way { display: grid; gap: 6px; }
-.cs-how summary { cursor: pointer; color: var(--link); font-weight: 600; }
-.cs-how .site-how { margin-top: 8px; }
+/* ── Липкая шапка: «‹ Клиники Tish», язык, WhatsApp; ниже — название и разделы ── */
+.cs-header { position: sticky; top: 0; z-index: 25; background: color-mix(in srgb, var(--card) 55%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border-bottom: 1px solid var(--cs-glass-line);
+  box-shadow: 0 10px 30px -18px rgb(15 42 48 / .35); }
+.cs-header-row .site-top { min-height: 44px; }
+.cs-header .site-back { min-height: 40px; font-size: .88rem; white-space: nowrap; padding-right: 6px; }
+@media (max-width: 420px) { .cs-header .lang-switch button { font-size: .78rem !important; padding: 2px 8px !important; } .cs-header-right { gap: 6px; } }
+.cs-header-right { display: inline-flex; align-items: center; gap: 8px; }
+.cs-header .lang-switch button { min-height: 32px !important; padding: 2px 10px !important; background: var(--cs-glass-strong) !important; }
+.cs-round { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff; text-decoration: none; flex: none; }
+.cs-round.wa { background: #25A35A; box-shadow: 0 8px 18px -8px rgb(37 163 90 / .8); }
+.cs-nav-inner { display: flex; align-items: center; gap: 16px; }
+.cs-nav-name { display: none; }
+.cs-nav-links { display: flex; gap: 2px; flex: 1; min-width: 0; padding-block: 4px 8px; overflow-x: auto; scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.cs-nav-links::-webkit-scrollbar { display: none; }
+.cs-nav-links a { flex: none; padding: 6px 12px; border-radius: 999px; color: var(--cs-muted); font-size: .9rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }
+.cs-nav-links a:hover { color: var(--cs-ink); background: var(--cs-glass-strong); }
+.cs-nav-links a[aria-current=true] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.cs-nav-links a:focus-visible, .cs-nav-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.cs-sticky { position: fixed; inset: auto 0 0 0; z-index: 10; display: flex; padding: 10px 16px max(10px, env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--page) 70%, transparent); transition: transform .2s, opacity .2s; }
-.cs-sticky .btn { flex: 1; box-shadow: 0 6px 18px rgb(14 138 128 / .28); }
-.cs-sticky.hidden { transform: translateY(110%); opacity: 0; pointer-events: none; }
+/* ── Первый экран: слева факты, справа запись ── */
+.cs-hero { padding: 28px 0 36px; }
+.cs-hero-grid { display: grid; gap: 28px; align-items: start; }
+.cs-hero-text { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.cs-kicker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-self: start; padding: 6px 14px; border-radius: 999px; background: var(--cs-glass-strong);
+  border: 1px solid var(--cs-glass-line); color: var(--accent-ink); font-size: .85rem; font-weight: 700; box-shadow: var(--cs-glass-shadow); }
+.cs-kicker .cs-verified { padding: 0; background: none; color: var(--accent-ink); font-weight: 700; }
+.clinic-site .cs-hero h1 { margin: 0; font-weight: 700; font-size: clamp(32px, 9.2vw, 40px); line-height: 1.06; letter-spacing: -.025em; text-wrap: balance; color: var(--cs-ink); }
+.cs-slogan { font-size: 17px; line-height: 1.5; color: var(--cs-muted); max-width: 46ch; }
+.cs-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
+.cs-facts li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 18px; background: var(--cs-glass-strong); }
+.cs-facts b { font-weight: 700; font-size: 19px; line-height: 1.1; color: var(--accent-ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cs-facts span { color: var(--cs-muted); font-size: 13px; line-height: 1.3; }
+.cs-hero-facts { display: grid; gap: 6px; }
+.cs-hero-address { color: var(--cs-muted); }
+.cs-open { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 5px 12px; border-radius: 999px; background: var(--cs-glass-strong); font-weight: 600; font-size: .9rem; margin: 0 !important; }
+.cs-open-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.cs-open.is-open { color: var(--ok-ink); }
+.cs-open.is-open .cs-open-dot { background: #1FA35C; box-shadow: 0 0 0 4px rgb(31 163 92 / .18); }
+.cs-open.is-closed .cs-open-dot { background: #C98A00; }
+.cs-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.cs-hero-actions .btn { flex: 1 1 auto; min-height: 50px; }
 
+/* Ближайшее свободное время — строкой-стеклом под фактами */
+.cs-slot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; padding: 12px 14px; border-radius: 20px; }
+.cs-slot img, .cs-slot .initials { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--accent-soft);
+  color: var(--accent-ink); font-weight: 700; }
+.cs-slot-text { display: grid; gap: 1px; min-width: 0; }
+.cs-slot-label { display: flex; align-items: center; gap: 6px; color: var(--accent-ink); font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.cs-slot-when { font-size: 1rem; }
+.cs-slot-when b { font-size: 1.2rem; color: var(--accent-ink); }
+.cs-slot .btn { grid-column: 1 / -1; min-height: 44px; }
+.cs-live { width: 8px; height: 8px; border-radius: 50%; background: #1FA35C; animation: cs-live 2s infinite; }
+@keyframes cs-live { 0% { box-shadow: 0 0 0 0 rgb(31 163 92 / .5); } 70% { box-shadow: 0 0 0 8px rgb(31 163 92 / 0); } 100% { box-shadow: 0 0 0 0 rgb(31 163 92 / 0); } }
 
-/* Плитки «заслуги»: настоящие числа из базы */
-.cs-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.cs-stats li { display: grid; gap: 2px; padding: 14px 12px; border: 1px solid var(--separator); border-radius: 14px; background: var(--card); text-align: center; }
-.cs-stats b { font: 600 1.5rem/1.1 var(--display); color: var(--accent-ink); }
-.cs-stats span { color: var(--hint); font-size: .85rem; }
-.cs-about-text { white-space: pre-line; line-height: 1.6; max-width: 72ch; }
+/* Онлайн-запись в первом экране: стеклянная карточка с бирюзовой шапкой, внутри — мастер записи (patient.css) */
+.cs-form { border-radius: 28px; overflow: hidden; scroll-margin-top: 110px; background: var(--cs-glass-strong); }
+.cs-form-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; background: linear-gradient(135deg, var(--accent), var(--accent-hover)); color: var(--accent-text); }
+.cs-form-head strong { display: block; font-size: 20px; letter-spacing: -.02em; }
+.cs-form-head span span { display: block; font-size: 13px; opacity: .9; }
+.cs-form-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgb(255 255 255 / .2); font-size: 1.2rem; flex: none; }
+.cs-form-body { padding: 16px 18px 20px; }
+.cs-form .web-book { padding: 0; }
+.cs-form .screen.wizard { padding: 0; min-height: 0; background: none; }
+.cs-form .wiz-title { font-size: 1.1rem; }
+.cs-hero-photo { aspect-ratio: 4 / 3; overflow: hidden; display: grid; place-items: center; border-radius: 28px; }
+.cs-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+.cs-hero-photo .cs-hero-mascot { width: 40%; height: auto; object-fit: contain; opacity: .9; }
 
-/* «Что есть в клинике» */
-.cs-badges { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.cs-badges li { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--text); }
-.cs-badges li > span:first-child { font-size: 1.15rem; }
-.cs-brands { color: var(--text); }
+/* Акция (?promo=) — тёплая плашка */
+.cs-promo { display: flex; align-items: center; gap: 12px; padding: 14px 18px; margin-bottom: 8px; background: color-mix(in srgb, var(--promo-bg) 80%, transparent); border-color: var(--promo-line); }
+.cs-promo strong { color: var(--promo-ink); }
+.cs-promo-icon { font-size: 1.6rem; }
 
-/* Карточка врача: возраст детей и методики */
+/* ── О клинике ── */
+.cs-about-band > .cs-wrap { gap: 32px; }
+.cs-about { display: grid; gap: 24px; }
+.cs-about-copy { display: grid; gap: 16px; align-content: start; }
+.cs-about-text { white-space: pre-line; line-height: 1.6; font-size: 16px; max-width: 64ch; }
+.cs-about-photos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.cs-about-photos.n1 { grid-template-columns: 1fr; }
+.cs-about-photos img { width: 100%; height: 100%; min-height: 200px; max-height: 340px; object-fit: cover; padding: 0; }
+.cs-about-photos img:nth-child(2) { margin-top: 32px; }
+.cs-amenities { display: grid; gap: 14px; }
+.cs-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: min(70%, 240px); gap: 12px; margin: 0 calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px;
+  list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.cs-tiles::-webkit-scrollbar { display: none; }
+.cs-tiles li { scroll-snap-align: start; display: grid; gap: 6px; align-content: start; padding: 20px; transition: transform .2s ease-out; }
+.cs-tile-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent-soft); font-size: 1.4rem; margin-bottom: 4px; }
+.cs-tiles strong { font-size: 16px; line-height: 1.3; }
+.cs-brands { color: var(--cs-ink); }
+
+/* ── Услуги карточками ── */
+.cs-cards { display: grid; grid-auto-flow: column; grid-auto-columns: min(74%, 274px); gap: 16px; margin: 0 calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px;
+  list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.cs-cards::-webkit-scrollbar { display: none; }
+.cs-card { scroll-snap-align: start; display: grid; grid-template-rows: auto 1fr; overflow: hidden; transition: transform .2s ease-out, box-shadow .2s ease-out; }
+.cs-card-art { display: grid; place-items: center; height: 132px; font-size: 3.2rem;
+  background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .7), transparent 55%), linear-gradient(150deg, var(--accent-soft), color-mix(in srgb, var(--accent) 22%, var(--accent-soft))); }
+.cs-card-art.g-surgery, .cs-card-art.g-implants { background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .7), transparent 55%), linear-gradient(150deg, #E6EEFB, #C9D9F5); }
+.cs-card-art.g-aesthetics, .cs-card-art.g-orthodontics { background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .7), transparent 55%), linear-gradient(150deg, #F7ECF5, #EBCFE4); }
+.cs-card-art.g-kids, .cs-card-art.g-hygiene { background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .7), transparent 55%), linear-gradient(150deg, #FFF3DE, #F8DDB0); }
+.cs-card-art.g-prosthetics, .cs-card-art.g-xray { background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .7), transparent 55%), linear-gradient(150deg, #ECF3E6, #CFE3BF); }
+:root[data-theme=dark] .cs-card-art { filter: saturate(.7) brightness(.55); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cs-card-art { filter: saturate(.7) brightness(.55); } }
+.cs-card-body { display: grid; gap: 6px; align-content: start; padding: 16px 18px 18px; }
+.cs-card-meta { color: var(--cs-muted); font-size: 14px; }
+.cs-card-meta b { color: var(--cs-ink); }
+.cs-card-list { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cs-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cs-more { justify-self: center; }
+
+/* ── Цены: узкая колонка, строки — плашки ── */
+.cs-services-tools { display: grid; gap: 12px; }
+.cs-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--cs-gutter)); padding: 2px var(--cs-gutter); }
+.cs-chips::-webkit-scrollbar { display: none; }
+.cs-chips button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 7px 14px; border: 1px solid var(--cs-glass-line);
+  border-radius: 999px; background: var(--cs-glass-strong); color: var(--cs-ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: transform .15s, background .15s; }
+.cs-chips button:hover { transform: scale(1.04); }
+.cs-chips button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.cs-chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-chip-n { padding: 0 7px; border-radius: 999px; background: var(--sunken); color: var(--cs-muted); font-size: 11px; }
+.cs-chips button[aria-pressed=true] .cs-chip-n { background: rgb(255 255 255 / .22); color: inherit; }
+.cs-search { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 14px; background: var(--cs-glass-strong); border: 1px solid var(--cs-glass-line);
+  box-shadow: inset 0 1px 2px rgb(15 42 48 / .06); }
+.cs-search input { flex: 1; min-width: 0; min-height: 47px; border: 0; background: none; color: var(--cs-ink); font: inherit; outline: none; }
+.cs-search:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.cs-service-groups { display: grid; gap: 7px; padding: 14px; }
+.cs-service-groups.titled { gap: 18px; }
+.cs-service-group h3 { margin: 4px 4px 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--cs-muted); }
+.clinic-prices .site-services { gap: 7px; }
+.clinic-prices .site-services li { align-items: center; padding: 14px 18px; border: 0 !important; border-radius: 10px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, transparent), color-mix(in srgb, var(--accent-soft) 45%, var(--card))); box-shadow: 0 3px 5px -2px rgb(15 42 48 / .08); }
+.clinic-prices .site-services strong { font-weight: 600; }
+.clinic-prices .site-services li > span:first-child { display: grid; gap: 2px; }
+.clinic-prices .site-services li > span:first-child .hint { font-size: .85rem; }
+.clinic-prices .site-price b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cs-ink); }
+.cs-show-all { justify-self: center; }
+.cs-none { padding: 12px 0; }
+.cs-price-note { display: grid; gap: 12px; padding: 16px 18px; }
+.cs-price-note .price-footnote { margin: 0; }
+.clinic-full-prices { margin-top: 4px; border-radius: var(--cs-r); background: var(--cs-glass); border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); overflow: hidden; }
+.clinic-full-prices summary { display: flex; align-items: center; gap: 14px; padding: 18px 20px; cursor: pointer; list-style: none; }
+.clinic-full-prices summary::-webkit-details-marker { display: none; }
+.clinic-full-prices summary::after { content: '+'; margin-left: auto; flex: none; color: var(--accent); font-size: 24px; line-height: 1; transition: transform .25s; }
+.clinic-full-prices details[open] summary::after { transform: rotate(45deg); }
+.clinic-full-prices summary > span:nth-child(2) { display: grid; gap: 2px; }
+.cs-full-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent-soft); font-size: 1.4rem; }
+.cs-full-body { display: grid; gap: 12px; padding: 0 20px 20px; }
+.cs-full-body .clinic-estimate { padding: 14px; border-radius: 14px; background: var(--cs-glass-strong); }
+
+/* ── Врачи ── */
+.cs-doctors { display: grid; grid-auto-flow: column; grid-auto-columns: min(74%, 274px); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
+  margin-inline: calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px; scrollbar-width: none; align-items: start; }
+.cs-doctors::-webkit-scrollbar { display: none; }
+.cs-doctor { scroll-snap-align: start; overflow: hidden; display: grid; transition: transform .2s ease-out; }
+.cs-doctor-photo { position: relative; aspect-ratio: 5 / 4; background: var(--sunken); overflow: hidden; }
+.cs-doctor-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease-out; }
+.cs-doctor-initials { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 3.4rem; color: var(--accent-ink);
+  background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .55), transparent 60%), linear-gradient(160deg, var(--accent-soft), color-mix(in srgb, var(--accent) 25%, var(--accent-soft))); }
+.cs-doctor-exp { position: absolute; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 999px; background: rgb(255 255 255 / .92); color: #0F2A30; font-size: .8rem; font-weight: 700; }
+.cs-doctor-body { display: grid; gap: 6px; padding: 16px 18px 18px; }
+.cs-doctor-body h3 a { color: inherit; text-decoration: none; }
+.cs-doctor-body h3 a:hover { color: var(--link); }
+.cs-doctor-role { color: var(--accent-ink); font-size: 14px; font-weight: 800; }
+.cs-doctor-kids { font-size: 14px; color: var(--ok-ink); font-weight: 600; }
+.cs-doctor-more summary { cursor: pointer; color: var(--accent-ink); font-weight: 700; font-size: 14px; list-style: none; }
+.cs-doctor-more summary::-webkit-details-marker { display: none; }
+.cs-doctor-more summary::after { content: ' +'; }
+.cs-doctor-more[open] summary::after { content: ' −'; }
+.cs-doctor-more > *:not(summary) { margin-top: 8px !important; }
+.cs-doctor-about { font-size: 14px; line-height: 1.5; color: var(--cs-muted); white-space: pre-line; }
 .cs-doctor-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.cs-doctor-tags li { padding: 2px 9px; border-radius: 999px; background: var(--sunken); color: var(--text); font-size: .8rem; }
-.cs-doctor-tags li.kids { background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; }
+.cs-doctor-tags li { padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .8rem; font-weight: 600; }
+.cs-doctor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 
-/* Фото помещений и просмотр во весь экран */
-.cs-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.cs-gallery li { display: grid; gap: 4px; }
-.cs-gallery button { display: block; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--sunken); cursor: zoom-in; }
-.cs-gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .2s; }
-.cs-gallery button:hover img { transform: scale(1.03); }
+/* ── Фото клиники ── */
+.cs-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.cs-gallery li { aspect-ratio: 3 / 4; }
+.cs-gallery.n1 li { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
+.cs-gallery button { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 1px solid var(--cs-glass-line); border-radius: var(--cs-r); overflow: hidden;
+  background: var(--sunken); cursor: zoom-in; box-shadow: var(--cs-glass-shadow); }
+.cs-gallery img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease-out; }
+.cs-gallery button:hover img { transform: scale(1.04); }
 .cs-gallery button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.cs-gallery-caption { color: var(--hint); font-size: .85rem; }
+.cs-gallery-caption { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 6px 12px; border-radius: 999px; background: rgb(255 255 255 / .82); color: #0F2A30;
+  font-size: .82rem; font-weight: 600; text-align: left; backdrop-filter: blur(8px); }
+.cs-gallery-more { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; background: rgb(5 18 20 / .5); color: #fff; font-weight: 700; font-size: 1.8rem; }
+.cs-gallery-more span { font-size: .85rem; font-weight: 500; }
 .cs-lightbox { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 48px 12px; background: rgb(8 20 24 / .92); outline: none; }
 .cs-lightbox figure { display: grid; gap: 10px; margin: 0; max-width: min(1100px, 100%); }
 .cs-lightbox img { max-width: 100%; max-height: calc(100dvh - 140px); border-radius: 10px; object-fit: contain; }
@@ -83,53 +254,219 @@
 .cs-lightbox-nav.prev { left: 8px; }
 .cs-lightbox-nav.next { right: 8px; }
 
-/* Частые вопросы */
-.cs-faq { display: grid; }
-.cs-faq details { border-top: 1px solid var(--separator); }
-.cs-faq details:last-child { border-bottom: 1px solid var(--separator); }
-.cs-faq summary { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; cursor: pointer; font-weight: 600; list-style: none; }
+
+
+/* ── Отзывы ── */
+.cs-arrows { display: none; gap: 8px; }
+.cs-arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--cs-glass-line); background: var(--cs-glass-strong); color: var(--cs-ink); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.cs-arrow:hover { background: var(--accent-soft); }
+.cs-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-reviews { display: grid; gap: 20px; min-width: 0; }
+.cs-score { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 20px; align-items: center; padding: 20px; border-radius: var(--cs-r); background: var(--cs-glass);
+  border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.cs-score-big { font-weight: 700; font-size: 3rem; line-height: 1; letter-spacing: -.03em; color: var(--cs-ink); }
+.cs-score-big span { font-size: 1rem; font-weight: 500; color: var(--cs-muted); letter-spacing: 0; }
+.cs-score .site-review-stars, .cs-review .site-review-stars { color: var(--cs-star); }
+.cs-score .site-review-stars { font-size: 1.2rem; }
+.cs-bars { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cs-bars li { display: grid; grid-template-columns: 28px 1fr 22px; align-items: center; gap: 8px; font-size: .82rem; color: var(--cs-muted); }
+.cs-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--sunken) 80%, transparent); overflow: hidden; }
+.cs-bar span { display: block; height: 100%; border-radius: inherit; background: var(--cs-star); }
+.cs-bars .num { text-align: right; }
+.cs-review-track { display: grid; grid-auto-flow: column; grid-auto-columns: min(84%, 320px); gap: 16px; margin: 0 calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px;
+  list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--cs-gutter); scrollbar-width: none; min-width: 0; padding-bottom: 28px !important; margin-bottom: -12px; }
+.cs-review-track::-webkit-scrollbar { display: none; }
+.cs-review { scroll-snap-align: start; display: grid; gap: 10px; align-content: start; padding: 20px; border-radius: var(--cs-r); background: var(--cs-glass-strong);
+  border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow); }
+.cs-review-top { display: flex; align-items: center; gap: 10px; }
+.cs-review-top > span:last-child { display: grid; }
+.cs-review-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; flex: none; }
+.cs-review-text { line-height: 1.55; color: var(--cs-ink); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+.cs-review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cs-review-meta .site-badge { font-size: .78rem; padding: 2px 9px; }
+.cs-review .site-review-reply { margin-left: 0; background: color-mix(in srgb, var(--sunken) 70%, transparent); }
+
+/* ── Вопросы ── */
+.cs-faq-layout { display: grid; gap: 24px; }
+.cs-faq { display: grid; gap: 10px; }
+.cs-faq details { transition: transform .2s; }
+.cs-faq details:hover { transform: translateX(4px); }
+.cs-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; font-size: 17px; font-weight: 700; list-style: none; }
 .cs-faq summary::-webkit-details-marker { display: none; }
-.cs-faq summary::after { content: '+'; color: var(--accent-ink); font-size: 1.3rem; line-height: 1; }
-.cs-faq details[open] summary::after { content: '−'; }
-.cs-faq details p { padding: 0 0 14px; white-space: pre-line; color: var(--text); }
+.cs-faq summary::after { content: '+'; flex: none; color: var(--accent); font-size: 24px; line-height: 1; transition: transform .3s ease-out; }
+.cs-faq details[open] summary::after { transform: rotate(45deg); }
+.cs-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--cs-r); }
+.cs-faq-a { padding: 0 20px 16px; }
+.cs-faq-a p { white-space: pre-line; color: var(--cs-muted); line-height: 1.6; }
+@supports (interpolate-size: allow-keywords) {
+  .cs-faq details { interpolate-size: allow-keywords; }
+  .cs-faq details::details-content { height: 0; overflow: hidden; transition: height .4s ease-out, content-visibility .4s allow-discrete; }
+  .cs-faq details[open]::details-content { height: auto; }
+}
 
-/* Как добраться и контакты */
+/* ── Как добраться ── */
 .cs-contacts { display: grid; gap: 16px; }
-.cs-contacts-where { display: grid; gap: 10px; align-content: start; }
+.cs-map { position: relative; display: block; min-height: 240px; border-radius: 28px; overflow: hidden; border: 1px solid var(--cs-glass-line); background: var(--sunken);
+  box-shadow: var(--cs-glass-shadow); transition: transform .3s ease-out; }
+.cs-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cs-map .m-ground { fill: color-mix(in srgb, var(--accent-soft) 55%, var(--page)); }
+.cs-map .m-block { fill: var(--card); stroke: var(--separator); }
+.cs-map .m-river { fill: none; stroke: color-mix(in srgb, #5B9BD6 40%, var(--page)); stroke-width: 14; stroke-linecap: round; }
+.cs-map .m-road { stroke: var(--card); stroke-width: 9; fill: none; }
+.cs-map .m-road-main { stroke: color-mix(in srgb, #F2C14E 55%, var(--card)); stroke-width: 7; fill: none; }
+.cs-map .m-pulse { fill: color-mix(in srgb, var(--accent) 18%, transparent); transform-origin: 200px 140px; animation: cs-pulse 2.4s ease-out infinite; }
+@keyframes cs-pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.cs-map .m-pin { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+.cs-map .m-pin-dot { fill: #fff; }
+.cs-map-label { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 16px; background: var(--cs-glass-strong); color: var(--cs-ink);
+  backdrop-filter: blur(10px); font-size: .9rem; font-weight: 600; }
+a.cs-map:hover { transform: rotate(-.4deg); }
+a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cs-contacts-where { display: grid; gap: 12px; align-content: start; padding: 20px; }
+.cs-address { font-size: 1.1rem; font-weight: 700; }
 .cs-map-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-map-buttons .btn { flex: 1 1 140px; }
-.cs-hours h3 { margin: 0 0 6px; font: 600 1rem/1.3 var(--display); }
+.cs-map-buttons .btn { flex: 1 1 170px; }
+.cs-contacts-where .site-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-contacts-where .site-actions .btn { flex: 1 1 200px; }
+.cs-hours { padding: 18px; align-self: start; }
+.cs-hours h3 { margin: 0 0 8px; }
 .cs-hours dl { display: grid; margin: 0; }
-.cs-hours dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--separator); }
-.cs-hours dt { color: var(--text); }
+.cs-hours dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; }
 .cs-hours dd { margin: 0; font-variant-numeric: tabular-nums; }
-.cs-hours .off dd, .cs-hours .off dt { color: var(--hint); }
+.cs-hours .off dd, .cs-hours .off dt { color: var(--cs-muted); }
+.cs-hours .today { background: var(--accent-soft); font-weight: 700; }
+.cs-hours .today dt, .cs-hours .today dd { color: var(--accent-ink); }
+.cs-today { font-weight: 500; }
 
+/* ── Другие способы записи ── */
+.cs-booking { display: grid; gap: 20px; padding: 22px; }
+.cs-booking-intro { display: grid; gap: 14px; align-content: start; }
+.cs-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cs-steps li { display: flex; align-items: center; gap: 12px; }
+.cs-step-n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+.cs-booking-ways { display: grid; gap: 16px; align-content: start; }
+.cs-booking-way { display: grid; gap: 6px; }
+
+/* ── Подвал клиники ── */
+.cs-footer { margin-top: 24px; background: rgb(10 30 50 / .9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: rgb(255 255 255 / .86); padding: 40px 0 120px; }
+.cs-footer a { color: #fff; }
+.cs-footer-grid { display: grid; gap: 24px; }
+.cs-footer-name { font-size: 1.4rem; font-weight: 700; color: #fff; }
+.cs-footer-slogan { margin-top: 6px !important; color: rgb(255 255 255 / .7); max-width: 44ch; }
+.cs-footer-icons { display: flex; gap: 10px; margin-top: 14px !important; }
+.cs-footer-icons a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / .1); transition: background .15s; }
+.cs-footer-icons a:hover { background: rgb(255 255 255 / .2); }
+.cs-footer-icons svg { width: 22px; height: 22px; }
+.cs-footer-facts { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cs-footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 28px; padding-top: 18px; border-top: 1px solid rgb(255 255 255 / .12);
+  font-size: .85rem; color: rgb(255 255 255 / .6); }
+.cs-powered a { font-weight: 600; }
+
+/* ── «Связаться» и нижняя панель ── */
+.cs-dock { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  padding: 10px var(--cs-gutter) max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
+.cs-dock > * { pointer-events: auto; }
+.cs-dock.with-book { background: linear-gradient(to top, color-mix(in srgb, var(--page) 90%, transparent) 55%, transparent); }
+.cs-dock-book { flex: 1; min-height: 52px !important; font-size: 1.05rem; box-shadow: 0 8px 22px rgb(14 138 128 / .32); transition: transform .2s ease-out, opacity .2s; }
+.cs-dock-book.hidden { position: absolute; opacity: 0; transform: translateY(120%); pointer-events: none; }
+.cs-contact-toggle { display: flex; align-items: center; gap: 10px; padding: 4px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card); color: var(--text);
+  box-shadow: 0 6px 24px rgb(15 42 48 / .18); cursor: pointer; font: inherit; transition: transform .15s ease-out, box-shadow .15s; }
+.cs-contact-toggle:hover { box-shadow: 0 10px 30px rgb(15 42 48 / .24); }
+.cs-contact-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cs-contact-avatar { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-text);
+  font: 700 1.15rem var(--display); }
+.cs-contact-ping { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #25A55F; color: #fff; border: 2px solid var(--card); }
+.cs-contact-ping svg { width: 13px; height: 13px; }
+.cs-contact-label { display: none; padding-right: 14px; text-align: left; line-height: 1.2; }
+.cs-contact-label strong { display: block; font-size: .92rem; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-contact-label span { color: var(--hint); font-size: .82rem; }
+.cs-dock.no-book .cs-contact-label { display: block; }
+.cs-contact-card { position: absolute; right: var(--cs-gutter); bottom: calc(100% - 4px); width: min(340px, calc(100vw - 2 * var(--cs-gutter))); display: grid; gap: 12px; padding: 16px;
+  border-radius: 20px; background: var(--card); color: var(--text); border: 1px solid var(--separator); box-shadow: 0 18px 50px rgb(15 42 48 / .25);
+  animation: cs-pop .2s ease-out; transform-origin: bottom right; }
+@keyframes cs-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.cs-contact-head { display: flex; align-items: center; gap: 10px; }
+.cs-contact-head > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
+.cs-contact-close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--sunken); color: var(--hint); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.cs-contact-ways { display: grid; gap: 8px; }
+.cs-way { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--separator); color: var(--text);
+  text-decoration: none; font-weight: 600; transition: background .15s, border-color .15s; }
+.cs-way svg { width: 22px; height: 22px; flex: none; }
+.cs-way.wa svg { color: #25A55F; }
+.cs-way.tg svg { color: #2AABEE; }
+.cs-way.call svg { color: var(--accent); }
+.cs-way:hover { border-color: var(--accent); background: var(--accent-soft); }
+.cs-way .num { margin-left: auto; color: var(--hint); font-weight: 500; }
+.cs-contact-book { min-height: 48px; }
+
+
+@media (max-width: 380px) { .cs-facts li { padding: 10px 12px; } }
+
+/* ── Планшет ── */
 @media (min-width: 640px) {
-  .cs-doctors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cs-hero-actions .btn.primary { flex: 0 1 auto; }
-  .cs-stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-  .cs-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cs-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (min-width: 1000px) {
-  .site-page.wide.clinic-site { max-width: 1080px; }
-  .cs-hero { padding: 36px 40px; gap: 28px; }
-  .cs-logo { width: 104px; }
-  .cs-logo.photo { width: 112px; height: 112px; }
-  .cs-nav { margin: 0; padding: 10px 0; justify-content: center; }
-  .cs-doctors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .clinic-site { --cs-gutter: 24px; --cs-band-y: 56px; }
+  .cs-facts { gap: 12px; }
   .cs-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .cs-badges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cs-contacts { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 40px; }
-  .cs-sticky { display: none; }
-  .clinic-site .cs-section .site-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .clinic-site .cs-section .site-actions .btn { flex: 0 1 auto; padding-inline: 20px; }
-  .cs-booking-way .btn { justify-self: start; min-width: 360px; padding-inline: 24px; }
-  .clinic-site { padding-bottom: 56px; }
+  .cs-contact-label { display: block; }
+  .cs-dock.with-book { background: none; }
 }
-@media (prefers-reduced-motion: reduce) { .cs-sticky, .cs-gallery img { transition: none; } }
+
+/* ── Компьютер (как olio: 1120 + две колонки) ── */
+@media (min-width: 1000px) {
+  .clinic-site { --cs-gutter: 20px; --cs-band-y: 50px; }
+  .site-page.clinic-site h2 { font-size: clamp(30px, 3.2vw, 44px); }
+  .cs-band { padding-block: 50px; }
+  .cs-nav-inner { padding-block: 0; }
+  .cs-nav-name { display: inline-flex; align-items: center; gap: 10px; flex: none; color: var(--cs-ink); font-weight: 700; text-decoration: none; max-width: 260px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cs-nav-logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: .95rem; flex: none; }
+  .cs-nav-links { justify-content: flex-end; mask-image: none; padding-block: 8px; }
+  .cs-nav-links a { font-size: 15px; }
+  .cs-hero { padding: 48px 0 56px; }
+  .cs-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; }
+  .clinic-site .cs-hero h1 { font-size: clamp(38px, 4.4vw, 60px); }
+  .cs-slogan { font-size: 18px; }
+  .cs-facts b { font-size: 26px; }
+  .cs-facts li { padding: 14px 16px; }
+  .cs-form-body { padding: 18px 24px 24px; }
+  .cs-about { grid-template-columns: minmax(0, 648fr) minmax(0, 432fr); gap: 40px; align-items: center; }
+  .cs-about:not(.with-photos) { grid-template-columns: minmax(0, 1fr); }
+  .cs-tiles { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; overflow: visible; }
+  .cs-tiles li:hover, .cs-card:hover, .cs-doctor:hover { transform: translateY(-4px); }
+  .cs-cards { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; overflow: visible; }
+  .cs-chips { margin-inline: 0; padding-inline: 0; mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .cs-doctors { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: visible; margin-inline: 0; padding-inline: 0; }
+  .cs-doctor:hover .cs-doctor-photo img { transform: scale(1.04); }
+  .cs-arrows { display: flex; }
+  .cs-score { grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; }
+  .cs-score > :not(.cs-bars) { grid-column: 1; }
+  .cs-bars { grid-column: 2; grid-row: 1 / span 4; max-width: 420px; justify-self: end; width: 100%; }
+  .cs-review-track { margin: 0; padding-inline: 0; scroll-padding-inline: 0; grid-auto-columns: calc((100% - 32px) / 3); }
+  .cs-contacts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'map where' 'hours where'; gap: 24px 40px; align-items: start; }
+  .cs-map { grid-area: map; min-height: 300px; }
+  .cs-contacts-where { grid-area: where; }
+  .cs-hours { grid-area: hours; }
+  .cs-booking { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding: 36px; }
+  .cs-footer { padding-bottom: 48px; }
+  .cs-footer-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .cs-dock { left: auto; padding: 0; right: 24px; bottom: 24px; }
+  .cs-dock-book { display: none !important; }
+  .cs-contact-card { right: 0; bottom: calc(100% + 12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-motion .cs-reveal { opacity: 1; transform: none; transition: none; }
+  .cs-live, .cs-map .m-pulse, .cs-contact-card { animation: none; }
+  .cs-card, .cs-doctor, .cs-doctor-photo img, .cs-gallery img, .cs-tiles li, .cs-dock-book, .cs-faq details, .cs-faq summary::after, .cs-map, .clinic-site .btn.primary { transition: none; }
+  .cs-card:hover, .cs-doctor:hover, .cs-tiles li:hover, .cs-faq details:hover, a.cs-map:hover, .clinic-site .btn.primary:hover { transform: none; }
+  .cs-faq details::details-content { transition: none; }
+}
 
 /* Страница врача: методики тегами (V291) */
 .doctor-methods { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .doctor-methods li { padding: 2px 10px; border-radius: 999px; background: var(--card); color: var(--text); font-size: .85rem; }
+/* Мастер записи внутри формы первого экрана — свои размеры заголовков (не как у разделов страницы) */
+.site-page.clinic-site .cs-form h2 { font-size: 1.15rem; line-height: 1.25; letter-spacing: -.01em; }
+.site-page.clinic-site .cs-form h3 { font-size: 1rem; }
+@media (min-width: 1000px) { .cs-header-row .site-top { min-height: 36px; } .cs-header .site-back { min-height: 32px; } }
+@media (min-width: 640px) { .cs-gallery.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cs-gallery.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cs-gallery.n2 li { aspect-ratio: 4 / 3; } }

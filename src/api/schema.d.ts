@@ -14301,6 +14301,8 @@ export interface components {
             /** Format: int32 */
             priceSom?: number;
             unit?: string;
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
         };
         ClinicPageControllerTexts: {
             slogan: string;
@@ -30074,6 +30076,7 @@ export interface operations {
         parameters: {
             query?: {
                 city?: string;
+                code?: string;
             };
             header?: never;
             path?: never;

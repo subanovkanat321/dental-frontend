@@ -1,0 +1,145 @@
+import { useEffect, useId, useRef, useState } from 'react'
+
+import { clinicWaLink, hoursLine, openState, openText } from '../lib/clinicSite'
+import { formatPhone } from '../lib/time'
+
+type Lang = 'ru' | 'ky'
+
+const TEXTS = {
+  ru: {
+    write: 'Написать нам', contact: 'Связаться', close: 'Закрыть', usually: 'Обычно отвечаем в рабочее время',
+    whatsapp: 'WhatsApp', telegram: 'Telegram', call: 'Позвонить',
+    book: 'Записаться онлайн', bookShort: 'Записаться', poweredBy: 'Сайт работает на', catalog: 'Клиники Tish',
+  },
+  ky: {
+    write: 'Бизге жазыңыз', contact: 'Байланышуу', close: 'Жабуу', usually: 'Адатта иш убагында жооп беребиз',
+    whatsapp: 'WhatsApp', telegram: 'Telegram', call: 'Чалуу',
+    book: 'Онлайн жазылуу', bookShort: 'Жазылуу', poweredBy: 'Сайт иштейт:', catalog: 'Tish клиникалары',
+  },
+}
+
+export type ContactInfo = {
+  name: string
+  whatsapp?: string | null
+  telegramUrl?: string | null
+  phones?: string[] | null
+  hours?: { days: string[]; start: string; end: string } | null
+}
+
+const WaIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.1-.2Z" /></svg>
+)
+const TgIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21.4 3.6 2.9 10.7c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5ZM9.8 14.3l-.4 4-1.6-5 9.6-6.1-7.6 7.1Z" /></svg>
+)
+const PhoneIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z" /></svg>
+)
+const ChatIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z" /><path fill="currentColor" d="M8.5 12.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm3.5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm3.5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" /></svg>
+)
+
+/**
+ * Виджет «Связаться» в правом нижнем углу (владелец, 2026-12-02): «таблетка» с кружком клиники и подписью «Улыбка · Написать
+ * нам»; нажатие — карточка с WhatsApp (готовый текст), Telegram (бот клиники), «Позвонить» и «Записаться онлайн». Каналы без
+ * данных не показываем; нет ни одного — виджета нет. На телефоне — одна нижняя панель: слева «Записаться» (главная), справа
+ * круглая кнопка связи. Ничего не сохраняет: только ссылки.
+ */
+export function ContactWidget({ info, lang, online, showBook, onBook }: {
+  info: ContactInfo; lang: Lang; online: boolean; showBook: boolean; onBook: () => void
+}) {
+  const t = TEXTS[lang]
+  const [open, setOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const wa = clinicWaLink(info.whatsapp, info.name, lang)
+  const phone = info.phones?.[0] ?? null
+  const hasContacts = Boolean(wa || info.telegramUrl || phone)
+  useEffect(() => {
+    if (!open) return
+    card.current?.querySelector<HTMLElement>('a, button')?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        toggle.current?.focus()
+      }
+    }
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node
+      if (!card.current?.contains(target) && !toggle.current?.contains(target)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown)
+    }
+  }, [open])
+  if (!hasContacts && !online) return null
+  const status = openText(openState(info.hours), lang) ?? t.usually
+  const letter = info.name.trim().charAt(0).toUpperCase() || 'T'
+  return (
+    <div className={`cs-dock${showBook && online ? ' with-book' : ''}${online ? '' : ' no-book'}`}>
+      {online && (
+        <button type="button" className={`btn primary cs-dock-book${showBook ? '' : ' hidden'}`} tabIndex={showBook ? 0 : -1}
+          aria-hidden={!showBook} onClick={onBook}>🗓 {t.bookShort}</button>
+      )}
+      {hasContacts && <>
+        {open && (
+          <div className="cs-contact-card" role="dialog" aria-labelledby={titleId} ref={card}>
+            <div className="cs-contact-head">
+              <span className="cs-contact-avatar" aria-hidden="true">{letter}</span>
+              <span><strong id={titleId}>{info.name}</strong><span className="hint small">{status}</span></span>
+              <button type="button" className="cs-contact-close" aria-label={t.close} onClick={() => { setOpen(false); toggle.current?.focus() }}>×</button>
+            </div>
+            <div className="cs-contact-ways">
+              {wa && <a className="cs-way wa" href={wa} target="_blank" rel="noopener noreferrer"><WaIcon />{t.whatsapp}</a>}
+              {info.telegramUrl && <a className="cs-way tg" href={info.telegramUrl} target="_blank" rel="noopener noreferrer"><TgIcon />{t.telegram}</a>}
+              {phone && <a className="cs-way call" href={`tel:+${phone}`}><PhoneIcon />{t.call} <span className="num nowrap">{formatPhone(phone)}</span></a>}
+            </div>
+            {online && <button type="button" className="btn primary cs-contact-book" onClick={() => { setOpen(false); onBook() }}>🗓 {t.book}</button>}
+          </div>
+        )}
+        <button type="button" className="cs-contact-toggle" ref={toggle} aria-expanded={open} aria-haspopup="dialog"
+          aria-label={`${t.contact}: ${info.name}`} onClick={() => setOpen(!open)}>
+          <span className="cs-contact-avatar" aria-hidden="true">{letter}<span className="cs-contact-ping"><ChatIcon /></span></span>
+          <span className="cs-contact-label" aria-hidden="true"><strong>{info.name}</strong><span>{t.write}</span></span>
+        </button>
+      </>}
+    </div>
+  )
+}
+
+/** Подвал клиники: название и слоган, адрес, телефон, часы, иконки связи; «Сайт работает на Tish» маленько. */
+export function ClinicFooter({ info, slogan, address, lang }: { info: ContactInfo; slogan?: string | null; address?: string | null; lang: Lang }) {
+  const t = TEXTS[lang]
+  const wa = clinicWaLink(info.whatsapp, info.name, lang)
+  const phone = info.phones?.[0]
+  const hours = hoursLine(info.hours, lang)
+  return (
+    <footer className="cs-footer">
+      <div className="cs-wrap cs-footer-grid">
+        <div className="cs-footer-brand">
+          <p className="cs-footer-name">{info.name}</p>
+          {slogan && <p className="cs-footer-slogan">{slogan}</p>}
+          {(wa || info.telegramUrl) && (
+            <p className="cs-footer-icons">
+              {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={t.whatsapp}><WaIcon /></a>}
+              {info.telegramUrl && <a href={info.telegramUrl} target="_blank" rel="noopener noreferrer" aria-label={t.telegram}><TgIcon /></a>}
+            </p>
+          )}
+        </div>
+        <ul className="cs-footer-facts">
+          {address && <li><span aria-hidden="true">📍</span> {address}</li>}
+          {phone && <li><span aria-hidden="true">📞</span> <a href={`tel:+${phone}`} className="num">{formatPhone(phone)}</a></li>}
+          {hours && <li><span aria-hidden="true">🕘</span> {hours}</li>}
+        </ul>
+      </div>
+      <div className="cs-wrap cs-footer-bottom">
+        <span>© {new Date().getFullYear()} {info.name} · <a href="/clinics">{t.catalog}</a></span>
+        <span className="cs-powered">{t.poweredBy} <a href="https://tish.kg" target="_blank" rel="noopener">Tish</a></span>
+      </div>
+    </footer>
+  )
+}

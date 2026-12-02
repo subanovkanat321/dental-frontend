@@ -16338,6 +16338,13 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "code",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -33790,6 +33797,10 @@
           },
           "unit" : {
             "type" : "string"
+          },
+          "group" : {
+            "type" : "string",
+            "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
           }
         },
         "required" : [ "durationMinutes", "name" ]

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -35,10 +35,10 @@ test('страница клиники: запись в Telegram, WhatsApp, зв�
   expect(screen.getByRole('link', { name: /Позвонить \+996 555 000 111/ })).toHaveAttribute('href', 'tel:+996555000111')
   expect(screen.getByRole('link', { name: /Позвонить \+7 701 234 56 78/ })).toHaveAttribute('href', 'tel:+77012345678')
   expect(screen.getByRole('link', { name: 'Написать в WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996700999888\?text=/))
-  expect(screen.getByText(/от 2\s000 сом/)).toBeInTheDocument()
+  expect(screen.getAllByText(/от 2\s000 сом/)[0]).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByRole('link', { name: /Telegram аркылуу онлайн жазылуу/ })).toBeInTheDocument()
-  expect(screen.getByText(/2\s000 сомдон/)).toBeInTheDocument()
+  expect(screen.getAllByText(/2\s000 сомдон/)[0]).toBeInTheDocument()
   expect(localStorage.getItem('clinic.lang')).toBe('ky')
 })
 
@@ -56,7 +56,11 @@ test('страница клиники: средняя оценка и отзыв
   const reviews = screen.getByRole('region', { name: 'Отзывы пациентов' })
   expect(reviews).toHaveTextContent('Айгуль Т.')
   expect(reviews).toHaveTextContent('✓ Проверенный визит')
-  expect(reviews).toHaveTextContent('20 ноября 2026 · Врач: Айгерим Садыкова')
+  expect(reviews).toHaveTextContent('20 ноября 2026')
+  expect(reviews).toHaveTextContent('Врач: Айгерим Садыкова')
+  // Полоски 5★…1★ — по присланным отзывам, так и подписано
+  expect(within(reviews).getByRole('list', { name: 'По последним 1 отзыву' })).toBeInTheDocument()
+  expect(within(reviews).getByRole('listitem', { name: '5 звёзд: 1' })).toBeInTheDocument()
   expect(within(reviews).getByRole('img', { name: 'Оценка 5 из 5' })).toBeInTheDocument()
   expect(reviews).toHaveTextContent('Ответ клиники · 21 ноября 2026')
   expect(reviews).toHaveTextContent('Спасибо, ждём снова!')
@@ -370,16 +374,16 @@ test('страница клиники как сайт: разделы по по�
   render(<ClinicSite />)
   expect(await screen.findByRole('heading', { level: 1, name: 'Улыбка' })).toBeInTheDocument()
   const nav = screen.getByRole('navigation', { name: 'Разделы страницы' })
-  expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['О клинике', 'Услуги', 'Врачи', 'Как добраться', 'Запись'])
-  const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-  expect(titles).toEqual(['О клинике', 'Услуги и цены', 'Врачи', 'Как добраться и контакты', 'Записаться онлайн'])
+  expect(within(nav).getAllByRole('link').slice(1).map((a) => a.textContent)).toEqual(['О клинике', 'Услуги', 'Цены', 'Врачи', 'Как добраться'])
+  const titles = screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('.cs-form')).map((h) => h.textContent)
+  expect(titles).toEqual(['О клинике', 'Услуги', 'Цены на услуги', 'Врачи', 'Как добраться и контакты', 'Записаться онлайн'])
   // Клиника не написала «О клинике» — честный автотекст из её данных
   expect(screen.getByRole('region', { name: 'О клинике' })).toHaveTextContent('Стоматология, Бишкек, Шевченко 6: 1 врач, запись онлайн.')
   expect(screen.getByRole('link', { name: 'Записаться к врачу' })).toHaveAttribute('href', '/c/abc123?doctor=3#book')
   expect(within(screen.getByRole('navigation', { name: 'Навигация' })).getByRole('link', { name: /Клиники Tish/ })).toHaveAttribute('href', '/clinics')
   const booking = screen.getByRole('region', { name: 'Записаться онлайн' })
   expect(within(booking).getByText(/бот напомнит о приёме и покажет свободное время/)).toBeInTheDocument()
-  expect(document.title).toBe('Стоматология «Улыбка» — врачи, цены, онлайн-запись')
+  await waitFor(() => expect(document.title).toBe('Стоматология «Улыбка» — врачи, цены, онлайн-запись'))
 })
 
 test('страница клиники: самозапись выключена — «Записаться через WhatsApp» и «Подберите мне время»', async () => {

@@ -1,5 +1,6 @@
 import { forwardRef, lazy, Suspense, useState } from 'react'
 
+import { Band } from './ClinicSections'
 import { clinicCode, inAppBrowser, tgLink } from './web'
 
 // «Подберите мне время» — отдельным чанком, как форма записи: нужна только тем, кто нажал
@@ -13,7 +14,6 @@ const TEXTS = {
     off: 'Онлайн-записи в клинике сейчас нет: оставьте заявку — клиника подберёт удобное время и подтвердит. Или напишите.',
     pick: 'Подберите мне время', waBook: 'Записаться через WhatsApp', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
     soon: 'Клиника ещё настраивается — онлайн-запись откроется скоро. Пока можно позвонить или написать.',
-    howTitle: 'Как записаться',
     how: ['Нажмите «Записаться онлайн»', 'Выберите врача, услугу и удобное время', 'Клиника подтвердит запись, бот напомнит накануне'],
     promo: 'Промокод {code} подставится при записи в боте. Скидку применяет клиника на приёме.',
     inApp: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или', openTg: 'открыть приложение Telegram',
@@ -26,7 +26,6 @@ const TEXTS = {
     off: 'Клиникада азыр онлайн жазылуу жок: өтүнмө калтырыңыз — клиника ыңгайлуу убакыт тандап, ырастайт. Же жазыңыз.',
     pick: 'Мага убакыт тандап бериңиз', waBook: 'WhatsApp аркылуу жазылуу', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
     soon: 'Клиника азыр даярдалып жатат — онлайн жазылуу жакында ачылат. Азырынча чалсаңыз же жазсаңыз болот.',
-    howTitle: 'Кантип жазылуу керек',
     how: ['«Онлайн жазылуу» баскычын басыңыз', 'Дарыгерди, кызматты жана ыңгайлуу убакытты тандаңыз', 'Клиника ырастайт, бот бир күн мурун эскертет'],
     promo: '{code} промокоду боттогу жазылууда өзү коюлат. Арзандатууну клиника кабыл алууда колдонот.',
     inApp: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» басыңыз же', openTg: 'Telegram колдонмосун ачыңыз',
@@ -59,8 +58,13 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
   const online = Boolean(bookingUrl || telegramUrl)
   const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(t.waText)}` : null
   return (
-    <section className="site-card cs-section cs-booking" id="zapis" ref={ref} aria-labelledby="cs-booking-title">
-      <h2 id="cs-booking-title">{t.title}</h2>
+    <Band id="zapis" labelledBy="cs-booking-title" bandRef={ref} className="cs-booking-band">
+      <div className="cs-booking cs-glass">
+      <div className="cs-booking-intro">
+        <h2 id="cs-booking-title">{t.title}</h2>
+        {!settingUp && online && <ol className="cs-steps">{t.how.map((step, i) => <li key={step}><span className="cs-step-n" aria-hidden="true">{i + 1}</span>{step}</li>)}</ol>}
+      </div>
+      <div className="cs-booking-ways">
       {settingUp && <p>🛠 {t.soon}</p>}
       {!settingUp && bookingUrl && (
         <div className="cs-booking-way">
@@ -88,13 +92,9 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
         </div>
       )}
       {(settingUp || !online) && !wa && phones?.length ? <p className="hint">{t.callHint}</p> : null}
-      {!settingUp && online && (
-        <details className="cs-how">
-          <summary>{t.howTitle}</summary>
-          <ol className="site-how">{t.how.map((step) => <li key={step}>{step}</li>)}</ol>
-        </details>
-      )}
-    </section>
+      </div>
+      </div>
+    </Band>
   )
 })
 
