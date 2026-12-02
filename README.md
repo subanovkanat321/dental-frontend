@@ -33,6 +33,18 @@ npm run api:sync       # контракт из ../dental/docs/api/openapi.json �
 Посмотреть, что видит пациент или другой сотрудник, — в бэкенде `ALLOWED_TELEGRAM_IDS=<id>`.
 Бэкенд на другом адресе — `DENTAL_BACKEND=http://localhost:8081 npm run dev`.
 
+## Приложение для Google Play и App Store (Capacitor)
+
+Обёртка над сайтом: приложение открывает https://tish.kg (`capacitor.config.ts` → `server.url`), поэтому новый фронт
+приходит с сайта без выпуска в магазины. Решение — ADR 0010 бэкенда, шаги для владельца (аккаунты, подпись, загрузка,
+тексты для магазинов) — `docs/APPS.md` бэкенда.
+
+- `android/`, `ios/` — проекты платформ (в git); `resources/` — исходники значка и заставки (`npx @capacitor/assets generate`);
+  `native/www/error.html` — экран «Нет связи», вшитый в приложение; нативная часть в коде — `src/native` (свой чанк).
+- `npx cap sync` — после смены `capacitor.config.ts` или плагинов; `npx cap open android` / `npx cap open ios` — Android Studio / Xcode (Mac).
+- Сборка Android без своего компьютера — Actions → «Android» → Run workflow (`.github/workflows/android.yml`): debug APK и release AAB.
+- Своя проверка на телефоне с ноутбука: `CAP_SERVER_URL=http://<IP ноутбука>:5173 npx cap run android`.
+
 ## Демо-клиника без регистрации
 
 `/demo` (кнопка «Посмотреть демо» на /about и /go — только когда демо включено на сервере, `GET /web/demo`) входит

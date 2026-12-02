@@ -34,6 +34,7 @@ import { applyLook } from './lib/theme'
 import { applyUi } from './lib/uiVersion'
 import { listenInstallPrompt } from './pwa/pwa'
 import { startVersionCheck } from './pwa/version'
+import { startNative } from './native/native'
 
 // Регистратура держит вкладку открытой весь день: вернулись на вкладку — свежие данные
 // Повторы — retryOnce (api/queryClient.ts): 4xx не повторяем, сеть и 5xx — один раз
@@ -42,6 +43,8 @@ const queryClient = createQueryClient({ queries: { staleTime: 30_000, refetchOnW
 // Ошибки с устройств врачей — владельцу в бот (без данных пациентов); первым делом, до отрисовки
 startErrorReports()
 startTelegram()
+// Приложение из Google Play / App Store (Capacitor, ADR 0010): отступы, «Назад», ссылки, уведомления — src/native
+startNative()
 // «Можно установить» (PWA) браузер присылает один раз и рано — ловим до первой отрисовки
 listenInstallPrompt()
 // Новая версия на сервере — тихо обновиться в безопасный момент (везде, и в Telegram: pwa/version.ts)

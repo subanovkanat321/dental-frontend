@@ -8,7 +8,7 @@ import { useBack } from '../lib/back'
 import { telegram } from '../lib/telegram'
 import { fetchTour, TOUR_KEY, useFirstScreen } from '../tour/state'
 import { launchedAsApp } from './pwa'
-import { currentSubscription, permission, pushSupport } from './push'
+import { connectedHere, permission, pushSupport } from './push'
 import { PUSH_KEY, useEnablePush } from './useEnablePush'
 import './pwa.css'
 
@@ -50,7 +50,9 @@ function remember() {
 export function PushPrompt({ me }: { me: Me }) {
   const staff = Boolean(me.doctor)
   // Синхронные условия устройства — один раз: за время сеанса они не меняются
-  const [eligible] = useState(() => staff && !telegram() && launchedAsApp() && pushSupport() === 'ok'
+  // Приложение из магазина (ADR 0010) — тоже «с иконки», хотя launchedAsApp у него false (без входа там главная)
+  const [native] = useState(() => pushSupport() === 'native')
+  const [eligible] = useState(() => staff && !telegram() && (native || launchedAsApp() && pushSupport() === 'ok')
     && permission() !== 'denied' && !dismissed())
   const tour = useQuery({ queryKey: TOUR_KEY, queryFn: fetchTour, enabled: eligible, staleTime: Infinity, retry: false })
   const tourSeen = Boolean(tour.data?.seenAt)
@@ -62,16 +64,17 @@ export function PushPrompt({ me }: { me: Me }) {
   useEffect(() => {
     if (!eligible || !tourSeen) return
     let alive = true
-    void currentSubscription().then((s) => { if (alive) setHere(s != null) })
+    void connectedHere().then((s) => { if (alive) setHere(s) })
     const t = window.setTimeout(() => { if (alive) setReady(true) }, AFTER_TOUR_MS)
     return () => { alive = false; window.clearTimeout(t) }
   }, [eligible, tourSeen])
 
   // Решаем один раз: после «В приложение» канал станет APP, но окно должно остаться с «Готово ✓»
-  const [shown, setShown] = useState<{ publicKey: string; noTelegram: boolean } | null>(null)
+  const [shown, setShown] = useState<{ publicKey: string | null; noTelegram: boolean } | null>(null)
   const data = view.data
-  if (!shown && !closed && ready && here != null && data?.enabled && data.publicKey && !(here && data.channel === 'APP')) {
-    setShown({ publicKey: data.publicKey, noTelegram: data.noTelegram === true })
+  if (!shown && !closed && ready && here != null && data?.enabled && (native ? data.nativePush : data.publicKey)
+    && !(here && data.channel === 'APP')) {
+    setShown({ publicKey: data.publicKey ?? null, noTelegram: data.noTelegram === true })
   }
   const open = shown != null && !closed
   useFirstScreen('push-prompt', open)
@@ -79,7 +82,7 @@ export function PushPrompt({ me }: { me: Me }) {
   return <PromptSheet {...shown} onClose={() => { remember(); setClosed(true) }} />
 }
 
-function PromptSheet({ noTelegram, publicKey, onClose }: { noTelegram: boolean; publicKey: string; onClose: () => void }) {
+function PromptSheet({ noTelegram, publicKey, onClose }: { noTelegram: boolean; publicKey: string | null; onClose: () => void }) {
   const { enable, allowed, busy, error } = useEnablePush()
   const [done, setDone] = useState(false)
   const main = useRef<HTMLButtonElement>(null)

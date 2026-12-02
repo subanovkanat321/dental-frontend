@@ -6,7 +6,8 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist', 'src/api/schema.d.ts']),
+  // android/ и ios/ — проекты Capacitor (приложение из магазинов): там сгенерированные и скопированные скрипты
+  globalIgnores(['dist', 'src/api/schema.d.ts', 'android', 'ios']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

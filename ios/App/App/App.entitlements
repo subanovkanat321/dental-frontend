@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Уведомления (APNs): при архиве для App Store Xcode сам ставит production -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- Ссылки https://tish.kg/… открываются в приложении (Universal Links, ADR 0010). Право домена iPhone проверяет
+	     по https://tish.kg/.well-known/apple-app-site-association (public/.well-known фронта, Team ID из Apple Developer) -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:tish.kg</string>
+	</array>
+</dict>
+</plist>

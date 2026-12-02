@@ -8235,6 +8235,62 @@
         }
       }
     },
+    "/api/push/app-token" : {
+      "post" : {
+        "tags" : [ "push-controller" ],
+        "operationId" : "appToken",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushControllerAppTokenForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushControllerPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/push/app-token/remove" : {
+      "post" : {
+        "tags" : [ "push-controller" ],
+        "operationId" : "removeAppToken",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushControllerAppTokenRemoveForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushControllerPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/purchases" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
@@ -23153,9 +23209,12 @@
           },
           "noTelegram" : {
             "type" : "boolean"
+          },
+          "nativePush" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "enabled", "noTelegram" ]
+        "required" : [ "enabled", "nativePush", "noTelegram" ]
       },
       "PromoCodesRequest" : {
         "properties" : {
@@ -29328,6 +29387,23 @@
             "type" : "string"
           },
           "auth" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PushControllerAppTokenForm" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "platform" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PushControllerAppTokenRemoveForm" : {
+        "properties" : {
+          "token" : {
             "type" : "string"
           }
         }

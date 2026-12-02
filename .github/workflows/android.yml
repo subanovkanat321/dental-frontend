@@ -1,0 +1,60 @@
+# Сборка приложения Tish для Android (Capacitor, ADR 0010 бэкенда; docs/APPS.md бэкенда) — только вручную:
+# Actions → «Android» → Run workflow. Минуты Actions ограничены, а приложение открывает сайт tish.kg, поэтому
+# пересобирать его нужно редко: при смене нативной части (android/, capacitor.config.ts, плагины, значок).
+# Результат — артефакты запуска: app-debug.apk (поставить на телефон для проверки) и app-release.aab (в Google Play).
+# Подпись release — ключом загрузки из секретов репозитория (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS); секретов нет — AAB неподписанный (подписать на компьютере, docs/APPS.md).
+name: Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      # Capacitor 8 собирается на Java 21; Android SDK уже есть в образе ubuntu-latest (ANDROID_HOME)
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      # Конфиг и плагины → android/ (веб-часть не нужна: приложение открывает https://tish.kg)
+      - run: npx cap sync android
+      - name: Ключ загрузки из секретов (если задан)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "TISH_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "Секрета ANDROID_KEYSTORE_BASE64 нет — release AAB будет неподписанным"
+          fi
+      - name: Сборка (debug APK и release AAB)
+        working-directory: android
+        env:
+          TISH_VERSION_CODE: ${{ github.run_number }}
+          TISH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TISH_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tish-android-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+      - name: Удалить ключ
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"

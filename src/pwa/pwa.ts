@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { isNativeApp } from '../native/native'
+
 /**
  * CRM как приложение (PWA): установка на телефон/компьютер, service worker (src/pwa/sw.js) и
  * «Доступна новая версия». Внутри Telegram ничего из этого не нужно: Mini App открывает Telegram.
@@ -11,10 +13,10 @@ export type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-/** Открыта как установленное приложение: отдельное окно без адресной строки. */
+/** Открыта как установленное приложение: отдельное окно без адресной строки (PWA или приложение из магазина). */
 export function isStandalone(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean }
-  return Boolean(window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone)
+  return Boolean(window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone) || isNativeApp()
 }
 
 const INSTALLED_KEY = 'tish.app.installed'
@@ -45,8 +47,12 @@ export function appInstalled(): boolean {
   return isStandalone() || wasInstalled()
 }
 
-/** Запуск с иконки приложения: start_url манифеста — «/?source=pwa». */
+/**
+ * Запуск с иконки приложения: start_url манифеста — «/?source=pwa». PWA ставят себе сотрудники — без входа сразу вход.
+ * Приложение из магазина (ADR 0010) — для всех: без входа в нём главная для пациентов (поиск и запись) с «Вход для клиник».
+ */
 export function launchedAsApp(search = window.location.search): boolean {
+  if (isNativeApp()) return false
   return isStandalone() || new URLSearchParams(search).get('source') === 'pwa'
 }
 
