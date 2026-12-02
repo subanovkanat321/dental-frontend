@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import { server } from '../test/server'
@@ -116,4 +117,59 @@ test('главная клиники: «Подробнее →» в карточ�
   expect(within(cards).getByRole('link', { name: 'Цены →' })).toBeInTheDocument()
   expect(within(cards).getByRole('navigation', { name: 'Подробно об услугах' })).toBeInTheDocument()
   expect(within(cards).getByRole('navigation', { name: 'Полезно знать' })).toBeInTheDocument()
+})
+
+test('Instagram клиники: в шапке, контактах, подвале и в «Написать нам»; нет — нигде', async () => {
+  serve({ ...page, instagram: 'https://instagram.com/smile.kg', mapUrl: 'https://2gis.kg/bishkek/firm/1' }, '/c/test1')
+  const { unmount } = render(<ClinicSite />)
+  await screen.findByRole('region', { name: 'Услуги' })
+  const links = screen.getAllByRole('link', { name: /Instagram/ })
+  expect(links.length).toBeGreaterThanOrEqual(3)
+  links.forEach((a) => expect(a).toHaveAttribute('href', 'https://instagram.com/smile.kg'))
+  expect(screen.getByRole('link', { name: '2ГИС' })).toHaveAttribute('href', 'https://2gis.kg/bishkek/firm/1')
+  await userEvent.setup().click(screen.getByRole('button', { name: /Связаться/ }))
+  expect(within(screen.getByRole('dialog')).getByRole('link', { name: /Instagram/ })).toHaveAttribute('href', 'https://instagram.com/smile.kg')
+  unmount()
+  serve(page, '/c/test1')
+  render(<ClinicSite />)
+  await screen.findByRole('region', { name: 'Услуги' })
+  expect(screen.queryByRole('link', { name: /Instagram/ })).toBeNull()
+})
+
+test('«Почему нас рекомендуют»: карточки из данных клиники, «телефон» с отзывами, плашка «Принимаем по субботам»', async () => {
+  serve({ ...page, rating: { average: 4.8, count: 23 } }, '/c/test1')
+  render(<ClinicSite />)
+  const why = await screen.findByRole('region', { name: 'Почему нас рекомендуют' })
+  expect(within(why).getByText('3 врача в команде')).toBeInTheDocument()
+  expect(within(why).getByText('Опыт — до 12 лет. Выберите своего врача — запись сразу к нему.')).toBeInTheDocument()
+  expect(within(why).getByText('Оценка 4,8 из 5')).toBeInTheDocument()
+  expect(within(why).getByRole('figure', { name: 'Отзывы' })).toHaveTextContent('Поставили имплант за один визит.')
+  expect(within(why).getByRole('note')).toHaveTextContent('Принимаем по субботам. Суббота 9:00–18:00 — удобно прийти без отгула.')
+})
+
+test('«Почему нас рекомендуют»: будни до 18:00, один врач, без отзывов — блока нет', async () => {
+  serve({ ...page, doctors: [page.doctors[1]!], reviews: [], hours: { days: ['MONDAY', 'TUESDAY'], start: '09:00', end: '18:00' } }, '/c/test1')
+  render(<ClinicSite />)
+  await screen.findByRole('region', { name: 'Услуги' })
+  expect(screen.queryByRole('region', { name: 'Почему нас рекомендуют' })).toBeNull()
+})
+
+test('«Записаться» в карточке раздела: запись на весь экран сразу с этим разделом (?group=), «Назад» — снова страница', async () => {
+  serve(page, '/c/test1')
+  const user = userEvent.setup()
+  render(<ClinicSite />)
+  const cards = await screen.findByRole('region', { name: 'Услуги' })
+  const implants = within(cards).getAllByRole('listitem').find((li) => li.textContent?.includes('Имплантация'))!
+  await user.click(within(implants).getByRole('button', { name: 'Записаться' }))
+  expect(window.location.search).toBe('?group=IMPLANTS')
+  expect(window.location.hash).toBe('#book')
+  // Раздел «Имплантация» раскрыт: его услуги — сразу кнопками, без «Что вас беспокоит?»
+  expect(await screen.findByRole('button', { name: /Имплант Straumann/ })).toBeInTheDocument()
+})
+
+test('страница услуги синей клиники — та же синяя палитра, что у сайта клиники', async () => {
+  serve({ ...page, profile: { amenities: [], faq: [], siteColor: 'BLUE' } })
+  const { container } = render(<ClinicServicePage />)
+  await screen.findByRole('heading', { level: 1, name: /Имплантация зубов/ })
+  expect(container.querySelector('main')).toHaveClass('site-color-blue')
 })

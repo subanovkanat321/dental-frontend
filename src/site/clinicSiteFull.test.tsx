@@ -41,7 +41,7 @@ test('страница клиники как сайт: слоган, плитк�
   expect(stats).toHaveTextContent(/лет работы/)
   expect(stats).toHaveTextContent('4,8оценка · 23 отзыва')
   expect(screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('.cs-form')).map((h) => h.textContent)).toEqual([
-    'О клинике', 'Услуги', 'Цены на услуги', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
+    'О клинике', 'Почему нас рекомендуют', 'Услуги', 'Цены на услуги', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
   ])
   const amenities = screen.getByRole('region', { name: 'Что есть в клинике' })
   expect(within(amenities).getByText('Седация (во сне)').parentElement).toHaveTextContent(/Седация \(во сне\)\s*от 6\s000 сом/)
@@ -169,4 +169,18 @@ test('клиника убрала слоган и вопросы нарочно 
   // Свой текст — один язык: по-кыргызски тот же
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByText('Лечим с заботой', { selector: '.cs-slogan' })).toBeInTheDocument()
+})
+
+test('цвет сайта: синий — класс палитры на корне страницы, бирюзовый — без него', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({ ...fresh, profile: { ...fresh.profile!, siteColor: 'BLUE' } } satisfies ClinicPage)))
+  const app = render(<ClinicSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Дент' })
+  expect(document.querySelector('main.clinic-site')).toHaveClass('site-color-blue')
+  app.unmount()
+
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({ ...fresh, profile: { ...fresh.profile!, siteColor: 'TEAL' } } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Дент' })
+  expect(document.querySelector('main.clinic-site')).not.toHaveClass('site-color-blue')
 })

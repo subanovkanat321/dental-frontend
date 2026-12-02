@@ -4,7 +4,7 @@ import { groupServices } from '../clinic/services'
 import { childrenBadge, clinicTitle, openState, openText } from '../lib/clinicSite'
 import { doctorsOfGroup, pageOfGroup, servicePage, serviceSlugFromPath, serviceTitle, type ServicePageInfo } from '../lib/servicePages'
 import { Loading } from '../layout/Loading'
-import { ClinicFooter, ContactWidget } from './ClinicContact'
+import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
 import { MorePanels } from './ClinicMore'
 import { Band, SectionHead } from './ClinicSections'
 import { LangSwitch } from './ClinicSite'
@@ -132,15 +132,18 @@ export function ClinicServicePage() {
     if (el) el.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
     else window.location.href = `${home}?group=${info.group}#book`
   }
-  const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : d.telegramUrl, phones: d.phones, hours: d.hours }
+  const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : d.telegramUrl, phones: d.phones, hours: d.hours, instagram: d.instagram, mapUrl: d.mapUrl }
   const bookDoctor = (doc: SiteDoctor) => (d.bookingUrl && !d.settingUp && doc.id != null ? `${home}?doctor=${doc.id}#book` : null)
   return (
-    <main className="site-page clinic-site clinic-service" ref={pageRef}>
+    <main className={`site-page clinic-site clinic-service${d.profile?.siteColor === 'BLUE' ? ' site-color-blue' : ''}`} ref={pageRef}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cs-header">
         <div className="cs-wrap cs-header-row">
           <SiteHeader back={name} home={home}>
-            <span className="cs-header-right">{langSwitch}</span>
+            <span className="cs-header-right">
+              {langSwitch}
+              {d.instagram && <a className="cs-round ig" href={d.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><IgIcon /></a>}
+            </span>
           </SiteHeader>
         </div>
       </header>

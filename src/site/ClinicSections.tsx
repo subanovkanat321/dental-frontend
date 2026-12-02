@@ -9,6 +9,7 @@ import type { PublicRating, PublicReview } from './Reviews'
 import { clinicCode, type ClinicPage } from './web'
 import { clinicServicePages, pageOfGroup, serviceUrl } from '../lib/servicePages'
 import { MorePanels } from './ClinicMore'
+import { IgIcon } from './ClinicContact'
 
 /**
  * Разделы страницы клиники как сайта (V291 бэкенда): плитки-цифры, «О клинике», «Что есть в клинике», фото помещений с
@@ -199,6 +200,16 @@ const GROUP_ICON: Record<ServiceGroup, string> = {
   XRAY: '🩻', OTHER: '➕',
 }
 
+/**
+ * «Записаться» в карточке раздела (как у olio.kg — кнопка сразу выбирает причину визита): запись на весь экран с этим
+ * разделом — /c/<код>?group=<раздел>#book (WebBooking берёт раздел из адреса); «Назад» в браузере — снова страница.
+ */
+function bookGroup(group: ServiceGroup) {
+  window.history.pushState({ fromPage: true }, '', `${window.location.pathname}?group=${group}#book`)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+  window.scrollTo?.({ top: 0 })
+}
+
 /** Сколько карточек услуг сразу; остальные — под «Ещё». */
 const CARDS = 8
 
@@ -213,6 +224,7 @@ export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: L
   if (!groups.length) return null
   const shown = all ? groups : groups.slice(0, CARDS)
   const code = clinicCode()
+  const webBooking = Boolean(d.bookingUrl) && !d.settingUp
   return (
     <Band id="uslugi" labelledBy="cs-cards-title">
       <SectionHead id="cs-cards-title" eyebrow={t.servicesEyebrow} title={t.services} lead={t.servicesLead} />
@@ -227,7 +239,7 @@ export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: L
                 <p className="cs-card-meta">{t.servicesCount(items.length)}{prices.length > 0 && <> · <b className="nowrap">{t.from(som(Math.min(...prices)))}</b></>}</p>
                 <p className="hint small cs-card-list">{items.slice(0, 3).map((s) => s.name).join(' · ')}</p>
                 <div className="cs-card-actions">
-                  {onBook && <button type="button" className="btn primary small" onClick={onBook}>{t.bookShort}</button>}
+                  {onBook && <button type="button" className="btn primary small" onClick={() => (webBooking ? bookGroup(group) : onBook())}>{t.bookShort}</button>}
                   {/* Есть страница услуги (/c/<код>/u/<раздел>) — «Подробнее»; нет («Другое») — к ценам ниже */}
                   {code && pageOfGroup(group) ? <a className="btn small" href={serviceUrl(code, pageOfGroup(group)!)}>{t.details} →</a> : (
                     <a className="btn small" href="#ceny" onClick={(e) => {
@@ -250,8 +262,8 @@ export function ClinicServiceCards({ d, lang, onBook }: { d: ClinicPage; lang: L
   )
 }
 
-/** Сколько фото в мозаике сразу; остальные — «ещё N фото» на последней плитке, листаются в полноэкранном просмотре. */
-const MOSAIC = 4
+/** Сколько фото в галерее сразу (как room-тур olio.kg: 4 в ряд, два ряда); остальные — «ещё N фото» на последней плитке, листаются в полноэкранном просмотре. */
+const MOSAIC = 8
 
 /** Галерея помещений мозаикой (первое фото крупно): ленивая загрузка, по нажатию — во весь экран с листанием. */
 export function ClinicGallery({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
@@ -474,7 +486,8 @@ export function ClinicContacts({ d, lang, id, onBook }: { d: ClinicPage; lang: L
           {payments.length > 0 && (
             <p className="cs-payments"><span className="hint">{t.payments}:</span> {[t.cash, ...payments.map((a) => a[lang])].join(' · ')}</p>
           )}
-          <div className="site-actions"><ContactLinks className={null} phones={d.phones} whatsapp={d.whatsapp} waText={t.waText} texts={t} /></div>
+          <div className="site-actions"><ContactLinks className={null} phones={d.phones} whatsapp={d.whatsapp} waText={t.waText} texts={t} />
+            {d.instagram && <a className="btn cs-ig" href={d.instagram} target="_blank" rel="noopener noreferrer"><IgIcon /> Instagram</a>}</div>
           {onBook && <button type="button" className="btn primary cs-pill" onClick={onBook}>🗓 {t.bookOnline}</button>}
         </div>
         {hours && hours.days.length > 0 && (
