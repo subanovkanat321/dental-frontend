@@ -24,16 +24,57 @@ export function Schematic({ lang, part, onPart }: { lang: Lang; part: PartId | n
           <ellipse cx="5" cy="6" rx="3.5" ry="2.5" fill="#d6a48f" />
           <ellipse cx="13" cy="13" rx="3" ry="4" fill="#c98f7f" />
         </pattern>
+        {/* Объём без WebGL: эмаль — слоновая кость, светлее к буграм и с бликом; дентин теплее к пульпе; пульпа темнее
+            к стенкам; десна и цемент — мягкие градиенты, как на учебном рисунке */}
+        <linearGradient id="atlas-enamel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fbf8f1" />
+          <stop offset=".6" stopColor="#efe7d6" />
+          <stop offset="1" stopColor="#dccfb4" />
+        </linearGradient>
+        <radialGradient id="atlas-enamel-shade" cx=".5" cy=".35" r=".65">
+          <stop offset=".55" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#6b5636" stopOpacity=".28" />
+        </radialGradient>
+        <radialGradient id="atlas-dentin" cx=".5" cy=".38" r=".6">
+          <stop offset="0" stopColor="#d9b06c" />
+          <stop offset=".45" stopColor="#e5c68d" />
+          <stop offset="1" stopColor="#efd9ab" />
+        </radialGradient>
+        <radialGradient id="atlas-pulp" cx=".5" cy=".3" r=".7">
+          <stop offset="0" stopColor="#e05a55" />
+          <stop offset=".7" stopColor="#c43d3f" />
+          <stop offset="1" stopColor="#8f2428" />
+        </radialGradient>
+        <linearGradient id="atlas-root" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#b98f4a" />
+          <stop offset=".3" stopColor="#d9b56e" />
+          <stop offset=".7" stopColor="#d4ad62" />
+          <stop offset="1" stopColor="#a8803e" />
+        </linearGradient>
+        <linearGradient id="atlas-gum" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f0a2a6" />
+          <stop offset="1" stopColor="#cf6670" />
+        </linearGradient>
+        <pattern id="atlas-tubules" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(70)">
+          <path d="M0 3.5H7" stroke="#b98c4c" strokeOpacity=".22" strokeWidth=".8" />
+        </pattern>
         <clipPath id="atlas-crown"><rect x="0" y="0" width="400" height="204" /></clipPath>
         <clipPath id="atlas-bone"><rect x="0" y="250" width="400" height="230" /></clipPath>
       </defs>
       <rect x="20" y="246" width="360" height="222" rx="10" fill="url(#atlas-spongy)" stroke="#ebe1cc" strokeWidth="8" />
       <path d={OUTER} fill="none" stroke="#d0716f" strokeWidth="14" clipPath="url(#atlas-bone)" />
-      <path d="M20 236C60 226 92 214 112 206L112 262L288 262L290 206C310 214 340 226 380 236L380 262L20 262Z" fill="#e07f86" />
-      <path d={OUTER} fill="#d4ad62" />
-      <path d={OUTER} fill="#f3efe6" clipPath="url(#atlas-crown)" />
-      <path d={DENTIN} fill="#e7c98e" />
-      <path d={PULP} fill="#c43d3f" />
+      <path d="M20 236C60 226 92 214 112 206L112 262L288 262L290 206C310 214 340 226 380 236L380 262L20 262Z" fill="url(#atlas-gum)" />
+      <path d={OUTER} fill="url(#atlas-root)" />
+      <g clipPath="url(#atlas-crown)">
+        <path d={OUTER} fill="url(#atlas-enamel)" />
+        <path d={OUTER} fill="url(#atlas-enamel-shade)" />
+        {/* Блик влажной эмали */}
+        <path d="M128 112C138 92 156 86 168 92C150 98 138 112 134 132Z" fill="#FFFFFF" opacity=".75" />
+      </g>
+      <path d={DENTIN} fill="url(#atlas-dentin)" />
+      <path d={DENTIN} fill="url(#atlas-tubules)" />
+      <path d={PULP} fill="url(#atlas-pulp)" />
+      <path d={OUTER} fill="none" stroke="#8a6a3a" strokeOpacity=".35" strokeWidth="1.5" />
       <path d="M200 470C205 420 262 400 268 418M200 470C200 420 138 400 131 418" fill="none" stroke="#e0262b" strokeWidth="3" />
       {labels.map((l) => {
         const at = SPOTS[l.part]

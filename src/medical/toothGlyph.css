@@ -54,8 +54,8 @@
 }
 
 /* «Схема зуба» в редакторе зуба: крупный рисунок слева от заголовка и кнопок состояния */
-.tooth-editor-head { display: flex; align-items: flex-start; gap: 12px; }
-.tooth-editor-head > div { display: grid; gap: 8px; min-width: 0; flex: 1; }
+.tooth-editor-head { display: flex; align-items: center; gap: 12px; }
+.tooth-editor-head > div { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .tooth-preview { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 8px 6px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); flex: none; }
 .tooth-preview .tooth-glyph { width: 56px; max-width: none; }
 .tooth-preview figcaption { font-size: .75rem; color: var(--hint); }
