@@ -89,3 +89,9 @@
 .segments.teeth-view { flex: none; min-width: 0; }
 .segments.teeth-view button { flex: none; padding-inline: 14px; }
 .plan-teeth-head { display: flex; justify-content: flex-end; }
+
+/* Дуга не шире своего блока: в карточке приёма на телефоне она вылезала за край (2026-12-03) */
+.tooth-arch { width: 100%; max-width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.tooth-arch > * { min-width: 0; max-width: 100%; }
+.tooth-arch .segments { flex-wrap: nowrap; }
+.tooth-arch .segments > button { min-width: 0; padding-inline: 10px; }

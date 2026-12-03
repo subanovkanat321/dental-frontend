@@ -2100,7 +2100,8 @@ html:has(.pwa-toast) .workspace { padding-bottom: 76px; }
 .patient-mode { margin-bottom: 8px; }
 .patient-mode button { padding-inline: 10px; white-space: nowrap; }
 /* «Зубы этого приёма» в карточке приёма: формула не мельче 36 px под палец; на узком экране — прокрутка вбок */
-.visit-teeth { display: grid; gap: 8px; }
+/* minmax(0, 1fr): колонка не шире карточки — иначе «Дуга» и переключатель челюстей вылезали за край на телефоне (владелец, 2026-12-03) */
+.visit-teeth { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .visit-teeth .marked-teeth { margin: 0; }
 .visit-teeth .marked-teeth li { gap: 12px; }
 .visit-formula { display: grid; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; }
