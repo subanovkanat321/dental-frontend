@@ -1,11 +1,12 @@
 import './referral.css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { ask } from '../lib/confirm'
 import { shortDate } from '../lib/time'
 import { referralKey, whatsAppUrl, type ReferralCard } from './referral'
+import { usePatientSearch } from '../patients/patientSearch'
 
 type Patient = Schemas['PatientView']
 
@@ -129,16 +130,7 @@ function ReferralLink({ patient, onClose }: { patient: Patient; onClose: () => v
 /** «Пригласил: …» вручную — найти пациента по имени или номеру. */
 export function InviterPick({ patient, onDone, onCancel }: { patient: Patient; onDone: (c: ReferralCard) => void; onCancel: () => void }) {
   const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(query.trim()), 300)
-    return () => clearTimeout(t)
-  }, [query])
-  const found = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: search.length >= 2,
-  })
+  const { search, found } = usePatientSearch(query)
   const set = useMutation<ReferralCard, ApiError, number>({
     mutationFn: (inviterId) => unwrap(api.PUT('/api/patients/{id}/referral', { params: { path: { id: patient.id } }, body: { inviterId } })),
     onSuccess: onDone,
@@ -171,16 +163,7 @@ export function InviterField({ value, onChange }: {
   onChange: (v: { id: number; fullName: string } | null) => void
 }) {
   const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(query.trim()), 300)
-    return () => clearTimeout(t)
-  }, [query])
-  const found = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: search.length >= 2 && value == null,
-  })
+  const { found } = usePatientSearch(query, value == null)
   if (value) {
     return (
       <p className="field-line">Пригласил: <span className="chip">{value.fullName}

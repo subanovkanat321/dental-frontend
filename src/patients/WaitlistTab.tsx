@@ -1,7 +1,7 @@
 import '../schedule/attention.css'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ask } from '../lib/confirm'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useSettings, useWaitlist } from '../api/settings'
@@ -26,6 +26,7 @@ import { WindowCard } from '../schedule/FreeWindows'
 import { useFreeWindows, waitingCount } from '../schedule/windowsModel'
 import { DAY_LATE_MS, isLate } from '../lib/late'
 import { waitingRequest } from '../layout/patientsCounts'
+import { usePatientSearch } from './patientSearch'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -333,17 +334,8 @@ function WishFormBox({ me, initial, defaultMinutes, busy, error, submit, onSubmi
 function WaitlistAdd({ me }: { me: Me }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
   const [patient, setPatient] = useState<Patient | null>(null)
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(query.trim()), 300)
-    return () => clearTimeout(t)
-  }, [query])
-  const found = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: open && search.length >= 2 && !patient,
-  })
+  const { search, found } = usePatientSearch(query, open && !patient)
   // Кнопка — в строку шапки «Пациентов» справа; открытая форма — карточкой над списком
   if (!open) return <HeadTools><button type="button" className="btn head-end" onClick={() => setOpen(true)}>＋ Добавить в лист ожидания</button></HeadTools>
   return (

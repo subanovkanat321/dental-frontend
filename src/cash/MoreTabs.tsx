@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExpenseEdit } from '../lib/ExpenseEdit'
 import { ask } from '../lib/confirm'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { changeOf, previousRange } from '../lib/compare'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -24,6 +24,7 @@ import { rowOpen } from '../lib/rowClick'
 import { subHref } from '../lib/sub'
 import { AskForRatings } from '../patients/RatingsTab'
 import { averageText } from '../patients/ratings'
+import { usePatientSearch } from '../patients/patientSearch'
 
 type Me = Schemas['BookingViewsMe']
 type Expense = Schemas['ExpensesExpense']
@@ -325,16 +326,7 @@ export function ReportTab({ doctorId, doctors, onOpen, active }: {
 /** Пациент расхода — необязательно: найти по имени или номеру, выбрать; «✕» — без пациента. */
 function PatientPick({ value, onChange }: { value: { id: number; fullName: string } | null; onChange: (p: { id: number; fullName: string } | null) => void }) {
   const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(query.trim()), 300)
-    return () => clearTimeout(t)
-  }, [query])
-  const found = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: !value && search.length >= 2,
-  })
+  const { found } = usePatientSearch(query, !value)
   if (value) {
     return (
       <span className="chip picked-patient">Пациент: {value.fullName}

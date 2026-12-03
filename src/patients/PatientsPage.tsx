@@ -14,7 +14,6 @@ import { SectionTitle } from '../layout/section'
 import { useSection } from '../layout/useSection'
 import { canEditServices, isAssistant, myDoctorDefault } from '../lib/roles'
 import { HeadSlotProvider, PageHead } from '../layout/PageHead'
-import { useDebounced } from '../lib/useDebounced'
 import { phoneSearchDigits } from '../lib/phone'
 import { useHeadSlot } from '../layout/headSlot'
 import { EmptyState } from '../layout/EmptyState'
@@ -37,6 +36,7 @@ import { DuplicatePairs } from './Duplicates'
 import { useDismissedPairs, useDuplicatePairs } from './duplicatesModel'
 import { FamiliesList } from './FamiliesList'
 import { useFamilyRows } from './family'
+import { usePatientSearch } from './patientSearch'
 
 type Me = Schemas['BookingViewsMe']
 type Row = Schemas['PatientListControllerPatientRow']
@@ -120,12 +120,7 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
   // Сервер ищет по всей клинике: в списке только последние 300 — «Бакыт» из списка не значит, что
   // других Бакытов нет. От 2 символов спрашиваем всегда (с паузой — не на каждую букву); совпадения из
   // списка видны сразу, ответ сервера добавляется к ним (без повторов по id)
-  const search = useDebounced(text)
-  const remote = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: search.length >= 2,
-  })
+  const { search, found: remote } = usePatientSearch(text)
   const extra = useMemo(() => {
     if (!text || search !== text) return []
     const seen = new Set(local.map((p) => p.id))
