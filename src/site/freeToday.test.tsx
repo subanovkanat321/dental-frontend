@@ -112,6 +112,8 @@ test('«Болит зуб? Свободно сегодня»: окна над к
   expect(within(block).getByText(/Айгерим Садыкова$/)).toBeInTheDocument()
   expect(within(block).getByText(/от 500 сом/)).toBeInTheDocument()
   expect(within(block).getByRole('link', { name: /Записаться: Завтра 10:00, Улыбка Тест/ })).toHaveAttribute('href', WINDOW.bookingUrl)
+  // Название клиники — ссылка на её сайт (владелец 2026-12-03)
+  expect(within(block).getAllByRole('link', { name: 'Улыбка Тест' })[0]).toHaveAttribute('href', '/c/abc123')
   // Памятка «пока ждёте приёма» — свёрнута, раскрывается нажатием: когда срочно (103), что можно и нельзя, «не заменяет осмотр»
   const tips = within(block).getByText('Что делать, пока ждёте приёма ›')
   expect(within(block).getByText('Срочно к врачу или звоните 103, если:', { exact: false })).not.toBeVisible()
