@@ -113,7 +113,7 @@ test('ассистенту переключателя «Не записался�
   expect(within(panel).queryByRole('switch', { name: /Не записался/ })).toBeNull()
 })
 
-test('«📞 Перезвонить: 2» внизу дня → список: «Позвонить», «Не записался» → «Не дозвонились» на завтра, «Закрыть»', async () => {
+test('«Пациенты → Перезвонить» → список: «Позвонить», «Не записался» → «Не дозвонились» на завтра, «Закрыть»', async () => {
   const yesterday = slotInstant(addDays(todayIn(), -1), 11 * 60)
   const sent = backend({ leads: [
     lead(1, { patientId: 7, patientName: 'Нурлан Тестов', callbackAt: yesterday, due: true, overdue: true, wish: 'Спросил цену' }),
@@ -121,9 +121,10 @@ test('«📞 Перезвонить: 2» внизу дня → список: «�
     // На послезавтра — сегодня не показываем
     lead(3, { fullName: 'Бакыт', callbackAt: slotInstant(addDays(todayIn(), 2), 600) }),
   ] })
+  window.location.hash = '/patients/calls'
   renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: /Перезвонить: 2/ }))
-  const dialog = await screen.findByRole('dialog', { name: '📞 Перезвонить сегодня' })
+  // С 2026-12-03 — своя вкладка в «Пациентах», в расписании строки нет
+  const dialog = await screen.findByRole('region', { name: 'Перезвонить' })
   const first = within(dialog).getByRole('listitem', { name: 'Нурлан Тестов' })
   expect(first).toHaveTextContent('Спросил цену')
   expect(within(first).getByText(/вчера, 11:00/)).toHaveClass('overdue')
@@ -154,9 +155,10 @@ test('«Записать» из списка — «Новая запись» н�
       return HttpResponse.json(appointment(55, 1, '10:00', 'Нурлан Тестов'), { status: 201 })
     }),
   )
+  server.use(http.get('*/api/leads/5', () => HttpResponse.json(lead(5, { patientId: 7, patientName: 'Нурлан Тестов', due: true }))))
+  window.location.hash = '/patients/calls'
   renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: /Перезвонить: 1/ }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Записать' }))
+  await userEvent.click(await within(await screen.findByRole('region', { name: 'Перезвонить' })).findByRole('button', { name: 'Записать' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
   expect(form).toHaveTextContent('Нурлан Тестов')
   // Из обращения «Не записался» не предлагаем — для этого есть список

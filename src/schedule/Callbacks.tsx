@@ -35,12 +35,25 @@ export function CallbacksDialog({ leads, date, onBook, onClose }: {
   onBook: (lead: Lead) => void
   onClose: () => void
 }) {
-  const list = callbacksOn(leads, date)
-  const [open, setOpen] = useState<number | null>(null)
-  const status = useLeadStatus()
   const today = todayIn()
   return (
     <AttentionDialog title={`📞 Перезвонить${date === today ? ' сегодня' : ''}`} labelId="callbacks-title" onClose={onClose}>
+      <CallbacksList leads={leads} date={date} onBook={onBook} />
+    </AttentionDialog>
+  )
+}
+
+/**
+ * Список «Перезвонить» на день (и просроченные): позвонить, записать, «Не записался», закрыть. С 2026-12-03 живёт во
+ * вкладке «Пациенты → Перезвонить» (владелец: «на главной заявка „Перезвонить“ — убери, пусть будут в своих вкладках»);
+ * окно CallbacksDialog — для старой ссылки #/schedule/calls.
+ */
+export function CallbacksList({ leads, date, onBook }: { leads: readonly Lead[]; date: string; onBook: (lead: Lead) => void }) {
+  const list = callbacksOn(leads, date)
+  const [open, setOpen] = useState<number | null>(null)
+  const status = useLeadStatus()
+  return (
+    <>
       {list.length === 0 && <p className="tone-ok" role="status">Перезванивать некому ✓</p>}
       {status.error && <p className="error" role="alert">{status.error.message}</p>}
       <ul className="callbacks attention-scroll">
@@ -75,7 +88,7 @@ export function CallbacksDialog({ leads, date, onBook, onClose }: {
           )
         })}
       </ul>
-    </AttentionDialog>
+    </>
   )
 }
 

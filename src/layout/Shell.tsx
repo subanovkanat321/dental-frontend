@@ -137,7 +137,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const toOrder = usePurchaseCount(Boolean(me.doctor)).data?.count ?? 0
   // Запросы «Второе мнение» города без нашего ответа — красным у «Пациенты → Запросы» (с 2026-12-03; раньше серым)
   const opinions = useOpinionCount(Boolean(me.doctor)).data?.count ?? 0
-  // Кому перезвонить сегодня (обращения «Не записался», строка «📞 Перезвонить» внизу дня) — красным у «Расписания»
+  // Кому перезвонить сегодня (обращения «Не записался») — красным у «Пациенты → Перезвонить» (с 2026-12-03; раньше у «Расписания»)
   const callbacks = useLeadAttention(Boolean(me.doctor)).data?.attention ?? 0
   // «Платформа»: обращения клиник без ответа, заявки, оплаты на проверке — красным (platform/attention.ts)
   const platformCounts = usePlatformAttention(me)
@@ -145,7 +145,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const patientsSub = useSub('patients')
   const patientsCounts = usePatientsCounts(me, page === 'patients' && patientsSub === 'waitlist')
   const counts: Counts = { 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions,
-    schedule: callbacks, ...patientsCounts.counts, ...platformCounts }
+    'patients/calls': callbacks, ...patientsCounts.counts, ...platformCounts }
   const loudKey = patientsCounts.loud.join(' ')
   const loud = useMemo<ReadonlySet<string>>(() => (loudKey ? new Set([...LOUD, ...loudKey.split(' ')]) : LOUD), [loudKey])
   // Открытый подраздел каждого раздела (адрес или последний открытый) и пункт «Настроек»

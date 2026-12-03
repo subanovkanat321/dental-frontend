@@ -31,8 +31,7 @@ import './doctorChips.css'
 import { colorOf as doctorColor, initials, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, NoteToast } from './BookedToast'
-import { CallbacksDialog, CallbacksLine } from './Callbacks'
-import { callbacksOn, leadLate } from './callbacksModel'
+import { CallbacksDialog } from './Callbacks'
 import { useLeads, type Lead } from '../patients/leadsApi'
 import { itemOf } from '../lib/route'
 import { QuickMenu } from './QuickMenu'
@@ -169,7 +168,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   // «📞 Перезвонить» (2026-11-30, вместо «Пациенты → Обращения»): кому перезвонить в этот день — строкой внизу дня.
   // Ассистенту обращений нет (сервер — 403); врачу сервер отдаёт только его обращения
   const leads = useLeads(!isAssistant(me))
-  const calls = callbacksOn(leads.data ?? [], date, today)
   const [callsOpen, setCallsOpen] = useState(false)
   // #/schedule/calls — кнопка «Открыть» под «📞 Пора перезвонить» и старая закладка «Пациенты → Обращения»: сегодня и
   // список открыт; адрес — обратно на #/schedule (обновление страницы список снова не откроет)
@@ -425,7 +423,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
       setSide({ kind: 'new', slot, leadId: l.id, patient: { id: l.patientId, fullName: l.patientName ?? l.fullName ?? '', phone: l.phone, telegram: false } })
     } else setSide({ kind: 'new', slot, leadId: l.id, contact: { fullName: l.fullName ?? '', phone: l.phone ?? '' } })
   }
-  const callsLine = calls.length > 0 ? <CallbacksLine count={calls.length} late={calls.some((l) => leadLate(l))} onOpen={() => setCallsOpen(true)} /> : null
+  // «📞 Перезвонить» с 2026-12-03 — во вкладке «Пациенты → Перезвонить» (владелец: «на главной — убери»); окно — по старой ссылке
 
   // Широкий экран: справа от сетки — сводка дня (кто следующий, что требует внимания, свободное время).
   // Открыли карточку приёма — она встаёт на это место; ноутбук поуже — сводка рядом над сеткой, как была
@@ -688,7 +686,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             onNewHere={bookable.length > 0 && !listMode ? newHere : undefined}
             onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onQuick={openQuick}
             onNew={(doctorId, minutes) => setSide({ kind: 'new', slot: { doctorId, date, minutes } })}
-            bottom={callsLine}
             emptyActions={listMode ? <>
               {bookable.length > 0 && date >= today && <button type="button" className="btn" onClick={newHere}>＋ Новая запись</button>}
               <button type="button" className="btn" onClick={() => setDate(addDays(date, 1))}>{date === today ? 'Открыть завтра' : 'Следующий день'} ›</button>
@@ -835,7 +832,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
           </div>
         )}
         {/* Сетка «Дня» (компьютер): «📞 Перезвонить» — в конце дня, как в списке */}
-        {!dayList && !weekMode && !monthMode && callsLine && <div className="day-bottom grid-bottom">{callsLine}</div>}
         {!dayList && !monthMode && doctors.length > 0 && (
           <div className="schedule-legend">
             <BadgesLegend chair={Boolean(chairs.data?.some((c) => (c.doctorIds?.length ?? 0) > 1))} money={!isAssistant(me)} />

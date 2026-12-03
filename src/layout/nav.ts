@@ -19,7 +19,7 @@ export type Sub = { key: string; title: string; group?: string; hint?: string }
  */
 const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
   patients: {
-    all: 'Вся база и поиск', booked: 'У кого есть запись', waitlist: 'Ждут свободного времени', birthdays: 'Поздравить именинников', comeback: 'Бросили, отменили, группы',
+    all: 'Вся база и поиск', booked: 'У кого есть запись', waitlist: 'Ждут свободного времени', calls: 'Обращения: позвонить, записать', birthdays: 'Поздравить именинников', comeback: 'Бросили, отменили, группы',
     recall: 'Пора на профосмотр', nobot: 'Пригласить в бот клиники', questions: 'Вопросы из бота',
     tasks: 'Позвонить, напомнить', ratings: 'Как оценили приёмы', opinions: 'Второе мнение и цена',
   },
@@ -52,14 +52,14 @@ export type Counts = Partial<Record<string, number>>
  * владелец: «обращения легко забываются… пока вопрос не решён, красным отображать эту вкладку»):
  * - «Записаны» — заявки пациентов из бота и с сайта ждут «Подтвердить» (сервер: /api/appointments/requests/count);
  * - «Запросы» — «Второе мнение» города без нашего ответа;
- * - `schedule` — у самого раздела «Расписание» (подразделов нет): кому перезвонить сегодня — новые обращения «Не
- *   записался» и «перезвонить» сегодня или раньше (строка «📞 Перезвонить» внизу дня; /api/leads/summary);
+ * - «Перезвонить» — новые обращения «Не записался» и «перезвонить» сегодня или раньше (/api/leads/summary; с 2026-12-03 —
+ *   своя вкладка в «Пациентах», раньше строка внизу дня и число у «Расписания»);
  * - «Платформа → Обратная связь» — обращения клиник ждут ответа и запросы на удаление клиники; «Платформа → Клиники» —
  *   новые заявки с /join и оплаты на проверке (/api/platform/attention).
  * «Лист ожидания» — красный, когда есть кого позвать (patientsCounts.ts); «Дни рождения» — когда есть кого поздравить.
  */
 export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks', 'patients/booked', 'patients/opinions',
-  'schedule', 'platform/feedback', 'platform/clinics'])
+  'patients/calls', 'platform/feedback', 'platform/clinics'])
 
 /**
  * Числа «сколько всего», а не «что сделать»: серыми видны у подраздела, в сумму у раздела идут, только когда заметные
@@ -94,7 +94,8 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       return [{ key: 'all', title: 'Все' }, { key: 'booked', title: 'Записаны' }, { key: 'waitlist', title: 'Лист ожидания' },
         // «Дни рождения» (2026-12-02, владелец: из «Расписания» — сюда, с числом, пока кого-то не поздравили)
         { key: 'birthdays', title: 'Дни рождения' },
-        // «Обращения» как подраздела нет (2026-11-30): «Не записался» — в «Новой записи», «📞 Перезвонить» — внизу дня
+        // «Перезвонить» (2026-12-03, владелец: с главной — в свою вкладку): обращения «Не записался» и перезвоны; ассистенту нет
+        ...(isAssistant(me) ? [] : [{ key: 'calls', title: 'Перезвонить' }]),
         isAssistant(me) ? { key: 'recall', title: 'Профосмотр' } : { key: 'comeback', title: 'Позвать снова' },
         // «Без бота» (2026-11-20) — кого пригласить в бот клиники: напоминания станут бесплатными
         { key: 'nobot', title: 'Без бота' },
@@ -180,7 +181,7 @@ export function sumOf(counts: Counts, page: Page, subs: Sub[], loudSet?: Readonl
  */
 export function countLabel(page: Page, key: string | null, title: string, n: number): string {
   switch (key == null ? page : `${page}/${key}`) {
-    case 'schedule': return `${title}: перезвонить — ${n}`
+    case 'patients/calls': return `${title}: ждут звонка — ${n}`
     case 'patients/questions': return `${title}: ${n} без ответа`
     case 'patients/opinions': return `${title}: ${n} без ответа`
     case 'patients/booked': return `${title}: заявок ждут подтверждения — ${n}`

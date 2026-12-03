@@ -16,7 +16,7 @@ import { waitlistAction } from './patientsCounts'
 
 /**
  * Необработанные обращения красными числами (2026-12-03, владелец: «обращения легко забываются, и в платформе тоже»):
- * заявки к подтверждению — у «Записаны», «Запросы» — красным, кому перезвонить — у «Расписания», заявки «Подберите
+ * заявки к подтверждению — у «Записаны», «Запросы» — красным, кому перезвонить — у «Пациенты → Перезвонить», заявки «Подберите
  * мне время» — в «Лист ожидания»; у «Платформы» — обращения клиник без ответа, заявки и оплаты. Ответили — гаснет.
  * Данные вымышленные.
  */
@@ -43,7 +43,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-test('клиника: заявки у «Записаны» и «Запросы» — красные, сумма у «Пациентов»; перезвонить — красным у «Расписания»', async () => {
+test('клиника: заявки у «Записаны», «Запросы» и «Перезвонить» — красные, сумма у «Пациентов»', async () => {
   server.use(
     http.get('*/api/appointments/requests/count', () => HttpResponse.json({ count: 2 })),
     http.get('*/api/clinic/opinions/count', () => HttpResponse.json({ count: 1 })),
@@ -56,8 +56,11 @@ test('клиника: заявки у «Записаны» и «Запросы»
   expect(within(booked).getByText('2')).not.toHaveClass('quiet')
   const opinions = await within(row).findByRole('link', { name: 'Запросы: 1 без ответа' })
   expect(within(opinions).getByText('1')).not.toHaveClass('quiet')
-  expect(await within(nav()).findByLabelText('Пациенты: новое — 3')).not.toHaveClass('quiet')
-  expect(await within(nav()).findByLabelText('Расписание: перезвонить — 3')).not.toHaveClass('quiet')
+  const calls = await within(row).findByRole('link', { name: 'Перезвонить: ждут звонка — 3' })
+  expect(within(calls).getByText('3')).not.toHaveClass('quiet')
+  expect(await within(nav()).findByLabelText('Пациенты: новое — 6')).not.toHaveClass('quiet')
+  // «Расписание» (2026-12-03): перезвоны — в «Пациентах», у раздела числа нет
+  expect(within(nav()).queryByLabelText(/Расписание:/)).toBeNull()
   // «Платформы» у сотрудника клиники нет — и числа её не спрашиваем
   expect(within(nav()).queryByRole('button', { name: /Платформа/ })).toBeNull()
 })
@@ -70,14 +73,14 @@ test('подтвердили заявки и перезвонили — числ
   window.location.hash = '/patients/all'
   const client = renderWith(me)
   await within(await tabs('Пациенты')).findByRole('link', { name: 'Записаны: заявок ждут подтверждения — 1' })
-  await within(nav()).findByLabelText('Расписание: перезвонить — 1')
+  await within(await tabs('Пациенты')).findByRole('link', { name: 'Перезвонить: ждут звонка — 1' })
 
   server.use(
     http.get('*/api/appointments/requests/count', () => HttpResponse.json({ count: 0 })),
     http.get('*/api/leads/summary', () => HttpResponse.json({ attention: 0 })),
   )
   await act(() => client.invalidateQueries())
-  await waitFor(() => expect(within(nav()).queryByLabelText(/Расписание: перезвонить/)).toBeNull())
+  await waitFor(() => expect(within(nav()).queryByLabelText(/Пациенты: новое/)).toBeNull())
   const row = await tabs('Пациенты')
   expect(within(row).getByRole('link', { name: 'Записаны' })).toBeInTheDocument()
   expect(within(nav()).queryByLabelText(/Пациенты: новое/)).toBeNull()

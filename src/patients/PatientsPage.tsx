@@ -22,7 +22,7 @@ import { isUiV2 } from '../lib/uiVersion'
 import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
 import { Select } from '../layout/Select'
-import { Spinner } from '../layout/Loading'
+import { Loading, Spinner } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
 import { PatientTableHead, PatientTableRow } from './PatientTable'
 import { sortRows, type Sort, type SortBy } from './patientSort'
@@ -33,7 +33,10 @@ import { TasksTab } from '../tasks/TasksTab'
 import { RatingsTab } from './RatingsTab'
 import { OpinionsTab } from './OpinionsTab'
 import { NoBotTab } from './NoBotTab'
+import { CallbacksList } from '../schedule/Callbacks'
 import { DuplicatePairs } from './Duplicates'
+import { useLeads } from './leadsApi'
+import { todayIn } from '../lib/time'
 import { useDismissedPairs, useDuplicatePairs } from './duplicatesModel'
 import { FamiliesList } from './FamiliesList'
 import { useFamilyRows } from './family'
@@ -55,10 +58,12 @@ const sortKey = (s: Sort) => `${s.by}-${s.desc ? 'desc' : 'asc'}`
  * дате визита (/api/patients/recent, как в приложении); не нашли среди них — ищем на сервере
  * по всей клинике (/api/patients/search).
  */
-export function PatientsPage({ me, onBook, initialPatient, initialQuestion, initialTask, initialTaskDraft, initialBooked, onOpenAppointment }: {
+export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQuestion, initialTask, initialTaskDraft, initialBooked, onOpenAppointment }: {
   me: Me
   /** «Записать»: preset — врач и услуга из «Позвать снова → Отменили» */
   onBook: (p: Patient, preset?: BookPreset) => void
+  /** «Перезвонить → Записать»: «Новая запись» в «Расписании» с этим обращением */
+  onBookLead?: (leadId: number) => void
   initialPatient?: number
   /** Кнопка уведомления «Открыть вопрос» — вкладка «Вопросы» с этим вопросом */
   initialQuestion?: number
@@ -79,7 +84,7 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
   const { sub, subTitle } = useSection('patients', me)
-  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings' | 'opinions'
+  const tab = sub as 'all' | 'booked' | 'waitlist' | 'calls' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings' | 'opinions'
   const close = useCallback(() => setSelected(null), [])
   // Вопрос пациента справа (вкладка «Вопросы»); открыли карточку пациента — вопрос закрываем, и наоборот
   const [question, setQuestion] = useState<number | null>(initialQuestion ?? null)
@@ -195,6 +200,7 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
         </PageHead>
         {tab === 'booked' && <BookedTab me={me} initial={initialBooked} onOpenAppointment={onOpenAppointment} />}
         {tab === 'waitlist' && <WaitlistTab me={me} onOpen={setSelected} onBook={onBook} />}
+        {tab === 'calls' && <CallsTab onBookLead={onBookLead} />}
         {/* «🎂 Дни рождения» (2026-12-02): подразделом, а не кнопкой «🎂 Сегодня» над списком — число видно в меню */}
         {tab === 'birthdays' && <section className="card-block" aria-label="Дни рождения сегодня"><BirthdayList onOpen={setSelected} /></section>}
         {tab === 'recall' && <RecallTab onOpen={setSelected} onBook={onBook} />}
@@ -232,5 +238,17 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
       {typeof selected === 'number' && <PatientPanel key={selected} patientId={selected} me={me} onClose={close} onBook={onBook} onOpenAppointment={onOpenAppointment}
         onOpenPatient={setSelected} onMedical={(p) => { setSelected(null); setMedical(p) }} />}
     </div>
+  )
+}
+
+/** «Пациенты → Перезвонить» (2026-12-03): обращения «Не записался» и перезвоны на сегодня и просроченные — бывшая строка внизу дня. */
+function CallsTab({ onBookLead }: { onBookLead?: (leadId: number) => void }) {
+  const leads = useLeads(true)
+  if (leads.isPending) return <Loading />
+  if (leads.error) return <p className="error" role="alert">{leads.error.message}</p>
+  return (
+    <section className="card-block" aria-label="Перезвонить">
+      <CallbacksList leads={leads.data} date={todayIn()} onBook={(l) => onBookLead?.(l.id)} />
+    </section>
   )
 }
