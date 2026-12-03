@@ -159,10 +159,13 @@ test('первый экран: фото клиники рядом с формо�
   let h = await hero()
   expect(within(h).getByRole('img', { name: 'Холл' })).toHaveAttribute('fetchpriority', 'high')
   expect(h.querySelector('.cs-sample-badge')).toBeNull()
-  // Число врачей — всех (3): двое с фото, третья — рисунком; для диктора «команда» скрыта: число уже в плитках
+  // Число врачей — всех (3): двое с фото, третья — рисунком; «команда» нажимается — кнопки, а не картинка для диктора
   const team = h.querySelector('.cs-team')!
   expect(team).toHaveTextContent('3 врача')
-  expect(team).toHaveAttribute('aria-hidden', 'true')
+  expect(team).not.toHaveAttribute('aria-hidden')
+  expect(within(team as HTMLElement).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+    'Записаться к Айгерим Тестова', 'Записаться к Бакыт Тестов', 'Записаться к Нурия Тестова', '3 врача · запись к любому онлайн',
+  ])
   expect(team.querySelectorAll('img')).toHaveLength(2)
   expect(team.querySelectorAll('svg.doctor-art')).toHaveLength(1)
   unmount()
@@ -174,4 +177,59 @@ test('первый экран: фото клиники рядом с формо�
   expect(cover.getAttribute('src')).toMatch(/samples\/kabinet-1200\.webp$/)
   expect(within(h).getByText('Фото-пример')).toBeInTheDocument()
   expect(h.querySelector('.cs-team')).toHaveTextContent('3 врача')
+})
+
+test('«команда» первого экрана нажимается: плашка — к форме записи и фокус на неё, лицо врача — запись сразу к нему', async () => {
+  const scrolled: Element[] = []
+  const original = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
+  const freeDays: (string | null)[] = []
+  serve(page)
+  server.use(
+    http.get('*/web/booking', () => HttpResponse.json({
+      clinicName: 'Улыбка Тест', available: true, daysAhead: 14,
+      doctors: [{ id: 5, fullName: 'Айгерим Тестова' }, { id: 6, fullName: 'Бакыт Тестов' }],
+      services: [{ id: 1, name: 'Первичная консультация', durationMinutes: 30, priceSom: 500, group: 'EXAM' }, { id: 2, name: 'Чистка зубов', durationMinutes: 60, group: 'HYGIENE' }],
+    })),
+    http.get('*/web/booking/free-days', ({ request }) => {
+      freeDays.push(new URL(request.url).searchParams.get('doctorId'))
+      return HttpResponse.json([])
+    }),
+    http.get('*/web/booking/short-days', () => HttpResponse.json([])),
+  )
+  try {
+    const user = userEvent.setup()
+    render(<ClinicSite />)
+    const form = await screen.findByRole('region', { name: 'Запись на сайте' })
+    // С нуля — первый шаг «Причина визита»
+    expect(await within(form).findByRole('button', { name: /Консультация \/ осмотр/ })).toBeInTheDocument()
+    const box = document.getElementById('forma')!
+
+    // Вся плашка: к форме, фокус на неё, шаг тот же (врача выбирают после услуги)
+    await user.click(screen.getByRole('button', { name: '2 врача · запись к любому онлайн' }))
+    expect(scrolled).toContain(box)
+    expect(box).toHaveFocus()
+    expect(within(form).getByRole('button', { name: /Консультация \/ осмотр/ })).toBeInTheDocument()
+
+    // Шапка формы «Онлайн-запись» — тоже кнопка: к форме и фокус
+    box.blur()
+    scrolled.length = 0
+    await user.click(within(box).getByRole('button', { name: /Онлайн-запись/ }))
+    expect(scrolled).toContain(box)
+    expect(box).toHaveFocus()
+
+    // Лицо врача: запись заново и сразу к нему — шага «Причина» нет, после услуги врач уже выбран
+    scrolled.length = 0
+    await user.click(screen.getByRole('button', { name: 'Записаться к Бакыт Тестов' }))
+    expect(scrolled).toContain(box)
+    const fresh = screen.getByRole('region', { name: 'Запись на сайте' })
+    expect(within(fresh).queryByRole('button', { name: /Консультация \/ осмотр/ })).toBeNull()
+    await user.click(await within(fresh).findByRole('button', { name: /Профилактика и гигиена/ }))
+    await user.click(await within(fresh).findByRole('button', { name: /Чистка зубов/ }))
+    await waitFor(() => expect(freeDays).toContain('6'))
+    expect(fresh).toHaveTextContent('Бакыт Тестов')
+    expect(window.location.search).toBe('')
+  } finally {
+    Element.prototype.scrollIntoView = original
+  }
 })

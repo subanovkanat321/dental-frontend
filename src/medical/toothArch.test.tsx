@@ -241,7 +241,7 @@ test('дуга: молочный прикус — по 5 зубов в четв�
   expect(primary.teeth.find((t) => t.n === 51)!.w).toBeLessThan(permanent.teeth.find((t) => t.n === 11)!.w)
 })
 
-test('план лечения: дуга живыми зубами, как в медкарте (2026-12-03) — нажатие и проведение пальцем выбирают зубы', async () => {
+test('план лечения: дуга живыми зубами, как в медкарте (2026-12-03) — нажатие выбирает зубы, проведение пальцем — по кнопке', async () => {
   archView()
   backend()
   const picks: number[][] = []
@@ -255,9 +255,16 @@ test('план лечения: дуга живыми зубами, как в м�
   expect(t16).toHaveAttribute('aria-pressed', 'true')
   await userEvent.click(tooth(15))
   expect(picks.at(-1)).toEqual([16, 15])
+  // Без кнопки палец листает страницу: проведение по зубам ничего не выбирает (как в медкарте, 2026-12-03)
+  const before = picks.length
   fireEvent.pointerDown(tooth(24), { pointerId: 2 })
   fireEvent.pointerMove(tooth(25), { pointerId: 2 })
   fireEvent.pointerUp(tooth(25), { pointerId: 2 })
+  expect(picks.length).toBe(before)
+  await userEvent.click(screen.getByRole('button', { name: /Провести по нескольким/ }))
+  fireEvent.pointerDown(tooth(24), { pointerId: 3 })
+  fireEvent.pointerMove(tooth(25), { pointerId: 3 })
+  fireEvent.pointerUp(tooth(25), { pointerId: 3 })
   expect(picks.at(-1)).toEqual([16, 24, 25])
   await userEvent.click(screen.getByRole('button', { name: /^Нижняя$/ }))
   expect(tooth(36)).toHaveAccessibleName('Зуб 36: Здоров, в плане: 1')

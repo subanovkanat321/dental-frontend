@@ -78,6 +78,7 @@ const TEXTS = {
     details: 'Подробнее', doctorsLead: 'Врачи клиники — выберите своего, запись сразу к нему.', home: 'Главная',
     team: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'врач' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'врача' : 'врачей'}`,
     teamSub: 'запись к любому онлайн',
+    bookWith: (name: string) => `Записаться к ${name}`,
   },
   ky: {
     title: 'Стоматология', tagline: 'Бир мүнөттө онлайн жазылыңыз — бот кабыл алуу тууралуу эскертет 😊', book: 'Онлайн жазылуу', bookShort: 'Жазылуу',
@@ -99,6 +100,7 @@ const TEXTS = {
     details: 'Кененирээк', doctorsLead: 'Клиниканын дарыгерлери — өзүңүздүкүн тандаңыз, ошол замат ага жазыласыз.', home: 'Башкы',
     team: (n: number) => `${n} дарыгер`,
     teamSub: 'каалаганына онлайн жазылуу',
+    bookWith: (name: string) => `Жазылуу: ${name}`,
   },
 }
 
@@ -160,6 +162,8 @@ export function ClinicSite() {
   const t = TEXTS[lang]
   const [state, setState] = useState<{ data: ClinicPage | null; failed: boolean }>({ data: null, failed: false })
   const [booking, , hideBooking] = useBookHash()
+  // Врач, выбранный лицом в «команде» первого экрана; n — номер выбора (новый мастер записи даже при том же враче)
+  const [pick, setPick] = useState<{ doctor: number | null; n: number }>({ doctor: null, n: 0 })
   const heroRef = useRef<HTMLElement>(null)
   const bookingRef = useRef<HTMLElement>(null)
   const pageRef = useRef<HTMLElement>(null)
@@ -223,6 +227,16 @@ export function ClinicSite() {
   const online = !d.settingUp && Boolean(d.bookingUrl || telegramUrl)
   // «Записаться»: форма записи — в первом экране (к ней, как якорь #book у olio); формы нет — к блоку других способов
   const book = () => scrollToSection(webBooking ? 'forma' : 'zapis')
+  // «3 врача · запись к любому онлайн» и шапка формы: к форме записи и фокус на неё (шаг остаётся, где был: врача выбирают
+  // после услуги — список врачей зависит от неё); лицо врача — запись заново с ним (key пересоздаёт мастер)
+  const toForm = () => {
+    scrollToSection('forma')
+    document.getElementById('forma')?.focus({ preventScroll: true })
+  }
+  const bookWith = (id: number) => {
+    setPick((p) => ({ doctor: id, n: p.n + 1 }))
+    toForm()
+  }
   const wa = d.whatsapp ? waLink(d.whatsapp, t.waText) : null
   const open = openText(openState(d.hours), lang)
   const isOpen = openState(d.hours)?.open
@@ -256,15 +270,16 @@ export function ClinicSite() {
           </div>
           {webBooking ? (
             <div className="cs-hero-side cs-reveal">
-              <HeroVisual d={d} t={t} lang={lang} />
-              <div className="cs-form cs-glass" id="forma">
-                <div className="cs-form-head">
+              <HeroVisual d={d} t={t} lang={lang} onTeam={toForm} onDoctor={bookWith} />
+              <div className="cs-form cs-glass" id="forma" tabIndex={-1}>
+                <button type="button" className="cs-form-head" onClick={toForm}>
                   <span className="cs-form-icon" aria-hidden="true">🗓</span>
-                  <span><strong>{t.formTitle}</strong><span>{t.formSub}</span></span>
-                </div>
+                  <span className="cs-form-head-text"><strong>{t.formTitle}</strong><span>{t.formSub}</span></span>
+                  <span className="cs-go" aria-hidden="true">›</span>
+                </button>
                 <div className="cs-form-body">
                   <Suspense fallback={<Loading className="site-message" text={t.loading} />}>
-                    <WebBooking code={code} lang={lang} embedded />
+                    <WebBooking code={code} lang={lang} embedded doctor={pick.doctor} pickKey={pick.n} />
                   </Suspense>
                 </div>
               </div>
@@ -346,18 +361,28 @@ function teamFaces(doctors: SiteDoctor[]): SiteDoctor[] {
 /**
  * Картинка первого экрана рядом с формой записи (как фото кабинета с плашкой врача у olio.kg): первое фото клиники, поверх —
  * лица врачей «командой» (без фото — рисунком); форма записи наезжает на фото снизу. Своих фото нет — фото-пример с плашкой.
- * Число врачей уже есть в плитках, поэтому «команда» для экранного диктора скрыта.
+ * «Команда» нажимается (владелец 2026-12-03: «три врача онлайн запись может сделаем кликабельными?»): вся плашка — кнопка
+ * «к форме записи» (растянута на плашку через ::before), лицо врача поверх неё — своя кнопка «Записаться к …» с этим врачом.
  */
-function HeroVisual({ d, t, lang }: { d: ClinicPage; t: Texts; lang: 'ru' | 'ky' }) {
+function HeroVisual({ d, t, lang, onTeam, onDoctor }: { d: ClinicPage; t: Texts; lang: 'ru' | 'ky'; onTeam: () => void; onDoctor: (id: number) => void }) {
   const cover = coverOf(d, lang)
   const faces = teamFaces(d.doctors)
   const team = faces.length >= 2 && (
-    <span className="cs-team" aria-hidden="true">
-      <span className="cs-team-faces">{faces.map((doc) => doc.photoUrl
-        ? <img key={doc.id ?? doc.fullName} src={doc.photoUrl} alt="" width={40} height={40} loading="eager" decoding="async" />
-        : <DoctorArt key={doc.id ?? doc.fullName} doc={doc} className="cs-team-art" />)}</span>
-      <span className="cs-team-text"><b>{t.team(d.doctors.length)}</b>{t.teamSub}</span>
-    </span>
+    <div className="cs-team">
+      <span className="cs-team-faces">{faces.map((doc) => {
+        const face = doc.photoUrl
+          ? <img src={doc.photoUrl} alt="" width={40} height={40} loading="eager" decoding="async" />
+          : <DoctorArt doc={doc} className="cs-team-art" />
+        const key = doc.id ?? doc.fullName
+        return doc.id != null
+          ? <button key={key} type="button" className="cs-team-face" aria-label={t.bookWith(doc.fullName)} onClick={() => onDoctor(doc.id!)}>{face}</button>
+          : <span key={key} className="cs-team-face" aria-hidden="true">{face}</span>
+      })}</span>
+      <button type="button" className="cs-team-main" aria-label={`${t.team(d.doctors.length)} · ${t.teamSub}`} onClick={onTeam}>
+        <span className="cs-team-text"><b>{t.team(d.doctors.length)}</b>{t.teamSub}</span>
+        <span className="cs-go" aria-hidden="true">›</span>
+      </button>
+    </div>
   )
   return (
     <div className="cs-hero-visual">
