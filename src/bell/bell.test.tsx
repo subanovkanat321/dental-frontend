@@ -123,3 +123,65 @@ test('телефон: число на «Ещё», в «Ещё» — «Уведо
   expect(panel).toHaveClass('more-card')
   expect(await within(panel).findByText('Перезвонить по плану лечения')).toBeInTheDocument()
 })
+
+test('каждое уведомление куда-то ведёт: своя ссылка, без ссылки — раздел по виду (старые, сводки), не знаем — главный экран', async () => {
+  const { noticeTarget } = await import('./target')
+  const { readDeepLink, linkHash } = await import('../lib/deepLink')
+  const hash = (n: Parameters<typeof noticeTarget>[0]) => {
+    const found = readDeepLink(noticeTarget(n))
+    return found ? linkHash(found) : 'schedule'
+  }
+  // 🎂 один именинник — его карточка; несколько — список
+  expect(readDeepLink(noticeTarget({ link: 'patientCard=21', kind: 'OTHER', title: 'Дни рождения' }))).toMatchObject({ page: 'patients', patientId: 21 })
+  expect(hash({ link: 'screen=birthdays', kind: 'OTHER', title: 'Дни рождения' })).toBe('patients/birthdays')
+  expect(hash({ kind: 'OTHER', title: 'Дни рождения' })).toBe('patients/birthdays')
+  // Заявка, оплата, вопрос — по ссылке, как у кнопки бота
+  expect(readDeepLink(noticeTarget({ link: 'appointment=12&doctor=1', kind: 'BOOKING', title: 'Новая заявка' }))).toMatchObject({ page: 'schedule', appointmentId: 12 })
+  expect(readDeepLink(noticeTarget({ link: 'question=5', kind: 'MESSAGE', title: 'Вопрос пациента' }))).toMatchObject({ page: 'patients', questionId: 5 })
+  // Без ссылки — по виду
+  expect(hash({ kind: 'REVIEW', title: 'Оценка приёма' })).toBe('patients/ratings')
+  expect(hash({ kind: 'MESSAGE', title: 'Вопрос пациента' })).toBe('patients/questions')
+  expect(hash({ kind: 'TASK', title: 'Задача' })).toBe('patients/tasks')
+  expect(hash({ kind: 'MONEY', title: 'Оплата Tish' })).toBe('cash/money')
+  expect(hash({ kind: 'STOCK', title: 'Склад' })).toBe('stock')
+  expect(hash({ kind: 'LAB', title: 'Лаборатория' })).toBe('stock/lab')
+  expect(hash({ kind: 'OTHER', title: 'ИИ-помощник' })).toBe('settings/ai')
+  expect(hash({ kind: 'OTHER', title: 'Приглашения Tish' })).toBe('settings/plan')
+  expect(hash({ kind: 'DIGEST', title: 'Утро в клинике' })).toBe('schedule')
+})
+
+test('🎂 «Сегодня день рождения у 1 пациента» — нажать: прочитано и открыта карточка пациента; старое без ссылки — раздел', async () => {
+  width(1440)
+  const read: number[] = []
+  const items: Schemas['BellControllerNotificationView'][] = [
+    { id: 9, kind: 'OTHER', title: 'Дни рождения', body: '🎂 Сегодня день рождения у 1 пациента — поздравьте в Tish: «Пациенты» → «Дни рождения».',
+      link: 'patientCard=21', createdAt: new Date(NOW - 60_000).toISOString(), read: false },
+    { id: 8, kind: 'REVIEW', title: 'Оценка приёма', body: '⭐ 5 — спасибо!', createdAt: new Date(NOW - 3600_000).toISOString(), read: false },
+  ]
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/me/notifications/unread', () => HttpResponse.json({ unread: 2 - read.length })),
+    http.get('*/api/me/notifications', () => HttpResponse.json({ items: items.map((n) => ({ ...n, read: read.includes(n.id) })), unread: 2 - read.length, hasMore: false })),
+    http.post('*/api/me/notifications/:id/read', ({ params }) => {
+      read.push(Number(params.id))
+      return HttpResponse.json({ unread: 2 - read.length })
+    }),
+    http.get('*/api/patients/21', () => HttpResponse.json({ id: 21, fullName: 'Гулнара Тестова', phone: '996700000021', telegram: false } satisfies Schemas['PatientView'])),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Уведомления: непрочитанных 2' }))
+  let panel = await screen.findByRole('dialog', { name: 'Уведомления' })
+  // Кнопка — нажимается и с клавиатуры
+  const birthday = await within(panel).findByRole('button', { name: /Дни рождения: 🎂 Сегодня день рождения у 1 пациента/ })
+  birthday.focus()
+  await userEvent.keyboard('{Enter}')
+  await waitFor(() => expect(read).toEqual([9]))
+  await waitFor(() => expect(window.location.hash).toBe('#/patients/all'))
+  expect(await screen.findByRole('complementary', { name: 'Карточка пациента' })).toBeInTheDocument()
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Уведомления: непрочитанных 1' }))
+  panel = await screen.findByRole('dialog', { name: 'Уведомления' })
+  await userEvent.click(await within(panel).findByRole('button', { name: /Оценка приёма/ }))
+  await waitFor(() => expect(read).toEqual([9, 8]))
+  await waitFor(() => expect(window.location.hash).toBe('#/patients/ratings'))
+})

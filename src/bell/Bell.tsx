@@ -8,6 +8,7 @@ import { Loading } from '../layout/Loading'
 import { useSwipeDown } from '../layout/useSwipeDown'
 import { useMarkRead, useNotices, type Notice } from './api'
 import { ago } from './ago'
+import { noticeTarget } from './target'
 import './bell.css'
 
 /** Иконка по виду уведомления (вид ставит сервер: Bell.Kind бэкенда). */
@@ -27,7 +28,8 @@ export function BellIcon() {
 /**
  * 🔔 Уведомления за 30 дней (V278 бэкенда): всё, что Tish прислал этому сотруднику в приложение или в Telegram.
  * Компьютер — карточка под колокольчиком в меню (в свёрнутом меню — справа от него), телефон — лист снизу (из «Ещё»).
- * Нажали уведомление — прочитано и переход туда, о чём оно (тот же адрес, что у кнопки бота: lib/deepLink).
+ * Нажали уведомление — прочитано и переход туда, о чём оно (тот же адрес, что у кнопки бота: lib/deepLink; без ссылки —
+ * раздел по виду, bell/target.ts).
  */
 export function BellPanel({ anchor, phone, onOpen, onClose }: {
   anchor: RefObject<HTMLElement | null>
@@ -72,7 +74,8 @@ export function BellPanel({ anchor, phone, onOpen, onClose }: {
   const open = (n: Notice) => {
     if (!n.read) mark.mutate(n.id)
     onClose()
-    if (n.link) onOpen(n.link)
+    // Каждое уведомление ведёт куда-то: своя ссылка или раздел по виду (bell/target.ts); '' — главный экран
+    onOpen(noticeTarget(n))
   }
   const card = (
     <div ref={ref} className={phone ? 'more-card bell-card' : 'pop-menu bell-card'} role="dialog" aria-label="Уведомления"
