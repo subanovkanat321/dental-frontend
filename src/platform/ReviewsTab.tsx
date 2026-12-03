@@ -8,6 +8,7 @@ import { Loading, Spinner } from '../layout/Loading'
 import { HeadTools, SubHelp } from '../layout/PageHead'
 import { Segments } from '../layout/Segments'
 import { shortDate } from '../lib/time'
+import { RatingTools } from './RatingEdit'
 
 type Row = Schemas['PublicReviewQueryPlatformRow']
 type Page = Schemas['PublicReviewControllerPlatformList']
@@ -37,7 +38,7 @@ export function ReviewsTab() {
       <SubHelp title="Отзывы пациентов">Отзывы, которые пациенты разрешили показать на странице клиники в Tish. Отзыв оставляет только тот,
         кто был на приёме. Скрыть — за мат, личные данные в тексте или по обоснованной жалобе клиники: отзыв пропадёт с сайта и из
         средней оценки. Клиника скрыть отзыв не может — только ответить. «Все оценки» — и оценки без текста: тестовые или ошибочные
-        тоже можно скрыть.</SubHelp>
+        тоже можно скрыть, изменить или сбросить (с причиной — она уходит в журнал клиники).</SubHelp>
       <HeadTools>
         <Segments label="Какие" value={hidden} onChange={setHidden}
           options={[{ value: 'shown', label: 'На сайте' }, { value: 'hidden', label: 'Скрытые' }]} />
@@ -49,7 +50,7 @@ export function ReviewsTab() {
         <EmptyState fill title={hidden === 'hidden' ? 'Скрытых отзывов нет' : scope === 'all' ? 'Оценок пока нет' : 'Опубликованных отзывов пока нет'} />
       ) : (
         <ul className="calm-list" aria-label="Отзывы пациентов">
-          {rows.map((r) => <ReviewRow key={r.appointmentId} row={r} />)}
+          {rows.map((r) => <ReviewRow key={r.appointmentId} row={r} rateTools={scope === 'all'} />)}
         </ul>
       )}
       {list.hasNextPage && (
@@ -60,7 +61,8 @@ export function ReviewsTab() {
   )
 }
 
-function ReviewRow({ row: r }: { row: Row }) {
+/** @param rateTools «Все оценки»: рядом со «Скрыть оценку…» — «Изменить оценку…» и «Сбросить оценку…» (V316 бэкенда) */
+function ReviewRow({ row: r, rateTools }: { row: Row; rateTools: boolean }) {
   const client = useQueryClient()
   const [reason, setReason] = useState('')
   const [hiding, setHiding] = useState(false)
@@ -70,9 +72,12 @@ function ReviewRow({ row: r }: { row: Row }) {
     })),
     onSuccess: () => {
       setHiding(false)
-      void client.invalidateQueries({ queryKey: ['platform-reviews'] })
+      refresh()
     },
   })
+  function refresh() {
+    void client.invalidateQueries({ queryKey: ['platform-reviews'] })
+  }
   const restore = async () => {
     if (await ask('Вернуть оценку? Она снова войдёт в среднюю оценку клиники и врача.', { ok: 'Вернуть' })) change.mutate(false)
   }
@@ -82,6 +87,7 @@ function ReviewRow({ row: r }: { row: Row }) {
         <span className="calm-title"><strong className="calm-name">{r.clinicName}</strong>
           <span className={`rating-stars${r.rating <= 3 ? ' low' : ''}`} aria-label={`Оценка ${r.rating} из 5`}>
             {'★'.repeat(r.rating)}<span className="rating-off">{'★'.repeat(5 - r.rating)}</span></span></span>
+        {r.ratingChangedAt && <span className="hint rating-mark">изменено владельцем платформы {shortDate(r.ratingChangedAt)}</span>}
         <span className="calm-sub">{[r.author, r.doctorName ? `врач ${r.doctorName}` : null, r.startAt ? shortDate(r.startAt) : null].filter(Boolean).join(' · ')}</span>
       </span>
       <div className="calm-extra review-reply">
@@ -90,7 +96,10 @@ function ReviewRow({ row: r }: { row: Row }) {
         {r.reply && <p className="hint small">Ответ клиники: {r.reply}</p>}
         {r.hiddenAt && <p className="tone-bad small">Скрыт {shortDate(r.hiddenAt)}{r.hiddenReason ? ` — ${r.hiddenReason}` : ''}</p>}
         {r.hiddenAt ? (
-          <button type="button" className="btn small" disabled={change.isPending} onClick={() => void restore()}>Вернуть на сайт</button>
+          <div className="review-tools">
+            <button type="button" className="btn small" disabled={change.isPending} onClick={() => void restore()}>Вернуть на сайт</button>
+            {rateTools && <RatingTools appointmentId={r.appointmentId} rating={r.rating} onDone={refresh} />}
+          </div>
         ) : hiding ? (
           <form className="review-reply-form" onSubmit={(e) => { e.preventDefault(); change.mutate(true) }}>
             <label className="field"><span>Почему скрываем (видно только команде Tish)</span>
@@ -106,7 +115,10 @@ function ReviewRow({ row: r }: { row: Row }) {
             </div>
           </form>
         ) : (
-          <button type="button" className="btn small ghost" onClick={() => setHiding(true)}>{r.text ? 'Скрыть…' : 'Скрыть оценку…'}</button>
+          <div className="review-tools">
+            <button type="button" className="btn small ghost" onClick={() => setHiding(true)}>{r.text ? 'Скрыть…' : 'Скрыть оценку…'}</button>
+            {rateTools && <RatingTools appointmentId={r.appointmentId} rating={r.rating} onDone={refresh} />}
+          </div>
         )}
         {change.error && <p className="error" role="alert">{change.error.message}</p>}
       </div>
