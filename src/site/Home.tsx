@@ -11,6 +11,7 @@ import { UI as LEGAL_UI } from './legal/labels'
 import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links } from './web'
 import './home.css'
+import { SiteBg } from './SiteBg'
 
 type Lang = 'ru' | 'ky'
 
@@ -138,6 +139,7 @@ export function Home() {
   useReveal(root)
   return (
     <div className="home" ref={root}>
+      <SiteBg />
       <header className={scrolled ? 'home-top scrolled' : 'home-top'}>
         <div className="home-wrap home-top-row">
           <a className="home-brand" href="/" aria-label="Tish — на главную">

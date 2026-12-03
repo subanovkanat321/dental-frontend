@@ -51,6 +51,8 @@ function ProfileForm({ doctorId, self, saved, pageUrl }: { doctorId: number; sel
     onSuccess: (p) => {
       commit()
       client.setQueryData(['doctor-site-profile', doctorId], p)
+      // Специализация и языки — и в списке врачей (me.doctors): «Мой профиль» и «Персонал» показывают новое сразу
+      void client.invalidateQueries({ queryKey: ['me'] })
     },
   })
   const set = (patch: Partial<typeof form>) => {

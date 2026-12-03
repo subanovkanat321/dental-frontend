@@ -13,6 +13,7 @@ import '@fontsource/golos-text/latin-600.css'
 import { startErrorReports } from '../lib/clientErrors'
 import '../tokens.css'
 import './site.css'
+import { SiteBg } from './SiteBg'
 
 /**
  * Страницы сайта (/clinics, /c/<код>, /join, /go) — отдельные лёгкие входы Vite: без CRM, без
@@ -25,5 +26,12 @@ export function mount(page: ReactNode, { theme = 'light' }: { theme?: 'light' | 
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
   // Ошибки страницы — владельцу в бот, как у CRM (lib/clientErrors)
   startErrorReports()
-  createRoot(document.getElementById('root')!).render(<StrictMode>{page}</StrictMode>)
+  // Общий мягкий фон tish.kg (владелец 2026-12-02: «добавь фон к сайту») — тот же язык, что у сайтов клиник (.cs-bg):
+  // пятна бирюзы и тёплого, зерно. У страницы клиники свой фон в её цвете — там этот слой скрыт (site.css, :has(.cs-bg))
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <SiteBg />
+      {page}
+    </StrictMode>,
+  )
 }

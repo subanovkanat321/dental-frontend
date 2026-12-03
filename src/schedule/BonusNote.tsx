@@ -5,7 +5,10 @@ import type { DiscountDraft } from './discountDraft'
 
 type Account = Schemas['CashbackAccount']
 
-const KIND: Record<string, string> = { EARN: 'начислено', EARN_UNDO: 'начисление отменено', SPEND: 'списано', SPEND_UNDO: 'списание отменено' }
+const KIND: Record<string, string> = {
+  EARN: 'начислено', EARN_UNDO: 'начисление отменено', SPEND: 'списано', SPEND_UNDO: 'списание отменено', EXPIRE: 'сгорели',
+  WELCOME: 'приветственные за подписку',
+}
 
 /**
  * «🎁 Бонусы: X · Списать N» в оплате (п. 11): ставит скидку «Бонусы» суммой — не больше остатка и предела клиники;

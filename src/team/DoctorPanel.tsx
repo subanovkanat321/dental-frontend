@@ -1,55 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ask } from '../lib/confirm'
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
-import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
-import { SaveBar } from '../layout/SaveBar'
-import { resizePhoto } from '../medical/thumb'
-import { useDirty } from '../lib/unsaved'
+import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useClose } from '../lib/useClose'
 import { ChairField, ChairHoursHint } from './ChairField'
 import { HoursLink } from './HoursLink'
-import { DoctorPatientPhone } from './DoctorPatientPhone'
 import { DoctorPay } from './DoctorPay'
+import { DoctorPatientsEditor, DoctorSiteEditor, OwnDoctorHeader } from './DoctorProfileEditor'
+import { doctorRights, refreshDoctors } from './doctorRights'
 import { DoctorServices } from './DoctorServices'
-import { DoctorSiteProfile } from './DoctorSiteProfile'
 import { InviteLink } from './InviteLink'
 import { DoctorPhone, StaffPhone, type Doctor } from './PhoneParts'
 import { isPhoneLogin } from './texts'
 import { ChangeTelegram } from './TelegramChange'
 import { RolesEditor } from './RolesEditor'
 import { choiceOf, ROLE_CHOICES } from './staffRoles'
-import { Spinner } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
 
 type Me = Schemas['BookingViewsMe']
 
-/** Врачи нужны почти везде (переключатель в «Расписании», «Касса», склад) — перечитать и me. */
-function useRefreshDoctors() {
-  const client = useQueryClient()
-  return () => {
-    void client.invalidateQueries({ queryKey: ['doctors-admin'] })
-    void client.invalidateQueries({ queryKey: ['me'] })
-  }
-}
-
-function firstError(e: ApiError | null): string | null {
-  return e ? Object.values(e.fieldErrors)[0] ?? e.message : null
-}
-
-/** Подсказка у чужого вошедшего врача: профиль для пациентов он ведёт сам. */
-export const SELF_PROFILE_HINT = 'Фото, имя и «о себе» врач заполняет сам — в «Моём профиле» (нажать на себя внизу меню).'
-
 /**
- * Карточка врача (панель справа в «Персонале» или во всю ширину в «Моём профиле»). Руководителю сверху —
+ * Карточка врача (панель справа в «Персонале» или во всю ширину в «Моём профиле»). «Для пациентов» и «Профиль на
+ * сайте» — один общий редактор на оба места ({@link DoctorPatientsEditor}, {@link DoctorSiteEditor}): те же поля,
+ * адреса и ключи кэша. В «Моём профиле» сверху — шапка «Вы — врач · специализация · клиника» ({@link OwnDoctorHeader}),
+ * «Профиль на сайте» — отдельным разделом. Руководителю сверху —
  * «Роли» (одно поле «Роль» со списком сочетаний, {@link RolesEditor}: пункт без «врача» — врач скрыт, история
  * остаётся). Дальше три раздела:
  * <ul>
  * <li>«Для пациентов» — фото, имя, «Кратко»: их видят пациенты в боте, ведёт сам врач. Админ у чужого
  * вошедшего врача видит их только для чтения; пока врач не вошёл («ждём входа») — заполняет черновик,
- * иначе бот покажет пациентам пустую карточку. Под ними «Телефон для пациентов» ({@link DoctorPatientPhone}, сам врач или
+ * иначе бот покажет пациентам пустую карточку. Под ними «Телефон для пациентов» (сам врач или
  * админ — и после входа врача): его номер в напоминаниях, если клиника выбрала «Номер врача приёма»; ниже — «Профиль на
- * сайте» ({@link DoctorSiteProfile}, V282: специализация, опыт, языки, образование — сам врач или руководитель);</li>
+ * сайте» (V282: специализация, опыт, языки, образование — сам врач или руководитель);</li>
  * <li>«Работа» — услуги (админ или сам врач), часы работы строкой-ссылкой в «Рабочее время → График» (менять — там), кресло,
  * «Как оплатить мне» — реквизиты и QR врача ({@link DoctorPay}, админ или сам врач);</li>
  * <li>«Вход» — Telegram подключён или «ждём входа», приглашение, телефон.</li>
@@ -69,36 +52,19 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
 }) {
   // Встроена в «Мой профиль»: «назад» и Esc — у страницы, иначе Esc уводит с несохранённым текстом
   const close = useClose(onClose, !inline)
-  const refresh = useRefreshDoctors()
-  const self = d.id === me.doctorId
-  const admin = Boolean(me.admin)
-  // Вошёл — Telegram или номер привязаны. У не-админа DoctorView без id — есть только признак
-  const linked = d.telegramId != null || Boolean((d as Schemas['DoctorView']).telegramLinked)
-  // Профиль для пациентов: сам врач; админ — только черновик до входа врача
-  const editsProfile = self || (admin && !linked)
-  // Услуги — сам врач или админ; регистратура — только часы работы
-  const editsWork = self || admin
+  const client = useQueryClient()
+  const refresh = () => refreshDoctors(client)
+  // Права — одни на карточку в «Персонале» и «Мой профиль» (DoctorProfileEditor), те же проверяет сервер
+  const { self, admin, linked, editsWork } = doctorRights(d, me)
   const who = [self ? 'это вы' : null, d.role === 'ADMIN' ? 'и руководитель' : null, d.active === false ? 'скрыт' : null,
     admin && !linked ? 'ждём входа' : null].filter(Boolean).join(' · ') || 'Врач'
   // Свой профиль: «Работает» и «Удалить врача» — не здесь (снять с себя «Работает» — закрыть себе вход),
   // а у чужих врачей в «Персонале»
   const own = inline && self
 
-  const profile = editsProfile
-    ? <ProfileForm key={d.id} doctor={d} draft={!self} onSaved={refresh} who={inline ? <><strong>{d.fullName}</strong><span className="hint">{who}</span></> : undefined} />
-    : <ProfileView doctor={d} />
-  // «Телефон для пациентов» — сам врач и руководитель (и после входа врача), регистратуре сервер ответит 403
-  // «Профиль на сайте» (V282) — сам врач и руководитель, и после входа врача: страница /c/<код>/d/<id>
-  const siteProfile = editsWork && (
-    <section className="doctor-site" aria-label="Профиль на сайте">
-      <h4 className="group-title small">Профиль на сайте</h4>
-      <DoctorSiteProfile key={`site-${d.id}`} doctorId={d.id} self={self}
-        pageUrl={me.clinic?.code && d.active !== false ? `/c/${me.clinic.code}/d/${d.id}` : null} />
-    </section>
-  )
-  const forPatients = editsWork
-    ? <>{profile}<DoctorPatientPhone key={`phone-${d.id}`} doctorId={d.id} self={self} />{siteProfile}</>
-    : profile
+  // «Для пациентов» и «Профиль на сайте» — один редактор на оба места (DoctorProfileEditor)
+  const patients = <DoctorPatientsEditor doctor={d} me={me} who={inline ? <><strong>{d.fullName}</strong><span className="hint">{who}</span></> : undefined} />
+  const site = <DoctorSiteEditor doctor={d} me={me} />
   const work = (
     <>
       {!own && <ActiveSwitch doctor={d} admin={admin} />}
@@ -122,16 +88,23 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
     ? <RolesEditor key={`${d.active}-${d.role}`} me={me} doctorId={d.id} telegramId={d.telegramId} doctor={d.active !== false}
       role={(d.role as 'ADMIN' | 'RECEPTION' | undefined) ?? null} self={self} hasLogin={linked} name={d.fullName ?? ''} />
     : self && <OwnRole me={me} />
-  const access = admin && !self ? <AccessAdmin doctor={d} inline={inline} onDone={refresh} /> : <OwnAccess doctor={d} inline={inline} />
+  const access = admin && !self ? <AccessAdmin doctor={d} inline={inline} onDone={refresh} /> : <OwnAccess doctor={d} linked={linked} inline={inline} />
 
   if (inline) {
     // «Мой профиль»: каждый раздел — подпись над карточкой, как «Телефон» и «Логин и пароль» на той же странице
     return (
       <aside className="doctor-inline" aria-label="Врач">
+        {self && <OwnDoctorHeader doctor={d} me={me} />}
         <section className="settings-group" aria-label="Для пациентов">
           <h2>Для пациентов</h2>
-          <div className="card-block">{forPatients}</div>
+          <div className="card-block">{patients}</div>
         </section>
+        {editsWork && (
+          <section className="settings-group" aria-label="Профиль на сайте">
+            <h2>Профиль на сайте</h2>
+            <div className="card-block">{site}</div>
+          </section>
+        )}
         {afterProfile}
         {roles && (
           <section className="settings-group" aria-label="Роли">
@@ -173,7 +146,13 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
 
       <section className="doctor-group" aria-label="Для пациентов">
         <h3 className="group-title">Для пациентов</h3>
-        {forPatients}
+        {patients}
+        {editsWork && (
+          <section className="doctor-site" aria-label="Профиль на сайте">
+            <h4 className="group-title small">Профиль на сайте</h4>
+            {site}
+          </section>
+        )}
       </section>
 
       <section className="doctor-group" aria-label="Работа">
@@ -193,91 +172,6 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
   )
 }
 
-/** «Для пациентов» — форма: фото, имя, «Кратко». draft — админ заполняет за врача, который ещё не вошёл. */
-function ProfileForm({ doctor: d, draft, onSaved, who }: { doctor: Doctor; draft: boolean; onSaved: () => void; who?: ReactNode }) {
-  const [form, setForm] = useState({ fullName: d.fullName ?? '', about: d.about ?? '' })
-  const { dirty, commit } = useDirty(form)
-  const [photoError, setPhotoError] = useState('')
-  const save = useMutation<unknown, ApiError>({
-    mutationFn: () => unwrap(api.PUT('/api/doctors/{id}/profile', { params: { path: { id: d.id } }, body: form })),
-    onSuccess: () => {
-      commit()
-      onSaved()
-    },
-  })
-  const photo = useMutation<unknown, ApiError | Error, File>({
-    mutationFn: async (file) => {
-      const body = new FormData()
-      body.append('photo', await resizePhoto(file, 800, 0.85), 'photo.jpg')
-      return upload(`/api/doctors/${d.id}/photo`, body)
-    },
-    onSuccess: onSaved,
-    onError: (e) => setPhotoError(e instanceof ApiError ? e.fieldErrors.photo ?? e.message : 'Не получилось открыть фото — выберите другое'),
-  })
-  const removePhoto = useMutation<unknown, ApiError>({
-    mutationFn: () => unwrap(api.DELETE('/api/doctors/{id}/photo', { params: { path: { id: d.id } } })),
-    onSuccess: onSaved,
-  })
-  const pick = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    setPhotoError('')
-    if (file) photo.mutate(file)
-  }
-  const set = (key: 'fullName' | 'about') => (e: { target: { value: string } }) => {
-    save.reset()
-    setForm({ ...form, [key]: e.target.value })
-  }
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    save.mutate()
-  }
-  return (
-    <>
-      {draft && <p className="hint">Врач ещё не вошёл — можно заполнить черновик <HelpHint title="Черновик профиля">Чтобы пациенты не видели в боте пустую карточку. Войдёт — поправит сам.</HelpHint></p>}
-      <div className="profile-photo">
-        {d.photoUrl ? <img src={d.photoUrl} alt="Фото врача" /> : <span className="photo-empty" aria-hidden="true">{(d.fullName ?? '?').slice(0, 1)}</span>}
-        <div className="profile-photo-side">
-        {who && <p className="profile-who">{who}</p>}
-        <div className="actions">
-          <label className="btn">
-            {photo.isPending ? <><Spinner />Загружаем…</> : d.photoUrl ? 'Сменить фото' : 'Загрузить фото'}
-            <input type="file" accept="image/*" className="sr-only" aria-label="Фото врача" disabled={photo.isPending} onChange={pick} />
-          </label>
-          {d.photoUrl && <button type="button" className="btn ghost" disabled={removePhoto.isPending} onClick={() => removePhoto.mutate()}>Удалить фото</button>}
-        </div>
-        </div>
-      </div>
-      {(photoError || removePhoto.error) && <p className="error" role="alert">{photoError || removePhoto.error?.message}</p>}
-      <form className="form" aria-label="Данные врача" onSubmit={submit}>
-        <label className="field"><span>Имя</span>
-          <input value={form.fullName} required maxLength={100} onChange={set('fullName')} />
-        </label>
-        <label className="field"><span>Кратко о себе — видят пациенты в боте</span>
-          <textarea value={form.about} maxLength={300} rows={2} placeholder="Например: ортодонт, брекеты" onChange={set('about')} />
-        </label>
-        <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Профиль врача сохранён" error={firstError(save.error)} />
-      </form>
-    </>
-  )
-}
-
-/** «Для пациентов» — только посмотреть: чужой вошедший врач ведёт свой профиль сам. */
-function ProfileView({ doctor: d }: { doctor: Doctor }) {
-  return (
-    <div className="profile-view">
-      <div className="profile-photo">
-        {d.photoUrl ? <img src={d.photoUrl} alt="Фото врача" /> : <span className="photo-empty" aria-hidden="true">{(d.fullName ?? '?').slice(0, 1)}</span>}
-        <dl className="profile-facts">
-          <dt>Имя</dt><dd>{d.fullName}</dd>
-          <dt>Кратко о себе</dt><dd>{d.about?.trim() || <span className="hint">не заполнено</span>}</dd>
-        </dl>
-      </div>
-      <p className="hint">Ведёт сам врач <HelpHint title="Для пациентов">{SELF_PROFILE_HINT}</HelpHint></p>
-    </div>
-  )
-}
-
 /** Своя роль текстом: руководителю, если он единственный, и остальным (роль меняет руководитель). */
 function OwnRole({ me }: { me: Me }) {
   const choice = choiceOf(true, me.admin ? 'ADMIN' : me.reception ? 'RECEPTION' : null)
@@ -293,11 +187,12 @@ function OwnRole({ me }: { me: Me }) {
 }
 
 /** «Вход» в своей карточке — от первого лица, без ссылки-приглашения самому себе. */
-function OwnAccess({ doctor: d, inline }: { doctor: Doctor; inline: boolean }) {
+function OwnAccess({ doctor: d, linked, inline }: { doctor: Doctor; linked: boolean; inline: boolean }) {
   const byPhone = isPhoneLogin(d.telegramId)
   return (
     <>
-      {d.telegramId != null && <p className="tone-ok">{byPhone ? '✓ Вы входите по номеру (без Telegram)' : '✓ Ваш Telegram подключён'}</p>}
+      {/* У не-руководителя DoctorView без telegramId — есть только признак «вошёл» */}
+      {linked && <p className="tone-ok">{d.telegramId == null ? '✓ Вход подключён' : byPhone ? '✓ Вы входите по номеру (без Telegram)' : '✓ Ваш Telegram подключён'}</p>}
       <p className="hint">{inline
         ? 'Номер — в разделе «Телефон», пароль (только для входа без Telegram) — в «Логин и пароль».'
         : 'Телефон и пароль — в «Моём профиле» (нажать на себя внизу меню).'}
