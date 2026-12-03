@@ -83,11 +83,11 @@ test('числа: у вкладок «Вопросы» и «Лист ожида�
   expect(await screen.findByLabelText('Пациенты: новое — 3')).toHaveTextContent('3')
   go('/patients')
   const row = await tabs('Пациенты')
-  expect(await within(row).findByRole('link', { name: 'Вопросы · 3' })).toBeInTheDocument()
+  expect(await within(row).findByRole('link', { name: 'Вопросы: 3 без ответа' })).toBeInTheDocument()
   expect(within(row).getByRole('link', { name: 'Лист ожидания · 2' })).toBeInTheDocument()
   // Раскрыли «Пациентов» в меню — числа у подразделов там, у самого раздела суммы нет (не повторяем)
   await userEvent.click(within(nav()).getByRole('button', { name: 'Раскрыть подразделы: Пациенты' }))
-  expect(within(within(nav()).getByRole('group', { name: 'Пациенты' })).getByRole('link', { name: 'Вопросы · 3' })).toBeInTheDocument()
+  expect(within(within(nav()).getByRole('group', { name: 'Пациенты' })).getByRole('link', { name: 'Вопросы: 3 без ответа' })).toBeInTheDocument()
 })
 
 test('свёрнутое меню: подразделы всплывают панелью при наведении; на сенсорном экране — по нажатию', async () => {

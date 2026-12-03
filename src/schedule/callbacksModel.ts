@@ -1,4 +1,5 @@
 import { addDays, dateOf, shortDate, slotInstant, todayIn } from '../lib/time'
+import { DAY_LATE_MS, isLate } from '../lib/late'
 import type { Lead, LeadStatus } from '../patients/leadsApi'
 
 /**
@@ -67,6 +68,14 @@ export function callbacksOn(leads: readonly Lead[], day: string, today = todayIn
     ? l.due || (l.status === 'NEW' && !l.callbackAt)
     : l.callbackAt != null && dateOf(l.callbackAt) === day))
   return list.sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.callbackAt ?? '9').localeCompare(b.callbackAt ?? '9'))
+}
+
+/**
+ * Обращение давно ждёт (lib/late.ts): «перезвонить» уже прошло или новое без итога больше суток — в списке тонкая красная
+ * полоска, строка «📞 Перезвонить» внизу дня — красная.
+ */
+export function leadLate(l: Lead, now = Date.now()): boolean {
+  return l.overdue || (l.status === 'NEW' && !l.callbackAt && isLate(l.createdAt, DAY_LATE_MS, now))
 }
 
 /** Кто это в строке: имя карточки, имя из обращения, номер. */

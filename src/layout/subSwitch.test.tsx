@@ -88,7 +88,7 @@ test('телефон: над страницей — строка «Пациен�
   const lit = within(sheet).getByRole('menuitem', { name: 'Записаны · открыт сейчас' })
   expect(lit).toHaveAttribute('aria-current', 'page')
   expect(lit).toHaveFocus()
-  expect(await within(sheet).findByRole('menuitem', { name: 'Вопросы · 2' })).toBeInTheDocument()
+  expect(await within(sheet).findByRole('menuitem', { name: 'Вопросы: 2 без ответа' })).toBeInTheDocument()
   await userEvent.click(within(sheet).getByRole('menuitem', { name: 'Лист ожидания · 3' }))
   expect(window.location.hash).toBe('#/patients/waitlist')
   noSheet()

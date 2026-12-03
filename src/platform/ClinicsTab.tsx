@@ -20,6 +20,7 @@ import { HelpHint } from '../help/HelpHint'
 import { CalmRow, RowMenu, type MenuItem } from '../patients/CalmList'
 import { clearPlatformClinic, platformClinicInHash } from '../lib/route'
 import { openLink, telegram } from '../lib/telegram'
+import { PLATFORM_ATTENTION, refreshPlatformAttention } from './attention'
 
 type Me = Schemas['BookingViewsMe']
 type Row = Schemas['PlatformServiceClinicRow']
@@ -244,6 +245,7 @@ function PayRequest({ r }: { r: Schemas['PayRequestsRequest'] }) {
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['platform-pay-requests'] })
     void client.invalidateQueries({ queryKey: ['platform-clinics'] })
+    refreshPlatformAttention(client)
   }
   const confirm = useMutation<unknown, ApiError>({
     mutationFn: () => unwrap(api.POST('/api/platform/pay-requests/{id}/confirm', { params: { path: { id: r.id } } })),
@@ -294,6 +296,7 @@ function Application({ a, onApproved }: { a: Schemas['ClinicApplicationsApplicat
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: ['platform-applications'] }),
     client.invalidateQueries({ queryKey: ['platform-clinics'] }),
+    client.invalidateQueries({ queryKey: PLATFORM_ATTENTION }),
   ])
   const approve = useMutation<Schemas['ClinicApplicationsApproved'], ApiError>({
     mutationFn: () => unwrap(api.POST('/api/platform/applications/{id}/approve', { params: { path: { id: a.id } } })),

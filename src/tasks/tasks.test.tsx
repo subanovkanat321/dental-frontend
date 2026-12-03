@@ -83,7 +83,7 @@ test('«Задачи»: счётчик просроченных, группы, �
   const { calls } = backend([overdue, today, later])
   renderApp()
   // Число у подраздела — мои просроченные, заметное
-  await userEvent.click(await findSub('Задачи · 1'))
+  await userEvent.click(await findSub('Задачи: просрочено — 1'))
   const overdueGroup = await screen.findByRole('region', { name: 'Просрочено' })
   expect(overdueGroup).toHaveTextContent('Перезвонить после удаления')
   expect(overdueGroup).toHaveTextContent('пациент: Айгуль Т.')

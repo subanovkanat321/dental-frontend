@@ -32,7 +32,7 @@ import { colorOf as doctorColor, initials, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, NoteToast } from './BookedToast'
 import { CallbacksDialog, CallbacksLine } from './Callbacks'
-import { callbacksOn } from './callbacksModel'
+import { callbacksOn, leadLate } from './callbacksModel'
 import { useLeads, type Lead } from '../patients/leadsApi'
 import { itemOf } from '../lib/route'
 import { QuickMenu } from './QuickMenu'
@@ -425,7 +425,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
       setSide({ kind: 'new', slot, leadId: l.id, patient: { id: l.patientId, fullName: l.patientName ?? l.fullName ?? '', phone: l.phone, telegram: false } })
     } else setSide({ kind: 'new', slot, leadId: l.id, contact: { fullName: l.fullName ?? '', phone: l.phone ?? '' } })
   }
-  const callsLine = calls.length > 0 ? <CallbacksLine count={calls.length} onOpen={() => setCallsOpen(true)} /> : null
+  const callsLine = calls.length > 0 ? <CallbacksLine count={calls.length} late={calls.some((l) => leadLate(l))} onOpen={() => setCallsOpen(true)} /> : null
 
   // Широкий экран: справа от сетки — сводка дня (кто следующий, что требует внимания, свободное время).
   // Открыли карточку приёма — она встаёт на это место; ноутбук поуже — сводка рядом над сеткой, как была

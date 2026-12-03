@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type RefObje
 
 import type { Page } from '../lib/route'
 import { subHref } from '../lib/sub'
-import { countOf, isLoud, type Counts, type InnerTab, type Sub } from './nav'
+import { countLabel, countOf, isLoud, type Counts, type InnerTab, type Sub } from './nav'
 import { NavCount } from './NavCount'
 import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
@@ -135,7 +135,7 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
       <div key={s.key} className={cls} role="none">
         <a role="menuitem" className={top ? 'nav-sheet-item first' : 'nav-sheet-item'} href={subHref(section.key, s.key)} data-sub={s.key}
           aria-current={top && current ? 'page' : undefined}
-          aria-label={[s.title, n ? String(n) : null, mark].filter(Boolean).join(' · ')}
+          aria-label={[n ? countLabel(section.key, s.key, s.title, n) : s.title, mark].filter(Boolean).join(' · ')}
           onClick={(e) => { e.preventDefault(); onPick(s.key) }}>
           <SubIcon page={section.key} sub={s.key} />
           <span className="nav-sheet-text">

@@ -86,7 +86,9 @@ export function sendAppointmentAction(id: number, action: Action): Promise<Appoi
  * отчёт, статистика, источники, зарплата, «Мой заработок») и карточка пациента. После записи, действия и удаления
  * приёма перечитываем всё это — открытые экраны покажут свежее без F5.
  */
-const APPOINTMENT_DATA = ['appointments', 'slots', 'counts', 'to-pay', 'debts', 'revenue', 'report', 'stats', 'sources', 'cancel-reasons', 'promo-report', 'salaries', 'earnings', 'patient-card', 'advance', 'waitlist-windows', 'waitlist-fits']
+const APPOINTMENT_DATA = ['appointments', 'slots', 'counts', 'to-pay', 'debts', 'revenue', 'report', 'stats', 'sources', 'cancel-reasons', 'promo-report', 'salaries', 'earnings', 'patient-card', 'advance', 'waitlist-windows', 'waitlist-fits',
+  // Красное число у «Пациенты → Записаны»: заявки к подтверждению (patients/requestCount.ts)
+  'appointment-requests']
 
 export function refreshAppointmentData(client: QueryClient, extra: string[] = []): void {
   for (const key of [...APPOINTMENT_DATA, ...extra]) void client.invalidateQueries({ queryKey: [key] })

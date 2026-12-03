@@ -8,7 +8,8 @@ import { platformModeInHash, setPlatformModeInHash } from '../lib/route'
  * (#/platform/mailing/all): старые адреса вкладок ведут сюда (lib/route → PLATFORM_MOVED), обновили
  * страницу — тот же режим. Последний режим вкладки помним, пока открыта вкладка браузера, — как подразделы (lib/sub).
  */
-export type ModeOption<T extends string> = { value: T; label: string }
+/** `count` — красное число у режима (ждёт действия: «Обращения» без ответа), `countLabel` — его подпись для читалок экрана. */
+export type ModeOption<T extends string> = { value: T; label: string; count?: number; countLabel?: string }
 
 const last: Record<string, string> = {}
 const listeners = new Set<() => void>()
