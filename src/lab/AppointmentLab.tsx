@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Schemas } from '../api/client'
 import { inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
-import { useLabOrders, useOrderStatus, useSaveOrder, type LabOrder } from './api'
+import { draftOf, useLabOrders, useOrderStatus, useSaveOrder, type LabOrder } from './api'
 import { LabOrderDialog } from './LabOrderDialog'
 import { STATUS, technicianPhone, technicianText, waiting } from './text'
 import './lab.css'
@@ -32,13 +32,7 @@ export function AppointmentLab({ appointment: a, me }: { appointment: Appointmen
   const work = (o: LabOrder) => (
     <button type="button" className="link appt-lab-open" onClick={() => setOpened(o)} aria-label={`Открыть заказ: ${o.work}`}>{o.work}</button>
   )
-  const attach = (o: LabOrder) => save.mutate({
-    id: o.id,
-    body: {
-      patientId: o.patientId, doctorId: o.doctorId, labId: o.labId, kind: o.kind, kindNote: o.kindNote, teeth: o.teeth, sentOn: o.sentOn,
-      dueOn: o.dueOn, fittingAppointmentId: a.id, priceSom: o.canMoney ? o.priceSom : undefined, note: o.note,
-    },
-  })
+  const attach = (o: LabOrder) => save.mutate({ id: o.id, body: draftOf(o, { fittingAppointmentId: a.id }) })
   return (
     <section className="appt-lab" aria-label="Лаборатория на этот приём">
       {here.map((o) => {

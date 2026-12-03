@@ -7,9 +7,9 @@ import { SETTINGS_ALIAS } from '../settings/items'
  * «Клиника» (#/clinic/<пункт>) — раздел меню с 2026-11-10 (бывшая группа «Настроек»). «Я» (#/me/<пункт>)
  * и «Помощь» (#/help/<пункт>) в дереве меню не раздел: их открывает блок «Я» и «Помощь» внизу меню.
  */
-export type Page = 'schedule' | 'patients' | 'learn' | 'cash' | 'stock' | 'clinic' | 'settings' | 'platform' | 'me' | 'help'
+export type Page = 'schedule' | 'patients' | 'learn' | 'cash' | 'stock' | 'lab' | 'clinic' | 'settings' | 'platform' | 'me' | 'help'
 
-const PAGES: readonly Page[] = ['schedule', 'patients', 'learn', 'cash', 'stock', 'clinic', 'settings', 'platform', 'me', 'help']
+const PAGES: readonly Page[] = ['schedule', 'patients', 'learn', 'cash', 'stock', 'lab', 'clinic', 'settings', 'platform', 'me', 'help']
 
 /**
  * Пункты, переехавшие из «Настроек» (2026-11-10): старый адрес #/settings/<пункт> (закладки, кнопки
@@ -61,6 +61,8 @@ export function hashParts(): [string, string | undefined] {
   else if (name === 'patients' && item && PATIENTS_MOVED[item]) to = PATIENTS_MOVED[item]
   // «Пациенты → Обращения» убрали (2026-11-30): старая закладка — расписание со списком «📞 Перезвонить»
   else if (name === 'patients' && item === 'leads') to = 'schedule/calls'
+  // «Склад → Лаборатория» стала своим разделом (2026-12-03, аудит: под «Складом» её не находили): закладки, руководство
+  else if (name === 'stock' && item === 'lab') to = 'lab'
   if (!to) return [name, item]
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/${to}`)
   const [n = '', i] = to.split('/')

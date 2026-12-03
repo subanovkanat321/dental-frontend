@@ -196,6 +196,7 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 @media (min-width: 761px) {
 :root:has(.sub-tabs-slot:not(:empty)) { --tabs-h: 46px; }
 }
+.segments button:disabled { opacity: .45; cursor: not-allowed; }
 :root:has(.shell) { --page: var(--crm-page); --sunken: var(--crm-sunken); }
 :root:has(.shell) .segments button[aria-pressed=true] { color: var(--accent-ink); }
 dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }

@@ -61,7 +61,7 @@ export type DeepLink = {
   questionId?: number
   /** «Открыть» под напоминанием о задаче — «Пациенты → Задачи», эта задача */
   taskId?: number
-  /** «Открыть» под предупреждением «завтра примерка» — «Склад → Лаборатория», этот заказ */
+  /** «Открыть» под предупреждением «завтра примерка» / «завтра срок» — раздел «Лаборатория», этот заказ */
   labOrderId?: number
   supplyId?: number
   tab?: string
@@ -117,8 +117,8 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'ai') return { page: 'settings', tab: 'ai' }
   if (screen === 'invite') return { page: 'settings', tab: 'plan' }
   if (screen === 'tasks') return { page: 'patients', tab: 'tasks', taskId: num('task') }
-  // Предупреждение «завтра примерка, а работа не пришла» (бот или push): «Склад → Лаборатория»
-  if (screen === 'lab') return { page: 'stock', tab: 'lab', labOrderId: num('order') }
+  // «Завтра примерка / срок, а работа не пришла» (бот или push): раздел «Лаборатория» (до 2026-12-03 — вкладка «Склада»)
+  if (screen === 'lab') return { page: 'lab', labOrderId: num('order') }
   // Утреннее «🛒 Пора заказать» (бот или push): «Склад → Заказ»
   if (screen === 'purchase') return { page: 'stock', tab: 'purchase' }
   if (screen === 'booked') {
@@ -141,6 +141,6 @@ export function linkHash(link: DeepLink): string {
   const sub = link.page === 'patients'
     // Карточка пациента (имя в приёме, кнопка бота) — поверх списка «Все», как раньше
     ? (link.questionId ? 'questions' : link.tab ?? (link.patientId ? 'all' : undefined))
-    : link.page === 'stock' ? (link.tab === 'lab' || link.tab === 'purchase' ? link.tab : undefined) : link.tab
+    : link.page === 'stock' ? (link.tab === 'purchase' ? link.tab : undefined) : link.tab
   return sub ? `${link.page}/${sub}` : link.page
 }

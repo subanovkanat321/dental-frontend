@@ -276,8 +276,8 @@ export const TIPS: Tip[] = [
     id: 'lab',
     title: 'Лаборатория: работы техника',
     text: 'Заказ-наряды зубному технику: что ждём, когда примерка, что уже готово.',
-    action: { show: 'stock/lab' },
-    show: (me) => hasSub(me, 'stock', 'lab'),
+    action: { show: 'lab' },
+    show: (me) => Boolean(me.doctor),
     feature: 'lab',
   },
   {

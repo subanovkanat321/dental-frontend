@@ -26652,6 +26652,9 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
           }
         },
         "required" : [ "dueOn", "kind", "labId", "patientId" ]
@@ -26770,6 +26773,9 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "shade" : {
+            "type" : "string"
           }
         },
         "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "labId", "labName", "overdue", "patientId", "patientName", "reworkCount", "sentOn", "status", "work" ]

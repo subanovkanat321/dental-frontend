@@ -64,7 +64,7 @@ export const P = {
 export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
   patients: { all: P.list, booked: P.calendarCheck, waitlist: P.hourglass, calls: P.phoneIn, birthdays: P.gift, comeback: P.comeback, dropped: P.dropped, groups: P.people, nobot: P.plane, recall: P.tooth, questions: P.chat, tasks: P.checkList, ratings: P.star, opinions: P.note },
   cash: { money: P.banknote, day: P.coins, earnings: P.wallet, analytics: P.trend, expenses: P.receipt, debtors: P.debtor, salary: P.envelope, stats: P.bars, report: P.doc },
-  stock: { materials: P.box, spending: P.cart, purchase: P.receipt, lab: P.tooth },
+  stock: { materials: P.box, spending: P.cart, purchase: P.receipt },
   platform: {
     clinics: P.buildings, analytics: P.trend, finance: P.coins, feedback: P.chat, mailing: P.send,
     ai: P.sparkles, health: P.pulse, settings: P.sliders,

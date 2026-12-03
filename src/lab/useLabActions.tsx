@@ -6,24 +6,33 @@ import { useDeleteOrder, useOrderStatus, usePay, type LabOrder } from './api'
 import { PayDialog, ReworkDialog } from './LabDialogs'
 import { LabOrderDialog } from './LabOrderDialog'
 import type { LabActions } from './LabRow'
+import { FittingPrompt, SendDialog } from './LabSend'
+import { hasFutureFitting } from './text'
 
 type Me = Schemas['BookingViewsMe']
 
 /**
  * Действия со строкой заказа и их окна (изменить, переделка, оплата) — одни для раздела «Лаборатория» и карточки
  * пациента. Возвращает обработчики для LabRow, окна (`dialogs`) и ошибку последнего действия.
+ * «Пришла» без будущей примерки — окно «Работа пришла — записать на примерку?» (FittingPrompt; onBook — новая запись).
  */
-export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => void) {
+export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => void, onBook?: (patientId: number, doctorId: number) => void) {
   const status = useOrderStatus()
   const pay = usePay()
   const remove = useDeleteOrder()
   const [editing, setEditing] = useState<LabOrder | null>(null)
   const [rework, setRework] = useState<LabOrder | null>(null)
   const [paying, setPaying] = useState<LabOrder | null>(null)
+  const [sending, setSending] = useState<LabOrder | null>(null)
+  const [arrived, setArrived] = useState<LabOrder | null>(null)
 
   const actions: LabActions = {
     onEdit: setEditing,
-    onStatus: (o, s) => status.mutate({ id: o.id, status: s }),
+    onStatus: (o, s) => status.mutate({ id: o.id, status: s }, {
+      // Из ожидания в «Готово»: примерки впереди нет — предложить записать или привязать будущий приём
+      onSuccess: (saved) => { if (s === 'READY' && o.status !== 'FITTED' && !hasFutureFitting(saved)) setArrived(saved) },
+    }),
+    onSend: setSending,
     onRework: setRework,
     onPay: setPaying,
     onUnpay: async (o) => {
@@ -42,6 +51,8 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
       {editing && <LabOrderDialog key={editing.id} me={me} order={editing} onClose={() => setEditing(null)} />}
       {rework && <ReworkDialog order={rework} onClose={() => setRework(null)} />}
       {paying && <PayDialog order={paying} onClose={() => setPaying(null)} />}
+      {sending && <SendDialog order={sending} me={me} onClose={() => setSending(null)} />}
+      {arrived && <FittingPrompt order={arrived} onBook={onBook} onClose={() => setArrived(null)} />}
     </>
   )
   return { actions, dialogs, error, busyId: status.isPending ? status.variables?.id : undefined }
