@@ -150,7 +150,7 @@ test('телефон: лист закрывают тот же раздел ещ�
   renderApp()
   const stock = await navButton('Склад')
   await userEvent.click(stock)
-  expect(rows(sheetOf('Склад'))).toEqual(['Материалы', 'Расходы на склад', 'Заказ', 'Лаборатория'])
+  expect(rows(sheetOf('Склад'))).toEqual(['Материалы', 'Расходы на склад', 'Заказ'])
   // Тот же раздел ещё раз — закрыть (меню под листом не закрыто фоном)
   await userEvent.click(stock)
   noSheet()

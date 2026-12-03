@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { P } from './subIconPaths'
+
 /** Линейные иконки меню (24×24, stroke = цвет текста) — вместо эмодзи (DESIGN.md → Don'ts). */
 const PATHS = {
   schedule: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
@@ -8,6 +10,8 @@ const PATHS = {
   learn: <><path d="M12 6.5C10 5 7.2 4.5 3 5v13.5c4.2-.5 7 0 9 1.5 2-1.5 4.8-2 9-1.5V5c-4.2-.5-7 0-9 1.5z" /><path d="M12 6.5V20" /></>,
   cash: <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></>,
   stock: <><path d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></>,
+  // «Лаборатория»: зуб (как у подраздела раньше и пункта «В лабораторию» в меню действий)
+  lab: P.tooth,
   team: <><circle cx="12" cy="7.5" r="3.5" /><path d="M5 20c.9-3.8 3.7-6 7-6s6.1 2.2 7 6" /><path d="M18 9.5h4M20 7.5v4" /></>,
   // «Я»: человек (пункты блока «Я» внизу меню)
   me: <><circle cx="12" cy="8" r="4" /><path d="M4 21c.9-4 4-6 8-6s7.1 2 8 6" /></>,

@@ -2929,6 +2929,8 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .nav[data-section=patients] .icon { color: var(--ico-patients); }
 .nav[data-section=cash] .icon { color: var(--ico-cash); }
 .nav[data-section=stock] .icon { color: var(--ico-stock); }
+/* «Лаборатория» (2026-12-03 — свой раздел, бывший подраздел «Склада»): оттенок тот же, что был у неё в «Складе» */
+.nav[data-section=lab] .icon, .more-item[data-section=lab] .icon { color: var(--ico-stock); }
 .nav[data-section=clinic] .icon, .more-item[data-section=clinic] .icon { color: var(--ico-clinic); }
 .nav[data-section=learn] .icon, .more-item[data-section=learn] .icon { color: var(--ico-learn); }
 .nav[data-section=settings] .icon, .more-item[data-section=settings] .icon { color: var(--ico-settings); }

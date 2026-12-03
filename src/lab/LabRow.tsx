@@ -12,6 +12,8 @@ export type LabActions = {
   onUnpay?: (o: LabOrder) => void
   onOpenPatient?: (patientId: number) => void
   onDelete?: (o: LabOrder) => void
+  /** «Отправить технику в WhatsApp» — заказ-наряд (LabSend) */
+  onSend?: (o: LabOrder) => void
 }
 
 /**
@@ -33,7 +35,9 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, busy, 
     o.priceSom != null ? `${somText(o.priceSom)}${o.paid ? ' · оплачено' : ''}` : null,
   ].filter(Boolean).join(' · ')
   const items: MenuItem[] = []
-  const { onEdit, onStatus, onRework, onPay, onUnpay, onOpenPatient, onDelete } = actions
+  const { onEdit, onStatus, onRework, onPay, onUnpay, onOpenPatient, onDelete, onSend } = actions
+  // Работа ещё у техника — заказ-наряд первым пунктом: его и ищут, когда пишут технику
+  if (onSend && waiting(o)) items.push({ label: 'Отправить технику в WhatsApp', onSelect: () => onSend(o) })
   if (onStatus && o.status === 'READY') items.push({ label: 'Ещё не пришла', onSelect: () => onStatus(o, 'SENT') })
   if (onStatus && o.status === 'FITTED') items.push({ label: 'Не установлена — вернуть в «Готово»', onSelect: () => onStatus(o, 'READY') })
   if (onRework && !waiting(o)) items.push({ label: 'Переделка…', onSelect: () => onRework(o) })

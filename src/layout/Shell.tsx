@@ -31,6 +31,7 @@ import { SurveyInvite } from '../survey/SurveyInvite'
 import { useNewQuestions } from '../api/questions'
 import { useAssignees, useTaskSummary, useTasks } from '../tasks/api'
 import { usePurchaseCount } from '../stock/purchase/api'
+import { useLabOverdue } from '../lab/labCount'
 import { useOpinionCount } from '../patients/opinionCount'
 import { TourHost } from '../tour/Tour'
 import { DemoBanner } from '../demo/DemoBanner'
@@ -69,6 +70,9 @@ const CLINIC_SECTIONS = [
   { key: 'learn', title: 'Для пациента' },
   { key: 'cash', title: 'Касса' },
   { key: 'stock', title: 'Склад' },
+  // Заказ-наряды технику (2026-12-03 — свой раздел, раньше вкладка «Склада»): всем сотрудникам клиники, как была.
+  // На телефоне — в «Ещё» (внизу место только у PHONE_MAIN)
+  { key: 'lab', title: 'Лаборатория' },
   // О клинике, персонал, услуги, рабочее время, кресла (с 2026-11-10 — раздел, до того группа «Настроек»)
   { key: 'clinic', title: 'Клиника' },
   { key: 'settings', title: 'Настройки' },
@@ -86,7 +90,8 @@ function sectionsOf(me: Me): readonly { key: Page; title: string }[] {
 
 /**
  * Телефон сотрудника клиники: внизу расписание, пациенты, касса, склад и «Ещё» — в нём свой аватар
- * (лист «Я»), «Клиника», «Для пациента», «Настройки», «Платформа» и «Помощь».
+ * (лист «Я»), «Для пациента», «Лаборатория», «Клиника», «Настройки», «Платформа» и «Помощь».
+ * Порядок в «Ещё» — тот же, что в меню компьютера (CLINIC_SECTIONS), и не меняется.
  */
 const PHONE_MAIN: readonly Page[] = ['schedule', 'patients', 'cash', 'stock']
 
@@ -138,6 +143,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const overdueTasks = useTaskSummary(Boolean(me.doctor)).data?.overdue ?? 0
   // Позиций к заказу у поставщиков — серым числом у «Склад → Заказ»
   const toOrder = usePurchaseCount(Boolean(me.doctor)).data?.count ?? 0
+  // Работы, у которых срок у техника прошёл, — красным у «Лаборатории» (2026-12-03; ушли из «Склада» вместе с разделом)
+  const labOverdue = useLabOverdue(Boolean(me.doctor))
   // Запросы «Второе мнение» города без нашего ответа — красным у «Пациенты → Запросы» (с 2026-12-03; раньше серым)
   const opinions = useOpinionCount(Boolean(me.doctor)).data?.count ?? 0
   // Кому перезвонить сегодня (обращения «Не записался») — красным у «Пациенты → Перезвонить» (с 2026-12-03; раньше у «Расписания»)
@@ -152,7 +159,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const requests = useRequestCount(Boolean(me.doctor)).data?.count
   useRequestsTitle(requests ?? 0)
   const counts: Counts = { schedule: requests ?? 0, 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions,
-    'patients/calls': callbacks, ...patientsCounts.counts, ...platformCounts }
+    'patients/calls': callbacks, lab: labOverdue, ...patientsCounts.counts, ...platformCounts }
   const loudKey = patientsCounts.loud.join(' ')
   const loud = useMemo<ReadonlySet<string>>(() => (loudKey ? new Set([...LOUD, ...loudKey.split(' ')]) : LOUD), [loudKey])
   // Открытый подраздел каждого раздела (адрес или последний открытый) и пункт «Настроек»

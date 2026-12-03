@@ -341,7 +341,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
 
       {/* «＋ Задача» и «＋ Заказ в лабораторию» — в «⋯» шапки; здесь — открытые задачи и работы техника, если есть */}
       {patient && <PatientTasks patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'task'} onAdding={(on) => setAdding(on ? 'task' : null)} />}
-      {patient && <PatientLab me={me} patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'lab'} onAdding={(on) => setAdding(on ? 'lab' : null)} />}
+      {patient && <PatientLab me={me} patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'lab'} onAdding={(on) => setAdding(on ? 'lab' : null)}
+        onBook={(_, doctorId) => onBook(patient, { doctorId })} />}
 
       <div className="segments tabs" role="tablist" aria-label="Разделы карточки пациента">
         {/* «Медкарта» — сразу открывает медкарту во всю ширину: вкладка-заглушка с одной кнопкой была лишним нажатием */}
@@ -447,7 +448,7 @@ function MoreActions({ title, onTask, onLab, onReferral, onContract, onMerge }: 
   // Общее меню действий (layout/ActionMenu): компьютер — карточка у кнопки, телефон — лист; Esc закрывает только меню
   const items: ActionItem[] = [
     { label: 'Новая задача', hint: 'позвонить, напомнить', icon: 'task', onSelect: onTask },
-    ...(onLab ? [{ label: 'Заказ в лабораторию', hint: 'работа технику', icon: 'lab' as const, onSelect: onLab }] : []),
+    ...(onLab ? [{ label: 'В лабораторию', hint: 'заказ-наряд технику', icon: 'lab' as const, onSelect: onLab }] : []),
     { label: 'Ссылка «Приведи друга»', hint: 'отправить пациенту в WhatsApp', icon: 'send' as const, onSelect: onReferral },
     ...(onContract ? [{ label: 'Оформить договор', hint: 'на подпись пациенту', icon: 'contract' as const, onSelect: onContract }] : []),
     ...(onMerge ? [{ label: 'Объединить с другой карточкой…', hint: 'если пациента завели дважды', icon: 'task' as const, onSelect: onMerge }] : []),

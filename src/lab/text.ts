@@ -99,3 +99,44 @@ export function labKindOf(title: string | undefined): LabKind | null {
   if (/(^|[^а-яё])кап[аыу]?($|[^а-яё])|элайнер|сплинт/.test(t)) return 'SPLINT'
   return null
 }
+
+/** Цвета шкалы VITA classical — кнопками в заказе (своё значение — полем рядом: «A2/A3», 3D-Master). */
+export const VITA_SHADES = ['A1', 'A2', 'A3', 'A3.5', 'A4', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3', 'C4', 'D2', 'D3', 'D4'] as const
+
+/** Вид работы для техника: «Коронка», у «Другое» — что именно. */
+function kindText(o: Pick<LabOrder, 'kind' | 'kindNote'>): string {
+  if (o.kind === 'OTHER') return o.kindNote ?? 'Другое'
+  return KINDS.find(([k]) => k === o.kind)?.[1] ?? o.kind
+}
+
+/**
+ * Заказ-наряд технику в WhatsApp (2026-12-03, аудит: «технику всё равно пишут в WhatsApp сами») — собирается в браузере,
+ * как {@link technicianText}: клиника, врач, пациент — только имя и первая буква фамилии ({@link shortName}), без телефона
+ * и медданных; работа, зубы по FDI, цвет, уточнение, срок, примерка и номер заказа (по нему потом и спросить).
+ * Заметку к заказу не берём: в ней бывает своё, не для техника.
+ */
+export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date()): string {
+  const lines = [
+    `Здравствуйте! Заказ-наряд №${o.id}`,
+    clinic ? `Клиника: ${clinic}` : null,
+    `Врач: ${o.doctorName}`,
+    `Пациент: ${shortName(o.patientName)}`,
+    `Работа: ${kindText(o)}`,
+    o.teeth ? `Зубы (FDI): ${o.teeth}` : null,
+    o.shade ? `Цвет (VITA): ${o.shade}` : null,
+    o.kind !== 'OTHER' && o.kindNote ? `Уточнение: ${o.kindNote}` : null,
+    `Срок готовности: ${dayText(o.dueOn)}`,
+    o.fittingAt && o.fittingStatus !== 'CANCELLED' ? `Примерка: ${fittingText(o.fittingAt, now)}` : null,
+  ]
+  return lines.filter(Boolean).join('\n')
+}
+
+/** Примерка записана и ещё впереди: приём не отменён и не прошёл. */
+export function hasFutureFitting(o: Pick<LabOrder, 'fittingAt' | 'fittingStatus'>, now = new Date()): boolean {
+  return Boolean(o.fittingAt && (o.fittingStatus === 'SCHEDULED' || o.fittingStatus === 'REQUESTED') && o.fittingAt > now.toISOString())
+}
+
+/** Название клиники для заказ-наряда: как на сайте и в боте (бренд), иначе название. */
+export function clinicName(me: Me): string | undefined {
+  return me.clinic?.brandName || me.clinic?.name || undefined
+}

@@ -38,6 +38,7 @@ const PatientsPage = lazy(() => import('./patients/PatientsPage').then((m) => ({
 const PlatformPage = lazy(() => import('./platform/PlatformPage').then((m) => ({ default: m.PlatformPage })))
 const SchedulePage = lazy(() => import('./schedule/SchedulePage').then((m) => ({ default: m.SchedulePage })))
 const StockPage = lazy(() => import('./stock/StockPage').then((m) => ({ default: m.StockPage })))
+const LabPage = lazy(() => import('./lab/LabPage').then((m) => ({ default: m.LabPage })))
 const SettingsPage = lazy(() => import('./settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 // «Клиника», «Я» и «Помощь» — экраны тех же пунктов, тот же кусочек кода, что у «Настроек»
 const ClinicSection = lazy(() => import('./settings/SettingsPage').then((m) => ({ default: m.ClinicSection })))
@@ -199,7 +200,9 @@ function Screens() {
     switch (p) {
       case 'patients': return <PatientsPage me={me.data} onBookLead={(id) => linkTo({ page: 'schedule', bookLeadId: id })} initialPatient={l?.patientId} initialQuestion={l?.questionId} initialTask={l?.taskId} initialTaskDraft={l?.taskDraft} initialBooked={l?.tab === 'booked' ? { date: l.date, unconfirmed: l.unconfirmed, unmarked: l.unmarked, doctorId: l.doctorId } : undefined} onOpenAppointment={openAppointment} onBook={(x, preset) => linkTo({ page: 'schedule', bookPatientId: x.id, ...(preset && { bookDoctorId: preset.doctorId, bookServiceId: preset.serviceId, bookDuration: preset.duration, bookDate: preset.date, bookMinutes: preset.minutes }) })} />
       case 'cash': return <CashPage me={me.data} onOpenPatient={openPatient} />
-      case 'stock': return <StockPage me={me.data} initialSupply={l?.supplyId} initialLabOrder={l?.labOrderId} onOpenPatient={openPatient} />
+      case 'stock': return <StockPage me={me.data} initialSupply={l?.supplyId} />
+      case 'lab': return <LabPage me={me.data} initialOrder={l?.labOrderId} onOpenPatient={openPatient}
+        onBook={(patientId, doctorId) => linkTo({ page: 'schedule', bookPatientId: patientId, bookDoctorId: doctorId })} />
       case 'learn': return <LearnPage />
       case 'settings': return <SettingsPage me={me.data} />
       case 'clinic': return <ClinicSection me={me.data} />

@@ -13,7 +13,8 @@ import { useSwipeDown } from '../layout/useSwipeDown'
 import { PatientField, type TaskPatient } from '../tasks/TaskDialog'
 import { activeUpcoming, treatingDoctorId, usePatientCard } from '../schedule/patientCard'
 import { useLabs, useSaveLab, useSaveOrder, useVisits, type LabKind, type LabOrder } from './api'
-import { KINDS, fittingText, seesLabMoney } from './text'
+import { KINDS, VITA_SHADES, fittingText, seesLabMoney } from './text'
+import { SendToTechnician } from './LabSend'
 import './lab.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -63,6 +64,9 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const [fitting, setFitting] = useState<number | ''>(order?.fittingAppointmentId ?? futureVisit ?? '')
   const [price, setPrice] = useState(order?.priceSom != null ? String(order.priceSom) : '')
   const [note, setNote] = useState(order?.note ?? '')
+  const [shade, setShade] = useState(order?.shade ?? '')
+  // Новый заказ сохранён — тем же окном «Отправить технику в WhatsApp» (2026-12-03): заказ-наряд набран сам
+  const [created, setCreated] = useState<LabOrder | null>(null)
   const visits = useVisits(patient?.id)
   const card = usePatientCard(doctorPicked ? undefined : patient?.id)
   const suggested = card.data && (activeUpcoming(card.data)[0]?.doctorId ?? treatingDoctorId(card.data) ?? card.data.past?.[0]?.doctorId)
@@ -88,9 +92,15 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         patientId: patient.id, doctorId: doctorId === '' ? undefined : doctorId, labId: lab === '' ? 0 : lab, kind,
         kindNote: kindNote.trim() || undefined, teeth: teeth.trim() || undefined, sentOn, dueOn,
         fittingAppointmentId: fitting === '' ? undefined : fitting,
-        priceSom: money && price.trim() ? Number(price) : undefined, note: note.trim() || undefined,
+        priceSom: money && price.trim() ? Number(price) : undefined, note: note.trim() || undefined, shade: shade.trim() || undefined,
       },
-    }, { onSuccess: (o) => { onSaved?.(o); onClose() } })
+    }, {
+      onSuccess: (o) => {
+        onSaved?.(o)
+        if (order) onClose()
+        else setCreated(o)
+      },
+    })
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -109,6 +119,18 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
     send(chosenLab)
   }
   const noLab = chosenLab === '' && !labDraft
+
+  if (created) {
+    return (
+      <Sheet title="Заказ создан" onClose={onClose} onSubmit={(e) => { e.preventDefault(); onClose() }} className="lab-created">
+        <p className="tone-ok" role="status">«{created.work}» — заказ №{created.id} в списке «Ждём». Отправьте его технику:</p>
+        <SendToTechnician order={created} me={me} />
+        <div className="confirm-actions">
+          <button type="submit" className="btn">Готово</button>
+        </div>
+      </Sheet>
+    )
+  }
 
   return (
     <Sheet title={order ? `Заказ: ${order.work}` : 'Заказ в лабораторию'} onClose={onClose} onSubmit={submit} className="lab-dialog">
@@ -141,6 +163,19 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         </div>
       </div>
       {(err('teeth') ?? err('kindNote') ?? err('kind')) && <p className="error">{err('teeth') ?? err('kindNote') ?? err('kind')}</p>}
+
+      {/* Цвет по шкале VITA (2026-12-03) — уходит технику в заказ-наряде; своё значение («A2/A3», 3D-Master) — полем */}
+      <div className="field lab-shade">
+        <span id="lab-shade-label">Цвет (шкала VITA) <span className="hint">— необязательно</span></span>
+        <div className="chips-pick" role="group" aria-labelledby="lab-shade-label">
+          {VITA_SHADES.map((s) => (
+            <button key={s} type="button" className="chip" aria-pressed={shade === s} onClick={() => setShade(shade === s ? '' : s)}>{s}</button>
+          ))}
+        </div>
+        <input aria-label="Цвет (шкала VITA)" placeholder="Или своё: A2/A3, 2M2" value={shade} maxLength={20} autoComplete="off"
+          onChange={(e) => setShade(e.target.value)} />
+      </div>
+      {err('shade') && <p className="error">{err('shade')}</p>}
 
       <LabPicker labs={active} value={chosenLab} onChange={setLabId} loading={labs.isPending} adding={addingLab} setAdding={setAddingLab}
         save={saveLab} onDraft={onLabDraft} />
@@ -183,7 +218,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       {err('priceSom') && <p className="error">{err('priceSom')}</p>}
 
       <label className="field"><span>Заметка к заказу <span className="hint">— необязательно</span></span>
-        <textarea value={note} rows={2} maxLength={1000} placeholder="Цвет A2, слепок верх" onChange={(e) => setNote(e.target.value)} /></label>
+        <textarea value={note} rows={2} maxLength={1000} placeholder="Слепок верх, прикус в воске" onChange={(e) => setNote(e.target.value)} /></label>
 
       {save.error && !Object.keys(save.error.fieldErrors).length && <p className="error" role="alert">{save.error.message}</p>}
       {/* Почему «Создать заказ» недоступна — сказать, а не оставлять серую кнопку без объяснения */}

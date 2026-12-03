@@ -29,7 +29,7 @@ const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
     report: 'Итоги месяца',
   },
   stock: {
-    materials: 'Остатки и списания', spending: 'Покупки по месяцам', purchase: 'Что купить у поставщиков', lab: 'Заказ-наряды технику',
+    materials: 'Остатки и списания', spending: 'Покупки по месяцам', purchase: 'Что купить у поставщиков',
   },
   platform: {
     clinics: 'Все клиники и тарифы', analytics: 'Рост и активность', finance: 'Оплаты клиник', feedback: 'Обращения и опросы',
@@ -58,10 +58,11 @@ export type Counts = Partial<Record<string, number>>
  *   новые заявки с /join и оплаты на проверке (/api/platform/attention).
  * - «Расписание» (раздел без подразделов, ключ — имя раздела) — те же заявки на запись (2026-12-03, владелец: «заявки
  *   позаметнее, чтобы сразу их увидеть»): число у раздела, плашка над расписанием (schedule/RequestsBanner).
+ * - «Лаборатория» (раздел без подразделов, 2026-12-03) — работы, у которых срок у техника прошёл (lab/labCount.ts).
  * «Лист ожидания» — красный, когда есть кого позвать (patientsCounts.ts); «Дни рождения» — когда есть кого поздравить.
  */
 export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks', 'patients/booked', 'patients/opinions',
-  'patients/calls', 'platform/feedback', 'platform/clinics', 'schedule'])
+  'patients/calls', 'platform/feedback', 'platform/clinics', 'schedule', 'lab'])
 
 /**
  * Числа «сколько всего», а не «что сделать»: серыми видны у подраздела, в сумму у раздела идут, только когда заметные
@@ -75,9 +76,8 @@ export function isLoud(loud: ReadonlySet<string> | undefined, page: Page, key: s
   return (loud ?? LOUD).has(`${page}/${key}`)
 }
 
-/** «Склад → Заказ» — список к закупке у поставщиков; «Склад → Лаборатория» — заказ-наряды технику. */
+/** «Склад → Заказ» — список к закупке у поставщиков. «Лаборатория» с 2026-12-03 — свой раздел меню (Shell). */
 const PURCHASE_SUB: Sub = { key: 'purchase', title: 'Заказ' }
-const LAB_SUB: Sub = { key: 'lab', title: 'Лаборатория' }
 
 /**
  * Подразделы раздела — те же, что были вкладками сверху, по тем же правам (сервер всё равно
@@ -119,12 +119,11 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       // «Расходы на склад» (покупки по месяцам) — тому, кто видит деньги всех врачей (сервер: seesAllDoctors):
       // админ-врач при «врачи работают независимо» закупок чужих складов не видит. Врачу в независимой
       // клинике со своим складом — «Мои закупки»: тот же экран по его складу; остальным — только материалы
-      // «Лаборатория» (заказ-наряды технику) — всем: ждём работу, примерка, деньги технику (их — кто видит расходы)
       // «Заказ» (что купить у поставщиков) — всем, кто ведёт склад: права как у поставки
-      if (seesAllMoney(me)) return [{ key: 'materials', title: 'Материалы' }, { key: 'spending', title: 'Расходы на склад' }, PURCHASE_SUB, LAB_SUB]
+      if (seesAllMoney(me)) return [{ key: 'materials', title: 'Материалы' }, { key: 'spending', title: 'Расходы на склад' }, PURCHASE_SUB]
       return seesOwnPurchases(me)
-        ? [{ key: 'materials', title: 'Материалы' }, { key: 'spending', title: 'Мои закупки' }, PURCHASE_SUB, LAB_SUB]
-        : [{ key: 'materials', title: 'Материалы' }, PURCHASE_SUB, LAB_SUB]
+        ? [{ key: 'materials', title: 'Материалы' }, { key: 'spending', title: 'Мои закупки' }, PURCHASE_SUB]
+        : [{ key: 'materials', title: 'Материалы' }, PURCHASE_SUB]
     case 'platform':
       // 14 вкладок в строку не влезали — с 2026-11-14 их 9 (с 2026-11-27 — 8, «Маркетинг» убран): «Обратная связь»
       // (обращения + опросы), «Рассылка клиникам» (по одной в WhatsApp + всем сразу в бот); «Договор» и «Тарифы» — в
@@ -188,6 +187,7 @@ export function countLabel(page: Page, key: string | null, title: string, n: num
     case 'patients/opinions': return `${title}: ${n} без ответа`
     case 'patients/booked': return `${title}: заявок ждут подтверждения — ${n}`
     case 'schedule': return `${title}: заявок ждут подтверждения — ${n}`
+    case 'lab': return `${title}: срок у техника прошёл — ${n}`
     case 'patients/tasks': return `${title}: просрочено — ${n}`
     case 'platform/feedback': return `${title}: обращений без ответа — ${n}`
     case 'platform/clinics': return `${title}: ждут решения — ${n}`

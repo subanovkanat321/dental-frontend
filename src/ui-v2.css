@@ -145,6 +145,7 @@
   .ui-v2 .sidebar .nav[data-section=patients] { --tile: var(--ico-patients); }
   .ui-v2 .sidebar .nav[data-section=cash] { --tile: var(--ico-cash); }
   .ui-v2 .sidebar .nav[data-section=stock] { --tile: var(--ico-stock); }
+  .ui-v2 .sidebar .nav[data-section=lab] { --tile: var(--ico-stock); }
   .ui-v2 .sidebar .nav[data-section=clinic] { --tile: var(--ico-clinic); }
   .ui-v2 .sidebar .nav[data-section=learn] { --tile: var(--ico-learn); }
   .ui-v2 .sidebar .nav[data-section=settings] { --tile: var(--ico-settings); }
@@ -283,6 +284,7 @@
   .ui-v2 .more-item.active { background: var(--v2-card); color: var(--accent-ink); }
   .ui-v2 .more-item .icon { width: var(--v2-tile); height: var(--v2-tile); padding: 10px; border-radius: var(--v2-r-tile); background: var(--tile, var(--accent)); color: var(--v2-tile-glyph) !important; stroke-width: 2; }
   .ui-v2 .more-item[data-section=clinic] { --tile: var(--ico-clinic); }
+  .ui-v2 .more-item[data-section=lab] { --tile: var(--ico-stock); }
   .ui-v2 .more-item[data-section=learn] { --tile: var(--ico-learn); }
   .ui-v2 .more-item[data-section=settings] { --tile: var(--ico-settings); }
   .ui-v2 .more-item[data-section=platform] { --tile: var(--ico-platform); }
