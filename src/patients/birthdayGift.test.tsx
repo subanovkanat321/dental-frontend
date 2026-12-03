@@ -232,14 +232,9 @@ describe('список именинников', () => {
         ],
       } satisfies Schemas['BirthdaysToday'])),
     )
+    // Список именинников — «Пациенты → Дни рождения» (2026-12-02)
+    window.location.hash = '/patients/birthdays'
     renderApp()
-    const chips = await screen.findAllByRole('button', { name: /Сегодня день рождения/ }).catch(() => [])
-    // Все поздравлены — полосы нет; список — в «Пациентах» → «🎂 Сегодня»
-    if (!chips.length) {
-      window.location.hash = '/patients'
-      window.dispatchEvent(new HashChangeEvent('hashchange'))
-      await userEvent.click(await screen.findByRole('button', { name: /🎂 Сегодня/ }))
-    }
     const line = await screen.findByLabelText('Подарок на день рождения')
     expect(line).toHaveTextContent('🎁 Подарок: скидка 10 % (код ДР10) · изменить')
     expect(within(line).getByRole('link', { name: 'изменить' })).toHaveAttribute('href', '#/settings/birthdays')

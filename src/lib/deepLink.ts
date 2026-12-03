@@ -7,7 +7,7 @@ import type { Schemas } from '../api/client'
  * бэкенда): ?appointment=ID — карточка приёма, ?day=tomorrow — завтра, ?patient=ID — новая запись
  * на этого пациента, ?patientCard=ID — карточка пациента, ?question=ID — вопрос пациента, ?supply=ID — материал на складе,
  * ?screen=cash|stats|earnings|support|support-tickets|pay-requests|survey|shifts|learn|agreement — раздел;
- * ?screen=tasks&task=ID — «Пациенты → Задачи» (напоминание о задаче); ?screen=waitlist — «Пациенты → Лист ожидания»; ?screen=leads — расписание со списком «📞 Перезвонить» (раньше «Пациенты → Обращения»); ?screen=lab&order=ID — «Склад → Лаборатория»,
+ * ?screen=tasks&task=ID — «Пациенты → Задачи» (напоминание о задаче); ?screen=waitlist — «Пациенты → Лист ожидания»; ?screen=birthdays — «Пациенты → Дни рождения» (🔔 «Сегодня день рождения у N»); ?screen=leads — расписание со списком «📞 Перезвонить» (раньше «Пациенты → Обращения»); ?screen=lab&order=ID — «Склад → Лаборатория»,
  * этот заказ (предупреждение «завтра примерка»); ?doctor=ID — «День»
  * этого врача (уведомление о приёмах коллеги), можно вместе с ?day=tomorrow;
  * ?screen=booked&day=today|tomorrow&unconfirmed=1&doctor=ID — «Пациенты → Записаны» на этот день, только
@@ -109,6 +109,7 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'opinions') return { page: 'patients', tab: 'opinions' }
   // «Открыть лист ожидания» под заявкой «Подберите мне время» (V289 бэкенда)
   if (screen === 'waitlist') return { page: 'patients', tab: 'waitlist' }
+  if (screen === 'birthdays') return { page: 'patients', tab: 'birthdays' }
   if (screen === 'tasks') return { page: 'patients', tab: 'tasks', taskId: num('task') }
   // Предупреждение «завтра примерка, а работа не пришла» (бот или push): «Склад → Лаборатория»
   if (screen === 'lab') return { page: 'stock', tab: 'lab', labOrderId: num('order') }

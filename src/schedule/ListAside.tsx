@@ -15,7 +15,7 @@ type Appointment = Schemas['AppointmentView']
  * внимания» (те же плашки, что в строке над списком: заявки, ждём ответа, к оплате — роли решает SchedulePage, как для
  * плашек) и месяц врача — нажать на день, он откроется. Открыли карточку приёма — она встаёт на это место.
  */
-export function ListAside({ date, today, all, doctor, requests, waiting, toPay, low, onOpen, onNavigate, onDate, reviewAsks, onReviewAsks, extra }: {
+export function ListAside({ date, today, all, doctor, requests, waiting, toPay, low, onOpen, onNavigate, onDate, extra }: {
   date: string
   today: string
   /** Приёмы дня врача без отменённых */
@@ -28,9 +28,7 @@ export function ListAside({ date, today, all, doctor, requests, waiting, toPay, 
   onOpen: (a: Appointment) => void
   onNavigate?: (page: Page) => void
   onDate: (date: string) => void
-  reviewAsks?: number
-  onReviewAsks?: () => void
-  /** Ещё плашки: просроченные задачи, дни рождения, выручка, «мой заработок» — как в строке над списком */
+  /** Ещё плашки: просроченные задачи, выручка, «мой заработок» — как в строке над списком */
   extra?: ReactNode
 }) {
   const calm = !requests.length && !waiting.length && !toPay && !low
@@ -44,7 +42,7 @@ export function ListAside({ date, today, all, doctor, requests, waiting, toPay, 
       <section className="ds-block">
         <h2 className="ds-title">Требует внимания</h2>
         <AttentionStats requests={requests} waiting={waiting} toPay={toPay} low={low} onOpen={onOpen} onNavigate={onNavigate}
-          reviewAsks={reviewAsks} onReviewAsks={onReviewAsks} extra={extra} calm={calm} />
+          extra={extra} calm={calm} />
       </section>
       {/* key: перешли стрелками в другой месяц — календарь показывает его, а не тот, что листали */}
       <AsideMonth key={date.slice(0, 7)} doctor={doctor} date={date} today={today} onDate={onDate} />

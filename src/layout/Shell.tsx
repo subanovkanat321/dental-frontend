@@ -8,11 +8,10 @@ import type { Page } from '../lib/route'
 import { openSub, subHref, useSub } from '../lib/sub'
 import { matches, useMedia } from '../lib/useMedia'
 import { isUiV2 } from '../lib/uiVersion'
-import { useWaitlist } from '../api/settings'
 import { CLINIC_ALIAS, SETTINGS_ALIAS } from '../settings/items'
 import { countOf, currentSub, innerTabInHash, innerTabsOf, isLoud, leanOf, LOUD, subsOf, sumOf, visibleSubs, type Counts, type Sub } from './nav'
 import { NavCount } from './NavCount'
-import { useWaitlistNew } from './waitlistSeen'
+import { usePatientsCounts } from './patientsCounts'
 import { NavContext, type NavApi } from './useSection'
 import { AdminNotices } from './AdminNotices'
 import { SetupHint } from '../clinic/SetupChecklist'
@@ -130,20 +129,18 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const [demo] = useState(isDemoSession)
   // Числа у подразделов: вопросы пациентов ждут ответа, сколько в листе ожидания (видно из любого раздела)
   const questions = useNewQuestions(Boolean(me.doctor)).data?.count ?? 0
-  const waitlistList = useWaitlist(Boolean(me.doctor)).data
-  const waitlist = waitlistList?.length ?? 0
   // Мои просроченные задачи — заметным числом: их пора сделать
   const overdueTasks = useTaskSummary(Boolean(me.doctor)).data?.overdue ?? 0
   // Позиций к заказу у поставщиков — серым числом у «Склад → Заказ»
   const toOrder = usePurchaseCount(Boolean(me.doctor)).data?.count ?? 0
   // Запросы «Второе мнение» города без нашего ответа — серым числом у «Пациенты → Запросы»
   const opinions = useOpinionCount(Boolean(me.doctor)).data?.count ?? 0
-  // Лист ожидания: новые с прошлого захода — красным числом новых, иначе серым — сколько ждут всего 
+  // Лист ожидания, дни рождения, «Попросите оценку» — что считается и когда красное: patientsCounts.ts
   const patientsSub = useSub('patients')
-  const waitlistOpen = page === 'patients' && patientsSub === 'waitlist'
-  const waitlistNew = useWaitlistNew(waitlistList, waitlistOpen)
-  const counts: Counts = { 'patients/questions': questions, 'patients/waitlist': waitlistNew || waitlist, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions }
-  const loud = useMemo<ReadonlySet<string>>(() => (waitlistNew > 0 ? new Set([...LOUD, 'patients/waitlist']) : LOUD), [waitlistNew])
+  const patientsCounts = usePatientsCounts(me, page === 'patients' && patientsSub === 'waitlist')
+  const counts: Counts = { 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions, ...patientsCounts.counts }
+  const loudKey = patientsCounts.loud.join(' ')
+  const loud = useMemo<ReadonlySet<string>>(() => (loudKey ? new Set([...LOUD, ...loudKey.split(' ')]) : LOUD), [loudKey])
   // Открытый подраздел каждого раздела (адрес или последний открытый) и пункт «Настроек»
   const chosen: Partial<Record<Page, string | null>> = {
     patients: patientsSub, cash: useSub('cash'), stock: useSub('stock'), clinic: useSub('clinic'), platform: useSub('platform'),

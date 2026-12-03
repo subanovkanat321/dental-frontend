@@ -26,6 +26,14 @@ export function waitingCount(w: FreeWindow): number {
   return w.matches.filter((m) => !m.declined).length
 }
 
+/**
+ * Сколько разных пациентов из листа ожидания можно позвать в свободное время сегодня и завтра (кто не отказался) — число
+ * «Листа ожидания» в меню (Shell): пациент, подходящий в два окна, — один.
+ */
+export function offerCount(windows: readonly FreeWindow[] | undefined): number {
+  return new Set((windows ?? []).flatMap((w) => w.matches.filter((m) => !m.declined).map((m) => m.entryId))).size
+}
+
 function patientsWord(n: number): string {
   const d = n % 10
   const dd = n % 100

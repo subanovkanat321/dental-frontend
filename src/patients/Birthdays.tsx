@@ -8,32 +8,11 @@ import { NoPhone } from './NoPhone'
 import { whatsappUrl } from '../lib/texts'
 import { openLink } from '../lib/telegram'
 import { timeOf } from '../lib/time'
-import { AttentionDialog } from '../schedule/AttentionDialog'
 import { useMe } from '../api/me'
-import { BIRTHDAYS_KEY, notGreeted, useBirthdays } from './birthdaysModel'
+import { BIRTHDAYS_KEY, useBirthdays } from './birthdaysModel'
 
 type Row = Schemas['BirthdaysRow']
 type Lang = Schemas['BirthdaysGreeting']['lang']
-
-/** «🎂 2 дня рождения» в полосе «Требует внимания»: пока кого-то не поздравили. */
-export function BirthdaysChip({ rows, compact, onOpen }: { rows: Row[] | undefined; compact?: boolean; onOpen: () => void }) {
-  const left = notGreeted(rows)
-  if (!left) return null
-  return (
-    <button type="button" className="stat s-wait" onClick={onOpen} aria-label={`Сегодня день рождения: ${rows!.length} — поздравить`}
-      title="Дни рождения сегодня — поздравить">
-      🎂 {compact ? <b>{left}</b> : <>Дни рождения: <b>{rows!.length}</b></>}
-    </button>
-  )
-}
-
-export function BirthdaysDialog({ onClose, onOpen }: { onClose: () => void; onOpen?: (patientId: number) => void }) {
-  return (
-    <AttentionDialog title="🎂 Сегодня день рождения" labelId="birthdays-title" onClose={onClose}>
-      <BirthdayList onOpen={onOpen && ((id) => { onClose(); onOpen(id) })} onSettings={onClose} />
-    </AttentionDialog>
-  )
-}
 
 /**
  * Список именинников с «Поздравить»: в бот (пациент в боте) или WhatsApp — готовый тёплый текст на выбранном языке с названием
