@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 
+import { LangSwitch } from './LangSwitch'
 import { SiteHeader } from './SiteHeader'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { clinicCode, getJson, initials, channelSlug, promoCode, useSiteLang, withChannel, withPromo, type ClinicPage, type SiteDoctor } from './web'
@@ -23,8 +24,6 @@ import { brandInitial, nameSize, siteAbout, sloganParts, childrenBadge, clinicTi
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
-
-export { InAppHint } from './ClinicBooking'
 
 // Форма записи на сайте — отдельным чанком: страницу клиники открывают с телефона, а форма нужна не всем
 const WebBooking = lazy(() => import('./WebBooking'))
@@ -104,14 +103,6 @@ const TEXTS = {
 
 type Texts = (typeof TEXTS)['ru']
 
-export function LangSwitch({ lang, onChange }: { lang: 'ru' | 'ky'; onChange: (l: 'ru' | 'ky') => void }) {
-  return (
-    <div className="lang-switch" role="group" aria-label="Тил / Язык">
-      <button type="button" aria-pressed={lang === 'ru'} onClick={() => onChange('ru')}>Русский</button>
-      <button type="button" aria-pressed={lang === 'ky'} onClick={() => onChange('ky')}>Кыргызча</button>
-    </div>
-  )
-}
 
 
 /** Виден ли элемент на экране (IntersectionObserver; нет его — «не виден»): прятать «Записаться» внизу у первого экрана и блока записи. */
