@@ -18,7 +18,7 @@ configure({ asyncUtilTimeout: 5000 })
 // времени суток и даты. Тест, которому нужно своё время, зовёт fixNow сам
 // До импорта файла теста: todayIn() на уровне модуля берёт тот же день
 fixNow(DEFAULT_NOW)
-beforeEach(() => { fixNow(DEFAULT_NOW) })
+beforeEach(() => { fixNow(DEFAULT_NOW); resetTeethViewForTest('rows') })
 
 // Запрос без обработчика MSW — ошибка теста: в сеть тесты не ходят
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -30,8 +30,9 @@ afterEach(() => {
   resetPlatformModes()
   // Чат помощника открыт в модуле (lib/helpChat.ts) — следующий тест начинает с закрытым
   closeHelpChat()
-  // Вид зубов «Ряды / Дуга» запоминается в модуле и localStorage — следующий тест начинает с «Рядов»
-  resetTeethViewForTest()
+  // Вид зубов «Ряды / Дуга» запоминается в модуле и localStorage. Настоящее умолчание — «Дуга» (2026-12-03); тесты формулы
+  // написаны под «Ряды» — начинают с них, тесты дуги включают её сами (toothArch.test.tsx)
+  resetTeethViewForTest('rows')
 })
 afterAll(() => server.close())
 

@@ -81,20 +81,20 @@ test('раскладка: зубы по дуге — резцы спереди, 
   }
 })
 
-test('«Ряды / Дуга»: по умолчанию ряды; «Дуга» запоминается на устройстве', async () => {
+test('«Ряды / Дуга»: по умолчанию дуга; «Ряды» запоминаются на устройстве', async () => {
   resetTeethViewForTest()
   backend()
   const first = open()
-  expect(await screen.findByRole('button', { name: /^Зуб 16:/ })).toHaveClass('tooth')
-  expect(screen.getByRole('button', { name: 'Ряды' })).toHaveAttribute('aria-pressed', 'true')
-  await userEvent.click(screen.getByRole('button', { name: 'Дуга' }))
-  expect(localStorage.getItem('tish.teethView')).toBe('arch')
-  expect(tooth(16)).toHaveClass('arch-tooth')
-  first.unmount()
-  // Снова открыли медкарту — «Дуга»
-  open()
   expect(await screen.findByRole('button', { name: /^Зуб 16:/ })).toHaveClass('arch-tooth')
   expect(screen.getByRole('button', { name: 'Дуга' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(screen.getByRole('button', { name: 'Ряды' }))
+  expect(localStorage.getItem('tish.teethView')).toBe('rows')
+  expect(tooth(16)).toHaveClass('tooth')
+  first.unmount()
+  // Снова открыли медкарту — «Ряды»
+  open()
+  expect(await screen.findByRole('button', { name: /^Зуб 16:/ })).toHaveClass('tooth')
+  expect(screen.getByRole('button', { name: 'Ряды' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('дуга: состояние на рисунке и в подписи — как у рядов; нижняя челюсть — переключателем', async () => {

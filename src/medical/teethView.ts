@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react'
 /**
  * Вид зубной формулы: «Ряды» (клетки по четвертям, как в бумажной карте) или «Дуга» (зубы сверху вдоль челюсти).
  * Запоминается на устройстве (localStorage — это настройка экрана, не данные пациента) и общий для медкарты,
- * плана лечения и зубов приёма: переключили в одном месте — так и везде. По умолчанию «Ряды».
+ * плана лечения и зубов приёма: переключили в одном месте — так и везде. По умолчанию «Дуга» (владелец 2026-12-03:
+ * «это и обычным людям понятно, и в плане понятно, какой зуб лечить»); выбранные раньше «Ряды» сохраняются.
  */
 export type TeethView = 'rows' | 'arch'
 
@@ -12,9 +13,9 @@ const listeners = new Set<() => void>()
 
 function read(): TeethView {
   try {
-    return localStorage.getItem(KEY) === 'arch' ? 'arch' : 'rows'
+    return localStorage.getItem(KEY) === 'rows' ? 'rows' : 'arch'
   } catch {
-    return 'rows'
+    return 'arch'
   }
 }
 
@@ -41,13 +42,14 @@ function subscribe(l: () => void): () => void {
 }
 
 export function useTeethView(): [TeethView, (v: TeethView) => void] {
-  const v = useSyncExternalStore(subscribe, get, () => 'rows' as TeethView)
+  const v = useSyncExternalStore(subscribe, get, () => 'arch' as TeethView)
   return [v, setTeethView]
 }
 
 /** Для тестов: снова «Ряды» — следующий тест начинает с вида по умолчанию. */
-export function resetTeethViewForTest(): void {
-  current = null
+/** Тесты: сбросить выбор; `view` — с каким видом начать (старые тесты формулы написаны под «Ряды»). */
+export function resetTeethViewForTest(view: TeethView | null = null): void {
+  current = view
   try {
     localStorage.removeItem(KEY)
   } catch {
