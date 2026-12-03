@@ -26,7 +26,7 @@ type WebApp = {
   initData: string
   initDataUnsafe?: { user?: { language_code?: string } }
   MainButton?: MainButton
-  HapticFeedback?: { notificationOccurred(type: 'success' | 'warning' | 'error'): void; impactOccurred?(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void }
+  HapticFeedback?: { notificationOccurred(type: 'success' | 'warning' | 'error'): void; impactOccurred?(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void; selectionChanged?(): void }
   /** try_browser — открыть сразу во внешнем браузере (Android: chrome); на iPhone Telegram открывает свой */
   openLink?(url: string, options?: { try_browser?: string; try_instant_view?: boolean }): void
   /** t.me-ссылка внутри Telegram (например, «поделиться»), без браузера */
@@ -186,4 +186,21 @@ export function haptic(type: 'success' | 'warning' | 'error'): void {
 /** Короткий «тук» в Telegram — смена шага без слов (таймер чистки: следующая четверть). Вне Telegram — ничего. */
 export function hapticTap(): void {
   telegram()?.HapticFeedback?.impactOccurred?.('medium')
+}
+
+/**
+ * Еле заметный «тик» выбора — палец провёл по следующему зубу на «Дуге». В Telegram — selectionChanged,
+ * в браузере телефона — короткая вибрация (где она есть: Android; iPhone в Safari не вибрирует). На компьютере — ничего.
+ */
+export function hapticTick(): void {
+  const h = telegram()?.HapticFeedback
+  if (h?.selectionChanged) {
+    h.selectionChanged()
+    return
+  }
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(6)
+  } catch {
+    /* вибрация запрещена — без неё */
+  }
 }

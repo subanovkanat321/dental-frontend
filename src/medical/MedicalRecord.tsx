@@ -20,6 +20,8 @@ import { MultiToothPanel } from './MultiTeeth'
 import { EndoPicker } from './EndoPicker'
 import { planMarks, type Step } from './planMarks'
 import { ToothFullscreen } from './ToothFullscreen'
+import { TeethViewSwitch, ToothArch, type ArchInfo } from './ToothArch'
+import { useTeethView } from './teethView'
 import './toothChart.css'
 import { rowOpen } from '../lib/rowClick'
 import { EmptyState } from '../layout/EmptyState'
@@ -148,6 +150,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   const [multi, setMulti] = useState(false)
   const [picked, setPicked] = useState<number[]>([])
   const [full, setFull] = useState(false)
+  const [view] = useTeethView()
   const byNumber = new Map((teeth ?? []).map((t) => [t.number, t]))
   // Уголки клетки: план (из вкладки «План лечения») и «есть записи» — та же история, что под картой (один запрос на оба)
   const history = useQuery({
@@ -178,20 +181,42 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
     many.reset()
   }
 
-  const tooth = (n: number) => {
+  /** Что знает карта о зубе: состояние, подпись для диктора, уголки — общее для «Рядов» и «Дуги». */
+  const describe = (n: number) => {
     const t = byNumber.get(n)
     const state = t?.state ?? 'HEALTHY'
     const label = stateText(n, state, t?.surfaces, t?.endo)
-    const isPicked = picked.includes(n)
     const mark = marks.get(n)
     const records = withRecords.has(n)
     const extra = [mark === 'planned' ? 'по плану' : mark === 'progress' ? 'в процессе' : '', records ? 'есть записи' : '',
       t?.note ? 'есть заметка' : ''].filter(Boolean).join(', ')
+    return { t, state, label, mark, records, extra }
+  }
+  const archInfo = (n: number): ArchInfo => {
+    const { t, state, label, mark, records, extra } = describe(n)
+    return {
+      state, surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`,
+      title: t?.note ? `${label}: ${t.note}` : label, plan: mark, records, note: Boolean(t?.note),
+    }
+  }
+  const tapTooth = (n: number) => (multi ? setPicked(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n]) : setOpen(open === n ? null : n))
+  /** Провели пальцем по зубам или «Быстро: …» — сразу режим «Несколько зубов» с этими зубами. */
+  const sweep = (numbers: number[], add: boolean) => {
+    setOpen(null)
+    if (!multi) many.reset()
+    setMulti(true)
+    const base = multi ? picked : []
+    setPicked(add ? [...base, ...numbers.filter((n) => !base.includes(n))] : base.filter((n) => !numbers.includes(n)))
+  }
+
+  const tooth = (n: number) => {
+    const { t, state, label, mark, records, extra } = describe(n)
+    const isPicked = picked.includes(n)
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state}
         aria-label={`Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`} title={t?.note ? `${label}: ${t.note}` : label}
         aria-pressed={multi ? isPicked : undefined}
-        onClick={() => (multi ? setPicked(isPicked ? picked.filter((x) => x !== n) : [...picked, n]) : setOpen(open === n ? null : n))}>
+        onClick={() => tapTooth(n)}>
         {isPicked ? <span aria-hidden="true" className="tooth-check">✓</span> : <ToothCorners plan={mark} records={records} />}
         <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} ring />
         {t?.note && <span aria-hidden="true" className="tooth-dot">•</span>}
@@ -204,6 +229,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
     <section className="card-block wide tooth-chart-card">
       <div className="chart-head">
         <h2>Карта зубов</h2>
+        <TeethViewSwitch />
         {!readOnly && (
           <button type="button" className="btn" aria-pressed={multi} onClick={toggleMulti} title="Отметить несколько зубов и поставить им одно состояние или добавить в план одним действием">{multi ? '☑' : '☐'} Несколько зубов</button>
         )}
@@ -223,7 +249,12 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
         Кружок под зубом — поверхности: центр — жевательная (у передних — режущий край), по краям — мезиальная, дистальная,
         вестибулярная и язычная/нёбная.
       </details>
-      <ToothFormula render={tooth} dentition={dentition} teeth={teeth} />
+      {view === 'arch' ? (
+        <ToothArch dentition={dentition} teeth={teeth} info={archInfo} picked={picked} active={open} multi={multi} onTap={tapTooth}
+          onSweep={readOnly ? undefined : sweep} />
+      ) : (
+        <ToothFormula render={tooth} dentition={dentition} teeth={teeth} />
+      )}
       <p className="hint legend tooth-legend">
         {(Object.keys(TOOTH_STATES) as State[]).filter((k) => k !== 'HEALTHY').map((k) => (
           <ToothLegendItem key={k} state={k} label={`${TOOTH_STATES[k][0]}${counts[k] ? ` · ${counts[k]}` : ''}`} />

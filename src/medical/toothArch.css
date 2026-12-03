@@ -1,0 +1,91 @@
+/*
+ * «Дуга» (ToothArch): зубы сверху вдоль челюсти. Цвета — токены --tooth-* и дизайн-системы (tokens.css);
+ * десна и нёбо — свои мягкие, светлая и тёмная тема.
+ */
+.tooth-arch {
+  --arch-gum: color-mix(in srgb, #E9A7A0 26%, var(--card)); --arch-palate: color-mix(in srgb, #E9A7A0 11%, var(--card));
+  display: grid; gap: 10px; justify-items: center; margin: 8px 0 4px;
+}
+:root[data-theme=dark] .tooth-arch { --arch-gum: color-mix(in srgb, #D98E8E 17%, var(--card)); --arch-palate: color-mix(in srgb, #D98E8E 6%, var(--card)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .tooth-arch { --arch-gum: color-mix(in srgb, #D98E8E 17%, var(--card)); --arch-palate: color-mix(in srgb, #D98E8E 6%, var(--card)); }
+}
+.tooth-arch .arch-jaws { width: min(100%, 360px); }
+.arch-svg {
+  display: block; width: 100%; max-width: 520px; height: auto; overflow: visible; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; font-family: inherit;
+}
+.tooth-arch[data-jaw=both] .arch-svg { max-width: 470px; }
+.arch-palate { fill: var(--arch-palate); }
+.arch-gum { fill: none; stroke: var(--arch-gum); stroke-linecap: butt; stroke-linejoin: round; }
+
+.arch-caption text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.arch-title { font-size: 3.3px; font-weight: 600; fill: var(--text); }
+.arch-hint { font-size: 2.35px; fill: var(--hint); }
+.arch-side { font-size: 2.1px; font-weight: 600; letter-spacing: .12em; fill: var(--faint); }
+
+/* Зуб: клин нажатия (прозрачный) и рисунок поверх */
+.arch-tooth { cursor: pointer; outline: none; }
+/* Проведение пальцем по зубам: на самой дуге страница не прокручивается (листать — за её пределами) */
+.arch-svg[data-drag] { touch-action: none; }
+.arch-tooth[aria-disabled=true] { cursor: default; }
+.arch-tooth[aria-disabled=true] .arch-glyph { opacity: .55; }
+.arch-hit { fill: transparent; stroke: none; }
+@media (hover: hover) { .arch-tooth:hover .arch-hit { fill: color-mix(in srgb, var(--accent) 7%, transparent); } }
+.arch-tooth:focus-visible .arch-hit { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-width: .45; }
+.arch-tooth > g, .arch-tooth text, .arch-tooth rect, .arch-tooth circle { pointer-events: none; }
+
+.arch-num { font-size: 3.1px; font-weight: 700; fill: var(--text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.arch-tooth[data-state=MISSING] .arch-num { fill: var(--faint); }
+.arch-num-pill { fill: var(--accent); }
+.arch-tooth.picked .arch-num, .arch-tooth.active .arch-num { fill: var(--accent-text); }
+.arch-tooth.active .arch-num-pill { fill: var(--tooth-selected); }
+.arch-tooth.active.picked .arch-num-pill { fill: var(--accent); }
+.arch-halo { fill: var(--accent-soft); stroke: var(--accent); stroke-width: .55; }
+.arch-tooth.active:not(.picked) .arch-halo { fill: var(--tooth-selected-soft); stroke: var(--tooth-selected); }
+.arch-tooth.planned .arch-num { fill: var(--tooth-plan); }
+.arch-tooth.planned.picked .arch-num { fill: var(--accent-text); }
+
+/* Пометки у номера: квадрат плана, точка «есть записи», точка заметки, число этапов плана */
+.arch-plan { fill: none; stroke: var(--tooth-plan); stroke-width: .42; }
+.arch-plan.progress { fill: var(--tooth-progress); }
+.arch-records { fill: var(--tooth-record); }
+.arch-note { fill: var(--status-wait, #C77700); }
+.arch-count-badge circle { fill: var(--tooth-plan); }
+.arch-count-badge text { font-size: 2.1px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
+
+/* Рисунок зуба сверху: лёгкая тень отделяет светлый зуб от розовой десны */
+.arch-body { filter: drop-shadow(0 .25px .35px rgb(15 42 48 / .28)); }
+:root[data-theme=dark] .arch-body { filter: drop-shadow(0 .25px .4px rgb(0 0 0 / .6)) brightness(.94); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .arch-body { filter: drop-shadow(0 .25px .4px rgb(0 0 0 / .6)) brightness(.94); }
+}
+.arch-schema { fill: var(--tooth-enamel); stroke: var(--tooth-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.arch-schema-groove { fill: none; stroke: var(--tooth-line); stroke-width: .8; vector-effect: non-scaling-stroke; stroke-linecap: round; opacity: .7; }
+.arch-glyph[data-state=MISSING] .arch-body { opacity: .16; filter: grayscale(1); }
+.arch-missing .arch-schema { fill: none; stroke: var(--faint); stroke-dasharray: 2 2; }
+
+.arch-caries { fill: var(--tooth-caries); opacity: .9; }
+.arch-filling { fill: var(--tooth-filling); opacity: .82; }
+.arch-crown-tint { fill: var(--tooth-crown); mix-blend-mode: multiply; opacity: .9; }
+.arch-crown-line { fill: none; stroke: var(--tooth-crown-line); stroke-width: .45; }
+.arch-surf { fill: var(--tooth-caries); opacity: .85; }
+.arch-glyph[data-state=FILLING] .arch-surf { fill: var(--tooth-filling); }
+.arch-glyph[data-state=TREATING] .arch-surf { fill: var(--tooth-treat); }
+.arch-treat { fill: var(--tooth-treat); stroke: #FFFFFF; stroke-width: .4; }
+.arch-implant circle { fill: var(--tooth-metal); stroke: var(--tooth-metal-line); stroke-width: .35; }
+.arch-implant path { fill: none; stroke: var(--tooth-metal-line); stroke-width: .35; }
+.arch-endo circle { fill: none; stroke: var(--tooth-endo); stroke-width: .38; stroke-dasharray: .55 .4; }
+.arch-endo[data-endo=CANALS_FILLED] circle { fill: var(--tooth-endo); stroke: #FFFFFF; stroke-width: .22; stroke-dasharray: none; }
+
+/* «Быстро: …» и «Отмечено · N» под дугой */
+.arch-quick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; max-width: 560px; }
+.arch-quick-label { color: var(--hint); font-size: .85rem; margin-right: 2px; }
+.arch-quick .source-chip { min-height: 36px; }
+.arch-count { margin: 0; color: var(--hint); font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.arch-count b { color: var(--text); }
+
+/* Шапка карты: переключатель «Ряды / Дуга» */
+.segments.teeth-view { flex: none; min-width: 0; }
+.segments.teeth-view button { flex: none; padding-inline: 14px; }
+.plan-teeth-head { display: flex; justify-content: flex-end; }

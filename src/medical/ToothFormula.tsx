@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react'
 
-import { toothAt, type Dentition } from './dentition'
+import { LOWER_ROW, toothAt, UPPER_ROW, type Dentition } from './dentition'
 
 /**
  * Зубы по FDI так, как врач смотрит на пациента: сверху верхняя челюсть (правая сторона
  * пациента — 18…11, левая — 21…28), снизу нижняя (48…41 и 31…38). На большом экране — по 16 в ряд.
  * Молочные (55…51, 61…65, 85…81, 71…75) встают на места постоянных-преемников: 51 — на место 11 и т. д.
  */
-const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]
-const LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]
 
 type Charted = { number?: number; state?: string }
 
@@ -25,8 +23,8 @@ export function ToothFormula({ render, className, dentition = 'PERMANENT', teeth
   jawLabels?: readonly [string, string]
 }) {
   const row = (numbers: number[]) => numbers.map((n) => toothAt(n, dentition, teeth)).filter((n): n is number => n != null)
-  const upper = row(UPPER)
-  const lower = row(LOWER)
+  const upper = row(UPPER_ROW)
+  const lower = row(LOWER_ROW)
   const half = (r: number[]) => r.length / 2
   const jaws = (
     <>

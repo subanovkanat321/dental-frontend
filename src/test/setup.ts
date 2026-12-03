@@ -3,6 +3,7 @@ import { cleanup, configure } from '@testing-library/react'
 
 import { resetSubs } from '../lib/sub'
 import { resetPlatformModes } from '../platform/modes'
+import { resetTeethViewForTest } from '../medical/teethView'
 import { closeHelpChat } from '../lib/helpChat'
 import { DEFAULT_NOW, fixNow } from './now'
 import { server } from './server'
@@ -29,6 +30,8 @@ afterEach(() => {
   resetPlatformModes()
   // Чат помощника открыт в модуле (lib/helpChat.ts) — следующий тест начинает с закрытым
   closeHelpChat()
+  // Вид зубов «Ряды / Дуга» запоминается в модуле и localStorage — следующий тест начинает с «Рядов»
+  resetTeethViewForTest()
 })
 afterAll(() => server.close())
 
