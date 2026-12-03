@@ -668,3 +668,23 @@ test('«За что цена»: готовый вариант и свой тек
   await waitForSlow(() => expect(bodies).toHaveLength(3))
   expect(bodies[2]).toMatchObject({ priceUnit: '' })
 })
+
+test('себестоимость: «материалы ≈ N сом · остаётся ≈ M%» под ценой; без норм и цен — ничего', async () => {
+  server.use(
+    http.get('*/api/service-types', () => HttpResponse.json([
+      { id: 1, name: 'Лечение кариеса', durationMinutes: 60, priceSom: 3000, group: 'THERAPY', active: true },
+      { id: 2, name: 'Консультация', durationMinutes: 30, priceSom: 500, group: 'THERAPY', active: true },
+    ] satisfies Schemas['ServiceTypeView'][])),
+    http.get('*/api/service-types/supply-costs', () => HttpResponse.json([
+      { serviceTypeId: 1, materialsSom: 450, unpriced: 0 },
+      { serviceTypeId: 2, unpriced: 2 },
+    ] satisfies Schemas['ServiceSuppliesCost'][])),
+  )
+  renderApp()
+  const table = await screen.findByRole('table', { name: 'Услуги' })
+  const caries = (await within(table).findByRole('button', { name: 'Лечение кариеса' })).closest('tr')!
+  expect(await within(caries).findByLabelText('Материалы и остаток')).toHaveTextContent('материалы ≈ 450 сом · остаётся ≈ 85%')
+  const exam = within(table).getByRole('button', { name: 'Консультация' }).closest('tr')!
+  expect(within(exam).queryByLabelText('Материалы и остаток')).not.toBeInTheDocument()
+})
+

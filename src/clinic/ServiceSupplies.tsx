@@ -41,6 +41,7 @@ export function ServiceSupplies({ serviceId }: { serviceId: number }) {
     })),
     onSuccess: (items) => {
       client.setQueryData(['service-supplies', serviceId], items)
+      void client.invalidateQueries({ queryKey: ['service-supply-costs'] })
       setDraft(null)
     },
   })

@@ -442,6 +442,13 @@
 .supply-rows .actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .supply-rows input { width: 64px; height: 32px; padding: 0 6px; font: inherit; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
 .suggested-supplies { display: grid; gap: 6px; padding: 8px; border-radius: var(--r-md); background: var(--sunken); }
+/* «Не хватило: …» после «Списать всё» и «Списать по норме» после «Приём состоялся» (склад, 2026-12-03) */
+.supply-short { margin: 6px 0 0; padding: 6px 10px; border-radius: var(--r-sm); background: var(--wait-bg); font-size: .875rem; }
+.supply-short p { margin: 0; }
+.norm-spend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); font-size: .9rem; }
+.norm-spend > span { flex: 1 1 220px; min-width: 0; }
+@media (max-width: 600px) { .norm-spend > span { flex-basis: 100%; } }
 /* «Показывать в прайсе» в карточке услуги: пояснение — под подписью, вровень с её текстом */
 .price-toggle { gap: 2px; }
 .price-toggle .check { font-size: .95rem; font-weight: 600; }

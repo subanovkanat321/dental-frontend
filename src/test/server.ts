@@ -34,6 +34,10 @@ export const server = setupServer(
   http.get('*/web/links', () => HttpResponse.json({} satisfies Schemas['LinksControllerLinks'])),
   http.get('*/web/prices/clinic/:code', () => HttpResponse.json([] satisfies Schemas['TreatmentEstimate'][])),
   http.get('*/api/supplies', () => HttpResponse.json([])),
+  // Склад «по-простому» (2026-12-03): настройки склада, «Заполнить склад за минуту», себестоимость услуг
+  http.get('*/api/supplies/settings', () => HttpResponse.json({ autoSpend: false, buyers: 'ADMIN_RECEPTION' } satisfies Schemas['StockSettingsView'])),
+  http.get('*/api/supplies/start', () => HttpResponse.json([] satisfies Schemas['SupplyStarterStartRow'][])),
+  http.get('*/api/service-types/supply-costs', () => HttpResponse.json([] satisfies Schemas['ServiceSuppliesCost'][])),
   // WhatsApp через Tish (V256): по умолчанию не подключён — напоминания как раньше (бот или WhatsApp вручную)
   http.get('*/api/clinic/whatsapp', () => HttpResponse.json({ available: false, connected: false, confirmation: true, reminder: true, soon: true,
     templates: [], recent: [] } satisfies Schemas['WhatsAppAdminClinicView'])),

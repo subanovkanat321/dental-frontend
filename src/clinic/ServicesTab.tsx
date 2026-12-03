@@ -6,7 +6,8 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { SaveBar } from '../layout/SaveBar'
 import { useClose } from '../lib/useClose'
 import { useDirty } from '../lib/unsaved'
-import { canEditPrices, canEditServices, PRICES_BY_HEAD } from '../lib/roles'
+import { canEditPrices, canEditServices, isAssistant, PRICES_BY_HEAD } from '../lib/roles'
+import { somText } from '../lib/time'
 import { ServiceMemo } from './MemosTab'
 import { ServiceSupplies } from './ServiceSupplies'
 import { StarterCard, StarterPanel } from './StarterPanel'
@@ -118,6 +119,14 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
   const editable = canEditServices(me)
   const prices = canEditPrices(me)
   const openedService = typeof opened === 'number' ? everything.find((s) => s.id === opened) : undefined
+  // Себестоимость материалов (нормы × средняя цена покупки): ассистенту денег склада не показываем, как и сервер
+  const costs = useQuery({
+    queryKey: ['service-supply-costs'],
+    queryFn: () => unwrap(api.GET('/api/service-types/supply-costs')),
+    enabled: !isAssistant(me),
+    staleTime: 60_000,
+  })
+  const costOf = new Map((costs.data ?? []).map((c) => [c.serviceTypeId, c]))
 
   return (
     <>
@@ -172,7 +181,8 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
                     <tr key={s.id} {...rowOpen(editable && (() => setOpened(s.id)), s.id === opened && 'active')}>
                       <td>{editable ? <button type="button" className="row-link" onClick={() => setOpened(s.id)}>{s.name}</button> : s.name}</td>
                       <td className="r num nowrap">{s.durationMinutes} мин</td>
-                      <td className="r num nowrap">{priceText(s.priceSom) ?? '—'}{s.priceUnit && priceText(s.priceSom) && <span className="hint small"> {s.priceUnit}</span>}</td>
+                      <td className="r num nowrap">{priceText(s.priceSom) ?? '—'}{s.priceUnit && priceText(s.priceSom) && <span className="hint small"> {s.priceUnit}</span>}
+                        <MarginLine price={s.priceSom} cost={costOf.get(s.id)} /></td>
                       <td className="r num nowrap">{s.recallMonths ? `через ${monthsText(s.recallMonths)}` : <span className="hint">как в клинике</span>}</td>
                     </tr>
                   ))}
@@ -208,6 +218,21 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
  * и цены на месте. Свёрнуто — прайс сверху остаётся коротким; при поиске и выбранном разделе раскрыто.
  * «Включить» — обратно в прайс одним нажатием.
  */
+/**
+ * «материалы ≈ 180 сом · остаётся ≈ 85%» под ценой: нормы услуги × средняя цена покупки материалов (оценка, как «≈» в
+ * «Расходах на склад»). Нет норм или ни у одного материала нет цены — строки нет.
+ */
+function MarginLine({ price, cost }: { price?: number | null; cost?: Schemas['ServiceSuppliesCost'] }) {
+  if (cost?.materialsSom == null) return null
+  const left = price && price > 0 ? Math.round(((price - cost.materialsSom) / price) * 100) : null
+  return (
+    <span className="hint small service-margin" aria-label="Материалы и остаток">
+      <br />материалы ≈ {somText(cost.materialsSom)}{left != null ? ` · остаётся ≈ ${left}%` : ''}
+      {cost.unpriced > 0 ? ` · без цены: ${cost.unpriced}` : ''}
+    </span>
+  )
+}
+
 function ClinicCatalog({ services, total, editable, prices, opened, searching, onOpen }: {
   services: Service[]; total: number; editable: boolean; prices: boolean; opened: unknown; searching: boolean; onOpen: (id: number) => void
 }) {

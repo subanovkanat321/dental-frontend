@@ -12,6 +12,7 @@ import { isChairError } from './chairTime'
 import { useAppointmentAction } from './useAppointmentAction'
 import { canEditServices, editableDoctors } from '../lib/roles'
 import { openServiceLater } from '../lib/openService'
+import { openSupplyLater } from '../lib/openSupply'
 import { DateInput } from '../layout/DateInput'
 import { useFreeDays } from '../lib/freeDays'
 import { Fold } from '../layout/Fold'
@@ -225,6 +226,9 @@ export function Supplies({ appointment: a, me }: { appointment: Appointment; me:
     },
   })
   const list = used.data ?? []
+  // «Списать всё» не хватило — что и сколько; ссылка «Внести остаток?» открывает материал на складе
+  const [short, setShort] = useState<Short[]>([])
+  const autoSpent = list.some((u) => (u.auto ?? 0) > 0)
   // Во сколько обошлось — сервер отдаёт только тем, кто видит деньги этого приёма (seesMoneyOf), по средней цене покупки
   const costed = list.filter((u) => u.costSom != null)
   const costTotal = costed.reduce((s, u) => s + (u.costSom ?? 0), 0)
@@ -232,7 +236,9 @@ export function Supplies({ appointment: a, me }: { appointment: Appointment; me:
     <Fold title="Материалы" label="Материалы на приёме" meta={list.length ? String(list.length) : 'не списаны'}>
     <div className="supplies-box">
       {/* Ничего ещё не списали — предложить материалы услуги; списывает врач сам, кнопкой */}
-      {used.isSuccess && list.length === 0 && <SuggestedSupplies appointment={a} />}
+      {used.isSuccess && list.length === 0 && <SuggestedSupplies appointment={a} onShort={setShort} />}
+      <ShortLine short={short} />
+      {autoSpent && <AutoSpentLine appointment={a} />}
       {used.isSuccess && list.length === 0 && suggested.isSuccess && suggested.data.length === 0 && serviceId != null && (
         <p className="hint small supplies-setup">Готового списка у услуги нет —{' '}
           <a href="#/clinic/services" onClick={() => openServiceLater(serviceId)}>настроить материалы услуги</a></p>
@@ -274,14 +280,98 @@ export function Supplies({ appointment: a, me }: { appointment: Appointment; me:
 }
 
 type SuggestedRow = { supplyId: number; name: string; unit: string; quantity: string; inStock: number }
+type Short = Schemas['ServiceSuppliesShort']
+
+/** «Списать всё» / «Списать по норме» — что есть; не хватило — серверу не ошибка, а список shortages. */
+function useSpendAll(a: Appointment, onShort: (short: Short[]) => void) {
+  const client = useQueryClient()
+  return useMutation<Schemas['ServiceSuppliesSpent'], ApiError, { supplyId: number; quantity: number }[]>({
+    mutationFn: (items) => unwrap(api.POST('/api/appointments/{id}/supplies', { params: { path: { id: a.id } }, body: { items } })),
+    onSuccess: (spent) => {
+      client.setQueryData(['appointment-supplies', a.id], spent.used ?? [])
+      onShort(spent.shortages ?? [])
+      void client.invalidateQueries({ queryKey: ['appointment-supplies', a.id] })
+      void client.invalidateQueries({ queryKey: ['appointment-supplies-suggested', a.id] })
+      void client.invalidateQueries({ queryKey: ['supplies'] })
+    },
+  })
+}
+
+/**
+ * «Не хватило: Аппликаторы — на складе 0. Внести остаток?» — списали, сколько было; ссылка открывает материал на
+ * складе (поставка или пересчёт). Склад уходит в минус никогда.
+ */
+function ShortLine({ short }: { short: Short[] }) {
+  if (!short.length) return null
+  return (
+    <div className="supply-short" role="status">
+      {short.map((x) => (
+        <p key={x.supplyId} className="small">Не хватило: {x.name}{x.spent > 0 ? ` — списано ${x.spent} из ${x.wanted} ${x.unit}` : ''}, на складе 0.{' '}
+          <a href="#/stock" onClick={() => openSupplyLater(x.supplyId)}>Внести остаток?</a></p>
+      ))}
+    </div>
+  )
+}
+
+/** «Списано по норме · Отменить» — списалось само при «Приём состоялся» (Настройки склада). */
+function AutoSpentLine({ appointment: a }: { appointment: Appointment }) {
+  const client = useQueryClient()
+  const undo = useMutation<Schemas['SupplyQueryUsed'][], ApiError>({
+    mutationFn: () => unwrap(api.POST('/api/appointments/{id}/supplies/auto/undo', { params: { path: { id: a.id } } })),
+    onSuccess: (used) => {
+      client.setQueryData(['appointment-supplies', a.id], used)
+      void client.invalidateQueries({ queryKey: ['supplies'] })
+    },
+  })
+  return (
+    <p className="hint small" role="status">Списано по норме ·{' '}
+      <button type="button" className="link" disabled={undo.isPending} onClick={() => undo.mutate()}>Отменить</button>
+      {undo.error && <span className="error"> {undo.error.message}</span>}</p>
+  )
+}
+
+/**
+ * После «Приём состоялся»: у услуг есть нормы, а на приёме ничего не списано — одна строка «Списать по норме: анестетик
+ * 1, перчатки 1 пар… [✓ Списать] [Не сейчас]». Списалось само (Настройки склада) — «Списано по норме · Отменить».
+ * Не хватает — спишется, сколько есть, и строка «Не хватило: …». «Не сейчас» — до следующего открытия карточки.
+ */
+export function NormSpendPrompt({ appointment: a }: { appointment: Appointment }) {
+  const used = useQuery({
+    queryKey: ['appointment-supplies', a.id],
+    queryFn: () => unwrap(api.GET('/api/appointments/{id}/supplies', { params: { path: { id: a.id } } })),
+  })
+  const suggested = useQuery({
+    queryKey: ['appointment-supplies-suggested', a.id],
+    queryFn: () => unwrap(api.GET('/api/appointments/{id}/supplies/suggested', { params: { path: { id: a.id } } })),
+  })
+  const [short, setShort] = useState<Short[]>([])
+  const [later, setLater] = useState(false)
+  const spend = useSpendAll(a, setShort)
+  const list = used.data ?? []
+  if (!used.isSuccess) return null
+  if (list.some((u) => (u.auto ?? 0) > 0)) {
+    return <div className="norm-spend"><AutoSpentLine appointment={a} /></div>
+  }
+  const items = (suggested.data ?? []).filter((i) => i.quantity > 0)
+  if (short.length) return <ShortLine short={short} />
+  if (later || list.length > 0 || !items.length) return null
+  return (
+    <div className="norm-spend" role="group" aria-label="Списать по норме">
+      <span>Списать по норме: {items.map((i) => `${i.name} ${i.quantity}${i.unit ? ` ${i.unit}` : ''}`).join(', ')}</span>
+      <button type="button" className="btn small primary" disabled={spend.isPending}
+        onClick={() => spend.mutate(items.map((i) => ({ supplyId: i.supplyId, quantity: Math.min(i.quantity, 1000) })))}>✓ Списать</button>
+      <button type="button" className="btn small ghost" onClick={() => setLater(true)}>Не сейчас</button>
+      {spend.error && <p className="error" role="alert">{errorText(spend.error)}</p>}
+    </div>
+  )
+}
 
 /**
  * «Обычно уходит»: материалы по умолчанию услуги приёма (Клиника → Услуги и цены), готовым списком.
- * Врач правит количество, убирает лишнее и нажимает «Списать всё» — всё или ничего, как «−1»
- * по каждому (остатки, «заканчивается», «вернуть»). «Не нужно» — скрыть до следующего открытия.
+ * Врач правит количество, убирает лишнее и нажимает «Списать всё» — что есть на складе (не хватает — списываем
+ * остаток и пишем «Не хватило: …»), как «−1» по каждому (остатки, «заканчивается», «вернуть»). «Не нужно» — скрыть до следующего открытия.
  */
-function SuggestedSupplies({ appointment: a }: { appointment: Appointment }) {
-  const client = useQueryClient()
+function SuggestedSupplies({ appointment: a, onShort }: { appointment: Appointment; onShort: (short: Short[]) => void }) {
   const suggested = useQuery({
     queryKey: ['appointment-supplies-suggested', a.id],
     queryFn: () => unwrap(api.GET('/api/appointments/{id}/supplies/suggested', { params: { path: { id: a.id } } })),
@@ -291,17 +381,7 @@ function SuggestedSupplies({ appointment: a }: { appointment: Appointment }) {
   const rows = draft ?? (suggested.data ?? []).map((i) => ({
     supplyId: i.supplyId, name: i.name ?? '', unit: i.unit ?? '', quantity: String(i.quantity), inStock: i.inStock,
   }))
-  const spend = useMutation<Schemas['SupplyQueryUsed'][], ApiError>({
-    mutationFn: () => unwrap(api.POST('/api/appointments/{id}/supplies', {
-      params: { path: { id: a.id } },
-      body: { items: rows.map((r) => ({ supplyId: r.supplyId, quantity: Number(r.quantity) })) },
-    })),
-    onSuccess: (used) => {
-      client.setQueryData(['appointment-supplies', a.id], used)
-      void client.invalidateQueries({ queryKey: ['appointment-supplies', a.id] })
-      void client.invalidateQueries({ queryKey: ['supplies'] })
-    },
-  })
+  const spend = useSpendAll(a, onShort)
   if (hidden || !suggested.data?.length) return null
   const invalid = rows.some((r) => !/^\d+$/.test(r.quantity) || Number(r.quantity) < 1 || Number(r.quantity) > 1000)
   const summary = (suggested.data ?? []).map((i) => `${i.name} ${i.quantity} ${i.unit}`).join(', ')
@@ -327,7 +407,7 @@ function SuggestedSupplies({ appointment: a }: { appointment: Appointment }) {
       {invalid && <p className="error">Сколько — целое число от 1 до 1000</p>}
       {spend.error && <p className="error" role="alert">{errorText(spend.error)}</p>}
       <div className="actions">
-        <button type="button" className="btn primary" disabled={!rows.length || invalid || spend.isPending} onClick={() => spend.mutate()}>Списать всё</button>
+        <button type="button" className="btn primary" disabled={!rows.length || invalid || spend.isPending} onClick={() => spend.mutate(rows.map((r) => ({ supplyId: r.supplyId, quantity: Number(r.quantity) })))}>Списать всё</button>
         <button type="button" className="btn ghost" onClick={() => setHidden(true)}>Не нужно</button>
       </div>
     </div>

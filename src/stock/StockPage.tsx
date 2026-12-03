@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { shortDate } from '../lib/time'
-import { clinicRequest } from '../settings/clinicUpdate'
 import { SpendingBlock } from './Spending'
 import { LabTab } from '../lab/LabTab'
 import { PurchaseTab } from './purchase/PurchaseTab'
@@ -13,6 +12,9 @@ import { seesOwnPurchases } from '../lib/roles'
 import { HeadSlotProvider, PageHead } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
 import { EmptyState } from '../layout/EmptyState'
+import { StockStart } from './StockStart'
+import { StockSettings } from './StockSettings'
+import { takeSupplyToOpen } from '../lib/openSupply'
 import { Select } from '../layout/Select'
 import { Loading } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
@@ -82,10 +84,17 @@ export function StockPage({ me, initialSupply, initialLabOrder, onOpenPatient }:
     const t = setTimeout(() => setTaken(null), 8000)
     return () => clearTimeout(t)
   }, [taken])
-  const samples = useMutation({
-    mutationFn: () => unwrap(api.POST('/api/supplies/samples')),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['supplies'] }),
-  })
+  // «Внести остаток?» из карточки приёма («Не хватило: …») — открыть этот материал, когда пришли на склад
+  useEffect(() => {
+    const open = () => {
+      const id = takeSupplyToOpen()
+      if (id != null) setSide({ kind: 'supply', id })
+    }
+    open()
+    window.addEventListener('hashchange', open)
+    return () => window.removeEventListener('hashchange', open)
+  }, [])
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const all = supplies.data ?? []
   const text = query.trim().toLowerCase()
@@ -166,28 +175,23 @@ export function StockPage({ me, initialSupply, initialLabOrder, onOpenPatient }:
             <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
             Только заканчивается{low ? ` (${low})` : ''}
           </label>
-          {me.admin && <SeparateSupplies />}
+          {/* Один склад / свой у врача, «списывать по норме» и «кто ведёт закупки» — в «⚙ Настройки склада» (2026-12-03) */}
+          {me.admin && (
+            <button type="button" className="btn ghost" aria-expanded={settingsOpen} aria-label="Настройки склада"
+              title="Настройки склада" onClick={() => setSettingsOpen(!settingsOpen)}>⚙ Настройки</button>
+          )}
           <button type="button" className="btn primary push" onClick={() => setSide({ kind: 'new' })}
             title="Новая позиция на складе: материал или инструмент, которого ещё нет в списке. Пришла поставка — нажмите на материал в списке → «＋ Пришла поставка»">＋ Новый материал</button>
         </PageHead>
         {/* «＋ Новый материал» — новая позиция; пришла поставка уже имеющегося — через сам материал
             (подсказка «?» у заголовка и у кнопки — отдельной строкой над таблицей не стоит) */}
 
+        {me.admin && settingsOpen && <StockSettings />}
         {supplies.isPending && <Loading />}
         {supplies.error && <p className="error">{supplies.error.message}</p>}
-        {supplies.isSuccess && all.length === 0 && (
-          <EmptyState fill title="Склад пуст" action={(
-            <button type="button" className="btn" disabled={samples.isPending} onClick={() => samples.mutate()}>Добавить типовой набор</button>
-          )}>
-            Добавьте материалы по одному или начните с типового набора — потом поправите количество.
-            {samples.error && <span className="error"> {samples.error.message}</span>}
-          </EmptyState>
-        )}
-        {supplies.isSuccess && all.length > 0 && all.length < 10 && (
-          <p className="hint">Материалов пока мало — <button type="button" className="link" disabled={samples.isPending} onClick={() => samples.mutate()}>добавить типовой набор</button> (повторы не появятся).</p>
-        )}
+        {/* Пустой склад — «Заполнить склад за минуту» (вместо «типового набора» с выдуманными поставками, 2026-12-03) */}
+        {supplies.isSuccess && all.length === 0 && <StockStart me={me} onNew={() => setSide({ kind: 'new' })} />}
         {all.length > 0 && shown.length === 0 && <EmptyState compact title="Ничего не нашли" />}
-        {samples.data && <p className="tone-ok" role="status">{samples.data.added ? `Добавлено материалов: ${samples.data.added}` : 'Типовой набор уже на складе'}</p>}
         {take.error && <p className="error" role="alert">{take.error.fieldErrors.delta ?? take.error.message}</p>}
         {taken && (
           <div className="undo" role="status">
@@ -239,36 +243,5 @@ export function StockPage({ me, initialSupply, initialLabOrder, onOpenPatient }:
         <NewSupplyPanel me={me} doctorId={doctorId} onClose={close} onCreated={(s) => setSide({ kind: 'supply', id: s.id })} />
       )}
     </div>
-  )
-}
-
-/**
- * Админу — прямо на складе: один склад на всех или свой у каждого врача (врач видит и тратит свои
- * и общие). Сохраняется сразу; тот же флажок — в «О клинике».
- */
-function SeparateSupplies() {
-  const client = useQueryClient()
-  const clinic = useQuery({ queryKey: ['clinic'], queryFn: () => unwrap(api.GET('/api/clinic')) })
-  const save = useMutation<Schemas['ClinicView'], ApiError, boolean>({
-    mutationFn: (on) => unwrap(api.PUT('/api/clinic', { body: clinicRequest(clinic.data!, { separateSupplies: on }) })),
-    onSuccess: (saved) => {
-      client.setQueryData(['clinic'], saved)
-      void client.invalidateQueries({ queryKey: ['me'] })
-      void client.invalidateQueries({ queryKey: ['supplies'] })
-    },
-  })
-  if (!clinic.data) return null
-  return (
-    <>
-      {/* Две кнопки вместо галочки (2026-11-21): видно, какой склад сейчас и какой второй вариант */}
-      <div className="segments stock-mode" role="radiogroup" aria-label="Склад">
-        {([[false, 'Один склад на всех'], [true, 'Свой у каждого врача']] as const).map(([on, label]) => (
-          <button key={label} type="button" role="radio" aria-checked={Boolean(clinic.data!.separateSupplies) === on} aria-pressed={Boolean(clinic.data!.separateSupplies) === on}
-            disabled={save.isPending} title={on ? 'Врач видит и тратит свои материалы и общие.' : 'Материалы общие.'}
-            onClick={() => Boolean(clinic.data!.separateSupplies) !== on && save.mutate(on)}>{label}</button>
-        ))}
-      </div>
-      {save.error && <p className="error" role="alert">{save.error.message}</p>}
-    </>
   )
 }

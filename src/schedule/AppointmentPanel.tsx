@@ -22,7 +22,7 @@ import { useClose } from '../lib/useClose'
 import { useBigByDefault } from '../lib/fullView'
 import { useNowMinutes } from './gridScale'
 import { addDays, dateOf, formatPhone, shortDayTitle, minutesOf, slotInstant, somText, timeOf, todayIn } from '../lib/time'
-import { ChairEdit, CommentEdit, PromoEdit, Reschedule, Supplies, VisitNote } from './AppointmentExtras'
+import { ChairEdit, CommentEdit, NormSpendPrompt, PromoEdit, Reschedule, Supplies, VisitNote } from './AppointmentExtras'
 import { ServiceLines } from './ServiceLines'
 import { lockedForMe, serviceLabel } from './lineLabel'
 import { useChairs } from '../team/chairs'
@@ -452,6 +452,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {/* «Что сделали сегодня?» — этапы плана лечения сразу после «Приём состоялся», над оплатой: блоком
               в этой же карточке, а не окном поверх неё. Главная кнопка — у оплаты, если она ещё не принята */}
           {a.status === 'DONE' && <PlanDone appointment={a} me={me} primary={kind == null} />}
+          {/* «Списать по норме» сразу после «Приём состоялся» (аудит склада 2026-12-03): нормы есть, а ничего не списано */}
+          {a.status === 'DONE' && canEdit && !desk && <NormSpendPrompt appointment={a} />}
           {/* Оплата — сразу после приёма. Ключ — по самим деньгам: оплата на сервере версию приёма не
               меняет, а блок после сохранения должен открыться заново («оплачено», а не форма) */}
           {payPending && earlierDebt > 0 && (

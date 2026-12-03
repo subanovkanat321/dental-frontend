@@ -329,6 +329,50 @@
         }
       }
     },
+    "/api/supplies/settings" : {
+      "get" : {
+        "tags" : [ "stock-settings-controller" ],
+        "operationId" : "get_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockSettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "stock-settings-controller" ],
+        "operationId" : "update_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockSettingsControllerUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockSettingsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/suppliers/{id}" : {
       "put" : {
         "tags" : [ "purchase-controller" ],
@@ -408,7 +452,7 @@
     "/api/shifts/{id}" : {
       "put" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "update_4",
+        "operationId" : "update_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -525,7 +569,7 @@
     "/api/service-types/{id}" : {
       "put" : {
         "tags" : [ "service-type-controller" ],
-        "operationId" : "update_5",
+        "operationId" : "update_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -827,7 +871,7 @@
     "/api/promo-codes/{id}" : {
       "put" : {
         "tags" : [ "promo-code-controller" ],
-        "operationId" : "update_6",
+        "operationId" : "update_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -979,7 +1023,7 @@
     "/api/platform/surveys/{id}" : {
       "get" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1004,7 +1048,7 @@
       },
       "put" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "update_7",
+        "operationId" : "update_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1133,7 +1177,7 @@
     "/api/platform/outreach/{id}" : {
       "put" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "update_8",
+        "operationId" : "update_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1364,7 +1408,7 @@
     "/api/platform/finance/expenses/{id}" : {
       "put" : {
         "tags" : [ "platform-finance-controller" ],
-        "operationId" : "update_9",
+        "operationId" : "update_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1719,7 +1763,7 @@
     "/api/platform/agreements/{id}" : {
       "put" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "update_10",
+        "operationId" : "update_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1811,7 +1855,7 @@
     "/api/plan-templates/{id}" : {
       "put" : {
         "tags" : [ "plan-template-controller" ],
-        "operationId" : "update_11",
+        "operationId" : "update_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1866,7 +1910,7 @@
     "/api/patients/{patientId}/teeth/{number}" : {
       "put" : {
         "tags" : [ "chart-controller" ],
-        "operationId" : "update_12",
+        "operationId" : "update_13",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -2482,7 +2526,7 @@
     "/api/patients/{id}" : {
       "put" : {
         "tags" : [ "patient-controller" ],
-        "operationId" : "update_13",
+        "operationId" : "update_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2885,7 +2929,7 @@
     "/api/patient-tags/{id}" : {
       "put" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "update_14",
+        "operationId" : "update_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2953,7 +2997,7 @@
     "/api/patient-sources/{id}" : {
       "put" : {
         "tags" : [ "patient-sources-controller" ],
-        "operationId" : "update_15",
+        "operationId" : "update_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2993,7 +3037,7 @@
     "/api/patient-groups/{id}" : {
       "put" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "update_16",
+        "operationId" : "update_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3346,7 +3390,7 @@
     "/api/me/email" : {
       "get" : {
         "tags" : [ "my-email-controller" ],
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -3462,7 +3506,7 @@
     "/api/leads/{id}" : {
       "get" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3487,7 +3531,7 @@
       },
       "put" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "update_17",
+        "operationId" : "update_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3597,7 +3641,7 @@
     "/api/lab-orders/{id}" : {
       "get" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3622,7 +3666,7 @@
       },
       "put" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "update_18",
+        "operationId" : "update_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3714,7 +3758,7 @@
     "/api/expenses/{id}" : {
       "put" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "update_19",
+        "operationId" : "update_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3905,7 +3949,7 @@
     "/api/doctors/{id}/pay" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4054,7 +4098,7 @@
       },
       "put" : {
         "tags" : [ "doctor-hours-controller" ],
-        "operationId" : "update_20",
+        "operationId" : "update_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4251,7 +4295,7 @@
       },
       "put" : {
         "tags" : [ "clinic-controller" ],
-        "operationId" : "update_21",
+        "operationId" : "update_22",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4411,7 +4455,7 @@
     "/api/clinic/visit-edit" : {
       "get" : {
         "tags" : [ "visit-edit-controller" ],
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -4471,7 +4515,7 @@
       },
       "put" : {
         "tags" : [ "review-settings-controller" ],
-        "operationId" : "update_22",
+        "operationId" : "update_23",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4615,7 +4659,7 @@
       },
       "put" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "update_23",
+        "operationId" : "update_24",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4687,7 +4731,7 @@
       },
       "put" : {
         "tags" : [ "clinic-profile-controller" ],
-        "operationId" : "update_24",
+        "operationId" : "update_25",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4902,7 +4946,7 @@
       },
       "put" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "update_25",
+        "operationId" : "update_26",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4974,7 +5018,7 @@
     "/api/clinic/discounts" : {
       "get" : {
         "tags" : [ "discount-controller" ],
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5194,7 +5238,7 @@
       },
       "put" : {
         "tags" : [ "auto-comeback-controller" ],
-        "operationId" : "update_26",
+        "operationId" : "update_27",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5326,7 +5370,7 @@
       },
       "put" : {
         "tags" : [ "birthday-controller" ],
-        "operationId" : "update_27",
+        "operationId" : "update_28",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5606,7 +5650,7 @@
     "/api/care-memos/{id}" : {
       "put" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "update_28",
+        "operationId" : "update_29",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5792,7 +5836,7 @@
     "/api/appointments/{id}/services/{lineId}" : {
       "put" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "update_29",
+        "operationId" : "update_30",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -7955,17 +7999,46 @@
         }
       }
     },
-    "/api/supplies/samples" : {
-      "post" : {
-        "tags" : [ "supply-controller" ],
-        "operationId" : "samples",
+    "/api/supplies/start" : {
+      "get" : {
+        "tags" : [ "supply-starter-controller" ],
+        "operationId" : "startRows",
         "responses" : {
           "200" : {
             "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SupplyControllerAdded"
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplyStarterStartRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "supply-starter-controller" ],
+        "operationId" : "start_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyStarterControllerStart"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyStarterStarted"
                 }
               }
             }
@@ -8773,7 +8846,7 @@
     "/api/platform/surveys/{id}/start" : {
       "post" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "start_2",
+        "operationId" : "start_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -12603,7 +12676,7 @@
     "/api/me/telegram-connect" : {
       "post" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "start_3",
+        "operationId" : "start_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -12621,7 +12694,7 @@
     "/api/me/telegram-change" : {
       "post" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "start_4",
+        "operationId" : "start_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -14760,7 +14833,7 @@
     "/api/calendar-feed" : {
       "get" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "get_8",
+        "operationId" : "get_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -15269,10 +15342,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupplyQueryUsed"
-                  }
+                  "$ref" : "#/components/schemas/ServiceSuppliesSpent"
                 }
               }
             }
@@ -15318,6 +15388,36 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SupplyControllerSpent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/supplies/auto/undo" : {
+      "post" : {
+        "tags" : [ "service-supply-controller" ],
+        "operationId" : "undoAuto",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplyQueryUsed"
+                  }
                 }
               }
             }
@@ -17539,6 +17639,27 @@
         }
       }
     },
+    "/api/service-types/supply-costs" : {
+      "get" : {
+        "tags" : [ "service-supply-controller" ],
+        "operationId" : "costs",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ServiceSuppliesCost"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/service-types/popular" : {
       "get" : {
         "tags" : [ "service-type-controller" ],
@@ -17616,7 +17737,7 @@
     "/api/salaries/timesheet" : {
       "get" : {
         "tags" : [ "timesheet-controller" ],
-        "operationId" : "get_9",
+        "operationId" : "get_10",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -17902,7 +18023,7 @@
     "/api/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_10",
+        "operationId" : "get_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17929,7 +18050,7 @@
     "/api/platform/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_11",
+        "operationId" : "get_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18188,7 +18309,7 @@
     "/api/platform/health" : {
       "get" : {
         "tags" : [ "health-controller" ],
-        "operationId" : "get_12",
+        "operationId" : "get_13",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18587,7 +18708,7 @@
     "/api/platform-info" : {
       "get" : {
         "tags" : [ "platform-info-controller" ],
-        "operationId" : "get_13",
+        "operationId" : "get_14",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18976,7 +19097,7 @@
     "/api/patients/{patientId}/contract" : {
       "get" : {
         "tags" : [ "contract-controller" ],
-        "operationId" : "get_14",
+        "operationId" : "get_15",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -19707,7 +19828,7 @@
     "/api/patient-questions/{id}" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "get_15",
+        "operationId" : "get_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19984,7 +20105,7 @@
     "/api/me/phone" : {
       "get" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "get_16",
+        "operationId" : "get_17",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20074,7 +20195,7 @@
     "/api/me/earnings" : {
       "get" : {
         "tags" : [ "earnings-controller" ],
-        "operationId" : "get_17",
+        "operationId" : "get_18",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21041,7 +21162,7 @@
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "get_18",
+        "operationId" : "get_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21348,7 +21469,7 @@
     "/api/appointments/{id}/brave" : {
       "get" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "get_19",
+        "operationId" : "get_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23284,6 +23405,28 @@
           }
         },
         "required" : [ "wanted" ]
+      },
+      "StockSettingsControllerUpdate" : {
+        "properties" : {
+          "autoSpend" : {
+            "type" : "boolean"
+          },
+          "buyers" : {
+            "type" : "string"
+          }
+        }
+      },
+      "StockSettingsView" : {
+        "properties" : {
+          "autoSpend" : {
+            "type" : "boolean"
+          },
+          "buyers" : {
+            "type" : "string",
+            "enum" : [ "ADMIN", "RECEPTION", "ADMIN_RECEPTION", "ALL" ]
+          }
+        },
+        "required" : [ "autoSpend" ]
       },
       "PurchaseViewsSupplierDraft" : {
         "properties" : {
@@ -30105,14 +30248,43 @@
         },
         "required" : [ "created", "services" ]
       },
-      "SupplyControllerAdded" : {
+      "SupplyStarterControllerStart" : {
         "properties" : {
-          "added" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyStarterStartLine"
+            }
+          }
+        }
+      },
+      "SupplyStarterStartLine" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SupplyStarterStarted" : {
+        "properties" : {
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "services" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "added" ]
+        "required" : [ "created", "services" ]
       },
       "StaffControllerAddRequest" : {
         "properties" : {
@@ -33238,6 +33410,45 @@
           }
         }
       },
+      "ServiceSuppliesShort" : {
+        "properties" : {
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "wanted" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "spent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "spent", "supplyId", "wanted" ]
+      },
+      "ServiceSuppliesSpent" : {
+        "properties" : {
+          "used" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyQueryUsed"
+            }
+          },
+          "shortages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceSuppliesShort"
+            }
+          }
+        }
+      },
       "SupplyQueryUsed" : {
         "properties" : {
           "supplyId" : {
@@ -33257,6 +33468,10 @@
           "costSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "auto" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "supplyId", "used" ]
@@ -35591,6 +35806,24 @@
         },
         "required" : [ "id" ]
       },
+      "SupplyStarterStartRow" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "minQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "minQuantity" ]
+      },
       "SpendingView" : {
         "properties" : {
           "from" : {
@@ -35989,6 +36222,23 @@
           }
         },
         "required" : [ "doctorPhones", "reminderContact" ]
+      },
+      "ServiceSuppliesCost" : {
+        "properties" : {
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "materialsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unpriced" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "serviceTypeId", "unpriced" ]
       },
       "ServiceTypeControllerPopular" : {
         "properties" : {

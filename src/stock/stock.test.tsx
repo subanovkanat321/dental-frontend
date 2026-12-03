@@ -104,19 +104,69 @@ test('карточка: списание без суммы и даты; на с�
   expect(within(panel).getByRole('button', { name: 'Принять поставку' })).toBeEnabled()
 })
 
-test('пустой склад — «Добавить типовой набор»', async () => {
-  let added = false
+test('пустой склад — «Заполнить склад за минуту»: вводят только «сколько есть», пустые строки пропускаются', async () => {
+  let sent: Schemas['SupplyStarterControllerStart'] | null = null
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
-    http.get('*/api/supplies', () => HttpResponse.json(added ? [glove] : [])),
-    http.post('*/api/supplies/samples', () => {
-      added = true
-      return HttpResponse.json({ added: 1 })
+    http.get('*/api/supplies', () => HttpResponse.json(sent ? [glove] : [])),
+    http.get('*/api/supplies/start', () => HttpResponse.json([
+      { key: 'anesthetic', name: 'Анестетик (карпулы)', unit: 'карп.', minQuantity: 10 },
+      { key: 'gloves', name: 'Перчатки', unit: 'пар', minQuantity: 50 },
+      { key: 'mask', name: 'Маски', unit: 'шт', minQuantity: 50 },
+    ] satisfies Schemas['SupplyStarterStartRow'][])),
+    http.post('*/api/supplies/start', async ({ request }) => {
+      sent = await request.json() as Schemas['SupplyStarterControllerStart']
+      return HttpResponse.json({ created: 2, services: 5 } satisfies Schemas['SupplyStarterStarted'])
     }),
   )
   renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: 'Добавить типовой набор' }))
+  const box = await screen.findByRole('region', { name: 'Заполнить склад' })
+  expect(within(box).getByText('Заполнить склад за минуту')).toBeInTheDocument()
+  // Типового набора с выдуманными поставками больше нет; Excel — для руководителя
+  expect(screen.queryByRole('button', { name: /типовой набор/ })).not.toBeInTheDocument()
+  expect(within(box).getByRole('link', { name: 'Загрузить из таблицы' })).toHaveAttribute('href', '#/settings/data')
+  expect(await within(box).findByRole('button', { name: 'Сохранить' })).toBeDisabled()
+  await userEvent.type(within(box).getByLabelText('Сколько есть: Анестетик (карпулы)'), '40')
+  await userEvent.type(within(box).getByLabelText('Сколько есть: Перчатки'), '120')
+  await userEvent.type(within(box).getByLabelText('Минимум: Перчатки'), '30')
+  await userEvent.click(within(box).getByRole('button', { name: 'Сохранить · 2' }))
   expect(await screen.findByRole('button', { name: 'Перчатки' })).toBeInTheDocument()
+  expect(sent).toEqual({ items: [{ key: 'anesthetic', quantity: 40, minQuantity: 10 }, { key: 'gloves', quantity: 120, minQuantity: 30 }] })
+})
+
+test('«⚙ Настройки склада»: один склад или свой, списывать по норме само и кто ведёт закупки — у руководителя', async () => {
+  backend([glove])
+  let settings: Schemas['StockSettingsView'] = { autoSpend: false, buyers: 'ADMIN_RECEPTION' }
+  const puts: unknown[] = []
+  server.use(
+    http.get('*/api/supplies/settings', () => HttpResponse.json(settings)),
+    http.put('*/api/supplies/settings', async ({ request }) => {
+      const body = await request.json() as Schemas['StockSettingsControllerUpdate']
+      puts.push(body)
+      settings = { autoSpend: body.autoSpend ?? settings.autoSpend, buyers: (body.buyers as Schemas['StockSettingsView']['buyers']) ?? settings.buyers }
+      return HttpResponse.json(settings)
+    }),
+  )
+  renderApp()
+  await screen.findByRole('button', { name: 'Перчатки' })
+  // В шапке склада больше нет переключателя — он в настройках
+  expect(screen.queryByRole('radiogroup', { name: 'Склад' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Настройки склада' }))
+  const box = await screen.findByRole('region', { name: 'Настройки склада' })
+  expect(await within(box).findByRole('radiogroup', { name: 'Склад' })).toBeInTheDocument()
+  const auto = within(box).getByRole('checkbox', { name: /Списывать материалы по норме автоматически/ })
+  expect(auto).not.toBeChecked()
+  await userEvent.click(auto)
+  await choose(within(box).getByLabelText('Кто ведёт закупки'), 'Все сотрудники')
+  await waitForSlow(() => expect(puts).toEqual([{ autoSpend: true }, { buyers: 'ALL' }]))
+  expect(within(box).getByRole('checkbox', { name: /Списывать материалы по норме/ })).toBeChecked()
+})
+
+test('«⚙ Настройки склада» — только руководителю', async () => {
+  backend([glove], { ...me, admin: false, doctorId: 1 })
+  renderApp()
+  await screen.findByRole('button', { name: 'Перчатки' })
+  expect(screen.queryByRole('button', { name: 'Настройки склада' })).not.toBeInTheDocument()
 })
 
 test('новый материал: «свой склад у каждого врача» — админ выбирает, чей', async () => {
@@ -156,7 +206,6 @@ test('«−1» в списке списывает одну штуку; «Рас�
   await userEvent.click(await screen.findByRole('button', { name: 'Списать 1: Перчатки' }))
   expect(await screen.findByText('11 уп')).toBeInTheDocument()
   expect(moves).toEqual([{ delta: -1 }])
-  expect(screen.getByText(/добавить типовой набор/)).toBeInTheDocument()
   // Списали по ошибке — «Вернуть» сразу под рукой: пересчёт +1
   const undo = screen.getByRole('status')
   expect(undo).toHaveTextContent('Списано 1 уп: Перчатки')

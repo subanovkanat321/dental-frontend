@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/supplies/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put: operations["update_4"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/suppliers/{id}": {
         parameters: {
             query?: never;
@@ -140,7 +156,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_4"];
+        put: operations["update_5"];
         post?: never;
         delete: operations["delete_3"];
         options?: never;
@@ -172,7 +188,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_5"];
+        put: operations["update_6"];
         post?: never;
         delete: operations["delete_4"];
         options?: never;
@@ -284,7 +300,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_6"];
+        put: operations["update_7"];
         post?: never;
         delete: operations["delete_5"];
         options?: never;
@@ -347,8 +363,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
-        put: operations["update_7"];
+        get: operations["get_2"];
+        put: operations["update_8"];
         post?: never;
         delete: operations["delete_6"];
         options?: never;
@@ -396,7 +412,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_8"];
+        put: operations["update_9"];
         post?: never;
         delete: operations["delete_7"];
         options?: never;
@@ -492,7 +508,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_9"];
+        put: operations["update_10"];
         post?: never;
         delete: operations["delete_8"];
         options?: never;
@@ -620,7 +636,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_10"];
+        put: operations["update_11"];
         post?: never;
         delete: operations["delete_9"];
         options?: never;
@@ -652,7 +668,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_11"];
+        put: operations["update_12"];
         post?: never;
         delete: operations["delete_10"];
         options?: never;
@@ -668,7 +684,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_12"];
+        put: operations["update_13"];
         post?: never;
         delete?: never;
         options?: never;
@@ -844,7 +860,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_13"];
+        put: operations["update_14"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1004,7 +1020,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_14"];
+        put: operations["update_15"];
         post?: never;
         delete: operations["delete_12"];
         options?: never;
@@ -1020,7 +1036,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_15"];
+        put: operations["update_16"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1036,7 +1052,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_16"];
+        put: operations["update_17"];
         post?: never;
         delete: operations["delete_13"];
         options?: never;
@@ -1195,7 +1211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put: operations["set_4"];
         post?: never;
         delete: operations["remove_1"];
@@ -1243,8 +1259,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
-        put: operations["update_17"];
+        get: operations["get_4"];
+        put: operations["update_18"];
         post?: never;
         delete: operations["delete_14"];
         options?: never;
@@ -1275,8 +1291,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
-        put: operations["update_18"];
+        get: operations["get_5"];
+        put: operations["update_19"];
         post?: never;
         delete: operations["delete_15"];
         options?: never;
@@ -1308,7 +1324,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_19"];
+        put: operations["update_20"];
         post?: never;
         delete: operations["delete_16"];
         options?: never;
@@ -1371,7 +1387,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
+        get: operations["get_6"];
         put: operations["setDetails"];
         post?: never;
         delete?: never;
@@ -1404,7 +1420,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["view_1"];
-        put: operations["update_20"];
+        put: operations["update_21"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1484,7 +1500,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["view_2"];
-        put: operations["update_21"];
+        put: operations["update_22"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1547,7 +1563,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
+        get: operations["get_7"];
         put: operations["set_6"];
         post?: never;
         delete?: never;
@@ -1564,7 +1580,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["timing"];
-        put: operations["update_22"];
+        put: operations["update_23"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1628,7 +1644,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["settings_2"];
-        put: operations["update_23"];
+        put: operations["update_24"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1660,7 +1676,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["profile_1"];
-        put: operations["update_24"];
+        put: operations["update_25"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1740,7 +1756,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["settings_3"];
-        put: operations["update_25"];
+        put: operations["update_26"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1771,7 +1787,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
+        get: operations["get_8"];
         put: operations["set_7"];
         post?: never;
         delete?: never;
@@ -1852,7 +1868,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["view_3"];
-        put: operations["update_26"];
+        put: operations["update_27"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1900,7 +1916,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["settings_6"];
-        put: operations["update_27"];
+        put: operations["update_28"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2012,7 +2028,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_28"];
+        put: operations["update_29"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2076,7 +2092,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_29"];
+        put: operations["update_30"];
         post?: never;
         delete: operations["remove_2"];
         options?: never;
@@ -2964,16 +2980,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/supplies/samples": {
+    "/api/supplies/start": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["startRows"];
         put?: never;
-        post: operations["samples"];
+        post: operations["start_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3309,7 +3325,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_2"];
+        post: operations["start_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4909,7 +4925,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_3"];
+        post: operations["start_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4925,7 +4941,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_4"];
+        post: operations["start_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5787,7 +5803,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
+        get: operations["get_9"];
         put?: never;
         post: operations["rotate"];
         delete: operations["delete_20"];
@@ -5982,6 +5998,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["spend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{id}/supplies/auto/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undoAuto"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7156,6 +7188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/service-types/supply-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["costs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/service-types/popular": {
         parameters: {
             query?: never;
@@ -7211,7 +7259,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7371,7 +7419,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7387,7 +7435,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_11"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7531,7 +7579,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_12"];
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7755,7 +7803,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_13"];
+        get: operations["get_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7947,7 +7995,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_14"];
+        get: operations["get_15"];
         put?: never;
         post?: never;
         delete: operations["unsign"];
@@ -8379,7 +8427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_15"];
+        get: operations["get_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8539,7 +8587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_16"];
+        get: operations["get_17"];
         put?: never;
         post?: never;
         delete: operations["remove_3"];
@@ -8603,7 +8651,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_17"];
+        get: operations["get_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9195,7 +9243,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_18"];
+        get: operations["get_19"];
         put?: never;
         post?: never;
         delete: operations["delete_22"];
@@ -9339,7 +9387,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_19"];
+        get: operations["get_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10233,6 +10281,15 @@ export interface components {
             wanted: boolean;
             /** Format: int32 */
             quantity?: number;
+        };
+        StockSettingsControllerUpdate: {
+            autoSpend?: boolean;
+            buyers?: string;
+        };
+        StockSettingsView: {
+            autoSpend: boolean;
+            /** @enum {string} */
+            buyers?: "ADMIN" | "RECEPTION" | "ADMIN_RECEPTION" | "ALL";
         };
         PurchaseViewsSupplierDraft: {
             name?: string;
@@ -12967,9 +13024,21 @@ export interface components {
             /** Format: int32 */
             services: number;
         };
-        SupplyControllerAdded: {
+        SupplyStarterControllerStart: {
+            items?: components["schemas"]["SupplyStarterStartLine"][];
+        };
+        SupplyStarterStartLine: {
+            key?: string;
             /** Format: int32 */
-            added: number;
+            quantity?: number;
+            /** Format: int32 */
+            minQuantity?: number;
+        };
+        SupplyStarterStarted: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            services: number;
         };
         StaffControllerAddRequest: {
             fullName?: string;
@@ -14245,6 +14314,20 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
         };
+        ServiceSuppliesShort: {
+            /** Format: int64 */
+            supplyId: number;
+            name?: string;
+            unit?: string;
+            /** Format: int32 */
+            wanted: number;
+            /** Format: int32 */
+            spent: number;
+        };
+        ServiceSuppliesSpent: {
+            used?: components["schemas"]["SupplyQueryUsed"][];
+            shortages?: components["schemas"]["ServiceSuppliesShort"][];
+        };
         SupplyQueryUsed: {
             /** Format: int64 */
             supplyId: number;
@@ -14254,6 +14337,8 @@ export interface components {
             used: number;
             /** Format: int64 */
             costSom?: number;
+            /** Format: int32 */
+            auto?: number;
         };
         SupplyControllerOnAppointment: {
             /** Format: int32 */
@@ -15108,6 +15193,13 @@ export interface components {
             name?: string;
             items?: components["schemas"]["SupplyStarterLine"][];
         };
+        SupplyStarterStartRow: {
+            key?: string;
+            name?: string;
+            unit?: string;
+            /** Format: int32 */
+            minQuantity: number;
+        };
         SpendingView: {
             /** Format: date */
             from?: string;
@@ -15260,6 +15352,14 @@ export interface components {
                 [key: string]: string;
             };
             clinicMapUrl?: string;
+        };
+        ServiceSuppliesCost: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            /** Format: int64 */
+            materialsSom?: number;
+            /** Format: int32 */
+            unpriced: number;
         };
         ServiceTypeControllerPopular: {
             ids?: number[];
@@ -17985,6 +18085,50 @@ export interface operations {
             };
         };
     };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSettingsView"];
+                };
+            };
+        };
+    };
+    update_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockSettingsControllerUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSettingsView"];
+                };
+            };
+        };
+    };
     updateSupplier: {
         parameters: {
             query?: never;
@@ -18053,7 +18197,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -18147,7 +18291,7 @@ export interface operations {
             };
         };
     };
-    update_5: {
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -18371,7 +18515,7 @@ export interface operations {
             };
         };
     };
-    update_6: {
+    update_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -18491,7 +18635,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -18513,7 +18657,7 @@ export interface operations {
             };
         };
     };
-    update_7: {
+    update_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -18627,7 +18771,7 @@ export interface operations {
             };
         };
     };
-    update_8: {
+    update_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -18817,7 +18961,7 @@ export interface operations {
             };
         };
     };
-    update_9: {
+    update_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -19085,7 +19229,7 @@ export interface operations {
             };
         };
     };
-    update_10: {
+    update_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -19157,7 +19301,7 @@ export interface operations {
             };
         };
     };
-    update_11: {
+    update_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -19203,7 +19347,7 @@ export interface operations {
             };
         };
     };
-    update_12: {
+    update_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -19625,7 +19769,7 @@ export interface operations {
             };
         };
     };
-    update_13: {
+    update_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -19956,7 +20100,7 @@ export interface operations {
             };
         };
     };
-    update_14: {
+    update_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -20004,7 +20148,7 @@ export interface operations {
             };
         };
     };
-    update_15: {
+    update_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -20030,7 +20174,7 @@ export interface operations {
             };
         };
     };
-    update_16: {
+    update_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -20348,7 +20492,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -20460,7 +20604,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -20482,7 +20626,7 @@ export interface operations {
             };
         };
     };
-    update_17: {
+    update_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -20574,7 +20718,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -20596,7 +20740,7 @@ export interface operations {
             };
         };
     };
-    update_18: {
+    update_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -20668,7 +20812,7 @@ export interface operations {
             };
         };
     };
-    update_19: {
+    update_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -20814,7 +20958,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -20932,7 +21076,7 @@ export interface operations {
             };
         };
     };
-    update_20: {
+    update_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -21080,7 +21224,7 @@ export interface operations {
             };
         };
     };
-    update_21: {
+    update_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -21236,7 +21380,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -21300,7 +21444,7 @@ export interface operations {
             };
         };
     };
-    update_22: {
+    update_23: {
         parameters: {
             query?: never;
             header?: never;
@@ -21436,7 +21580,7 @@ export interface operations {
             };
         };
     };
-    update_23: {
+    update_24: {
         parameters: {
             query?: never;
             header?: never;
@@ -21504,7 +21648,7 @@ export interface operations {
             };
         };
     };
-    update_24: {
+    update_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -21688,7 +21832,7 @@ export interface operations {
             };
         };
     };
-    update_25: {
+    update_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -21756,7 +21900,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -21976,7 +22120,7 @@ export interface operations {
             };
         };
     };
-    update_26: {
+    update_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -22108,7 +22252,7 @@ export interface operations {
             };
         };
     };
-    update_27: {
+    update_28: {
         parameters: {
             query?: never;
             header?: never;
@@ -22360,7 +22504,7 @@ export interface operations {
             };
         };
     };
-    update_28: {
+    update_29: {
         parameters: {
             query?: never;
             header?: never;
@@ -22486,7 +22630,7 @@ export interface operations {
             };
         };
     };
-    update_29: {
+    update_30: {
         parameters: {
             query?: never;
             header?: never;
@@ -24232,7 +24376,7 @@ export interface operations {
             };
         };
     };
-    samples: {
+    startRows: {
         parameters: {
             query?: never;
             header?: never;
@@ -24247,7 +24391,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupplyControllerAdded"];
+                    "application/json": components["schemas"]["SupplyStarterStartRow"][];
+                };
+            };
+        };
+    };
+    start_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyStarterControllerStart"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyStarterStarted"];
                 };
             };
         };
@@ -24906,7 +25074,7 @@ export interface operations {
             };
         };
     };
-    start_2: {
+    start_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -27912,7 +28080,7 @@ export interface operations {
             };
         };
     };
-    start_3: {
+    start_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -27932,7 +28100,7 @@ export interface operations {
             };
         };
     };
-    start_4: {
+    start_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -29650,7 +29818,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -30031,7 +30199,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupplyQueryUsed"][];
+                    "application/json": components["schemas"]["ServiceSuppliesSpent"];
                 };
             };
         };
@@ -30059,6 +30227,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplyControllerSpent"];
+                };
+            };
+        };
+    };
+    undoAuto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyQueryUsed"][];
                 };
             };
         };
@@ -31816,6 +32006,26 @@ export interface operations {
             };
         };
     };
+    costs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSuppliesCost"][];
+                };
+            };
+        };
+    };
     popular: {
         parameters: {
             query?: never;
@@ -31880,7 +32090,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_10: {
         parameters: {
             query: {
                 month: string;
@@ -32116,7 +32326,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -32138,7 +32348,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -32335,7 +32545,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -32665,7 +32875,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -32954,7 +33164,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_15: {
         parameters: {
             query?: {
                 doctorId?: number;
@@ -33554,7 +33764,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -33769,7 +33979,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -33869,7 +34079,7 @@ export interface operations {
             };
         };
     };
-    get_17: {
+    get_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -34655,7 +34865,7 @@ export interface operations {
             };
         };
     };
-    get_18: {
+    get_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -34880,7 +35090,7 @@ export interface operations {
             };
         };
     };
-    get_19: {
+    get_20: {
         parameters: {
             query?: never;
             header?: never;

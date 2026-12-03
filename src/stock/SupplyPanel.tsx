@@ -17,7 +17,7 @@ import { OrderFold } from './purchase/OrderFold'
 type Me = Schemas['BookingViewsMe']
 type Supply = Schemas['SupplyView']
 
-const REASONS: Record<string, string> = { USE: 'списали', DELIVERY: 'поставка', CORRECTION: 'пересчёт' }
+const REASONS: Record<string, string> = { USE: 'списали', DELIVERY: 'поставка', CORRECTION: 'пересчёт', START: 'начальный остаток' }
 
 /** Цена за единицу в истории: «по 250 сом/шт». */
 function unitPrice(costSom: number, delta: number, unit?: string): string {

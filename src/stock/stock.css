@@ -1,0 +1,25 @@
+/*
+ * Склад «по-простому» (аудит 2026-12-03): «Заполнить склад за минуту» на пустом складе, «⚙ Настройки склада»,
+ * «Не хватило: …» после «Списать всё» и «Списать по норме» после «Приём состоялся».
+ */
+.stock-start h2 { margin: 0 0 4px; font-size: 1.1rem; }
+.stock-start-table input { width: 72px; text-align: right; }
+.stock-start-table td { vertical-align: middle; }
+.stock-start-table .stock-start-min { text-align: right; }
+.stock-start-actions { position: sticky; bottom: 0; padding: 10px 0; background: var(--card); }
+.stock-settings { display: grid; gap: 12px; }
+.stock-settings h3 { margin: 0; font-size: 1rem; }
+.stock-setting { display: grid; gap: 4px; align-items: start; }
+.stock-setting.check { display: flex; gap: 8px; }
+.stock-setting-label { font-weight: 600; font-size: .9rem; }
+/* Телефон: материал строкой, под ним «Сколько есть» и «Минимум» рядом, с подписями */
+@media (max-width: 760px) {
+  .card-block .table.stock-start-table tr { grid-template-columns: auto auto; justify-content: start; column-gap: 20px; }
+  .table.stock-start-table td:first-child { grid-column: 1 / -1; }
+  .table.stock-start-table td:not(:first-child) { display: flex; align-items: center; gap: 6px; text-align: left; }
+  .table.stock-start-table td:not(:first-child)::before { float: none; margin: 0; content: attr(data-label); }
+  .table.stock-start-table td:not(:first-child)::after { content: none; }
+  .stock-start-table input { width: 64px; }
+}
+.stock-settings .segments { justify-self: start; }
+.stock-settings .stock-setting > .select, .stock-settings .stock-setting > button { max-width: 360px; }
