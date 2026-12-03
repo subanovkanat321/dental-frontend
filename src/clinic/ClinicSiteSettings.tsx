@@ -241,7 +241,9 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
           )}
           <div className="about-row">
             <label className="field"><span>Слоган</span>
-              <input id="cs-field-slogan" value={f.slogan} maxLength={120} placeholder={standard?.slogan ?? 'Например: Семейная стоматология у дома'} onChange={(e) => set({ slogan: e.target.value, sloganStd: false })} /></label>
+              <textarea id="cs-field-slogan" className="cs-slogan" rows={2} value={f.slogan} maxLength={120} placeholder={standard?.slogan ?? 'Например: Семейная стоматология у дома'}
+                onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+                onChange={(e) => set({ slogan: e.target.value.replace(/\s*\n\s*/g, ' '), sloganStd: false })} /></label>
             <p className="hint">Одна строка под названием на первом экране. До 120 символов.</p>
             {standard && <StdNote std={f.sloganStd} can={canEdit} onReset={() => set({ slogan: standard.slogan, sloganStd: true })}>
               {!f.slogan.trim() && 'Пусто — на сайте не будет слогана.'}</StdNote>}

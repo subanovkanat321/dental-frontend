@@ -57,6 +57,9 @@
 .cs-variants-head { margin: 0; color: var(--accent-ink); font-weight: 600; }
 .cs-variant-text { margin: 0; font-size: .95rem; line-height: 1.5; white-space: pre-line; }
 .cs-variants-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Кнопки-«таблетки» как в остальной CRM (без этого — системная серая рамка с тенью) */
+.cs-variants-actions .chip { min-height: 38px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text);
+  font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
 .cs-variant-take:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .cs-variant-take:disabled { opacity: .55; cursor: default; }
 
@@ -101,5 +104,8 @@
 .cs-segmented label.on { background: var(--card); color: var(--primary-ink, var(--accent-ink)); box-shadow: 0 1px 2px rgb(15 42 48 / .12), 0 0 0 1px var(--line); }
 .cs-segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .cs-segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 520px) { .cs-segmented { grid-template-columns: 1fr; } .cs-segmented label { min-height: 44px; justify-content: flex-start; padding: 8px 12px; } }
+/* Телефон: те же три кнопки в ряд (а не серый столбик, похожий на список — 2026-12-03), подпись — в две строки */
+@media (max-width: 520px) { .cs-segmented label { min-height: 48px; padding: 6px; text-align: center; line-height: 1.2; } }
+/* Слоган: поле растёт под текст, чтобы длинный слоган было видно целиком, а не обрезанным в одну строку */
+.cs-slogan { resize: none; field-sizing: content; min-height: 0; }
 .cs-audience-color { margin-top: 4px; }
