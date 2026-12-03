@@ -760,7 +760,16 @@ details.agreement-box { max-height: none; }
 .waiting-line.callbacks-line.late { background: var(--bad-bg); color: var(--bad-ink); }
 .calm-row.late, .callback.late { box-shadow: inset 3px 0 0 var(--bad-ink); }
 .callback.late { padding-left: 10px; }
-.table tr.late > td:first-child { box-shadow: inset 3px 0 0 var(--bad-ink); }
+/* UI v2 рисует разделитель строк тенью — полоска добавляется к ней, а не вместо */
+.ui-v2 .calm-row + .calm-row.late { box-shadow: inset 3px 0 0 var(--bad-ink), inset 0 1px 0 var(--separator); }
+.table tr.late > td:first-child { box-shadow: inset 3px 0 0 var(--bad-ink); padding-left: 10px; }
+/* Телефон: строка таблицы — карточка столбиком, полоска — у всей карточки */
+@media (max-width: 760px) {
+  .table tr.late > td:first-child { box-shadow: none; padding-left: 0; }
+  .table tr.late, .card-block .table tr.late { box-shadow: inset 3px 0 0 var(--bad-ink); padding-left: 10px; }
+  .ui-v2 .table tr.late { box-shadow: inset 3px 0 0 var(--bad-ink), var(--v2-shadow); }
+  .ui-v2 .card-block .table tr.late { box-shadow: inset 3px 0 0 var(--bad-ink); padding-left: 10px; }
+}
 /* Число у режима «Обратной связи» («Обращения» ждут ответа) — та же красная таблетка, что в меню */
 .segments button .nav-count { margin-left: 6px; vertical-align: 1px; }
 @media (max-width: 760px) {

@@ -135,6 +135,8 @@ test('платформа: обращения без ответа — у «Пла
   window.location.hash = '/platform/feedback/tickets'
   renderWith(owner)
   expect(await within(await navReady()).findByLabelText('Платформа: новое — 3')).not.toHaveClass('quiet')
+  // Телефон: «Платформа» — в «Ещё», её красное число — и на «Ещё»
+  expect(within(nav()).getByLabelText('Ещё: новое — 3')).not.toHaveClass('quiet')
   const row = await tabs('Платформа')
   expect(await within(row).findByRole('link', { name: 'Обратная связь: обращений без ответа — 1' })).toBeInTheDocument()
   expect(within(row).getByRole('link', { name: 'Клиники: ждут решения — 2' })).toBeInTheDocument()
