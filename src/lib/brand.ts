@@ -1,3 +1,5 @@
+import { waLink } from './phone'
+
 /** Instagram Tish (платформы, не клиники): видео-инструкции, советы, новости. Один адрес на всё приложение. */
 export const TISH_INSTAGRAM = 'https://www.instagram.com/tish.app.kg/'
 /** Бот Tish в Telegram — запись пациентов и вход сотрудников (в JSON-LD главной — sameAs, index.html). */
@@ -31,5 +33,5 @@ export const TISH_PHONE = '996558162998'
 
 /** Ссылка WhatsApp Tish с готовым первым сообщением; number — из «Сведений о платформе», иначе {@link TISH_WHATSAPP}. */
 export function tishWhatsapp(text?: string, number: string = TISH_WHATSAPP): string {
-  return `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`
+  return waLink(number, text)
 }

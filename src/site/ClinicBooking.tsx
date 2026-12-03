@@ -3,6 +3,7 @@ import { forwardRef, lazy, Suspense, useState } from 'react'
 import { Band } from './ClinicSections'
 import { InAppHint } from './InAppHint'
 import { clinicCode } from './web'
+import { waLink } from '../lib/phone'
 
 // «Подберите мне время» — отдельным чанком, как форма записи: нужна только тем, кто нажал
 const WebTimeRequest = lazy(() => import('./TimeRequest').then((m) => ({ default: m.WebTimeRequest })))
@@ -57,7 +58,7 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
   const t = TEXTS[lang]
   const [asking, setAsking] = useState(false)
   const online = Boolean(bookingUrl || telegramUrl)
-  const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(t.waText)}` : null
+  const wa = whatsapp ? waLink(whatsapp, t.waText) : null
   return (
     <Band id="zapis" labelledBy="cs-booking-title" bandRef={ref} className="cs-booking-band">
       <div className="cs-booking cs-glass">

@@ -20,6 +20,7 @@ import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
 import { brandInitial, nameSize, siteAbout, sloganParts, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, audienceOf, siteColorSuffix, siteTexts } from '../lib/clinicSite'
+import { waLink } from '../lib/phone'
 // Сайт клиники — один шрифт и плотные заголовки 700 (как olio.kg); файл шрифта грузится, только когда он нужен странице
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
@@ -221,7 +222,7 @@ export function ClinicSite() {
   const online = !d.settingUp && Boolean(d.bookingUrl || telegramUrl)
   // «Записаться»: форма записи — в первом экране (к ней, как якорь #book у olio); формы нет — к блоку других способов
   const book = () => scrollToSection(webBooking ? 'forma' : 'zapis')
-  const wa = d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.waText)}` : null
+  const wa = d.whatsapp ? waLink(d.whatsapp, t.waText) : null
   const open = openText(openState(d.hours), lang)
   const isOpen = openState(d.hours)?.open
   const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours, instagram: d.instagram, mapUrl: d.mapUrl }

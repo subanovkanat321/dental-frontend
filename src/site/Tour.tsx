@@ -4,6 +4,7 @@ import { FREE_LINE } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { TOUR_START, TOUR_STEPS, TOUR_TRY } from './tourSteps'
 import { getJson, useDemoEnabled, type Links } from './web'
+import { waLink } from '../lib/phone'
 import './tour.css'
 
 /*
@@ -34,7 +35,7 @@ export function Tour() {
   // «Посмотреть демо» — рядом с итоговой кнопкой, только когда демо включено (GET /web/demo)
   const demo = useDemoEnabled()
   useEffect(() => { void getJson<Links>('/web/links').then(({ data }) => setLinks(data ?? {})) }, [])
-  const wa = links.supportWhatsapp ? `https://wa.me/${links.supportWhatsapp}` : null
+  const wa = links.supportWhatsapp ? waLink(links.supportWhatsapp) : null
 
   // Текущий слайд — по прокрутке ленты (свайп, стрелки, точки — всё через scrollLeft; слайд шириной в ленту)
   useEffect(() => {

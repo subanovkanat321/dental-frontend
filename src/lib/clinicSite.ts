@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { waLink } from './phone'
 
 /**
  * Страница клиники как её собственный сайт (V291 бэкенда): что есть в клинике, возраст детей и методики врача, подсказки
@@ -257,7 +258,7 @@ export function popularServices<S extends { group?: string | null; priceSom?: nu
 export function clinicWaLink(whatsapp: string | null | undefined, name: string, lang: 'ru' | 'ky' = 'ru'): string | null {
   if (!whatsapp) return null
   const text = lang === 'ru' ? `Здравствуйте, ${name}! Хочу записаться на приём` : `Саламатсызбы, ${name}! Кабыл алууга жазылгым келет`
-  return `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`
+  return waLink(whatsapp, text)
 }
 
 /** Слова-«род занятий» в названии: монограмма берёт букву не из них, а из имени клиники. */

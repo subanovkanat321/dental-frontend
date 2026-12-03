@@ -20,6 +20,7 @@ import { HelpHint } from '../help/HelpHint'
 import { CalmRow, RowMenu, type MenuItem } from '../patients/CalmList'
 import { clearPlatformClinic, platformClinicInHash } from '../lib/route'
 import { openLink, telegram } from '../lib/telegram'
+import { waLink } from '../lib/phone'
 import { PLATFORM_ATTENTION, refreshPlatformAttention } from './attention'
 
 type Me = Schemas['BookingViewsMe']
@@ -313,7 +314,7 @@ function Application({ a, onApproved }: { a: Schemas['ClinicApplicationsApplicat
   const items: MenuItem[] = [
     ...(a.phone ? [
       { label: 'Позвонить', onSelect: () => dial(a.phone!) },
-      { label: 'Написать в WhatsApp', onSelect: () => openLink(`https://wa.me/${a.phone}`) },
+      { label: 'Написать в WhatsApp', onSelect: () => openLink(waLink(a.phone!)) },
     ] : []),
     ...(a.telegram ? [{ label: `Telegram @${a.telegram}`, onSelect: () => openLink(`https://t.me/${a.telegram}`) }] : []),
     { label: 'Отклонить заявку', tone: 'bad', disabled: reject.isPending,

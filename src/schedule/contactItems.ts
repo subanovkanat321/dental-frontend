@@ -4,6 +4,7 @@ import type { ActionItem } from '../layout/ActionMenu'
 import { contactPhone } from '../lib/guardian'
 import { inTelegram, openLink } from '../lib/telegram'
 import { formatPhone } from '../lib/time'
+import { waLink } from '../lib/phone'
 
 /** Пункт «Связаться ▾»: href — ссылка (звонок, SMS), onSelect получает её событие; иначе — кнопка. */
 export type ContactItem = {
@@ -31,7 +32,7 @@ export function talkItems(patient: Parameters<typeof contactPhone>[0], { whatsap
       label: 'Позвонить', group: 'contact', icon: 'phone', href: tel, ariaLabel: `Позвонить: ${formatPhone(phone)}`, hint: formatPhone(phone),
       onSelect: (e) => { if (e) inTelegram(tel)(e) },
     },
-    ...(whatsapp ? [{ label: 'Написать в WhatsApp', group: 'contact' as const, icon: 'whatsapp', onSelect: () => openLink(`https://wa.me/${phone}`) }] : []),
+    ...(whatsapp ? [{ label: 'Написать в WhatsApp', group: 'contact' as const, icon: 'whatsapp', onSelect: () => openLink(waLink(phone)) }] : []),
   ]
 }
 

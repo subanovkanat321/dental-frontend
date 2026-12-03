@@ -8,6 +8,7 @@ import { SiteHeader } from './SiteHeader'
 import { FREE_LINE, OFFER } from '../lib/brand'
 import { refFromUrl } from '../lib/referral'
 import { getJson, inAppBrowser, type Links, type ReferralInvite } from './web'
+import { waLink } from '../lib/phone'
 
 /** Что входит в бесплатный Tish — всё; WhatsApp честно: за сообщения платит клиника Meta, не Tish. */
 const FREE_INCLUDED = [
@@ -140,7 +141,7 @@ export function Join() {
           <p className="hint">Хотите, чтобы мы настроили всё и перенесли пациентов из тетради или Excel, — оставьте заявку, мы позвоним.</p>
           {inAppBrowser() && (
             <p className="tone-wait">Открыли из Instagram? Если клавиатура закрывается — нажмите ⋮ вверху → «Открыть в браузере»
-              {links.supportWhatsapp && <> или <a href={`https://wa.me/${links.supportWhatsapp}?text=${encodeURIComponent('Здравствуйте! Хотим подключить клинику к Tish.')}`}>напишите нам в WhatsApp</a></>}.</p>
+              {links.supportWhatsapp && <> или <a href={waLink(links.supportWhatsapp, 'Здравствуйте! Хотим подключить клинику к Tish.')}>напишите нам в WhatsApp</a></>}.</p>
           )}
           <form className="form site-card" aria-label="Заявка клиники" onSubmit={(e) => void submit(e)}>
             <div className="segments" role="group" aria-label="Кто вы">
