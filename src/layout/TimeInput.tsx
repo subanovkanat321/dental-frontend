@@ -137,7 +137,7 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
     if (hour && doneMinute) finish(`${hour}:${doneMinute}`)
   }
 
-  // Компьютер: под полем (не влезает — над ним), едет за полем при прокрутке
+  // Компьютер: под полем (не влезает — над ним, нигде не влезает — сдвинута вверх, чтобы уместилась), едет за полем при прокрутке
   useLayoutEffect(() => {
     if (!open || sheet) return
     const update = () => {
@@ -146,14 +146,23 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
       const left = Math.max(8, Math.min(r.left, window.innerWidth - 300 - 8))
       const below = window.innerHeight - r.bottom - 12
       const need = pop.current?.offsetHeight || 380
-      setPlace(below >= need || below >= r.top ? { left, top: r.bottom + 6 } : { left, bottom: window.innerHeight - r.top + 6 })
+      const above = r.top - 12
+      // Не влезает ни под полем, ни над ним (низкое окно, поле посередине модалки) — поднять панель, чтобы колесо было видно
+      // целиком: раньше она открывалась вниз и низ колеса уходил за край экрана (2026-12-03)
+      setPlace(below >= need ? { left, top: r.bottom + 6 }
+        : above >= need ? { left, bottom: window.innerHeight - r.top + 6 }
+        : { left, top: Math.max(8, window.innerHeight - need - 8) })
     }
     update()
     window.addEventListener('scroll', update, true)
     window.addEventListener('resize', update)
+    // Свободные слоты приходят позже — панель вырастает: пересчитать место
+    const grow = typeof ResizeObserver === 'function' && pop.current ? new ResizeObserver(update) : null
+    if (grow && pop.current) grow.observe(pop.current)
     return () => {
       window.removeEventListener('scroll', update, true)
       window.removeEventListener('resize', update)
+      grow?.disconnect()
     }
   }, [open, sheet])
 
