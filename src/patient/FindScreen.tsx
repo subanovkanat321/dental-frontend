@@ -12,7 +12,7 @@ import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { searchClinic } from '../lib/serviceSearch'
 import { BackButton } from '../lib/MainButton'
 import { haptic } from '../lib/telegram'
-import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
+import { addDays, dateOf, somNumber, timeOf, todayIn } from '../lib/time'
 import { initials, priceText, type Lang, type T } from './i18n'
 import { ToothacheTips } from '../lib/ToothacheTips'
 
@@ -35,8 +35,6 @@ export type FindActions = {
   opinion?: () => void
   errorText: (e: unknown) => string
 }
-
-const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
 
 /** «/c/abc123» → «abc123»: страница клиники в каталоге — по ней карточка каталога находит выбор пациента. */
 const codeOf = (pageUrl?: string | null) => pageUrl?.replace(/^\/c\//, '') ?? ''
@@ -132,7 +130,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                 <div className="city-chips" role="group" aria-label={t('price')}>
                   <button type="button" aria-pressed={!max} onClick={() => setMax(null)}>{t('anyPrice')}</button>
                   {priceChips.map((n) => (
-                    <button key={n} type="button" aria-pressed={max === n} onClick={() => setMax(max === n ? null : n)}>{t('upTo', { n: som(n) })}</button>
+                    <button key={n} type="button" aria-pressed={max === n} onClick={() => setMax(max === n ? null : n)}>{t('upTo', { n: somNumber(n) })}</button>
                   ))}
                 </div>
               )}

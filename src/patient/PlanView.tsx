@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Schemas } from '../api/client'
 import { ContactLinks } from '../lib/ContactLinks'
 import { PlanFormula } from '../medical/PlanFormula'
-import { somText, ZONE } from '../lib/time'
+import { dateOf, somText } from '../lib/time'
 import type { T } from './i18n'
 import { PlanProgress } from './care/PlanProgress'
 import { showsProgress } from './care/progress'
@@ -15,8 +15,7 @@ type Plan = Schemas['PlanOffersPatientPlan']
 const day = (date: string) => date.split('-').reverse().join('.')
 
 /** Момент UTC → «04.11.2026» по Бишкеку. */
-const dayOf = (instant: string) =>
-  new Intl.DateTimeFormat('ru-RU', { timeZone: ZONE, day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(instant))
+const dayOf = (instant: string) => day(dateOf(instant))
 
 /**
  * План лечения глазами пациента (V140): этапы, процедуры и цены, итоги, срок и «цены действительны

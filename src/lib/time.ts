@@ -116,9 +116,16 @@ export function emptyDayText(date: string, today = todayIn()): string {
   return date < today ? `${dayMonth} записей не было` : `На ${dayMonth} записей нет`
 }
 
+const SOM = new Intl.NumberFormat('ru-RU')
+
+/** 12500 → «12 500» — без «сом»: когда слово рядом или в тексте перевода («до {n} сом», «{n} сомго чейин»). */
+export function somNumber(som: number): string {
+  return SOM.format(som)
+}
+
 /** 12500 → «12 500 сом». */
 export function somText(som: number): string {
-  return `${new Intl.NumberFormat('ru-RU').format(som)} сом`
+  return `${somNumber(som)} сом`
 }
 
 /** 996555123456 → +996 555 123 456, 77012345678 → +7 701 234 56 78 — правила стран в lib/phone.ts. */
