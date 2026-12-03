@@ -23,6 +23,7 @@ export function DoctorServices({ doctorId, me }: { doctorId: number; me: Me }) {
     queryFn: () => unwrap(api.GET('/api/service-types')),
     select: (list) => list.filter((s) => s.active !== false),
   })
+  const self = me.doctorId === doctorId
   const saved = chosenServiceIds(me.doctorServices, doctorId)
   const [some, setSome] = useState(saved != null)
   const [picked, setPicked] = useState<number[]>(saved ?? [])
@@ -61,9 +62,9 @@ export function DoctorServices({ doctorId, me }: { doctorId: number; me: Me }) {
   return (
     <section className="form" aria-label="Услуги врача">
       <h4>Услуги врача</h4>
-      <p className="hint">Какие услуги он делает; цены — в «Услугах и ценах»{' '}
+      <p className="hint">{self ? 'Какие услуги вы делаете' : 'Какие услуги он делает'}; цены — в «Услугах и ценах»{' '}
         <button type="button" className="hint-more" aria-label="Подробнее про услуги врача" aria-expanded={more} onClick={() => setMore(!more)}>?</button>
-        {more && <span className="hint-more-text"> Их пациент видит у этого врача, когда записывается в боте, а регистратура — в «Новой записи».</span>}</p>
+        {more && <span className="hint-more-text"> Их пациент видит {self ? 'у вас' : 'у этого врача'}, когда записывается в боте, а регистратура — в «Новой записи».</span>}</p>
       <div className="segments" role="group" aria-label="Какие услуги">
         <button type="button" aria-pressed={!some} onClick={() => choose(false)}>Все услуги клиники</button>
         <button type="button" aria-pressed={some} onClick={() => choose(true)}>Только выбранные</button>
