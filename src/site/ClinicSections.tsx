@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { ContactLinks } from '../lib/ContactLinks'
 import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services'
-import { AMENITIES, audienceOf, kidsFrom, siteAbout, bishkekNow, daysText, openState, openText, PAYMENT_AMENITIES, siteTexts, starCounts, yearsSince, yearsWord } from '../lib/clinicSite'
+import { AMENITIES, audienceOf, daysText, hoursGroups, kidsFrom, siteAbout, openState, openText, PAYMENT_AMENITIES, siteTexts, starCounts, yearsSince, yearsWord } from '../lib/clinicSite'
 import { useCountUp, useSeen } from './motion'
 import { averageText, reviewDate } from './reviewText'
 import type { PublicRating, PublicReview } from './Reviews'
 import { clinicCode, type ClinicPage } from './web'
 import { clinicServicePages, pageOfGroup, serviceUrl } from '../lib/servicePages'
 import { MorePanels } from './ClinicMore'
-import { IgIcon } from './ClinicContact'
+import { IgIcon, TgIcon, WaIcon } from './ClinicContact'
+import { CardIcon, ClinicMap, ClockIcon, PhoneLineIcon, PinIcon } from './ClinicMap'
+import { formatPhone, waLink } from '../lib/phone'
+import { inTelegram } from '../lib/telegram'
 import { photoAlt, SAMPLE_TEXTS, sitePhotos, type SitePhoto } from '../lib/samplePhotos'
 
 /**
@@ -18,12 +20,6 @@ import { photoAlt, SAMPLE_TEXTS, sitePhotos, type SitePhoto } from '../lib/sampl
  * (Band), контент внутри — до 1200px по центру. Только то, что клиника выложила сама; числа — из базы (сервер), без выдумок.
  */
 type Lang = 'ru' | 'ky'
-
-const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
-const DAY_NAMES: Record<Lang, string[]> = {
-  ru: ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
-  ky: ['Дүйшөмбү', 'Шейшемби', 'Шаршемби', 'Бейшемби', 'Жума', 'Ишемби', 'Жекшемби'],
-}
 
 const TEXTS = {
   ru: {
@@ -34,15 +30,15 @@ const TEXTS = {
     servicesEyebrow: 'Что лечим', services: 'Услуги', servicesLead: 'Разделы прайса клиники — цены «от», точную назовёт врач после осмотра.',
     servicesCount: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'услуга' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'услуги' : 'услуг'}`,
     moreServices: (n: number) => `Ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'раздел' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'раздела' : 'разделов'}`, less: 'Свернуть',
-    route: 'Маршрут', bookOnline: 'Записаться онлайн', tourEyebrow: 'Фото клиники', reviewsEyebrow: 'Отзывы', faqEyebrow: 'Вопросы', contactsEyebrow: 'Нас легко найти',
+    route: 'Маршрут', bookOnline: 'Записаться онлайн', tourEyebrow: 'Фото клиники', reviewsEyebrow: 'Отзывы', faqEyebrow: 'Вопросы', contactsEyebrow: 'Контакты',
     about: 'О клинике', amenities: 'Что есть в клинике', implants: 'Импланты', from: (n: string) => `от ${n} сом`,
     photos: 'Какая она — наша клиника', photo: (i: number, n: number) => `Фото ${i} из ${n}`, close: 'Закрыть', prev: 'Предыдущее', next: 'Следующее',
     more: (n: number) => `ещё ${n} фото`, count: (n: number) => `${n} фото`,
     sampleEyebrow: 'Фото-примеры', sampleTitle: 'Какой бывает хорошая стоматология', sampleLead: 'Это фото-примеры — клиника скоро добавит фото своих кабинетов.',
     sampleCredits: 'Фото-примеры: Wikimedia Commons, лицензии CC BY и CC BY-SA.', sampleAuthors: 'Авторы и лицензии',
-    faq: 'Частые вопросы', contacts: 'Как добраться и контакты', landmark: 'Ориентир', hours: 'Часы работы', dayOff: 'выходной', today: 'сегодня',
+    faq: 'Частые вопросы', contacts: 'Нас легко найти', calls: 'звонки', callsWa: 'звонки и WhatsApp', hours: 'Часы работы', dayOff: 'выходной',
     gis: 'Открыть в 2ГИС', google: 'Google Карты', payments: 'Оплата', cash: 'Наличные', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
-    call: 'Позвонить', whatsapp: 'Написать в WhatsApp', map: 'Схема: клиника на карте — открыть в 2ГИС',
+    call: 'Позвонить', whatsapp: 'Написать в WhatsApp', mapTitle: (name: string) => `Карта: ${name} — как добраться`, mapHint: 'Нажмите, чтобы двигать карту',
     reviews: 'Отзывы пациентов', of5: 'из 5', ratings: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'оценка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'оценки' : 'оценок'} настоящих приёмов`,
     lastN: (n: number) => `По последним ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'отзыву' : 'отзывам'}`,
     starsRow: (s: number, n: number) => `${s} ${s === 1 ? 'звезда' : s < 5 ? 'звезды' : 'звёзд'}: ${n}`,
@@ -55,15 +51,15 @@ const TEXTS = {
     whyEyebrow: 'Эмне үчүн бизди тандашат', details: 'Кененирээк', book: 'Онлайн жазылуу', bookShort: 'Жазылуу', prices: 'Баалар',
     servicesEyebrow: 'Эмнени дарылайбыз', services: 'Кызматтар', servicesLead: 'Клиниканын прайсынын бөлүмдөрү — баалар «баштап», так бааны дарыгер кароодон кийин айтат.',
     servicesCount: (n: number) => `${n} кызмат`, moreServices: (n: number) => `Дагы ${n} бөлүм`, less: 'Жыйноо',
-    route: 'Маршрут', bookOnline: 'Онлайн жазылуу', tourEyebrow: 'Клиниканын сүрөттөрү', reviewsEyebrow: 'Пикирлер', faqEyebrow: 'Суроолор', contactsEyebrow: 'Бизди табуу оңой',
+    route: 'Маршрут', bookOnline: 'Онлайн жазылуу', tourEyebrow: 'Клиниканын сүрөттөрү', reviewsEyebrow: 'Пикирлер', faqEyebrow: 'Суроолор', contactsEyebrow: 'Байланыш',
     about: 'Клиника жөнүндө', amenities: 'Клиникада эмне бар', implants: 'Импланттар', from: (n: string) => `${n} сомдон баштап`,
     photos: 'Биздин клиника кандай', photo: (i: number, n: number) => `${n} сүрөттүн ${i}-сү`, close: 'Жабуу', prev: 'Мурунку', next: 'Кийинки',
     more: (n: number) => `дагы ${n} сүрөт`, count: (n: number) => `${n} сүрөт`,
     sampleEyebrow: 'Сүрөт-мисалдар', sampleTitle: 'Жакшы стоматология кандай болот', sampleLead: 'Бул сүрөт-мисалдар — клиника жакында өз кабинеттеринин сүрөттөрүн кошот.',
     sampleCredits: 'Сүрөт-мисалдар: Wikimedia Commons, CC BY жана CC BY-SA лицензиялары.', sampleAuthors: 'Авторлор жана лицензиялар',
-    faq: 'Көп берилүүчү суроолор', contacts: 'Кантип жетүү жана байланыш', landmark: 'Белги', hours: 'Иш убактысы', dayOff: 'дем алыш', today: 'бүгүн',
+    faq: 'Көп берилүүчү суроолор', contacts: 'Бизди табуу оңой', calls: 'чалуулар', callsWa: 'чалуулар жана WhatsApp', hours: 'Иш убактысы', dayOff: 'дем алыш',
     gis: '2ГИСте ачуу', google: 'Google Карталар', payments: 'Төлөм', cash: 'Накталай', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
-    call: 'Чалуу', whatsapp: 'WhatsApp’ка жазуу', map: 'Схема: клиника картада — 2ГИСте ачуу',
+    call: 'Чалуу', whatsapp: 'WhatsApp’ка жазуу', mapTitle: (name: string) => `Карта: ${name} — кантип жетүү`, mapHint: 'Картаны жылдыруу үчүн басыңыз',
     reviews: 'Бейтаптардын пикирлери', of5: '5тен', ratings: (n: number) => `чыныгы кабыл алуулардын ${n} баасы`,
     lastN: (n: number) => `Акыркы ${n} пикир боюнча`,
     starsRow: (s: number, n: number) => `${s} жылдыз: ${n}`,
@@ -460,78 +456,86 @@ export function ClinicFaq({ d, lang, id }: { d: ClinicPage; lang: Lang; id: stri
 }
 
 /**
- * «Карта» без внешних запросов: стилизованные кварталы и улицы (inline SVG) с меткой клиники. Нажатие — 2ГИС (или Google
- * Карты). Настоящей карты на странице нет нарочно: iframe 2ГИС — сотни килобайт и запросы к чужому сайту на каждом заходе.
+ * «Как добраться и контакты» как у olio.kg (владелец, 2026-12-03): слева стеклянная карточка — кикер «Контакты», заголовок
+ * «Нас легко найти», ориентир; строки с круглыми значками: адрес и «Маршрут», телефон крупно, часы короткими строками
+ * (одинаковые дни — одной строкой) и «Сейчас открыто до …», оплата; внизу «Записаться онлайн» и круглые WhatsApp, Telegram,
+ * Instagram — что есть у клиники. Справа — карта (ClinicMap): настоящая, если задана точка на карте, иначе схема.
  */
-function MapArt({ href, label, address }: { href: string | null; label: string; address?: string | null }) {
-  const art = (
-    <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <rect width="400" height="240" className="m-ground" />
-      <path d="M-10 70 C 80 60, 140 110, 230 96 S 360 60, 420 80" className="m-river" />
-      {[[20, 120, 70, 50], [110, 130, 80, 44], [210, 128, 60, 52], [290, 120, 90, 46], [30, 190, 90, 40], [140, 186, 70, 44], [230, 192, 80, 40],
-        [330, 182, 60, 50], [40, 10, 60, 36], [130, 18, 70, 30], [300, 10, 80, 34]].map(([x, y, w, h]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx="6" className="m-block" />
-      ))}
-      <path d="M0 112 H400 M0 178 H400 M100 0 V240 M200 60 V240 M282 0 V240" className="m-road" />
-      <path d="M0 112 H400 M200 60 V240" className="m-road-main" />
-      <circle cx="200" cy="140" r="34" className="m-pulse" />
-      <path d="M200 98 c-14 0 -24 10 -24 23 c0 17 24 39 24 39 s24 -22 24 -39 c0 -13 -10 -23 -24 -23 z" className="m-pin" />
-      <circle cx="200" cy="121" r="8" className="m-pin-dot" />
-    </svg>
-  )
-  return href ? (
-    <a className="cs-map" href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
-      {art}{address && <span className="cs-map-label">📍 {address}</span>}
-    </a>
-  ) : <div className="cs-map">{art}{address && <span className="cs-map-label">📍 {address}</span>}</div>
-}
-
-/** «Как добраться и контакты»: схема-карта, адрес и ориентир, 2ГИС и Google Карты, часы (сегодня выделен, «открыто до»), оплата, связь. */
 export function ClinicContacts({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang; id: string; onBook?: (() => void) | null }) {
   const t = TEXTS[lang]
-  const point = d.lat != null && d.lon != null ? `${d.lat},${d.lon}` : null
-  const gis = d.mapUrl ?? (point ? `https://2gis.kg/?m=${d.lon},${d.lat}/17` : null)
-  const google = point ? `https://www.google.com/maps/search/?api=1&query=${point}`
+  const point = d.lat != null && d.lon != null && Number.isFinite(d.lat) && Number.isFinite(d.lon) ? { lat: d.lat, lon: d.lon } : null
+  const gis = d.mapUrl ?? (point ? `https://2gis.kg/?m=${point.lon},${point.lat}/17` : null)
+  const google = point ? `https://www.google.com/maps/search/?api=1&query=${point.lat},${point.lon}`
     : d.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.city, d.address].filter(Boolean).join(', '))}` : null
+  const mapHref = gis ?? google
   const payments = AMENITIES.filter((a) => PAYMENT_AMENITIES.includes(a.code) && d.profile?.amenities.includes(a.code))
-  const hours = d.hours
-  const state = openState(hours)
-  const today = bishkekNow().day
+  const groups = hoursGroups(d.hours, lang)
+  const state = openState(d.hours)
+  const [phone, ...morePhones] = d.phones ?? []
+  const wa = d.whatsapp ? waLink(d.whatsapp, t.waText) : null
+  const socials = [
+    wa && { href: wa, label: t.whatsapp, cls: 'wa', icon: <WaIcon /> },
+    d.telegramUrl && { href: d.telegramUrl, label: 'Telegram', cls: 'tg', icon: <TgIcon /> },
+    d.instagram && { href: d.instagram, label: 'Instagram', cls: 'ig', icon: <IgIcon /> },
+  ].filter((x) => !!x)
   return (
     <Band id={id} labelledBy="cs-contacts-title">
-      <SectionHead id="cs-contacts-title" eyebrow={t.contactsEyebrow} title={t.contacts} />
       <div className="cs-contacts">
-        <MapArt href={gis ?? google} label={t.map} address={d.address} />
-        <div className="cs-contacts-where cs-glass">
-          {d.address && <p className="cs-address">📍 {d.address}</p>}
-          {d.profile?.landmark && <p className="cs-landmark"><span className="hint">{t.landmark}:</span> {d.profile.landmark}</p>}
-          {state && <p className={`cs-open ${state.open ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{openText(state, lang)}</p>}
-          {(gis || google) && (
-            <div className="cs-map-buttons">
-              {gis && <a className="btn" href={gis} target="_blank" rel="noopener noreferrer">🗺 {t.gis}</a>}
-              {google && <a className="btn" href={google} target="_blank" rel="noopener noreferrer">📍 {t.google}</a>}
+        <div className="cs-contacts-card cs-glass">
+          <p className="cs-kicker cs-contacts-kicker">{t.contactsEyebrow}</p>
+          <h2 id="cs-contacts-title">{t.contacts}</h2>
+          {d.profile?.landmark && <p className="cs-contacts-lead">{d.profile.landmark}</p>}
+          <ul className="cs-rows">
+            {d.address && (
+              <li>
+                <span className="cs-row-ico"><PinIcon /></span>
+                <div className="cs-row-main"><strong className="cs-address">{d.address}</strong>{d.city && <span className="cs-row-sub">{d.city}</span>}</div>
+                {mapHref && <a className="btn cs-route" href={mapHref} target="_blank" rel="noopener noreferrer">{t.route}</a>}
+              </li>
+            )}
+            {phone && (
+              <li>
+                <span className="cs-row-ico"><PhoneLineIcon /></span>
+                <div className="cs-row-main">
+                  <a className="cs-tel num nowrap" href={`tel:+${phone}`} onClick={inTelegram(`tel:+${phone}`)} aria-label={`${t.call} ${formatPhone(phone)}`}>{formatPhone(phone)}</a>
+                  {morePhones.map((p) => <a key={p} className="cs-tel-more num nowrap" href={`tel:+${p}`} onClick={inTelegram(`tel:+${p}`)} aria-label={`${t.call} ${formatPhone(p)}`}>{formatPhone(p)}</a>)}
+                  <span className="cs-row-sub">{d.whatsapp === phone ? t.callsWa : t.calls}</span>
+                </div>
+              </li>
+            )}
+            {groups.length > 0 && (
+              <li>
+                <span className="cs-row-ico"><ClockIcon /></span>
+                <div className="cs-row-main" aria-label={t.hours}>
+                  {groups.map((g) => (
+                    <span key={g.days} className={g.time ? 'cs-hours-line' : 'cs-hours-line off'}>{g.days}: <span className="num">{g.time ?? t.dayOff}</span></span>
+                  ))}
+                  {state && <span className={`cs-open ${state.open ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{openText(state, lang)}</span>}
+                </div>
+              </li>
+            )}
+            {payments.length > 0 && (
+              <li>
+                <span className="cs-row-ico"><CardIcon /></span>
+                <div className="cs-row-main"><span className="cs-payments"><span className="hint">{t.payments}:</span> {[t.cash, ...payments.map((a) => a[lang])].join(' · ')}</span></div>
+              </li>
+            )}
+          </ul>
+          {(onBook || socials.length > 0) && (
+            <div className="cs-contacts-cta">
+              {onBook && <button type="button" className="btn primary cs-pill cs-book-wide" onClick={onBook}>{t.bookOnline}</button>}
+              {socials.length > 0 && (
+                <div className="cs-socials">
+                  {socials.map((x) => (
+                    <a key={x.cls} className={`cs-social ${x.cls}`} href={x.href} target="_blank" rel="noopener noreferrer" aria-label={x.label} title={x.label}
+                      onClick={x.cls === 'ig' ? undefined : inTelegram(x.href)}>{x.icon}</a>
+                  ))}
+                </div>
+              )}
             </div>
           )}
-          {payments.length > 0 && (
-            <p className="cs-payments"><span className="hint">{t.payments}:</span> {[t.cash, ...payments.map((a) => a[lang])].join(' · ')}</p>
-          )}
-          <div className="site-actions"><ContactLinks className={null} phones={d.phones} whatsapp={d.whatsapp} waText={t.waText} texts={t} />
-            {d.instagram && <a className="btn cs-ig" href={d.instagram} target="_blank" rel="noopener noreferrer"><IgIcon /> Instagram</a>}</div>
-          {onBook && <button type="button" className="btn primary cs-pill" onClick={onBook}>🗓 {t.bookOnline}</button>}
         </div>
-        {hours && hours.days.length > 0 && (
-          <div className="cs-hours cs-glass">
-            <h3>{t.hours}</h3>
-            <dl>
-              {DAYS.map((day, i) => (
-                <div key={day} className={[hours.days.includes(day) ? '' : 'off', i === today ? 'today' : ''].filter(Boolean).join(' ')}>
-                  <dt>{DAY_NAMES[lang][i]}{i === today && <span className="cs-today"> · {t.today}</span>}</dt>
-                  <dd className="num">{hours.days.includes(day) ? `${hours.start.slice(0, 5)}–${hours.end.slice(0, 5)}` : t.dayOff}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
+        <ClinicMap point={point} href={mapHref} openLabel={gis ? t.gis : t.google} title={t.mapTitle(d.name ?? '')} hint={t.mapHint} />
       </div>
     </Band>
   )

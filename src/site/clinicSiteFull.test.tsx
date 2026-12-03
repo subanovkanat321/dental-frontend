@@ -41,19 +41,19 @@ test('страница клиники как сайт: слоган, плитк�
   expect(stats).toHaveTextContent(/лет работы/)
   expect(stats).toHaveTextContent('4,8оценка · 23 отзыва')
   expect(screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('.cs-form')).map((h) => h.textContent)).toEqual([
-    'О клинике', 'Почему нас рекомендуют', 'Услуги', 'Цены на услуги', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Как добраться и контакты', 'Записаться онлайн',
+    'О клинике', 'Почему нас рекомендуют', 'Услуги', 'Цены на услуги', 'Врачи', 'Какая она — наша клиника', 'Частые вопросы', 'Нас легко найти', 'Записаться онлайн',
   ])
   const amenities = screen.getByRole('region', { name: 'Что есть в клинике' })
   expect(within(amenities).getByText('Седация (во сне)').parentElement).toHaveTextContent(/Седация \(во сне\)\s*от 6\s000 сом/)
   expect(amenities).toHaveTextContent('Импланты: Straumann, Osstem')
   // Оплата — в контактах, не бейджем
   expect(amenities).not.toHaveTextContent('Оплата картой')
-  const contacts = screen.getByRole('region', { name: 'Как добраться и контакты' })
-  expect(contacts).toHaveTextContent('Ориентир: рядом с площадью Победы')
+  const contacts = screen.getByRole('region', { name: 'Нас легко найти' })
+  expect(contacts).toHaveTextContent('рядом с площадью Победы')
   expect(contacts).toHaveTextContent('Оплата: Наличные · Оплата картой · Оплата QR')
-  expect(within(contacts).getByRole('link', { name: /Google Карты/ })).toHaveAttribute('href', expect.stringContaining('query=42.87,74.57'))
-  expect(contacts).toHaveTextContent(/Суббота( · сегодня)?09:00–19:00/)
-  expect(contacts).toHaveTextContent(/Воскресенье( · сегодня)?выходной/)
+  expect(within(contacts).getByRole('link', { name: 'Маршрут' })).toHaveAttribute('href', 'https://2gis.kg/?m=74.57,42.87/17')
+  expect(contacts).toHaveTextContent('Пн–Сб: 09:00–19:00')
+  expect(contacts).toHaveTextContent('Вс: выходной')
   const doctor = screen.getByRole('link', { name: 'Нурия Абдыкадырова' }).closest('article')!
   expect(doctor).toHaveTextContent('👶 Дети с 3 лет')
   expect(doctor).toHaveTextContent('Элайнеры')
@@ -106,7 +106,7 @@ test('пустая клиника: первый экран с часами, ав
   expect(screen.queryByRole('region', { name: 'Частые вопросы' })).toBeNull()
   // Пустая клиника не пустеет: плитки фактов из того, что есть (врачи, рабочие дни)
   expect(screen.getByRole('list', { name: 'Клиника в цифрах' })).toHaveTextContent('2врача')
-  expect(screen.getByRole('region', { name: 'Как добраться и контакты' })).toHaveTextContent(/Воскресенье( · сегодня)?выходной/)
+  expect(screen.getByRole('region', { name: 'Нас легко найти' })).toHaveTextContent('Вс: выходной')
 })
 
 /** Стандартные тексты с сервера (вымышленная клиника): как ответ /web/clinic у клиники, которая ничего не заполняла. */
