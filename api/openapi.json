@@ -27784,6 +27784,13 @@
           },
           "expireRemind" : {
             "type" : "boolean"
+          },
+          "welcomeEnabled" : {
+            "type" : "boolean"
+          },
+          "welcomeSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "earnPercent", "enabled", "spendPercent" ]

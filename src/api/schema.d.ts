@@ -12005,6 +12005,9 @@ export interface components {
             /** Format: int32 */
             expireMonths?: number;
             expireRemind?: boolean;
+            welcomeEnabled?: boolean;
+            /** Format: int32 */
+            welcomeSom?: number;
         };
         BirthdaysSettings: {
             autoGreet: boolean;

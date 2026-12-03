@@ -116,3 +116,33 @@ test('«Бонусы сгорают»: по умолчанию не сгораю
   await userEvent.click(within(box).getByRole('checkbox', { name: /Напоминать пациенту/ }))
   await waitForSlow(() => expect(puts.at(-1)).toMatchObject({ expireMonths: 12, expireRemind: true }))
 })
+
+test('«Приветственные бонусы за подписку»: включить и сумма, табличка A5 с QR ресепшн и предложением', async () => {
+  const puts: Schemas['CashbackSettings'][] = []
+  let state: Schemas['CashbackSettings'] = { enabled: true, earnPercent: 5, spendPercent: 30, expireMonths: 0, expireRemind: false, welcomeEnabled: false, welcomeSom: 200 }
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic', () => HttpResponse.json({ legalName: 'ИП Тест', address: 'Бишкек', code: 'test-clinic' })),
+    http.get('*/api/clinic/cashback', () => HttpResponse.json(state)),
+    http.put('*/api/clinic/cashback', async ({ request }) => {
+      state = (await request.json()) as Schemas['CashbackSettings']
+      puts.push(state)
+      return HttpResponse.json(state)
+    }),
+  )
+  renderApp()
+  openItem('cashback')
+  const box = await screen.findByRole('region', { name: 'Бонусы пациентам' })
+  expect(within(box).getByRole('combobox', { name: 'Приветственных бонусов' })).toHaveTextContent('200 сом')
+  await userEvent.click(within(box).getByRole('checkbox', { name: /Начислять за подписку на бота/ }))
+  await waitForSlow(() => expect(puts.at(-1)).toMatchObject({ welcomeEnabled: true, welcomeSom: 200 }))
+  await userEvent.click(await within(box).findByRole('button', { name: /Распечатать табличку A5/ }))
+  const sign = await screen.findByRole('article', { name: 'Табличка на ресепшн' })
+  expect(sign).toHaveTextContent('🎁 200 бонусов')
+  expect(sign).toHaveTextContent('за подписку на наш Telegram-бот')
+  const qr = await within(sign).findByRole('img', { name: 'QR: подписаться на бота клиники' })
+  expect(qr.getAttribute('data-link')).toMatch(/\/c\/test-clinic\?from=qr$/)
+  await waitForSlow(() => expect(print).toHaveBeenCalled())
+  print.mockRestore()
+})
