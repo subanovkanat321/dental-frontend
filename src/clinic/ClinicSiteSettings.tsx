@@ -361,6 +361,7 @@ function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
     mutationFn: (id) => unwrap(api.DELETE('/api/clinic/photos/{id}', { params: { path: { id } } })), onSuccess: done, onError: fail,
   })
   const list = photos.data ?? []
+  const inputId = useId()
   const move = (i: number, d: -1 | 1) => {
     const ids = list.map((p) => p.id)
     const [id] = ids.splice(i, 1)
@@ -376,6 +377,11 @@ function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
     <Group id="cs-field-photos" title="Фото клиники" hint="До 8 фото холла и кабинетов — галерея «Какая она — наша клиника» на странице.">
       <p className="tone-wait cs-photo-rule">📷 Только помещения: без пациентов и их лиц. Сотрудников — только с их согласия.</p>
       {photos.isPending && <Loading />}
+      {photos.isSuccess && list.length === 0 && (
+        <p className="cs-sample-hint" role="note">🖼 Сейчас на сайте фото-примеры — {canEdit
+          ? <label htmlFor={inputId} className="link">загрузите свои</label> : 'загрузите свои'}. Как только появится хоть одно своё фото,
+          примеры уйдут с сайта (вместе со своими их не показываем).</p>
+      )}
       {list.length > 0 && (
         <ol className="cs-photos">
           {list.map((p, i) => (
@@ -400,7 +406,7 @@ function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
             <input value={caption} maxLength={60} placeholder="Холл, Кабинет 1, Рентген" onChange={(e) => setCaption(e.target.value)} /></label>
           <label className="btn">
             {add.isPending ? <><Spinner />Загружаем…</> : '📷 Добавить фото'}
-            <input type="file" accept="image/*" className="sr-only" aria-label="Фото клиники" disabled={add.isPending} onChange={pick} />
+            <input id={inputId} type="file" accept="image/*" className="sr-only" aria-label="Фото клиники" disabled={add.isPending} onChange={pick} />
           </label>
           <span className="hint">{list.length} из {MAX_PHOTOS}</span>
         </div>
@@ -498,6 +504,7 @@ export function MySite({ code }: { code: string }) {
         {copied === false && <p className="hint small" role="status">Скопировать не получилось — нажмите на ссылку и удерживайте, затем «Копировать»</p>}
       </div>
       {site.isPending && <Loading />}
+      {d && <SampleNotice d={d} />}
       {d && (
         <div className="my-site-ready">
           <p className="my-site-percent"><b>Сайт заполнен на {percent}%</b>{todo.length === 0 && (better.length ? ' — базово готово' : ' — всё готово 🎉')}</p>
@@ -529,5 +536,27 @@ export function MySite({ code }: { code: string }) {
         <QrBlock link={channelLink(origin, code, 'qr')} />
       </details>
     </section>
+  )
+}
+
+/**
+ * «Мой сайт»: где на сайте сейчас фото-примеры (своих фото клиники нет — lib/samplePhotos) и рисунки вместо фото врачей
+ * (lib/DoctorArt) — со ссылкой, где загрузить свои. Всё своё — блока нет.
+ */
+function SampleNotice({ d }: { d: { photos?: unknown[]; doctors: { photoUrl?: string }[] } }) {
+  const noPhotos = !d.photos?.length
+  const drawn = d.doctors.filter((x) => !x.photoUrl).length
+  if (!noPhotos && !drawn) return null
+  return (
+    <div className="my-site-samples" role="note">
+      {noPhotos && (
+        <p><b>Сейчас на сайте фото-примеры — загрузите свои.</b> Первый экран, «О клинике» и галерея показывают общие фото стоматологии с
+          плашкой «Фото-пример». <button type="button" className="link" onClick={() => focusField('cs-field-photos')}>Загрузить фото клиники</button></p>
+      )}
+      {drawn > 0 && (
+        <p><b>{drawn === d.doctors.length && drawn > 1 ? 'У всех врачей' : `У ${drawn} ${drawn % 10 === 1 && drawn % 100 !== 11 ? 'врача' : 'врачей'}`} на сайте рисунок вместо фото.</b>{' '}
+          <button type="button" className="link" onClick={() => openClinic('staff')}>Загрузить фото врачей</button></p>
+      )}
+    </div>
   )
 }

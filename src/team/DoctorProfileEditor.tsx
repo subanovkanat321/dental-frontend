@@ -7,6 +7,7 @@ import { Spinner } from '../layout/Loading'
 import { SaveBar } from '../layout/SaveBar'
 import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
+import { DoctorArt } from '../lib/DoctorArt'
 import { DoctorPatientPhone } from './DoctorPatientPhone'
 import { doctorRights, refreshDoctors } from './doctorRights'
 import { DoctorSiteProfile } from './DoctorSiteProfile'
@@ -73,7 +74,7 @@ export function OwnDoctorHeader({ doctor: d, me }: { doctor: Doctor; me: Me }) {
   const parts = [specialty, me.clinic?.brandName].filter(Boolean)
   return (
     <section className="own-doctor-head card-block" aria-label="Кто вы">
-      {d.photoUrl ? <img src={d.photoUrl} alt="" /> : <span className="photo-empty" aria-hidden="true">{(d.fullName ?? '?').slice(0, 1)}</span>}
+      {d.photoUrl ? <img src={d.photoUrl} alt="" /> : <DoctorArt doc={d} className="photo-empty" />}
       <div>
         <h2>{d.fullName}</h2>
         <p>Вы — <strong>{role.toLowerCase()}</strong>{parts.length > 0 && <> · {parts.join(' · ')}</>}</p>
@@ -126,9 +127,10 @@ function ProfileForm({ doctor: d, draft, onSaved, who }: { doctor: Doctor; draft
     <>
       {draft && <p className="hint">Врач ещё не вошёл — можно заполнить черновик <HelpHint title="Черновик профиля">Чтобы пациенты не видели в боте пустую карточку. Войдёт — поправит сам.</HelpHint></p>}
       <div className="profile-photo">
-        {d.photoUrl ? <img src={d.photoUrl} alt="Фото врача" /> : <span className="photo-empty" aria-hidden="true">{(d.fullName ?? '?').slice(0, 1)}</span>}
+        {d.photoUrl ? <img src={d.photoUrl} alt="Фото врача" /> : <DoctorArt doc={d} className="photo-empty" />}
         <div className="profile-photo-side">
           {who && <p className="profile-who">{who}</p>}
+          {!d.photoUrl && <p className="profile-art-hint" role="note">Пока фото нет — на сайте клиники рисунок. Загрузите своё фото: с ним пациенты выбирают врача охотнее.</p>}
           <div className="actions">
             <label className="btn">
               {photo.isPending ? <><Spinner />Загружаем…</> : d.photoUrl ? 'Сменить фото' : 'Загрузить фото'}
@@ -157,12 +159,13 @@ function ProfileView({ doctor: d }: { doctor: Doctor }) {
   return (
     <div className="profile-view">
       <div className="profile-photo">
-        {d.photoUrl ? <img src={d.photoUrl} alt="Фото врача" /> : <span className="photo-empty" aria-hidden="true">{(d.fullName ?? '?').slice(0, 1)}</span>}
+        {d.photoUrl ? <img src={d.photoUrl} alt="Фото врача" /> : <DoctorArt doc={d} className="photo-empty" />}
         <dl className="profile-facts">
           <dt>Имя</dt><dd>{d.fullName}</dd>
           <dt>Кратко о себе</dt><dd>{d.about?.trim() || <span className="hint">не заполнено</span>}</dd>
         </dl>
       </div>
+      {!d.photoUrl && <p className="profile-art-hint" role="note">Пока фото нет — на сайте клиники рисунок. Фото врач загружает сам в «Мой профиль».</p>}
       <p className="hint">Ведёт сам врач <HelpHint title="Для пациентов">{SELF_PROFILE_HINT}</HelpHint></p>
     </div>
   )

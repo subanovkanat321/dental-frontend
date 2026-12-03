@@ -11,7 +11,9 @@ import { ClinicBooking } from './ClinicBooking'
 import { ClinicPrices } from './ClinicPrices'
 import { ClinicWhy } from './ClinicExtras'
 import { ClinicFirstVisit, KidsFromNote } from './ClinicKids'
-import { Band, ClinicAbout, ClinicContacts, ClinicFaq, ClinicGallery, ClinicReviews, ClinicServiceCards, ClinicStats, SectionHead } from './ClinicSections'
+import { Band, ClinicAbout, ClinicContacts, ClinicFaq, ClinicGallery, ClinicReviews, ClinicServiceCards, ClinicStats, SampleBadge, SectionHead } from './ClinicSections'
+import { photoAlt, sitePhotos } from '../lib/samplePhotos'
+import { DoctorArt } from '../lib/DoctorArt'
 import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
 import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
@@ -198,7 +200,8 @@ export function ClinicSite() {
     [d.services.length > 0, 'uslugi', t.services],
     [d.services.length > 0, 'ceny', t.prices],
     [d.doctors.length > 0, 'vrachi', t.doctors],
-    [(d.photos?.length ?? 0) > 0, 'foto', t.photos],
+    // Галерея есть всегда: свои фото или фото-примеры (lib/samplePhotos)
+    [true, 'foto', t.photos],
     [(d.reviews?.length ?? 0) > 0, 'otzyvy', t.reviews],
     [texts.faq.length > 0, 'voprosy', t.faq],
     [true, 'kontakty', t.contacts],
@@ -260,7 +263,7 @@ export function ClinicSite() {
           </div>
           {webBooking ? (
             <div className="cs-hero-side cs-reveal">
-              <HeroVisual d={d} t={t} />
+              <HeroVisual d={d} t={t} lang={lang} />
               <div className="cs-form cs-glass" id="forma">
                 <div className="cs-form-head">
                   <span className="cs-form-icon" aria-hidden="true">🗓</span>
@@ -273,7 +276,7 @@ export function ClinicSite() {
                 </div>
               </div>
             </div>
-          ) : <HeroPhoto d={d} />}
+          ) : <HeroPhoto d={d} lang={lang} />}
           <div className="cs-hero-more cs-reveal">
             <ClinicStats d={d} lang={lang} />
             <div className="cs-hero-facts">
@@ -325,40 +328,49 @@ const WaGlyph = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="20" height="20"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.1-.2Z" /></svg>
 )
 
-/** Самозаписи на сайте нет — справа в первом экране первое фото клиники (или знак Tish на стекле), чтобы экран не пустел. */
-function HeroPhoto({ d }: { d: ClinicPage }) {
-  const cover = d.photos?.[0]
+/** Обложка первого экрана: первое фото клиники; своих нет — фото-пример с плашкой «Фото-пример» (lib/samplePhotos). */
+function coverOf(d: ClinicPage, lang: 'ru' | 'ky') {
+  return sitePhotos(d.photos, lang, audienceOf(d.profile) === 'KIDS').photos[0]!
+}
+
+/** Самозаписи на сайте нет — справа в первом экране первое фото клиники (или фото-пример), чтобы экран не пустел. */
+function HeroPhoto({ d, lang }: { d: ClinicPage; lang: 'ru' | 'ky' }) {
+  const cover = coverOf(d, lang)
   return (
     <div className="cs-hero-photo cs-glass cs-reveal">
-      {cover ? <img src={cover.url} alt={cover.caption ?? ''} width={1200} height={900} loading="eager" fetchPriority="high" decoding="async" />
-        : <img className="cs-hero-mascot" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={160} height={152} />}
+      <img src={cover.url} srcSet={cover.srcSet} sizes="(min-width: 1000px) 560px, 100vw" alt={photoAlt(cover, lang)} width={1200} height={900}
+        loading="eager" fetchPriority="high" decoding="async" />
+      {cover.sample && <SampleBadge lang={lang} />}
     </div>
   )
 }
 
-/** Врачи с фото для «команды» в первом экране — до 4 лиц. */
+/** Врачи для «команды» в первом экране — до 4: сначала с фото, без фото — рисунком (DoctorArt). */
 function teamFaces(doctors: SiteDoctor[]): SiteDoctor[] {
-  return doctors.filter((doc) => doc.photoUrl).slice(0, 4)
+  return [...doctors.filter((doc) => doc.photoUrl), ...doctors.filter((doc) => !doc.photoUrl)].slice(0, 4)
 }
 
 /**
  * Картинка первого экрана рядом с формой записи (как фото кабинета с плашкой врача у olio.kg): первое фото клиники, поверх —
- * лица врачей «командой»; форма записи наезжает на фото снизу. Фото нет — только «команда» (если у врачей есть фото); нет и
- * их — ничего. Число врачей уже есть в плитках, поэтому «команда» для экранного диктора скрыта.
+ * лица врачей «командой» (без фото — рисунком); форма записи наезжает на фото снизу. Своих фото нет — фото-пример с плашкой.
+ * Число врачей уже есть в плитках, поэтому «команда» для экранного диктора скрыта.
  */
-function HeroVisual({ d, t }: { d: ClinicPage; t: Texts }) {
-  const cover = d.photos?.[0]
+function HeroVisual({ d, t, lang }: { d: ClinicPage; t: Texts; lang: 'ru' | 'ky' }) {
+  const cover = coverOf(d, lang)
   const faces = teamFaces(d.doctors)
   const team = faces.length >= 2 && (
     <span className="cs-team" aria-hidden="true">
-      <span className="cs-team-faces">{faces.map((doc) => <img key={doc.id ?? doc.fullName} src={doc.photoUrl!} alt="" width={40} height={40} loading="eager" decoding="async" />)}</span>
+      <span className="cs-team-faces">{faces.map((doc) => doc.photoUrl
+        ? <img key={doc.id ?? doc.fullName} src={doc.photoUrl} alt="" width={40} height={40} loading="eager" decoding="async" />
+        : <DoctorArt key={doc.id ?? doc.fullName} doc={doc} className="cs-team-art" />)}</span>
       <span className="cs-team-text"><b>{t.team(d.doctors.length)}</b>{t.teamSub}</span>
     </span>
   )
-  if (!cover) return team ? <div className="cs-hero-team">{team}</div> : null
   return (
     <div className="cs-hero-visual">
-      <img className="cs-hero-cover" src={cover.url} alt={cover.caption ?? ''} width={1200} height={900} loading="eager" fetchPriority="high" decoding="async" />
+      <img className="cs-hero-cover" src={cover.url} srcSet={cover.srcSet} sizes="(min-width: 1000px) 560px, 100vw" alt={photoAlt(cover, lang)} width={1200} height={900}
+        loading="eager" fetchPriority="high" decoding="async" />
+      {cover.sample && <SampleBadge lang={lang} />}
       {team}
     </div>
   )
@@ -419,8 +431,8 @@ function DoctorCard({ doc, t, lang, bookingUrl }: { doc: SiteDoctor; t: Texts; l
   return (
     <article className="cs-doctor cs-glass">
       <div className="cs-doctor-photo">
-        {doc.photoUrl ? <img src={doc.photoUrl} alt="" width={480} height={400} loading="lazy" decoding="async" />
-          : <span className="cs-doctor-initials" aria-hidden="true">{initials(doc.fullName)}</span>}
+        {/* Нет фото — рисунок врача (не стоковое фото чужого человека) */}
+        {doc.photoUrl ? <img src={doc.photoUrl} alt="" width={480} height={400} loading="lazy" decoding="async" /> : <DoctorArt doc={doc} />}
         {doc.experienceYears ? <span className="cs-doctor-exp">{t.expShort(doc.experienceYears)}</span> : null}
       </div>
       <div className="cs-doctor-body">

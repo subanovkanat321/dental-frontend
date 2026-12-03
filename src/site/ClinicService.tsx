@@ -12,7 +12,8 @@ import { useReveal } from './motion'
 import { EstimateDetails, PriceFootnote, UnitNote, type Estimate } from './PriceHonesty'
 import { reviewDate } from './reviewText'
 import { SiteHeader } from './SiteHeader'
-import { clinicCode, getJson, initials, useSiteLang, type ClinicPage, type SiteDoctor } from './web'
+import { clinicCode, getJson, useSiteLang, type ClinicPage, type SiteDoctor } from './web'
+import { DoctorArt } from '../lib/DoctorArt'
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
@@ -220,7 +221,7 @@ export function ClinicServicePage() {
               return (
                 <li key={doc.id ?? doc.fullName} className="csv-doctor cs-glass">
                   {doc.photoUrl ? <img src={doc.photoUrl} alt="" width={96} height={96} loading="lazy" decoding="async" />
-                    : <span className="csv-doctor-initials" aria-hidden="true">{initials(doc.fullName)}</span>}
+                    : <DoctorArt doc={doc} className="csv-doctor-art" />}
                   <div>
                     <h3>{doc.pageUrl ? <a href={doc.pageUrl}>{doc.fullName}</a> : doc.fullName}</h3>
                     {doc.specialty && <p className="cs-doctor-role">{doc.specialty}</p>}
