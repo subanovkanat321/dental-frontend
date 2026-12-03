@@ -87,7 +87,7 @@ test('глава «Для клиник»: «Начать» — /start, демо 
   const intro = await screen.findByRole('region', { name: 'Программа для стоматологии, которая работает за вас' })
   expect(intro).toHaveAttribute('id', 'for-clinics')
   expect(intro).toHaveTextContent('Бесплатно — без пробного срока и оплаты')
-  expect(within(intro).getByRole('link', { name: 'Начать' })).toHaveAttribute('href', '/start')
+  expect(within(intro).getByRole('link', { name: 'Начать' })).toHaveAttribute('href', '/start?from=home')
   expect(await within(intro).findByRole('link', { name: 'Посмотреть демо' })).toHaveAttribute('href', '/demo')
   expect(within(intro).getByRole('link', { name: /Тур по Tish/ })).toHaveAttribute('href', '/tour')
   // Снимки — с размерами (без сдвига вёрстки) и ленивые
@@ -118,7 +118,7 @@ test('глава «Для клиник»: «Начать» — /start, демо 
   expect(within(faq).getByRole('group', { name: 'Клиникам' })).toHaveTextContent('Сколько стоит Tish?')
   // Последний призыв: начать, WhatsApp Tish, звонок и вход
   const final = screen.getByRole('region', { name: 'Меньше рутины — больше пациентов и спокойствия' })
-  expect(within(final).getByRole('link', { name: 'Начать' })).toHaveAttribute('href', '/start')
+  expect(within(final).getByRole('link', { name: 'Начать' })).toHaveAttribute('href', '/start?from=home')
   expect(within(final).getByRole('link', { name: 'Написать в WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996773565895\?text=/))
   expect(within(final).getByRole('link', { name: /Позвонить/ })).toHaveAttribute('href', 'tel:+996558162998')
   expect(within(final).getByRole('link', { name: 'Вход для клиник →' })).toHaveAttribute('href', '/login')

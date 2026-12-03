@@ -242,7 +242,7 @@ function RiskBlock({ a }: { a: Analytics }) {
  */
 const SOURCE: Record<string, string> = {
   INSTAGRAM: 'Instagram (tish.kg/ig)', REELS: 'рилсы', TWOGIS: '2ГИС', WHATSAPP: 'WhatsApp', QR: 'QR', TOUR: 'тур по Tish (tish.kg/tour)',
-  DEMO: 'из демо-клиники', NONE: 'без метки',
+  DEMO: 'из демо-клиники', HOME: 'главная tish.kg', NONE: 'без метки',
 }
 
 /** Воронка клиник, заведённых за период: где теряем новых. */

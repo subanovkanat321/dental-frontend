@@ -17,7 +17,7 @@ import './homeClinics.css'
 type Lang = 'ru' | 'ky'
 const IMG = `${import.meta.env.BASE_URL}about/`
 /** Регистрация клиники сама (src/signup): главное действие для клиники, как на /about. */
-const START = '/start'
+const START = '/start?from=home'
 
 type Shot = { src: string; alt: string; w: number; h: number }
 const desk = (name: string, alt: string): Shot => ({ src: `${IMG}${name}.webp`, alt, w: 1600, h: 1000 })
