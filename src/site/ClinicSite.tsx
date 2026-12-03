@@ -188,10 +188,11 @@ export function ClinicSite() {
   const kidsOnly = audienceOf(p) === 'KIDS'
   const sections = d ? ([
     [hasAbout || hasAmenities, 'o-klinike', t.about],
+    // Врачи — сразу после «О клинике» (владелец 2026-12-03: «врачей чуть выше»): пациент выбирает врача раньше, чем цены
+    [d.doctors.length > 0, 'vrachi', t.doctors],
     [kidsOnly, 'pervyj-vizit', t.firstVisit],
     [d.services.length > 0, 'uslugi', t.services],
     [d.services.length > 0, 'ceny', t.prices],
-    [d.doctors.length > 0, 'vrachi', t.doctors],
     // Галерея есть всегда: свои фото или фото-примеры (lib/samplePhotos)
     [true, 'foto', t.photos],
     [(d.reviews?.length ?? 0) > 0, 'otzyvy', t.reviews],
@@ -292,10 +293,6 @@ export function ClinicSite() {
         </div></div>
       )}
       {(hasAbout || hasAmenities) && <ClinicAbout d={d} lang={lang} id="o-klinike" onBook={online ? book : null} />}
-      <ClinicFirstVisit d={d} lang={lang} id="pervyj-vizit" onBook={online ? book : null} />
-      <ClinicWhy d={d} lang={lang} onBook={online ? book : null} />
-      <ClinicServiceCards d={d} lang={lang} onBook={online ? book : null} />
-      <ClinicPrices page={d} code={code} lang={lang} id="ceny" onBook={online ? book : null} />
       {d.doctors.length > 0 && (
         <Band id="vrachi" labelledBy="cs-doctors-title">
           <SectionHead id="cs-doctors-title" eyebrow={t.doctorsEyebrow} title={t.doctors} lead={t.doctorsLead} />
@@ -304,6 +301,10 @@ export function ClinicSite() {
           </div>
         </Band>
       )}
+      <ClinicFirstVisit d={d} lang={lang} id="pervyj-vizit" onBook={online ? book : null} />
+      <ClinicWhy d={d} lang={lang} onBook={online ? book : null} />
+      <ClinicServiceCards d={d} lang={lang} onBook={online ? book : null} />
+      <ClinicPrices page={d} code={code} lang={lang} id="ceny" onBook={online ? book : null} />
       <ClinicGallery d={d} lang={lang} id="foto" />
       <ClinicReviews reviews={d.reviews} rating={d.rating} lang={lang} id="otzyvy" />
       <ClinicFaq d={d} lang={lang} id="voprosy" />
