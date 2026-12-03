@@ -68,7 +68,9 @@ export function CashDayTab({ me }: { me: Me }) {
       {/* Дата крупно, как на главной: ‹ «Сегодня ▾ / пятница, 20 ноября» › */}
       <DateBar date={day} today={today} max={today} onDate={setDay} label="День кассы" />
       {cash.isPending ? <Loading /> : cash.error ? <p className="error" role="alert">{cash.error.message}</p> : d && (
-        <>
+        <div className="cash-day-cols">
+          {/* Компьютер: итог и действия слева, списки за день справа — без пустой полосы справа (2026-12-03) */}
+          <div className="cash-day-main">
           <dl className="cash-day-sum" aria-label="Итог кассы дня">
             <div>
               <dt><span className="cash-sign" aria-hidden="true" />Было утром</dt>
@@ -153,6 +155,8 @@ export function CashDayTab({ me }: { me: Me }) {
             : form === 'OPENING' ? <OpeningForm day={day} current={d} onDone={done} onCancel={() => setForm(null)} /> : null}
           {error && <p className="error" role="alert">{error}</p>}
 
+          </div>
+          <div className="cash-day-side">
           <h3>Положили и забрали</h3>
           {d.movements?.length ? (
             <ul className="cash-day-list" aria-label="Положили и забрали">
@@ -205,7 +209,8 @@ export function CashDayTab({ me }: { me: Me }) {
               {() => <CashDaySheet d={d} />}
             </PrintSheet>
           )}
-        </>
+          </div>
+        </div>
       )}
       {expense && <ExpenseDialog me={me} fromCash day={day} onClose={() => setExpense(false)} />}
     </section>
