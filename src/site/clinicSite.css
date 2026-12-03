@@ -693,3 +693,20 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
 .doctor-art { display: block; }
 .cs-sample-credits { margin: 12px 0 0; }
 .cs-sample-credits a { color: inherit; text-decoration: underline; }
+
+/* Наведение мышью, как у olio.kg (владелец 2026-12-03): врач чуть увеличивается — и фото, и рисунок (раньше
+   увеличивалось только фото, у нарисованных врачей наведение было незаметно); у фото клиники подпись выезжает снизу
+   цветной лентой. Только настоящая мышь: на телефоне подпись — прежняя плашка, видна всегда */
+@media (hover: hover) and (pointer: fine) {
+  .cs-doctor-photo .doctor-art { transition: transform .4s ease-out; transform-origin: 50% 40%; }
+  .cs-doctor:hover { transform: translateY(-6px) scale(1.02); }
+  .cs-doctor:hover .cs-doctor-photo :is(img, .doctor-art) { transform: scale(1.08); }
+  .cs-gallery button:hover img { transform: scale(1.06); }
+  .cs-gallery-caption { left: 0; right: 0; bottom: 0; padding: 18px 16px; border-radius: 0; background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+    color: var(--accent-text, #fff); text-align: center; font-size: 1rem; font-weight: 700; backdrop-filter: none; transform: translateY(101%); transition: transform .3s ease-out; }
+  .cs-gallery button:is(:hover, :focus-visible) .cs-gallery-caption { transform: none; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .cs-doctor:hover, .cs-doctor:hover .cs-doctor-photo :is(img, .doctor-art), .cs-gallery button:hover img { transform: none; }
+  .cs-gallery-caption { transition: none; }
+}
