@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Sheet } from '../layout/Sheet'
@@ -9,6 +9,7 @@ import { formatPhone, shortDate } from '../lib/time'
 import { plural } from '../lib/plural'
 import { CalmRow } from './CalmList'
 import { reasonText, useDismissedPairs, useDuplicatePairs, useDuplicates } from './duplicatesModel'
+import { usePatientSearch } from './patientSearch'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -220,16 +221,7 @@ export function MergeWithOther({ patient, onClose, onMerged }: {
 }) {
   const [other, setOther] = useState<Patient | null>(null)
   const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(query.trim()), 300)
-    return () => clearTimeout(t)
-  }, [query])
-  const found = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: search.length >= 2,
-  })
+  const { search, found } = usePatientSearch(query)
   if (other) return <MergeSheet a={patient} b={other} onClose={onClose} onBack={() => setOther(null)} onMerged={onMerged} />
   const list = (found.data ?? []).filter((p) => p.id !== patient.id).slice(0, 8)
   return (

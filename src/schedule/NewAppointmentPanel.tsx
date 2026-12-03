@@ -25,7 +25,6 @@ import { DateInput } from '../layout/DateInput'
 import { useFreeDays } from '../lib/freeDays'
 import { TimeInput } from '../layout/TimeInput'
 import { Select } from '../layout/Select'
-import { useDebounced } from '../lib/useDebounced'
 import { ServicePicker } from '../clinic/ServicePicker'
 import { Spinner } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
@@ -43,6 +42,7 @@ import { BookingTags } from '../tags/BookingTags'
 import { CHANNELS, LEADS, type LeadChannel } from '../patients/leadsApi'
 import { CallbackDay, ReasonChips } from './Callbacks'
 import { defaultCallbackDay, NEW_LEAD_REASONS, outcome, savedText, type Reason } from './callbacksModel'
+import { usePatientSearch } from '../patients/patientSearch'
 import '../patients/leads.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -330,12 +330,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     return () => { live = false }
   }, [snap, client])
 
-  const search = useDebounced(query.trim())
-  const found = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: search.length >= 2 && !patient,
-  })
+  const { search, found } = usePatientSearch(query, !patient)
 
   // Пустой поиск — недавние пациенты (тот же список, что в «Пациентах»): выбрать одним касанием, без ввода.
   // Он же даёт «был 5 нояб» в строках найденных — различать тёзок

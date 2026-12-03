@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ask } from '../lib/confirm'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { RELATION } from '../lib/relations'
 import { isAssistant, seesAllMoney } from '../lib/roles'
 import { somText } from '../lib/time'
 import { useAdvance } from './advance'
+import { usePatientSearch } from './patientSearch'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -93,16 +94,7 @@ export function FamilyBox({ patient, me, onOpenPatient }: { patient: Patient; me
 /** Найти родственника по имени или номеру и добавить в семью. */
 export function AddRelative({ patient, onDone }: { patient: Patient; onDone: () => void }) {
   const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(query.trim()), 300)
-    return () => clearTimeout(t)
-  }, [query])
-  const found = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: search.length >= 2,
-  })
+  const { search, found } = usePatientSearch(query)
   const join = useMutation<unknown, ApiError, number>({
     mutationFn: (relativeId) => unwrap(api.POST('/api/patients/{id}/family', {
       params: { path: { id: patient.id } }, body: { relativeId },

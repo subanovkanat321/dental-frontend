@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { useQuery } from '@tanstack/react-query'
 
-import { api, unwrap, type Schemas } from '../api/client'
+import { type Schemas } from '../api/client'
 import { useBack } from '../lib/back'
-import { useDebounced } from '../lib/useDebounced'
 import { dateOf, formatPhone, minutesOfTime, slotInstant, timeOf } from '../lib/time'
 import { DateInput } from '../layout/DateInput'
 import { TimeInput } from '../layout/TimeInput'
@@ -12,6 +10,7 @@ import { Select } from '../layout/Select'
 import { useSwipeDown } from '../layout/useSwipeDown'
 import { useAssignees, useSaveTask, type Task } from './api'
 import { quickDues } from './group'
+import { usePatientSearch } from '../patients/patientSearch'
 import './tasks.css'
 
 type Patient = Schemas['PatientView']
@@ -138,12 +137,7 @@ export function TaskDialog({ task, draft, patient: fixedPatient, appointmentId, 
 /** Пациент задачи (и заказа в лабораторию) — поиск по имени или номеру, как в листе ожидания. */
 export function PatientField({ patient, onChange, label = 'Найти пациента для задачи', optional = true }: { patient: TaskPatient | null; onChange: (p: TaskPatient | null) => void; label?: string; optional?: boolean }) {
   const [query, setQuery] = useState('')
-  const search = useDebounced(query.trim())
-  const found = useQuery({
-    queryKey: ['patients', 'search', search],
-    queryFn: () => unwrap(api.POST('/api/patients/search', { body: { query: search } })),
-    enabled: search.length >= 2 && !patient,
-  })
+  const { search, found } = usePatientSearch(query, !patient)
   if (patient) {
     return (
       <p className="task-patient">Пациент: <strong>{patient.fullName}</strong>{' '}
