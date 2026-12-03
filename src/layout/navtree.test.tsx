@@ -79,7 +79,8 @@ test('числа: у вкладок «Вопросы» и «Лист ожида�
   )
   window.location.hash = '/schedule'
   renderApp()
-  expect(await screen.findByLabelText('Пациенты: новое — 5')).toHaveTextContent('5')
+  // Серое «сколько ждут» в листе ожидания в сумму не идёт (patientsCounts.ts): 3 вопроса
+  expect(await screen.findByLabelText('Пациенты: новое — 3')).toHaveTextContent('3')
   go('/patients')
   const row = await tabs('Пациенты')
   expect(await within(row).findByRole('link', { name: 'Вопросы · 3' })).toBeInTheDocument()

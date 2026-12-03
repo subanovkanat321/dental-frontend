@@ -19,7 +19,7 @@ export type Sub = { key: string; title: string; group?: string; hint?: string }
  */
 const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
   patients: {
-    all: 'Вся база и поиск', booked: 'У кого есть запись', waitlist: 'Ждут свободного времени', comeback: 'Бросили, отменили, группы',
+    all: 'Вся база и поиск', booked: 'У кого есть запись', waitlist: 'Ждут свободного времени', birthdays: 'Поздравить именинников', comeback: 'Бросили, отменили, группы',
     recall: 'Пора на профосмотр', nobot: 'Пригласить в бот клиники', questions: 'Вопросы из бота',
     tasks: 'Позвонить, напомнить', ratings: 'Как оценили приёмы', opinions: 'Второе мнение и цена',
   },
@@ -53,6 +53,13 @@ export type Counts = Partial<Record<string, number>>
  */
 export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks'])
 
+/**
+ * Числа «сколько всего», а не «что сделать»: серыми видны у подраздела, в сумму у раздела идут, только когда заметные
+ * (красные) — «Лист ожидания» с теми, кого пора позвать (patientsCounts.ts). Иначе давний лист держал бы число у
+ * «Пациентов» неделями.
+ */
+const QUIET_TOTALS: ReadonlySet<string> = new Set(['patients/waitlist'])
+
 /** Заметное ли число у подраздела: `loud` — набор от Shell (LOUD + то, что заметно сейчас), без него — LOUD. */
 export function isLoud(loud: ReadonlySet<string> | undefined, page: Page, key: string): boolean {
   return (loud ?? LOUD).has(`${page}/${key}`)
@@ -77,6 +84,8 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       // с 2026-11-24 в ней же бывшие «Бросили лечение» и «Группы» (старые адреса — lib/route); ассистенту (денег не видит) — «Профосмотр»
       // «Оценки» (2026-11-19) — в конце: смотрят реже, чем записывают и отвечают; кто чьи оценки видит — lib/roles
       return [{ key: 'all', title: 'Все' }, { key: 'booked', title: 'Записаны' }, { key: 'waitlist', title: 'Лист ожидания' },
+        // «Дни рождения» (2026-12-02, владелец: из «Расписания» — сюда, с числом, пока кого-то не поздравили)
+        { key: 'birthdays', title: 'Дни рождения' },
         // «Обращения» как подраздела нет (2026-11-30): «Не записался» — в «Новой записи», «📞 Перезвонить» — внизу дня
         isAssistant(me) ? { key: 'recall', title: 'Профосмотр' } : { key: 'comeback', title: 'Позвать снова' },
         // «Без бота» (2026-11-20) — кого пригласить в бот клиники: напоминания станут бесплатными
@@ -144,8 +153,10 @@ export function sumOf(counts: Counts, page: Page, subs: Sub[], loudSet?: Readonl
   let loud = false
   for (const s of subs) {
     const n = countOf(counts, page, s.key)
+    const isLoudHere = n > 0 && isLoud(loudSet, page, s.key)
+    if (!isLoudHere && QUIET_TOTALS.has(`${page}/${s.key}`)) continue
     total += n
-    if (n > 0 && isLoud(loudSet, page, s.key)) loud = true
+    if (isLoudHere) loud = true
   }
   return { total, loud }
 }

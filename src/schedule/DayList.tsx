@@ -20,8 +20,6 @@ import { useRowSwipe } from './useRowSwipe'
 import { TagDots } from '../tags/TagDots'
 import { NOWHERE_TEXT, useRemind } from './useRemind'
 import { useMedia } from '../lib/useMedia'
-import { plural } from '../lib/plural'
-import type { FreeWindow } from './windowsModel'
 import { canEditDoctor as canEdit, seesMoneyOf, seesAllMoney as seesAllMoneyOf, seesOwnEarnings } from '../lib/roles'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
@@ -66,7 +64,7 @@ function shortName(name: string): string {
  * Один врач — его день; «Все врачи» — все приёмы вместе, у строки имя врача, свободные окна
  * каждого врача отдельно. У приёма — быстрое напоминание (Telegram или WhatsApp). Завтра — «Готово X из Y».
  */
-export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onNewHere, selectedId, all, doctorsNote, paintOf, onCalendar, inToolbar, windows = [], onWindows, emptyActions, bottom }: {
+export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onNewHere, selectedId, all, doctorsNote, paintOf, onCalendar, inToolbar, emptyActions, bottom }: {
   me: Me
   doctors: Doctor[]
   date: string
@@ -88,15 +86,9 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
   onCalendar?: (doctorId: number) => void
   /** «Список» на компьютере: день, стрелки и «Сегодня» — в шапке расписания, своей строки даты нет */
   inToolbar?: boolean
-  /**
-   * «🔔 Окна» листа ожидания: у свободного времени — «🔔 2 из листа» (нажать — предложить). Владелец 2026-11-25:
-   * отдельная плашка «5 окон» сверху непонятна — пометка теперь там, где само окно
-   */
-  windows?: FreeWindow[]
-  onWindows?: () => void
   /** «Список» на компьютере: в пустом дне — «＋ Новая запись» и «Открыть завтра» (владелец 2026-11-27) */
   emptyActions?: ReactNode
-  /** Ещё строки нижней полосы дня рядом с «Лист ожидания» — «📞 Перезвонить: N» (SchedulePage) */
+  /** Нижняя полоса дня — «📞 Перезвонить: N» (SchedulePage) */
   bottom?: ReactNode
 }) {
   const today = todayIn()
@@ -271,10 +263,10 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
               <div key={order} ref={columns} className={groups.length > 2 ? 'doctor-columns peek' : 'doctor-columns'} style={{ '--cols': groups.length } as CSSProperties}>{blocks}</div>
             ) : blocks}{empty}</>
           })()}
-      {/* Нижняя полоса дня (2026-11-30, владелец): «Лист ожидания» и «📞 Перезвонить» — внизу, над меню, а не посреди
-          экрана под пустым днём; на компьютере — в конце списка дня */}
-      {(waitingOf(windows) > 0 && onWindows || bottom) && (
-        <div className="day-bottom" role="group" aria-label="Внизу дня"><WaitingLine windows={windows} onWindows={onWindows} />{bottom}</div>
+      {/* Нижняя полоса дня (2026-11-30, владелец): «📞 Перезвонить» — внизу, над меню, а не посреди экрана под пустым днём;
+          на компьютере — в конце списка дня. Строки «Лист ожидания: N подходят» с 2026-12-02 нет — окна в «Пациенты → Лист ожидания» */}
+      {bottom && (
+        <div className="day-bottom" role="group" aria-label="Внизу дня">{bottom}</div>
       )}
     </div>
   )
@@ -305,28 +297,6 @@ function useDayBottomBox() {
     }
   }, [])
   return ref
-}
-
-/** Сколько разных пациентов из листа ожидания подходят в свободное время дня. */
-function waitingOf(windows: FreeWindow[]): number {
-  return new Set(windows.flatMap((w) => w.matches.filter((m) => !m.declined).map((m) => m.entryId))).size
-}
-
-/**
- * Лист ожидания — одной тонкой строкой под днём (владелец, 2026-11-26: «🔔 1 из листа» у каждого свободного окна
- * занимало слишком много места): сколько пациентов из листа подходят в свободное время этого дня. Нажать — окна с
- * «Предложить»; то же — в «Пациенты → Лист ожидания». Никого — строки нет.
- */
-function WaitingLine({ windows, onWindows }: { windows: FreeWindow[]; onWindows?: () => void }) {
-  if (!onWindows) return null
-  const n = waitingOf(windows)
-  if (n === 0) return null
-  return (
-    <button type="button" className="waiting-line" onClick={onWindows}>
-      <span aria-hidden="true">🔔</span> Лист ожидания: {n} {plural(n, 'пациент подходит', 'пациента подходят', 'пациентов подходят')} в свободное время
-      <span className="waiting-line-go" aria-hidden="true">›</span>
-    </button>
-  )
 }
 
 function FreeRow({ start, end, canEdit, doctor, short = false, onPick }: {

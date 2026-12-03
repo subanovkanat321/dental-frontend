@@ -9,7 +9,6 @@ import type { Earnings } from '../earnings/earnings'
 import { EarningsSummary } from '../earnings/EarningsWidgets'
 import { OnDuty } from '../team/OnDuty'
 import { EmptyState } from '../layout/EmptyState'
-import { ReviewAsksChip } from './AskReview'
 import { serviceLabel } from './lineLabel'
 
 type Appointment = Schemas['AppointmentView']
@@ -29,7 +28,7 @@ function duration(minutes: number): string {
  * сеткой на ноутбуке поуже, — только столбиком; нажатие ведёт туда же. Когда открыта карточка
  * приёма, она занимает это место.
  */
-export function DaySummary({ date, today, all, doctorName, requests, waiting, toPay, revenueSom, earnings, onOpenEarnings, low, free, onOpen: openProp, onBook: bookProp, onNavigate: navigateProp, onClose, reviewAsks = 0, onReviewAsks, extra, windowsHint, startFull = false }: {
+export function DaySummary({ date, today, all, doctorName, requests, waiting, toPay, revenueSom, earnings, onOpenEarnings, low, free, onOpen: openProp, onBook: bookProp, onNavigate: navigateProp, onClose, startFull = false }: {
   date: string
   today: string
   /** Приёмы дня без отменённых */
@@ -49,13 +48,6 @@ export function DaySummary({ date, today, all, doctorName, requests, waiting, to
   onNavigate?: (page: Page) => void
   /** «×» вверху: скрыть сводку — колонки врачей на весь экран */
   onClose?: () => void
-  /** Сколько пациентов без Telegram можно попросить оценить приём («⭐ N попросить оценку») */
-  reviewAsks?: number
-  onReviewAsks?: () => void
-  /** Ещё плашки в «Требует внимания» (шаг 6Б: «🎂 Дни рождения») */
-  extra?: ReactNode
-  /** Подсказка «Освободилось окно · подходят N из листа ожидания» — своим блоком под «Требует внимания» */
-  windowsHint?: ReactNode
   /** Открыли кнопкой «Сводка дня» — сразу большой (2026-11-23, владелец); сбоку при загрузке расписания — обычной */
   startFull?: boolean
 }) {
@@ -81,10 +73,9 @@ export function DaySummary({ date, today, all, doctorName, requests, waiting, to
 
       <section className="ds-block">
         <h2 className="ds-title">Требует внимания</h2>
-        <AttentionStats requests={requests} waiting={waiting} toPay={toPay} low={low} onOpen={onOpen} onNavigate={onNavigate}
-          reviewAsks={reviewAsks} onReviewAsks={onReviewAsks} extra={extra} calm={calm} />
+        {/* Дни рождения, «Попросите оценку» и окна листа ожидания — с 2026-12-02 в «Пациентах» (числа у пункта меню) */}
+        <AttentionStats requests={requests} waiting={waiting} toPay={toPay} low={low} onOpen={onOpen} onNavigate={onNavigate} calm={calm} />
       </section>
-      {windowsHint}
 
       {free.length > 0 && (
         <section className="ds-block">
@@ -182,15 +173,13 @@ export function NextPatient({ date, today, all, doctorName, onOpen, empty }: {
  * Плашки «Требует внимания» столбиком: заявки, ждём ответа, к оплате, склад — нажатие ведёт туда же, что плашки над
  * расписанием (первая такая запись, «Касса», «Склад»). Нечего делать — «Всё под контролем».
  */
-export function AttentionStats({ requests, waiting, toPay, low, onOpen, onNavigate, reviewAsks = 0, onReviewAsks, extra, calm }: {
+export function AttentionStats({ requests, waiting, toPay, low, onOpen, onNavigate, extra, calm }: {
   requests: Appointment[]
   waiting: Appointment[]
   toPay: number
   low: number
   onOpen: (a: Appointment) => void
   onNavigate?: (page: Page) => void
-  reviewAsks?: number
-  onReviewAsks?: () => void
   extra?: ReactNode
   calm: boolean
 }) {
@@ -220,7 +209,6 @@ export function AttentionStats({ requests, waiting, toPay, low, onOpen, onNaviga
           <b>{low}</b> на складе заканчивается
         </button>
       )}
-      {onReviewAsks && <ReviewAsksChip count={reviewAsks} onOpen={onReviewAsks} />}
       {extra}
       {calm && <span className="stat s-quiet calm">Всё под контролем: заявок и срочных дел нет</span>}
     </div>

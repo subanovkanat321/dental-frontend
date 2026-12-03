@@ -11,8 +11,8 @@ import { SheetHead } from '../layout/SheetHead'
 type Candidate = Schemas['ReviewLinksCandidate']
 
 /**
- * «💬 Попросить отзыв у N пациентов без Telegram ›» — тихая строка под расписанием сегодняшнего дня: дело не
- * срочное, в полосе «Требует внимания» «⭐ 4» читалось как оценка 4.
+ * «💬 Попросить отзыв у N пациентов без Telegram ›» — тихая строка над «Пациенты → Оценки» (с 2026-12-02; раньше — под
+ * расписанием): дело не срочное, «⭐ 4» читалось как оценка 4.
  */
 export function ReviewAsksChip({ count, onOpen }: { count: number; onOpen: () => void }) {
   if (!count) return null

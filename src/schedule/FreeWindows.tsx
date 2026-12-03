@@ -7,63 +7,10 @@ import { contactPhone } from '../lib/guardian'
 import { freeSlotText, whatsappUrl } from '../lib/texts'
 import { openLink } from '../lib/telegram'
 import { plural } from '../lib/plural'
-import { dateOf, minutesOf, shortDate, timeOf } from '../lib/time'
-import { AttentionDialog } from './AttentionDialog'
+import { shortDate, timeOf } from '../lib/time'
 import { fitsText, useFreeWindows, waitingCount, windowTitle, WINDOWS_KEY, type FreeWindow } from './windowsModel'
 
 type Match = Schemas['WaitlistWindowsMatch']
-
-/**
- * Подсказка в «Сводке дня»: «Освободилось 15:00–16:00 · подходят 2 пациента из листа ожидания» и «Предложить» — первые три
- * окна; «Предложить» открывает список с кнопками у каждого пациента.
- */
-export function FreeWindowsHint({ windows, doctorName, onOffer }: { windows: FreeWindow[]; doctorName: (id: number) => string; onOffer: () => void }) {
-  const open = windows.filter((w) => waitingCount(w) > 0).slice(0, 3)
-  if (!open.length) return null
-  return (
-    <section className="ds-block fw-hint" aria-label="Освободилось окно">
-      <h2 className="ds-title">Окна для листа ожидания</h2>
-      {open.map((w) => (
-        <div key={`${w.doctorId}-${w.start}`} className="fw-window">
-          <span className="fw-window-head"><strong className="num">{windowTitle(w)}</strong><span className="hint small">{doctorName(w.doctorId)}</span></span>
-          <span className="hint small">{fitsText(waitingCount(w))}</span>
-          <button type="button" className="btn small primary" onClick={onOffer}>Предложить</button>
-        </div>
-      ))}
-    </section>
-  )
-}
-
-/** Окно со списком всех окон и «Предложить» у каждого подходящего пациента. */
-export function FreeWindowsDialog({ doctorName, onBook, onClose }: {
-  doctorName: (id: number) => string
-  /** «Записать сюда» — «Новая запись» на это время: там «Подходит из листа ожидания» */
-  onBook?: (doctorId: number, date: string, minutes: number) => void
-  onClose: () => void
-}) {
-  const windows = useFreeWindows()
-  // Окон больше двух — каждое свёрнуто строкой «время · врач · сколько подходят ›», раскрыть — пациенты и кнопки
-  // (владелец 2026-11-25: «6 окон — каждое занимает весь экран в телефоне»). Одно-два — сразу раскрыты
-  const [opened, setOpened] = useState<string | null>(null)
-  const fold = (windows.data?.length ?? 0) > 2
-  return (
-    <AttentionDialog title="🔔 Окна для листа ожидания" labelId="free-windows-title" onClose={onClose}>
-      {/* Коротко: на телефоне длинное пояснение занимало четверть экрана (владелец 2026-11-25: «окна неудобно в телефоне») */}
-      <p className="hint small fw-lead">Сегодня и завтра · кто подходит по своему «Когда удобно». Пациент записывается сам кнопкой в боте или вы — «Записать».</p>
-      {windows.isPending && <p className="hint">Загружаем…</p>}
-      {windows.error && <p className="error" role="alert">{windows.error.message}</p>}
-      {windows.data && !windows.data.length && <p className="tone-ok" role="status">Подходящих окон нет ✓</p>}
-      <div className="attention-scroll">
-        {windows.data?.map((w) => {
-          const key = `${w.doctorId}-${w.start}`
-          return <WindowCard key={key} w={w} doctorName={doctorName}
-            collapsed={fold && opened !== key} onToggle={fold ? () => setOpened(opened === key ? null : key) : undefined}
-            onBook={onBook && (() => { onClose(); onBook(w.doctorId, dateOf(w.start), minutesOf(w.start)) })} />
-        })}
-      </div>
-    </AttentionDialog>
-  )
-}
 
 /** Одно окно: заголовок и пациенты с «Предложить: В бот / WhatsApp». Тоже — в карточке отменённого приёма. */
 export function WindowCard({ w, doctorName, onBook, collapsed = false, onToggle }: {

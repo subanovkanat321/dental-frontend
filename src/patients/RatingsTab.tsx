@@ -12,6 +12,8 @@ import { myDoctorDefault, seesAllMoney } from '../lib/roles'
 import { shortDate } from '../lib/time'
 import { CalmRow } from './CalmList'
 import { averageText, LONG_COMPLAINT, lowCount } from './ratings'
+import { ReviewAsksChip, ReviewAsksDialog } from '../schedule/AskReview'
+import { useReviewAsks } from '../schedule/reviewLinks'
 
 type Me = Schemas['BookingViewsMe']
 type Page = Schemas['RatingList']
@@ -22,6 +24,22 @@ const PERIODS: [string, string][] = [['30', '30 дней'], ['90', '90 дней'
 export function AskForRatings() {
   return <>На следующий день после приёма бот спросит оценку у тех, кто записывался через бота. Пациентов без Telegram —
     «⭐ Попросить оценку» в карточке приёма.</>
+}
+
+/**
+ * «💬 Попросить отзыв у N пациентов без Telegram ›» над оценками (2026-12-02, владелец: из «Расписания» — сюда; число — у
+ * «Оценок» в меню). Кого — решает сервер (сегодня и вчера, без Telegram, врач — только свои). Нажать — список с WhatsApp.
+ */
+function ReviewAsks({ me }: { me: Me }) {
+  const count = useReviewAsks(true).data?.length ?? 0
+  const [open, setOpen] = useState(false)
+  const doctorName = (id: number) => me.doctors?.find((d) => d.id === id)?.fullName ?? ''
+  return (
+    <>
+      <ReviewAsksChip count={count} onOpen={() => setOpen(true)} />
+      {open && <ReviewAsksDialog doctorName={doctorName} onClose={() => setOpen(false)} />}
+    </>
+  )
 }
 
 /**
@@ -59,6 +77,7 @@ export function RatingsTab({ me, onOpenAppointment, onOpenPatient }: {
         ответить: позвоните пациенту. Нажмите на строку — откроется приём. Отзыв словами пациент может разрешить показать на странице
         клиники в Tish («🌐 На сайте») — ответьте на него: ответ виден под отзывом. Удалить отзыв клиника не может — если в нём мат или
         неправда, напишите в поддержку Tish.</SubHelp>
+      <ReviewAsks me={me} />
       <HeadTools>
         <Segments label="Период" value={days} onChange={setDays} options={PERIODS.map(([value, label]) => ({ value, label }))} />
         {doctors.length > 1 && (
