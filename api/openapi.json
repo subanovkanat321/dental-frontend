@@ -21487,6 +21487,27 @@
         }
       }
     },
+    "/api/appointments/requests" : {
+      "get" : {
+        "tags" : [ "appointment-controller" ],
+        "operationId" : "requests_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AppointmentView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/requests/count" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
