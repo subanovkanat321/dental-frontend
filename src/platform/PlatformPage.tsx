@@ -13,6 +13,7 @@ import { SurveysTab } from './surveys/SurveysTab'
 import { ReviewsTab } from './ReviewsTab'
 import { ModeSwitch } from './ModeSwitch'
 import { usePlatformMode } from './modes'
+import { usePlatformTickets } from './attention'
 import { HeadSlotProvider, PageHead } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
 import { SectionTitle } from '../layout/section'
@@ -36,7 +37,11 @@ export function PlatformPage({ me }: { me: Me }) {
   const tab = (sub ?? 'clinics') as Tab
   const [slot, setSlot] = useHeadSlot()
   const [panel, setPanel] = useState(false)
-  const feedbackModes = me.owner ? FEEDBACK : FEEDBACK.filter((m) => m.value === 'surveys')
+  // «Обращения» — с красным числом, пока клиники ждут ответа (platform/attention.ts)
+  const tickets = usePlatformTickets(me)
+  const feedbackModes = me.owner
+    ? FEEDBACK.map((m) => (m.value === 'tickets' ? { ...m, count: tickets, countLabel: `Обращения: ${tickets} без ответа` } : m))
+    : FEEDBACK.filter((m) => m.value === 'surveys')
   const [feedback, setFeedback] = usePlatformMode('feedback', feedbackModes)
   const [mailing, setMailing] = usePlatformMode('mailing', MAILING)
   const mode = tab === 'feedback' ? feedback : tab === 'mailing' ? mailing : ''

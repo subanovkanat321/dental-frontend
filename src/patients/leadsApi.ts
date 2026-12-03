@@ -27,7 +27,20 @@ export function useLeads(enabled = true) {
   return useQuery({ queryKey: [...LEADS, 'list'], queryFn: () => unwrap(api.GET('/api/leads')), enabled })
 }
 
-/** Число у «Обращений»: новые без «перезвонить» и «перезвонить» сегодня или раньше. Раз в минуту — время идёт само. */
+/**
+ * Красное число у «Расписания» (2026-12-03): кому перезвонить сегодня — новые обращения без «перезвонить» и «перезвонить»
+ * сегодня или раньше (те же, что в строке «📞 Перезвонить» внизу сегодняшнего дня; врачу — где он ответственный,
+ * ассистенту — 0). Раз в минуту — время идёт само; изменили обращение — ключ LEADS обновит и его.
+ */
+export function useLeadAttention(enabled: boolean) {
+  return useQuery({
+    queryKey: [...LEADS, 'summary'],
+    queryFn: () => unwrap(api.GET('/api/leads/summary')),
+    enabled,
+    refetchInterval: 60_000,
+  })
+}
+
 export function useSaveLead() {
   const client = useQueryClient()
   return useMutation<Lead, ApiError, { id?: number; body: NewLead }>({

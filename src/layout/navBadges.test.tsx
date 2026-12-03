@@ -60,8 +60,8 @@ test('вопросы и просроченные задачи — красные
   renderApp()
   const row = await tabs('Пациенты')
   const badge = async (name: string) => within(await within(row).findByRole('link', { name })).getByText(/^\d+$/)
-  expect(await badge('Вопросы · 3')).not.toHaveClass('quiet')
-  expect(await badge('Задачи · 1')).not.toHaveClass('quiet')
+  expect(await badge('Вопросы: 3 без ответа')).not.toHaveClass('quiet')
+  expect(await badge('Задачи: просрочено — 1')).not.toHaveClass('quiet')
   expect(await badge('Лист ожидания · 2')).toHaveClass('quiet')
   // В меню у раздела — сумма того, что ждёт действия, красная; серое «сколько ждут всего» в лист ожидания в неё не идёт
   expect(within(nav()).getByLabelText('Пациенты: новое — 4')).not.toHaveClass('quiet')

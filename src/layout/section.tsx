@@ -6,7 +6,7 @@ import { useSectionActive } from '../lib/section'
 import { subHref } from '../lib/sub'
 import { matches, useMedia } from '../lib/useMedia'
 import { isUiV2 } from '../lib/uiVersion'
-import { countOf, isLoud, sumOf, type Sub } from './nav'
+import { countLabel, countOf, isLoud, sumOf, type Sub } from './nav'
 import { NavCount } from './NavCount'
 import { Icon } from './Icon'
 import { NavContext, type NavApi } from './useSection'
@@ -237,7 +237,7 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
           const loud = isLoud(nav.loud, page, s.key)
           return (
             <a key={s.key} className={on ? 'sub-tab active' : 'sub-tab'} href={subHref(page, s.key)} aria-current={on ? 'page' : undefined}
-              aria-label={n ? `${s.title} · ${n}` : undefined} data-count={n > 0 ? (loud ? 'loud' : 'quiet') : undefined}
+              aria-label={n ? countLabel(page, s.key, s.title, n) : undefined} data-count={n > 0 ? (loud ? 'loud' : 'quiet') : undefined}
               onClick={(e) => { e.preventDefault(); if (!on) nav.go(page, s.key) }}>
               {s.title}
               <NavCount n={n} loud={loud} />

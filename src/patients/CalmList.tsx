@@ -9,10 +9,12 @@ import './calm.css'
  * остальным. Значки (`flags`) — только то, что требует действия: заявка, план согласован. Вся строка
  * открывает карточку (`rowOpen`), имя — настоящая кнопка для Tab и скринридера.
  */
-export function CalmRow({ open, active, lead, name, flags, sub, meta, action, menu, children }: {
+export function CalmRow({ open, active, late, lead, name, flags, sub, meta, action, menu, children }: {
   /** Открыть карточку пациента (или приёма, вопроса); пусто — строка не кликабельна */
   open: (() => void) | null | false
   active?: boolean
+  /** Давно ждёт ответа (lib/late.ts) — тонкая красная полоска слева; текст — подсказкой при наведении */
+  late?: string | false
   /** Слева от имени — время записи («Записаны») */
   lead?: ReactNode
   name: ReactNode
@@ -27,7 +29,7 @@ export function CalmRow({ open, active, lead, name, flags, sub, meta, action, me
   children?: ReactNode
 }) {
   return (
-    <li {...rowOpen(open, 'calm-row', lead != null && 'with-lead', active && 'active')}>
+    <li {...rowOpen(open, 'calm-row', lead != null && 'with-lead', active && 'active', late && 'late')} title={late || undefined}>
       {lead != null && <span className="calm-lead num">{lead}</span>}
       <span className="calm-main">
         <span className="calm-title">

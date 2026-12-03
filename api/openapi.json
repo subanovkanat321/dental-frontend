@@ -18356,6 +18356,24 @@
         }
       }
     },
+    "/api/platform/attention" : {
+      "get" : {
+        "tags" : [ "platform-attention-controller" ],
+        "operationId" : "attention",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformAttentionCounts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/applications" : {
       "get" : {
         "tags" : [ "platform-controller" ],
@@ -21425,6 +21443,24 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RevenueView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/requests/count" : {
+      "get" : {
+        "tags" : [ "appointment-controller" ],
+        "operationId" : "requestCount",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentControllerRequestCount"
                 }
               }
             }
@@ -37366,6 +37402,23 @@
         },
         "required" : [ "autoInvited", "invited", "patients", "revenueSom" ]
       },
+      "PlatformAttentionCounts" : {
+        "properties" : {
+          "tickets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "applications" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "payments" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "applications", "payments", "tickets" ]
+      },
       "ClinicApplicationsApplicationView" : {
         "properties" : {
           "id" : {
@@ -41142,6 +41195,15 @@
           }
         },
         "required" : [ "totalSom" ]
+      },
+      "AppointmentControllerRequestCount" : {
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count" ]
       },
       "AppointmentServiceReportRow" : {
         "properties" : {

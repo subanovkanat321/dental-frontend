@@ -9,6 +9,7 @@ import { useClose } from '../lib/useClose'
 import { ticketForm } from './tickets'
 import { ticketKind, TICKET_STATUS } from './texts'
 import { Loading } from '../layout/Loading'
+import { refreshPlatformAttention } from '../platform/attention'
 
 type Thread = Schemas['SupportTicketsThread']
 
@@ -39,6 +40,8 @@ export function TicketPanel({ id, platform = false, onClose }: { id: number; pla
   const onSaved = (t: Thread) => {
     client.setQueryData(['support-ticket', base, id], t)
     void client.invalidateQueries({ queryKey: [list] })
+    // Ответили или закрыли — красное число «Платформы» гаснет сразу, не через минуту
+    if (platform) refreshPlatformAttention(client)
   }
   const send = useMutation<Thread, ApiError | Error>({
     mutationFn: async () => upload(`${base}/tickets/${id}/messages`, await ticketForm({ text }, file)),

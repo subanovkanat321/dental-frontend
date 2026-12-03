@@ -8,6 +8,8 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { TicketPanel } from '../account/TicketThread'
 import { agreementBlocks, ticketKind, TICKET_STATUS } from '../account/texts'
 import { shortDate } from '../lib/time'
+import { DAY_LATE_MS, isLate } from '../lib/late'
+import { waitsForUs } from './attention'
 import { SaveBar } from '../layout/SaveBar'
 import { useClose } from '../lib/useClose'
 import { useDirty } from '../lib/unsaved'
@@ -29,7 +31,7 @@ export function TicketsTab({ header, onPanel }: { header: ReactNode; onPanel: (o
     onPanel(id != null)
   }, [onPanel])
   const close = useCallback(() => setOpened(null), [setOpened])
-  const open = (list.data ?? []).filter((t) => t.status === 'OPEN').length
+  const open = (list.data ?? []).filter(waitsForUs).length
   return (
     <>
       <section className="schedule-main">
@@ -45,8 +47,11 @@ export function TicketsTab({ header, onPanel }: { header: ReactNode; onPanel: (o
               <tbody>
                 {list.data.map((t) => {
                   const [status, cls] = TICKET_STATUS[t.status ?? 'OPEN'] ?? ['', 's-quiet']
+                  // Ждёт нас больше суток — тонкая красная полоска слева (lib/late.ts)
+                  const late = waitsForUs(t) && isLate(t.updatedAt, DAY_LATE_MS)
                   return (
-                    <tr key={t.id} {...rowOpen(() => setOpened(t.id), t.id === opened && 'active')}>
+                    <tr key={t.id} {...rowOpen(() => setOpened(t.id), t.id === opened && 'active', late && 'late')}
+                      title={late ? 'Ждёт ответа больше суток' : undefined}>
                       <td><button type="button" className="row-link" onClick={() => setOpened(t.id)}>{t.clinicName}</button></td>
                       <td>{t.viaBot ? (t.escalated ? '💬 Помощь — бот передал вам' : '💬 Помощь — ответил бот') : ticketKind(t.kind)}<span className="hint"> · {t.preview}</span></td>
                       <td><span className={`chip small ${cls}`}>{status}</span></td>

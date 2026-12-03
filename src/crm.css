@@ -755,6 +755,14 @@ details.agreement-box { max-height: none; }
 .day-bottom .waiting-line { flex: 1 1 260px; width: auto; margin: 0; }
 .waiting-line.callbacks-line { background: var(--wait-bg); color: var(--wait-ink); }
 .day-bottom .callbacks-line { flex: 0 1 auto; }
+/* Давно ждёт ответа (lib/late.ts, 2026-12-03, владелец: «обращения легко забываются»): строка «📞 Перезвонить» — красная
+   (bad-bg/bad-ink), строки списков — тонкая полоска bad-ink слева, без заливки: замечаешь, но список спокойный */
+.waiting-line.callbacks-line.late { background: var(--bad-bg); color: var(--bad-ink); }
+.calm-row.late, .callback.late { box-shadow: inset 3px 0 0 var(--bad-ink); }
+.callback.late { padding-left: 10px; }
+.table tr.late > td:first-child { box-shadow: inset 3px 0 0 var(--bad-ink); }
+/* Число у режима «Обратной связи» («Обращения» ждут ответа) — та же красная таблетка, что в меню */
+.segments button .nav-count { margin-left: 6px; vertical-align: 1px; }
 @media (max-width: 760px) {
   .day-bottom { position: fixed; z-index: 6; left: 10px; right: 10px; flex-wrap: nowrap; margin: 0;
     bottom: calc(72px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }

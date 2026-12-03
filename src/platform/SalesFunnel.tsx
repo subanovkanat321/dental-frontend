@@ -10,6 +10,7 @@ import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { HelpHint } from '../help/HelpHint'
 import { formatPhone, shortDate, todayIn } from '../lib/time'
+import { refreshPlatformAttention } from './attention'
 
 type Lead = Schemas['SalesFunnelLead']
 type Stage = NonNullable<Lead['stage']>
@@ -86,6 +87,7 @@ function LeadCard({ lead: l, today }: { lead: Lead; today: string }) {
       setEditing(false)
       void client.invalidateQueries({ queryKey: ['platform-funnel'] })
       void client.invalidateQueries({ queryKey: ['platform-applications'] })
+      refreshPlatformAttention(client)
     },
   })
   const late = l.nextStepOn && l.nextStepOn < today

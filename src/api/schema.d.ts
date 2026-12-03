@@ -7620,6 +7620,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/applications": {
         parameters: {
             query?: never;
@@ -9372,6 +9388,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["revenue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/requests/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requestCount"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15784,6 +15816,14 @@ export interface components {
             /** Format: int32 */
             autoInvited: number;
         };
+        PlatformAttentionCounts: {
+            /** Format: int32 */
+            tickets: number;
+            /** Format: int32 */
+            applications: number;
+            /** Format: int32 */
+            payments: number;
+        };
         ClinicApplicationsApplicationView: {
             /** Format: int64 */
             id: number;
@@ -17293,6 +17333,10 @@ export interface components {
             date?: string;
             /** Format: int64 */
             totalSom: number;
+        };
+        AppointmentControllerRequestCount: {
+            /** Format: int32 */
+            count: number;
         };
         AppointmentServiceReportRow: {
             /** Format: int64 */
@@ -32361,6 +32405,26 @@ export interface operations {
             };
         };
     };
+    attention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAttentionCounts"];
+                };
+            };
+        };
+    };
     applications: {
         parameters: {
             query?: never;
@@ -34812,6 +34876,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevenueView"];
+                };
+            };
+        };
+    };
+    requestCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentControllerRequestCount"];
                 };
             };
         };

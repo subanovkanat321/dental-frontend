@@ -24,6 +24,8 @@ import { CloseButton } from '../layout/SheetHead'
 import type { BookPreset } from './ComebackTab'
 import { WindowCard } from '../schedule/FreeWindows'
 import { useFreeWindows, waitingCount } from '../schedule/windowsModel'
+import { DAY_LATE_MS, isLate } from '../lib/late'
+import { waitingRequest } from '../layout/patientsCounts'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -69,6 +71,7 @@ export function WaitlistTab({ me, onOpen, onBook }: { me: Me; onOpen: (patientId
           const name = e.patient?.fullName ?? 'пациент'
           return (
             <CalmRow key={e.id} open={() => onOpen(e.patient!.id)} name={e.patient?.fullName}
+              late={waitingRequest(e) && isLate(e.createdAt, DAY_LATE_MS) && 'Заявка ждёт ответа больше суток — предложите окно или запишите'}
               flags={<>
                 {booked && <span className="chip s-ok waitlist-booked">✅ Записан {shortDate(e.upcoming!.startAt, true)}</span>}
                 {/* Заявка пациента «Подберите мне время» (V289): не запись — подобрать окно и «Предложить» */}

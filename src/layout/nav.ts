@@ -48,10 +48,18 @@ export type Counts = Partial<Record<string, number>>
 
 /**
  * Заметное число — красная точка-счётчик (с 2026-11-20, шаг 6А; раньше бирюзовое): новое, что ждёт действия;
- * остальные — серым. Всегда заметные — вопросы пациентов, просроченные задачи и обращения (новые и «перезвонить» сегодня); «Лист ожидания» — когда в нём
- * есть новые с прошлого захода (Shell, layout/waitlistSeen.ts).
+ * остальные — серым. Всегда заметные — вопросы пациентов, просроченные задачи и необработанные обращения (2026-12-03,
+ * владелец: «обращения легко забываются… пока вопрос не решён, красным отображать эту вкладку»):
+ * - «Записаны» — заявки пациентов из бота и с сайта ждут «Подтвердить» (сервер: /api/appointments/requests/count);
+ * - «Запросы» — «Второе мнение» города без нашего ответа;
+ * - `schedule` — у самого раздела «Расписание» (подразделов нет): кому перезвонить сегодня — новые обращения «Не
+ *   записался» и «перезвонить» сегодня или раньше (строка «📞 Перезвонить» внизу дня; /api/leads/summary);
+ * - «Платформа → Обратная связь» — обращения клиник ждут ответа и запросы на удаление клиники; «Платформа → Клиники» —
+ *   новые заявки с /join и оплаты на проверке (/api/platform/attention).
+ * «Лист ожидания» — красный, когда есть кого позвать (patientsCounts.ts); «Дни рождения» — когда есть кого поздравить.
  */
-export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks'])
+export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks', 'patients/booked', 'patients/opinions',
+  'schedule', 'platform/feedback', 'platform/clinics'])
 
 /**
  * Числа «сколько всего», а не «что сделать»: серыми видны у подраздела, в сумму у раздела идут, только когда заметные
@@ -151,6 +159,11 @@ export function countOf(counts: Counts, page: Page, key: string): number {
 export function sumOf(counts: Counts, page: Page, subs: Sub[], loudSet?: ReadonlySet<string>): { total: number; loud: boolean } {
   let total = 0
   let loud = false
+  // У раздела без подразделов («Расписание») число — его собственное, ключ — имя раздела
+  if (subs.length === 0) {
+    const own = counts[page] ?? 0
+    return { total: own, loud: own > 0 && (loudSet ?? LOUD).has(page) }
+  }
   for (const s of subs) {
     const n = countOf(counts, page, s.key)
     const isLoudHere = n > 0 && isLoud(loudSet, page, s.key)
@@ -159,6 +172,23 @@ export function sumOf(counts: Counts, page: Page, subs: Sub[], loudSet?: Readonl
     if (isLoudHere) loud = true
   }
   return { total, loud }
+}
+
+/**
+ * Подпись числа для читалок экрана: что именно ждёт («Вопросы: 3 без ответа»). Неизвестное — «Название · 3».
+ * `key` — подраздел; null — сам раздел (у кнопки раздела в меню).
+ */
+export function countLabel(page: Page, key: string | null, title: string, n: number): string {
+  switch (key == null ? page : `${page}/${key}`) {
+    case 'schedule': return `${title}: перезвонить — ${n}`
+    case 'patients/questions': return `${title}: ${n} без ответа`
+    case 'patients/opinions': return `${title}: ${n} без ответа`
+    case 'patients/booked': return `${title}: заявок ждут подтверждения — ${n}`
+    case 'patients/tasks': return `${title}: просрочено — ${n}`
+    case 'platform/feedback': return `${title}: обращений без ответа — ${n}`
+    case 'platform/clinics': return `${title}: ждут решения — ${n}`
+    default: return key == null ? `${title}: новое — ${n}` : `${title} · ${n}`
+  }
 }
 
 /**

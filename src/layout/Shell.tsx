@@ -9,7 +9,7 @@ import { openSub, subHref, useSub } from '../lib/sub'
 import { matches, useMedia } from '../lib/useMedia'
 import { isUiV2 } from '../lib/uiVersion'
 import { CLINIC_ALIAS, SETTINGS_ALIAS } from '../settings/items'
-import { countOf, currentSub, innerTabInHash, innerTabsOf, isLoud, leanOf, LOUD, subsOf, sumOf, visibleSubs, type Counts, type Sub } from './nav'
+import { countLabel, countOf, currentSub, innerTabInHash, innerTabsOf, isLoud, leanOf, LOUD, subsOf, sumOf, visibleSubs, type Counts, type Sub } from './nav'
 import { NavCount } from './NavCount'
 import { usePatientsCounts } from './patientsCounts'
 import { NavContext, type NavApi } from './useSection'
@@ -42,6 +42,8 @@ import { useUnread } from '../bell/api'
 import { useFullView } from '../lib/fullView'
 import { confirmLeave } from '../lib/unsaved'
 import { showsPlatform } from '../platform/platformAccess'
+import { usePlatformAttention } from '../platform/attention'
+import { useLeadAttention } from '../patients/leadsApi'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -133,12 +135,17 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const overdueTasks = useTaskSummary(Boolean(me.doctor)).data?.overdue ?? 0
   // Позиций к заказу у поставщиков — серым числом у «Склад → Заказ»
   const toOrder = usePurchaseCount(Boolean(me.doctor)).data?.count ?? 0
-  // Запросы «Второе мнение» города без нашего ответа — серым числом у «Пациенты → Запросы»
+  // Запросы «Второе мнение» города без нашего ответа — красным у «Пациенты → Запросы» (с 2026-12-03; раньше серым)
   const opinions = useOpinionCount(Boolean(me.doctor)).data?.count ?? 0
+  // Кому перезвонить сегодня (обращения «Не записался», строка «📞 Перезвонить» внизу дня) — красным у «Расписания»
+  const callbacks = useLeadAttention(Boolean(me.doctor)).data?.attention ?? 0
+  // «Платформа»: обращения клиник без ответа, заявки, оплаты на проверке — красным (platform/attention.ts)
+  const platformCounts = usePlatformAttention(me)
   // Лист ожидания, дни рождения, «Попросите оценку» — что считается и когда красное: patientsCounts.ts
   const patientsSub = useSub('patients')
   const patientsCounts = usePatientsCounts(me, page === 'patients' && patientsSub === 'waitlist')
-  const counts: Counts = { 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions, ...patientsCounts.counts }
+  const counts: Counts = { 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions,
+    schedule: callbacks, ...patientsCounts.counts, ...platformCounts }
   const loudKey = patientsCounts.loud.join(' ')
   const loud = useMemo<ReadonlySet<string>>(() => (loudKey ? new Set([...LOUD, ...loudKey.split(' ')]) : LOUD), [loudKey])
   // Открытый подраздел каждого раздела (адрес или последний открытый) и пункт «Настроек»
@@ -369,7 +376,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
         <Fragment key={s.key}>
           {head}
           <a className={on ? `${className} active` : className} href={subHref(key, s.key)} aria-current={on ? 'page' : undefined}
-            aria-label={n ? `${s.title} · ${n}` : undefined}
+            aria-label={n ? countLabel(key, s.key, s.title, n) : undefined}
             onClick={(e) => { e.preventDefault(); goSub(key, s.key) }}>
             <SubIcon page={key} sub={s.key} />
             <span className="nav-sub-title">{s.title}</span>
@@ -435,14 +442,14 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
                 <div className="nav-row">
                   <button type="button" className={['nav', s.key === page ? 'active' : ''].join(' ').trim()} data-section={s.key} data-tour={`nav-${s.key}`}
                     aria-current={s.key === page ? 'page' : undefined}
-                    aria-label={narrow ? (total > 0 ? `${s.title} · новое: ${total}` : s.title) : undefined}
+                    aria-label={narrow ? (total > 0 ? `${s.title} · ${countLabel(s.key, null, s.title, total).slice(s.title.length + 2)}` : s.title) : undefined}
                     {...(subs.length ? {} : tipOn(s.title))}
                     {...(sheetable(s.key) ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': sheet === s.key } : {})}
                     onPointerDown={(e) => { pointer.current = e.pointerType }}
                     onKeyDown={(e) => flyKey(s.key, e)}
                     onClick={(e) => clickSection(s.key, e)}>
                     <Icon name={s.key} filled={filled} /> <span>{s.title}</span>
-                    <NavCount badge n={total} loud={sum.loud} label={`${s.title}: новое — ${total}`} />
+                    <NavCount badge n={total} loud={sum.loud} label={countLabel(s.key, null, s.title, total)} />
                   </button>
                   {subs.length > 0 && (
                     <button type="button" className="nav-chev" aria-expanded={open} aria-label={`${open ? 'Свернуть' : 'Раскрыть'} подразделы: ${s.title}`}

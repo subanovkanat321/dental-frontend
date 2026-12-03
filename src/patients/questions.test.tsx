@@ -62,7 +62,7 @@ test('«Вопросы»: бейдж, список, черновик ИИ пра
   renderApp()
   // Число новых — у раздела в меню (сумма подразделов: лист ожидания пуст) и у подраздела «Вопросы»
   expect(await screen.findByLabelText('Пациенты: новое — 2')).toHaveTextContent('2')
-  await userEvent.click(await findSub('Вопросы · 2'))
+  await userEvent.click(await findSub('Вопросы: 2 без ответа'))
   const table = await screen.findByRole('list', { name: 'Вопросы пациентов' })
   expect(table).toHaveTextContent('Айгуль Т.')
   expect(table).toHaveTextContent('Нет в базе клиники')
@@ -80,7 +80,7 @@ test('«Вопросы»: бейдж, список, черновик ИИ пра
   await userEvent.click(within(panel).getByRole('button', { name: 'Отправить' }))
   expect(await within(panel).findByRole('status')).toHaveTextContent('Ответ отправлен пациенту')
   expect(answers).toEqual([{ text: 'Здравствуйте! Чистка — от 2500 сом, точная стоимость — после осмотра. Ждём вас!' }])
-  expect(await findSub('Вопросы · 1')).toBeInTheDocument()
+  expect(await findSub('Вопросы: 1 без ответа')).toBeInTheDocument()
 
   await userEvent.click(screen.getByRole('tab', { name: 'Отвеченные' }))
   expect(await screen.findByRole('list', { name: 'Вопросы пациентов' })).toHaveTextContent('Айгуль Т.')

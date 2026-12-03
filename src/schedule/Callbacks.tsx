@@ -4,18 +4,20 @@ import { DateInput } from '../layout/DateInput'
 import { formatPhone, todayIn } from '../lib/time'
 import { callbackText, CHANNEL_TITLE, useLeadStatus, type Lead } from '../patients/leadsApi'
 import { AttentionDialog } from './AttentionDialog'
-import { CALL_REASONS, callbacksOn, defaultCallbackDay, leadName, outcome, REASON_TITLE, type Reason } from './callbacksModel'
+import { CALL_REASONS, callbacksOn, defaultCallbackDay, leadLate, leadName, outcome, REASON_TITLE, type Reason } from './callbacksModel'
 import '../patients/leads.css'
 
 /**
  * «📞 Перезвонить: N ›» — строка внизу дня (рядом с «Лист ожидания»): кому перезвонить в этот день. Вместо подраздела
  * «Пациенты → Обращения» (2026-11-30): обращения заводят прямо в «Новой записи» («Не записался»), а напоминание —
- * здесь, где регистратура и так смотрит весь день. Никого — строки нет.
+ * здесь, где регистратура и так смотрит весь день. Никого — строки нет. Есть просроченные (leadLate) — строка красная;
+ * число тех же обращений — красным у «Расписания» в меню (2026-12-03).
  */
-export function CallbacksLine({ count, onOpen }: { count: number; onOpen: () => void }) {
+export function CallbacksLine({ count, late = false, onOpen }: { count: number; late?: boolean; onOpen: () => void }) {
   if (count === 0) return null
   return (
-    <button type="button" className="waiting-line callbacks-line" onClick={onOpen}>
+    <button type="button" className={late ? 'waiting-line callbacks-line late' : 'waiting-line callbacks-line'} onClick={onOpen}
+      aria-label={`Перезвонить: ${count}${late ? ', есть давно ждущие' : ''}`}>
       <span aria-hidden="true">📞</span> Перезвонить: {count}
       <span className="waiting-line-go" aria-hidden="true">›</span>
     </button>
@@ -46,7 +48,7 @@ export function CallbacksDialog({ leads, date, onBook, onClose }: {
           const who = leadName(l, formatPhone)
           const sub = [l.wish, CHANNEL_TITLE[l.channel], l.mine ? null : l.responsibleName].filter(Boolean).join(' · ')
           return (
-            <li key={l.id} className="callback" aria-label={who}>
+            <li key={l.id} className={leadLate(l) ? 'callback late' : 'callback'} aria-label={who}>
               <div className="callback-head">
                 <strong>{who}</strong>
                 {l.callbackAt

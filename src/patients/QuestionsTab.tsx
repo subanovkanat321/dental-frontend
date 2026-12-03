@@ -11,6 +11,7 @@ import { EmptyState } from '../layout/EmptyState'
 import { Loading, Spinner } from '../layout/Loading'
 import { HeadTools, SubHelp } from '../layout/PageHead'
 import { CalmRow } from './CalmList'
+import { isLate, QUESTION_LATE_MS } from '../lib/late'
 
 type Question = Schemas['PatientQuestionsQuestionView']
 
@@ -92,6 +93,7 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
         <ul className="calm-list" aria-label="Вопросы пациентов">
           {list.data.questions!.map((q) => (
             <CalmRow key={q.id} open={() => onOpen(q.id)} active={q.id === selected} name={who(q)}
+              late={!done && q.status === 'NEW' && isLate(q.createdAt, QUESTION_LATE_MS) && 'Ждёт ответа больше 2 часов'}
               sub={q.text}
               meta={<>
                 <span>{shortDate(q.createdAt!, true)}</span>
