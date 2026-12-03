@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  CARIES_STAGES, isMode, MODE_STEPS, MODES, numberedLabels, PARTS, UI, WISDOM,
+  BITES, CARIES_STAGES, isMode, MODE_STEPS, MODES, numberedLabels, PARTS, UI, WISDOM,
   type AtlasMode, type AtlasView, type Lang, type PartId, type WisdomPosition,
 } from './content'
 import type { AtlasEngine, ScreenPoint } from './engine/engine'
+import type { BiteType } from './geometry/bite'
 import { isFdi } from './fdi'
 import { atlasLabels, infoText } from './labels'
 import { Schematic } from './Schematic'
@@ -49,6 +50,9 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const [fdi, setFdi] = useState<number | null>(startTooth)
   const [wisdom, setWisdom] = useState<WisdomPosition>('vertical')
   const [roots, setRoots] = useState(false)
+  const [bite, setBite] = useState<BiteType>('normal')
+  // Челюсти разведены (как всегда было), «Сомкнуть» или выбор прикуса — смыкаются
+  const [closed, setClosed] = useState(false)
   const [lang, setLang] = useState<Lang>(initialLang)
   const [status, setStatus] = useState<Status>(() => (hasWebGL() ? 'loading' : 'nogl'))
   const [error, setError] = useState('')
@@ -127,6 +131,8 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   useEffect(() => { engine?.setTooth(fdi) }, [engine, fdi])
   useEffect(() => { engine?.setWisdom(wisdom) }, [engine, wisdom])
   useEffect(() => { engine?.setRoots(roots) }, [engine, roots])
+  useEffect(() => { engine?.setBite(bite) }, [engine, bite])
+  useEffect(() => { engine?.setClosed(closed) }, [engine, closed])
   useEffect(() => { engine?.setAnchors(labels.map((l) => l.at)) }, [engine, labels])
 
   const chooseView = (v: AtlasView) => {
@@ -141,6 +147,15 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   }
   const steps = view === 'tooth' ? MODE_STEPS[mode] : undefined
   const info = infoText(view, mode, stage, part, fdi, wisdom, lang)
+  const biteInfo = BITES.find((b) => b.id === bite)!
+  // Телефон, челюсть без выбранного зуба: в карточке под моделью — прикус (3 строки и «ещё»), а не подсказка
+  const biteCard = narrow && view === 'jaw' && fdi == null && status !== 'nogl'
+  const phoneInfo = biteCard ? { name: `${t.bite}: ${biteInfo[lang].name.toLowerCase()}`, text: biteInfo[lang].text } : info
+  const chooseBite = (b: BiteType) => {
+    setBite(b)
+    // Прикус видно только при сомкнутых зубах
+    setClosed(true)
+  }
 
   return (
     <div ref={rootRef} className="atlas" data-view={view}>
@@ -206,7 +221,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
       </div>
 
       <footer className="atlas-bottom">
-        {info && narrow && <InfoCard info={info} more={t.more} less={t.less} clamp />}
+        {phoneInfo && narrow && <InfoCard info={phoneInfo} more={t.more} less={t.less} clamp />}
         {view === 'tooth' && (
           <>
             {mode === 'caries' && (
@@ -236,6 +251,24 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
               ))}
             </div>
           </>
+        )}
+        {view === 'jaw' && status !== 'nogl' && (
+          <div className="atlas-bite">
+            <div className="atlas-bite-row">
+              {/* Виды прикуса — лентой чипов, как состояния зуба; смыкание — отдельной кнопкой справа */}
+              <div className="atlas-chips atlas-bites" role="radiogroup" aria-label={t.bite}>
+                <span className="atlas-stage-title">{t.bite}:</span>
+                {BITES.map((b) => (
+                  <button key={b.id} type="button" role="radio" aria-checked={bite === b.id} className={bite === b.id ? 'active' : ''}
+                    onClick={(e) => { chooseBite(b.id); reveal(e.currentTarget) }}>{b[lang].name}</button>
+                ))}
+              </div>
+              <button type="button" className="atlas-jaws" onClick={() => setClosed(!closed)}>
+                {closed ? t.openJaws : t.closeJaws}
+              </button>
+            </div>
+            {!narrow && <p className="atlas-bite-note" aria-live="polite"><strong>{biteInfo[lang].name}.</strong> {biteInfo[lang].text}</p>}
+          </div>
         )}
         {view === 'jaw' && (
           <div className="atlas-fdi">

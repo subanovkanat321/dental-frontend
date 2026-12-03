@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 
 import type { AtlasMode, AtlasView, PartId, WisdomPosition } from '../content'
 import { ALL_FDI } from '../fdi'
+import type { BiteType } from '../geometry/bite'
 import { toothTip } from '../geometry/jawModel'
 import { CUT_X, type ToothGroup } from '../geometry/toothModel'
 import type { MeshData } from '../geometry/mesher'
@@ -37,6 +38,10 @@ export interface AtlasEngine {
   setTooth(fdi: number | null): void
   setWisdom(pos: WisdomPosition): void
   setRoots(show: boolean): void
+  /** Вид прикуса на «Челюсти» (переход плавный). */
+  setBite(bite: BiteType): void
+  /** Сомкнуть (true) или раскрыть челюсти — плавно; без анимаций в системе — сразу. */
+  setClosed(closed: boolean): void
   /** Точки меток (координаты модели). */
   setAnchors(points: readonly (readonly [number, number, number])[]): void
   replay(): void
@@ -192,6 +197,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   let tooth_fdi: number | null = null
   let wisdomPos: WisdomPosition = 'vertical'
   let roots = false
+  let bite: BiteType = 'normal'
+  let closed = false
   let anchors: readonly (readonly [number, number, number])[] = []
   let custom: CustomScene | null = null
   let customStart = 0
@@ -312,8 +319,11 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   function fitView(v: AtlasView): { target: THREE.Vector3; dir: THREE.Vector3; distance: number } {
     const c = CAMERAS[v]
     const dir = new THREE.Vector3(...c.pos).sub(new THREE.Vector3(...c.target)).normalize()
+    // Дистальный и мезиальный прикус видно сбоку: челюсть — вполоборота
+    if (v === 'jaw') dir.applyAxisAngle(UP, SIDE_BITES.includes(bite) ? SIDE_YAW : 0)
     const fallback = { target: new THREE.Vector3(...c.target), dir, distance: startDistance(c) }
-    const model = custom ? [] : modelPoints(v)
+    // Челюсть — всегда по раскрытому положению: смыкание и вид прикуса камеру не двигают
+    const model = custom ? [] : v === 'jaw' && jaw ? jaw.withFitPose(() => modelPoints(v)) : modelPoints(v)
     if (!model.length || !width || !height) return fallback
     basis.z.copy(dir)
     basis.x.crossVectors(camera.up, basis.z).normalize()
@@ -352,8 +362,39 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     controls.maxDistance = Math.max(CAMERAS[v].max, distance * 1.6)
   }
 
+  /** Плавный облёт камеры к новому «виду целиком» (смена прикуса); null — нет облёта. */
+  let fly: { pos0: THREE.Vector3; pos1: THREE.Vector3; t0: THREE.Vector3; t1: THREE.Vector3; since: number } | null = null
+  function flyTo(v: AtlasView) {
+    const fit = fitView(v)
+    const pos1 = fit.target.clone().addScaledVector(fit.dir, fit.distance)
+    home.copy(fit.target)
+    applyLimits(v, fit.distance)
+    if (reducedMotion()) {
+      fly = null
+      controls.target.copy(fit.target)
+      camera.position.copy(pos1)
+      controls.update()
+      return
+    }
+    fly = { pos0: camera.position.clone(), pos1, t0: controls.target.clone(), t1: fit.target, since: now() }
+  }
+  /** Облёт по дуге вокруг цели (а не по прямой сквозь модель); пользователь взялся за модель — облёт прекращён. */
+  function flyStep(t: number) {
+    if (!fly) return
+    const k = Math.min(1, (t - fly.since) / 1.1)
+    const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2
+    const target = fly.t0.clone().lerp(fly.t1, e)
+    const a = fly.pos0.clone().sub(fly.t0), b = fly.pos1.clone().sub(fly.t1)
+    const off = new THREE.Vector3().copy(a).normalize().lerp(b.clone().normalize(), e).normalize().multiplyScalar(a.length() + (b.length() - a.length()) * e)
+    controls.target.copy(target)
+    camera.position.copy(target).add(off)
+    if (k >= 1) fly = null
+  }
+  controls.addEventListener('start', () => { fly = null })
+
   /** Камера — в «вид целиком» (смена вида, «Вернуть вид»). */
   function placeCamera(v: AtlasView) {
+    fly = null
     const fit = fitView(v)
     home.copy(fit.target)
     controls.target.copy(fit.target)
@@ -408,6 +449,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
         jaw = createJawScene(materials, g)
         jaw.select(tooth_fdi)
         jaw.setRoots(roots)
+        jaw.setBite(bite, now(), false)
+        jaw.setClosed(closed, now(), false)
         scene.add(jaw.root)
       }
       if (v === 'wisdom' && !wisdom) {
@@ -514,6 +557,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   const frame = (ts: number) => {
     adapt(ts)
     const t = now()
+    flyStep(t)
     controls.update()
     let step = 0
     if (custom) {
@@ -522,13 +566,17 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       if (wisdom) wisdom.root.visible = false
       custom.update(t - customStart)
     } else if (view === 'tooth') step = tooth.update(t)
-    else if (view === 'jaw') jaw?.update(t)
-    else wisdom?.update(t)
+    else if (view === 'jaw' && jaw) {
+      jaw.update(t)
+      if (jaw.moving(t)) busy(0.1)
+    } else wisdom?.update(t)
     if (t < busyUntil) renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
     // Метки: проекция на экран. На разрезе метка лежит на плоскости среза — с обратной стороны не видна
     const w = canvas.clientWidth, h = canvas.clientHeight
-    const points = anchors.map(([x, y, z]) => {
+    // Челюсть: метка выбранного зуба едет вместе с нижней челюстью (смыкание, вид прикуса)
+    const live = view === 'jaw' && jaw && !custom && tooth_fdi != null && anchors.length === 1 ? [jaw.labelPoint(tooth_fdi)] : anchors
+    const points = live.map(([x, y, z]) => {
       v3.set(x, y, z).project(camera)
       let visible = v3.z < 1
       if (view === 'tooth' && !custom) {
@@ -576,6 +624,17 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       roots = show
       jaw?.setRoots(show)
       if (view === 'jaw') refit()
+    },
+    setBite(next) {
+      const turn = SIDE_BITES.includes(next) !== SIDE_BITES.includes(bite)
+      bite = next
+      jaw?.setBite(next, now(), !reducedMotion())
+      // Ракурс поменялся (спереди ↔ вполоборота) — облететь, если пациент сам не крутил модель
+      if (turn && view === 'jaw' && jaw && !userMoved && !custom) flyTo('jaw')
+    },
+    setClosed(next) {
+      closed = next
+      jaw?.setClosed(next, now(), !reducedMotion())
     },
     setAnchors(points) {
       anchors = points
@@ -634,6 +693,16 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       renderer.forceContextLoss()
     },
   }
+}
+
+const UP = new THREE.Vector3(0, 1, 0)
+/** Прикусы, которые показываем вполоборота (сдвиг челюсти вперёд-назад спереди не виден), и угол поворота. */
+const SIDE_BITES: readonly BiteType[] = ['distal', 'mesial']
+const SIDE_YAW = 1.2
+
+/** В системе выключены анимации — переходы челюстей сразу в конечное положение. */
+function reducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 /** Кадр дольше этого (мс) в среднем — снижаем качество. 40 мс ≈ 25 кадров в секунду. */

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
 import { Atlas } from './Atlas'
-import { MODE_LABELS, MODES, numberedLabels, PARTS, type PartId } from './content'
+import { BITES, MODE_LABELS, MODES, numberedLabels, PARTS, type PartId } from './content'
 import type { AtlasEngine, EngineCallbacks } from './engine/engine'
 import { stepAt, groupsFor } from './engine/toothScene'
 import { ALL_FDI, fdiToIndex, indexToFdi, toothTitle } from './fdi'
@@ -21,7 +21,7 @@ vi.mock('./engine/engine', () => ({
     engine.cb = cb
     engine.api = {
       setView: vi.fn(), setMode: vi.fn(), setCariesStage: vi.fn(), setPart: vi.fn(), setTooth: vi.fn(), setWisdom: vi.fn(),
-      setRoots: vi.fn(), setAnchors: vi.fn(), replay: vi.fn(), resetView: vi.fn(), setCameraPose: vi.fn(), setCustom: vi.fn(), dispose: vi.fn(),
+      setRoots: vi.fn(), setBite: vi.fn(), setClosed: vi.fn(), setAnchors: vi.fn(), replay: vi.fn(), resetView: vi.fn(), setCameraPose: vi.fn(), setCustom: vi.fn(), dispose: vi.fn(),
     }
     return engine.api
   },
@@ -179,6 +179,49 @@ describe('<Atlas />', () => {
     expect(screen.getByRole('tab', { name: 'Жаак' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('прикус: выбор вида смыкает челюсти и показывает, что это; «Раскрыть» / «Сомкнуть» — в движок', async () => {
+    render(<Atlas initialView="jaw" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const api = engine.api!
+    const group = screen.getByRole('radiogroup', { name: 'Прикус' })
+    expect(within(group).getAllByRole('radio').map((b) => b.textContent)).toEqual(BITES.map((b) => b.ru.name))
+    // Сначала — как было: правильный прикус, челюсти разведены
+    expect(within(group).getByRole('radio', { name: 'Правильный' })).toHaveAttribute('aria-checked', 'true')
+    expect(api.setBite).toHaveBeenLastCalledWith('normal')
+    expect(api.setClosed).toHaveBeenLastCalledWith(false)
+    expect(screen.getByText(BITES[0]!.ru.text)).toBeInTheDocument()
+
+    fireEvent.click(within(group).getByRole('radio', { name: 'Глубокий' }))
+    expect(api.setBite).toHaveBeenLastCalledWith('deep')
+    expect(api.setClosed).toHaveBeenLastCalledWith(true)
+    expect(within(group).getByRole('radio', { name: 'Глубокий' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText(BITES.find((b) => b.id === 'deep')!.ru.text)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Раскрыть' }))
+    expect(api.setClosed).toHaveBeenLastCalledWith(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Сомкнуть' }))
+    expect(api.setClosed).toHaveBeenLastCalledWith(true)
+    // Вид прикуса при этом не меняется; выбор зуба — работает как раньше
+    expect(api.setBite).toHaveBeenLastCalledWith('deep')
+    fireEvent.click(screen.getByRole('button', { name: '36' }))
+    expect(api.setTooth).toHaveBeenLastCalledWith(36)
+  })
+
+  it('прикус по-кыргызски; без WebGL выбора прикуса нет', async () => {
+    const { unmount } = render(<Atlas initialView="jaw" lang="ky" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const group = screen.getByRole('radiogroup', { name: 'Тиштешүү' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'Мезиалдык' }))
+    expect(engine.api!.setBite).toHaveBeenLastCalledWith('mesial')
+    expect(screen.getByText(BITES.find((b) => b.id === 'mesial')!.ky.text)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ачуу' })).toBeInTheDocument()
+    unmount()
+
+    webgl.ok = false
+    render(<Atlas initialView="jaw" />)
+    expect(screen.queryByRole('radiogroup', { name: 'Прикус' })).toBeNull()
+  })
+
   it('метки двигаются по кадрам движка, невидимые скрыты', async () => {
     render(<Atlas />)
     await waitForSlow(() => expect(engine.cb).not.toBeNull())
@@ -244,6 +287,16 @@ describe('<Atlas />', () => {
         sh.mockRestore()
         ch.mockRestore()
       }
+    })
+
+    it('челюсть: под моделью — карточка выбранного прикуса, выбрали зуб — его карточка', async () => {
+      render(<Atlas initialView="jaw" />)
+      await waitForSlow(() => expect(engine.api).not.toBeNull())
+      expect(screen.getByRole('heading', { name: 'Прикус: правильный' }).closest('aside')).toHaveClass('compact')
+      fireEvent.click(screen.getByRole('radio', { name: 'Открытый' }))
+      expect(screen.getByRole('heading', { name: 'Прикус: открытый' })).toBeInTheDocument()
+      act(() => engine.cb!.onPickTooth(11))
+      expect(screen.getByRole('heading', { name: '11 — центральный резец, верх справа' })).toBeInTheDocument()
     })
 
     it('челюсть: сетка номеров свёрнута под «Зуб по номеру», рядом — «Корни»', async () => {
