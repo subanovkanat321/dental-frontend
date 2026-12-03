@@ -88,3 +88,9 @@ test('кнопка — только если есть под неё клиник
   expect(cityIn('Ош', 'ky')).toBe('Ошто')
   expect(cityIn('Джалал-Абад', 'ky')).toBe('Жалал-Абадда')
 })
+
+test('«Детский врач»: детская клиника (V310 бэкенда) — «Детская клиника — лечат только детей»', () => {
+  const kids = ALL.map((c) => (c.name === 'Ак-Тиш' ? { ...c, audience: 'KIDS' as const } : c))
+  expect(pickClinics({ clinics: kids, preset: 'kids', topic: null, city: 'Бишкек', lang: 'ru' }).map((r) => [r.c.name, r.reasons[0]!.text]))
+    .toEqual([['Ак-Тиш', 'Детская клиника — лечат только детей']])
+})

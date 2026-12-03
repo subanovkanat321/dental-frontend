@@ -55,6 +55,7 @@ import { REASON_TEXT, reasonLine, type CancelReason } from './cancelReasons'
 import { colleagueMarkText, colleagueTimeOf } from './chairTime'
 import { refreshAppointmentData, useAppointmentAction } from './useAppointmentAction'
 import { VisitDocs } from '../print/VisitDocs'
+import { BraveDocs } from '../print/BraveCertificate'
 import { LessonPicker } from '../learn/LessonButton'
 import { Fold } from '../layout/Fold'
 import { AfterVisit } from '../print/VisitReport'
@@ -464,6 +465,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           )}
           {/* Квитанция — строкой сразу под оплатой: «Печать» и «Отправить пациенту» (раньше — под «Ещё») */}
           {a.status === 'DONE' && canEdit && <VisitDocs appointment={a} me={me} memo={false} />}
+          {/* «Смелый пациент» (V310 бэкенда): ребёнку младше 12 — печать и «Отправить родителю»; сервер решает, кому */}
+          {a.status === 'DONE' && canEdit && <BraveDocs appointment={a} />}
           {/* «Записать на следующий визит»: главная — внизу (телефон) или здесь залитой (компьютер); при оплате или
               долге — обычной кнопкой, главная у них — оплата */}
           {a.status === 'DONE' && canBook && !(phone && kind === 'next-visit') && (

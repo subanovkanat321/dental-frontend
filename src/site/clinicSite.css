@@ -650,7 +650,9 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
 .cs-form .wiz-reasons .wiz-card.reason .svc-emoji { width: auto; height: auto; background: none; font-size: 1rem; }
 .cs-form .wiz-reasons .wiz-card.reason .hint,
 .cs-form .wiz-reasons .wiz-card.reason .chevron { display: none; }
-.cs-form .wiz-reasons .wiz-card.reason strong { font-weight: 600; white-space: nowrap; }
+.cs-form .wiz-reasons .wiz-card.reason { max-width: 100%; }
+.cs-form .wiz-reasons .wiz-card.reason strong { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { .cs-form .wiz-reasons .wiz-card.reason strong { white-space: normal; } }
 .cs-form .wiz-reasons .wiz-card.reason[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: #fff; }
 .cs-form .wiz-reasons .wiz-card.reason.other { border-style: dashed; }
 

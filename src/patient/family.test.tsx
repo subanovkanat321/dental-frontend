@@ -182,3 +182,14 @@ test('«Мои записи» по-русски и по-кыргызски: чь
   expect(await screen.findByRole('heading', { name: 'Ваш ближайший приём' })).toBeInTheDocument()
   expect(cancelled).toEqual(['12'])
 })
+
+test('детская клиника: «Себя» нет — по умолчанию ребёнок из семьи', async () => {
+  fakeTelegram()
+  bookingServer(() => mom({ audience: 'KIDS', bookings: [] }), () => childBooking)
+  const user = userEvent.setup()
+  renderApp()
+  await pickSlot(user, tomorrow, '10:00')
+  const who = await screen.findByRole('group', { name: 'Кого записываем?' })
+  expect(within(who).queryByRole('button', { name: /Себя/ })).toBeNull()
+  expect(within(who).getByRole('button', { name: 'Аружан Асанова' })).toHaveAttribute('aria-pressed', 'true')
+})

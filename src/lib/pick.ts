@@ -28,6 +28,8 @@ export type PickClinic = {
   weekends?: boolean | null
   evenings?: boolean | null
   kids?: boolean | null
+  /** профиль клиники (V310 бэкенда): KIDS — «Детская клиника» в «почему здесь» */
+  audience?: 'MIXED' | 'KIDS' | 'ADULTS' | null
   installments?: boolean | null
   verified?: boolean | null
   lat?: number | null
@@ -116,6 +118,7 @@ export const PICK_TEXTS = {
     weekend: 'Работают в субботу или воскресенье',
     installments: 'Есть рассрочка',
     kids: 'Принимают детей',
+    kidsClinic: 'Детская клиника — лечат только детей',
     speaks: (language: string) => `Врач говорит: ${language}`,
     verified: '✓ Проверена Tish',
     openNow: 'Открыто сейчас',
@@ -139,6 +142,7 @@ export const PICK_TEXTS = {
     weekend: 'Ишемби же жекшембиде иштейт',
     installments: 'Бөлүп төлөө бар',
     kids: 'Балдарды кабыл алышат',
+    kidsClinic: 'Балдар клиникасы — балдарды гана дарылашат',
     speaks: (language: string) => `Дарыгер сүйлөйт: ${language}`,
     verified: '✓ Tish текшерген',
     openNow: 'Азыр ачык',
@@ -253,7 +257,7 @@ export function pickClinics<C extends PickClinic>(input: PickInput<C>): PickRow<
         case 'evening': return t.evening
         case 'weekend': return t.weekend
         case 'installments': return t.installments
-        case 'kids': return t.kids
+        case 'kids': return r.c.audience === 'KIDS' ? t.kidsClinic : t.kids
         case 'ky': case 'en': return t.speaks(languageName(preset, lang))
         default: return null
       }

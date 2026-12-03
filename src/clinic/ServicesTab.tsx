@@ -23,9 +23,17 @@ type Service = Schemas['ServiceTypeView']
 
 /** Срок профосмотра клиники по умолчанию (V136); undefined — ещё загружается. */
 function useClinicRecall(): number | undefined {
-  const clinic = useQuery({ queryKey: ['clinic'], queryFn: () => unwrap(api.GET('/api/clinic')) })
-  return clinic.data ? clinic.data.recallMonths : undefined
+  return useClinicRecalls()?.all
 }
+
+/** Сроки профосмотра клиники: всем (V136) и детям до 18 (V311 бэкенда, 3–6; нет в ответе — 6). */
+function useClinicRecalls(): { all: number; kids: number } | undefined {
+  const clinic = useQuery({ queryKey: ['clinic'], queryFn: () => unwrap(api.GET('/api/clinic')) })
+  return clinic.data ? { all: clinic.data.recallMonths, kids: clinic.data.kidsRecallMonths ?? 6 } : undefined
+}
+
+/** «Профосмотр детям»: 3–6 месяцев. */
+const KIDS_RECALL = [3, 4, 5, 6]
 
 function useRefreshServices() {
   const client = useQueryClient()
@@ -184,12 +192,12 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
             searching={Boolean(query.trim() || group)} onOpen={(id) => setOpened(id)} />
         )}
         {/* Срок по умолчанию — под списком: сверху поиск и разделы, услуги находятся быстрее */}
-        <RecallDefault admin={Boolean(me.admin)} />
+        <RecallDefault admin={Boolean(me.admin)} kids={me.audience !== 'ADULTS'} />
       </section>
       </section>
       {opened === 'new' && <ServicePanel me={me} onClose={close} />}
       {openedService && <ServicePanel key={openedService.id} me={me} service={openedService} onClose={close} />}
-      {opened === 'catalog' && <CatalogPanel onClose={close} />}
+      {opened === 'catalog' && <CatalogPanel onClose={close} audience={me.audience} />}
       {opened === 'starter' && <StarterPanel admin={Boolean(me.admin)} onClose={close} />}
     </>
   )
@@ -472,11 +480,12 @@ function MergeService({ service: s, onMerged }: { service: Service; onMerged: ()
  * «Профосмотр по умолчанию»: через сколько месяцев звать после приёма без услуги или услуги без
  * своего срока. Меняет админ (сервер ответит 403 остальным) — остальным только текст.
  */
-function RecallDefault({ admin }: { admin: boolean }) {
+function RecallDefault({ admin, kids }: { admin: boolean; kids: boolean }) {
   const client = useQueryClient()
-  const months = useClinicRecall()
-  const save = useMutation<Schemas['ClinicControllerRecallMonths'], ApiError, number>({
-    mutationFn: (recallMonths) => unwrap(api.PUT('/api/clinic/recall-months', { body: { recallMonths } })),
+  const terms = useClinicRecalls()
+  const months = terms?.all
+  const save = useMutation<Schemas['ClinicControllerRecallMonths'], ApiError, { recallMonths: number; kidsRecallMonths?: number }>({
+    mutationFn: (body) => unwrap(api.PUT('/api/clinic/recall-months', { body })),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['clinic'] })
       void client.invalidateQueries({ queryKey: ['recall'] })
@@ -489,11 +498,20 @@ function RecallDefault({ admin }: { admin: boolean }) {
       {admin ? (
         <label className="field inline"><span>Профосмотр по умолчанию: через</span>
           <Select aria-label="Профосмотр по умолчанию" value={String(months)} disabled={save.isPending}
-            onChange={(e) => save.mutate(Number(e.target.value))}>
+            onChange={(e) => save.mutate({ recallMonths: Number(e.target.value) })}>
             {recallChoices(months).map((m) => <option key={m} value={m}>{monthsText(m)}</option>)}
           </Select>
         </label>
       ) : <p>Профосмотр по умолчанию: через {monthsText(months)}</p>}
+      {/* Детям до 18 (V311 бэкенда) — в детской и смешанной клинике: чаще, 3–6 месяцев */}
+      {kids && terms && (admin ? (
+        <label className="field inline"><span>Детям до 18 лет: через</span>
+          <Select aria-label="Профосмотр детям" value={String(terms.kids)} disabled={save.isPending}
+            onChange={(e) => save.mutate({ recallMonths: months, kidsRecallMonths: Number(e.target.value) })}>
+            {KIDS_RECALL.map((m) => <option key={m} value={m}>{monthsText(m)}</option>)}
+          </Select>
+        </label>
+      ) : <p>Детям до 18 лет: через {monthsText(terms.kids)}</p>)}
       <p className="hint small">Для приёмов без услуги и услуг без своего срока. Свой срок — в карточке услуги.</p>
       {save.isSuccess && <p className="tone-ok small" role="status">Срок сохранён</p>}
       {save.error && <p className="error" role="alert">{Object.values(save.error.fieldErrors)[0] ?? save.error.message}</p>}
@@ -505,7 +523,7 @@ function RecallDefault({ admin }: { admin: boolean }) {
  * «Справочник услуг»: типовые услуги по разделам — отметить свои и вписать цену «от», не набирая
  * прайс с нуля. Что у клиники уже есть, отмечено «есть» и второй раз не добавится (проверяет сервер).
  */
-function CatalogPanel({ onClose }: { onClose: () => void }) {
+function CatalogPanel({ onClose, audience }: { onClose: () => void; audience?: Me['audience'] }) {
   useClose(onClose)
   const refresh = useRefreshServices()
   const sections = useQuery({ queryKey: ['service-catalog'], queryFn: () => unwrap(api.GET('/api/service-types/catalog')) })
@@ -544,7 +562,10 @@ function CatalogPanel({ onClose }: { onClose: () => void }) {
       </header>
       {sections.isPending && <Loading />}
       {sections.error && <p className="error">{sections.error.message}</p>}
-      {sections.data?.map((sec) => {
+      {/* Взрослая клиника (V310 бэкенда) — без раздела «Детская стоматология»; детская — он первым */}
+      {sections.data?.filter((sec) => audience !== 'ADULTS' || sec.category !== 'Детская стоматология')
+        .sort((a, b) => (audience === 'KIDS' ? Number(b.category === 'Детская стоматология') - Number(a.category === 'Детская стоматология') : 0))
+        .map((sec) => {
         const fresh = (sec.items ?? []).filter((i) => !i.added).length
         return (
           <details key={sec.category} className="catalog-section">

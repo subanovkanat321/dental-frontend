@@ -73,9 +73,10 @@ export function ClinicFirstVisit({ d, lang, id, onBook }: { d: ClinicPage; lang:
   )
 }
 
-/** «👶 Принимаем детей с 3 лет» в первом экране: возраст у врачей отмечен и клиника не только взрослая; иначе ничего. */
+/** «👶 Принимаем детей с 3 лет» в первом экране смешанной клиники, когда у врачей отмечен возраст; иначе ничего. */
 export function KidsFromNote({ d, lang }: { d: ClinicPage; lang: Lang }) {
-  const from = kidsFrom(d)
+  // Детской клинике возраст уже показывает плитка «N+ лет — принимаем детей»
+  const from = audienceOf(d.profile) === 'KIDS' ? null : kidsFrom(d)
   if (from == null) return null
   return <p className="cs-kids-from"><span aria-hidden="true">👶</span> {TEXTS[lang].kidsFrom(from)}</p>
 }

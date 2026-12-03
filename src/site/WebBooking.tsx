@@ -130,7 +130,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
     <div className="web-book" aria-label={t('webTitle')} role="region" ref={box}>
       {back}
       <BookingWizard t={t} lang={lang} services={info.services} doctors={info.doctors} doctorServices={info.doctorServices}
-        length={stripLength(info.daysAhead)} initial={preset} initialDoctor={initialDoctor} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
+        audience={info.audience} length={stripLength(info.daysAhead)} initial={preset} initialDoctor={initialDoctor} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
         noneSoon={`${t('noFreeSoon')} ${callText(t, info.phones)}`} errorText={() => t('noConnection')}
         onStep={embedded ? toForm : null}
         intro={<div>{!embedded && <><h2>{t('webTitle')}</h2><p className="hint">{t('webSub')}</p></>}
@@ -173,6 +173,13 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
   const [sourceOpen, setSourceOpen] = useState(false)
   const websiteRef = useRef<HTMLInputElement>(null)
   const holder = info.legalName || t('holderDefault')
+  // Ребёнок (V310 бэкенда): детская клиника записывает только детей; смешанная — по галочке «Записываю ребёнка»
+  const kidsOnly = info.audience === 'KIDS'
+  const [childOn, setChildOn] = useState(false)
+  const child = kidsOnly || childOn
+  const childNameRef = useRef<HTMLInputElement>(null)
+  const childAgeRef = useRef<HTMLInputElement>(null)
+  const childBirthRef = useRef<HTMLInputElement>(null)
 
   const fail = (status: number, problem: SiteProblem | null) => {
     if (status === 0 || !problem) {
@@ -197,13 +204,20 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
     const fields = Object.fromEntries((problem.errors ?? []).map((e) => [e.field, e.message]))
     const own = (key: string, fallback: string) => (fields[key] ? (lang === 'ru' ? fields[key] : t(fallback)) : '')
     const next = { name: own('fullName', 'nameRequired'), phone: own('phone', 'webPhoneRequired'), consent: own('consent', 'consentRequired'),
-      comment: fields.comment ?? '' }
+      comment: fields.comment ?? '', childName: own('childName', 'childNameRequired'), childAge: own('childAge', 'childAgeInvalid'),
+      childBirth: own('childBirthDate', 'childBirthInvalid') }
     setErrors(Object.values(next).some(Boolean) ? next : { form: problem.detail || t('noConnection') })
   }
 
   const submit = async () => {
     if (!chosen) return
     const name = nameRef.current?.value.trim() ?? ''
+    const childName = childNameRef.current?.value.trim() ?? ''
+    const ageText = childAgeRef.current?.value.trim() ?? ''
+    const birth = childBirthRef.current?.value ?? ''
+    if (child && !childName) return setErrors({ childName: t('childNameRequired') })
+    if (child && !ageText && !birth) return setErrors({ childAge: t('childAgeRequired') })
+    if (child && !birth && !(Number(ageText) >= 0 && Number(ageText) <= 17)) return setErrors({ childAge: t('childAgeInvalid') })
     if (!name) return setErrors({ name: t('nameRequired') })
     if (!phone.trim()) return setErrors({ phone: t('webPhoneRequired') })
     if (!consent) return setErrors({ consent: t('consentRequired') })
@@ -212,6 +226,8 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
     const { status, data, problem } = await postJson<WebBooked>(url('/web/booking', code), {
       ...(chosen.doctorId == null ? {} : { doctorId: chosen.doctorId }), serviceTypeId: chosen.service.id, startAt: chosen.startAt, fullName: name,
       phone: phoneFromInput(phone), comment: commentRef.current?.value.trim() ?? '', consent: true, sourceId, website: websiteRef.current?.value ?? '',
+      // Ребёнок: дата рождения главнее возраста; имя и телефон выше — родителя
+      ...(child ? { childName, ...(birth ? { childBirthDate: birth } : { childAge: Number(ageText) }) } : {}),
       // Метка канала из ссылки (?from=instagram): заявка попадёт в «Пациенты от Tish» с этим каналом (V232)
       ...(channelSlug() ? { from: channelSlug() } : {}),
       // «Приведи друга»: код ссылки друга (?ref=…) — сервер запишет, кто пригласил (только нового пациента)
@@ -225,10 +241,30 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
 
   return (
     <form className="contacts-step" aria-label={t('wizStepContacts')} noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
-      <label className="field"><span>{t('patientName')}</span>
+      {info.audience === 'MIXED' && (
+        <label className="check web-child-toggle"><input type="checkbox" checked={childOn} onChange={(e) => { setChildOn(e.target.checked); setErrors({}) }} />
+          {' '}{t('bookingChild')}</label>
+      )}
+      {child && (
+        <fieldset className="web-child">
+          <legend>{t('childTitle')}</legend>
+          <label className="field"><span>{t('childName')}</span>
+            <input ref={childNameRef} name="childName" maxLength={200} autoComplete="off" /></label>
+          {err('childName')}
+          <div className="web-child-age">
+            <label className="field"><span>{t('childAge')}</span>
+              <input ref={childAgeRef} name="childAge" inputMode="numeric" maxLength={2} autoComplete="off" /></label>
+            <label className="field"><span>{t('childBirth')}</span>
+              <input ref={childBirthRef} name="childBirthDate" type="date" /></label>
+          </div>
+          {err('childAge')}
+          {err('childBirth')}
+        </fieldset>
+      )}
+      <label className="field"><span>{child ? t('parentName') : t('patientName')}</span>
         <input ref={nameRef} name="fullName" maxLength={200} autoComplete="off" /></label>
       {err('name')}
-      <label className="field"><span>{t('phone')}</span><PhoneInput label={t('phone')} value={phone} onChange={(v) => { setPhone(v); setErrors({}) }} />
+      <label className="field"><span>{child ? t('parentPhone') : t('phone')}</span><PhoneInput label={child ? t('parentPhone') : t('phone')} value={phone} onChange={(v) => { setPhone(v); setErrors({}) }} />
         <span className="hint">{t('webPhoneHint')}</span></label>
       {err('phone')}
       {/* Необязательное — свёрнуто: запись короче, кто хочет — раскроет */}

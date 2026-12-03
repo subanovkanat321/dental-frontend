@@ -89,3 +89,33 @@ test('карточка приёма: важное из анкеты — жёлт
   expect(await screen.findByRole('form', { name: 'Анкета пациента' })).toBeInTheDocument()
   expect(asked).toContain('10')
 })
+
+test('анкета ребёнка (V311 бэкенда): заголовок «Анкета ребёнка», детские вопросы — группой «Ребёнок»', async () => {
+  window.location.hash = '/patients'
+  const kid: Schemas['AnamnesisView'] = { child: true, items: [
+    ...(anamnesis.items ?? []),
+    { questionId: 7, code: 'KID_HABITS', section: 'QUESTION', kind: 'CHECK_TEXT', title: '👄 Привычки: соска, сосёт палец, дышит ртом', alert: false, yes: false, who: 'CHILD' },
+  ] }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([{ id: 2, fullName: 'Айсулуу Т.', phone: '996700333444' }])),
+    http.get('*/api/appointments/by-patient/2', () => HttpResponse.json({
+      patient: { id: 2, fullName: 'Айсулуу Т.', phone: '996700333444' }, done: 1, noShow: 0, cancelled: 0, upcoming: [], past: [],
+    })),
+    http.get('*/api/appointments/debts', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/teeth', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/plan', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/notes', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/files', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/anamnesis', () => HttpResponse.json(kid)),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Айсулуу Т.' }))
+  await openMedicalTab()
+  await medTab('Анкета')
+  expect(await screen.findByRole('heading', { name: 'Анкета ребёнка: развитие, привычки, аллергии' })).toBeInTheDocument()
+  const group = screen.getByRole('group', { name: 'Ребёнок' })
+  expect(within(group).getByRole('checkbox', { name: /Привычки: соска/ })).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: 'Вопросы' })).queryByRole('checkbox', { name: /Привычки/ })).toBeNull()
+})

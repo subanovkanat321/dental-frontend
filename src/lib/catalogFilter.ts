@@ -10,7 +10,7 @@ import { fromPrice, searchClinic, sortedHits, type CatalogService } from './serv
  * Только показ: цены и признаки присылает сервер (/web/clinics), фронт их не считает. Расстояние «N км» — на клиенте:
  * где пациент, на сервер не уходит.
  */
-export type CatalogFlag = 'open' | 'weekend' | 'kids' | LangFlag | 'promo' | 'verified' | 'installments' | 'anesthesia' | 'ct' | 'kidsZone'
+export type CatalogFlag = 'open' | 'weekend' | 'kidsClinic' | 'kids' | LangFlag | 'promo' | 'verified' | 'installments' | 'anesthesia' | 'ct' | 'kidsZone'
 
 /**
  * Языки приёма врача (профиль врача, V282 и V299 бэкенда) — фильтры «🗣 Кыргызча», «🗣 English»… Русский не фильтр: на нём
@@ -24,13 +24,13 @@ export const LANG_FLAGS: readonly LangFlag[] = ['ky', 'en', 'uz', 'kk', 'tr']
 export const LANG_LABELS: Record<Exclude<LangFlag, 'ky'>, string> = { en: '🗣 English', uz: '🗣 Oʻzbekcha', kk: '🗣 Қазақша', tr: '🗣 Türkçe' }
 
 /** Все фильтры по порядку чипов. */
-export const CATALOG_FLAGS: CatalogFlag[] = ['open', 'weekend', 'kids', ...LANG_FLAGS, 'anesthesia', 'ct', 'kidsZone', 'promo', 'verified', 'installments']
+export const CATALOG_FLAGS: CatalogFlag[] = ['open', 'weekend', 'kidsClinic', 'kids', ...LANG_FLAGS, 'anesthesia', 'ct', 'kidsZone', 'promo', 'verified', 'installments']
 
 /**
  * Чипы, которые показываем, когда признак есть хоть у одной клиники (остальные — от двух клиник в списке): «Кыргызча»,
  * «Акции», «Проверенные», «Рассрочка» и «Что есть в клинике» (V291: «Наркоз/седация», «КТ на месте», «Детская зона»).
  */
-export const ONE_IS_ENOUGH = new Set<CatalogFlag>([...LANG_FLAGS, 'promo', 'verified', 'installments', 'anesthesia', 'ct', 'kidsZone'])
+export const ONE_IS_ENOUGH = new Set<CatalogFlag>(['kidsClinic', ...LANG_FLAGS, 'promo', 'verified', 'installments', 'anesthesia', 'ct', 'kidsZone'])
 
 /** Флаги «Что есть в клинике» (V291) из галочек клиники: наркоз или седация, свой рентген/КТ, детская зона. */
 export function amenityFlags(amenities?: string[] | null): Pick<CatalogEntry, 'anesthesia' | 'ct' | 'kidsZone'> {
@@ -51,6 +51,8 @@ export type CatalogEntry = {
   openNow?: boolean | null
   weekends?: boolean | null
   kids?: boolean | null
+  /** «Детские клиники» (V310 бэкенда): профиль клиники «Только детская» */
+  kidsClinic?: boolean | null
   /** языки приёма врачей клиники (профили врачей): фильтры языков */
   languages?: string[] | null
   /** есть акция в каталоге */
@@ -67,7 +69,7 @@ export type CatalogEntry = {
 }
 
 const FLAG_KEY: Record<Exclude<CatalogFlag, LangFlag>, keyof CatalogEntry> = {
-  open: 'openNow', weekend: 'weekends', kids: 'kids', promo: 'promo', verified: 'verified', installments: 'installments',
+  open: 'openNow', weekend: 'weekends', kids: 'kids', kidsClinic: 'kidsClinic', promo: 'promo', verified: 'verified', installments: 'installments',
   anesthesia: 'anesthesia', ct: 'ct', kidsZone: 'kidsZone',
 }
 

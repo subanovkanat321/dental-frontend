@@ -429,6 +429,27 @@ test('«Профосмотр по умолчанию»: админ меняет 
   await waitForSlow(() => expect(field).toHaveTextContent('9 мес.'))
 })
 
+test('«Профосмотр детям» (V311 бэкенда): 3–6 месяцев, уходит вместе со сроком клиники; взрослой клинике — нет', async () => {
+  let kids = 6
+  const saved: unknown[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, audience: 'KIDS' })),
+    http.get('*/api/clinic', () => HttpResponse.json({ recallMonths: 6, kidsRecallMonths: kids })),
+    http.get('*/api/service-types', () => HttpResponse.json([{ id: 1, name: 'Осмотр ребёнка', durationMinutes: 30, active: true }])),
+    http.put('*/api/clinic/recall-months', async ({ request }) => {
+      const body = await request.json() as Schemas['ClinicControllerRecallRequest']
+      saved.push(body)
+      kids = body.kidsRecallMonths ?? kids
+      return HttpResponse.json({ recallMonths: 6, kidsRecallMonths: kids })
+    }),
+  )
+  renderApp()
+  const box = await screen.findByLabelText('Профосмотр по умолчанию', { selector: 'div' })
+  const field = await within(box).findByRole('combobox', { name: 'Профосмотр детям' })
+  await choose(field, '3 мес.')
+  await waitForSlow(() => expect(saved).toEqual([{ recallMonths: 6, kidsRecallMonths: 3 }]))
+})
+
 test('«Профосмотр по умолчанию»: не админ только видит срок', async () => {
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false })),
