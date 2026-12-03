@@ -6,6 +6,8 @@ import { DentitionSwitch } from './DentitionSwitch'
 import { ageYears, dentitionOf, type Dentition } from './dentition'
 import { ToothFigure } from './ToothGlyph'
 import { ToothFormula } from './ToothFormula'
+import { TeethViewSwitch, ToothArch, type ArchInfo } from './ToothArch'
+import { useTeethView } from './teethView'
 import { stateText } from './toothStates'
 
 type Patient = Schemas['PatientView']
@@ -51,6 +53,17 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
     if (!s.doneAt && s.tooth != null) planned.set(s.tooth, (planned.get(s.tooth) ?? 0) + 1)
   }
   const toggle = (n: number) => onPick(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n])
+  const [view] = useTeethView()
+  const archInfo = (n: number): ArchInfo => {
+    const t = byNumber.get(n)
+    const state = t?.state ?? 'HEALTHY'
+    const count = planned.get(n) ?? 0
+    const label = `Зуб ${n}: ${stateText(n, state, t?.surfaces, t?.endo)}${count ? `, в плане: ${count}` : ''}`
+    return { state, surfaces: t?.surfaces, endo: t?.endo, label, title: label, count, disabled: readOnly && !count }
+  }
+  // Провели пальцем по зубам или «Быстро: …» — добавить к выбору (или снять, если начали с выбранного)
+  const sweep = (numbers: number[], add: boolean) =>
+    onPick(add ? [...picked, ...numbers.filter((n) => !picked.includes(n))] : picked.filter((n) => !numbers.includes(n)))
   const sorted = [...picked].sort((a, b) => a - b)
 
   const tooth = (n: number) => {
@@ -80,7 +93,16 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
         <DentitionSwitch value={dentition} saved={shown ?? patient.dentition ?? null} birthDate={patient.birthDate}
           onChange={(d) => { setShown(d); setSwitching(false) }} />
       )}
-      <ToothFormula render={tooth} dentition={dentition} teeth={teeth.data} />
+      <div className="plan-teeth-head">
+        <TeethViewSwitch />
+      </div>
+      {view === 'arch' ? (
+        // Схемой, как и «Ряды» плана: в плане зубы нарочно схематичные (владелец 2026-12-02)
+        <ToothArch schematic dentition={dentition} teeth={teeth.data} info={archInfo} picked={picked} multi onTap={toggle}
+          onSweep={readOnly ? undefined : sweep} />
+      ) : (
+        <ToothFormula render={tooth} dentition={dentition} teeth={teeth.data} />
+      )}
       <div className={picked.length ? 'plan-teeth-bar active' : 'plan-teeth-bar'} aria-live="polite">
         {picked.length === 0 ? (
           <span className="hint small">{readOnly ? 'Нажмите зуб в рамке — внизу его этапы.' : 'Нажмите зубы, которые лечить, — один или несколько.'}</span>

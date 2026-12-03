@@ -6,6 +6,8 @@ import { Fold } from '../layout/Fold'
 import { MultiToothPanel } from '../medical/MultiTeeth'
 import { SurfacePicker } from '../medical/SurfaceDiagram'
 import { ToothFormula } from '../medical/ToothFormula'
+import { TeethViewSwitch, ToothArch, type ArchInfo } from '../medical/ToothArch'
+import { useTeethView } from '../medical/teethView'
 import { dentitionOf } from '../medical/dentition'
 import { ToothFullscreen } from '../medical/ToothFullscreen'
 import { ToothFigure, ToothPreview } from '../medical/ToothGlyph'
@@ -42,6 +44,7 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   const [multi, setMulti] = useState(false)
   const [picked, setPicked] = useState<number[]>([])
   const [full, setFull] = useState(false)
+  const [view] = useTeethView()
   // Что сейчас на карте пациента — подсказка в редакторе («На карте: кариес») и «На весь экран»; тот же ключ, что у медкарты
   const chart = useQuery({
     queryKey: ['teeth', patientId],
@@ -85,6 +88,20 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
     many.reset()
   }
 
+  const tapTooth = (n: number) => (multi ? setPicked(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n]) : setOpen(open === n ? null : n))
+  const archInfo = (n: number): ArchInfo => {
+    const t = byNumber.get(n)
+    const state = t?.state
+    return { state: state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${state ? stateText(n, state, t?.surfaces, t?.endo) : 'не отмечен'}` }
+  }
+  // Провели пальцем по зубам или «Быстро: …» — режим «Несколько зубов» с этими зубами
+  const sweep = (numbers: number[], add: boolean) => {
+    if (!multi) many.reset()
+    setMulti(true)
+    const base = multi ? picked : []
+    setPicked(add ? [...base, ...numbers.filter((n) => !base.includes(n))] : base.filter((n) => !numbers.includes(n)))
+  }
+
   const tooth = (n: number) => {
     const t = byNumber.get(n)
     const state = t?.state
@@ -93,7 +110,7 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state ?? 'HEALTHY'}
         aria-label={`Зуб ${n}: ${label}`} aria-pressed={multi ? isPicked : open === n}
-        onClick={() => (multi ? setPicked(isPicked ? picked.filter((x) => x !== n) : [...picked, n]) : setOpen(open === n ? null : n))}>
+        onClick={() => tapTooth(n)}>
         {isPicked && <span aria-hidden="true" className="tooth-check">✓</span>}
         <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} />
       </button>
@@ -134,8 +151,14 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
             <p className="hint small">{multi ? 'Отметьте галочками зубы, которые лечили.' : 'Нажмите зуб, который лечили. Номера — FDI, как на карте зубов.'}</p>
             <button type="button" className="btn small" aria-pressed={multi}
               onClick={() => { setMulti(!multi); setPicked([]); many.reset() }}>{multi ? '☑' : '☐'} Несколько зубов</button>
+            <TeethViewSwitch />
           </div>
-          <ToothFormula className="visit-formula" render={tooth} dentition={dentition} teeth={chart.data} />
+          {view === 'arch' ? (
+            <ToothArch dentition={dentition} teeth={chart.data} info={archInfo} picked={picked} active={open} multi={multi} onTap={tapTooth}
+              onSweep={sweep} />
+          ) : (
+            <ToothFormula className="visit-formula" render={tooth} dentition={dentition} teeth={chart.data} />
+          )}
           {multi && (
             <MultiToothPanel key={picked.length === 0 ? 'empty' : 'picked'} numbers={picked} states={STATES} patientId={patientId}
               onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}

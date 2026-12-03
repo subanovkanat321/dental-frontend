@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -218,4 +218,24 @@ test('история по визитам и «Продолжение лечен�
   ] satisfies Schemas['VisitTeethView'][])))
   render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><TeethHistory patientId={5} /></QueryClientProvider>)
   expect(await screen.findByText('46 · Пломба (МОД)')).toBeInTheDocument()
+})
+
+test('зубы приёма «Дугой»: переключатель запоминается, нажатие — редактор, проведение пальцем — «Несколько зубов»', async () => {
+  backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
+  const panel = await card()
+  const block = await within(panel).findByRole('region', { name: 'Зубы этого приёма' })
+  await expand(block)
+  await userEvent.click(within(block).getByRole('button', { name: '＋ Отметить зуб' }))
+  await userEvent.click(within(block).getByRole('button', { name: 'Дуга' }))
+  expect(localStorage.getItem('tish.teethView')).toBe('arch')
+  const t = (n: number) => within(block).getByRole('button', { name: new RegExp(`^Зуб ${n}:`) })
+  expect(t(16)).toHaveClass('arch-tooth')
+  fireEvent.pointerDown(t(14), { pointerId: 1, pointerType: 'touch' })
+  fireEvent.pointerMove(t(15), { pointerId: 1, pointerType: 'touch' })
+  fireEvent.pointerUp(t(15), { pointerId: 1, pointerType: 'touch' })
+  expect(within(block).getByRole('button', { name: /Несколько зубов/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(block).getByRole('region', { name: 'Действия с выбранными зубами' })).toHaveTextContent('14, 15')
+  await userEvent.click(within(block).getByRole('button', { name: /Несколько зубов/ }))
+  await userEvent.click(t(16))
+  expect(within(block).getByRole('form', { name: 'Зуб 16' })).toBeInTheDocument()
 })

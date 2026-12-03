@@ -32,6 +32,13 @@ export function dentitionOf(p?: { dentition?: Dentition | null; birthDate?: stri
   return p?.dentition ?? dentitionByAge(p?.birthDate, today)
 }
 
+/**
+ * Ряды постоянных зубов так, как врач смотрит на пациента (правая сторона пациента — слева на экране): у «Рядов»
+ * (ToothFormula) и «Дуги» (ToothArch) один порядок.
+ */
+export const UPPER_ROW = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]
+export const LOWER_ROW = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]
+
 /** Молочный зуб: 51–55, 61–65, 71–75, 81–85. */
 export function isPrimaryTooth(n: number): boolean {
   const q = Math.floor(n / 10)
