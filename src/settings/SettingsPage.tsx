@@ -7,7 +7,7 @@ import type { ClinicTab } from '../clinic/ClinicPage'
 import { backFromMine, itemOf, setSettingsTabInHash, settingsTabInHash } from '../lib/route'
 import { ask, notify } from '../lib/confirm'
 import { telegram } from '../lib/telegram'
-import { setTextSize, setThemeChoice, TEXT_SIZES, textSize, themeChoice, THEMES } from '../lib/theme'
+import { ACCENTS, accentChoice, setAccentChoice, setTextSize, setThemeChoice, TEXT_SIZES, textSize, themeChoice, THEMES } from '../lib/theme'
 import type { TeamTab } from '../team/TeamPage'
 import { InstallApp } from '../pwa/InstallApp'
 import { Notifications } from '../pwa/Notifications'
@@ -268,7 +268,7 @@ function LogoutSection() {
 }
 
 /**
- * «Оформление»: тема и размер текста — сразу, на этом устройстве. Пункт блока «Я». С 2026-11-14 тема — три
+ * «Оформление»: тема, цвет программы и размер текста — сразу, на этом устройстве. Пункт блока «Я». С 2026-11-14 тема — три
  * карточки-образца (мини-экран светлой, тёмной и «как в системе» — половина на половину), выбранная — в рамке
  * акцента; размер — переключатель и живая строка-образец под ним. На компьютере — две карточки рядом, на телефоне —
  * столбиком (общая сетка пунктов, crm.css).
@@ -277,6 +277,7 @@ const WA_APPS: [WaApp, string][] = [['any', 'Как в системе'], ['perso
 
 function AppearancePage({ title, onBack }: { title: string; onBack: () => void }) {
   const [theme, setTheme] = useState(themeChoice)
+  const [accent, setAccent] = useState(accentChoice)
   const [size, setSize] = useState(textSize)
   const [sound, setSound] = useState(splashSound)
   const [wa, setWa] = useState<WaApp>(getWaApp)
@@ -295,6 +296,29 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
               </button>
             ))}
           </div>
+        </div>
+      </section>
+      {/* «Цвет программы» (2026-12-03): синий — как главная tish.kg, бирюзовый — прежний. Образцы в своих цветах,
+          а не в текущем (как «Цвет сайта» клиники): видно, что получится */}
+      <section className="settings-group" aria-label="Цвет программы">
+        <h2>Цвет программы</h2>
+        <div className="card-block">
+          <div className="accent-cards" role="group" aria-label="Цвет программы">
+            {ACCENTS.map(([code, label]) => (
+              <button key={code} type="button" className={`accent-card accent-${code}`} aria-pressed={accent === code}
+                onClick={() => { setAccentChoice(code); setAccent(code) }}>
+                <span className="accent-preview" aria-hidden="true">
+                  <span className="accent-head"><i />Расписание</span>
+                  <span className="accent-body">
+                    <span className="accent-chip">Выбрано</span>
+                    <span className="accent-btn">Записать</span>
+                  </span>
+                </span>
+                <span className="accent-name">{label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="hint small">Кнопки, выбранные вкладки, ссылки и диаграммы. Цвета статусов и зубов не меняются.</p>
         </div>
       </section>
       <section className="settings-group" aria-label="Размер текста">

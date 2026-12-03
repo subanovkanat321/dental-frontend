@@ -1174,7 +1174,7 @@ button.timesheet-day:hover { border-color: var(--accent); }
 /* Приёмы списком (телефон): лёгкая заливка цветом статуса — день читается по цвету */
 .day-list .row.s-request { background: color-mix(in srgb, var(--req-bg) 45%, var(--card)); }
 .day-list .row.s-ok { background: color-mix(in srgb, var(--ok-bg) 45%, var(--card)); }
-.day-list .row.s-here { background: color-mix(in srgb, var(--accent-soft) 60%, var(--card)); }
+.day-list .row.s-here { background: color-mix(in srgb, var(--here-bg) 60%, var(--card)); }
 .day-list .row.s-chair { background: color-mix(in srgb, var(--chair-bg) 60%, var(--card)); }
 .day-list .row.s-wait { background: color-mix(in srgb, var(--wait-bg) 45%, var(--card)); }
 .day-list .row.s-cashier { background: color-mix(in srgb, var(--cash-bg) 45%, var(--card)); }
@@ -1949,7 +1949,7 @@ button.grid-head, .grid-head { border-top: 3px solid var(--doc, transparent); }
 .appt.s-request, .day-list .row.s-request { --tone: var(--req-ink); }
 .appt.s-wait, .day-list .row.s-wait { --tone: var(--wait-ink); }
 .appt.s-ok, .day-list .row.s-ok { --tone: var(--ok-ink); }
-.appt.s-here, .day-list .row.s-here { --tone: var(--accent); }
+.appt.s-here, .day-list .row.s-here { --tone: var(--here); }
 .appt.s-chair, .day-list .row.s-chair { --tone: var(--chair-ink); }
 .appt.s-done, .day-list .row.s-done { --tone: color-mix(in srgb, var(--done-ink) 55%, transparent); }
 .appt.s-cashier, .day-list .row.s-cashier { --tone: var(--cash-ink); }
@@ -3128,6 +3128,8 @@ p.expense-owner { display: block; }
 .ts-half { position: relative; flex: 1; display: grid; grid-template-columns: 22% 1fr; grid-template-rows: 18% 1fr 1fr; gap: 6%; padding: 7%; }
 .ts-light { background: #EBEFEC; --ts-card: #FFFFFF; --ts-line: #C9D6D4; --ts-accent: #0E8A80; }
 .ts-dark { background: #0D1A1D; --ts-card: #13252A; --ts-line: #2C4850; --ts-accent: #2BB5A8; }
+:root[data-accent=blue] .ts-light { --ts-accent: #1A73E8; }
+:root[data-accent=blue] .ts-dark { --ts-accent: #5B9DF0; }
 .ts-half i { display: block; border-radius: 3px; background: var(--ts-card); }
 .ts-rail { grid-row: 1 / -1; }
 .ts-head { background: var(--ts-accent) !important; width: 55%; height: 60%; align-self: center; }
@@ -3138,7 +3140,31 @@ p.expense-owner { display: block; }
 .text-size .segments { width: 100%; max-width: 320px; }
 .text-sample { display: grid; gap: 2px; width: 100%; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); border-left: 3px solid var(--accent); }
 .text-sample span { color: var(--hint); font-size: .9rem; }
+/* «Цвет программы» (2026-12-03): две карточки-образца, как «Цвет сайта» клиники (.cs-color); у каждой — токены своего цвета
+   (как tokens.css → data-accent), поэтому бирюзовый образец бирюзовый и при синем выборе. Выбранная — рамка и ✓ */
+.accent-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 520px; }
+.accent-card.accent-teal { --accent: #0E8A80; --accent-hover: #0B746C; --accent-text: #FFFFFF; --accent-soft: #E0F2EF; --accent-ink: #0B6E66; }
+.accent-card.accent-blue { --accent: #1A73E8; --accent-hover: #1667D1; --accent-text: #FFFFFF; --accent-soft: #E8F1FE; --accent-ink: #1458C4; }
+:root[data-theme=dark] .accent-card.accent-teal { --accent: #2BB5A8; --accent-hover: #3CC6B9; --accent-text: #06201E; --accent-soft: #133B39; --accent-ink: #3CC6B9; }
+:root[data-theme=dark] .accent-card.accent-blue { --accent: #5B9DF0; --accent-hover: #79B0F5; --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; }
+.accent-card { position: relative; display: grid; gap: 8px; padding: 10px; border: 2px solid var(--separator); border-radius: var(--radius); background: var(--card);
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.accent-card:hover { border-color: var(--line-strong); }
+.accent-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.accent-card[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.accent-preview { display: grid; overflow: hidden; border-radius: var(--r-md); border: 1px solid var(--separator);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent-soft) 80%, var(--card)), var(--card)); }
+.accent-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--accent); color: var(--accent-text); font-size: .8rem; font-weight: 700; }
+.accent-head i { width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--accent-text) 30%, transparent); }
+.accent-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 10px; }
+.accent-chip { white-space: nowrap; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .72rem; font-weight: 700; }
+.accent-btn { white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: var(--accent-hover); color: var(--accent-text); font-size: .78rem; font-weight: 700; }
+.accent-name { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.accent-card[aria-pressed=true] .accent-name { color: var(--accent-ink); }
+.accent-card[aria-pressed=true] .accent-name::after { content: '✓'; content: '✓' / ''; }
 @media (max-width: 760px) {
+  .accent-cards { gap: 8px; }
+  .accent-card { padding: 8px; }
   .theme-cards { gap: 8px; }
   .theme-card { padding: 6px 6px 8px; }
   .theme-card-label { font-size: .85rem; }

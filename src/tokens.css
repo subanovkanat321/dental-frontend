@@ -52,6 +52,8 @@
   --done-bg: #E9EEEF; --done-ink: #4D6268;
   --cash-bg: #FFE3CC; --cash-ink: #8A3605;
   --chair-bg: #ECE6FA; --chair-ink: #55418F;
+  /* «Пришёл» (V234) — статус, а не акцент: бирюзовый в любом «Цвете программы» (синий спутался бы с «Заявкой») */
+  --here-bg: #E0F2EF; --here-ink: #0B6E66; --here: #0E8A80;
   /* «Не напомнили» и прочее тихое: заливка светлее/темнее поля, чтобы блок не сливался с сеткой */
   --quiet-bg: #E9EFEF;
   /* Шаг 6А: штриховка непрочной записи и окраска «по врачу / услуге» — доли цвета (в тёмной — свои, ниже) */
@@ -88,7 +90,7 @@
   --req-bg: #22396A; --req-ink: #9DBBFF; --ok-bg: #17483A; --ok-ink: #7FD9A3;
   --wait-bg: #4D3A12; --wait-ink: #F2C46D; --bad-bg: #57232A; --bad-ink: #FF9C9C;
   --done-bg: #1A2B2F; --done-ink: #93AAB0; --cash-bg: #4F2F16; --cash-ink: #FFB27A; --quiet-bg: #1F343A;
-  --chair-bg: #33295A; --chair-ink: #C9BBFF;
+  --chair-bg: #33295A; --chair-ink: #C9BBFF; --here-bg: #133B39; --here-ink: #3CC6B9; --here: #2BB5A8;
   --shaky-mix: 12%; --paint-mix: 24%;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3); --panel-shadow: -8px 0 24px rgba(0, 0, 0, .35);
 }
@@ -106,9 +108,32 @@
     --req-bg: #22396A; --req-ink: #9DBBFF; --ok-bg: #17483A; --ok-ink: #7FD9A3;
     --wait-bg: #4D3A12; --wait-ink: #F2C46D; --bad-bg: #57232A; --bad-ink: #FF9C9C;
     --done-bg: #1A2B2F; --done-ink: #93AAB0; --cash-bg: #4F2F16; --cash-ink: #FFB27A; --quiet-bg: #1F343A;
-    --chair-bg: #33295A; --chair-ink: #C9BBFF;
+    --chair-bg: #33295A; --chair-ink: #C9BBFF; --here-bg: #133B39; --here-ink: #3CC6B9; --here: #2BB5A8;
     --shaky-mix: 12%; --paint-mix: 24%;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3); --panel-shadow: -8px 0 24px rgba(0, 0, 0, .35);
+  }
+}
+/*
+ * «Цвет программы» (2026-12-03, владелец: «может теперь добавим такой цвет и для всей платформы?»): синий — по умолчанию,
+ * бирюзовый — по выбору (data-accent на <html>, lib/theme.ts; «Я → Оформление»). Меняются только фирменные токены —
+ * кнопки, выбранное, фокус, ссылки, мягкие заливки, диаграммы в один цвет; нейтральные, статусы, зубы, оттенки иконок
+ * меню и «Пришёл» (--here-*) — те же. Значения — как у синей главной tish.kg и синего сайта клиники (home.css,
+ * clinicSite.css). Контраст WCAG: белый на #1A73E8 — 4,5:1 (бирюзовый #0E8A80 был 4,2), на hover #1667D1 — 5,4;
+ * --accent-ink на --accent-soft — 5,7; --link на белом — 5,5, на фоне CRM — 4,7. Тёмная: #061A33 на #5B9DF0 — 6,3;
+ * #8DBBF7 на #142B4A — 7,2; #5B9DF0 на карточке #13252A — 5,7. Публичные сайты (site/*.html) data-accent не ставят.
+ */
+:root[data-accent=blue] {
+  --link: #1A66CC; --accent: #1A73E8; --accent-hover: #1667D1; --accent-text: #FFFFFF; --accent-soft: #E8F1FE; --accent-ink: #1458C4;
+  --chart-1: #2A78D6;
+}
+:root[data-accent=blue][data-theme=dark] {
+  --link: #6AA6F2; --accent: #5B9DF0; --accent-hover: #79B0F5; --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7;
+  --chart-1: #3987E5;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent=blue]:not([data-theme]) {
+    --link: #6AA6F2; --accent: #5B9DF0; --accent-hover: #79B0F5; --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7;
+    --chart-1: #3987E5;
   }
 }
 :root[data-text-size=large] { --text-scale: 1.15; }
@@ -153,8 +178,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 .s-request { background: var(--req-bg); color: var(--req-ink); }
 .s-wait { background: var(--wait-bg); color: var(--wait-ink); }
 .s-ok { background: var(--ok-bg); color: var(--ok-ink); }
-/* «Пришёл» (V234): пациент в клинике сейчас — бирюзовая мягкая заливка */
-.s-here { background: var(--accent-soft); color: var(--accent-ink); }
+/* «Пришёл» (V234): пациент в клинике сейчас — бирюзовая мягкая заливка (--here-*: не зависит от «Цвета программы») */
+.s-here { background: var(--here-bg); color: var(--here-ink); }
 /* «В кресле» (V235): приём идёт — сиреневая (из оттенка «Клиники» icon-clinic), чтобы отличать от «Пришёл» в очереди */
 .s-chair { background: var(--chair-bg); color: var(--chair-ink); }
 .s-done { background: var(--done-bg); color: var(--done-ink); }

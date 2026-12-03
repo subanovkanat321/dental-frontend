@@ -3,16 +3,22 @@ import { telegram } from './telegram'
 /**
  * Оформление на этом устройстве (localStorage — удобство, а не данные пациента), как в прежнем
  * приложении: светлая (по умолчанию), тёмная или «как в Telegram» (вне Telegram — как в системе).
- * Размер текста — обычный или крупный. Ключ темы тот же, что у прежнего приложения: выбор сохранится.
+ * Размер текста — обычный или крупный. «Цвет программы» — синий (по умолчанию) или бирюзовый: data-accent на <html>,
+ * токены — tokens.css; ставится до первой отрисовки (main.tsx), вспышки бирюзового нет. Ключ темы тот же, что у
+ * прежнего приложения: выбор сохранится.
  */
 type ThemeChoice = 'light' | 'dark' | 'auto'
 type TextSize = 'normal' | 'large'
+/** «Цвет программы» (2026-12-03): синий — как главная tish.kg (по умолчанию), бирюзовый — прежний цвет Tish. */
+type AccentChoice = 'blue' | 'teal'
 
 export const THEMES: [ThemeChoice, string][] = [['light', 'Светлая'], ['dark', 'Тёмная'], ['auto', telegram() ? 'Как в Telegram' : 'Как в системе']]
+export const ACCENTS: [AccentChoice, string][] = [['teal', 'Бирюзовый'], ['blue', 'Синий']]
 export const TEXT_SIZES: [TextSize, string][] = [['normal', 'Обычный'], ['large', 'Крупный']]
 
 const THEME_KEY = 'dental.theme'
 const SIZE_KEY = 'dental.textSize'
+const ACCENT_KEY = 'dental.accent'
 
 function read(key: string): string | null {
   try {
@@ -35,6 +41,11 @@ export function themeChoice(): ThemeChoice {
   return saved === 'dark' || saved === 'auto' ? saved : 'light'
 }
 
+/** Сохранён только явный выбор; нет его (или чужое значение) — синий. */
+export function accentChoice(): AccentChoice {
+  return read(ACCENT_KEY) === 'teal' ? 'teal' : 'blue'
+}
+
 export function textSize(): TextSize {
   return read(SIZE_KEY) === 'large' ? 'large' : 'normal'
 }
@@ -45,13 +56,14 @@ function resolveTheme(choice: ThemeChoice, telegramScheme?: string, systemDark =
   return choice
 }
 
-/** Поставить тему и размер на <html>; шапку Telegram — в цвет страницы (иначе белая над тёмным). */
+/** Поставить тему, цвет программы и размер на <html>; шапку Telegram — в цвет страницы (иначе белая над тёмным). */
 export function applyLook(): void {
   const tg = telegram()
   const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
   const root = document.documentElement
   root.dataset.theme = resolveTheme(themeChoice(), tg?.colorScheme, systemDark)
   root.dataset.textSize = textSize()
+  root.dataset.accent = accentChoice()
   const page = getComputedStyle(root).getPropertyValue('--page').trim()
   try {
     if (page) {
@@ -70,5 +82,10 @@ export function setThemeChoice(choice: ThemeChoice): void {
 
 export function setTextSize(size: TextSize): void {
   write(SIZE_KEY, size)
+  applyLook()
+}
+
+export function setAccentChoice(choice: AccentChoice): void {
+  write(ACCENT_KEY, choice)
   applyLook()
 }

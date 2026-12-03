@@ -156,7 +156,7 @@ function SiteColorPicker({ value, onChange }: { value: SiteColor; onChange: (c: 
       <legend>Цвет сайта</legend>
       <div className="cs-color-options">
         {SITE_COLORS.map((c) => (
-          <label key={c.code} className={`cs-color${value === c.code ? ' on' : ''}${c.code === 'TEAL' ? '' : ` ${siteColorClass(c.code)}`}`}>
+          <label key={c.code} className={`cs-color${value === c.code ? ' on' : ''} ${c.code === 'TEAL' ? 'site-color-teal' : siteColorClass(c.code)}`}>
             <input type="radio" name="siteColor" value={c.code} checked={value === c.code} onChange={() => onChange(c.code)} />
             <span className="cs-color-preview" aria-hidden="true">
               <span className="cs-color-head"><i />Запись</span>
