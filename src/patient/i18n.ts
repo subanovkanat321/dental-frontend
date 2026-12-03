@@ -1,5 +1,6 @@
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
 import { CARE_TEXTS } from './care/texts'
+import { dayLong, KY_MONTHS, KY_WEEKDAYS, LINK_TEXTS } from './linkTexts'
 
 /**
  * Язык экранов пациента: русский или кыргызский (персонал — на русском). Все тексты — здесь, в
@@ -210,37 +211,7 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     toothMISSING: 'нет зуба',
     toothPULP_REMOVED: 'пульпа удалена',
     toothCANALS_FILLED: 'каналы запломбированы',
-    reviewTitle: 'Как прошёл приём?',
-    reviewWhere: '{clinic}',
-    reviewWhen: '{date} · врач {doctor}',
-    reviewWhenNoDoctor: '{date}',
-    reviewAsk: 'Оцените, пожалуйста, — одно нажатие',
-    reviewStar: '{n} из 5',
-    reviewThanks: 'Спасибо за оценку!',
-    reviewGood: 'Рады, что всё прошло хорошо 😊 Будем ждать вас снова.',
-    review2gisAsk: 'Если не сложно, оставьте отзыв — так другим пациентам проще нас найти 🙏',
-    review2gisButton: '⭐ Оставить отзыв в 2ГИС',
-    reviewGoogleButton: 'Отзыв в Google',
-    reviewBad: 'Спасибо, что честно. Нам жаль, что что-то не понравилось.',
-    reviewWhat: 'Что было не так?',
-    reviewWhatHint: 'Врач прочитает и постарается исправить. Можно и не писать.',
-    reviewSend: 'Отправить',
-    reviewSaved: 'Спасибо! 🙏 Передали врачу — врач прочитает и постарается исправить.',
-    reviewAlsoPublic: 'Если захотите, можно также оставить отзыв о клинике:',
-    reviewAlso2gis: 'в 2ГИС',
-    reviewAlsoGoogle: 'в Google',
-    reviewAlready: 'Оценка уже сохранена — спасибо!',
-    reviewGone: 'Ссылка не найдена или устарела — позвоните в клинику.',
-    reviewEmpty: 'Напишите пару слов',
-    payTitle: 'QR для оплаты',
-    payScan: 'Откройте приложение банка, нажмите «Сканировать QR» и наведите камеру. Или сохраните картинку и выберите её в приложении банка.',
-    payDetails: 'Реквизиты',
-    payDoctor: 'Врач: {doctor}',
-    payGone: 'QR не найден или клиника его заменила — попросите прислать новый.',
-    xrayTitle: 'Снимок от {date}',
-    xrayDownload: 'Скачать',
-    xraySave: 'Нажмите «Скачать» — снимок сохранится на телефон. Ссылка действует до {date}.',
-    xrayGone: 'Ссылка устарела — попросите клинику прислать снова.',
+    ...LINK_TEXTS.ru,
     bookTitle: 'Запись к стоматологу',
     pickDoctorSub: 'Выберите услугу, врача и удобное время — врач подтвердит запись',
     pickServiceSub: 'Выберите услугу и удобное время — врач подтвердит запись',
@@ -361,7 +332,6 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     serviceBot: 'Это служебный бот записи клиники.',
     bookBy: 'Записаться на приём: {phone}',
     doctorPhoto: 'Фото врача',
-    noConnection: 'Нет связи с сервером',
     offline: 'Нет интернета — проверьте связь',
     offlineWait: 'Нет интернета — ждём связь…',
     updatingNotice: 'Tish обновляется — минутку…',
@@ -733,37 +703,7 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     // Каналы (V296): перевод проверить носителю языка
     toothPULP_REMOVED: 'пульпа алынган',
     toothCANALS_FILLED: 'каналдар пломбаланган',
-    reviewTitle: 'Кабыл алуу кандай өттү?',
-    reviewWhere: '{clinic}',
-    reviewWhen: '{date} · дарыгер {doctor}',
-    reviewWhenNoDoctor: '{date}',
-    reviewAsk: 'Баа бериңизчи — бир басуу гана',
-    reviewStar: '5тен {n}',
-    reviewThanks: 'Баа бергениңиз үчүн рахмат!',
-    reviewGood: 'Баары жакшы өткөнүнө кубанычтабыз 😊 Сизди дагы күтөбүз.',
-    review2gisAsk: 'Кыйын болбосо, пикир калтырыңыз — ошондо башка бейтаптар бизди оңой табат 🙏',
-    review2gisButton: '⭐ 2ГИСте пикир калтыруу',
-    reviewGoogleButton: 'Google’да пикир',
-    reviewBad: 'Ачык айтканыңыз үчүн рахмат. Бир нерсе жакпай калганына өкүнөбүз.',
-    reviewWhat: 'Эмне туура эмес болду?',
-    reviewWhatHint: 'Дарыгер окуп, оңдоого аракет кылат. Жазбасаңыз да болот.',
-    reviewSend: 'Жөнөтүү',
-    reviewSaved: 'Рахмат! 🙏 Дарыгерге жеткирдик — ал окуп, оңдоого аракет кылат.',
-    reviewAlsoPublic: 'Кааласаңыз, клиника жөнүндө пикирди бул жерге да калтырсаңыз болот:',
-    reviewAlso2gis: '2ГИС',
-    reviewAlsoGoogle: 'Google',
-    reviewAlready: 'Баа мурун эле сакталган — рахмат!',
-    reviewGone: 'Шилтеме табылган жок же мөөнөтү өтүп кеткен — клиникага чалыңыз.',
-    reviewEmpty: 'Бир-эки сөз жазыңыз',
-    payTitle: 'Төлөм үчүн QR',
-    payScan: 'Банктын тиркемесин ачып, «QR сканерлөө» баскычын басып, камераны багыттаңыз. Же сүрөттү сактап, банктын тиркемесинен тандаңыз.',
-    payDetails: 'Реквизиттер',
-    payDoctor: 'Дарыгер: {doctor}',
-    payGone: 'QR табылган жок же клиника аны алмаштырган — жаңысын жөнөтүүнү сураңыз.',
-    xrayTitle: '{date} күнкү сүрөт',
-    xrayDownload: 'Жүктөп алуу',
-    xraySave: '«Жүктөп алуу» баскычын басыңыз — сүрөт телефонго сакталат. Шилтеме {date} чейин иштейт.',
-    xrayGone: 'Шилтеменин мөөнөтү бүттү — клиникадан кайра жөнөтүүнү сураңыз.',
+    ...LINK_TEXTS.ky,
     bookTitle: 'Тиш дарыгерине жазылуу',
     pickDoctorSub: 'Кызматты, дарыгерди жана ыңгайлуу убакытты тандаңыз — дарыгер жазылууну ырастайт',
     pickServiceSub: 'Кызматты жана ыңгайлуу убакытты тандаңыз — дарыгер жазылууну ырастайт',
@@ -884,7 +824,6 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     serviceBot: 'Бул клиниканын кызматтык жазылуу боту.',
     bookBy: 'Кабыл алууга жазылуу: {phone}',
     doctorPhoto: 'Дарыгердин сүрөтү',
-    noConnection: 'Сервер менен байланыш жок',
     offline: 'Интернет жок — байланышты текшериңиз',
     offlineWait: 'Интернет жок — байланыш күтүлүүдө…',
     updatingNotice: 'Tish жаңыланууда — бир азга…',
@@ -1055,9 +994,6 @@ const TEXTS: Record<Lang, Record<string, string>> = {
   },
 };
 
-const KY_MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
-// С воскресенья — как getUTCDay()
-const KY_WEEKDAYS = ['жекшемби', 'дүйшөмбү', 'шейшемби', 'шаршемби', 'бейшемби', 'жума', 'ишемби']
 const KY_WEEKDAYS_SHORT = ['Жк', 'Дш', 'Шш', 'Шр', 'Бш', 'Жм', 'Иш']
 const RU_WEEKDAY_ON = ['в воскресенье', 'в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу']
 
@@ -1105,13 +1041,8 @@ export function bookingDays(lang: Lang, today: string, n: number): { date: strin
   })
 }
 
-/** «Среда, 12 ноября» — «12-ноябрь, шаршемби»: день в итоге записи и над сеткой времени. */
-export function dayLong(lang: Lang, date: string): string {
-  const d = new Date(`${date}T00:00:00Z`)
-  if (lang === 'ky') return `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]}, ${KY_WEEKDAYS[d.getUTCDay()]}`
-  const text = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(d)
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+// «Среда, 12 ноября» — в linkTexts.ts (нужен и странице отзыва), отсюда — для экранов пациента
+export { dayLong }
 
 /** «пт 5 дек» — «Жм 5-дек»: коротко в плашке-итоге перед «Записаться». */
 export function dayShort(lang: Lang, date: string): string {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { dateOf } from '../lib/time'
-import { translator } from '../patient/i18n'
+import { linkTranslator } from '../patient/linkTexts'
 import { getJson, useSiteLang } from './web'
 import { xrayToken } from './xrayToken'
 
@@ -19,7 +19,7 @@ const dmy = (date: string) => date.split('-').reverse().join('.')
 export function XrayPage() {
   const token = xrayToken()
   const [lang, setLang] = useSiteLang()
-  const t = translator(lang)
+  const t = linkTranslator(lang)
   const [page, setPage] = useState<Page | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>(token ? 'loading' : 'gone')
 

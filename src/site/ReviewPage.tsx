@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
-import { dayLong, translator } from '../patient/i18n'
+import { dayLong, linkTranslator } from '../patient/linkTexts'
 import { dateOf, timeOf } from '../lib/time'
 import { reviewToken } from './reviewToken'
 import { getJson, postJson, useSiteLang } from './web'
@@ -37,7 +37,7 @@ const MORE = {
 export function ReviewPage() {
   const token = reviewToken()
   const [lang, setLang] = useSiteLang()
-  const t = translator(lang)
+  const t = linkTranslator(lang)
   const [page, setPage] = useState<Page | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>(token ? 'loading' : 'gone')
   const [busy, setBusy] = useState(false)
