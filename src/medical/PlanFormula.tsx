@@ -56,7 +56,7 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
         const label = [String(n), state !== 'HEALTHY' ? texts.state(state) : null, inPlan ? (texts.plannedLabel ?? texts.planned) : null, texts.extra?.(n) ?? null]
           .filter(Boolean).join(' · ')
         const cls = `tooth plan-chart-tooth${inPlan ? ' planned' : ''}${selected === n ? ' selected' : ''}`
-        const figure = <ToothFigure number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} endo={t?.endo} schematic />
+        const figure = <ToothFigure number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} endo={t?.endo} />
         return onSelect && (inPlan || selectable?.has(n)) ? (
           <button key={n} type="button" className={cls} data-state={state} aria-label={label} aria-pressed={selected === n}
             onClick={() => onSelect(n)}>{figure}</button>
@@ -65,9 +65,9 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
         )
       }} />
       <p className="plan-chart-legend">
-        {used.map((s) => <ToothLegendItem schematic key={s} state={s} label={texts.state(s)} />)}
+        {used.map((s) => <ToothLegendItem key={s} state={s} label={texts.state(s)} />)}
         {texts.endo && (['PULP_REMOVED', 'CANALS_FILLED'] as const).filter((e) => teeth.some((t) => t.endo === e)).map((e) => (
-          <ToothLegendItem schematic key={e} state="HEALTHY" endo={e} label={texts.endo!(e)} />
+          <ToothLegendItem key={e} state="HEALTHY" endo={e} label={texts.endo!(e)} />
         ))}
         {planned.size > 0 && <span className="plan-chart-key"><span className="plan-chart-box" aria-hidden="true" /> {texts.planned}</span>}
       </p>

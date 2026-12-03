@@ -76,7 +76,7 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
       <button key={n} type="button" className={`tooth${count ? ' planned' : ''}${isPicked ? ' picked' : ''}`} data-state={state}
         aria-label={label} aria-pressed={isPicked} title={label} disabled={readOnly && !count} onClick={() => toggle(n)}>
         {isPicked && <span aria-hidden="true" className="tooth-check">✓</span>}
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} ring schematic />
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} ring />
         {count > 0 && <span aria-hidden="true" className="tooth-plan-count">{count}</span>}
       </button>
     )
@@ -98,7 +98,7 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
       </div>
       {view === 'arch' ? (
         // Схемой, как и «Ряды» плана: в плане зубы нарочно схематичные (владелец 2026-12-02)
-        <ToothArch schematic dentition={dentition} teeth={teeth.data} info={archInfo} picked={picked} multi onTap={toggle}
+        <ToothArch dentition={dentition} teeth={teeth.data} info={archInfo} picked={picked} multi onTap={toggle}
           onSweep={readOnly ? undefined : sweep} />
       ) : (
         <ToothFormula render={tooth} dentition={dentition} teeth={teeth.data} />

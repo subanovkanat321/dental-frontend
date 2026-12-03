@@ -241,7 +241,7 @@ test('дуга: молочный прикус — по 5 зубов в четв�
   expect(primary.teeth.find((t) => t.n === 51)!.w).toBeLessThan(permanent.teeth.find((t) => t.n === 11)!.w)
 })
 
-test('план лечения: дуга схемой — нажатие и проведение пальцем выбирают зубы', async () => {
+test('план лечения: дуга живыми зубами, как в медкарте (2026-12-03) — нажатие и проведение пальцем выбирают зубы', async () => {
   archView()
   backend()
   const picks: number[][] = []
@@ -251,7 +251,7 @@ test('план лечения: дуга схемой — нажатие и пр�
       onPick={(p) => picks.push(p)} onWhat={() => {}} onGeneral={() => {}} onTemplate={() => {}} readOnly={false} />
   </QueryClientProvider>)
   const t16 = await screen.findByRole('button', { name: /^Зуб 16:/ })
-  expect(t16.querySelector('.arch-schema')).not.toBeNull()
+  expect(t16.querySelector('.arch-schema')).toBeNull()
   expect(t16).toHaveAttribute('aria-pressed', 'true')
   await userEvent.click(tooth(15))
   expect(picks.at(-1)).toEqual([16, 15])
