@@ -167,6 +167,12 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // Телефон: внизу четыре раздела и «Ещё» (в нём остальные разделы, свой аватар и «Помощь»)
   const extra = me.doctor ? sections.filter((x) => !PHONE_MAIN.includes(x.key)) : sections.slice(MOBILE_MAIN)
   const [more, setMore] = useState(false)
+  // Красные числа разделов из «Ещё» (телефон: «Платформа» — обращения клиник без ответа) — в число на «Ещё» и у пункта
+  const extraSum = (key: Page) => {
+    const sum = sumOf(counts, key, subsBy[key] ?? [], loud)
+    return sum.loud ? sum.total : 0
+  }
+  const extraTotal = extra.reduce((n, s) => n + extraSum(s.key), 0)
   // Меню блока «Я» и «Помощи» (компьютер — карточка у кнопки, телефон — лист)
   const [menu, setMenu] = useState<'me' | 'help' | null>(null)
   const meButton = useRef<HTMLButtonElement>(null)
@@ -469,7 +475,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
           <button type="button" className={extra.some((s) => s.key === page) || page === 'me' || page === 'help' || more ? 'nav more active' : 'nav more'}
             aria-expanded={more} data-tour="more" onClick={() => { setMenu(null); setSheet(null); setMore(!more) }}>
             <Icon name="more" filled={filled} /> <span>Ещё</span>
-            {me.doctor && <NavCount badge n={unread} loud label={`Ещё: непрочитанных уведомлений — ${unread}`} />}
+            <NavCount badge n={unread + extraTotal} loud
+              label={extraTotal ? `Ещё: новое — ${unread + extraTotal}` : `Ещё: непрочитанных уведомлений — ${unread}`} />
           </button>
         </nav>
         {me.doctor && !phone && (
@@ -509,6 +516,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
             {extra.map((s) => (
               <button key={s.key} type="button" className={s.key === page ? 'more-item active' : 'more-item'} data-section={s.key} onClick={() => fromMore(s.key)}>
                 <Icon name={s.key} /> <span>{s.title}</span>
+                <NavCount n={extraSum(s.key)} loud />
               </button>
             ))}
             {me.doctor && (
