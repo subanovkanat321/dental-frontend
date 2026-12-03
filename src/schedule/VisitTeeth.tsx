@@ -14,6 +14,7 @@ import { ToothFigure, ToothPreview } from '../medical/ToothGlyph'
 import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, type Surface, type ToothEndo, type ToothState } from '../medical/toothStates'
 import { EndoPicker } from '../medical/EndoPicker'
 import { EditButton } from '../layout/EditButton'
+import { revealOnMount } from '../lib/reveal'
 
 type Appointment = Schemas['AppointmentView']
 type VisitTooth = Schemas['VisitToothView']
@@ -212,7 +213,7 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
   const error = save.error ?? remove.error
   const busy = save.isPending || remove.isPending
   return (
-    <form className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state) save.mutate() }}>
+    <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state) save.mutate() }}>
       <div className="tooth-editor-head">
         <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} endo={state ? sentEndo : undefined} />
         <div>

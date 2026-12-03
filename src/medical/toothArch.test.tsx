@@ -140,10 +140,12 @@ test('дуга: нажали зуб — тот же редактор зуба, �
   expect(tooth(26)).toHaveClass('active')
 })
 
-test('дуга: провели пальцем по зубам — «Несколько зубов» с ними, общее действие одним запросом', async () => {
+test('дуга: в «Несколько зубов» провели пальцем по зубам — выбраны они, общее действие одним запросом', async () => {
   archView()
   const batches = backend()
   open()
+  // Проведение пальцем — только в «Несколько зубов» (2026-12-03): без него палец на дуге листает страницу
+  await userEvent.click(await screen.findByRole('button', { name: /Несколько зубов/ }))
   const start = await screen.findByRole('button', { name: /^Зуб 24:/ })
   fireEvent.pointerDown(start, { pointerId: 1, pointerType: 'touch' })
   fireEvent.pointerMove(tooth(25), { pointerId: 1, pointerType: 'touch' })

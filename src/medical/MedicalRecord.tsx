@@ -26,6 +26,7 @@ import './toothChart.css'
 import { rowOpen } from '../lib/rowClick'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
+import { revealOnMount } from '../lib/reveal'
 
 type Patient = Schemas['PatientView']
 type Tooth = Schemas['ToothView']
@@ -325,7 +326,7 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
     onSuccess: onSaved,
   })
   return (
-    <form className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+    <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       <div className="tooth-editor-head">
         <ToothPreview number={number} state={state} surfaces={surfaces} endo={sentEndo} />
         <div>

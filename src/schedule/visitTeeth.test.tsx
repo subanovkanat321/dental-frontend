@@ -220,7 +220,7 @@ test('история по визитам и «Продолжение лечен�
   expect(await screen.findByText('46 · Пломба (МОД)')).toBeInTheDocument()
 })
 
-test('зубы приёма «Дугой»: переключатель запоминается, нажатие — редактор, проведение пальцем — «Несколько зубов»', async () => {
+test('зубы приёма «Дугой»: переключатель запоминается, нажатие — редактор, в «Несколько зубов» — проведение пальцем', async () => {
   backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const panel = await card()
   const block = await within(panel).findByRole('region', { name: 'Зубы этого приёма' })
@@ -230,6 +230,8 @@ test('зубы приёма «Дугой»: переключатель запо�
   expect(localStorage.getItem('tish.teethView')).toBe('arch')
   const t = (n: number) => within(block).getByRole('button', { name: new RegExp(`^Зуб ${n}:`) })
   expect(t(16)).toHaveClass('arch-tooth')
+  // Проведение пальцем — в «Несколько зубов» (2026-12-03); без него палец листает страницу
+  await userEvent.click(within(block).getByRole('button', { name: /Несколько зубов/ }))
   fireEvent.pointerDown(t(14), { pointerId: 1, pointerType: 'touch' })
   fireEvent.pointerMove(t(15), { pointerId: 1, pointerType: 'touch' })
   fireEvent.pointerUp(t(15), { pointerId: 1, pointerType: 'touch' })
