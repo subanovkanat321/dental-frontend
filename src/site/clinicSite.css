@@ -163,7 +163,8 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-team-faces img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; object-fit: cover; background: #E0F2EF; }
 .cs-team-faces > :is(img, svg) + :is(img, svg) { margin-left: -10px; }
 .cs-team-faces .cs-team-art { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 2px solid #fff; overflow: hidden; }
-.cs-hero-visual:has(.cs-sample-badge) .cs-team { max-width: calc(100% - 136px); }
+/* Плашка «Фото-пример» в первом экране — справа над формой записи (форма наезжает на фото на 56px), «команда» — слева вверху */
+.cs-hero-visual .cs-sample-badge { top: auto; bottom: 68px; }
 .cs-team-text { display: grid; min-width: 0; line-height: 1.2; font-size: 12px; color: #4C6268; }
 .cs-team-text b { font-size: 14px; color: #0F2A30; }
 .cs-kicker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-self: start; padding: 6px 14px; border-radius: 999px; background: var(--cs-glass-strong);
