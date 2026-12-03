@@ -94,16 +94,27 @@ test('пациент в Telegram или уже оценил — кнопки н�
   expect(screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-text')?.firstChild?.textContent)).toEqual(['Позвонить', 'Написать в WhatsApp', 'Пригласить в Telegram-бот'])
 })
 
-test('под расписанием: «💬 Попросить отзыв у N пациентов» (не в «Требует внимания») → список с кнопкой WhatsApp у каждого', async () => {
+test('«Попросить отзыв» — не в «Расписании», а в «Пациенты → Оценки · 1» (2026-12-02): список с кнопкой WhatsApp у каждого', async () => {
   const sent = backend({
     draft: { available: true },
     asks: [{ appointmentId: 10, startAt: visit.startAt, doctorId: 1, patient: visit.patient }],
   })
+  server.use(http.get('*/api/appointments/ratings/list', () => HttpResponse.json({ items: [], more: false,
+    summary: { count: 0, fromPage: 0 } } satisfies Schemas['RatingList'])))
   const user = userEvent.setup()
   renderApp()
-  const line = await screen.findByRole('button', { name: /Попросить отзыв у 1 пациента без Telegram/ })
-  expect(screen.queryByRole('group', { name: 'Требует внимания' })?.contains(line) ?? false).toBe(false)
-  await user.click(line)
+  // Расписание загрузилось, число у «Пациентов» есть — а строки «Попросить отзыв» под расписанием нет
+  await screen.findByRole('button', { name: /Бакыт М\./ })
+  expect(await screen.findByLabelText(/Пациенты: новое — 1/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Попросить отзыв/ })).toBeNull()
+
+  window.location.hash = '#/patients/all'
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+  const tabs = await screen.findByRole('navigation', { name: 'Подразделы: Пациенты' })
+  const link = await within(tabs).findByRole('link', { name: 'Оценки · 1' })
+  expect(within(link).getByText('1')).toHaveClass('quiet')
+  await user.click(link)
+  await user.click(await screen.findByRole('button', { name: /Попросить отзыв у 1 пациента без Telegram/ }))
   const dialog = await screen.findByRole('dialog', { name: '⭐ Попросите оценку' })
   await user.click(within(dialog).getByRole('button', { name: 'WhatsApp: попросить оценку — Бакыт М.' }))
   expect(sent).toEqual([10])

@@ -10,3 +10,5 @@
 .ask-review-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* «💬 Попросить отзыв у N пациентов» — тихая строка под расписанием, не в полосе срочного */
 .ask-review-line { display: block; margin: 12px auto 4px; font-size: 0.9rem; text-align: center; }
+/* Над «Пациенты → Оценки» (2026-12-02) — строкой слева, как остальные строки вкладки */
+.ratings .ask-review-line { margin: 0; text-align: left; }

@@ -7,7 +7,6 @@ import { NewPatientPanel } from './PatientForm'
 import { PatientPanel } from './PatientPanel'
 import { BookedTab, type BookedFilter } from './BookedTab'
 import { BirthdayList } from './Birthdays'
-import { useBirthdays } from './birthdaysModel'
 import { RecallTab, WaitlistTab } from './WaitlistTab'
 import { ComebackTab, type BookPreset } from './ComebackTab'
 import { QuestionPanel, QuestionsTab } from './QuestionsTab'
@@ -80,7 +79,7 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
   const { sub, subTitle } = useSection('patients', me)
-  const tab = sub as 'all' | 'booked' | 'waitlist' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings' | 'opinions'
+  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings' | 'opinions'
   const close = useCallback(() => setSelected(null), [])
   // Вопрос пациента справа (вкладка «Вопросы»); открыли карточку пациента — вопрос закрываем, и наоборот
   const [question, setQuestion] = useState<number | null>(initialQuestion ?? null)
@@ -92,10 +91,6 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
   // Ассистент сразу видит пациентов своего врача
   const [doctorId, setDoctorId] = useState<number | null>(() => myDoctorDefault(me, doctors.map((d) => d.id)))
   const [slot, setSlot] = useHeadSlot()
-  // Фильтр «🎂 Сегодня» (шаг 6Б): именинники сегодня с «Поздравить»; кнопка — только когда они есть
-  const [birthdaysOnly, setBirthdaysOnly] = useState(false)
-  const birthdays = useBirthdays(tab === 'all')
-  const birthdayCount = birthdays.data?.items.length ?? 0
   // «Похожие карточки» (шаг 8А): дубли клиники — руководителю; кнопка — только когда они есть
   const [dupsOnly, setDupsOnly] = useState(false)
   const pairs = useDuplicatePairs(tab === 'all' && Boolean(me.admin))
@@ -170,16 +165,12 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
                 {doctors.length > 1 && (
                   <DoctorFilter label="Чьи пациенты" value={doctorId} onChange={setDoctorId} options={doctorOptions(doctors, { me })} />
                 )}
-                {(birthdayCount > 0 || birthdaysOnly) && (
-                  <button type="button" className="btn small" aria-pressed={birthdaysOnly} onClick={() => { setBirthdaysOnly(!birthdaysOnly); setDupsOnly(false); setFamiliesOnly(false) }}
-                    title="Сегодня день рождения — поздравить">🎂 Сегодня{birthdayCount ? ` · ${birthdayCount}` : ''}</button>
-                )}
                 {(pairCount > 0 || dismissedCount > 0 || dupsOnly) && (
-                  <button type="button" className="btn small" aria-pressed={dupsOnly} onClick={() => { setDupsOnly(!dupsOnly); setBirthdaysOnly(false); setFamiliesOnly(false) }}
+                  <button type="button" className="btn small" aria-pressed={dupsOnly} onClick={() => { setDupsOnly(!dupsOnly); setFamiliesOnly(false) }}
                     title="Возможно, пациента завели дважды — объединить">👥 Похожие карточки{pairCount ? ` · ${pairCount}` : ''}</button>
                 )}
                 {(familyCount > 0 || familiesOnly) && (
-                  <button type="button" className="btn small" aria-pressed={familiesOnly} onClick={() => { setFamiliesOnly(!familiesOnly); setBirthdaysOnly(false); setDupsOnly(false) }}
+                  <button type="button" className="btn small" aria-pressed={familiesOnly} onClick={() => { setFamiliesOnly(!familiesOnly); setDupsOnly(false) }}
                     title="Семьи: долг и аванс вместе, кто записан">👨‍👩‍👧 Семьи{familyCount ? ` · ${familyCount}` : ''}</button>
                 )}
                 {/* На компьютере порядок — заголовками колонок таблицы (calm.css прячет этот список) */}
@@ -204,6 +195,8 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
         </PageHead>
         {tab === 'booked' && <BookedTab me={me} initial={initialBooked} onOpenAppointment={onOpenAppointment} />}
         {tab === 'waitlist' && <WaitlistTab me={me} onOpen={setSelected} onBook={onBook} />}
+        {/* «🎂 Дни рождения» (2026-12-02): подразделом, а не кнопкой «🎂 Сегодня» над списком — число видно в меню */}
+        {tab === 'birthdays' && <section className="card-block" aria-label="Дни рождения сегодня"><BirthdayList onOpen={setSelected} /></section>}
         {tab === 'recall' && <RecallTab onOpen={setSelected} onBook={onBook} />}
         {tab === 'questions' && <QuestionsTab selected={question} onOpen={(id) => { setSelected(null); setQuestion(id) }} />}
         {tab === 'tasks' && <TasksTab onOpenPatient={setSelected} initialTask={initialTask} initialDraft={initialTaskDraft} />}
@@ -213,16 +206,15 @@ export function PatientsPage({ me, onBook, initialPatient, initialQuestion, init
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
         {tab === 'all' && familiesOnly && <FamiliesList query={query} money={money} onOpen={setSelected} />}
         {tab === 'all' && dupsOnly && !familiesOnly && <DuplicatePairs onOpen={setSelected} />}
-        {tab === 'all' && birthdaysOnly && !dupsOnly && !familiesOnly && <section className="card-block" aria-label="Дни рождения сегодня"><BirthdayList onOpen={setSelected} /></section>}
-        {tab === 'all' && !birthdaysOnly && !dupsOnly && !familiesOnly && recent.error && <p className="error">{recent.error.message}</p>}
-        {tab === 'all' && !birthdaysOnly && !dupsOnly && !familiesOnly && recent.isSuccess && sorted.length === 0 && (
+        {tab === 'all' && !dupsOnly && !familiesOnly && recent.error && <p className="error">{recent.error.message}</p>}
+        {tab === 'all' && !dupsOnly && !familiesOnly && recent.isSuccess && sorted.length === 0 && (
           <EmptyState fill title={text ? (remote.isFetching ? 'Ищем по всей клинике…' : `Никого не нашли по «${query.trim()}»`) : doctorId != null ? 'У этого врача пока не было пациентов' : 'Пациентов пока нет'}
             /* UI v2 (черновик): у пустого списка — своя кнопка-«таблетка», верхняя «Новый пациент» тогда прячется (ui-v2.css) */
             action={isUiV2() && !text && doctorId == null ? <button type="button" className="btn primary" onClick={() => setSelected('new')}>＋ Добавить пациента</button> : undefined}>
             {text ? (remote.isFetching ? undefined : 'Попробуйте последние цифры телефона.') : doctorId == null ? 'Появятся с первой записью.' : undefined}
           </EmptyState>
         )}
-        {tab === 'all' && !birthdaysOnly && !dupsOnly && !familiesOnly && sorted.length > 0 && (
+        {tab === 'all' && !dupsOnly && !familiesOnly && sorted.length > 0 && (
           <ul className={money ? 'calm-list patients-table with-money' : 'calm-list patients-table'} aria-label="Пациенты">
             <PatientTableHead sort={sort} onSort={setSort} money={money} />
             {sorted.map((p) => (
