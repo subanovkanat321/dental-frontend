@@ -126,11 +126,19 @@ test('пустой склад — «Заполнить склад за мину�
   expect(screen.queryByRole('button', { name: /типовой набор/ })).not.toBeInTheDocument()
   expect(within(box).getByRole('link', { name: 'Загрузить из таблицы' })).toHaveAttribute('href', '#/settings/data')
   expect(await within(box).findByRole('button', { name: 'Сохранить' })).toBeDisabled()
+  // Пока склад пуст — «Расходы на склад» и «Заказ» не показываем: там пусто, а мастер — здесь
+  // (один подраздел — полосы подразделов нет совсем)
+  expect(screen.queryByRole('navigation', { name: 'Подразделы: Склад' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Расходы на склад/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /^Заказ/ })).not.toBeInTheDocument()
   await userEvent.type(within(box).getByLabelText('Сколько есть: Анестетик (карпулы)'), '40')
   await userEvent.type(within(box).getByLabelText('Сколько есть: Перчатки'), '120')
   await userEvent.type(within(box).getByLabelText('Минимум: Перчатки'), '30')
   await userEvent.click(within(box).getByRole('button', { name: 'Сохранить · 2' }))
   expect(await screen.findByRole('button', { name: 'Перчатки' })).toBeInTheDocument()
+  // Склад заполнили — подразделы вернулись
+  expect(await findSub('Расходы на склад')).toBeInTheDocument()
+  expect(await findSub('Заказ')).toBeInTheDocument()
   expect(sent).toEqual({ items: [{ key: 'anesthetic', quantity: 40, minQuantity: 10 }, { key: 'gloves', quantity: 120, minQuantity: 30 }] })
 })
 

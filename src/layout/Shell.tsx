@@ -1,7 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import type { Schemas } from '../api/client'
+import { api, unwrap, type Schemas } from '../api/client'
 import { useBack, whenHistorySettled } from '../lib/back'
 import { closeHelpChat, openHelpChat, useHelpChat } from '../lib/helpChat'
 import type { Page } from '../lib/route'
@@ -143,6 +144,13 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const overdueTasks = useTaskSummary(Boolean(me.doctor)).data?.overdue ?? 0
   // Позиций к заказу у поставщиков — серым числом у «Склад → Заказ»
   const toOrder = usePurchaseCount(Boolean(me.doctor)).data?.count ?? 0
+  // Пустой склад — без «Расходов на склад» и «Заказа» (nav.ts, visibleSubs). Тот же запрос, что у «Материалов»
+  // (StockPage: весь склад), — лишнего обращения к серверу нет; спрашиваем, только пока открыт «Склад»
+  const emptyStock = useQuery({
+    queryKey: ['supplies', null],
+    queryFn: () => unwrap(api.GET('/api/supplies', { params: { query: {} } })),
+    enabled: page === 'stock' && Boolean(me.doctor),
+  }).data?.length === 0
   // Работы, у которых срок у техника прошёл, — красным у «Лаборатории» (2026-12-03; ушли из «Склада» вместе с разделом)
   const labOverdue = useLabOverdue(Boolean(me.doctor))
   // Запросы «Второе мнение» города без нашего ответа — красным у «Пациенты → Запросы» (с 2026-12-03; раньше серым)
@@ -177,7 +185,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   }
   // На виду: те же по тому же порядку, без спрятанных без команды (открытый — всегда на своём месте)
   const subsBy = Object.fromEntries(sections.map((s) => [s.key,
-    visibleSubs(s.key, allSubs[s.key] ?? [], { active: activeSub(s.key), lean, hasTasks })])) as Record<Page, Sub[]>
+    visibleSubs(s.key, allSubs[s.key] ?? [], { active: activeSub(s.key), lean, hasTasks, emptyStock })])) as Record<Page, Sub[]>
   // Телефон: внизу четыре раздела и «Ещё» (в нём остальные разделы, свой аватар и «Помощь»)
   const extra = me.doctor ? sections.filter((x) => !PHONE_MAIN.includes(x.key)) : sections.slice(MOBILE_MAIN)
   const [more, setMore] = useState(false)

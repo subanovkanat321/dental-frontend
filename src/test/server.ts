@@ -33,7 +33,10 @@ export const server = setupServer(
   http.get('*/web/concern', () => HttpResponse.json({ ai: false } satisfies Schemas['ConcernControllerInfo'])),
   http.get('*/web/links', () => HttpResponse.json({} satisfies Schemas['LinksControllerLinks'])),
   http.get('*/web/prices/clinic/:code', () => HttpResponse.json([] satisfies Schemas['TreatmentEstimate'][])),
-  http.get('*/api/supplies', () => HttpResponse.json([])),
+  // Склад не пустой: на пустом «Расходы на склад» и «Заказ» спрятаны (layout/nav.ts); пустой склад тест задаёт сам
+  http.get('*/api/supplies', () => HttpResponse.json([
+    { id: 900, name: 'Перчатки', unit: 'пар', quantity: 100, minQuantity: 10, low: false },
+  ] satisfies Schemas['SupplyView'][])),
   // Склад «по-простому» (2026-12-03): настройки склада, «Заполнить склад за минуту», себестоимость услуг
   http.get('*/api/supplies/settings', () => HttpResponse.json({ autoSpend: false, buyers: 'ADMIN_RECEPTION' } satisfies Schemas['StockSettingsView'])),
   http.get('*/api/supplies/start', () => HttpResponse.json([] satisfies Schemas['SupplyStarterStartRow'][])),

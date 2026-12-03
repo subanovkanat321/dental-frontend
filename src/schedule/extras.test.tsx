@@ -305,6 +305,37 @@ describe('склад в карточке приёма (2026-12-03)', () => {
     expect(within(panel).queryByRole('group', { name: 'Списать по норме' })).not.toBeInTheDocument()
   })
 
+  test('«Приём состоялся» при автосписании: «Материалы» прочли пустой список до него — не «✓ Списать», а «Списано по норме»', async () => {
+    backend(appointment(10, 1, '00:05', 'Бакыт М.', { serviceName: 'Пломба' }))
+    let used: Schemas['SupplyQueryUsed'][] = []
+    let a = appointment(10, 1, '00:05', 'Бакыт М.', { serviceName: 'Пломба' })
+    server.use(
+      http.get('*/api/appointments', () => HttpResponse.json([a])),
+      http.get('*/api/appointments/:id/supplies/suggested', () => HttpResponse.json([
+        { supplyId: 3, name: 'Анестетик', unit: 'карп.', quantity: 1, inStock: 4 },
+      ] satisfies Schemas['ServiceSuppliesItem'][])),
+      http.get('*/api/appointments/:id/supplies', () => HttpResponse.json(used)),
+      // Сервер при «Приём состоялся» сам списал по норме (Настройки склада)
+      http.post('*/api/appointments/:id/status', () => {
+        used = [{ supplyId: 3, name: 'Анестетик', unit: 'карп.', used: 1, auto: 1 }]
+        a = { ...a, status: 'DONE', version: 2 }
+        return HttpResponse.json(a)
+      }),
+    )
+    // Кэш свежий 30 с, как в приложении: «Материалы» карточки уже прочли пустой список
+    renderApp({ staleTime: 30_000 })
+    await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+    const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+    await within(panel).findByText('не списаны')
+    let prompted = false
+    const watch = new MutationObserver(() => { prompted ||= panel.querySelector('[aria-label="Списать по норме"]') != null })
+    watch.observe(panel, { subtree: true, childList: true })
+    await userEvent.click(within(panel).getByRole('button', { name: 'Приём состоялся' }))
+    expect((await within(panel).findAllByText(/Списано по норме/))[0]).toBeInTheDocument()
+    watch.disconnect()
+    expect(prompted).toBe(false)
+  })
+
   test('списалось само по норме — «Списано по норме · Отменить» возвращает на склад', async () => {
     backend(appointment(10, 1, '09:00', 'Бакыт М.', { status: 'DONE', serviceName: 'Пломба' }))
     let used: Schemas['SupplyQueryUsed'][] = [{ supplyId: 3, name: 'Анестетик', unit: 'карп.', used: 1, auto: 1 }]

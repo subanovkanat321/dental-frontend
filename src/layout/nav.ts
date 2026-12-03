@@ -232,10 +232,17 @@ export function hiddenLean(lean: Lean, page: Page, key: string, hasTasks: boolea
  * команды (`hiddenLean`). Открытый спрятанный (пришли по адресу #/cash/salary) — на своём месте, чтобы было видно, где ты.
  * Полный список (`subsOf`) не меняется: адреса работают всегда (useSection берёт его).
  */
-export function visibleSubs(page: Page, subs: Sub[], o: { active?: string | null; lean?: Lean; hasTasks?: boolean } = {}): Sub[] {
-  if (!o.lean) return subs
-  return subs.filter((s) => s.key === o.active || !hiddenLean(o.lean ?? null, page, s.key, o.hasTasks ?? false))
+export function visibleSubs(page: Page, subs: Sub[], o: { active?: string | null; lean?: Lean; hasTasks?: boolean; emptyStock?: boolean } = {}): Sub[] {
+  if (!o.lean && !o.emptyStock) return subs
+  return subs.filter((s) => s.key === o.active
+    || (!hiddenLean(o.lean ?? null, page, s.key, o.hasTasks ?? false) && !(o.emptyStock && page === 'stock' && EMPTY_STOCK_HIDDEN.has(s.key))))
 }
+
+/**
+ * Пустой склад (ни одного материала — на «Материалах» мастер «Заполнить склад за минуту»): «Расходы на склад»
+ * («Мои закупки») и «Заказ» пустые и только уводят от мастера — прячем, пока склад не заполнят (QA 2026-12-03).
+ */
+const EMPTY_STOCK_HIDDEN: ReadonlySet<string> = new Set(['spending', 'purchase'])
 
 /**
  * Вкладки «Настроек», нужные только команде (2026-11-30): частной практике (`solo`) не показываем «Скидки» (кто из

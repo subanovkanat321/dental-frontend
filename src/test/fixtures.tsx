@@ -32,8 +32,9 @@ export function appointment(id: number, doctorId: number, time: string, name: st
   } satisfies Schemas['AppointmentView']
 }
 
-export function renderApp() {
-  const client = createQueryClient({ queries: { retry: false } })
+/** `staleTime` — как в приложении (main.tsx: 30 с), когда тест проверяет поведение со свежим кэшем; по умолчанию 0. */
+export function renderApp(o: { staleTime?: number } = {}) {
+  const client = createQueryClient({ queries: { retry: false, staleTime: o.staleTime ?? 0 } })
   return render(<QueryClientProvider client={client}><App /></QueryClientProvider>)
 }
 

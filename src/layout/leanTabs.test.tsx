@@ -57,6 +57,14 @@ test('что прячем: «Касса дня», «Зарплата», у ча�
   expect(visibleSubs('cash', subsOf('cash', me), { lean: null })).toEqual(subsOf('cash', me))
 })
 
+test('пустой склад: без «Расходов на склад» и «Заказа»; открытый по адресу — на месте; в других разделах ничего не прячем', () => {
+  const stock = subsOf('stock', me)
+  expect(titles(visibleSubs('stock', stock, { emptyStock: true }))).toEqual(['Материалы'])
+  expect(titles(visibleSubs('stock', stock, { emptyStock: true, active: 'purchase' }))).toEqual(['Материалы', 'Заказ'])
+  expect(visibleSubs('stock', stock, { emptyStock: false })).toEqual(stock)
+  expect(visibleSubs('cash', subsOf('cash', me), { emptyStock: true })).toEqual(subsOf('cash', me))
+})
+
 test('частная практика: в «Кассе» нет «Касса дня», «Зарплаты», «Моего заработка»; #/cash/salary всё равно открывается; пришёл второй сотрудник — всё вернулось', async () => {
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(solo)),

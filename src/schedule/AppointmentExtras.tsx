@@ -336,9 +336,13 @@ function AutoSpentLine({ appointment: a }: { appointment: Appointment }) {
  * Не хватает — спишется, сколько есть, и строка «Не хватило: …». «Не сейчас» — до следующего открытия карточки.
  */
 export function NormSpendPrompt({ appointment: a }: { appointment: Appointment }) {
+  // Строка появляется сразу после «Приём состоялся», а «Материалы» карточки уже прочли списанное ДО него (кэш свежий
+  // 30 с): по старому пустому списку вышло бы «✓ Списать», хотя сервер уже списал сам, — второе нажатие списало бы
+  // дважды (QA 2026-12-03). Поэтому перечитываем при появлении и решаем только по свежему ответу
   const used = useQuery({
     queryKey: ['appointment-supplies', a.id],
     queryFn: () => unwrap(api.GET('/api/appointments/{id}/supplies', { params: { path: { id: a.id } } })),
+    refetchOnMount: 'always',
   })
   const suggested = useQuery({
     queryKey: ['appointment-supplies-suggested', a.id],
@@ -348,7 +352,7 @@ export function NormSpendPrompt({ appointment: a }: { appointment: Appointment }
   const [later, setLater] = useState(false)
   const spend = useSpendAll(a, setShort)
   const list = used.data ?? []
-  if (!used.isSuccess) return null
+  if (!used.isSuccess || !used.isFetchedAfterMount || used.isRefetching) return null
   if (list.some((u) => (u.auto ?? 0) > 0)) {
     return <div className="norm-spend"><AutoSpentLine appointment={a} /></div>
   }

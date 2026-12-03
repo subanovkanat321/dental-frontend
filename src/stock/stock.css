@@ -23,3 +23,7 @@
 }
 .stock-settings .segments { justify-self: start; }
 .stock-settings .stock-setting > .select, .stock-settings .stock-setting > button { max-width: 360px; }
+/* Телефон: «Сохранить» мастера — над нижней панелью разделов, а не под ней (как .save-bar в crm.css) */
+@media (max-width: 760px) {
+  .stock-start-actions { bottom: calc(70px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }
+}
