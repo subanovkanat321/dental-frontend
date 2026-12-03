@@ -92,3 +92,27 @@ test('«Настройки → Привлечение пациентов → Б�
   await waitForSlow(() => expect(puts).toEqual([{ enabled: true, earnPercent: 5, spendPercent: 30 }]))
   expect(within(box).getByRole('note')).toHaveTextContent('оплатили 10 000 сом — пациенту 500 бонусов')
 })
+
+test('«Бонусы сгорают»: по умолчанию не сгорают; срок и напоминание за 14 дней сохраняются сразу', async () => {
+  const puts: Schemas['CashbackSettings'][] = []
+  let state: Schemas['CashbackSettings'] = { enabled: true, earnPercent: 5, spendPercent: 30, expireMonths: 0, expireRemind: false }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/cashback', () => HttpResponse.json(state)),
+    http.put('*/api/clinic/cashback', async ({ request }) => {
+      state = (await request.json()) as Schemas['CashbackSettings']
+      puts.push(state)
+      return HttpResponse.json(state)
+    }),
+  )
+  renderApp()
+  openItem('cashback')
+  const box = await screen.findByRole('region', { name: 'Бонусы пациентам' })
+  expect(within(box).getByRole('combobox', { name: 'Бонусы сгорают' })).toHaveTextContent('Не сгорают')
+  expect(within(box).getByRole('checkbox', { name: /Напоминать пациенту/ })).toBeDisabled()
+  await userEvent.click(within(box).getByRole('combobox', { name: 'Бонусы сгорают' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'Через 12 мес. после начисления' }))
+  await waitForSlow(() => expect(puts.at(-1)).toMatchObject({ expireMonths: 12 }))
+  await userEvent.click(within(box).getByRole('checkbox', { name: /Напоминать пациенту/ }))
+  await waitForSlow(() => expect(puts.at(-1)).toMatchObject({ expireMonths: 12, expireRemind: true }))
+})

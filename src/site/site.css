@@ -364,3 +364,4 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .clinic-estimate .wa-ask { justify-self: start; }
 .price-unit.block { display: block; font-size: .85rem; }
 .estimate-step { display: grid; gap: 1px; min-width: 0; }
+

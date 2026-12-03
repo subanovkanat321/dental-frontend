@@ -12002,6 +12002,9 @@ export interface components {
             earnPercent: number;
             /** Format: int32 */
             spendPercent: number;
+            /** Format: int32 */
+            expireMonths?: number;
+            expireRemind?: boolean;
         };
         BirthdaysSettings: {
             autoGreet: boolean;
