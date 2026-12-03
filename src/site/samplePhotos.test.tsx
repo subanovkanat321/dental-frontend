@@ -86,3 +86,12 @@ test('врач без фото — рисунок (не фото), врач с �
   const again = (await screen.findByRole('heading', { level: 3, name: 'Айгерим Тестова' })).closest('article')!
   expect(again.querySelector('svg.doctor-art')).toHaveAttribute('data-hair', variant!)
 })
+
+test('врач выбрал «Мужчина» (artGender) — рисунок мужской, хоть фамилия на «-ова»', async () => {
+  serve({ ...page, doctors: [{ fullName: 'Нурбек Тестова', id: 5, artGender: 'm' }, { fullName: 'Бакыт Тестов', id: 6, photoUrl: '/web/doc/6' }] })
+  render(<ClinicSite />)
+  const card = (await screen.findByRole('heading', { level: 3, name: 'Нурбек Тестова' })).closest('article')!
+  const art = card.querySelector('svg.doctor-art')!
+  expect(art).toHaveAttribute('data-gender', 'm')
+  expect(['short', 'quiff', 'beard', 'glasses']).toContain(art.getAttribute('data-hair'))
+})

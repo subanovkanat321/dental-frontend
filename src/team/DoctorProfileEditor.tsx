@@ -8,6 +8,7 @@ import { SaveBar } from '../layout/SaveBar'
 import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
 import { DoctorArt } from '../lib/DoctorArt'
+import { DoctorArtPicker } from './DoctorArtPicker'
 import { DoctorPatientPhone } from './DoctorPatientPhone'
 import { doctorRights, refreshDoctors } from './doctorRights'
 import { DoctorSiteProfile } from './DoctorSiteProfile'
@@ -44,6 +45,8 @@ export function DoctorPatientsEditor({ doctor: d, me, who }: { doctor: Doctor; m
       {editsProfile
         ? <ProfileForm key={d.id} doctor={d} draft={!self} onSaved={() => refreshDoctors(client)} who={who} />
         : <ProfileView doctor={d} />}
+      {/* «Рисунок, пока нет фото»: мужчина / женщина / по фамилии — сам врач и руководитель (как «Профиль на сайте») */}
+      {editsWork && !d.photoUrl && <DoctorArtPicker key={`art-${d.id}`} doctor={d} onSaved={() => refreshDoctors(client)} />}
       {/* «Телефон для пациентов» — сам врач и руководитель (и после входа врача), регистратуре сервер ответит 403 */}
       {editsWork && <DoctorPatientPhone key={`phone-${d.id}`} doctorId={d.id} self={self} />}
     </>
