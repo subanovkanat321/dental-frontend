@@ -45,7 +45,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
   const [who, setWho] = useState<Person>('all')
   // Открытая «🎁 Карта бонусов» (история и QR для кассы) — id карточки; null — свёрнута
   const [bonusCard, setBonusCard] = useState<number | null>(null)
-  const smile = useQuery({ queryKey: ['smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
+  const smile = useQuery({ queryKey: ['patient-smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
   const plans = useQuery({ queryKey: ['patient-plans'], queryFn: () => unwrap(api.GET('/api/patient/plans')) })
   const bonuses = useQuery({ queryKey: ['patient-bonuses'], queryFn: () => unwrap(api.GET('/api/patient/bonuses')) })
   const root = useRef<HTMLDivElement>(null)
@@ -73,7 +73,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
   }
   const reminders = useMutation({
     mutationFn: (enabled: boolean) => unwrap(api.PUT('/api/patient/smile/reminders', { body: { enabled } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['smile'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['patient-smile'] }),
   })
 
   const data = smile.data
