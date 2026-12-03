@@ -1,4 +1,4 @@
-import { clinicWaLink, doctorShort, brandInitial, nameSize, nextVariant, sloganParts, openState, openText, popularServices, siteAbout, starCounts } from './clinicSite'
+import { clinicWaLink, doctorShort, brandInitial, nameSize, nextVariant, sloganParts, openState, openText, hoursGroups, popularServices, siteAbout, starCounts } from './clinicSite'
 
 /** Бишкек — UTC+6: 2026-12-02 (среда) 10:00 по Бишкеку = 04:00Z. */
 const at = (iso: string) => new Date(iso)
@@ -71,4 +71,15 @@ describe('первый экран: монограмма, размер назва
     expect(sloganParts('Стоматология в Бишкеке — запись онлайн за минуту')).toEqual({ lead: 'Стоматология в Бишкеке', tail: 'запись онлайн за минуту' })
     expect(sloganParts('Лечим с заботой')).toEqual({ lead: 'Лечим с заботой', tail: null })
   })
+})
+
+test('часы короткими строками: подряд идущие рабочие и выходные дни — одной строкой, все семь — «Ежедневно»', () => {
+  const h = (days: string[]) => ({ days, start: '08:00:00', end: '20:00:00' })
+  const weekdays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY']
+  expect(hoursGroups(h([...weekdays, 'SATURDAY']))).toEqual([{ days: 'Пн–Сб', time: '08:00–20:00' }, { days: 'Вс', time: null }])
+  expect(hoursGroups(h(weekdays))).toEqual([{ days: 'Пн–Пт', time: '08:00–20:00' }, { days: 'Сб, Вс', time: null }])
+  expect(hoursGroups(h(['MONDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']), 'ky'))
+    .toEqual([{ days: 'Дш', time: '08:00–20:00' }, { days: 'Шш', time: null }, { days: 'Шр–Жк', time: '08:00–20:00' }])
+  expect(hoursGroups(h([...weekdays, 'SATURDAY', 'SUNDAY']))).toEqual([{ days: 'Ежедневно', time: '08:00–20:00' }])
+  expect(hoursGroups(null)).toEqual([])
 })

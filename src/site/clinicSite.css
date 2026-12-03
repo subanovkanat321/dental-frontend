@@ -439,9 +439,48 @@ body.site:has(.clinic-site) { background: var(--page); }
 }
 
 /* ── Как добраться ── */
+/* Как у olio.kg (2026-12-03): слева стеклянная карточка со строками (круглый значок · текст · действие), справа карта.
+   Телефон — карточка, под ней карта 320px. */
 .cs-contacts { display: grid; gap: 16px; }
-.cs-map { position: relative; display: block; min-height: 240px; border-radius: 28px; overflow: hidden; border: 1px solid var(--cs-glass-line); background: var(--sunken);
-  box-shadow: var(--cs-glass-shadow); transition: transform .3s ease-out; }
+.cs-contacts-card { display: grid; gap: 14px; align-content: start; padding: 24px 20px; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.cs-contacts-kicker { margin: 0 !important; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; box-shadow: none; }
+.site-page.clinic-site .cs-contacts-card h2 { margin: 0; }
+.cs-contacts-lead { margin: -4px 0 0 !important; color: var(--cs-muted); font-size: 16px; line-height: 1.5; }
+.cs-rows { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
+.cs-rows > li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--separator); }
+.cs-rows > li:last-child { border-bottom: 1px solid var(--separator); }
+.cs-row-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); align-self: start; }
+.cs-row-ico svg { width: 21px; height: 21px; }
+.cs-row-main { display: grid; gap: 2px; min-width: 0; justify-items: start; }
+.cs-row-sub { color: var(--cs-muted); font-size: 13px; }
+.cs-address { font-size: 16px; font-weight: 700; color: var(--cs-ink); overflow-wrap: anywhere; }
+.clinic-site .btn.cs-route { min-height: 38px; padding: 6px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.cs-tel { color: var(--accent-ink) !important; font-size: 22px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; line-height: 1.2; }
+.cs-tel-more { color: var(--cs-ink) !important; font-weight: 600; text-decoration: none; }
+.cs-tel:hover, .cs-tel-more:hover { text-decoration: underline; }
+.cs-hours-line { color: var(--cs-ink); font-weight: 600; }
+.cs-hours-line.off { color: var(--cs-muted); font-weight: 500; }
+.cs-row-main .cs-open { margin-top: 6px !important; font-size: 13px; padding: 3px 10px; }
+.cs-payments { color: var(--cs-ink); }
+.cs-payments .hint { color: inherit; font-weight: 600; }
+.cs-contacts-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+.clinic-site .btn.cs-book-wide { flex: 1 1 220px; justify-self: stretch; min-height: 52px; font-size: 16px; }
+.cs-socials { display: flex; gap: 10px; }
+.cs-social { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--cs-glass-strong); border: 1px solid var(--cs-glass-line);
+  box-shadow: var(--cs-glass-shadow); transition: transform .15s ease-out; }
+.cs-social svg { width: 22px; height: 22px; }
+.cs-social.wa { color: #1E8E4E; }
+.cs-social.tg { color: #2A8BC9; }
+.cs-social.ig { color: #C1246F; }
+.cs-social:hover { transform: translateY(-2px); }
+.cs-social:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+:root[data-theme=dark] .cs-social.wa { color: #4CD38A; } :root[data-theme=dark] .cs-social.tg { color: #6CC0F0; } :root[data-theme=dark] .cs-social.ig { color: #F27AB0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cs-social.wa { color: #4CD38A; } :root:not([data-theme=light]) .cs-social.tg { color: #6CC0F0; }
+  :root:not([data-theme=light]) .cs-social.ig { color: #F27AB0; } }
+
+.cs-map-box { position: relative; min-height: 320px; border-radius: 28px; overflow: hidden; border: 1px solid var(--cs-glass-line); background: var(--sunken);
+  box-shadow: var(--cs-glass-shadow); isolation: isolate; }
+.cs-map { position: absolute; inset: 0; display: block; transition: opacity .4s ease-out; }
 .cs-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cs-map .m-ground { fill: color-mix(in srgb, var(--accent-soft) 55%, var(--page)); }
 .cs-map .m-block { fill: var(--card); stroke: var(--separator); }
@@ -452,27 +491,20 @@ body.site:has(.clinic-site) { background: var(--page); }
 @keyframes cs-pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
 .cs-map .m-pin { fill: var(--accent); stroke: #fff; stroke-width: 2; }
 .cs-map .m-pin-dot { fill: #fff; }
-.cs-map-label { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 16px; background: var(--card); color: var(--cs-ink);
-  box-shadow: 0 8px 24px -12px rgb(15 42 48 / .35); font-size: .9rem; font-weight: 600; }
-a.cs-map:hover { transform: rotate(-.4deg); }
-a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.cs-contacts-where { display: grid; gap: 12px; align-content: start; padding: 20px; }
-.cs-address { font-size: 1.1rem; font-weight: 700; }
-.cs-map-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-map-buttons .btn { flex: 1 1 130px; }
-@media (max-width: 999px) { .cs-contacts-where > .cs-pill { justify-self: stretch; } }
-.cs-landmark .hint, .cs-payments .hint { color: inherit; font-weight: 600; }
-.cs-contacts-where .site-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-contacts-where .site-actions .btn { flex: 1 1 200px; }
-.cs-hours { padding: 18px; align-self: start; }
-.cs-hours h3 { margin: 0 0 8px; }
-.cs-hours dl { display: grid; margin: 0; }
-.cs-hours dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; }
-.cs-hours dd { margin: 0; font-variant-numeric: tabular-nums; }
-.cs-hours .off dd, .cs-hours .off dt { color: var(--cs-muted); }
-.cs-hours .today { background: var(--accent-soft); font-weight: 700; }
-.cs-hours .today dt, .cs-hours .today dd { color: var(--accent-ink); }
-.cs-today { font-weight: 500; }
+/* Настоящая карта: невидима, пока грузится (видна схема), потом проявляется; до нажатия не ловит жесты и колесо */
+.cs-map-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; transition: opacity .4s ease-out; }
+.cs-map-box.is-loaded .cs-map-frame { opacity: 1; }
+.cs-map-box.is-loaded .cs-map { opacity: 0; pointer-events: none; }
+.cs-map-box.is-active .cs-map-frame { pointer-events: auto; }
+.cs-map-shield { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding: 14px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; color: var(--cs-ink); }
+.cs-map-shield span { padding: 6px 12px; border-radius: 999px; background: var(--cs-glass-strong); border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow);
+  font-size: 13px; font-weight: 600; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.cs-map-shield:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) { .cs-map-shield span { opacity: 0; transition: opacity .2s; } .cs-map-shield:hover span, .cs-map-shield:focus-visible span { opacity: 1; } }
+.clinic-site .btn.cs-map-open { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1; white-space: nowrap; border-radius: 999px;
+  padding-inline: 20px; background: var(--card); color: var(--cs-ink); border-color: var(--cs-glass-line); box-shadow: 0 10px 28px -10px rgb(15 42 48 / .45); font-weight: 700; }
+.clinic-site .btn.cs-map-open:hover { color: var(--accent-ink); }
 
 /* ── Другие способы записи ── */
 .cs-booking { display: grid; gap: 20px; padding: 22px; }
@@ -608,10 +640,9 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
   .cs-score > :not(.cs-bars) { grid-column: 1; }
   .cs-bars { grid-column: 2; grid-row: 1 / span 4; max-width: 420px; justify-self: end; width: 100%; }
   .cs-review-track { margin: 0; padding-inline: 0; scroll-padding-inline: 0; grid-auto-columns: calc((100% - 32px) / 3); }
-  .cs-contacts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'map where' 'hours where'; gap: 24px 40px; align-items: start; }
-  .cs-map { grid-area: map; min-height: 300px; }
-  .cs-contacts-where { grid-area: where; }
-  .cs-hours { grid-area: hours; }
+  .cs-contacts { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: stretch; }
+  .cs-contacts-card { padding: 36px 32px; gap: 16px; }
+  .cs-map-box { min-height: 520px; }
   .cs-booking { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding: 36px; }
   .cs-footer { padding-bottom: 48px; }
   .cs-footer-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
@@ -627,8 +658,10 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
   .cs-facts li, .cs-review, .cs-slot, .cs-gallery button { transition: none; }
   .cs-review:hover, .cs-facts li:hover, .cs-slot:hover, .cs-gallery button:hover { transform: none; }
   .cs-live, .cs-map .m-pulse, .cs-contact-card { animation: none; }
-  .cs-card, .cs-doctor, .cs-doctor-photo img, .cs-gallery img, .cs-tiles li, .cs-dock-book, .cs-faq details, .cs-faq summary::after, .cs-map, .clinic-site .btn.primary { transition: none; }
-  .cs-card:hover, .cs-doctor:hover, .cs-tiles li:hover, .cs-faq details:hover, a.cs-map:hover, .clinic-site .btn.primary:hover { transform: none; }
+  .cs-map, .cs-map-frame, .cs-social { transition: none; }
+  .cs-social:hover { transform: none; }
+  .cs-card, .cs-doctor, .cs-doctor-photo img, .cs-gallery img, .cs-tiles li, .cs-dock-book, .cs-faq details, .cs-faq summary::after, .clinic-site .btn.primary { transition: none; }
+  .cs-card:hover, .cs-doctor:hover, .cs-tiles li:hover, .cs-faq details:hover, .clinic-site .btn.primary:hover { transform: none; }
   .cs-faq details::details-content { transition: none; }
 }
 
