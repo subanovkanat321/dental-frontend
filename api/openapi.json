@@ -1100,6 +1100,36 @@
         }
       }
     },
+    "/api/platform/reviews/{id}/rating" : {
+      "put" : {
+        "tags" : [ "public-review-controller" ],
+        "operationId" : "rerate",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicReviewControllerRerate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/platform/reviews/{id}/hidden" : {
       "put" : {
         "tags" : [ "public-review-controller" ],
@@ -9018,6 +9048,36 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/platform/reviews/{id}/rating/reset" : {
+      "post" : {
+        "tags" : [ "public-review-controller" ],
+        "operationId" : "reset",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicReviewControllerReset"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -24405,6 +24465,17 @@
         },
         "required" : [ "active", "announce", "id", "invited", "responses" ]
       },
+      "PublicReviewControllerRerate" : {
+        "properties" : {
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
       "PublicReviewControllerHide" : {
         "properties" : {
           "hidden" : {
@@ -30612,6 +30683,13 @@
         },
         "required" : [ "itemId", "received" ]
       },
+      "PublicReviewControllerReset" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
       "PayControllerReject" : {
         "properties" : {
           "comment" : {
@@ -36748,6 +36826,10 @@
           },
           "doctorName" : {
             "type" : "string"
+          },
+          "ratingChangedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
         "required" : [ "appointmentId", "rating" ]
