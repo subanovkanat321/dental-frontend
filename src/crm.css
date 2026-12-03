@@ -2690,6 +2690,14 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
   box-shadow: 0 8px 24px rgba(15, 42, 48, .22); }
 .sect-tip::before { content: ''; position: absolute; top: -6px; left: 28px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); }
 .sect-tip > span { flex: 1; }
+/* Строка «Раздел · Подраздел ▾» (телефон): пузырь — в потоке под строкой, а не поверх страницы — иначе он
+   закрывал кнопки шапки («＋ Заказ» в «Лаборатории», аудит 2026-12-03); страница просто сдвигается вниз, пока он открыт */
+.sub-bar.with-tip { height: auto; min-height: 46px; flex-wrap: wrap; padding-top: 4px; }
+.sub-bar.with-tip > .sub-bar-btn, .sub-bar.with-tip > .sub-tabs-helps { height: 38px; }
+.sub-bar .sect-tip { position: relative; top: auto; left: auto; right: auto; flex: 1 0 100%; margin: 8px 6px 10px; z-index: 1; }
+.sub-bar-more { flex: none; margin-left: 2px; }
+/* Недоступный пункт переключателя (карточка материала: «− Списать» при остатке 0) — бледно, чтобы не путать с обычным */
+.segments button:disabled { opacity: .45; cursor: not-allowed; }
 .sect-tip-close { flex: none; width: 28px; height: 28px; margin: -4px 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 @media (max-width: 760px) {
   .nav-item, .nav-row { display: contents; }

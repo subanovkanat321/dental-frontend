@@ -133,7 +133,7 @@ function SubTitleBar({ nav, page, title, subTitle, hint }: { nav: NavApi; page: 
   const phone = useMedia('(max-width: 760px)')
   const drill = drillPage(page) && !phone
   return (
-    <nav className={drill ? 'sub-tabs sub-bar v2-drill' : 'sub-tabs sub-bar'} data-tour="sub-tabs" aria-label={`Подразделы: ${title}`} data-stuck={stuck || undefined}>
+    <nav className={['sub-tabs sub-bar', drill && 'v2-drill', tip && 'with-tip'].filter(Boolean).join(' ')} data-tour="sub-tabs" aria-label={`Подразделы: ${title}`} data-stuck={stuck || undefined}>
       <button type="button" className="sub-bar-btn" aria-haspopup="menu" aria-expanded={open}
         aria-label={`${title} · ${subTitle}: выбрать подраздел${sum.total ? ` (новое в других: ${sum.total})` : ''}`}
         onClick={() => { closeTip(); nav.openSheet(page) }}>
@@ -144,8 +144,14 @@ function SubTitleBar({ nav, page, title, subTitle, hint }: { nav: NavApi; page: 
           {/* Обёртка — для UI v2: подраздел «таблеткой» под крупным заголовком; в прежнем оформлении её как бы нет (display: contents) */}
           <span className="sub-bar-pick">
             <strong className="sub-bar-sub">{subTitle}</strong>
-            <NavCount n={sum.total} loud={sum.loud} />
             <svg className="sub-bar-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            {/* Новое в ДРУГИХ подразделах — «+N» за ▾, а не числом у названия: «Лаборатория 1» читалось как
+                «в открытом подразделе одна новая» (аудит 2026-12-03) */}
+            {sum.total > 0 && (
+              <span className={`nav-count sub-bar-more${sum.loud ? '' : ' quiet'}`} title={`Новое в других подразделах: ${sum.total}`} aria-hidden="true">
+                +{sum.total > 99 ? '99' : sum.total}
+              </span>
+            )}
           </span>
         </>}
       </button>
@@ -256,9 +262,15 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
   )
 }
 
-/** Два подраздела для подсказки: сперва те, где бывает новое (лист ожидания, вопросы). */
+/**
+ * Подразделы для подсказки: сперва те, где бывает новое (лист ожидания, вопросы). До четырёх — все по названию
+ * (раньше два и «…»: «Лаборатория» в «Складе» пряталась за многоточием), больше — четыре и «и ещё N».
+ */
 function tipNames(nav: NavApi, page: Page, others: Sub[]): string {
   const counted = (s: Sub) => (`${page}/${s.key}` in nav.counts ? 0 : 1)
-  const names = [...others].sort((a, b) => counted(a) - counted(b)).slice(0, 2).map((s) => s.title)
-  return `${names.join(', ')}${others.length > 2 ? '…' : '.'}`
+  const sorted = others.length > TIP_NAMES ? [...others].sort((a, b) => counted(a) - counted(b)) : others
+  const names = sorted.slice(0, TIP_NAMES).map((s) => `«${s.title}»`)
+  return `${names.join(', ')}${others.length > TIP_NAMES ? ` и ещё ${others.length - TIP_NAMES}.` : '.'}`
 }
+
+const TIP_NAMES = 4

@@ -6,8 +6,11 @@ import type { SupplyMove } from './supplyMove'
 
 type Me = Schemas['BookingViewsMe']
 
-/** Поля движения: сколько, сумма поставки (не ассистенту — он денег не видит), дата поставки. */
-export function MoveFields({ m, me, unit }: { m: SupplyMove; me: Me; unit?: string }) {
+/**
+ * Поля движения: сколько, сумма поставки (не ассистенту — он денег не видит), дата поставки.
+ * Списание — только «сколько»: сумма и дата поставки к нему не относятся.
+ */
+export function MoveFields({ m, me, unit, writeOff = false }: { m: SupplyMove; me: Me; unit?: string; writeOff?: boolean }) {
   return (
     <>
       <label className="field">
@@ -16,16 +19,18 @@ export function MoveFields({ m, me, unit }: { m: SupplyMove; me: Me; unit?: stri
       </label>
       {!(m.n > 0) && m.amount !== '' && <p className="error">Целое число больше 0</p>}
       {/* Ассистенту деньги не показываем: цену поставки вносит врач или админ */}
-      {!isAssistant(me) && (
+      {!writeOff && !isAssistant(me) && (
         <label className="field">
           <span>Сколько заплатили за поставку, сом — необязательно</span>
           <input type="number" min={0} inputMode="numeric" value={m.cost} onChange={(e) => m.setCost(e.target.value)} />
         </label>
       )}
-      <label className="field">
-        <span>Дата поставки</span>
-        <DateInput value={m.deliveredOn} max={todayIn()} onChange={(e) => e.target.value && m.setDeliveredOn(e.target.value)} />
-      </label>
+      {!writeOff && (
+        <label className="field">
+          <span>Дата поставки</span>
+          <DateInput value={m.deliveredOn} max={todayIn()} onChange={(e) => e.target.value && m.setDeliveredOn(e.target.value)} />
+        </label>
+      )}
     </>
   )
 }

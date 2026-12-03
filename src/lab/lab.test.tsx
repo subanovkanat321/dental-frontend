@@ -1,13 +1,16 @@
-import { screen, within } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { createQueryClient } from '../api/queryClient'
 import { readDeepLink } from '../lib/deepLink'
 import { addDays, todayIn } from '../lib/time'
 import { appointment, findSub, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
+import { LabOrderDialog } from './LabOrderDialog'
 import { groupOrders, labKindOf, shortName, technicianText } from './text'
 
 type Order = Schemas['LabOrderView']
@@ -281,4 +284,74 @@ test('карточка приёма: другие работы пациента 
   expect(block).toHaveTextContent(/Коронка 36 — отправлено · срок 14\.11/)
   await userEvent.click(within(block).getByRole('button', { name: 'Открыть заказ: Коронка 36' }))
   expect(await screen.findByRole('dialog', { name: /Заказ|лаборатор/i })).toBeInTheDocument()
+})
+
+function renderDialog(ui: React.ReactElement) {
+  const client = createQueryClient({ queries: { retry: false } })
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
+const patientCard = (upcoming: Schemas['AppointmentView'][], past: Schemas['AppointmentView'][]) => ({
+  patient: { id: 10, fullName: 'Бакыт Тестов' }, done: past.length, noShow: 0, cancelled: 0, upcoming, past, paidSom: 0,
+}) as unknown as Schemas['PatientCard']
+
+test('новый заказ: лаборатория не добавлена — «Создать заказ» сохраняет её сама; врач — из ближайшего приёма пациента', async () => {
+  const calls = backend([])
+  server.use(
+    http.get('*/api/labs', () => HttpResponse.json([] satisfies Schemas['LabView'][])),
+    http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json(patientCard(
+      [appointment(21, 2, '15:00', 'Бакыт Тестов', { startAt: '2026-11-20T09:00:00Z' })],
+      [appointment(20, 1, '10:00', 'Бакыт Тестов', { status: 'DONE', startAt: '2026-11-01T04:00:00Z' })],
+    ))),
+    http.post('*/api/labs', async ({ request }) => {
+      calls.push({ path: 'lab', body: await request.json() })
+      return HttpResponse.json({ id: 7, name: 'Лаб-Тест', archived: false } satisfies Schemas['LabView'], { status: 201 })
+    }),
+  )
+  renderDialog(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
+  const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
+  // Ближайший приём — у Дастана: он и подставлен, хотя «я» — Айгерим
+  await waitForSlow(() => expect(within(dialog).getByLabelText('Врач')).toHaveTextContent('Дастан Т.'))
+  // Две заметки — разные подписи
+  expect(within(dialog).getByLabelText(/Заметка о лаборатории/)).toBeInTheDocument()
+  expect(within(dialog).getByLabelText(/Заметка к заказу/)).toBeInTheDocument()
+  // Почему кнопка серая — сказано
+  expect(within(dialog).getByRole('button', { name: 'Создать заказ' })).toBeDisabled()
+  expect(dialog).toHaveTextContent('Выберите лабораторию или впишите название новой')
+  await userEvent.type(within(dialog).getByLabelText('Название'), 'Лаб-Тест')
+  await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
+  await waitForSlow(() => expect(calls.map((c) => c.path)).toEqual(['lab', 'create']))
+  expect(calls[0]!.body).toEqual({ name: 'Лаб-Тест' })
+  expect(calls[1]!.body).toMatchObject({ patientId: 10, doctorId: 2, labId: 7, teeth: '36' })
+})
+
+test('новый заказ: будущих приёмов нет — врач последнего приёма', async () => {
+  backend([])
+  server.use(http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json(patientCard([],
+    [appointment(20, 2, '10:00', 'Бакыт Тестов', { status: 'DONE', startAt: '2026-11-01T04:00:00Z' })]))))
+  renderDialog(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
+  const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
+  await waitForSlow(() => expect(within(dialog).getByLabelText('Врач')).toHaveTextContent('Дастан Т.'))
+})
+
+test('оплата технику без цены: пункт есть, окно сначала спрашивает цену — сохраняет её в заказ, потом оплата', async () => {
+  window.location.hash = '/stock/lab'
+  const calls = backend([{ ...ready, priceSom: undefined }])
+  server.use(http.put('*/api/lab-orders/:id', async ({ params, request }) => {
+    const body = (await request.json()) as Schemas['LabOrderDraft']
+    calls.push({ path: `put ${params.id}`, body })
+    return HttpResponse.json({ ...ready, priceSom: body.priceSom })
+  }))
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Готово — ждёт установки' })
+  await userEvent.click(within(group).getByRole('button', { name: 'Ещё: Винир 11' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Оплатить технику…' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Оплатить технику' })
+  expect(within(dialog).getByRole('button', { name: 'Оплачено' })).toBeDisabled()
+  await userEvent.type(within(dialog).getByLabelText('Цена технику, сом'), '3000')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Оплачено' }))
+  await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(calls.map((c) => c.path)).toEqual(['put 3', 'pay 3'])
+  expect(calls[0]!.body).toMatchObject({ patientId: 10, labId: 5, kind: 'VENEER', teeth: '11', dueOn: ready.dueOn, fittingAppointmentId: 77, priceSom: 3000 })
 })

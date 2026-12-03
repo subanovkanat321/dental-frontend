@@ -38,7 +38,8 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, busy, 
   if (onStatus && o.status === 'FITTED') items.push({ label: 'Не установлена — вернуть в «Готово»', onSelect: () => onStatus(o, 'READY') })
   if (onRework && !waiting(o)) items.push({ label: 'Переделка…', onSelect: () => onRework(o) })
   if (onEdit) items.push({ label: 'Изменить', onSelect: () => onEdit(o) })
-  if (onPay && o.canMoney && !o.paid && (o.priceSom ?? 0) > 0) items.push({ label: 'Оплатить технику…', onSelect: () => onPay(o) })
+  // Цены нет — окно оплаты сначала спросит её
+  if (onPay && o.canMoney && !o.paid) items.push({ label: 'Оплатить технику…', onSelect: () => onPay(o) })
   if (onUnpay && o.canMoney && o.paid) items.push({ label: 'Отменить оплату', onSelect: () => onUnpay(o) })
   if (onOpenPatient && showPatient) items.push({ label: 'Открыть пациента', onSelect: () => onOpenPatient(o.patientId) })
   if (onDelete && o.canDelete) items.push({ label: 'Удалить', tone: 'bad', onSelect: () => onDelete(o) })

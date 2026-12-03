@@ -107,7 +107,7 @@ export function DeliverySheet({ me, supplies, scope, onClose }: {
                 onChange={(e) => setFresh({ ...fresh, name: e.target.value })} />
             </label>
             <label className="field"><span>Единица</span>
-              <input value={fresh.unit} required maxLength={20} onChange={(e) => setFresh({ ...fresh, unit: e.target.value })} />
+              <input value={fresh.unit} required maxLength={10} onChange={(e) => setFresh({ ...fresh, unit: e.target.value })} />
             </label>
           </div>
         )}

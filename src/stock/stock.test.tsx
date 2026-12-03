@@ -68,15 +68,40 @@ test('карточка материала: пришла поставка с це
   expect(panel).toHaveTextContent('Осталось: 2 карп. — мало')
   expect(await within(panel).findByText(/по 250 сом\/карп\./)).toBeInTheDocument()
 
+  // Списание — только «сколько»: сумма и дата поставки появляются в режиме поставки
+  expect(within(panel).queryByLabelText(/Сколько заплатили/)).not.toBeInTheDocument()
+  expect(within(panel).queryByLabelText('Дата поставки')).not.toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: '＋ Пришла поставка' }))
   const amount = within(panel).getByLabelText('Сколько, карп.')
   await userEvent.clear(amount)
   await userEvent.type(amount, '10')
   await userEvent.type(within(panel).getByLabelText(/Сколько заплатили/), '3000')
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ Пришла поставка' }))
+  expect(within(panel).getByLabelText('Дата поставки')).toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Принять поставку' }))
 
   expect(await within(panel).findByRole('status')).toHaveTextContent(/Принято 10 карп\. · 3\s000 сом/)
   expect(await within(panel).findByText('Осталось: 12 карп.')).toBeInTheDocument()
   expect(moves).toEqual([{ delta: 10, reason: 'DELIVERY', costSom: 3000 }])
+})
+
+test('карточка: списание без суммы и даты; на складе 0 — «Списать» недоступно, сразу поставка', async () => {
+  const moves = backend([anesthetic, cotton])
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Анестетик' }))
+  let panel = screen.getByRole('complementary', { name: 'Материал' })
+  expect(within(panel).getByRole('button', { name: '− Списать' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(panel).getByRole('button', { name: 'Списать 1 карп.' }))
+  expect(await within(panel).findByRole('status')).toHaveTextContent('Списано 1 карп.')
+  expect(moves).toEqual([{ delta: -1, reason: 'USE' }])
+
+  await userEvent.click(within(panel).getByRole('button', { name: 'Закрыть' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Валики' }))
+  panel = screen.getByRole('complementary', { name: 'Материал' })
+  expect(within(panel).getByRole('button', { name: '− Списать' })).toBeDisabled()
+  expect(panel).toHaveTextContent('На складе 0 — сначала внесите поставку')
+  expect(within(panel).getByRole('button', { name: '＋ Пришла поставка' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(panel).getByLabelText('Дата поставки')).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: 'Принять поставку' })).toBeEnabled()
 })
 
 test('пустой склад — «Добавить типовой набор»', async () => {

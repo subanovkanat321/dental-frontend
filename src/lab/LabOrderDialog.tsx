@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { Schemas } from '../api/client'
 import { useBack } from '../lib/back'
 import { canEditDoctor } from '../lib/roles'
 import { addDays, todayIn } from '../lib/time'
-import { DirectoryEntryForm, type DirectoryWords } from '../clinic/DirectoryEntryForm'
+import { DirectoryEntryForm, type DirectoryEntryBody, type DirectoryWords } from '../clinic/DirectoryEntryForm'
 import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
 import { SheetHead } from '../layout/SheetHead'
 import { useSwipeDown } from '../layout/useSwipeDown'
 import { PatientField, type TaskPatient } from '../tasks/TaskDialog'
+import { activeUpcoming, treatingDoctorId, usePatientCard } from '../schedule/patientCard'
 import { useLabs, useSaveLab, useSaveOrder, useVisits, type LabKind, type LabOrder } from './api'
 import { KINDS, fittingText, seesLabMoney } from './text'
 import './lab.css'
@@ -46,8 +47,10 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const today = todayIn()
   const doctors = (me.doctors ?? []).filter((d) => d.active !== false && canEditDoctor(me, d.id))
   const [patient, setPatient] = useState<TaskPatient | null>(order ? { id: order.patientId, fullName: order.patientName } : preset?.patient ?? null)
-  const [doctorId, setDoctorId] = useState<number | ''>(order?.doctorId ?? preset?.doctorId
+  const [ownDoctorId, setDoctorId] = useState<number | ''>(order?.doctorId ?? preset?.doctorId
     ?? (me.doctorId != null && doctors.some((d) => d.id === me.doctorId) ? me.doctorId : doctors.length === 1 ? doctors[0]!.id : ''))
+  // Врач сам: ближайший приём пациента, иначе последний — пока врача не выбрали руками (и не задан заказом / пресетом)
+  const [doctorPicked, setDoctorPicked] = useState(Boolean(order || preset?.doctorId != null))
   const [kind, setKind] = useState<LabKind>(order?.kind ?? preset?.kind ?? 'CROWN')
   const [kindNote, setKindNote] = useState(order?.kindNote ?? '')
   const [teeth, setTeeth] = useState(order?.teeth ?? preset?.teeth ?? '')
@@ -61,7 +64,15 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const [price, setPrice] = useState(order?.priceSom != null ? String(order.priceSom) : '')
   const [note, setNote] = useState(order?.note ?? '')
   const visits = useVisits(patient?.id)
+  const card = usePatientCard(doctorPicked ? undefined : patient?.id)
+  const suggested = card.data && (activeUpcoming(card.data)[0]?.doctorId ?? treatingDoctorId(card.data) ?? card.data.past?.[0]?.doctorId)
+  const doctorId = !doctorPicked && suggested != null && doctors.some((d) => d.id === suggested) ? suggested : ownDoctorId
   const save = useSaveOrder()
+  // Новая лаборатория, набранная в форме, но ещё не добавленная: «Создать заказ» сохранит её сам
+  const saveLab = useSaveLab()
+  const [addingLab, setAddingLab] = useState(false)
+  const [labDraft, setLabDraft] = useState<DirectoryEntryBody | null>(null)
+  const onLabDraft = useCallback((d: DirectoryEntryBody | null) => setLabDraft(d), [])
   const err = (k: string) => save.error?.fieldErrors[k]
   const money = order ? order.canMoney : seesLabMoney(me)
   const fixedPatient = Boolean(order || preset?.patient)
@@ -69,19 +80,35 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const active = (labs.data ?? []).filter((l) => !l.archived || l.id === order?.labId)
   const chosenLab = labId === '' && active.length === 1 ? active[0]!.id : labId
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
+  const send = (lab: number | '') => {
     if (!patient) return
     save.mutate({
       id: order?.id,
       body: {
-        patientId: patient.id, doctorId: doctorId === '' ? undefined : doctorId, labId: chosenLab === '' ? 0 : chosenLab, kind,
+        patientId: patient.id, doctorId: doctorId === '' ? undefined : doctorId, labId: lab === '' ? 0 : lab, kind,
         kindNote: kindNote.trim() || undefined, teeth: teeth.trim() || undefined, sentOn, dueOn,
         fittingAppointmentId: fitting === '' ? undefined : fitting,
         priceSom: money && price.trim() ? Number(price) : undefined, note: note.trim() || undefined,
       },
     }, { onSuccess: (o) => { onSaved?.(o); onClose() } })
   }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!patient || saveLab.isPending) return
+    if (chosenLab === '' && labDraft) {
+      // Сначала лаборатория (ошибки — под её полями), потом сам заказ
+      saveLab.mutate({ body: labDraft }, {
+        onSuccess: (l) => {
+          setLabId(l.id)
+          setAddingLab(false)
+          send(l.id)
+        },
+      })
+      return
+    }
+    send(chosenLab)
+  }
+  const noLab = chosenLab === '' && !labDraft
 
   return (
     <Sheet title={order ? `Заказ: ${order.work}` : 'Заказ в лабораторию'} onClose={onClose} onSubmit={submit} className="lab-dialog">
@@ -92,7 +119,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
 
       {doctors.length > 1 || (doctors.length === 1 && doctorId !== doctors[0]!.id) ? (
         <label className="field"><span>Врач</span>
-          <Select value={doctorId} onChange={(e) => setDoctorId(Number(e.target.value))}>
+          <Select value={doctorId} onChange={(e) => { setDoctorPicked(true); setDoctorId(Number(e.target.value)) }}>
             {doctorId === '' && <option value="">Выберите врача</option>}
             {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
           </Select></label>
@@ -107,15 +134,16 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
           ))}
         </div>
         <div className="row lab-work-row">
-          <input aria-label="Зубы" placeholder="Зубы: 36 или 34, 35, 36" value={teeth} inputMode="numeric" autoComplete="off"
+          <input aria-label="Зубы" placeholder="Зубы: 36 или 34, 35" value={teeth} inputMode="numeric" autoComplete="off"
             onChange={(e) => setTeeth(e.target.value)} />
-          <input aria-label={kind === 'OTHER' ? 'Какая работа' : 'Уточнение'} placeholder={kind === 'OTHER' ? 'Какая работа' : 'Уточнение: цирконий, временная'}
+          <input aria-label={kind === 'OTHER' ? 'Какая работа' : 'Уточнение'} placeholder={kind === 'OTHER' ? 'Какая работа' : 'Цирконий и т. п.'}
             value={kindNote} maxLength={80} required={kind === 'OTHER'} onChange={(e) => setKindNote(e.target.value)} />
         </div>
       </div>
       {(err('teeth') ?? err('kindNote') ?? err('kind')) && <p className="error">{err('teeth') ?? err('kindNote') ?? err('kind')}</p>}
 
-      <LabPicker labs={active} value={chosenLab} onChange={setLabId} loading={labs.isPending} />
+      <LabPicker labs={active} value={chosenLab} onChange={setLabId} loading={labs.isPending} adding={addingLab} setAdding={setAddingLab}
+        save={saveLab} onDraft={onLabDraft} />
       {err('labId') && <p className="error">{err('labId')}</p>}
 
       <div className="row lab-dates">
@@ -154,13 +182,17 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       )}
       {err('priceSom') && <p className="error">{err('priceSom')}</p>}
 
-      <label className="field"><span>Заметка <span className="hint">— необязательно</span></span>
+      <label className="field"><span>Заметка к заказу <span className="hint">— необязательно</span></span>
         <textarea value={note} rows={2} maxLength={1000} placeholder="Цвет A2, слепок верх" onChange={(e) => setNote(e.target.value)} /></label>
 
       {save.error && !Object.keys(save.error.fieldErrors).length && <p className="error" role="alert">{save.error.message}</p>}
+      {/* Почему «Создать заказ» недоступна — сказать, а не оставлять серую кнопку без объяснения */}
+      {!patient ? <p className="hint small">Выберите пациента</p>
+        : noLab && !labs.isPending ? <p className="hint small">Выберите лабораторию или впишите название новой</p>
+          : kind === 'OTHER' && !kindNote.trim() ? <p className="hint small">Напишите, какая работа</p> : null}
       <div className="confirm-actions">
         <button type="button" className="btn" onClick={onClose}>Отмена</button>
-        <button type="submit" className="btn primary" disabled={save.isPending || !patient || chosenLab === '' || (kind === 'OTHER' && !kindNote.trim())}>
+        <button type="submit" className="btn primary" disabled={save.isPending || saveLab.isPending || !patient || noLab || (kind === 'OTHER' && !kindNote.trim())}>
           {order ? 'Сохранить' : 'Создать заказ'}
         </button>
       </div>
@@ -168,14 +200,20 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   )
 }
 
-/** Лаборатория: список клиники и «＋ Новая» — название и телефон техника прямо здесь. */
-function LabPicker({ labs, value, onChange, loading }: {
+/**
+ * Лаборатория: список клиники и «＋ Новая» — название и телефон техника прямо здесь. Набранную новую
+ * «Создать заказ» сохраняет сам (onDraft); «Добавить лабораторию» — сохранить её отдельно, не создавая заказ.
+ */
+function LabPicker({ labs, value, onChange, loading, adding, setAdding, save, onDraft }: {
   labs: Schemas['LabView'][]
   value: number | ''
   onChange: (id: number) => void
   loading: boolean
+  adding: boolean
+  setAdding: (adding: boolean) => void
+  save: ReturnType<typeof useSaveLab>
+  onDraft: (draft: DirectoryEntryBody | null) => void
 }) {
-  const [adding, setAdding] = useState(false)
   const showForm = adding || (!loading && labs.length === 0)
   return (
     <div className="field">
@@ -189,7 +227,8 @@ function LabPicker({ labs, value, onChange, loading }: {
           <button type="button" className="btn small" onClick={() => setAdding(true)}>＋ Новая</button>
         </div>
       ) : (
-        <LabForm primary={false} onSaved={(l) => { onChange(l.id); setAdding(false) }} onCancel={labs.length ? () => setAdding(false) : undefined} />
+        <LabForm primary={false} save={save} onDraft={onDraft} onSaved={(l) => { onChange(l.id); setAdding(false) }}
+          onCancel={labs.length ? () => setAdding(false) : undefined} />
       )}
     </div>
   )
@@ -198,6 +237,7 @@ function LabPicker({ labs, value, onChange, loading }: {
 const LAB_WORDS: DirectoryWords = {
   one: 'Лаборатория', newOne: 'Новая лаборатория', add: 'Добавить лабораторию',
   namePlaceholder: 'Например: Дент-Лаб', notePlaceholder: 'Техник Азамат, слепки забирают сами',
+  noteLabel: 'Заметка о лаборатории',
 }
 
 /**
@@ -205,14 +245,18 @@ const LAB_WORDS: DirectoryWords = {
  * WhatsApp на другом номере по ссылке, заметка.
  * @param primary «Добавить лабораторию» залитой: в справочнике да, внутри «Заказа в лабораторию» — нет
  */
-export function LabForm({ lab, onSaved, onCancel, primary = true }: {
+export function LabForm({ lab, onSaved, onCancel, primary = true, save: shared, onDraft }: {
   lab?: Schemas['LabView']
   onSaved: (l: Schemas['LabView']) => void
   onCancel?: () => void
   primary?: boolean
+  /** Мутация внешней формы — чтобы ошибки авто-сохранения из «Создать заказ» были под полями лаборатории */
+  save?: ReturnType<typeof useSaveLab>
+  onDraft?: (draft: DirectoryEntryBody | null) => void
 }) {
-  const save = useSaveLab()
-  return <DirectoryEntryForm entry={lab} words={LAB_WORDS} save={save} onSaved={onSaved} onCancel={onCancel} primary={primary} />
+  const own = useSaveLab()
+  return <DirectoryEntryForm entry={lab} words={LAB_WORDS} save={shared ?? own} onSaved={onSaved} onCancel={onCancel} primary={primary}
+    onDraft={onDraft} />
 }
 
 /** Окно по центру (компьютер) или лист снизу (телефон), как «Новая задача». */

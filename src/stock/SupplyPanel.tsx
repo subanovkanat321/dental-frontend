@@ -42,6 +42,15 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
   const m = useSupplyMove()
   const [settings, setSettings] = useState({ name: s.name ?? '', unit: s.unit ?? '', minQuantity: String(s.minQuantity) })
   const [saved, setSaved] = useState('')
+  // На складе 0 — списывать нечего (сервер ответит 409): сразу поставка
+  const empty = s.quantity <= 0
+  const [mode, setMode] = useState<'use' | 'delivery'>(empty ? 'delivery' : 'use')
+  const writeOff = mode === 'use' && !empty
+  const pickMode = (next: 'use' | 'delivery') => {
+    setMode(next)
+    m.setDone('')
+    m.move.reset()
+  }
 
   const history = useQuery({
     queryKey: ['supply-history', s.id],
@@ -89,11 +98,17 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
       {s.orderedAt && <p className="hint">Заказан {shortDate(s.orderedAt)}{s.orderedBy ? ` · ${s.orderedBy}` : ''}</p>}
 
       <div className="form">
-        <MoveFields m={m} me={me} unit={s.unit} />
-        <div className="actions">
-          <button type="button" className="btn" disabled={m.move.isPending || !(m.n > 0)} onClick={() => m.submit(s, -1)}>− Списать</button>
-          <button type="button" className="btn primary" disabled={m.move.isPending || !(m.n > 0)} onClick={() => m.submit(s, 1)}>＋ Пришла поставка</button>
+        {/* Что делаем — списание или поставка: у поставки свои поля (сумма, дата), у списания их нет */}
+        <div className="segments" role="group" aria-label="Что сделать">
+          <button type="button" aria-pressed={writeOff} disabled={empty} onClick={() => pickMode('use')}>− Списать</button>
+          <button type="button" aria-pressed={!writeOff} onClick={() => pickMode('delivery')}>＋ Пришла поставка</button>
         </div>
+        {empty && <p className="hint small">На складе 0 — сначала внесите поставку</p>}
+        <MoveFields m={m} me={me} unit={s.unit} writeOff={writeOff} />
+        <button type="button" className={`btn${writeOff ? '' : ' primary'}`} disabled={m.move.isPending || !(m.n > 0)}
+          onClick={() => m.submit(s, writeOff ? -1 : 1)}>
+          {writeOff ? `Списать ${m.n > 0 ? `${m.n} ${s.unit}` : ''}`.trim() : 'Принять поставку'}
+        </button>
         {m.error && <p className="error" role="alert">{m.error}</p>}
         {m.done && <p className="tone-ok" role="status">{m.done}</p>}
         {saved && <p className="tone-ok" role="status">{saved}</p>}
@@ -115,7 +130,7 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
           </label>
           <div className="row">
             <label className="field"><span>Единица</span>
-              <input value={settings.unit} required maxLength={20} onChange={(e) => setSettings({ ...settings, unit: e.target.value })} />
+              <input value={settings.unit} required maxLength={10} onChange={(e) => setSettings({ ...settings, unit: e.target.value })} />
             </label>
             <label className="field"><span>Минимум</span>
               <input type="number" min={0} value={settings.minQuantity} onChange={(e) => setSettings({ ...settings, minQuantity: e.target.value })} />
@@ -242,7 +257,7 @@ export function NewSupplyPanel({ me, doctorId, onClose, onCreated }: {
         {error('name') && <p className="error">{error('name')}</p>}
         <div className="row">
           <label className="field"><span>Единица</span>
-            <input value={form.unit} required maxLength={20} onChange={set('unit')} />
+            <input value={form.unit} required maxLength={10} onChange={set('unit')} />
           </label>
           <label className="field"><span>Сколько есть</span>
             <input type="number" min={0} value={form.quantity} onChange={set('quantity')} />
