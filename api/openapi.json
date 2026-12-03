@@ -17978,6 +17978,14 @@
             "default" : false
           }
         }, {
+          "name" : "all",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
           "name" : "page",
           "in" : "query",
           "required" : false,
@@ -36424,6 +36432,9 @@
             "format" : "date-time"
           },
           "hiddenReason" : {
+            "type" : "string"
+          },
+          "doctorName" : {
             "type" : "string"
           }
         },

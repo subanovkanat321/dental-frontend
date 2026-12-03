@@ -15429,6 +15429,7 @@ export interface components {
             /** Format: date-time */
             hiddenAt?: string;
             hiddenReason?: string;
+            doctorName?: string;
         };
         ClinicOutreachCounts: {
             /** Format: int64 */
@@ -32141,6 +32142,7 @@ export interface operations {
         parameters: {
             query?: {
                 hidden?: boolean;
+                all?: boolean;
                 page?: number;
             };
             header?: never;
