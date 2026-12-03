@@ -66,6 +66,9 @@ export const server = setupServer(
   // Подсказка «🪑 время коллеги по креслу» в «Новой записи» и переносе: по умолчанию коллеги в это время нет
   http.get('*/api/appointments/chair-check', () => HttpResponse.json({ strict: false, freeChairs: [], notified: [] } satisfies Schemas['ChairCheckView'])),
   http.get('*/api/appointments/chair-options', () => HttpResponse.json([] satisfies Schemas['ChairOptionView'][])),
+  // «Смелый пациент» (V310 бэкенда): по умолчанию не предлагаем — тесты карточки приёма не видят блока
+  http.get('*/api/appointments/:id/brave', () => HttpResponse.json(
+    { firstName: 'Пациент', clinicName: 'Клиника', date: '2026-12-03', offer: false, canSend: false } satisfies Schemas['BraveCertificatesCertificate'])),
   // «🎁 Пригласите коллег» и /join?ref=…: по умолчанию нет — блоков нет (их тесты — account/invite.test.tsx, site/joinRef.test.tsx)
   http.get('*/api/clinic/referral', () => HttpResponse.json({ detail: 'нет' }, { status: 404 })),
   // «Приведи друга» пациентов (V260): по умолчанию выключено — подсказок в оплате, блока в карточке и карточки Mini App нет

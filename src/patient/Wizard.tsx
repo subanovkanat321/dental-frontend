@@ -10,7 +10,7 @@ import { addDays, slotInstant, timeOf, todayIn } from '../lib/time'
 import { dayLong, dayShort, initials, monthTitle, priceText, serviceEmoji, weekdaysShort, type Lang, type T } from './i18n'
 import { SlotGrid } from './SlotPicker'
 import { aboutParts, hoursShort, minutesOf } from './slots'
-import { REASON_EMOJI, visitReasons, type Reason, type ReasonKey } from './reasons'
+import { REASON_EMOJI, visitReasons, type Audience, type Reason, type ReasonKey } from './reasons'
 
 type Slots = Schemas['BookingViewsSlots']
 type ShortDay = Schemas['BookingServiceShortDay']
@@ -89,7 +89,7 @@ const SEARCH_FROM = 8
  * только запросы и шаг «Контакты».
  */
 export function BookingWizard({ t, lang, services, doctors, doctorServices, length, initialDoctor, initialService, initial, initialGroup, loadFreeDays, loadSlots,
-  noneSoon, errorText, intro, outro, onExit, contacts, askTime, loadShortDays, onStep }: {
+  noneSoon, errorText, intro, outro, onExit, contacts, askTime, loadShortDays, onStep, audience }: {
   t: T; lang: Lang; services: WizardService[]; doctors: WizardDoctor[]; doctorServices?: Schemas['DoctorServicesView'][] | null
   /** сколько дней в календаре (daysAhead и сегодня) */
   length: number
@@ -128,6 +128,8 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
    * клиники) — своя прокрутка к началу формы, а не к началу страницы; при открытии не зовётся.
    */
   onStep?: (() => void) | null
+  /** профиль клиники (V310 бэкенда): детская — детские причины визита, взрослая — без «Ребёнку» */
+  audience?: Audience | null
 }) {
   const links = doctorServices ?? undefined
   const doesService = (d: WizardDoctor, s: WizardService) => servicesOfDoctor(services, links, d.id).some((x) => x.id === s.id)
@@ -158,7 +160,7 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   // (?service=&doctor=&at=, «Свободно сегодня», профиль врача, «Записаться снова») — этот контекст не теряем, шага нет.
   // Решаем один раз при открытии: шаг не появляется и не исчезает посреди записи
   const [reasons] = useState(() => {
-    const all = visitReasons(offered)
+    const all = visitReasons(offered, audience ?? 'MIXED')
     const fromScratch = !preset && !inGroup.length && !doctors.some((d) => d.id === initialDoctor) && !offered.some((x) => x.id === initialService)
       && offered.length > 1
     return fromScratch && all.length >= 2 ? all : []

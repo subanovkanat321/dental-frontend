@@ -275,3 +275,54 @@ test('«Подберите мне время» — самостоятельны�
   expect(await screen.findByRole('region', { name: 'Өтүнмө жөнөтүлдү' })).toBeInTheDocument()
   expect(sent).toMatchObject({ serviceTypeId: 6, part: 'ANY' })
 }, 60000)
+
+test('детская клиника: «Первый осмотр», имя и возраст ребёнка, имя и телефон родителя — уходят в заявке', async () => {
+  window.history.replaceState(null, '', '/c/kids01#book')
+  let sent: Record<string, unknown> = {}
+  const info: WebBookingInfo = {
+    ...INFO, clinicName: 'Тиш-Бала Тест', audience: 'KIDS',
+    services: [{ id: 5, name: 'Осмотр ребёнка', durationMinutes: 30, priceSom: 400 }, { id: 6, name: 'Адаптационный визит', durationMinutes: 30, priceSom: 500 },
+      { id: 7, name: 'Покрытие фторлаком', durationMinutes: 15 }],
+    doctorServices: [],
+  }
+  backend((body) => {
+    sent = body
+    return HttpResponse.json({ startAt: body.startAt as string, endAt: body.startAt as string, doctorName: 'Бакыт Маматов', serviceName: 'Адаптационный визит',
+      clinicName: 'Тиш-Бала Тест' } satisfies WebBooked, { status: 201 })
+  }, info)
+  const user = userEvent.setup()
+  render(<ClinicSite />)
+  expect(await screen.findByRole('button', { name: /Профилактика \(фтор, герметизация\)/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Ребёнку/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: /Первый осмотр/ }))
+  await user.click(await screen.findByRole('button', { name: /Бакыт Маматов/ }))
+  await pickSlot(user, addDays(todayIn(), 1), '10:00')
+  const kid = screen.getByRole('group', { name: 'Кого записываем' })
+  expect(screen.queryByRole('checkbox', { name: 'Записываю ребёнка' })).toBeNull()
+  await user.type(within(kid).getByRole('textbox', { name: 'Имя ребёнка' }), 'Айсулуу')
+  await user.type(screen.getByRole('textbox', { name: 'Ваше имя (родителя)' }), 'Гульнара Тестова')
+  await user.type(screen.getByRole('textbox', { name: 'Ваш телефон' }), '700112233')
+  await user.click(screen.getByRole('checkbox', { name: /ИП Садыкова/ }))
+  await user.click(screen.getByRole('button', { name: 'Записаться' }))
+  expect(screen.getByText('Укажите возраст ребёнка или дату рождения')).toBeInTheDocument()
+  await user.type(within(kid).getByRole('textbox', { name: 'Возраст, лет' }), '6')
+  await user.click(screen.getByRole('button', { name: 'Записаться' }))
+  await screen.findByRole('region', { name: 'Заявка отправлена' })
+  expect(sent).toMatchObject({ serviceTypeId: 6, fullName: 'Гульнара Тестова', childName: 'Айсулуу', childAge: 6, phone: '+996700112233' })
+  expect(sent).not.toHaveProperty('childBirthDate')
+})
+
+test('смешанная клиника: «Записываю ребёнка» по галочке; взрослая — галочки нет', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  backend(() => HttpResponse.json({}, { status: 500 }), { ...INFO, audience: 'MIXED' })
+  const user = userEvent.setup()
+  const app = render(<ClinicSite />)
+  await user.click(await screen.findByRole('button', { name: /^.?Консультация \/ осмотр/ }))
+  await user.click(await screen.findByRole('button', { name: /Бакыт Маматов/ }))
+  await pickSlot(user, addDays(todayIn(), 1), '10:00')
+  expect(screen.queryByRole('textbox', { name: 'Имя ребёнка' })).toBeNull()
+  await user.click(screen.getByRole('checkbox', { name: 'Записываю ребёнка' }))
+  expect(screen.getByRole('textbox', { name: 'Имя ребёнка' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Ваше имя (родителя)' })).toBeInTheDocument()
+  app.unmount()
+})

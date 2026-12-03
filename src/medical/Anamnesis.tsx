@@ -68,7 +68,7 @@ export function AnamnesisBlock({ patientId, readOnly = false }: { patientId: num
   const an = useAnamnesis(patientId)
   return (
     <section className="card-block">
-      <h2>Анкета: аллергии, болезни, лекарства</h2>
+      <h2>{an.data?.child ? 'Анкета ребёнка: развитие, привычки, аллергии' : 'Анкета: аллергии, болезни, лекарства'}</h2>
       {an.isPending && <Loading />}
       {an.error && <p className="error">{an.error.message}</p>}
       {an.data && <AnamnesisForm patientId={patientId} an={an.data} readOnly={readOnly} />}
@@ -132,7 +132,8 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
       {/* Ассистент — только смотрит: поля выключены, без «Сохранить» */}
       <fieldset className="anamnesis-grid" disabled={readOnly}>
         {SECTIONS.map(([code, name]) => {
-          const list = items.filter((i) => i.section === code)
+          // Детские вопросы (V311 бэкенда) — своей группой «Ребёнок»
+          const list = items.filter((i) => i.section === code && i.who !== 'CHILD')
           return list.length ? (
             <fieldset key={code} className="anamnesis-col">
               <legend>{name}</legend>
@@ -140,6 +141,12 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
             </fieldset>
           ) : null
         })}
+        {items.some((i) => i.who === 'CHILD') && (
+          <fieldset className="anamnesis-col anamnesis-kids">
+            <legend>Ребёнок</legend>
+            {items.filter((i) => i.who === 'CHILD').map(field)}
+          </fieldset>
+        )}
       </fieldset>
       {an.updatedAt && <p className="hint">Обновлено {shortDate(an.updatedAt)}{an.updatedBy ? ` · ${an.updatedBy}` : ''}</p>}
       {save.error && <p className="error" role="alert">{Object.values(save.error.fieldErrors)[0] ?? save.error.message}</p>}

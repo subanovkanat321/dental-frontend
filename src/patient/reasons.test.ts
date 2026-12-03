@@ -18,3 +18,14 @@ test('нет острой боли — «Болит зуб» ведёт на к�
   expect(reasons.map((r) => [r.key, r.service.id])).toEqual([['pain', 2], ['exam', 2], ['treat', 1], ['clean', 3], ['unsure', 2]])
   expect(visitReasons([s(1, 'Имплант', 'IMPLANTS')])).toEqual([])
 })
+
+test('детская клиника: «Первый осмотр» — адаптация, «Профилактика» — фторлак; взрослая — без «Ребёнку»', () => {
+  const kids = [
+    s(1, 'Осмотр ребёнка', 'KIDS'), s(2, 'Адаптационный визит', 'KIDS'), s(3, 'Покрытие фторлаком', 'KIDS'), s(4, 'Герметизация фиссур', 'KIDS'),
+    s(5, 'Трейнер', 'KIDS'), s(6, 'Лечение кариеса молочного зуба', 'KIDS'),
+  ]
+  expect(visitReasons(kids, 'KIDS').map((r) => [r.key, r.service.id])).toEqual([['firstExam', 2], ['pain', 1], ['prevent', 3], ['ortho', 5], ['unsure', 1]])
+  const mixed = [s(1, 'Консультация', 'EXAM'), s(2, 'Осмотр ребёнка', 'KIDS'), s(3, 'Лечение кариеса', 'THERAPY')]
+  expect(visitReasons(mixed).map((r) => r.key)).toContain('kid')
+  expect(visitReasons(mixed, 'ADULTS').map((r) => r.key)).not.toContain('kid')
+})

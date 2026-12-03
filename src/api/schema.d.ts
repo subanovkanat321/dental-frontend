@@ -6276,6 +6276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/brave/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_10"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/arrived": {
         parameters: {
             query?: never;
@@ -9268,6 +9284,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/brave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_19"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/to-pay": {
         parameters: {
             query?: never;
@@ -11133,12 +11165,14 @@ export interface components {
             alert: boolean;
             yes: boolean;
             text?: string;
+            who?: string;
         };
         AnamnesisView: {
             items?: components["schemas"]["AnamnesisItem"][];
             /** Format: date-time */
             updatedAt?: string;
             updatedBy?: string;
+            child?: boolean;
         };
         PatientRequest: {
             fullName: string;
@@ -11770,6 +11804,8 @@ export interface components {
             /** Format: double */
             longitude?: number;
             instagram?: string;
+            /** Format: int32 */
+            kidsRecallMonths?: number;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -11878,10 +11914,14 @@ export interface components {
         ClinicControllerRecallRequest: {
             /** Format: int32 */
             recallMonths?: number;
+            /** Format: int32 */
+            kidsRecallMonths?: number;
         };
         ClinicControllerRecallMonths: {
             /** Format: int32 */
             recallMonths: number;
+            /** Format: int32 */
+            kidsRecallMonths?: number;
         };
         ClinicProfile: {
             amenities: ("ANESTHESIA" | "SEDATION" | "XRAY_CT" | "MICROSCOPE" | "SCANNER_3D" | "KIDS_ZONE" | "PARKING" | "CARD" | "QR" | "INSURANCE")[];
@@ -12304,6 +12344,7 @@ export interface components {
             position: number;
             /** Format: int64 */
             answers: number;
+            who?: string;
         };
         SignupControllerSignupRequest: {
             clinicName?: string;
@@ -12634,6 +12675,11 @@ export interface components {
             website?: string;
             from?: string;
             ref?: string;
+            childName?: string;
+            /** Format: date */
+            childBirthDate?: string;
+            /** Format: int32 */
+            childAge?: number;
         };
         WebBookingServiceBooked: {
             /** Format: date-time */
@@ -14649,6 +14695,8 @@ export interface components {
             lon?: number;
             amenities?: ("ANESTHESIA" | "SEDATION" | "XRAY_CT" | "MICROSCOPE" | "SCANNER_3D" | "KIDS_ZONE" | "PARKING" | "CARD" | "QR" | "INSURANCE")[];
             evenings?: boolean;
+            /** @enum {string} */
+            audience?: "MIXED" | "KIDS" | "ADULTS";
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -14783,6 +14831,8 @@ export interface components {
             telegramUrl?: string;
             referralBonus?: string;
             referralBonusKy?: string;
+            /** @enum {string} */
+            audience?: "MIXED" | "KIDS" | "ADULTS";
         };
         WebBookingServiceService: {
             /** Format: int64 */
@@ -16434,6 +16484,8 @@ export interface components {
             platformPasswordShort: boolean;
             timeRequest?: components["schemas"]["BookingViewsTimeRequest"];
             patientLogin?: boolean;
+            /** @enum {string} */
+            audience?: "MIXED" | "KIDS" | "ADULTS";
         };
         ClinicLinksChoice: {
             /** Format: int64 */
@@ -16955,6 +17007,7 @@ export interface components {
             /** Format: int32 */
             urgent: number;
             invitedAuto: boolean;
+            guardianName?: string;
         };
         ComebacksResult: {
             /** Format: int32 */
@@ -17136,6 +17189,14 @@ export interface components {
             /** @enum {string} */
             patientLang?: "RU" | "KY";
             ky: boolean;
+        };
+        BraveCertificatesCertificate: {
+            firstName: string;
+            clinicName: string;
+            /** Format: date */
+            date: string;
+            offer: boolean;
+            canSend: boolean;
         };
         WeekStats: {
             /** Format: date */
@@ -30362,6 +30423,26 @@ export interface operations {
             };
         };
     };
+    send_10: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     arrived: {
         parameters: {
             query?: never;
@@ -34598,6 +34679,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CareMemosAppointmentMemo"];
+                };
+            };
+        };
+    };
+    get_19: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BraveCertificatesCertificate"];
                 };
             };
         };

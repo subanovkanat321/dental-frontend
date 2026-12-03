@@ -365,3 +365,11 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .price-unit.block { display: block; font-size: .85rem; }
 .estimate-step { display: grid; gap: 1px; min-width: 0; }
 
+
+/* Запись ребёнка (V310 бэкенда): имя и возраст ребёнка отдельной группой над контактами родителя */
+.web-child { display: grid; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--separator); border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft, var(--primary-soft)) 45%, transparent); min-width: 0; }
+.web-child legend { padding: 0 6px; font-weight: 600; }
+.web-child-age { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+.web-child-age input { width: 100%; }
+.web-child-toggle { display: flex; align-items: center; gap: 8px; }

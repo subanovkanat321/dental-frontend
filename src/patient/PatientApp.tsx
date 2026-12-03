@@ -553,6 +553,8 @@ const RELATIONS: Relation[] = ['CHILD', 'SPOUSE', 'PARENT', 'SIBLING', 'OTHER']
  */
 function defaultWho(me: Me): Who {
   const booked = new Set(bookingsOf(me).map((b) => b.patientId))
+  // Детская клиника (V310 бэкенда): записывают ребёнка — первого незаписанного из семьи или нового
+  if (me.audience === 'KIDS') return (me.relatives ?? []).find((r) => !booked.has(r.id))?.id ?? 'new'
   if (!bookingsOf(me).some((b) => b.self !== false)) return 'self'
   return (me.relatives ?? []).find((r) => !booked.has(r.id))?.id ?? 'new'
 }
@@ -571,7 +573,7 @@ function BookScreen({ ctx, initialDoctor, initialService, preset, back }: {
   const loadFreeDays = (doctorId: number | null, serviceTypeId: number) =>
     unwrap(api.GET('/api/patient/free-days', { params: { query: { serviceTypeId, ...(doctorId == null ? {} : { doctorId }) } } }))
   return (
-    <BookingWizard t={t} lang={lang} services={me.services ?? []} doctors={doctors} doctorServices={me.doctorServices}
+    <BookingWizard t={t} lang={lang} audience={me.audience} services={me.services ?? []} doctors={doctors} doctorServices={me.doctorServices}
       length={daysOf(me)} initialDoctor={initialDoctor} initialService={initialService} initial={preset} onExit={back ? () => ctx.go(back) : null}
       loadFreeDays={loadFreeDays} loadSlots={loadSlots}
       noneSoon={`${t('noFreeSoon')} ${callText(t, me.clinicContact)}`} errorText={(e) => errorText(t, e, me.clinicContact)}
@@ -887,7 +889,7 @@ function WhoField({ ctx, who, onChange }: { ctx: Ctx; who: Who; onChange: (w: Wh
     <div className="field">
       <span id="who-title">{t('whoTitle')}</span>
       <div className="source-chips" role="group" aria-labelledby="who-title">
-        {chip('self', t('whoSelf'), selfBooked)}
+        {me.audience !== 'KIDS' && chip('self', t('whoSelf'), selfBooked)}
         {relatives.map((r) => chip(r.id, r.fullName ?? '', booked.has(r.id)))}
         {relatives.length < me.maxRelatives && chip('new', t('whoAdd'), false)}
       </div>
