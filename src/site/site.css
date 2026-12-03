@@ -276,7 +276,8 @@ body.site {
 .price-faq summary { cursor: pointer; font-weight: 600; }
 .price-faq details p { margin-top: 8px; color: var(--hint); }
 .price-related h2 { font-size: 1.1rem; }
-.price-related-list, .price-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.price-related-list, .price-topics { gap: 8px; margin: 0; padding: 0; list-style: none; }
+.price-related-list { display: flex; flex-wrap: wrap; }
 .price-related-list a { display: inline-flex; padding: 8px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--separator); color: var(--link); text-decoration: none; }
 .price-topics { display: grid; grid-template-columns: 1fr; }
 .price-topic { display: grid; gap: 4px; color: var(--text); text-decoration: none; }
