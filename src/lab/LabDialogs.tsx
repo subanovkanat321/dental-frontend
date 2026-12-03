@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import { addDays, somText, todayIn } from '../lib/time'
 import { DateInput } from '../layout/DateInput'
-import { useOrderStatus, usePay, useSaveOrder, type LabOrder } from './api'
+import { draftOf, useOrderStatus, usePay, useSaveOrder, type LabOrder } from './api'
 import { Sheet } from './LabOrderDialog'
 
 /** «Переделка»: причина и новый срок — работа снова у техника. */
@@ -53,11 +53,7 @@ export function PayDialog({ order, onClose }: { order: LabOrder; onClose: () => 
     if (!(Number(price) > 0)) return
     savePrice.mutate({
       id: order.id,
-      body: {
-        patientId: order.patientId, doctorId: order.doctorId, labId: order.labId, kind: order.kind, kindNote: order.kindNote,
-        teeth: order.teeth, sentOn: order.sentOn, dueOn: order.dueOn, fittingAppointmentId: order.fittingAppointmentId,
-        priceSom: Number(price), note: order.note,
-      },
+      body: draftOf(order, { priceSom: Number(price) }),
     }, { onSuccess: doPay })
   }
   const error = savePrice.error?.fieldErrors.priceSom ?? savePrice.error?.message ?? pay.error?.message

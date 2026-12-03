@@ -21,15 +21,17 @@ import './lab.css'
 type Me = Schemas['BookingViewsMe']
 
 /**
- * «Склад → Лаборатория»: заказ-наряды технику спокойным списком — «Ждём» (по сроку, просроченные — красным),
+ * Раздел «Лаборатория» (LabPage; до 2026-12-03 — вкладка «Склада»): заказ-наряды технику спокойным списком — «Ждём» (по сроку, просроченные — красным),
  * «Готово — ждёт установки» (по примерке), свёрнуто «Установлено». Фильтры — лаборатория и врач (тем, кто видит
  * всех); сверху — «Должны лабораториям: N сом» (кто видит расходы). «Лаборатории» — справочник, «＋ Заказ» — новый.
  */
-export function LabTab({ me, initialOrder, onOpenPatient }: {
+export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   me: Me
   /** «Открыть» под предупреждением в боте — этот заказ */
   initialOrder?: number
   onOpenPatient?: (patientId: number) => void
+  /** «Записать на примерку» после «Пришла» — новая запись с пациентом и врачом */
+  onBook?: (patientId: number, doctorId: number) => void
 }) {
   const [labId, setLabId] = useState<number | ''>('')
   const [doctorId, setDoctorId] = useState<number | ''>(() => (me.admin || me.reception ? myDoctorDefault(me) ?? '' : ''))
@@ -41,7 +43,7 @@ export function LabTab({ me, initialOrder, onOpenPatient }: {
   const labs = useLabs()
   const money = seesLabMoney(me)
   const debts = useLabDebts(money)
-  const { actions, dialogs, error, busyId } = useLabActions(me, onOpenPatient)
+  const { actions, dialogs, error, busyId } = useLabActions(me, onOpenPatient, onBook)
   const [creating, setCreating] = useState(false)
   const [directory, setDirectory] = useState(false)
   const seesAll = Boolean(me.admin || me.reception)

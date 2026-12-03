@@ -7,11 +7,12 @@ import type { Schemas } from '../api/client'
 import { createQueryClient } from '../api/queryClient'
 import { readDeepLink } from '../lib/deepLink'
 import { addDays, todayIn } from '../lib/time'
-import { appointment, findSub, me, renderApp } from '../test/fixtures'
+import { appointment, findSubs, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { LabOrderDialog } from './LabOrderDialog'
-import { groupOrders, labKindOf, shortName, technicianText } from './text'
+import { PatientLab } from './PatientLab'
+import { groupOrders, labKindOf, orderText, shortName, technicianText } from './text'
 
 type Order = Schemas['LabOrderView']
 
@@ -77,14 +78,20 @@ test('группы, имя технику коротко, вид работы и
   expect(labKindOf('Коронка металлокерамика')).toBe('CROWN')
   expect(labKindOf('Капа для отбеливания')).toBe('SPLINT')
   expect(labKindOf('Лечение каналов')).toBeNull()
-  expect(readDeepLink('?screen=lab&order=7')).toEqual({ page: 'stock', tab: 'lab', labOrderId: 7 })
+  expect(readDeepLink('?screen=lab&order=7')).toEqual({ page: 'lab', labOrderId: 7 })
 })
 
-test('«Склад → Лаборатория»: «Ждём» с просроченной красным, «Готово», свёрнутое «Установлено», долги; «Пришла»', async () => {
-  window.location.hash = '/stock'
+test('раздел «Лаборатория» из меню: «Ждём» с просроченной красным, «Готово», свёрнутое «Установлено», долги; «Пришла»', async () => {
   const calls = backend([late, soon, ready, fitted])
   renderApp()
-  await userEvent.click(await findSub('Лаборатория'))
+  const nav = await screen.findByRole('navigation', { name: 'Разделы' })
+  // Свой пункт меню, сразу после «Склада»; число — просроченные работы, красным
+  const item = within(nav).getByRole('button', { name: /^Лаборатория/ })
+  const order = within(nav).getAllByRole('button').map((b) => b.getAttribute('data-section')).filter(Boolean)
+  expect(order.indexOf('lab')).toBe(order.indexOf('stock') + 1)
+  await waitForSlow(() => expect(item).toHaveTextContent('1'))
+  await userEvent.click(item)
+  expect(window.location.hash).toBe('#/lab')
   const waitingGroup = await screen.findByRole('region', { name: 'Ждём' })
   expect(waitingGroup).toHaveTextContent('Коронка 36 — Бакыт Тестов')
   expect(within(waitingGroup).getByText('просрочено 2 дн.')).toHaveClass('overdue')
@@ -97,11 +104,15 @@ test('«Склад → Лаборатория»: «Ждём» с просроч�
 
   await userEvent.click(within(waitingGroup).getByRole('button', { name: 'Пришла: Коронка 36' }))
   await waitForSlow(() => expect(calls).toContainEqual({ path: 'status 1', body: { status: 'READY' } }))
+  // Примерки нет и будущих приёмов нет — предложить записать на примерку
+  const prompt = await screen.findByRole('dialog', { name: 'Работа пришла' })
+  expect(prompt).toHaveTextContent('Работа пришла — записать пациента на примерку?')
+  await userEvent.click(within(prompt).getByRole('button', { name: 'Не сейчас' }))
   expect(await screen.findByRole('region', { name: 'Готово — ждёт установки' })).toHaveTextContent('Коронка 36')
 })
 
 test('выбор врача — как «Чьё расписание»: свой по умолчанию, у врачей сколько работ ждём и готово, «Все врачи» — все', async () => {
-  window.location.hash = '/stock/lab'
+  window.location.hash = '/lab'
   backend([late, ready, { ...soon, doctorId: 2, doctorName: 'Дастан Т.' }, fitted])
   renderApp()
   const waitingGroup = await screen.findByRole('region', { name: 'Ждём' })
@@ -121,7 +132,7 @@ test('выбор врача — как «Чьё расписание»: свой
 })
 
 test('оплата технику: «⋯ → Оплатить технику…», галочка «Записать в расходы»', async () => {
-  window.location.hash = '/stock/lab'
+  window.location.hash = '/lab'
   const calls = backend([ready])
   renderApp()
   const group = await screen.findByRole('region', { name: 'Готово — ждёт установки' })
@@ -151,6 +162,7 @@ test('карточка приёма: «＋ В лабораторию» — па�
   expect(dialog).toHaveTextContent('Пациент: Бакыт Тестов')
   await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
+  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Заказ создан' })).getByRole('button', { name: 'Готово' }))
   await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
   // Цену не шлём, если не вписали; срок — неделя от сегодня; лаборатория одна — она
   expect(calls).toContainEqual({ path: 'create', body: {
@@ -173,6 +185,7 @@ test('карточка приёма: приём уже отметили сост
   await userEvent.click(await within(panel).findByRole('button', { name: '＋ В лабораторию' }))
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
+  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Заказ создан' })).getByRole('button', { name: 'Готово' }))
   await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(calls).toContainEqual({ path: 'create', body: {
     patientId: 10, doctorId: 1, labId: 5, kind: 'CROWN', sentOn: todayIn(), dueOn: addDays(todayIn(), 7),
@@ -197,16 +210,15 @@ test('карточка приёма: на примерку работа ещё �
 })
 
 test('работ нет — только «Работ в лаборатории нет», без пустой строки «Установлено»', async () => {
-  window.location.hash = '/stock'
+  window.location.hash = '/lab'
   backend([])
   renderApp()
-  await userEvent.click(await findSub('Лаборатория'))
   expect(await screen.findByText('Работ в лаборатории нет')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Установлено/ })).toBeNull()
 })
 
 test('«Лаборатории»: новая — как у поставщика: «Телефон / WhatsApp», WhatsApp на другом номере по ссылке, заметка', async () => {
-  window.location.hash = '/stock/lab'
+  window.location.hash = '/lab'
   backend([])
   const saved: unknown[] = []
   server.use(
@@ -240,7 +252,7 @@ test('«Лаборатории»: новая — как у поставщика:
 })
 
 test('«Лаборатории»: «Изменить» — номер в поле без +996, Enter в поле сохраняет', async () => {
-  window.location.hash = '/stock/lab'
+  window.location.hash = '/lab'
   backend([])
   const saved: unknown[] = []
   server.use(http.put('*/api/labs/5', async ({ request }) => {
@@ -260,7 +272,7 @@ test('«Лаборатории»: «Изменить» — номер в пол�
 })
 
 test('«Лаборатории»: WhatsApp на другом номере и заметка — в списке, как у поставщика, и в форме при «Изменить»', async () => {
-  window.location.hash = '/stock/lab'
+  window.location.hash = '/lab'
   backend([])
   server.use(http.get('*/api/labs', () => HttpResponse.json([{ ...lab, whatsapp: '996700000003', note: 'техник Азамат' }] satisfies Schemas['LabView'][])))
   renderApp()
@@ -336,7 +348,7 @@ test('новый заказ: будущих приёмов нет — врач �
 })
 
 test('оплата технику без цены: пункт есть, окно сначала спрашивает цену — сохраняет её в заказ, потом оплата', async () => {
-  window.location.hash = '/stock/lab'
+  window.location.hash = '/lab'
   const calls = backend([{ ...ready, priceSom: undefined }])
   server.use(http.put('*/api/lab-orders/:id', async ({ params, request }) => {
     const body = (await request.json()) as Schemas['LabOrderDraft']
@@ -354,4 +366,125 @@ test('оплата технику без цены: пункт есть, окно
   await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(calls.map((c) => c.path)).toEqual(['put 3', 'pay 3'])
   expect(calls[0]!.body).toMatchObject({ patientId: 10, labId: 5, kind: 'VENEER', teeth: '11', dueOn: ready.dueOn, fittingAppointmentId: 77, priceSom: 3000 })
+})
+
+test('старый адрес «Склад → Лаборатория» открывает раздел «Лаборатория»; в «Складе» её больше нет', async () => {
+  window.location.hash = '/stock/lab'
+  backend([late])
+  renderApp()
+  expect(await screen.findByRole('region', { name: 'Ждём' })).toHaveTextContent('Коронка 36')
+  expect(window.location.hash).toBe('#/lab')
+  window.location.hash = '/stock'
+  const stock = await findSubs('Склад')
+  expect(stock.query('Лаборатория')).toBeNull()
+})
+
+test('заказ-наряд технику: клиника, врач, коротко пациент, работа, зубы, цвет, срок, примерка, номер — без телефона пациента', () => {
+  const text = orderText({ ...ready, shade: 'A2', kindNote: 'цирконий' }, 'Улыбка')
+  expect(text).toBe([
+    'Здравствуйте! Заказ-наряд №3', 'Клиника: Улыбка', 'Врач: Айгерим Садыкова', 'Пациент: Бакыт Т.', 'Работа: Винир',
+    'Зубы (FDI): 11', 'Цвет (VITA): A2', 'Уточнение: цирконий', 'Срок готовности: 14 нояб', 'Примерка: завтра 10:00',
+  ].join('\n'))
+  expect(text).not.toContain('Тестов')
+  expect(text).not.toMatch(/996|\+?\d{9,}/)
+  // «Другое» — что именно вместо вида; без примерки и цвета — без этих строк
+  expect(orderText({ ...late, kind: 'OTHER', kindNote: 'Временная коронка' }, undefined)).toBe([
+    'Здравствуйте! Заказ-наряд №1', 'Врач: Айгерим Садыкова', 'Пациент: Бакыт Т.', 'Работа: Временная коронка', 'Зубы (FDI): 36',
+    'Срок готовности: 9 нояб',
+  ].join('\n'))
+})
+
+test('«Создать заказ» — «Отправить технику в WhatsApp» с готовым заказ-нарядом; цвет VITA кнопкой уходит в заказ', async () => {
+  const calls = backend([])
+  server.use(http.post('*/api/lab-orders', async ({ request }) => {
+    const body = (await request.json()) as Schemas['LabOrderDraft']
+    calls.push({ path: 'create', body })
+    return HttpResponse.json({ ...base, id: 51, teeth: body.teeth, shade: body.shade } satisfies Order, { status: 201 })
+  }))
+  renderDialog(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
+  const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
+  await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'A2' }))
+  expect(within(dialog).getByLabelText('Цвет (шкала VITA)')).toHaveValue('A2')
+  await waitForSlow(() => expect(within(dialog).getByRole('button', { name: 'Создать заказ' })).toBeEnabled())
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
+  const done = await screen.findByRole('dialog', { name: 'Заказ создан' })
+  expect(calls.find((c) => c.path === 'create')!.body).toMatchObject({ teeth: '36', shade: 'A2' })
+  const wa = within(done).getByRole('link', { name: 'Отправить технику в WhatsApp' })
+  const href = decodeURIComponent(wa.getAttribute('href')!)
+  expect(href).toContain('996555111222')
+  expect(href).toContain('Заказ-наряд №51')
+  expect(href).toContain('Пациент: Бакыт Т.')
+  expect(href).toContain('Цвет (VITA): A2')
+  expect(href).not.toContain('Тестов')
+  expect(within(done).getByLabelText('Текст заказа технику')).toHaveTextContent('Зубы (FDI): 36')
+})
+
+test('у лаборатории нет номера — вместо WhatsApp «Скопировать текст»; из «⋯» строки — тот же заказ-наряд', async () => {
+  window.location.hash = '/lab'
+  backend([{ ...late, labPhone: undefined }])
+  const writeText = vi.fn(() => Promise.resolve())
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Ждём' })
+  await userEvent.click(within(group).getByRole('button', { name: 'Ещё: Коронка 36' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Отправить технику в WhatsApp' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Технику: Коронка 36' })
+  expect(within(dialog).queryByRole('link', { name: /WhatsApp/ })).toBeNull()
+  expect(dialog).toHaveTextContent('нет номера WhatsApp')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Скопировать текст' }))
+  await waitForSlow(() => expect(writeText).toHaveBeenCalled())
+  expect(String((writeText.mock.calls[0] as unknown[])[0])).toContain('Заказ-наряд №1')
+  expect(await within(dialog).findByRole('button', { name: 'Скопировано' })).toBeInTheDocument()
+})
+
+test('«Пришла»: у пациента есть будущий приём — «Сделать примеркой приём …» привязывает его к заказу', async () => {
+  window.location.hash = '/lab'
+  const calls = backend([late])
+  server.use(
+    http.get('*/api/lab-orders/visits', () => HttpResponse.json([{ appointmentId: 88, startAt: '2026-11-20T09:00:00Z', doctorId: 1, doctorName: 'Айгерим Садыкова' }])),
+    http.put('*/api/lab-orders/:id', async ({ params, request }) => {
+      const body = (await request.json()) as Schemas['LabOrderDraft']
+      calls.push({ path: `put ${params.id}`, body })
+      return HttpResponse.json({ ...late, status: 'READY', fittingAppointmentId: body.fittingAppointmentId } satisfies Order)
+    }),
+  )
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Ждём' })
+  await userEvent.click(within(group).getByRole('button', { name: 'Пришла: Коронка 36' }))
+  const prompt = await screen.findByRole('dialog', { name: 'Работа пришла' })
+  await userEvent.click(await within(prompt).findByRole('button', { name: 'Сделать примеркой приём 20 нояб, 15:00' }))
+  await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(calls.find((c) => c.path === 'put 1')!.body).toMatchObject({ patientId: 10, kind: 'CROWN', teeth: '36', fittingAppointmentId: 88 })
+})
+
+test('«Пришла»: приёмов нет — «Записать на примерку» открывает новую запись с пациентом и врачом', async () => {
+  window.location.hash = '/lab'
+  backend([late])
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Ждём' })
+  await userEvent.click(within(group).getByRole('button', { name: 'Пришла: Коронка 36' }))
+  const prompt = await screen.findByRole('dialog', { name: 'Работа пришла' })
+  await userEvent.click(await within(prompt).findByRole('button', { name: 'Записать на примерку' }))
+  await waitForSlow(() => expect(window.location.hash).toBe('#/schedule'))
+})
+
+test('примерка уже впереди — после «Пришла» окна нет', async () => {
+  window.location.hash = '/lab'
+  const calls = backend([{ ...late, fittingAppointmentId: 77, fittingAt: '2026-11-12T04:00:00Z', fittingStatus: 'SCHEDULED' }])
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Ждём' })
+  await userEvent.click(within(group).getByRole('button', { name: 'Пришла: Коронка 36' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'status 1', body: { status: 'READY' } }))
+  expect(await screen.findByRole('region', { name: 'Готово — ждёт установки' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: 'Работа пришла' })).toBeNull()
+})
+
+test('карточка пациента: у блока «Лаборатория» — «＋ В лабораторию» с этим пациентом', async () => {
+  backend([late])
+  renderDialog(<PatientLab me={me} patient={{ id: 10, fullName: 'Бакыт Тестов' }} adding={false} onAdding={() => {}} />)
+  const block = await screen.findByRole('region', { name: 'Лаборатория пациента' })
+  await within(block).findByText('Коронка 36')
+  await userEvent.click(within(block).getByRole('button', { name: '＋ В лабораторию' }))
+  expect(await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })).toHaveTextContent('Пациент: Бакыт Тестов')
 })

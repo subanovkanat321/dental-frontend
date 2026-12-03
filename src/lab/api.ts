@@ -58,6 +58,18 @@ export function useVisits(patientId: number | undefined) {
   })
 }
 
+/**
+ * Заказ как тело правки (PUT шлёт заказ целиком): поменять одно поле — примерку, цену — и не потерять остальные (цвет,
+ * уточнение, заметку). Цену шлём, только если она видна (canMoney): иначе сервер её и не меняет.
+ */
+export function draftOf(o: LabOrder, patch: Partial<LabOrderDraft> = {}): LabOrderDraft {
+  return {
+    patientId: o.patientId, doctorId: o.doctorId, labId: o.labId, kind: o.kind, kindNote: o.kindNote, teeth: o.teeth, sentOn: o.sentOn,
+    dueOn: o.dueOn, fittingAppointmentId: o.fittingAppointmentId, priceSom: o.canMoney ? o.priceSom : undefined, note: o.note,
+    shade: o.shade, ...patch,
+  }
+}
+
 function useInvalidate() {
   const client = useQueryClient()
   return () => client.invalidateQueries({ queryKey: LAB })

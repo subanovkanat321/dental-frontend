@@ -144,7 +144,7 @@ test('каждое уведомление куда-то ведёт: своя с�
   expect(hash({ kind: 'TASK', title: 'Задача' })).toBe('patients/tasks')
   expect(hash({ kind: 'MONEY', title: 'Оплата Tish' })).toBe('cash/money')
   expect(hash({ kind: 'STOCK', title: 'Склад' })).toBe('stock')
-  expect(hash({ kind: 'LAB', title: 'Лаборатория' })).toBe('stock/lab')
+  expect(hash({ kind: 'LAB', title: 'Лаборатория' })).toBe('lab')
   expect(hash({ kind: 'OTHER', title: 'ИИ-помощник' })).toBe('settings/ai')
   expect(hash({ kind: 'OTHER', title: 'Приглашения Tish' })).toBe('settings/plan')
   expect(hash({ kind: 'DIGEST', title: 'Утро в клинике' })).toBe('schedule')

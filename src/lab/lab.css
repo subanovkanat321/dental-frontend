@@ -40,3 +40,16 @@
 .appt-lab-new { margin-left: 8px; font-size: .9rem; }
 
 .appt-lab-open { font: inherit; font-weight: inherit; text-align: left; }
+
+/* Заказ-наряд технику (LabSend): текст на виду — моноширинно не надо, просто как в чате; кнопки — в строку */
+.lab-send { display: grid; gap: 8px; }
+.lab-send-text { margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); font: inherit; font-size: .92rem;
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
+.lab-send-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lab-send-actions .btn { text-decoration: none; }
+.lab-send-actions .hint { margin: 0; flex: 1 1 100%; }
+.lab-created .tone-ok, .lab-fitting p { margin: 0; }
+.lab-fitting-visits { display: grid; gap: 6px; }
+.lab-fitting-visits .btn { justify-content: flex-start; text-align: left; }
+.lab-fitting-ask { font-weight: 600; }
+.lab-shade .chips-pick .chip { min-width: 44px; justify-content: center; }

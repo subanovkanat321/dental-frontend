@@ -11658,6 +11658,7 @@ export interface components {
             /** Format: int32 */
             priceSom?: number;
             note?: string;
+            shade?: string;
         };
         LabOrderView: {
             /** Format: int64 */
@@ -11709,6 +11710,7 @@ export interface components {
             canDelete: boolean;
             /** Format: date-time */
             createdAt: string;
+            shade?: string;
         };
         FamilyControllerRename: {
             name?: string;

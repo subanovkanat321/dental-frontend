@@ -167,8 +167,8 @@ test.each<[string, Me]>([
   backend([glove], who)
   window.location.hash = '/stock'
   renderApp()
-  // Подразделы у всех: «Материалы» и «Лаборатория» — закупок нет
-  await findSub('Лаборатория')
+  // Подразделы у всех: «Материалы» и «Заказ» — закупок нет («Лаборатория» с 2026-12-03 — свой раздел)
+  await findSub('Заказ')
   expect(querySub('Мои закупки')).toBeNull()
   expect(querySub('Расходы на склад')).toBeNull()
 })
