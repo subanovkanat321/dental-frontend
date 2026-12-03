@@ -31,6 +31,7 @@ import './doctorChips.css'
 import { colorOf as doctorColor, initials, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, NoteToast } from './BookedToast'
+import { RequestsBanner } from './RequestsBanner'
 import { CallbacksDialog } from './Callbacks'
 import { useLeads, type Lead } from '../patients/leadsApi'
 import { itemOf } from '../lib/route'
@@ -518,6 +519,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   return (
     <div className={[side && !(side.kind === 'new' && summary) ? 'schedule with-panel' : summary ? 'schedule with-summary' : 'schedule', listOne ? 'list-one' : ''].filter(Boolean).join(' ')}>
       <section className="schedule-main">
+        {/* «🆕 N заявок на запись» — заявки пациентов на любой день, во всех видах; «Открыть» — карточка на дне приёма */}
+        <RequestsBanner me={me} onOpen={(a) => { setDate(dateOf(a.startAt)); setSide({ kind: 'appointment', id: a.id, fallback: a }) }} />
         {/* Телефон: без заголовка дня — день выбирают в ленте (там же месяц и «📅 другой день») */}
         {(!dayList || listMode) && (
           <header ref={toolbar} className="toolbar schedule-toolbar">

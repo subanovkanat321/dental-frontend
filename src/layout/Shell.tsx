@@ -44,6 +44,9 @@ import { confirmLeave } from '../lib/unsaved'
 import { showsPlatform } from '../platform/platformAccess'
 import { usePlatformAttention } from '../platform/attention'
 import { useLeadAttention } from '../patients/leadsApi'
+import { useRequestCount } from '../patients/requestCount'
+import { NewRequestToast } from './NewRequestToast'
+import { useRequestsTitle } from './requestsTitle'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -144,7 +147,11 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // Лист ожидания, дни рождения, «Попросите оценку» — что считается и когда красное: patientsCounts.ts
   const patientsSub = useSub('patients')
   const patientsCounts = usePatientsCounts(me, page === 'patients' && patientsSub === 'waitlist')
-  const counts: Counts = { 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions,
+  // Заявки на запись (из бота и с сайта) ждут «Подтвердить» — красным у «Расписания» (2026-12-03), числом в заголовке
+  // вкладки и тостом, когда приходит новая (NewRequestToast); то же число — у «Пациенты → Записаны» (patientsCounts.ts)
+  const requests = useRequestCount(Boolean(me.doctor)).data?.count
+  useRequestsTitle(requests ?? 0)
+  const counts: Counts = { schedule: requests ?? 0, 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions,
     'patients/calls': callbacks, ...patientsCounts.counts, ...platformCounts }
   const loudKey = patientsCounts.loud.join(' ')
   const loud = useMemo<ReadonlySet<string>>(() => (loudKey ? new Set([...LOUD, ...loudKey.split(' ')]) : LOUD), [loudKey])
@@ -571,6 +578,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
         </div>
       )}
       {/* Тур при первом входе (один раз на человека) и «Пройти тур ещё раз» из «Помощи» */}
+      <NewRequestToast count={requests} onOpen={() => go('schedule')} />
       <TourHost me={me} page={page} />
       {/* Первый запуск установленного приложения — предложить уведомления (после тура) */}
       <PushPrompt me={me} />

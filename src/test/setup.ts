@@ -52,7 +52,9 @@ onConfirm(() => {
 // Флаг «Tish обновляется» (api/updating.ts) — в модуле: следующий тест начинает с «сервер на месте»
 import { setUpdating } from '../api/updating'
 import { resetUpdatingRecovery } from '../layout/useUpdatingRecovery'
-afterEach(() => { setUpdating(false); resetUpdatingRecovery() })
+// Раскрыт ли список заявок под плашкой (schedule/requestsOpen.ts) — в модуле: следующий тест — со свёрнутым
+import { resetRequestsOpenForTest } from '../schedule/requestsOpen'
+afterEach(() => { setUpdating(false); resetUpdatingRecovery(); resetRequestsOpenForTest(); document.title = '' })
 
 // Оформление по умолчанию — v2 (lib/uiVersion.ts, с 2026-11-25): в приложении класс ставит applyUi() в main.tsx,
 // в тестах — здесь, чтобы разметка (isUiV2(): пункты «Настроек», нижнее меню, пустой список) была как у людей.

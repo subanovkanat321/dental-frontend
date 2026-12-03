@@ -56,10 +56,12 @@ export type Counts = Partial<Record<string, number>>
  *   своя вкладка в «Пациентах», раньше строка внизу дня и число у «Расписания»);
  * - «Платформа → Обратная связь» — обращения клиник ждут ответа и запросы на удаление клиники; «Платформа → Клиники» —
  *   новые заявки с /join и оплаты на проверке (/api/platform/attention).
+ * - «Расписание» (раздел без подразделов, ключ — имя раздела) — те же заявки на запись (2026-12-03, владелец: «заявки
+ *   позаметнее, чтобы сразу их увидеть»): число у раздела, плашка над расписанием (schedule/RequestsBanner).
  * «Лист ожидания» — красный, когда есть кого позвать (patientsCounts.ts); «Дни рождения» — когда есть кого поздравить.
  */
 export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks', 'patients/booked', 'patients/opinions',
-  'patients/calls', 'platform/feedback', 'platform/clinics'])
+  'patients/calls', 'platform/feedback', 'platform/clinics', 'schedule'])
 
 /**
  * Числа «сколько всего», а не «что сделать»: серыми видны у подраздела, в сумму у раздела идут, только когда заметные
@@ -185,6 +187,7 @@ export function countLabel(page: Page, key: string | null, title: string, n: num
     case 'patients/questions': return `${title}: ${n} без ответа`
     case 'patients/opinions': return `${title}: ${n} без ответа`
     case 'patients/booked': return `${title}: заявок ждут подтверждения — ${n}`
+    case 'schedule': return `${title}: заявок ждут подтверждения — ${n}`
     case 'patients/tasks': return `${title}: просрочено — ${n}`
     case 'platform/feedback': return `${title}: обращений без ответа — ${n}`
     case 'platform/clinics': return `${title}: ждут решения — ${n}`

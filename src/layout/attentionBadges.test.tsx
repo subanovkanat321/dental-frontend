@@ -59,8 +59,8 @@ test('клиника: заявки у «Записаны», «Запросы» �
   const calls = await within(row).findByRole('link', { name: 'Перезвонить: ждут звонка — 3' })
   expect(within(calls).getByText('3')).not.toHaveClass('quiet')
   expect(await within(nav()).findByLabelText('Пациенты: новое — 6')).not.toHaveClass('quiet')
-  // «Расписание» (2026-12-03): перезвоны — в «Пациентах», у раздела числа нет
-  expect(within(nav()).queryByLabelText(/Расписание:/)).toBeNull()
+  // «Расписание»: перезвоны — в «Пациентах»; число у раздела — только заявки на запись (2026-12-03), красным
+  expect(await within(nav()).findByLabelText('Расписание: заявок ждут подтверждения — 2')).not.toHaveClass('quiet')
   // «Платформы» у сотрудника клиники нет — и числа её не спрашиваем
   expect(within(nav()).queryByRole('button', { name: /Платформа/ })).toBeNull()
 })

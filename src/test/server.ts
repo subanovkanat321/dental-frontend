@@ -209,6 +209,7 @@ export const server = setupServer(
   http.get('*/api/me/notifications', () => HttpResponse.json({ items: [], unread: 0, hasMore: false } satisfies Schemas['BellControllerNotificationsView'])),
   http.get('*/api/leads/summary', () => HttpResponse.json({ attention: 0 } satisfies Schemas['LeadControllerSummary'])),
   http.get('*/api/appointments/requests/count', () => HttpResponse.json({ count: 0 } satisfies Schemas['AppointmentControllerRequestCount'])),
+  http.get('*/api/appointments/requests', () => HttpResponse.json([] satisfies Schemas['AppointmentView'][])),
   http.get('*/api/platform/attention', () => HttpResponse.json({ tickets: 0, applications: 0, payments: 0 } satisfies Schemas['PlatformAttentionCounts'])),
   http.get('*/api/leads', () => HttpResponse.json([] satisfies Schemas['LeadView'][])),
   http.get('*/api/leads/conversion', () => HttpResponse.json({ from: '2026-11-01', to: '2026-11-30', total: 0, booked: 0, refused: 0, channels: [] } satisfies Schemas['LeadServiceConversion'])),
