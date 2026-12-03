@@ -184,3 +184,11 @@ test('цвет сайта: синий — класс палитры на кор�
   await screen.findByRole('heading', { level: 1, name: 'Дент' })
   expect(document.querySelector('main.clinic-site')).not.toHaveClass('site-color-blue')
 })
+
+test('цвет сайта «Детский» — свой класс палитры', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({ ...fresh, profile: { ...fresh.profile!, siteColor: 'KIDS', audience: 'KIDS' } } satisfies ClinicPage)))
+  render(<ClinicSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Дент' })
+  expect(document.querySelector('main.clinic-site')).toHaveClass('site-color-kids')
+})

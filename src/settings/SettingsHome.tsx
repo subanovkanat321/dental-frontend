@@ -7,6 +7,7 @@ import { Loading } from '../layout/Loading'
 import { plural } from '../lib/plural'
 import { isAssistant } from '../lib/roles'
 import '../team/shifts.css'
+import { BonusesPrompt } from './BonusesPrompt'
 import { ClinicHoursCard } from './ClinicHours'
 import { SETTINGS_GROUPS, type SettingsItem } from './items'
 import { SubHeader } from './SubHeader'
@@ -46,6 +47,8 @@ export function SettingsHome({ me, onBack }: { me: Me; onBack: () => void }) {
       {!isAssistant(me) && <ServicesRow />}
       <AutoReminders admin={admin} />
       {admin && <Messages />}
+      {/* «🎁 Бонусы как в супермаркете» — руководителю, пока бонусы выключены; один раз, «Не сейчас» скрывает */}
+      {admin && <BonusesPrompt />}
       <More me={me} />
     </div>
   )

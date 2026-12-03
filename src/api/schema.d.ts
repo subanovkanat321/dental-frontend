@@ -11895,7 +11895,9 @@ export interface components {
             sloganHidden?: boolean;
             faqHidden?: boolean;
             /** @enum {string} */
-            siteColor?: "TEAL" | "BLUE";
+            siteColor?: "TEAL" | "BLUE" | "KIDS";
+            /** @enum {string} */
+            audience?: "MIXED" | "KIDS" | "ADULTS";
         };
         ClinicProfileFaq: {
             q: string;
@@ -12005,6 +12007,9 @@ export interface components {
             /** Format: int32 */
             expireMonths?: number;
             expireRemind?: boolean;
+            welcomeEnabled?: boolean;
+            /** Format: int32 */
+            welcomeSom?: number;
         };
         BirthdaysSettings: {
             autoGreet: boolean;

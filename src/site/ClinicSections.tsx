@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { ContactLinks } from '../lib/ContactLinks'
 import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services'
-import { AMENITIES, siteAbout, bishkekNow, daysText, openState, openText, PAYMENT_AMENITIES, siteTexts, starCounts, yearsSince, yearsWord } from '../lib/clinicSite'
+import { AMENITIES, audienceOf, kidsFrom, siteAbout, bishkekNow, daysText, openState, openText, PAYMENT_AMENITIES, siteTexts, starCounts, yearsSince, yearsWord } from '../lib/clinicSite'
 import { useCountUp, useSeen } from './motion'
 import { averageText, reviewDate } from './reviewText'
 import type { PublicRating, PublicReview } from './Reviews'
@@ -28,7 +28,7 @@ const TEXTS = {
   ru: {
     years: (n: number) => `${yearsWord(n)} работы`, doctors: (n: number): string => (n % 10 === 1 && n % 100 !== 11 ? 'врач' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'врача' : 'врачей'),
     rating: (n: number) => `оценка · ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'отзыв' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'отзыва' : 'отзывов'}`,
-    visits: 'приёмов через Tish', everyDay: 'Без выходных', everyDaySub: 'работаем каждый день', stats: 'Клиника в цифрах',
+    visits: 'приёмов через Tish', kidsFrom: 'лет — принимаем детей', everyDay: 'Без выходных', everyDaySub: 'работаем каждый день', stats: 'Клиника в цифрах',
     whyEyebrow: 'Почему выбирают нас', details: 'Подробнее', book: 'Записаться онлайн', bookShort: 'Записаться', prices: 'Цены',
     servicesEyebrow: 'Что лечим', services: 'Услуги', servicesLead: 'Разделы прайса клиники — цены «от», точную назовёт врач после осмотра.',
     servicesCount: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'услуга' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'услуги' : 'услуг'}`,
@@ -48,7 +48,7 @@ const TEXTS = {
   },
   ky: {
     years: () => 'жыл иштейбиз', doctors: () => 'дарыгер', rating: (n: number) => `баа · ${n} пикир`,
-    visits: 'Tish аркылуу кабыл алуу', everyDay: 'Дем алышсыз', everyDaySub: 'күн сайын иштейбиз', stats: 'Клиника сандар менен',
+    visits: 'Tish аркылуу кабыл алуу', kidsFrom: 'жаштан — балдарды кабыл алабыз', everyDay: 'Дем алышсыз', everyDaySub: 'күн сайын иштейбиз', stats: 'Клиника сандар менен',
     whyEyebrow: 'Эмне үчүн бизди тандашат', details: 'Кененирээк', book: 'Онлайн жазылуу', bookShort: 'Жазылуу', prices: 'Баалар',
     servicesEyebrow: 'Эмнени дарылайбыз', services: 'Кызматтар', servicesLead: 'Клиниканын прайсынын бөлүмдөрү — баалар «баштап», так бааны дарыгер кароодон кийин айтат.',
     servicesCount: (n: number) => `${n} кызмат`, moreServices: (n: number) => `Дагы ${n} бөлүм`, less: 'Жыйноо',
@@ -126,6 +126,9 @@ export function ClinicStats({ d, lang }: { d: ClinicPage; lang: Lang }) {
   const [ref, seen] = useSeen<HTMLUListElement>('0px')
   const years = yearsSince(d.profile?.foundedYear)
   const tiles: { n?: number; dec?: number; text?: string; label: string }[] = []
+  // Детская клиника (V310): «с N лет» — первой плиткой
+  const from = audienceOf(d.profile) === 'KIDS' ? kidsFrom(d) : null
+  if (from != null) tiles.push({ text: from === 0 ? '0+' : `${from}+`, label: t.kidsFrom })
   if (d.doctors.length) tiles.push({ n: d.doctors.length, label: t.doctors(d.doctors.length) })
   const equipment = EQUIPMENT.find(([code]) => d.profile?.amenities.includes(code as never))
   if (years) tiles.push({ n: years, label: t.years(years) })

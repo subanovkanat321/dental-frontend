@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
 import { Select } from '../layout/Select'
+import { useMe } from '../api/me'
 import { SubHeader } from './SubHeader'
+import { WelcomeSign } from './WelcomeSign'
 
 type Settings = Schemas['CashbackSettings']
 
@@ -15,6 +18,9 @@ const SPEND = [10, 20, 30, 50, 100]
 
 /** «Сгорают через»: 0 — не сгорают (по умолчанию, бэкенд V308). */
 const EXPIRE = [0, 3, 6, 12, 24]
+
+/** Приветственные бонусы за подписку на бота по QR (бэкенд V309), по умолчанию 200. */
+const WELCOME = [100, 200, 300, 500]
 
 /**
  * «Настройки → Привлечение пациентов → Бонусы» (бэклог 2026-11-30, п. 11, бэкенд `/api/clinic/cashback`, V288): кешбэк
@@ -32,6 +38,11 @@ export function CashbackPage({ onBack }: { onBack: () => void }) {
   const change = (patch: Partial<Settings>) => value && save.mutate({ ...value, ...patch })
   const off = save.isPending || !value?.enabled
   const example = value ? Math.floor((10000 * value.earnPercent) / 100) : 0
+  const me = useMe()
+  const clinic = useQuery({ queryKey: ['clinic'], queryFn: () => unwrap(api.GET('/api/clinic')) })
+  const [sign, setSign] = useState(false)
+  const welcomeSom = value?.welcomeSom ?? 200
+  const clinicName = me.data?.clinic?.brandName || me.data?.clinic?.name || ''
   return (
     <section className="schedule-main">
       <SubHeader title="Бонусы пациентам" onBack={onBack} />
@@ -79,9 +90,32 @@ export function CashbackPage({ onBack }: { onBack: () => void }) {
                 Например: оплатили 10 000 сом — пациенту {example} бонусов. Сняли или изменили оплату — бонусы пересчитаются сами.
                 Бонусы — только вашей клиники: в других клиниках Tish их не потратить.
               </p>
+              <fieldset className="cashback-welcome">
+                <legend>Приветственные бонусы за подписку</legend>
+                <label className="check">
+                  <input type="checkbox" checked={value.welcomeEnabled ?? false} disabled={off}
+                    onChange={(e) => change({ welcomeEnabled: e.target.checked })} />
+                  <span><strong>Начислять за подписку на бота по QR на ресепшн</strong><span className="hint"> — пациент сканирует табличку у стойки,
+                    открывает бота клиники, и бот присылает бонусы. Один раз на пациента и номер телефона; только тем, у кого
+                    есть визит или запись в вашей клинике; сотрудникам — нет.</span></span>
+                </label>
+                <label>
+                  Сколько бонусов
+                  <Select aria-label="Приветственных бонусов" value={welcomeSom} disabled={off || !value.welcomeEnabled}
+                    onChange={(e) => change({ welcomeSom: Number(e.target.value) })}>
+                    {[...new Set([...WELCOME, welcomeSom])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} сом</option>)}
+                  </Select>
+                </label>
+                {clinic.data?.code && (
+                  <button type="button" className="btn" onClick={() => setSign(true)}>🖨 Распечатать табличку A5 для стойки</button>
+                )}
+              </fieldset>
               {save.error && <p className="error" role="alert">{Object.values(save.error.fieldErrors)[0] ?? save.error.message}</p>}
             </section>
           )}
+      {sign && clinic.data?.code && (
+        <WelcomeSign clinicName={clinicName} clinicCode={clinic.data.code} som={welcomeSom} onClose={() => setSign(false)} />
+      )}
     </section>
   )
 }

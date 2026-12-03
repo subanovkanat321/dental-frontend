@@ -120,3 +120,23 @@ test('«Советы по уходу после лечения»: выключе
   await waitFor(() => expect(sent).toEqual([{ enabled: true, aftercareTips: true }]))
   await waitFor(() => expect(within(box).getByRole('switch', { name: 'Советы по уходу после лечения' })).toBeChecked())
 })
+
+test('«🎁 Бонусы как в супермаркете»: руководителю, пока бонусы выключены; «Не сейчас» — больше не показываем', async () => {
+  window.localStorage.removeItem('tish.bonuses-prompt.dismissed')
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/cashback', () => HttpResponse.json({ enabled: false, earnPercent: 5, spendPercent: 30 } satisfies Schemas['CashbackSettings'])),
+  )
+  window.location.hash = '/settings'
+  const { unmount } = renderApp()
+  const tip = await screen.findByRole('complementary', { name: 'Подсказка: бонусы пациентам' })
+  expect(within(tip).getByRole('link', { name: 'Включить бонусы' })).toHaveAttribute('href', '#/settings/attract/cashback')
+  await userEvent.click(within(tip).getByRole('button', { name: 'Не сейчас' }))
+  expect(screen.queryByRole('complementary', { name: 'Подсказка: бонусы пациентам' })).not.toBeInTheDocument()
+  unmount()
+  window.location.hash = '/settings'
+  renderApp()
+  await screen.findByRole('heading', { name: 'Главное' })
+  expect(screen.queryByRole('complementary', { name: 'Подсказка: бонусы пациентам' })).not.toBeInTheDocument()
+  window.localStorage.removeItem('tish.bonuses-prompt.dismissed')
+})

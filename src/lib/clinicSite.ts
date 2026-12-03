@@ -290,3 +290,32 @@ export function doctorShort(fullName: string): string {
   const [first, last] = fullName.trim().split(/\s+/)
   return last ? `${first} ${last.charAt(0)}.` : (first ?? '')
 }
+
+type SiteColor = NonNullable<Schemas['ClinicProfile']['siteColor']>
+type Audience = NonNullable<Schemas['ClinicProfile']['audience']>
+
+/** Класс палитры сайта клиники (V305/V310 бэкенда): бирюзовый — без класса, синий и детский — свои токены в clinicSite.css. */
+export function siteColorClass(color: SiteColor | null | undefined): string {
+  return color === 'BLUE' ? 'site-color-blue' : color === 'KIDS' ? 'site-color-kids' : ''
+}
+
+/** То же с пробелом впереди — для className корня страницы; бирюзовый — пусто. */
+export function siteColorSuffix(color: SiteColor | null | undefined): string {
+  const c = siteColorClass(color)
+  return c ? ` ${c}` : ''
+}
+
+/** Профиль клиники (V310): нет в ответе (старый бэкенд) — «взрослая и детская». */
+export function audienceOf(profile: { audience?: Audience | null } | null | undefined): Audience {
+  return profile?.audience ?? 'MIXED'
+}
+
+/**
+ * С какого возраста принимают детей — самый младший возраст у врачей (0–12); 18 и «не указано» — не в счёт. Взрослая клиника —
+ * null: о детях на сайте ни слова (V310).
+ */
+export function kidsFrom(d: { doctors: { childrenFrom?: number | null }[]; profile?: { audience?: Audience | null } | null }): number | null {
+  if (audienceOf(d.profile) === 'ADULTS') return null
+  const ages = d.doctors.map((x) => x.childrenFrom).filter((a): a is number => a != null && a < 18)
+  return ages.length ? Math.min(...ages) : null
+}

@@ -38,13 +38,27 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-test('«🎂 Дни рождения» в расписании: WhatsApp по-кыргызски и «Поздравить в бот»', async () => {
+test('в «Расписании» плашки «🎂 Дни рождения» нет (2026-12-02) — она в «Пациентах»', async () => {
+  backend()
+  renderApp()
+  await screen.findByRole('navigation', { name: 'Разделы' })
+  // Именинники загружены (число у «Пациентов» в меню) — а в расписании их нет
+  expect(await screen.findByLabelText(/Пациенты: новое — 2/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /день рождения/i })).toBeNull()
+  expect(screen.queryByText(/Дни рождения:/)).toBeNull()
+})
+
+test('«Пациенты → Дни рождения · 2»: WhatsApp по-кыргызски и «Поздравить в бот»', async () => {
   const greets = backend()
   const user = userEvent.setup()
+  window.location.hash = '#/patients/all'
   renderApp()
-  const chips = await screen.findAllByRole('button', { name: 'Сегодня день рождения: 2 — поздравить' })
-  await user.click(chips[0]!)
-  const dialog = await screen.findByRole('dialog', { name: '🎂 Сегодня день рождения' })
+  const tabs = await screen.findByRole('navigation', { name: 'Подразделы: Пациенты' })
+  const link = await within(tabs).findByRole('link', { name: 'Дни рождения · 2' })
+  // Не поздравили — красное число (сегодня или никогда)
+  expect(within(link).getByText('2')).not.toHaveClass('quiet')
+  await user.click(link)
+  const dialog = await screen.findByRole('region', { name: 'Дни рождения сегодня' })
   expect(dialog).toHaveTextContent('исполняется 30')
   expect(dialog).toHaveTextContent('TESTBDAY')
   await user.click(within(dialog).getByRole('button', { name: 'Кыргызча' }))
@@ -59,12 +73,25 @@ test('«🎂 Дни рождения» в расписании: WhatsApp по-к
   expect(greets[1]).toEqual({ id: 6, body: { channel: 'TELEGRAM', lang: 'KY' } })
 })
 
-test('«Пациенты» → фильтр «🎂 Сегодня» показывает именинников', async () => {
+test('всех поздравили — у «Дней рождения» числа нет; врачу (не регистратура и не руководитель) — тоже нет', async () => {
   backend()
-  const user = userEvent.setup()
+  server.use(http.get('*/api/birthdays/today', () => HttpResponse.json({ ...today, items: today.items.map((r) => ({ ...r, greetedAt: new Date().toISOString(), greetedVia: 'WHATSAPP' as const })) })))
+  window.location.hash = '#/patients/all'
+  const { unmount } = renderApp()
+  const tabs = await screen.findByRole('navigation', { name: 'Подразделы: Пациенты' })
+  expect(await within(tabs).findByRole('link', { name: 'Дни рождения' })).toBeInTheDocument()
+  unmount()
+
+  backend()
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false })))
   window.location.hash = '#/patients/all'
   renderApp()
-  await user.click(await screen.findByRole('button', { name: /🎂 Сегодня · 2/ }))
-  const list = await screen.findByRole('list', { name: 'Сегодня день рождения' })
-  expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+  const again = await screen.findByRole('navigation', { name: 'Подразделы: Пациенты' })
+  expect(await within(again).findByRole('link', { name: 'Дни рождения' })).toBeInTheDocument()
+  expect(within(again).queryByRole('link', { name: /Дни рождения · / })).toBeNull()
+})
+
+test('уведомление «🎂 Сегодня день рождения…» (?screen=birthdays) — «Пациенты → Дни рождения»', async () => {
+  const { readDeepLink } = await import('../lib/deepLink')
+  expect(readDeepLink('?screen=birthdays')).toMatchObject({ page: 'patients', tab: 'birthdays' })
 })

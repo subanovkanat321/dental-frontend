@@ -31,3 +31,7 @@ ul.card-block.settings-home-list { padding-top: 4px; padding-bottom: 4px; gap: 0
 /* Строка — во всю ширину карточки: общее правило «текст не шире 75ch» (crm.css) к строкам-ссылкам не относится */
 .settings-home-list li { margin: 0; padding: 0; max-width: none !important; }
 .settings-home-list .settings-home-row { width: 100%; }
+
+/* «🎁 Бонусы как в супермаркете» (BonusesPrompt): мягкая подсказка руководителю, один раз */
+.settings-tip { display: grid; gap: 8px; border-left: 3px solid var(--accent); }
+.settings-tip p { margin: 0; }

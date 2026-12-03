@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -7,6 +7,7 @@ import { slotInstant, todayIn } from '../lib/time'
 import { appointment, me, renderApp, openBooked, freeLoaded } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
+import { WAITLIST_SEEN_KEY } from '../layout/waitlistSeen'
 import { fixNow } from '../test/now'
 
 // Записать в прошлое нельзя (2026-11-30): утро — чтобы 09:00 и 10:00 «сегодня» были впереди, когда бы тест ни шёл
@@ -120,15 +121,22 @@ test('никто из листа не помещается — блока нет
   expect(panel).not.toHaveTextContent(/Чынара|Дина/)
 })
 
-test('лист ожидания — одной строкой под днём, а не «🔔 N из листа» у каждого свободного окна; нажать — «Окна» с «Предложить»', async () => {
+test('лист ожидания — не в «Расписании» (2026-12-02): число «кого позвать» у «Пациентов», окна — в «Пациенты → Лист ожидания»', async () => {
+  localStorage.setItem(WAITLIST_SEEN_KEY, new Date().toISOString())
   backend([aigul, bakyt])
   const matches = [aigul, bakyt].map((e) => ({ entryId: e.id, patient: e.patient!, startAt: at('10:00'), durationMinutes: e.durationMinutes, declined: false }))
   server.use(http.get('*/api/waitlist/windows', () => HttpResponse.json([{ doctorId: 1, start: at('10:00'), end: at('12:00'), freed: false, matches }])))
   renderApp()
-  const line = await screen.findByRole('button', { name: /Лист ожидания: 2 пациента подходят в свободное время/ })
+  // Двое подходят в свободное окно — красное «2» у «Пациентов»; в расписании ни строки, ни «🔔 N из листа»
+  const badge = await screen.findByLabelText('Пациенты: новое — 2')
+  expect(badge).not.toHaveClass('quiet')
+  expect(screen.queryByRole('button', { name: /Лист ожидания: 2/ })).not.toBeInTheDocument()
   expect(screen.queryByText(/из листа$/)).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Свободные окна/ })).not.toBeInTheDocument()
-  await userEvent.click(line)
-  const dialog = await screen.findByRole('dialog', { name: '🔔 Окна для листа ожидания' })
-  expect(within(dialog).getByRole('region', { name: 'Свободно 10:00–12:00' })).toBeInTheDocument()
+  act(() => {
+    window.location.hash = '#/patients/waitlist'
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+  const windows = await screen.findByRole('region', { name: 'Свободные окна для листа ожидания' })
+  expect(within(windows).getByRole('region', { name: 'Свободно 10:00–12:00' })).toBeInTheDocument()
 })

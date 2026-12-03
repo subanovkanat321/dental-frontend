@@ -1,0 +1,25 @@
+/* Табличка A5 на ресепшн (WelcomeSign): бумага — белая, текст тёмный, тема CRM её не трогает. Только классы .welcome-sign*. */
+.welcome-sign-toolbar { max-width: 148mm; }
+.welcome-sign {
+  box-sizing: border-box; width: 148mm; min-height: 210mm; margin: 0 auto; padding: 14mm 12mm 10mm;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4mm;
+  background: #fff; color: #0F2A30; font-family: 'Golos Text', system-ui, sans-serif;
+  border-top: 6mm solid #0E8A80; box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 2px 8px rgb(0 0 0 / 6%);
+}
+.welcome-sign p { margin: 0; }
+.welcome-sign-clinic { font-size: 15pt; font-weight: 600; color: #0B6E66; }
+.welcome-sign-offer { margin-top: 4mm !important; font-size: 34pt; font-weight: 700; line-height: 1.1; }
+.welcome-sign-sub { font-size: 16pt; }
+.welcome-sign-qr { width: 78mm; height: 78mm; margin: 4mm 0; }
+.welcome-sign-qr svg { display: block; width: 100%; height: 100%; }
+.welcome-sign-steps { margin: 0; padding-left: 6mm; text-align: left; font-size: 12pt; line-height: 1.5; }
+.welcome-sign-small { margin-top: auto !important; font-size: 9.5pt; color: #4C6268; }
+@media print {
+  .welcome-sign { width: 148mm; height: 210mm; min-height: 0; box-shadow: none; }
+}
+@media (max-width: 600px) {
+  .welcome-sign { width: 100%; min-height: 0; }
+}
+/* Блок «Приветственные бонусы» на странице «Бонусы пациентам» */
+.cashback-welcome { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; }
+.cashback-welcome legend { padding: 0; margin-bottom: 4px; font-weight: 600; }

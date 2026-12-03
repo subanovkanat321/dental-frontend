@@ -63,8 +63,8 @@ test('вопросы и просроченные задачи — красные
   expect(await badge('Вопросы · 3')).not.toHaveClass('quiet')
   expect(await badge('Задачи · 1')).not.toHaveClass('quiet')
   expect(await badge('Лист ожидания · 2')).toHaveClass('quiet')
-  // В меню у раздела — сумма, красная (есть заметное)
-  expect(within(nav()).getByLabelText('Пациенты: новое — 6')).not.toHaveClass('quiet')
+  // В меню у раздела — сумма того, что ждёт действия, красная; серое «сколько ждут всего» в лист ожидания в неё не идёт
+  expect(within(nav()).getByLabelText('Пациенты: новое — 4')).not.toHaveClass('quiet')
 })
 
 test('лист ожидания: новые с прошлого захода — красным числом новых; открыли лист — снова серым числом всех', async () => {
@@ -98,4 +98,48 @@ test('первый заход: отметки нет — прежний лист
   const link = await within(await tabs('Пациенты')).findByRole('link', { name: 'Лист ожидания · 1' })
   expect(within(link).getByText('1')).toHaveClass('quiet')
   expect(localStorage.getItem(WAITLIST_SEEN_KEY)).toBeNull()
+})
+
+test('«Пациенты» в меню: сумма = не поздравленные именинники + «Попросите оценку» + кого из листа позвать в окно (2026-12-02)', async () => {
+  localStorage.setItem(WAITLIST_SEEN_KEY, new Date().toISOString())
+  const waiting: Schemas['WaitlistView'][] = [1, 2, 3].map((id) => ({ id, doctorId: 1, patient: { id, fullName: `Ожидает ${id}`, telegram: false },
+    durationMinutes: 30, createdAt: '2026-11-01T08:00:00Z' }))
+  const match = (entryId: number, declined = false): Schemas['WaitlistWindowsMatch'] => ({ entryId, patient: waiting[entryId - 1]!.patient!,
+    startAt: '2026-12-02T05:00:00Z', durationMinutes: 30, declined })
+  server.use(
+    http.get('*/api/waitlist', () => HttpResponse.json(waiting)),
+    // Пациент 1 подходит в два окна — считается один раз; пациент 3 отказался — не считается
+    http.get('*/api/waitlist/windows', () => HttpResponse.json([
+      { doctorId: 1, start: '2026-12-02T05:00:00Z', end: '2026-12-02T06:00:00Z', freed: true, matches: [match(1), match(3, true)] },
+      { doctorId: 2, start: '2026-12-02T08:00:00Z', end: '2026-12-02T09:00:00Z', freed: false, matches: [match(1)] },
+    ] satisfies Schemas['WaitlistWindowsFreeWindow'][])),
+    http.get('*/api/birthdays/today', () => HttpResponse.json({ date: '2026-12-02', items: [
+      { patient: { id: 7, fullName: 'Именинник Тестов', telegram: false }, age: 30, giftUsed: false },
+      { patient: { id: 8, fullName: 'Поздравлен Тестов', telegram: false }, age: 40, giftUsed: false, greetedAt: '2026-12-02T03:00:00Z', greetedVia: 'WHATSAPP' },
+    ] } satisfies Schemas['BirthdaysToday'])),
+    http.get('*/api/appointments/review-asks', () => HttpResponse.json([1, 2].map((id) => ({ appointmentId: id, startAt: '2026-12-02T03:00:00Z', doctorId: 1,
+      patient: { id: 20 + id, fullName: `Без бота ${id}`, telegram: false } })) satisfies Schemas['ReviewLinksCandidate'][])),
+  )
+  window.location.hash = '/patients/all'
+  renderApp()
+  const row = await tabs('Пациенты')
+  const badge = async (name: string) => within(await within(row).findByRole('link', { name })).getByText(/^\d+$/)
+  expect(await badge('Дни рождения · 1')).not.toHaveClass('quiet')
+  expect(await badge('Оценки · 2')).toHaveClass('quiet')
+  expect(await badge('Лист ожидания · 1')).not.toHaveClass('quiet')
+  // 1 + 2 + 1
+  expect(await within(nav()).findByLabelText('Пациенты: новое — 4')).not.toHaveClass('quiet')
+})
+
+test('нечего делать — у «Пациентов» числа нет, у подразделов тоже (кроме серого «сколько ждут»)', async () => {
+  localStorage.setItem(WAITLIST_SEEN_KEY, new Date().toISOString())
+  server.use(http.get('*/api/waitlist', () => HttpResponse.json([{ id: 1, doctorId: 1, patient: { id: 1, fullName: 'Ожидает Тестов', telegram: false },
+    durationMinutes: 30, createdAt: '2026-11-01T08:00:00Z' }] satisfies Schemas['WaitlistView'][])))
+  window.location.hash = '/patients/all'
+  renderApp()
+  const row = await tabs('Пациенты')
+  expect(within(await within(row).findByRole('link', { name: 'Лист ожидания · 1' })).getByText('1')).toHaveClass('quiet')
+  expect(within(row).getByRole('link', { name: 'Дни рождения' })).toBeInTheDocument()
+  expect(within(row).getByRole('link', { name: 'Оценки' })).toBeInTheDocument()
+  expect(within(nav()).queryByLabelText(/Пациенты: новое/)).toBeNull()
 })

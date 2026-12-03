@@ -58,12 +58,6 @@ import { useChairs } from '../team/chairs'
 import { MonthGrid } from './month/MonthGrid'
 import { addMonths, monthTitle } from './month/monthModel'
 import { useMonthData } from './month/useMonth'
-import { ReviewAsksChip, ReviewAsksDialog } from './AskReview'
-import { useReviewAsks } from './reviewLinks'
-import { FreeWindowsDialog, FreeWindowsHint } from './FreeWindows'
-import { useFreeWindows } from './windowsModel'
-import { BirthdaysChip, BirthdaysDialog } from '../patients/Birthdays'
-import { useBirthdays } from '../patients/birthdaysModel'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -394,24 +388,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
       {compact ? <><b>{overdueTasks}</b> просрочено</> : <>Просроченные задачи: <b>{overdueTasks}</b></>}
     </button>
   )
-  // «💬 Попросить отзыв у N пациентов» — пациенты без Telegram за сегодня и вчера (бот их не спросит); только на сегодняшнем дне
-  const [reviewAsksOpen, setReviewAsksOpen] = useState(false)
-  // Шаг 6Б: «🔔 Окна» — свободное время сегодня и завтра, в которое подходят пациенты из листа ожидания (подбирает сервер);
-  // «🎂 Дни рождения» — регистратуре и руководителю, только на сегодняшнем дне
-  const [windowsOpen, setWindowsOpen] = useState(false)
-  const [birthdaysOpen, setBirthdaysOpen] = useState(false)
-  const windowsDay = date === today || date === addDays(today, 1)
-  const freeWindows = useFreeWindows(windowsDay).data ?? []
-  const shownWindows = windowsDay ? freeWindows : []
-  // Телефон («День» списком): окна этого дня у врачей на экране — пометкой «🔔 2 из листа» у свободного времени; плашки
-  // «N окон» сверху на телефоне нет (владелец 2026-11-25). Компьютер — плашка «🔔 Окна» в строке над сеткой, как была
-  const inlineWindows = shownWindows.filter((w) => dateOf(w.start) === date && (dayList ?? []).some((d) => d.id === w.doctorId))
-  const greets = Boolean(me.reception || me.admin)
-  const birthdayRows = useBirthdays(greets).data?.items
-  const shownBirthdays = date === today && greets ? birthdayRows : undefined
-  const reviewAsks = useReviewAsks(date === today).data?.length ?? 0
-  // Не срочно — не в «Требует внимания» сверху (там «⭐ 4» читалось как оценка), а тихой строкой под расписанием
-  const reviewLine = date === today && <ReviewAsksChip count={reviewAsks} onOpen={() => setReviewAsksOpen(true)} />
+  // Дни рождения, «Попросите оценку» и окна листа ожидания — с 2026-12-02 в «Пациентах» с числами (владелец: «расписание
+  // давай не будем трогать»): над расписанием, в «Сводке дня» и под днём их больше нет
   const firstOf = (list: Appointment[]) => () => {
     const first = [...list].sort((a, b) => (a.startAt < b.startAt ? -1 : 1))[0]
     if (first) setSide({ kind: 'appointment', id: first.id })
@@ -612,7 +590,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onNavigate={onNavigate} onDate={setDate}
             extra={<>
               {tasksChip(false)}
-              <BirthdaysChip rows={shownBirthdays} onOpen={() => setBirthdaysOpen(true)} />
               {(revenue.data?.totalSom ?? 0) > 0 && (
                 <button type="button" className="stat s-quiet" onClick={() => onNavigate?.('cash')}>
                   <b>{somText(revenue.data!.totalSom).replace(' сом', '')}</b> сом {date === today ? 'сегодня' : 'за день'}
@@ -627,13 +604,9 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             {/* Телефон: только то, что нужно сделать сейчас, — заявки и оплата на кассе. «Ждём ответа» видно в строках
                 дня, «склад: мало» — в «Складе» и сообщением бота: на главной это было лишнее. Деньги — одной суммой «За день» в
                 шапке дня (2026-11-30: чип «… сом мой день» убрали, он — в «Касса → Мой заработок») */}
-            {(requests.length > 0 || (toPay.data?.length ?? 0) > 0 || overdueTasks > 0
-              || (shownBirthdays?.length ?? 0) > 0) && (
+            {(requests.length > 0 || (toPay.data?.length ?? 0) > 0 || overdueTasks > 0) && (
               <div className="today-strip compact" role="group" aria-label="Требует внимания">
                 {tasksChip(true)}
-                {/* Окна листа ожидания на телефоне — только «🔔 2 из листа» у свободного времени дня; плашки «3 окна» сверху нет
-                    (владелец 2026-11-25: «убери, внизу колокольчика достаточно»). Завтра — те же пометки в завтрашнем дне */}
-                <BirthdaysChip compact rows={shownBirthdays} onOpen={() => setBirthdaysOpen(true)} />
                 {requests.length > 0 && (
                   <button type="button" className="stat s-request" onClick={firstOf(requests)}>
                     <b>{requests.length}</b> {requests.length === 1 ? 'заявка' : 'заявки'}
@@ -656,8 +629,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             {!summary && !aside && !weekMode && !monthMode && (
               <div className="today-strip" role="group" aria-label="Требует внимания">
                 {tasksChip(false)}
-                {/* «🔔 Окна» плашкой больше нет (владелец 2026-11-25): окна — в «Пациенты → Лист ожидания» и «Сводке дня» */}
-                <BirthdaysChip rows={shownBirthdays} onOpen={() => setBirthdaysOpen(true)} />
                 {requests.length > 0 && (
                   <button type="button" className="stat s-request" onClick={firstOf(requests)}
                     aria-label={`${requests.length} ${requests.length === 1 ? 'заявка из бота' : 'заявки из бота'} — подтвердить`} title="Заявки из бота — подтвердить">
@@ -688,7 +659,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                     <b>{low}</b> мало на складе
                   </button>
                 )}
-                {!requests.length && !waiting.length && !toPay.data?.length && !low && !shownWindows.some((w) => w.matches.some((m) => !m.declined)) && !(shownBirthdays ?? []).some((r) => !r.greetedAt) && (
+                {!requests.length && !waiting.length && !toPay.data?.length && !low && (
                   <span className="stat s-quiet calm" title="Всё под контролем: заявок и срочных дел нет" aria-label="Всё под контролем: заявок и срочных дел нет">✓ Всё спокойно</span>
                 )}
               </div>
@@ -717,7 +688,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             onNewHere={bookable.length > 0 && !listMode ? newHere : undefined}
             onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onQuick={openQuick}
             onNew={(doctorId, minutes) => setSide({ kind: 'new', slot: { doctorId, date, minutes } })}
-            windows={inlineWindows} onWindows={() => setWindowsOpen(true)} bottom={callsLine}
+            bottom={callsLine}
             emptyActions={listMode ? <>
               {bookable.length > 0 && date >= today && <button type="button" className="btn" onClick={newHere}>＋ Новая запись</button>}
               <button type="button" className="btn" onClick={() => setDate(addDays(date, 1))}>{date === today ? 'Открыть завтра' : 'Следующий день'} ›</button>
@@ -863,7 +834,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             )}
           </div>
         )}
-        {!weekMode && !monthMode && reviewLine}
         {/* Сетка «Дня» (компьютер): «📞 Перезвонить» — в конце дня, как в списке */}
         {!dayList && !weekMode && !monthMode && callsLine && <div className="day-bottom grid-bottom">{callsLine}</div>}
         {!dayList && !monthMode && doctors.length > 0 && (
@@ -878,12 +848,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
         <DaySummary date={date} today={today} all={all} requests={requests} waiting={waiting} toPay={toPay.data?.length ?? 0}
           revenueSom={revenue.data ? revenue.data.totalSom : null} earnings={earnings.data ?? null} onOpenEarnings={openEarnings} low={low} free={shown.length > 0 && date >= today ? free : []}
           doctorName={(id) => doctors.find((d) => d.id === id)?.fullName ?? ''}
-          onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onBook={bookAt} onNavigate={onNavigate} onClose={toggleSummary} startFull={summaryClicked}
-          reviewAsks={date === today ? reviewAsks : 0} onReviewAsks={() => setReviewAsksOpen(true)}
-          extra={<>
-            <BirthdaysChip rows={shownBirthdays} onOpen={() => setBirthdaysOpen(true)} />
-          </>}
-          windowsHint={<FreeWindowsHint windows={shownWindows} doctorName={doctorName} onOffer={() => setWindowsOpen(true)} />} />
+          onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onBook={bookAt} onNavigate={onNavigate} onClose={toggleSummary} startFull={summaryClicked} />
       )}
       {/* key: другой приём — новая карточка, формы и «Вернуть» прежнего не переносятся */}
       {selected && <AppointmentPanel key={`${selected.id}-${side?.kind === 'appointment' ? side.intent ?? '' : ''}`} appointment={selected} me={me} onClose={close} onOpenPatient={onOpenPatient}
@@ -918,10 +883,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
           onPick={(day) => { if (monthMode) openDayList(day); else setDate(day) }}
           onOnly={view === 'all' && shown.length > 1 ? () => setView(calendarDoctor.id) : undefined} />
       )}
-      {reviewAsksOpen && <ReviewAsksDialog doctorName={doctorName} onClose={() => setReviewAsksOpen(false)} />}
-      {windowsOpen && <FreeWindowsDialog doctorName={doctorName} onClose={() => setWindowsOpen(false)}
-        onBook={(doctorId, day, minutes) => setSide({ kind: 'new', slot: { doctorId, date: day, minutes } })} />}
-      {birthdaysOpen && <BirthdaysDialog onClose={() => setBirthdaysOpen(false)} onOpen={onOpenPatient} />}
     </div>
   )
 }

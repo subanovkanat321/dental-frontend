@@ -4,7 +4,7 @@ import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } fro
 import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
 import { SaveBar } from '../layout/SaveBar'
-import { AMENITIES, autoAbout, FAQ_TEMPLATES, nextVariant, siteAbout, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
+import { AMENITIES, autoAbout, FAQ_TEMPLATES, nextVariant, siteAbout, siteColorClass, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
 import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
 import { openClinic } from '../lib/route'
@@ -46,7 +46,8 @@ export function ClinicSiteSettings({ canEdit, page, code }: { canEdit: boolean; 
   return (
     <>
       {profile.isPending || (code && site.isPending) ? <Loading /> : profile.error ? <p className="error">{profile.error.message}</p>
-        : <ProfileForm saved={profile.data} standard={standard} canEdit={canEdit} page={page} />}
+        // Профиль или стандартные тексты сменились (сохранили «Только детская») — форма заново, с новыми стандартными текстами
+        : <ProfileForm key={`${profile.data.audience ?? 'MIXED'}:${standard?.slogan ?? ''}`} saved={profile.data} standard={standard} canEdit={canEdit} page={page} />}
       <ClinicPhotos canEdit={canEdit} />
     </>
   )
@@ -106,11 +107,48 @@ type SiteColor = NonNullable<Profile['siteColor']>
 const SITE_COLORS: { code: SiteColor; title: string; hint: string }[] = [
   { code: 'TEAL', title: 'Бирюзовый', hint: 'Фирменный цвет Tish' },
   { code: 'BLUE', title: 'Синий', hint: 'Классический, как у многих стоматологий' },
+  { code: 'KIDS', title: 'Детский', hint: 'Тёплый коралл с мятой — мягко, для детских клиник' },
+]
+
+type Audience = NonNullable<Profile['audience']>
+
+const AUDIENCES: { code: Audience; title: string; hint: string }[] = [
+  { code: 'MIXED', title: 'Взрослая и детская', hint: 'Лечите всех. На сайте — «Принимаем детей с N лет», если у врачей отмечен возраст детей.' },
+  { code: 'KIDS', title: 'Только детская', hint: 'Сайт говорит с родителями: свои тексты и вопросы, «Первый визит — знакомство». В записи — имя и возраст ребёнка.' },
+  { code: 'ADULTS', title: 'Только взрослая', hint: 'О детях на сайте и в записи ни слова: нет причины «Ребёнку» и детских подсказок в прайсе.' },
 ]
 
 /**
+ * «Профиль клиники» (V310 бэкенда): переключатель из трёх — от него стандартные тексты сайта, причины записи, анкета
+ * и подсказки прайса. Под переключателем — что изменится для выбранного. Сохраняется вместе с формой.
+ */
+function AudiencePicker({ value, onChange, color, onKidsColor }: {
+  value: Audience; onChange: (a: Audience) => void; color: SiteColor; onKidsColor: () => void
+}) {
+  const hint = AUDIENCES.find((a) => a.code === value)!.hint
+  return (
+    <fieldset id="cs-field-audience" className="about-row cs-audience">
+      <legend>Профиль клиники</legend>
+      <div className="cs-segmented">
+        {AUDIENCES.map((a) => (
+          <label key={a.code} className={value === a.code ? 'on' : undefined}>
+            <input type="radio" name="audience" value={a.code} checked={value === a.code} onChange={() => onChange(a.code)} />
+            {a.title}
+          </label>
+        ))}
+      </div>
+      <p className="hint" aria-live="polite">{hint}</p>
+      {value === 'KIDS' && color !== 'KIDS' && (
+        <p className="hint cs-audience-color">Детской клинике подойдёт цвет сайта «Детский».{' '}
+          <button type="button" className="link" onClick={onKidsColor}>Взять детский цвет</button></p>
+      )}
+    </fieldset>
+  )
+}
+
+/**
  * «Цвет сайта» (V304 бэкенда): две карточки с живым образцом — кнопка «Записаться», бейдж и шапка формы записи в цветах сайта
- * (те же токены, что на странице клиники: класс site-color-blue). Сохраняется вместе с формой.
+ * (те же токены, что на странице клиники: классы site-color-blue и site-color-kids). Сохраняется вместе с формой.
  */
 function SiteColorPicker({ value, onChange }: { value: SiteColor; onChange: (c: SiteColor) => void }) {
   return (
@@ -118,7 +156,7 @@ function SiteColorPicker({ value, onChange }: { value: SiteColor; onChange: (c: 
       <legend>Цвет сайта</legend>
       <div className="cs-color-options">
         {SITE_COLORS.map((c) => (
-          <label key={c.code} className={`cs-color${value === c.code ? ' on' : ''}${c.code === 'BLUE' ? ' site-color-blue' : ''}`}>
+          <label key={c.code} className={`cs-color${value === c.code ? ' on' : ''}${c.code === 'TEAL' ? '' : ` ${siteColorClass(c.code)}`}`}>
             <input type="radio" name="siteColor" value={c.code} checked={value === c.code} onChange={() => onChange(c.code)} />
             <span className="cs-color-preview" aria-hidden="true">
               <span className="cs-color-head"><i />Запись</span>
@@ -149,6 +187,7 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
     about: saved.about ?? (aboutStd ? standard!.about! : ''), aboutStd,
     faq: faqStd ? standard!.faq : saved.faq, faqStd,
     siteColor: saved.siteColor ?? 'TEAL',
+    audience: saved.audience ?? 'MIXED',
   })
   const { dirty, commit } = useDirty(f)
   const faqOwn = f.faq.filter((x) => x.q.trim() || x.a.trim())
@@ -165,6 +204,7 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
         faq: f.faqStd ? [] : faqOwn,
         faqHidden: !f.faqStd && faqOwn.length === 0 && (Boolean(standard) || Boolean(saved.faqHidden)),
         siteColor: f.siteColor,
+        audience: f.audience,
       },
     })),
     onSuccess: (p) => {
@@ -194,6 +234,11 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
     <form className="about-page clinic-site-form" aria-label="Страница клиники для пациентов" onSubmit={submit}>
       <fieldset className="about-cards" disabled={!canEdit}>
         <Group title="Страница клиники — как свой сайт" hint={<>Первый экран и «О клинике» на странице для пациентов{page && <> — <a href={page} target="_blank" rel="noopener noreferrer">открыть страницу ›</a></>}.</>}>
+          <AudiencePicker value={f.audience} onChange={(audience) => set({ audience })} color={f.siteColor}
+            onKidsColor={() => set({ siteColor: 'KIDS' })} />
+          {f.audience !== (saved.audience ?? 'MIXED') && (f.sloganStd || f.aboutStd || f.faqStd) && (
+            <p className="cs-std" role="note"><span aria-hidden="true">✨</span> Стандартные тексты сменятся на {f.audience === 'KIDS' ? 'детские' : f.audience === 'ADULTS' ? 'тексты для взрослых' : 'тексты для всей семьи'} после сохранения.</p>
+          )}
           <div className="about-row">
             <label className="field"><span>Слоган</span>
               <input id="cs-field-slogan" value={f.slogan} maxLength={120} placeholder={standard?.slogan ?? 'Например: Семейная стоматология у дома'} onChange={(e) => set({ slogan: e.target.value, sloganStd: false })} /></label>
