@@ -11,6 +11,7 @@ import { dateYear, initials, normalizeLang, serviceEmoji, whenAt, type Lang } fr
 import { cabinetText, toothStateText, type CT } from './texts'
 import { BonusCard } from '../BonusCard'
 import { translator } from '../i18n'
+import { waLink } from '../../lib/phone'
 import './cabinet.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -45,7 +46,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
   const [who, setWho] = useState<Person>('all')
   // Открытая «🎁 Карта бонусов» (история и QR для кассы) — id карточки; null — свёрнута
   const [bonusCard, setBonusCard] = useState<number | null>(null)
-  const smile = useQuery({ queryKey: ['smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
+  const smile = useQuery({ queryKey: ['patient-smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
   const plans = useQuery({ queryKey: ['patient-plans'], queryFn: () => unwrap(api.GET('/api/patient/plans')) })
   const bonuses = useQuery({ queryKey: ['patient-bonuses'], queryFn: () => unwrap(api.GET('/api/patient/bonuses')) })
   const root = useRef<HTMLDivElement>(null)
@@ -73,7 +74,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
   }
   const reminders = useMutation({
     mutationFn: (enabled: boolean) => unwrap(api.PUT('/api/patient/smile/reminders', { body: { enabled } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['smile'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['patient-smile'] }),
   })
 
   const data = smile.data
@@ -131,7 +132,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
               onMove={() => onOpenApp('?screen=reschedule')} onOpen={() => onOpenApp('')} onBook={() => void book(upcoming[0]?.c ?? current)} />
             <nav className="cab-quick" aria-label={t('quick')}>
               <Quick icon="📅" label={t('bookAgain')} onClick={() => void book(visited[0] ?? current)} />
-              {contact.whatsapp && <Quick icon="💬" label={t('whatsapp')} href={`https://wa.me/${contact.whatsapp}`} tone="wa" />}
+              {contact.whatsapp && <Quick icon="💬" label={t('whatsapp')} href={waLink(contact.whatsapp)} tone="wa" />}
               {contact.telegram && <Quick icon="✈️" label={t('telegram')} href={`https://t.me/${contact.telegram}`} />}
               {contact.phones[0] && <Quick icon="📞" label={t('call')} hint={formatPhone(contact.phones[0])} href={`tel:+${contact.phones[0]}`} />}
             </nav>
@@ -322,8 +323,8 @@ function ClinicCard({ c, t, lang, who, onBook }: { c: Clinic; t: CT; lang: Lang;
       <div className="cab-actions">
         {(c.current || c.canBook) && <button type="button" className="cab-btn small primary" onClick={onBook}>{t('book')}</button>}
         {c.code && <a className="cab-btn small" href={`/c/${c.code}`}>{t('clinicSite')}</a>}
-        {c.whatsappPhone && <a className="cab-btn small" data-tone="wa" href={`https://wa.me/${c.whatsappPhone}`} target="_blank" rel="noopener noreferrer"
-          onClick={inTelegram(`https://wa.me/${c.whatsappPhone}`)}>WhatsApp</a>}
+        {c.whatsappPhone && <a className="cab-btn small" data-tone="wa" href={waLink(c.whatsappPhone)} target="_blank" rel="noopener noreferrer"
+          onClick={inTelegram(waLink(c.whatsappPhone))}>WhatsApp</a>}
       </div>
     </article>
   )

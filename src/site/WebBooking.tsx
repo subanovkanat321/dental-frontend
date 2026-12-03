@@ -5,6 +5,7 @@ import { PhoneInput } from '../clinic/PhoneInput'
 import type { ServiceGroup } from '../clinic/services'
 import { phoneFromInput } from '../clinic/phone'
 import { ContactLinks } from '../lib/ContactLinks'
+import { waLink } from '../lib/phone'
 import { translator, whenAt, type Lang, type T } from '../patient/i18n'
 import { stripLength } from '../patient/slots'
 import { BookingPlate, BookingWizard, type ContactsArgs } from '../patient/Wizard'
@@ -24,10 +25,6 @@ function url(path: string, code: string | null, params: Record<string, string | 
   return q ? `${path}?${q}` : path
 }
 
-/** Чат WhatsApp клиники с готовым текстом. */
-function waLink(phone: string, text: string): string {
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
-}
 
 /** «Позвоните в клинику: …» на языке страницы. */
 function callText(t: T, phones?: string[] | null): string {

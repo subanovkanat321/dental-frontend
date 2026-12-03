@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client'
 import { draftSomAt, fitsPolicy } from '../patients/birthdayGift'
 import type { DiscountDraft } from '../schedule/discountDraft'
+import { waLink } from '../lib/phone'
 
 export type ReferralSettings = Schemas['PatientReferralsSettingsView']
 export type ReferralOffer = Schemas['PatientReferralsOffer']
@@ -100,6 +101,5 @@ export function biggestCandidate(list: Candidate[], price: number | null, policy
 
 /** «📤 Поделиться» в WhatsApp: номер пациента (без «+») и готовый текст. */
 export function whatsAppUrl(phone: string | null | undefined, text: string): string {
-  const digits = (phone ?? '').replace(/\D/g, '')
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+  return waLink((phone ?? '').replace(/\D/g, ''), text)
 }

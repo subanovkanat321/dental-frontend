@@ -12,12 +12,16 @@ import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
 import { ClinicPicker } from './ClinicPicker'
 import { FreeToday } from './FreeToday'
 import { UI as LEGAL_UI } from './legal/labels'
-import { InAppHint, LangSwitch } from './ClinicSite'
+import { InAppHint } from './InAppHint'
+import { LangSwitch } from './LangSwitch'
 import { RatingBadge } from './Reviews'
 import { SiteHeader } from './SiteHeader'
 import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic } from './web'
 import { Loading } from '../layout/Loading'
+// Заголовки подборки и карточек — 700 (picker.css); раньше шрифт приходил вместе с сайтом клиники
+import '@fontsource/golos-text/cyrillic-700.css'
+import '@fontsource/golos-text/latin-700.css'
 
 const TEXTS = {
   ru: {

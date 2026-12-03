@@ -1,7 +1,9 @@
 import { forwardRef, lazy, Suspense, useState } from 'react'
 
 import { Band } from './ClinicSections'
-import { clinicCode, inAppBrowser, tgLink } from './web'
+import { InAppHint } from './InAppHint'
+import { clinicCode } from './web'
+import { waLink } from '../lib/phone'
 
 // «Подберите мне время» — отдельным чанком, как форма записи: нужна только тем, кто нажал
 const WebTimeRequest = lazy(() => import('./TimeRequest').then((m) => ({ default: m.WebTimeRequest })))
@@ -56,7 +58,7 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
   const t = TEXTS[lang]
   const [asking, setAsking] = useState(false)
   const online = Boolean(bookingUrl || telegramUrl)
-  const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(t.waText)}` : null
+  const wa = whatsapp ? waLink(whatsapp, t.waText) : null
   return (
     <Band id="zapis" labelledBy="cs-booking-title" bandRef={ref} className="cs-booking-band">
       <div className="cs-booking cs-glass">
@@ -97,13 +99,3 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
     </Band>
   )
 })
-
-/**
- * Встроенный браузер Instagram (ссылка из шапки профиля) часто не открывает t.me: подсказка
- * «⋮ → Открыть в браузере» и запасная ссылка tg://resolve с тем же start — сразу в Telegram.
- */
-export function InAppHint({ url, text, link }: { url?: string | null; text: string; link: string }) {
-  const tg = tgLink(url)
-  if (!inAppBrowser()) return null
-  return <p className="tone-wait site-inapp">{tg ? <>{text} <a href={tg}>{link}</a>.</> : text}</p>
-}

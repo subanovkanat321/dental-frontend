@@ -4,6 +4,7 @@ import { TISH_INSTAGRAM, TISH_INSTAGRAM_NAME } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { ContactLinks } from '../lib/ContactLinks'
 import { getJson, useDemoEnabled, type Links } from './web'
+import { waLink } from '../lib/phone'
 
 /** Строка-ссылка /go: значок, заголовок, подпись. main — главное действие раздела (залито цветом). */
 function GoLink({ icon, title, sub, href, main, badge }: {
@@ -34,7 +35,7 @@ export function Go() {
   useEffect(() => {
     void getJson<Links>('/web/links').then(({ data }) => setC(data ?? {}))
   }, [])
-  const wa = c.supportWhatsapp ? `https://wa.me/${c.supportWhatsapp}` : null
+  const wa = c.supportWhatsapp ? waLink(c.supportWhatsapp) : null
   const demo = useDemoEnabled()
   return (
     // Ноутбук: слева — клиникам, справа — пациентам и контакты

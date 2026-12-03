@@ -8,6 +8,7 @@ import { Band, SectionHead } from './ClinicSections'
 import { EstimateDetails, PriceFootnote, UnitNote, type Estimate } from './PriceHonesty'
 import { ReportPrice } from './ReportPrice'
 import { getJson, type ClinicPage } from './web'
+import { waLink } from '../lib/phone'
 
 const TEXTS = {
   ru: {
@@ -61,7 +62,7 @@ export function ClinicPrices({ page: d, code, lang, id, onBook }: { page: Clinic
   const groups = order.map((g) => ({ group: g, items: services.filter((s) => (s.group ?? 'OTHER') === g) })).filter((g) => g.items.length)
   const price = (som: number) => t.from(new Intl.NumberFormat('ru-RU').format(som))
   // «Спросить в WhatsApp» с готовым текстом про услугу — только если у клиники есть WhatsApp
-  const wa = (what: string) => (d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.askText(what))}` : null)
+  const wa = (what: string) => (d.whatsapp ? waLink(d.whatsapp, t.askText(what)) : null)
   const ask = (what: string, label = false) => {
     const href = wa(what)
     return href ? (

@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 
+import { LangSwitch } from './LangSwitch'
 import { SiteHeader } from './SiteHeader'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { clinicCode, getJson, initials, channelSlug, promoCode, useSiteLang, withChannel, withPromo, type ClinicPage, type SiteDoctor } from './web'
@@ -19,12 +20,11 @@ import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
 import { brandInitial, nameSize, siteAbout, sloganParts, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, audienceOf, siteColorSuffix, siteTexts } from '../lib/clinicSite'
+import { waLink } from '../lib/phone'
 // Сайт клиники — один шрифт и плотные заголовки 700 (как olio.kg); файл шрифта грузится, только когда он нужен странице
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
-
-export { InAppHint } from './ClinicBooking'
 
 // Форма записи на сайте — отдельным чанком: страницу клиники открывают с телефона, а форма нужна не всем
 const WebBooking = lazy(() => import('./WebBooking'))
@@ -104,14 +104,6 @@ const TEXTS = {
 
 type Texts = (typeof TEXTS)['ru']
 
-export function LangSwitch({ lang, onChange }: { lang: 'ru' | 'ky'; onChange: (l: 'ru' | 'ky') => void }) {
-  return (
-    <div className="lang-switch" role="group" aria-label="Тил / Язык">
-      <button type="button" aria-pressed={lang === 'ru'} onClick={() => onChange('ru')}>Русский</button>
-      <button type="button" aria-pressed={lang === 'ky'} onClick={() => onChange('ky')}>Кыргызча</button>
-    </div>
-  )
-}
 
 
 /** Виден ли элемент на экране (IntersectionObserver; нет его — «не виден»): прятать «Записаться» внизу у первого экрана и блока записи. */
@@ -230,7 +222,7 @@ export function ClinicSite() {
   const online = !d.settingUp && Boolean(d.bookingUrl || telegramUrl)
   // «Записаться»: форма записи — в первом экране (к ней, как якорь #book у olio); формы нет — к блоку других способов
   const book = () => scrollToSection(webBooking ? 'forma' : 'zapis')
-  const wa = d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.waText)}` : null
+  const wa = d.whatsapp ? waLink(d.whatsapp, t.waText) : null
   const open = openText(openState(d.hours), lang)
   const isOpen = openState(d.hours)?.open
   const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours, instagram: d.instagram, mapUrl: d.mapUrl }

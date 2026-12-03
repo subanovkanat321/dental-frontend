@@ -7,13 +7,14 @@ import { Loading } from '../layout/Loading'
 import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
 import { MorePanels } from './ClinicMore'
 import { Band, SectionHead } from './ClinicSections'
-import { LangSwitch } from './ClinicSite'
+import { LangSwitch } from './LangSwitch'
 import { useReveal } from './motion'
 import { EstimateDetails, PriceFootnote, UnitNote, type Estimate } from './PriceHonesty'
 import { reviewDate } from './reviewText'
 import { SiteHeader } from './SiteHeader'
 import { clinicCode, getJson, useSiteLang, type ClinicPage, type SiteDoctor } from './web'
 import { DoctorArt } from '../lib/DoctorArt'
+import { waLink } from '../lib/phone'
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
@@ -119,7 +120,7 @@ export function ClinicServicePage() {
   const title = info.title[lang]
   const webBooking = Boolean(d.bookingUrl) && !d.settingUp
   const online = !d.settingUp && Boolean(d.bookingUrl || d.telegramUrl)
-  const wa = d.whatsapp ? `https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t.askText(title))}` : null
+  const wa = d.whatsapp ? waLink(d.whatsapp, t.askText(title)) : null
   const prices = items.map((s) => s.priceSom).filter((n): n is number => n != null && n > 0)
   const doctors = doctorsOfGroup(d.doctors, info.group)
   const names = new Set(doctors.map((doc) => doc.fullName))

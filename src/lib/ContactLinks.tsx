@@ -1,5 +1,6 @@
 import { inTelegram } from './telegram'
 import { formatPhone } from './time'
+import { waLink } from './phone'
 
 export type ContactTexts = { call: string; whatsapp: string }
 
@@ -16,7 +17,7 @@ export function ContactLinks({ phones, whatsapp, waText, texts = RU, className =
 }) {
   const list = phones ?? []
   if (!list.length && !whatsapp) return null
-  const wa = whatsapp && `https://wa.me/${whatsapp}${waText ? `?text=${encodeURIComponent(waText)}` : ''}`
+  const wa = whatsapp && waLink(whatsapp, waText)
   const links = (
     <>
       {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer" onClick={inTelegram(wa)}>{texts.whatsapp}</a>}

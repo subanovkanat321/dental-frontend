@@ -61,3 +61,11 @@ export function phoneDigits(input: string): string | undefined {
 export function phoneSearchDigits(text: string): string {
   return text.replace(/\D/g, '').replace(/^(00|996|0)/, '')
 }
+
+/**
+ * Чат WhatsApp: номер — цифры с кодом страны (как хранит сервер, «996555123456»), текст — готовое сообщение (не
+ * обязателен). Одно место для сайта, Mini App и CRM; выбор приложения на Android — lib/whatsappApp.ts.
+ */
+export function waLink(phone: string, text?: string | null): string {
+  return `https://wa.me/${phone}${text ? `?text=${encodeURIComponent(text)}` : ''}`
+}
