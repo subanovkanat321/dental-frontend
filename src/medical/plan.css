@@ -82,7 +82,11 @@
  * План с зубов (2026-11-23): формула сверху — главный способ добавить работу; зуб с этапом плана — в пунктирной рамке
  * с числом этапов; выбранные — галочкой (как «Несколько зубов» на карте). Ниже — полоса «Выбрано: 16, 17 · Что сделать →».
  */
-.plan-teeth { display: grid; gap: 8px; margin: 4px 0 8px; }
+.plan-teeth { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 8px; min-width: 0; }
+/* Не шире карточки: при 16 выбранных зубах строка «Выбрано: 11, 12, …» (.num — nowrap) растягивала карточку приёма за край телефона (2026-12-03) */
+.plan-teeth > * { min-width: 0; max-width: 100%; }
+.plan-teeth-picked .num { white-space: normal; overflow-wrap: anywhere; }
+.plan-teeth-actions .btn { white-space: normal; }
 .plan-teeth .tooth { position: relative; }
 /* «Зубы: постоянные ▾» — прикус свёрнут в одну строку над формулой; нужен редко (дети) */
 .plan-teeth > .dentition-toggle { justify-self: start; min-height: 32px; color: var(--hint); font-size: .875rem; }

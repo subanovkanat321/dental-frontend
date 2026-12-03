@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
+import { plural } from '../lib/plural'
 import { DentitionSwitch } from './DentitionSwitch'
 import { ageYears, dentitionOf, type Dentition } from './dentition'
 import { ToothFigure } from './ToothGlyph'
@@ -110,7 +111,7 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
           <span className="plan-teeth-picked">Выбрано: <b className="num">{sorted.join(', ')}</b></span>
         )}
         <span className="plan-teeth-actions">
-          {!readOnly && picked.length > 0 && <button type="button" className="btn primary" onClick={onWhat}>Что сделать: {sorted.join(', ')} →</button>}
+          {!readOnly && picked.length > 0 && <button type="button" className="btn primary" onClick={onWhat}>Что сделать: {sorted.length > 4 ? `${sorted.length} ${plural(sorted.length, 'зуб', 'зуба', 'зубов')}` : sorted.join(', ')} →</button>}
           {!readOnly && picked.length > 0 && <button type="button" className="btn" onClick={onTemplate} title="Шаблон плана этим зубам">📄 Шаблон</button>}
           {picked.length > 0 && <button type="button" className="btn ghost" onClick={() => onPick([])}>Снять выбор</button>}
           {!readOnly && picked.length === 0 && (
