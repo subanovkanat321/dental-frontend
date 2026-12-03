@@ -5,6 +5,7 @@ import { ClinicPicker } from './ClinicPicker'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
 import { TISH_INSTAGRAM, TISH_TELEGRAM, tishWhatsapp, TISH_CHANNEL } from '../lib/brand'
 import { FreeToday } from './FreeToday'
+import { HomeForClinics } from './HomeForClinics'
 import { HomeStats } from './HomeStats'
 import { useReveal, useScrolled } from './homeMotion'
 import { UI as LEGAL_UI } from './legal/labels'
@@ -19,7 +20,7 @@ const TEXTS = {
   ru: {
     docTitle: 'Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке',
     forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', nav: 'Главное меню', connect: 'Подключить клинику',
-    clinicAsk: 'Вы клиника?', clinicGo: 'Подключитесь бесплатно →',
+    clinicAsk: 'Вы клиника?', clinicGo: 'Подключитесь бесплатно →', whatTish: 'Что умеет Tish ↓',
     eyebrow: 'Онлайн-запись к стоматологу', title: 'Запишитесь к стоматологу без звонков',
     tagline: 'Выберите клинику и врача, посмотрите свободное время и запишитесь за минуту — на сайте или в Telegram.',
     search: 'Клиника, врач, адрес или услуга', find: 'Найти', cities: 'Город', allCities: 'Все города',
@@ -35,19 +36,16 @@ const TEXTS = {
       ['Выберите врача и время', 'Показываем только свободные окна — без звонков и ожидания на линии.'],
       ['Подтвердите запись', 'Оставьте имя и телефон — клиника сразу увидит запись. В Telegram бот ещё и напомнит о приёме.'],
     ],
-    bandTitle: 'Вы врач или руководитель клиники?',
-    bandText: 'Подключите клинику к Tish и получайте пациентов через онлайн-запись. Расписание, медкарта и касса — в одном приложении.',
-    free: 'Это бесплатно!', freeBadge: 'Бесплатно',
-    join: 'Подключить клинику — бесплатно', signIn: 'Войти', aboutTish: 'Подробнее о Tish',
+    join: 'Подключить клинику — бесплатно',
     patients: 'Пациентам', allClinics: 'Все клиники', clinics: 'Клиникам', about: 'О Tish', tour: 'Тур по Tish', guide: 'Руководство', channel: 'Канал для стоматологов',
-    made: 'Сделано в Кыргызстане', contact: 'Связаться с нами', waText: 'Здравствуйте! Вопрос про Tish',
+    made: 'Сделано в Кыргызстане', footerAbout: 'Онлайн-запись к стоматологу для пациентов и бесплатная программа для стоматологий.', faq: 'Частые вопросы', articles: 'Статьи о зубах', contact: 'Связаться с нами', waText: 'Здравствуйте! Вопрос про Tish',
     preview: { doctor: 'Врач-стоматолог', days: ['Пн', 'Вт', 'Ср', 'Чт'], free: 'Свободно сегодня', example: 'Пример',
       label: 'Пример записи: выберите день и время', hint: 'Выберите клинику — и запишитесь к её врачу' },
   },
   ky: {
     docTitle: 'Tish — Бишкекте тиш дарыгерине онлайн жазылуу',
     forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', nav: 'Башкы меню', connect: 'Клиниканы туташтыруу',
-    clinicAsk: 'Сиз клиникасызбы?', clinicGo: 'Акысыз туташыңыз →',
+    clinicAsk: 'Сиз клиникасызбы?', clinicGo: 'Акысыз туташыңыз →', whatTish: 'Tish эмне кыла алат ↓',
     eyebrow: 'Тиш дарыгерине онлайн жазылуу', title: 'Тиш дарыгерине чалбай эле жазылыңыз',
     tagline: 'Клиниканы жана дарыгерди тандап, бош убакытты көрүп, бир мүнөттө жазылыңыз — сайтта же Telegram аркылуу.',
     search: 'Клиника, дарыгер, дарек же кызмат', find: 'Издөө', cities: 'Шаар', allCities: 'Бардык шаарлар',
@@ -63,16 +61,21 @@ const TEXTS = {
       ['Дарыгерди жана убакытты тандаңыз', 'Бош убакыттар гана көрсөтүлөт — чалуусуз жана күтүүсүз.'],
       ['Жазылууну ырастаңыз', 'Атыңызды жана телефонуңузду калтырыңыз — клиника жазылууну дароо көрөт. Telegram’да бот кабыл алууну эскертет.'],
     ],
-    bandTitle: 'Сиз клиниканын дарыгерисизби же жетекчисисизби?',
-    bandText: 'Клиникаңызды Tish’ке туташтырып, бейтаптарды онлайн жазылуу аркылуу алыңыз. Жадыбал, медкарта жана касса — бир тиркемеде.',
-    free: 'Бул акысыз!', freeBadge: 'Акысыз',
-    join: 'Клиниканы туташтыруу — акысыз', signIn: 'Кирүү', aboutTish: 'Tish жөнүндө кененирээк',
+    join: 'Клиниканы туташтыруу — акысыз',
     patients: 'Бейтаптарга', allClinics: 'Бардык клиникалар', clinics: 'Клиникаларга', about: 'Tish жөнүндө', tour: 'Tish боюнча тур', guide: 'Колдонмо', channel: 'Тиш дарыгерлери үчүн канал',
-    made: 'Кыргызстанда жасалган', contact: 'Биз менен байланышуу', waText: 'Саламатсызбы! Tish боюнча суроо бар',
+    made: 'Кыргызстанда жасалган', footerAbout: 'Бейтаптар үчүн тиш дарыгерине онлайн жазылуу жана стоматологиялар үчүн акысыз программа.', faq: 'Көп берилүүчү суроолор', articles: 'Тиштер жөнүндө макалалар', contact: 'Биз менен байланышуу', waText: 'Саламатсызбы! Tish боюнча суроо бар',
     preview: { doctor: 'Тиш дарыгери', days: ['Дш', 'Шш', 'Шр', 'Бш'], free: 'Бүгүн бош', example: 'Үлгү',
       label: 'Жазылуу үлгүсү: күндү жана убакытты тандаңыз', hint: 'Клиниканы тандаңыз — анан анын дарыгерине жазылыңыз' },
   },
 }
+
+/**
+ * Цвет главной: 'blue' (по умолчанию с 2026-12-03, владелец: «синий как будто лучше смотрится»), 'kids' или 'turquoise' —
+ * один класс на .home, токены — home.css («Цвет главной»). Переключателя на странице нет: цвет — решение бренда, а не посетителя.
+ */
+type HomeColor = 'blue' | 'turquoise' | 'kids'
+const HOME_COLOR = 'blue' as HomeColor
+const HOME_COLOR_CLASS = HOME_COLOR === 'turquoise' ? '' : ` home-color-${HOME_COLOR}`
 
 /** Сколько врачей показать именами на карточке; остальные — «ещё N». */
 const DOCTOR_TAGS = 3
@@ -138,7 +141,7 @@ export function Home() {
   const root = useRef<HTMLDivElement>(null)
   useReveal(root)
   return (
-    <div className="home" ref={root}>
+    <div className={`home${HOME_COLOR_CLASS}`} ref={root}>
       <SiteBg />
       <header className={scrolled ? 'home-top scrolled' : 'home-top'}>
         <div className="home-wrap home-top-row">
@@ -147,7 +150,7 @@ export function Home() {
             <span>Tish</span>
           </a>
           <nav className="home-nav" aria-label={t.nav}>
-            <a className="home-btn home-nav-link" href="/about">{t.forClinics}</a>
+            <a className="home-btn home-nav-link" href="#for-clinics">{t.forClinics}</a>
             <HomeLang lang={lang} onChange={setLang} />
             {/* Регистрация клиники — сразу в шапке (на узком экране — строкой под поиском: в шапке не помещается) */}
             <a className="home-btn home-join" href="/join">{t.connect}</a>
@@ -180,7 +183,7 @@ export function Home() {
                 </nav>
               )}
               <HomeStats lang={lang} />
-              <p className="home-clinic-cta">{t.clinicAsk} <a href="/join">{t.clinicGo}</a></p>
+              <p className="home-clinic-cta">{t.clinicAsk} <a href="/join">{t.clinicGo}</a> <a className="home-clinic-more" href="#for-clinics">{t.whatTish}</a></p>
             </div>
             <BookingPreview t={t.preview} book={t.book} onBook={showClinics} />
           </div>
@@ -229,21 +232,7 @@ export function Home() {
           </ol>
         </section>
 
-        <section className="home-wrap reveal" aria-labelledby="home-band-title">
-          <div className="home-band">
-            <img className="home-band-tishka" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} />
-            <div className="home-band-copy">
-              <span className="home-free">{t.freeBadge}</span>
-              <h2 id="home-band-title">{t.bandTitle}</h2>
-              <p>{t.bandText} <strong>{t.free}</strong></p>
-            </div>
-            <div className="home-band-actions">
-              <a className="home-btn home-btn-primary" href="/join">{t.join}</a>
-              <a className="home-btn" href="/login">{t.signIn}</a>
-              <a className="home-band-more" href="/about">{t.aboutTish} →</a>
-            </div>
-          </div>
-        </section>
+        <HomeForClinics lang={lang} links={links} />
       </main>
 
       <footer className="home-footer">
@@ -251,13 +240,15 @@ export function Home() {
           <div className="home-footer-brand">
             <span className="home-brand"><img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={16} height={24} /><span>Tish</span></span>
             <span>{t.made} 🇰🇬</span>
+            <span>{t.footerAbout}</span>
           </div>
           <nav aria-label={t.patients}>
             <strong>{t.patients}</strong>
             <a href="/clinics">{t.allClinics}</a>
+            <a href="/prices">{t.prices}</a>
             {/* «Мои записи» вне Telegram — вход подтверждением в боте (ADR 0011 бэкенда) */}
             <a href="/my">{lang === 'ky' ? 'Менин жазылууларым' : 'Мои записи'}</a>
-            <a href="/privacy">{LEGAL_UI[lang].privacy}</a>
+            <a href="#faq">{t.faq}</a>
           </nav>
           <nav aria-label={t.clinics}>
             <strong>{t.clinics}</strong>
@@ -276,6 +267,12 @@ export function Home() {
               <a className="home-social" href={TISH_INSTAGRAM} target="_blank" rel="noopener noreferrer"><InstagramIcon />Instagram</a>
             </div>
           </section>
+        </div>
+        <div className="home-wrap home-legal">
+          <span>© {new Date().getFullYear()} Tish</span>
+          <a href="/privacy">{LEGAL_UI[lang].privacy}</a>
+          <a href="/terms">{LEGAL_UI[lang].terms}</a>
+          <a href="/articles">{t.articles}</a>
         </div>
       </footer>
     </div>

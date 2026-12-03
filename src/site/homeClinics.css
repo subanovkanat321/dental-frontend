@@ -1,0 +1,183 @@
+/*
+ * Глава «Для клиник» на главной tish.kg (HomeForClinics.tsx, 2026-12-03). Правила сайта (DESIGN.md → Site): светлая
+ * страница, белые карточки, один залитый цвет действия — бирюзовый, остальное — белые «таблетки» с рамкой; заголовки —
+ * Tish Display. Снимки приложения — в рамке «компьютер» и «телефон», как на /about. Тёмная тема — токенами.
+ */
+.hc { --hc-frame: #0F2A30; --hc-shadow: 0 2px 4px rgba(15, 42, 48, .08), 0 24px 60px -16px rgba(15, 42, 48, .28); margin-top: 32px; }
+:root[data-theme=dark] .hc { --hc-frame: #22383D; --hc-shadow: 0 2px 4px rgba(0, 0, 0, .4), 0 24px 60px -16px rgba(0, 0, 0, .7); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hc { --hc-frame: #22383D; --hc-shadow: 0 2px 4px rgba(0, 0, 0, .4), 0 24px 60px -16px rgba(0, 0, 0, .7); }
+}
+@media (min-width: 960px) { .hc { margin-top: 72px; } }
+
+.hc .home-btn svg { flex: none; }
+.home .hc-big { min-height: 52px; padding: 0 26px; font-size: 1rem; }
+.hc .hc-section { margin-top: 64px; scroll-margin-top: 80px; }
+@media (min-width: 960px) { .hc .hc-section { margin-top: 104px; } }
+.hc-head { display: grid; gap: 8px; max-width: 46em; margin-bottom: 24px; }
+.hc-head p { color: var(--hint); font-size: 1.02rem; }
+@media (min-width: 960px) { .hc-head { margin-bottom: 32px; } }
+
+/* Вступление: слева текст, справа компьютер и телефон поверх; на телефоне — картинка под текстом */
+.hc .hc-intro { position: relative; display: grid; gap: 36px; align-items: center; padding-top: 32px; padding-bottom: 36px; scroll-margin-top: 80px; }
+.hc-intro::before { content: ''; position: absolute; inset: 0 16px; z-index: -1; border-radius: 28px;
+  background: color-mix(in srgb, var(--card) 72%, transparent); border: 1px solid var(--separator); }
+.hc-intro > * { padding: 0 20px; }
+@media (min-width: 768px) { .hc-intro::before { inset: 0 32px; } .hc-intro > * { padding: 0 32px; } }
+@media (min-width: 1060px) {
+  .hc .hc-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; padding-top: 72px; padding-bottom: 72px; }
+  .hc-intro > .hc-intro-copy { padding: 0 0 0 64px; }
+  .hc-intro > .hc-intro-vis { padding: 0 48px 0 0; }
+}
+.hc-intro-copy { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.hc-eyebrow { justify-self: start; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink);
+  font-weight: 600; font-size: .9rem; }
+.home .hc-title { display: block; font: 700 2rem/1.1 var(--display); letter-spacing: -.025em; text-wrap: balance; }
+@media (min-width: 960px) { .home .hc-title { font-size: 2.75rem; } }
+.hc-hl { color: var(--accent-ink); }
+.hc-lead { max-width: 34em; color: var(--hint); font-size: 1.06rem; }
+.hc-facts { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.hc-facts li { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.hc-check { flex: none; color: var(--accent); }
+.hc-facts .hc-check { box-sizing: content-box; padding: 3px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); }
+.hc-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.hc-ctas.hc-center { justify-content: center; justify-self: stretch; }
+.hc-tour { display: inline-flex; align-items: center; gap: 10px; padding: 4px 8px; color: var(--text) !important; font-weight: 600; text-decoration: none; }
+.hc-tour > span:last-child { display: grid; line-height: 1.25; }
+.hc-tour small { color: var(--hint); font-weight: 400; font-size: .82rem; }
+.hc-tour-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink);
+  transition: transform .15s ease-out; }
+.hc-tour:hover .hc-tour-ico { transform: scale(1.06); }
+.hc-tour:hover > span:last-child { color: var(--link); }
+@media (max-width: 480px) { .hc-ctas .home-btn { flex: 1 1 100%; } }
+
+/* Рамки снимков: «компьютер» — тонкая тёмная рамка, «телефон» — скруглённая; размеры заданы — без сдвига вёрстки */
+.hc-desktop, .hc-phone { position: relative; background: var(--hc-frame); box-shadow: var(--hc-shadow); }
+.hc-desktop { padding: 6px; border-radius: 16px; }
+.hc-desktop img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 11px; background: #fff; }
+.hc-phone { padding: 5px; border-radius: 30px; }
+.hc-phone img { display: block; width: 100%; height: auto; aspect-ratio: 600 / 1298; object-fit: cover; object-position: top; border-radius: 25px; background: #fff; }
+.hc-intro-vis { min-width: 0; }
+.hc-duo { position: relative; padding: 0 9% 11% 0; }
+.hc-duo .hc-phone { position: absolute; right: 0; bottom: 0; width: 25%; }
+
+/* Задачи вкладками: слева список задач (на телефоне — прокручиваемая строка), справа — текст и снимок */
+.hc-jobs { display: grid; gap: 16px; }
+@media (min-width: 1060px) { .hc-jobs { grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; } }
+.hc-tabs { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+.hc-tabs::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .hc-tabs { margin: 0; padding: 2px 0 6px; flex-wrap: wrap; } }
+@media (min-width: 1060px) { .hc-tabs { flex-direction: column; flex-wrap: nowrap; position: sticky; top: 84px; padding: 0; overflow: visible; } }
+.hc-tab { flex: none; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 8px; scroll-snap-align: start;
+  border: 1px solid var(--separator); border-radius: 999px; background: var(--card); color: var(--text); font: 600 .95rem/1.2 var(--ui);
+  text-align: left; cursor: pointer; transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
+@media (min-width: 1060px) { .hc-tab { min-height: 56px; border-radius: 16px; padding: 0 16px 0 10px; font-size: 1rem; } }
+.hc-tab:hover { border-color: var(--line-strong); }
+.hc-tab[aria-selected=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.hc-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hc-tab-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sunken); }
+.hc-tab-ico svg { width: 19px; height: 19px; }
+.hc-tab-booking .hc-tab-ico { color: var(--ico-schedule); }
+.hc-tab-patients .hc-tab-ico { color: var(--ico-patients); }
+.hc-tab-money .hc-tab-ico { color: var(--ico-cash); }
+.hc-tab-stock .hc-tab-ico { color: var(--ico-stock); }
+.hc-tab-bot .hc-tab-ico { color: #1F7FA6; }
+.hc-tab-site .hc-tab-ico { color: var(--ico-clinic); }
+.hc-tab-reviews .hc-tab-ico { color: #C2602A; }
+:root[data-theme=dark] .hc-tab-bot .hc-tab-ico { color: #7CC3E0; }
+:root[data-theme=dark] .hc-tab-reviews .hc-tab-ico { color: #F2A672; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hc-tab-bot .hc-tab-ico { color: #7CC3E0; }
+  :root:not([data-theme=light]) .hc-tab-reviews .hc-tab-ico { color: #F2A672; }
+}
+.hc-tab[aria-selected=true] .hc-tab-ico { background: var(--card); color: var(--accent); }
+
+.hc-panel { display: grid; gap: 24px; min-width: 0; padding: 20px; border-radius: 24px; background: var(--card); border: 1px solid var(--separator);
+  box-shadow: var(--home-shadow); overflow: hidden; animation: hc-in .25s ease-out; }
+@media (min-width: 768px) { .hc-panel { padding: 32px; } }
+@media (min-width: 1280px) { .hc-panel { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 32px; } }
+@keyframes hc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.hc-panel-copy { display: grid; gap: 12px; align-content: start; }
+.home .hc-panel h3 { font: 700 1.45rem/1.2 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.hc-panel-copy > p { color: var(--hint); }
+.hc-points { display: grid; gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
+.hc-points li { display: flex; gap: 10px; align-items: flex-start; }
+.hc-points .hc-check { margin-top: 3px; }
+.hc-panel-vis { position: relative; min-width: 0; }
+.hc-panel-vis.duo { padding: 0 12% 10% 0; }
+.hc-panel-vis.duo .hc-phone { position: absolute; right: 0; bottom: 0; width: 24%; }
+.hc-panel-vis.phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4%; max-width: 480px; justify-self: center; width: 100%; padding-top: 12px; }
+.hc-panel-vis.phones .hc-phone:nth-child(2) { translate: 0 -12px; }
+
+/* Как начать: три шага в ряд и кнопка */
+.hc-how { display: grid; gap: 24px; padding: 24px 20px; border-radius: 28px; background: var(--accent-soft); }
+@media (min-width: 768px) { .hc-how { padding: 40px; } }
+.hc-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
+@media (min-width: 768px) { .hc-steps { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+.hc-steps li { position: relative; display: grid; gap: 6px; align-content: start; padding: 20px; border-radius: 20px; background: var(--card); }
+.hc-steps strong { font: 700 1.1rem/1.3 var(--display); }
+.hc-steps li > span:last-child { color: var(--hint); font-size: .95rem; }
+.hc-step-n { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 6px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-text); font: 700 1.05rem/1 var(--display); }
+.hc-how-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.hc-how-foot p { flex: 1 1 280px; color: var(--hint); font-size: .95rem; }
+.hc-how-foot a { font-weight: 600; }
+
+/* Под защитой: четыре карточки со значком */
+.hc-trust { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.hc-trust li { display: grid; gap: 6px; align-content: start; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--separator); }
+.hc-trust strong { font: 700 1.08rem/1.3 var(--display); }
+.hc-trust li > span:last-child { color: var(--hint); font-size: .95rem; }
+.hc-trust-ico { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); }
+
+/* Вопросы: две колонки на компьютере — пациентам и клиникам */
+#faq h2 { margin-bottom: 20px; }
+.hc-faq { display: grid; gap: 28px; }
+@media (min-width: 960px) { .hc-faq { grid-template-columns: 1fr 1.25fr; gap: 32px; align-items: start; } }
+.hc-faq > div { display: grid; gap: 8px; }
+.home .hc-faq h3 { margin-bottom: 4px; color: var(--hint); font: 600 1rem/1.3 var(--ui); }
+.hc-faq details { border-radius: 16px; background: var(--card); border: 1px solid var(--separator); transition: border-color .15s ease-out; }
+.hc-faq details[open] { border-color: var(--line-strong); }
+.hc-faq summary { position: relative; display: block; padding: 16px 48px 16px 18px; font-weight: 600; cursor: pointer; list-style: none; }
+.hc-faq summary::-webkit-details-marker { display: none; }
+.hc-faq summary::after { content: ''; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; margin-top: -6px;
+  border-right: 2px solid var(--hint); border-bottom: 2px solid var(--hint); transform: rotate(45deg); transition: transform .15s ease-out; }
+.hc-faq details[open] summary::after { margin-top: -2px; transform: rotate(-135deg); }
+.hc-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 16px; }
+.hc-faq details p { padding: 0 18px 16px; color: var(--hint); }
+
+/* Последний призыв: мягкая бирюзовая плашка с Тишкой, по центру — исключение «не всё по центру»: одна короткая фраза */
+.hc-final { position: relative; display: grid; justify-items: center; gap: 12px; padding: 32px 20px; border-radius: 28px; text-align: center;
+  background: var(--card); border: 1px solid var(--separator); box-shadow: var(--home-shadow); }
+@media (min-width: 768px) { .hc-final { padding: 48px 40px; } }
+.hc-final-tishka { width: 84px; height: auto; }
+.home .hc-final h2 { display: block; max-width: 18em; font-size: 1.7rem; }
+@media (min-width: 960px) { .home .hc-final h2 { font-size: 2.3rem; } }
+.hc-final > p { max-width: 36em; color: var(--hint); font-size: 1.04rem; }
+.hc-signin { margin-top: 4px; font-weight: 600; text-decoration: none; }
+.hc-signin:hover { text-decoration: underline; }
+
+/* Телефон: липкие кнопки внизу внутри главы для клиник */
+.hc-sticky { display: none; }
+@media (max-width: 759px) {
+  .hc-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--card) 92%, transparent); border-top: 1px solid var(--separator);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transform: translateY(110%); visibility: hidden; transition: transform .2s ease-in, visibility 0s linear .2s; }
+  .hc-sticky.shown { transform: none; visibility: visible; transition: transform .25s ease-out, visibility 0s; }
+  .hc-sticky .home-btn { flex: 1; min-height: 48px; }
+  .hc-sticky .home-btn-primary { flex: 1.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-panel { animation: none; }
+  .hc-sticky, .hc-sticky.shown, .hc-tour-ico { transition: none; }
+}
+
+/* Телефон: шаги и «под защитой» — строкой со значком слева, чтобы глава не растягивалась на несколько экранов */
+@media (max-width: 767px) {
+  .hc-steps li, .hc-trust li { grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; padding: 16px; }
+  .hc-step-n, .hc-trust-ico { grid-row: span 2; margin: 0; }
+  .hc-trust-ico { width: 40px; height: 40px; border-radius: 12px; }
+}

@@ -15,6 +15,33 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) .home { --home-page: #0A1517; --home-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 }
+/*
+ * Цвет главной (2026-12-03, владелец: «синий как будто лучше смотрится», «3 цвета» — как у сайтов клиник): весь акцент —
+ * токены (--accent…, --link, --page, --home-page), поэтому палитра меняется одним классом на .home: home-color-blue
+ * (по умолчанию, Home.tsx → HOME_COLOR), home-color-kids, без класса — бирюзовый Tish. Значения — те же, что у
+ * .site-color-blue / .site-color-kids сайта клиники (clinicSite.css, там же расчёт контраста WCAG). Фон SiteBg и блок
+ * «Подобрать клинику» берут var(--accent…) и перекрашиваются сами. Только главная: /clinics и остальной сайт — бирюзовые.
+ */
+.home.home-color-blue { --accent: #1A73E8; --accent-hover: #1667D1; --accent-text: #FFFFFF; --accent-soft: #E8F1FE; --accent-ink: #1458C4;
+  --link: #1A66CC; --page: #F3F6FA; --home-page: #EEF2F8; }
+:root[data-theme=dark] .home.home-color-blue { --accent: #5B9DF0; --accent-hover: #79B0F5; --accent-text: #061A33; --accent-soft: #142B4A;
+  --accent-ink: #8DBBF7; --link: #6AA6F2; --page: #0C1621; --home-page: #0A131D; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .home.home-color-blue { --accent: #5B9DF0; --accent-hover: #79B0F5;
+  --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; --link: #6AA6F2; --page: #0C1621; --home-page: #0A131D; } }
+/* Синий: холодное пятно фона — мятное, чтобы фон не стал «весь синий» (как у синего сайта клиники) */
+.home.home-color-blue .site-bg .b2 { background: radial-gradient(closest-side, color-mix(in srgb, #5FC4B8 11%, transparent), transparent); }
+.home.home-color-kids { --accent: #C24E35; --accent-hover: #A94430; --accent-text: #FFFFFF; --accent-soft: #FDE9E2; --accent-ink: #9A3520;
+  --link: #B5462E; --page: #FBF6F2; --home-page: #FAF4EF; }
+:root[data-theme=dark] .home.home-color-kids { --accent: #F29A82; --accent-hover: #F6B09D; --accent-text: #3A1208; --accent-soft: #3A2019;
+  --accent-ink: #F6B8A6; --link: #F4A68F; --page: #17110F; --home-page: #140E0C; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .home.home-color-kids { --accent: #F29A82; --accent-hover: #F6B09D;
+  --accent-text: #3A1208; --accent-soft: #3A2019; --accent-ink: #F6B8A6; --link: #F4A68F; --page: #17110F; --home-page: #140E0C; } }
+.home.home-color-kids .site-bg .b2 { background: radial-gradient(closest-side, color-mix(in srgb, #5FC9A8 16%, transparent), transparent); }
+.home.home-color-kids .site-bg .b3 { background: radial-gradient(closest-side, color-mix(in srgb, #F7B58C 20%, transparent), transparent); }
+/* Белый текст на заливке выбранного (язык, город) — токеном: в тёмной теме синего и детского он тёмный */
+.home.home-color-blue .home-lang button[aria-pressed=true], .home.home-color-blue .home-cities button[aria-pressed=true],
+.home.home-color-kids .home-lang button[aria-pressed=true], .home.home-color-kids .home-cities button[aria-pressed=true] { color: var(--accent-text); }
+
 .home *, .home *::before, .home *::after { box-sizing: border-box; }
 .home h1, .home h2, .home h3, .home p { margin: 0; }
 .home a { color: var(--link); text-underline-offset: 3px; }
@@ -259,3 +286,15 @@
   .home.reveal-on .reveal { opacity: 1; transform: none; transition: none; }
   .home-top { transition: none; }
 }
+
+/* «Вы клиника?» под поиском: регистрация и «Что умеет Tish ↓» — к главе для клиник ниже (2026-12-03) */
+.home-clinic-cta .home-clinic-more { margin-left: 8px; color: var(--hint); font-weight: 500; }
+.home-clinic-cta .home-clinic-more:hover { color: var(--link); }
+/* Подвал: строка с годом и юридическими ссылками */
+.home-footer-brand > span:last-child { max-width: 24em; }
+.home-legal { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--separator);
+  color: var(--faint); font-size: .86rem; }
+.home-legal a { color: var(--hint); text-decoration: none; }
+.home-legal a:hover { color: var(--link); text-decoration: underline; }
+/* Липкие кнопки главы для клиник (телефон) не закрывают подвал */
+@media (max-width: 759px) { .home:has(.hc-sticky) .home-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } }

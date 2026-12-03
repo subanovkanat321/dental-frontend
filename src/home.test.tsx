@@ -28,9 +28,9 @@ test('tish.kg без входа — главная для пациентов: п
   renderApp()
   expect(await screen.findByRole('heading', { level: 1, name: 'Запишитесь к стоматологу без звонков' })).toBeInTheDocument()
   expect(document.title).toBe('Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке')
-  // Шапка: «Для клиник» (сайт-визитка) и «Вход для клиник» (тот же вход, что /login)
+  // Шапка: «Для клиник» (глава для клиник ниже на этой же странице) и «Вход для клиник» (тот же вход, что /login)
   const nav = screen.getByRole('navigation', { name: 'Главное меню' })
-  expect(within(nav).getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '/about')
+  expect(within(nav).getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '#for-clinics')
   expect(within(nav).getByRole('link', { name: /Вход для клиник/ })).toHaveAttribute('href', '/login')
   // Карточки клиник из /web/clinics
   const cards = await screen.findAllByRole('article')
@@ -51,13 +51,9 @@ test('tish.kg без входа — главная для пациентов: п
   // Город — выбор в шапке поиска
   await user.click(within(screen.getByRole('group', { name: 'Город' })).getByRole('button', { name: /Ош/ }))
   expect(screen.getAllByRole('article')).toHaveLength(1)
-  // Три шага и полоса для клиник: подключить (/join, Telegram) или войти (/login)
+  // Три шага для пациента, ниже — глава для клиник (подробно — отдельный тест)
   expect(screen.getByRole('heading', { name: 'Как записаться' })).toBeInTheDocument()
-  const band = screen.getByRole('region', { name: 'Вы врач или руководитель клиники?' })
-  expect(band).toHaveTextContent('получайте пациентов через онлайн-запись')
-  expect(band).toHaveTextContent('Это бесплатно!')
-  expect(within(band).getByRole('link', { name: 'Подключить клинику — бесплатно' })).toHaveAttribute('href', '/join')
-  expect(within(band).getByRole('link', { name: 'Войти' })).toHaveAttribute('href', '/login')
+  expect(document.getElementById('for-clinics')).toHaveTextContent('Программа для стоматологии, которая работает за вас')
   // Внизу — связаться: WhatsApp из «Сведений о платформе», Telegram и Instagram — адреса Tish по умолчанию
   const contact = screen.getByRole('region', { name: 'Связаться с нами' })
   await waitFor(() => expect(within(contact).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996700000999\?text=/)))
@@ -80,6 +76,65 @@ test('регистрация клиники видна сразу: «Подкл�
   const hero = screen.getByRole('region', { name: 'Запишитесь к стоматологу без звонков' })
   expect(hero).toHaveTextContent('Вы клиника?')
   expect(within(hero).getByRole('link', { name: 'Подключитесь бесплатно →' })).toHaveAttribute('href', '/join')
+  expect(within(hero).getByRole('link', { name: 'Что умеет Tish ↓' })).toHaveAttribute('href', '#for-clinics')
+})
+
+test('глава «Для клиник»: «Начать» — /start, демо — если включено, задачи вкладками, вопросы, контакты; по-кыргызски тоже', async () => {
+  server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(CLINICS)),
+    http.get('*/web/demo', () => HttpResponse.json({ enabled: true } satisfies Schemas['DemoControllerInfo'])))
+  const user = userEvent.setup()
+  renderApp()
+  const intro = await screen.findByRole('region', { name: 'Программа для стоматологии, которая работает за вас' })
+  expect(intro).toHaveAttribute('id', 'for-clinics')
+  expect(intro).toHaveTextContent('Бесплатно — без пробного срока и оплаты')
+  expect(within(intro).getByRole('link', { name: 'Начать' })).toHaveAttribute('href', '/start')
+  expect(await within(intro).findByRole('link', { name: 'Посмотреть демо' })).toHaveAttribute('href', '/demo')
+  expect(within(intro).getByRole('link', { name: /Тур по Tish/ })).toHaveAttribute('href', '/tour')
+  // Снимки — с размерами (без сдвига вёрстки) и ленивые
+  for (const img of within(intro).getAllByRole('img')) {
+    expect(img).toHaveAttribute('loading', 'lazy')
+    expect(img).toHaveAttribute('width')
+  }
+  // Задачи вкладками: первая открыта, щелчок и стрелки переключают, у панели — свой снимок
+  const tabs = screen.getByRole('tablist', { name: 'Всё, что нужно клинике, — в одном месте' })
+  expect(within(tabs).getAllByRole('tab')).toHaveLength(7)
+  expect(within(tabs).getByRole('tab', { name: 'Запись и расписание' })).toHaveAttribute('aria-selected', 'true')
+  await user.click(within(tabs).getByRole('tab', { name: 'Склад и лаборатория' }))
+  const panel = screen.getByRole('tabpanel', { name: 'Склад и лаборатория' })
+  expect(within(panel).getByRole('heading', { name: 'Материалы и заказы технику — под контролем' })).toBeInTheDocument()
+  expect(within(panel).getByRole('img', { name: /Склад: материалы/ })).toBeInTheDocument()
+  await user.keyboard('{ArrowRight}')
+  expect(within(tabs).getByRole('tab', { name: 'Бот и Mini App' })).toHaveFocus()
+  expect(screen.getByRole('tabpanel', { name: 'Бот и Mini App' })).toHaveTextContent('Пациент записывается сам — 24/7')
+  await user.keyboard('{End}')
+  expect(within(tabs).getByRole('tab', { name: 'Отзывы и возвраты' })).toHaveAttribute('aria-selected', 'true')
+  // Как начать, защита данных, вопросы пациентов и клиник
+  const how = screen.getByRole('region', { name: 'Как начать за 5 минут' })
+  expect(within(how).getAllByRole('listitem')).toHaveLength(3)
+  expect(within(how).getByRole('link', { name: 'Оставьте заявку — позвоним' })).toHaveAttribute('href', '/join#form')
+  expect(screen.getByRole('region', { name: 'Данные клиники — под защитой' })).toHaveTextContent('Резервная копия — ежедневно')
+  const faq = screen.getByRole('region', { name: 'Частые вопросы' })
+  expect(within(faq).getByRole('group', { name: 'Пациентам' })).toHaveTextContent('Сколько стоит запись через Tish?')
+  expect(within(faq).getByRole('group', { name: 'Клиникам' })).toHaveTextContent('Сколько стоит Tish?')
+  // Последний призыв: начать, WhatsApp Tish, звонок и вход
+  const final = screen.getByRole('region', { name: 'Меньше рутины — больше пациентов и спокойствия' })
+  expect(within(final).getByRole('link', { name: 'Начать' })).toHaveAttribute('href', '/start')
+  expect(within(final).getByRole('link', { name: 'Написать в WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996773565895\?text=/))
+  expect(within(final).getByRole('link', { name: /Позвонить/ })).toHaveAttribute('href', 'tel:+996558162998')
+  expect(within(final).getByRole('link', { name: 'Вход для клиник →' })).toHaveAttribute('href', '/login')
+  // Липкие кнопки телефона спрятаны, пока их не показал IntersectionObserver
+  expect(document.querySelector('.hc-sticky')).toHaveAttribute('aria-hidden', 'true')
+  // По-кыргызски — та же глава своими словами
+  await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  expect(screen.getByRole('region', { name: 'Стоматология үчүн программа — сиз үчүн иштейт' })).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Кампа жана лаборатория' })).toBeInTheDocument()
+})
+
+test('главная — синяя по умолчанию: один класс палитры на корне, токены — в home.css', async () => {
+  server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(CLINICS)))
+  renderApp()
+  await screen.findByRole('heading', { level: 1, name: 'Запишитесь к стоматологу без звонков' })
+  expect(document.querySelector('.home')).toHaveClass('home-color-blue')
 })
 
 test('пример записи в шапке — с меткой «Пример»: день и время выбираются, «Записаться» ведёт к списку клиник', async () => {
