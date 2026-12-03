@@ -34,13 +34,33 @@ export type ArchInfo = {
   records?: boolean
   /** оранжевая точка: есть заметка */
   note?: boolean
-  /** число несделанных этапов плана (план лечения) */
+  /** число на зубе: несделанные этапы плана (план лечения у врача) или номер этапа (план у пациента) */
   count?: number
+  /** зуб в плане: номер цветом плана, даже без числа (план пациента из одного этапа) */
+  highlight?: boolean
   /** нельзя нажать (план только для просмотра — зуб без этапов) */
   disabled?: boolean
 }
 
-type Jaw = 'upper' | 'lower' | 'both'
+export type ArchJawView = 'upper' | 'lower' | 'both'
+type Jaw = ArchJawView
+
+/** Подписи дуги: у врача — по-русски (по умолчанию), у пациента — из его i18n (ru/ky). */
+export type ArchTexts = {
+  /** подпись переключателя челюстей для скринридера */
+  jaw: string
+  upper: string
+  lower: string
+  both: string
+  /** подсказка внутри дуги, когда зубы просто нажимают */
+  hint: string
+  right: string
+  left: string
+}
+
+const RU_TEXTS: ArchTexts = {
+  jaw: 'Челюсть', upper: 'Верхняя', lower: 'Нижняя', both: 'Обе', hint: 'Нажмите на зуб — откроется карточка', right: 'ПРАВАЯ', left: 'ЛЕВАЯ',
+}
 type Charted = { number?: number; state?: string }
 
 const QUICK: [string, (n: number) => boolean][] = [
@@ -61,9 +81,11 @@ function wide(): boolean {
  * @param multi режим «Несколько зубов»: aria-pressed — выбран ли зуб
  * @param onSweep провели по зубам / «Быстро: …»: add — добавить к выбору (false — снять)
  * @param schematic схематичные зубы вместо картинок (план лечения — там зубы нарочно схемой)
+ * @param initialJaw с какой челюсти начать (план пациента — там, где зубы плана); нет — на телефоне верхняя, на компьютере обе
+ * @param texts подписи (план пациента — ru/ky); нет — по-русски
  */
 export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active, multi, onTap, onSweep, schematic = false,
-  jawLabels = ['Верхняя челюсть', 'Нижняя челюсть'] }: {
+  jawLabels = ['Верхняя челюсть', 'Нижняя челюсть'], initialJaw, texts = RU_TEXTS }: {
   dentition?: Dentition
   teeth?: readonly Charted[]
   info: (n: number) => ArchInfo
@@ -74,8 +96,10 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
   onSweep?: (numbers: number[], add: boolean) => void
   schematic?: boolean
   jawLabels?: readonly [string, string]
+  initialJaw?: ArchJawView
+  texts?: ArchTexts
 }) {
-  const [jaw, setJaw] = useState<Jaw>(() => (wide() ? 'both' : 'upper'))
+  const [jaw, setJaw] = useState<Jaw>(() => initialJaw ?? (wide() ? 'both' : 'upper'))
   const row = (numbers: number[]) => numbers.map((n) => toothAt(n, dentition, teeth)).filter((n): n is number => n != null)
   const upperRow = row(UPPER_ROW)
   const lowerRow = row(LOWER_ROW)
@@ -219,16 +243,16 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
 
   return (
     <div className="tooth-arch" data-jaw={jaw} data-dentition={dentition}>
-      <div className="segments arch-jaws" role="group" aria-label="Челюсть">
-        <button type="button" aria-pressed={jaw === 'upper'} onClick={() => setJaw('upper')}>Верхняя</button>
-        <button type="button" aria-pressed={jaw === 'lower'} onClick={() => setJaw('lower')}>Нижняя</button>
-        <button type="button" aria-pressed={jaw === 'both'} onClick={() => setJaw('both')}>Обе</button>
+      <div className="segments arch-jaws" role="group" aria-label={texts.jaw}>
+        <button type="button" aria-pressed={jaw === 'upper'} onClick={() => setJaw('upper')}>{texts.upper}</button>
+        <button type="button" aria-pressed={jaw === 'lower'} onClick={() => setJaw('lower')}>{texts.lower}</button>
+        <button type="button" aria-pressed={jaw === 'both'} onClick={() => setJaw('both')}>{texts.both}</button>
       </div>
       <svg className="arch-svg" viewBox={`${vx} 0 ${vw} ${vh}`} data-photo={photo || undefined} data-drag={onSweep && multi ? true : undefined}
         onPointerMove={onSweep && multi ? onMove : undefined} onPointerUp={onSweep && multi ? onUp : undefined} onPointerCancel={onSweep && multi ? onUp : undefined}
         onPointerLeave={onSweep && multi ? onUp : undefined}>
         {placed.map(({ j, dy }) => (
-          <JawView key={j} jaw={layout[j]} dy={dy} label={jawLabels[j === 'upper' ? 0 : 1]} drag={Boolean(onSweep && multi)} photo={photo}
+          <JawView key={j} jaw={layout[j]} dy={dy} label={jawLabels[j === 'upper' ? 0 : 1]} texts={texts} drag={Boolean(onSweep && multi)} photo={photo}
             info={info} isPicked={isPicked} active={active} multi={multi} tabStop={tabStop}
             setRef={setRef} onTap={tap} onDown={onDown} onKey={(n) => onKey(n, j)} onFocus={setFocusN} />
         ))}
@@ -248,8 +272,8 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
 }
 
 /** Одна челюсть: нёбо и десна, зубы, подписи «Верхняя челюсть», «ПРАВАЯ / ЛЕВАЯ». */
-function JawView({ jaw, dy, label, drag, photo, info, isPicked, active, multi, tabStop, setRef, onTap, onDown, onKey, onFocus }: {
-  jaw: ArchJaw; dy: number; label: string; drag: boolean; photo: boolean
+function JawView({ jaw, dy, label, texts, drag, photo, info, isPicked, active, multi, tabStop, setRef, onTap, onDown, onKey, onFocus }: {
+  jaw: ArchJaw; dy: number; label: string; texts: ArchTexts; drag: boolean; photo: boolean
   info: (n: number) => ArchInfo; isPicked: (n: number) => boolean; active?: number | null; multi: boolean; tabStop?: number
   setRef: (n: number, el: SVGGElement | null) => void
   onTap: (n: number) => void; onDown: (n: number) => (e: ReactPointerEvent) => void; onKey: (n: number) => (e: KeyboardEvent) => void
@@ -266,10 +290,10 @@ function JawView({ jaw, dy, label, drag, photo, info, isPicked, active, multi, t
       <g className="arch-caption" aria-hidden="true"
         transform={captionScale < 1 ? `translate(${jaw.cx} ${jaw.cy}) scale(${captionScale}) translate(${-jaw.cx} ${-jaw.cy})` : undefined}>
         <text className="arch-title" x={jaw.cx} y={jaw.cy - (jaw.upper ? 2.2 : 4.2)}>{label}</text>
-        <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 1.8 : -0.2)}>{drag ? 'Нажимайте зубы — отметятся ✓' : 'Нажмите на зуб — откроется карточка'}</text>
+        <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 1.8 : -0.2)}>{drag ? 'Нажимайте зубы — отметятся ✓' : texts.hint}</text>
         {drag && <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 5 : 3)}>или проведите пальцем по нескольким</text>}
-        <text className="arch-side" x={jaw.cx - 15} y={sideY}>ПРАВАЯ</text>
-        <text className="arch-side" x={jaw.cx + 15} y={sideY}>ЛЕВАЯ</text>
+        <text className="arch-side" x={jaw.cx - 15} y={sideY}>{texts.right}</text>
+        <text className="arch-side" x={jaw.cx + 15} y={sideY}>{texts.left}</text>
       </g>
       {jaw.teeth.map((t) => {
         const i = info(t.n)
@@ -294,7 +318,7 @@ function ArchToothView({ t, info, picked, active, photo, pressed, tabbable, setR
   // Касательная вдоль дуги — пометки плана и записей по бокам номера
   const tx = -t.ny, ty = t.nx
   return (
-    <g ref={setRef} className={`arch-tooth${picked ? ' picked' : ''}${active ? ' active' : ''}${info.count ? ' planned' : ''}`}
+    <g ref={setRef} className={`arch-tooth${picked ? ' picked' : ''}${active ? ' active' : ''}${info.count || info.highlight ? ' planned' : ''}`}
       data-tooth={t.n} data-state={state} role="button" tabIndex={tabbable ? 0 : -1} aria-label={info.label} aria-pressed={pressed}
       aria-disabled={info.disabled || undefined} onClick={onClick} onPointerDown={onPointerDown} onKeyDown={onKeyDown} onFocus={onFocus}>
       {info.title && <title>{info.title}</title>}
