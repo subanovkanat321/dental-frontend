@@ -36,8 +36,12 @@ function callText(t: T, phones?: string[] | null): string {
  * тот же пошаговый мастер, что в Telegram (услуга → врач или «любой свободный» → дата → время), и
  * имя, телефон, согласие → «Записаться». Заявку клиника подтверждает звонком.
  */
-export default function WebBooking({ code, lang, onClose, embedded = false, group }: {
+export default function WebBooking({ code, lang, onClose, embedded = false, group, doctor, pickKey }: {
   code: string | null; lang: Lang; onClose?: (() => void) | null
+  /** врач, выбранный на странице (лицо в «команде» первого экрана), — важнее ?doctor= адреса */
+  doctor?: number | null
+  /** новый выбор врача на странице — мастер записи начинается заново (без нового запроса /web/booking) */
+  pickKey?: number
   /** раздел прайса — форма на странице услуги (/c/<код>/u/<раздел>); нет — из ?group= адреса */
   group?: ServiceGroup | null
   /** форма внутри страницы клиники (первый экран): без «Закрыть» и своей шапки, прокрутка — к началу формы */
@@ -126,8 +130,8 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
   return (
     <div className="web-book" aria-label={t('webTitle')} role="region" ref={box}>
       {back}
-      <BookingWizard t={t} lang={lang} services={info.services} doctors={info.doctors} doctorServices={info.doctorServices}
-        audience={info.audience} length={stripLength(info.daysAhead)} initial={preset} initialDoctor={initialDoctor} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
+      <BookingWizard key={pickKey ?? 0} t={t} lang={lang} services={info.services} doctors={info.doctors} doctorServices={info.doctorServices}
+        audience={info.audience} length={stripLength(info.daysAhead)} initial={preset} initialDoctor={doctor ?? initialDoctor} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
         noneSoon={`${t('noFreeSoon')} ${callText(t, info.phones)}`} errorText={() => t('noConnection')}
         onStep={embedded ? toForm : null}
         intro={<div>{!embedded && <><h2>{t('webTitle')}</h2><p className="hint">{t('webSub')}</p></>}
