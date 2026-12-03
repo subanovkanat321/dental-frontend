@@ -8,19 +8,21 @@
   box-shadow: 0 10px 40px rgb(0 0 0 / .18); border-radius: 6px; font-family: 'Golos Text', system-ui, sans-serif; }
 .brave-frame { position: relative; display: grid; justify-items: center; align-content: center; gap: 2mm; height: 100%; padding: 6mm 10mm;
   border: 2.5mm solid #F6C9BA; border-radius: 6mm; outline: 0.6mm solid #5FC9A8; outline-offset: -4.5mm; text-align: center;
-  background: radial-gradient(circle at 12% 18%, #E3F6EF 0 18mm, transparent 18.5mm), radial-gradient(circle at 90% 85%, #FDE9E2 0 22mm, transparent 22.5mm), #FFFDFB; }
+  background: radial-gradient(circle at 12% 18%, #E3F6EF 0 18mm, transparent 18.5mm), radial-gradient(circle at 86% 78%, #FDE9E2 0 16mm, transparent 16.5mm), #FFFDFB; }
 .brave-mascot { position: absolute; right: 10mm; top: 9mm; width: 24mm; height: auto; }
 .brave-kicker { margin: 0; letter-spacing: .3em; text-transform: uppercase; font-size: 10pt; color: #2F8F73; font-weight: 700; }
-.brave-title { margin: 0; font-size: 30pt; line-height: 1.05; color: #C24E35; font-weight: 800; letter-spacing: -0.01em; }
+.brave-sheet .brave-title { margin: 0; font-size: 30pt; line-height: 1.05; color: #C24E35; font-weight: 800; letter-spacing: -0.01em; }
 .brave-for { margin: 1mm 0 0; font-size: 11pt; color: #7A5A50; }
 .brave-child { margin: 0; padding: 0 6mm 1.5mm; border-bottom: 0.4mm dashed #E9A08A; font-size: 26pt; font-weight: 700; min-width: 60%; }
 .brave-why { margin: 1mm 0 0; font-size: 12pt; }
-.brave-foot { display: flex; justify-content: space-between; align-items: center; gap: 6mm; width: 100%; margin-top: 5mm; font-size: 10pt; color: #7A5A50; }
+.brave-foot { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 6mm; width: 100%; margin-top: 5mm; font-size: 10pt; color: #7A5A50; }
 .brave-stars { color: #F2A65A; letter-spacing: .25em; font-size: 13pt; }
 @media (max-width: 640px) {
-  .brave-sheet { margin: 8px auto; padding: 3mm; }
-  .brave-title { font-size: 20pt; } .brave-child { font-size: 18pt; } .brave-mascot { width: 14mm; right: 6mm; top: 6mm; }
-  .brave-why, .brave-for, .brave-foot { font-size: 9pt; }
+  .brave-sheet { margin: 8px auto; padding: 3mm; aspect-ratio: auto; }
+  .brave-frame { gap: 1.5mm; padding: 9mm 5mm 6mm; border-width: 1.6mm; outline-offset: -3mm; }
+  .brave-sheet .brave-title { font-size: 19pt; } .brave-child { font-size: 17pt; } .brave-mascot { width: 11mm; right: 5mm; top: 4mm; }
+  .brave-kicker { font-size: 8pt; } .brave-why, .brave-for, .brave-foot { font-size: 8.5pt; }
+  .brave-foot { margin-top: 3mm; gap: 2mm; } .brave-stars { font-size: 9pt; letter-spacing: .1em; white-space: nowrap; }
 }
 @media print {
   body.printing .brave-sheet { width: 210mm; height: 148mm; margin: 0; padding: 7mm; box-shadow: none; border-radius: 0; aspect-ratio: auto;

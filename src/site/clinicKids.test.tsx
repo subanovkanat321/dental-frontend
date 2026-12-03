@@ -32,7 +32,8 @@ test('детская клиника: «Детская стоматология»
   expect(document.querySelector('.cs-kicker')).toHaveTextContent('Детская стоматология · Бишкек')
   expect(document.querySelector('main.clinic-site')).toHaveClass('site-color-kids')
   expect(screen.getByRole('list', { name: 'Клиника в цифрах' }).firstElementChild).toHaveTextContent('1+лет — принимаем детей')
-  expect(screen.getByText('Принимаем детей с 1 года')).toBeInTheDocument()
+  // Возраст — плиткой, без повтора таблеткой
+  expect(screen.queryByText('Принимаем детей с 1 года')).toBeNull()
   const first = screen.getByRole('region', { name: 'Первый визит — знакомство' })
   expect(within(first).getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent)).toEqual(
     ['Знакомимся', 'Смотрим зубки', 'Учимся ухаживать', 'Решаем вместе'])
