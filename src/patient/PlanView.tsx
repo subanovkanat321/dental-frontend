@@ -3,10 +3,12 @@ import { useState } from 'react'
 import type { Schemas } from '../api/client'
 import { ContactLinks } from '../lib/ContactLinks'
 import { PlanFormula } from '../medical/PlanFormula'
+import { usePatientTeethView } from '../medical/teethView'
 import { dateOf, somText } from '../lib/time'
 import type { T } from './i18n'
 import { PlanProgress } from './care/PlanProgress'
 import { showsProgress } from './care/progress'
+import { PatientArch, PatientViewSwitch } from './PlanArch'
 import './planView.css'
 
 type Plan = Schemas['PlanOffersPatientPlan']
@@ -75,7 +77,7 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
       )}
       {plan.chosenNumber != null && <p className="tone-ok plan-view-chosen">✅ {t('planChosen', { v: label(plan.chosenNumber, plan.chosenName) })}</p>}
       <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
-      {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} t={t} selected={tooth} onSelect={(n) => setTooth((cur) => (cur === n ? null : n))} />}
+      {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} selected={tooth} onSelect={(n) => setTooth((cur) => (cur === n ? null : n))} />}
       {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} />
         : <Stages stages={stages} t={t} tooth={tooth} />}
       {total > 0 && discount > 0 && (
@@ -118,9 +120,7 @@ function Stages({ stages, t, tooth }: { stages: NonNullable<Plan['stages']>; t: 
             {(st.items ?? []).map((item, i) => (
               <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
                 <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}</span>
-                <span className="num nowrap">{item.priceSom == null ? <span className="hint">{t('planPriceLater')}</span>
-                  : item.discountSom ? <><s className="hint">{somText(item.priceSom)}</s> <b>{somText(item.priceSom - item.discountSom)}</b></>
-                    : somText(item.priceSom)}</span>
+                <Price item={item} t={t} />
               </li>
             ))}
           </ul>
@@ -155,9 +155,7 @@ function PriorityGroups({ stages, groups, t, tooth }: { stages: NonNullable<Plan
                 <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
                   <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}
                     {many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
-                  <span className="num nowrap">{item.priceSom == null ? <span className="hint">{t('planPriceLater')}</span>
-                    : item.discountSom ? <><s className="hint">{somText(item.priceSom)}</s> <b>{somText(item.priceSom - item.discountSom)}</b></>
-                      : somText(item.priceSom)}</span>
+                  <Price item={item} t={t} />
                 </li>
               ))}
             </ul>
@@ -169,33 +167,93 @@ function PriorityGroups({ stages, groups, t, tooth }: { stages: NonNullable<Plan
   )
 }
 
+type Item = NonNullable<NonNullable<Plan['stages']>[number]['items']>[number]
+
+/** Цена процедуры: «цена — на приёме», со скидкой — старая зачёркнута, или просто сумма. */
+function Price({ item, t }: { item: Item; t: T }) {
+  return (
+    <span className="num nowrap">{item.priceSom == null ? <span className="hint">{t('planPriceLater')}</span>
+      : item.discountSom ? <><s className="hint">{somText(item.priceSom)}</s> <b>{somText(item.priceSom - item.discountSom)}</b></>
+        : somText(item.priceSom)}</span>
+  )
+}
+
 type Chart = NonNullable<Plan['chart']>
 
 /**
- * Зубы плана рисунком — та же формула, что на печатном листе ({@link PlanFormula}): зубы из плана в рамке, их состояние
- * цветом, остальные — здоровыми (остальную карту сервер не отдаёт). Нажал на зуб в рамке — его этапы подсвечены в списке.
- * Сменный прикус: какие постоянные уже стоят вместо молочных — chart.permanent.
+ * Зубы плана рисунком. По умолчанию — «Дуга» ({@link PatientArch}, как у врача): зубы-картинки сверху, зубы плана — с
+ * номером этапа; «Ряды» — та же формула, что на печатном листе ({@link PlanFormula}). Остальную карту сервер не отдаёт —
+ * остальные зубы здоровые. Нажал на зуб плана — под рисунком карточка: что по нему в плане (этап, процедура, цена), и его
+ * строки подсвечены в списке. Сменный прикус: какие постоянные уже стоят вместо молочных — chart.permanent.
  */
-function PlanTeeth({ chart, t, selected, onSelect }: { chart: Chart; t: T; selected: number | null; onSelect: (n: number) => void }) {
+function PlanTeeth({ chart, stages, t, selected, onSelect }: {
+  chart: Chart; stages: NonNullable<Plan['stages']>; t: T; selected: number | null; onSelect: (n: number) => void
+}) {
+  const [view] = usePatientTeethView()
   const teeth = chart.teeth ?? []
   if (teeth.length === 0) return null
   const stagesOf = new Map(teeth.map((x) => [x.number, x.stages ?? []]))
   const planned = new Set(teeth.map((x) => x.number))
   const charted = [...teeth, ...(chart.permanent ?? []).map((number) => ({ number }))]
+  const dentition = chart.dentition ?? 'PERMANENT'
+  const many = stages.length > 1
+  const extra = (n: number) => (stagesOf.get(n)?.length ? stagesOf.get(n)!.map((st) => t('planChartStages', { n: st })).join(', ') : null)
   return (
     <div className="plan-view-teeth">
-      <h2>{t('planChart')}</h2>
-      <PlanFormula dentition={chart.dentition ?? 'PERMANENT'} teeth={teeth} chartTeeth={charted} planned={planned}
-        selected={selected} onSelect={onSelect}
-        texts={{
-          title: t('planChart'),
-          planned: t('planChartPlanned'),
-          state: (s) => t(`tooth${s}`),
-          endo: (e) => t(`tooth${e}`),
-          jaws: [t('planChartUpper'), t('planChartLower')],
-          extra: (n) => (stagesOf.get(n)?.length ? stagesOf.get(n)!.map((st) => t('planChartStages', { n: st })).join(', ') : null),
-        }} />
-      <p className="hint small">{t('planChartHint')}</p>
+      <div className="plan-view-teeth-head">
+        <h2>{t('planChart')}</h2>
+        <PatientViewSwitch t={t} />
+      </div>
+      {view === 'arch' ? (
+        <section className="plan-chart plan-arch" aria-label={t('planChart')}>
+          <PatientArch dentition={dentition} teeth={charted} t={t} selected={selected} onSelect={onSelect} focus={planned}
+            hint={t('planArchHint')}
+            info={(n) => {
+              const inPlan = planned.has(n)
+              const st = stagesOf.get(n) ?? []
+              const label = [t('planTooth', { n }), inPlan ? t('planChartPlanned') : null, inPlan ? extra(n) : null].filter(Boolean).join(' · ')
+              return { label, planned: inPlan, stage: inPlan && many && st.length ? Math.min(...st) : null, tappable: inPlan }
+            }} />
+          <p className="plan-chart-legend">
+            <span className="plan-chart-key"><span className={many ? 'plan-arch-dot' : 'plan-arch-square'} aria-hidden="true">{many ? '1' : ''}</span> {many ? t('planArchStage') : t('planChartPlanned')}</span>
+          </p>
+        </section>
+      ) : (
+        <PlanFormula dentition={dentition} teeth={teeth} chartTeeth={charted} planned={planned}
+          selected={selected} onSelect={onSelect}
+          texts={{
+            title: t('planChart'),
+            planned: t('planChartPlanned'),
+            state: (s) => t(`tooth${s}`),
+            endo: (e) => t(`tooth${e}`),
+            jaws: [t('planChartUpper'), t('planChartLower')],
+            extra,
+          }} />
+      )}
+      {selected != null && planned.has(selected) ? <ToothSteps n={selected} stages={stages} t={t} onClose={() => onSelect(selected)} />
+        : <p className="hint small">{view === 'arch' ? t('planArchTap') : t('planChartHint')}</p>}
     </div>
+  )
+}
+
+/** Карточка зуба под рисунком: что по нему в плане — процедура, этап (если их несколько), цена. Только просмотр. */
+function ToothSteps({ n, stages, t, onClose }: { n: number; stages: NonNullable<Plan['stages']>; t: T; onClose: () => void }) {
+  const many = stages.length > 1
+  const items = stages.flatMap((st) => (st.items ?? []).filter((i) => i.tooth === n).map((i) => ({ ...i, stage: st.stage })))
+  return (
+    <section className="plan-view-tooth" aria-label={t('planTooth', { n })} aria-live="polite">
+      <div className="plan-view-tooth-head">
+        <h3>{t('planTooth', { n })}</h3>
+        <button type="button" className="link" onClick={onClose}>{t('planArchClose')}</button>
+      </div>
+      <ul>
+        {items.map((item, i) => (
+          <li key={i}>
+            <span>{item.title}{many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
+            <Price item={item} t={t} />
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
