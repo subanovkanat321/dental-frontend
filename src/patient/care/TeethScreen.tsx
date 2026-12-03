@@ -8,9 +8,11 @@ import { Loading } from '../../layout/Loading'
 import { EmptyState } from '../../layout/EmptyState'
 import { PlanFormula } from '../../medical/PlanFormula'
 import type { Dentition } from '../../medical/dentition'
+import { usePatientTeethView } from '../../medical/teethView'
 import type { ToothState } from '../../medical/toothStates'
 import { toothTitle } from '../../atlas/fdi'
 import { dateYear, serviceEmoji, type Lang, type T } from '../i18n'
+import { PatientArch, PatientViewSwitch } from '../PlanArch'
 import { asState, hasTeeth, mouthsOf, stateNow, type Mouth, type PlanTooth } from './mouths'
 import '../planView.css'
 import './care.css'
@@ -23,7 +25,7 @@ function toothName(n: number, lang: Lang, t: T): string {
 /**
  * «🦷 Мои зубы» (2026-12-02): зубная формула пациента — что сделано (по визитам во всех клиниках) и что в плане (зубы в
  * рамке), нажал на зуб — его история: когда, что стало, услуга, врач, клиника — и этапы плана с этим зубом. Свои и семьи
- * (чипы). Рисунок — та же лёгкая формула, что в плане лечения (PlanFormula), чанк CRM не тянет.
+ * (чипы). Рисунок — как в плане лечения: «Дуга» (PatientArch) по умолчанию или «Ряды» (PlanFormula); чанк CRM не тянет.
  */
 export function TeethScreen({ t, lang, back, onPlan, onBook }: {
   t: T; lang: Lang; back: (() => void) | null; onPlan: (id: number) => void; onBook: () => void
@@ -68,11 +70,13 @@ export function TeethScreen({ t, lang, back, onPlan, onBook }: {
 function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
   m: Mouth; t: T; lang: Lang; tooth: number | null; onTooth: (n: number | null) => void; onPlan: (id: number) => void
 }) {
+  const [view] = usePatientTeethView()
   const chart = m.plan?.chart
   const planTeeth = new Map((chart?.teeth ?? []).map((x) => [x.number, x]))
   const numbers = [...new Set([...m.history.keys(), ...planTeeth.keys()])]
   const teeth = numbers.map((n) => ({ number: n, state: stateNow(m, n, planTeeth), surfaces: planTeeth.get(n)?.surfaces, endo: planTeeth.get(n)?.endo }))
   const planned = new Set(planTeeth.keys())
+  const manyStages = (m.plan?.stages?.length ?? 0) > 1
   const anyPrimary = numbers.some((n) => n >= 51)
   const dentition: Dentition = chart?.dentition ?? (anyPrimary ? (numbers.some((n) => n < 51) ? 'MIXED' : 'PRIMARY') : 'PERMANENT')
   const charted = [...teeth, ...(chart?.permanent ?? []).map((number) => ({ number, state: null }))]
@@ -82,15 +86,35 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
   return (
     <>
       <div className="plan-view care-teeth-chart">
-        <PlanFormula dentition={dentition} teeth={teeth} chartTeeth={charted} planned={planned} selectable={new Set(m.history.keys())}
-          selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
-          texts={{
-            title: t('teethChart'),
-            planned: t('planChartPlanned'),
-            state: (s) => t(`tooth${s}`),
-            endo: (e) => t(`tooth${e}`),
-            jaws: [t('planChartUpper'), t('planChartLower')],
-          }} />
+        <div className="plan-view-teeth-head">
+          <h2>{t('teethChart')}</h2>
+          <PatientViewSwitch t={t} />
+        </div>
+        {view === 'arch' ? (
+          <section className="plan-chart plan-arch" aria-label={t('teethChart')}>
+            <PatientArch dentition={dentition} teeth={charted} t={t} selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
+              focus={numbers} hint={t('teethArchHint')}
+              info={(n) => {
+                const inPlan = planned.has(n)
+                const st = planTeeth.get(n)?.stages ?? []
+                const state = teeth.find((x) => x.number === n)?.state
+                const label = [toothName(n, lang, t), state && state !== 'HEALTHY' ? t(`tooth${state}`) : null, inPlan ? t('planChartPlanned') : null,
+                  inPlan && st.length ? st.map((x) => t('planChartStages', { n: x })).join(', ') : null].filter(Boolean).join(' · ')
+                return { label, planned: inPlan, stage: inPlan && manyStages && st.length ? Math.min(...st) : null, records: m.history.has(n),
+                  tappable: inPlan || m.history.has(n) }
+              }} />
+          </section>
+        ) : (
+          <PlanFormula dentition={dentition} teeth={teeth} chartTeeth={charted} planned={planned} selectable={new Set(m.history.keys())}
+            selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
+            texts={{
+              title: t('teethChart'),
+              planned: t('planChartPlanned'),
+              state: (s) => t(`tooth${s}`),
+              endo: (e) => t(`tooth${e}`),
+              jaws: [t('planChartUpper'), t('planChartLower')],
+            }} />
+        )}
       </div>
       {(counts.size > 0 || planned.size > 0) && (
         <ul className="care-counts" aria-label={t('teethDone')}>

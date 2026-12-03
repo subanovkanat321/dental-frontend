@@ -67,3 +67,18 @@
 .plan-view-discount p + p { margin-top: 4px; }
 .plan-view-discount p:not(:last-child) { font-size: .95rem; }
 .plan-view-variants button .hint { display: block; }
+
+/* «Дуга» у пациента (PatientArch): рамка как у рядов, шапка «Зубы в плане» + «Дуга / Ряды», карточка зуба под рисунком */
+.plan-view-teeth-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.plan-view-teeth-head h2 { margin: 0; }
+.plan-view-teeth-head .teeth-view { min-width: 150px; }
+.plan-view .plan-arch { padding: 4px 8px 10px; }
+.plan-view .plan-arch .tooth-arch { margin: 0; }
+.plan-view .plan-arch-dot { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--tooth-plan);
+  color: #FFFFFF; font-size: .66rem; font-weight: 700; }
+.plan-view .plan-arch-square { display: inline-block; width: 10px; height: 10px; border: 1.5px solid var(--tooth-plan); border-radius: 2px; }
+.plan-view-tooth { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--accent-soft); }
+.plan-view-tooth-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan-view-tooth h3 { margin: 0; font-size: 1rem; }
+.plan-view-tooth .link { min-height: 44px; }
+.plan-view-tooth li:last-child { border-bottom: 0; }

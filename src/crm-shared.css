@@ -60,6 +60,8 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 }
 .tg { margin-left: 8px; color: var(--faint); font-size: .8rem; font-weight: 500; }
 .comment { padding: 8px 10px; border-radius: var(--r-md); background: var(--sunken); font-size: .93rem; }
+.segments.tabs { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.segments.tabs button { padding: 7px 14px; white-space: nowrap; }
 .invite { display: grid; gap: 8px; padding: 12px; border-radius: var(--r-md); background: var(--sunken); }
 .hours { display: grid; gap: 6px; }
 .pay-qr { width: 120px; height: 120px; object-fit: contain; border-radius: var(--r-md); background: #fff; }
@@ -188,10 +190,14 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .booked { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .cancelled { display: grid; gap: 6px; margin-top: 8px; }
 .patient-card { gap: 14px; grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr); }
+.patient-card .segments.tabs { justify-self: stretch; flex-wrap: nowrap; overflow: visible; }
+.patient-card .segments.tabs button { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
+.patient-card .segments.tabs button { flex-basis: auto; padding-inline: 4px; font-size: .88rem; }
 @media (min-width: 761px) {
 :root:has(.sub-tabs-slot:not(:empty)) { --tabs-h: 46px; }
 }
 :root:has(.shell) { --page: var(--crm-page); --sunken: var(--crm-sunken); }
+:root:has(.shell) .segments button[aria-pressed=true] { color: var(--accent-ink); }
 dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 @media (min-width: 1280px) {
 :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) {
@@ -217,6 +223,11 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .btn { border-radius: var(--r-md); font-weight: 600; }
 .ui-v2 .btn.primary { border-radius: var(--v2-r-pill); }
 .ui-v2 .search, .ui-v2 .field input, .ui-v2 .field textarea, .ui-v2 .ui-select { border-radius: var(--r-md); }
+.ui-v2 .segments { gap: 4px; padding: 4px; border-radius: var(--v2-r-pill); background: var(--v2-track); box-shadow: var(--v2-shadow); }
+.ui-v2 .segments button { border-radius: var(--v2-r-pill); color: var(--hint); font-weight: 500; }
+:root.ui-v2:has(.shell) .segments button[aria-pressed=true], .ui-v2 .segments button[aria-pressed=true] { background: var(--accent-hover); color: var(--accent-text); font-weight: 600; box-shadow: none; }
+.ui-v2 .segments button:hover:not([aria-pressed=true]):not(:disabled) { background: var(--sunken); }
+.ui-v2 .card-block .segments, .ui-v2 .panel .segments { background: var(--sunken); box-shadow: none; }
 .ui-v2 .empty-state:not(.compact) { gap: 12px; }
 .ui-v2 .empty-state:not(.compact) .empty-mark { width: 88px; height: 136px; }
 .ui-v2 .empty-state:not(.compact) .empty-title { color: var(--v2-ink); font-size: 1.35rem; font-weight: 700; }
@@ -226,6 +237,7 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 :root.ui-v2 { font-size: calc(15px * var(--text-scale, 1)); }
 .ui-v2 .card-block { padding: 22px 24px; }
 .ui-v2 .btn { min-height: 40px; padding: 0 16px; }
+.ui-v2 .segments button { min-height: 34px; padding: 4px 14px; }
 .ui-v2 .search, .ui-v2 .page-head .ui-select { min-height: 42px; }
 }
 @media (max-width: 760px) {
@@ -235,6 +247,8 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
     --v2-tab-bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px)); }
 .ui-v2 .card-block { padding: var(--v2-pad); }
 .ui-v2 .btn { min-height: var(--v2-control); }
+.ui-v2 .segments button { min-height: 40px; }
+.ui-v2 .cash .segments { width: 100%; }
 }
 
 /* ── из ui-v2-schedule.css ── */
