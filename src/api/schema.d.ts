@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/reviews/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["rerate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/reviews/{id}/hidden": {
         parameters: {
             query?: never;
@@ -3374,6 +3390,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["close_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/reviews/{id}/rating/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10618,6 +10650,11 @@ export interface components {
             createdAt?: string;
             questions?: components["schemas"]["SurveyQuestion"][];
         };
+        PublicReviewControllerRerate: {
+            /** Format: int32 */
+            rating?: number;
+            reason?: string;
+        };
         PublicReviewControllerHide: {
             hidden?: boolean;
             reason?: string;
@@ -11601,6 +11638,7 @@ export interface components {
             /** Format: int32 */
             priceSom?: number;
             note?: string;
+            shade?: string;
         };
         LabOrderView: {
             /** Format: int64 */
@@ -11652,6 +11690,7 @@ export interface components {
             canDelete: boolean;
             /** Format: date-time */
             createdAt: string;
+            shade?: string;
         };
         FamilyControllerRename: {
             name?: string;
@@ -13100,6 +13139,9 @@ export interface components {
             received: number;
             /** Format: int32 */
             costSom?: number;
+        };
+        PublicReviewControllerReset: {
+            reason?: string;
         };
         PayControllerReject: {
             comment?: string;
@@ -15452,6 +15494,8 @@ export interface components {
             hiddenAt?: string;
             hiddenReason?: string;
             doctorName?: string;
+            /** Format: date-time */
+            ratingChangedAt?: string;
         };
         ClinicOutreachCounts: {
             /** Format: int64 */
@@ -18549,6 +18593,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rerate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicReviewControllerRerate"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -25031,6 +25099,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SupportTicketsThread"];
                 };
+            };
+        };
+    };
+    reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicReviewControllerReset"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

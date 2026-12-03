@@ -54,6 +54,8 @@ import { ReasonSheet } from './ReasonSheet'
 import { REASON_TEXT, reasonLine, type CancelReason } from './cancelReasons'
 import { colleagueMarkText, colleagueTimeOf } from './chairTime'
 import { refreshAppointmentData, useAppointmentAction } from './useAppointmentAction'
+import { RatingTools } from '../platform/RatingEdit'
+import { showsPlatform } from '../platform/platformAccess'
 import { VisitDocs } from '../print/VisitDocs'
 import { BraveDocs } from '../print/BraveCertificate'
 import { LessonPicker } from '../learn/LessonButton'
@@ -675,6 +677,12 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         <p className="rating" aria-label={`Оценка пациента: ${a.rating} из 5`}><span className="rating-stars">{'★'.repeat(a.rating)}{'☆'.repeat(5 - a.rating)}</span> <span className="hint">оценка пациента{a.ratingVia === 'PAGE' ? ' · по ссылке' : ''}</span></p>
       )}
       {a.reviewComment && <blockquote className="review-comment"><span className="hint">Пациент написал:</span><br />{a.reviewComment}</blockquote>}
+      {/* Владелец платформы — изменить или сбросить оценку (тестовая, ошибочная); сотрудники клиники кнопок не видят, сервер им — 403 */}
+      {a.rating != null && showsPlatform(me) && (
+        <div className="review-tools appt-rating-tools">
+          <RatingTools appointmentId={a.id} rating={a.rating} onDone={() => refreshAppointmentData(client)} />
+        </div>
+      )}
 
       {!doctorView && whatSection}
       {doctorView && !payFirst && visitSection}

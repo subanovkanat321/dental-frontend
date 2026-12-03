@@ -1,0 +1,11 @@
+/* «Изменить оценку…» / «Сбросить оценку…» — владелец платформы (platform/RatingEdit) */
+.rating-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.rating-edit .day-quick { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; }
+.rating-edit-stars { display: flex; gap: 4px; }
+.rating-edit-star { min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 2rem; line-height: 1; color: var(--line-strong); cursor: pointer; border-radius: var(--r-md); }
+.rating-edit-star.on { color: var(--wait-ink); }
+.rating-edit-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rating-edit .chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
+.rating-edit .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rating-mark { font-size: .78rem; }
+.review-tools { display: flex; flex-wrap: wrap; gap: 6px; }
