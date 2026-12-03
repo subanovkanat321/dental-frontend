@@ -45,6 +45,8 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
   })
   const [shown, setShown] = useState<Dentition | null>(null)
   const [switching, setSwitching] = useState(false)
+  // Выбор проведением пальца — по кнопке, как «Несколько зубов» в медкарте: иначе палец на дуге листает страницу (владелец 2026-12-03)
+  const [swipe, setSwipe] = useState(false)
   const dentition = shown ?? dentitionOf(patient)
   const years = ageYears(patient.birthDate)
   const dentitionMatters = dentition !== 'PERMANENT' || shown != null || patient.dentition != null || years == null || years < 18
@@ -95,12 +97,16 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
           onChange={(d) => { setShown(d); setSwitching(false) }} />
       )}
       <div className="plan-teeth-head">
+        {view === 'arch' && !readOnly && (
+          <button type="button" className="btn small" aria-pressed={swipe} onClick={() => setSwipe(!swipe)}
+            title="Отмечать зубы, проводя пальцем по нескольким">{swipe ? '☑' : '☐'} Провести по нескольким</button>
+        )}
         <TeethViewSwitch />
       </div>
       {view === 'arch' ? (
         // Схемой, как и «Ряды» плана: в плане зубы нарочно схематичные (владелец 2026-12-02)
         <ToothArch dentition={dentition} teeth={teeth.data} info={archInfo} picked={picked} multi onTap={toggle}
-          onSweep={readOnly ? undefined : sweep} />
+          onSweep={readOnly ? undefined : sweep} swipe={swipe} />
       ) : (
         <ToothFormula render={tooth} dentition={dentition} teeth={teeth.data} />
       )}

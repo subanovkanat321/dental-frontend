@@ -83,9 +83,10 @@ function wide(): boolean {
  * @param schematic схематичные зубы вместо картинок (план лечения — там зубы нарочно схемой)
  * @param initialJaw с какой челюсти начать (план пациента — там, где зубы плана); нет — на телефоне верхняя, на компьютере обе
  * @param texts подписи (план пациента — ru/ky); нет — по-русски
+ * @param swipe можно ли выбирать проведением пальца (план лечения: включается кнопкой, иначе палец листает страницу — как в медкарте)
  */
 export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active, multi, onTap, onSweep, schematic = false,
-  jawLabels = ['Верхняя челюсть', 'Нижняя челюсть'], initialJaw, texts = RU_TEXTS }: {
+  jawLabels = ['Верхняя челюсть', 'Нижняя челюсть'], initialJaw, texts = RU_TEXTS, swipe = true }: {
   dentition?: Dentition
   teeth?: readonly Charted[]
   info: (n: number) => ArchInfo
@@ -98,7 +99,9 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
   jawLabels?: readonly [string, string]
   initialJaw?: ArchJawView
   texts?: ArchTexts
+  swipe?: boolean
 }) {
+  const dragOn = Boolean(onSweep && multi && swipe)
   const [jaw, setJaw] = useState<Jaw>(() => initialJaw ?? (wide() ? 'both' : 'upper'))
   const row = (numbers: number[]) => numbers.map((n) => toothAt(n, dentition, teeth)).filter((n): n is number => n != null)
   const upperRow = row(UPPER_ROW)
@@ -132,7 +135,7 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
   }
   const onDown = (n: number) => (e: ReactPointerEvent) => {
     // Проведение пальцем — только в «Несколько зубов»: иначе палец на дуге листает страницу, нажатие открывает зуб
-    if (!onSweep || !multi || (e.pointerType === 'mouse' && e.button !== 0) || info(n).disabled) return
+    if (!dragOn || (e.pointerType === 'mouse' && e.button !== 0) || info(n).disabled) return
     // Палец «прилипает» к зубу, на котором начал (неявный захват у касания) — отпускаем: ведём по тем, что под пальцем
     const target = e.currentTarget as Element & { releasePointerCapture?: (id: number) => void; hasPointerCapture?: (id: number) => boolean }
     try {
@@ -248,11 +251,11 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
         <button type="button" aria-pressed={jaw === 'lower'} onClick={() => setJaw('lower')}>{texts.lower}</button>
         <button type="button" aria-pressed={jaw === 'both'} onClick={() => setJaw('both')}>{texts.both}</button>
       </div>
-      <svg className="arch-svg" viewBox={`${vx} 0 ${vw} ${vh}`} data-photo={photo || undefined} data-drag={onSweep && multi ? true : undefined}
-        onPointerMove={onSweep && multi ? onMove : undefined} onPointerUp={onSweep && multi ? onUp : undefined} onPointerCancel={onSweep && multi ? onUp : undefined}
-        onPointerLeave={onSweep && multi ? onUp : undefined}>
+      <svg className="arch-svg" viewBox={`${vx} 0 ${vw} ${vh}`} data-photo={photo || undefined} data-drag={dragOn || undefined}
+        onPointerMove={dragOn ? onMove : undefined} onPointerUp={dragOn ? onUp : undefined} onPointerCancel={dragOn ? onUp : undefined}
+        onPointerLeave={dragOn ? onUp : undefined}>
         {placed.map(({ j, dy }) => (
-          <JawView key={j} jaw={layout[j]} dy={dy} label={jawLabels[j === 'upper' ? 0 : 1]} texts={texts} drag={Boolean(onSweep && multi)} photo={photo}
+          <JawView key={j} jaw={layout[j]} dy={dy} label={jawLabels[j === 'upper' ? 0 : 1]} texts={texts} drag={dragOn} photo={photo}
             info={info} isPicked={isPicked} active={active} multi={multi} tabStop={tabStop}
             setRef={setRef} onTap={tap} onDown={onDown} onKey={(n) => onKey(n, j)} onFocus={setFocusN} />
         ))}
@@ -290,7 +293,7 @@ function JawView({ jaw, dy, label, texts, drag, photo, info, isPicked, active, m
       <g className="arch-caption" aria-hidden="true"
         transform={captionScale < 1 ? `translate(${jaw.cx} ${jaw.cy}) scale(${captionScale}) translate(${-jaw.cx} ${-jaw.cy})` : undefined}>
         <text className="arch-title" x={jaw.cx} y={jaw.cy - (jaw.upper ? 2.2 : 4.2)}>{label}</text>
-        <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 1.8 : -0.2)}>{drag ? 'Нажимайте зубы — отметятся ✓' : texts.hint}</text>
+        <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 1.8 : -0.2)}>{drag || multi ? 'Нажимайте зубы — отметятся ✓' : texts.hint}</text>
         {drag && <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 5 : 3)}>или проведите пальцем по нескольким</text>}
         <text className="arch-side" x={jaw.cx - 15} y={sideY}>{texts.right}</text>
         <text className="arch-side" x={jaw.cx + 15} y={sideY}>{texts.left}</text>
