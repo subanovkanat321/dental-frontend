@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
-import { translator } from '../patient/i18n'
+import { linkTranslator } from '../patient/linkTexts'
 import { payToken } from './payToken'
 import { getJson, useSiteLang } from './web'
 
@@ -15,7 +15,7 @@ type Page = Schemas['PayRequisitesPage']
 export function PayPage() {
   const token = payToken()
   const [lang, setLang] = useSiteLang()
-  const t = translator(lang)
+  const t = linkTranslator(lang)
   const [page, setPage] = useState<Page | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>(token ? 'loading' : 'gone')
 

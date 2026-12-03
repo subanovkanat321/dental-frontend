@@ -1,7 +1,7 @@
 import type { Schemas } from '../api/client'
 import { colorOf, initials } from '../lib/avatars'
 import { rowOpen } from '../lib/rowClick'
-import { formatPhone, shortDate, todayIn } from '../lib/time'
+import { formatPhone, shortDate, somNumber, somText, todayIn } from '../lib/time'
 import { tagsOf, type Tag } from '../tags/tags'
 import { nextSort, type Sort, type SortBy } from './patientSort'
 
@@ -56,8 +56,6 @@ function pastDate(instant: string): string {
   return full.endsWith(` ${todayIn().slice(0, 4)}`) ? full.slice(0, -5) : full
 }
 
-const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
-
 export function PatientTableRow({ p, open, active, money, doctors, colorDoctors, tags, family }: {
   p: Row
   open: () => void
@@ -97,8 +95,8 @@ export function PatientTableRow({ p, open, active, money, doctors, colorDoctors,
       </span>
       {money && (
         <span className="pl-cell pl-money num">
-          {(p.debtSom ?? 0) > 0 && <span className="pl-debt" title="Долг пациента">−{som(p.debtSom!)} сом</span>}
-          {(p.advanceSom ?? 0) > 0 && <span className="pl-advance" title="Аванс пациента (семьи)">+{som(p.advanceSom!)} аванс</span>}
+          {(p.debtSom ?? 0) > 0 && <span className="pl-debt" title="Долг пациента">−{somText(p.debtSom!)}</span>}
+          {(p.advanceSom ?? 0) > 0 && <span className="pl-advance" title="Аванс пациента (семьи)">+{somNumber(p.advanceSom!)} аванс</span>}
         </span>
       )}
       <span className="pl-cell pl-last">{p.lastVisit ? <>был {pastDate(p.lastVisit)}</> : <span className="pl-none">ещё не был</span>}</span>

@@ -14,12 +14,9 @@ import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 // Стили — до компонентов: их собственные .css (pwa.css, timeinput.css…) должны идти после общих, как раньше
 import './tokens.css'
-import './crm.css'
-// Оформление v2 (docs/ui-v2.md): правила под классом .ui-v2 на <html>; с 2026-11-25 по умолчанию, ?ui=v1 — старый вид
-import './ui-v2.css'
-import './ui-v2-schedule.css'
-import './ui-v2-lists.css'
-import './ui-v2-forms.css'
+// Из crm.css и ui-v2*.css — только то, что нужно экранам пациента и главной (scripts/crm-shared.mjs);
+// CRM догружает их целиком своим куском (crmStyles.ts, App.tsx)
+import './crm-shared.css'
 
 import { createQueryClient } from './api/queryClient'
 import { App } from './App'

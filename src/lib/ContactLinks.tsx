@@ -1,6 +1,5 @@
 import { inTelegram } from './telegram'
-import { formatPhone } from './time'
-import { waLink } from './phone'
+import { formatPhone, waLink } from './phone'
 
 export type ContactTexts = { call: string; whatsapp: string }
 

@@ -24,9 +24,12 @@ import { Welcome } from './welcome/Welcome'
 import { UpdatingScreen } from './layout/OfflineNotice'
 import { PlatformPasswordHint } from './platform/PlatformPasswordHint'
 
+// Стили CRM (crm.css, ui-v2*.css) — своим куском, раньше кода экрана: свои .css компонентов идут после общих.
+// Пациент и главная его не скачивают — им хватает crm-shared.css (main.tsx, scripts/crm-shared.mjs)
+const withCrmStyles = <T,>(load: () => Promise<T>) => () => import('./crmStyles').then(load)
 // Оболочка CRM (меню, плашки) и вход — своими чанками: Mini App пациента их не скачивает
-const Shell = lazy(() => import('./layout/Shell').then((m) => ({ default: m.Shell })))
-const Login = lazy(() => import('./layout/Login').then((m) => ({ default: m.Login })))
+const Shell = lazy(withCrmStyles(() => import('./layout/Shell').then((m) => ({ default: m.Shell }))))
+const Login = lazy(withCrmStyles(() => import('./layout/Login').then((m) => ({ default: m.Login }))))
 // Главная для пациентов (поиск клиники и запись) — свой чанк: сотрудник и Mini App его не скачивают
 const Home = lazy(() => import('./site/Home').then((m) => ({ default: m.Home })))
 // Разделы — отдельными чанками: пациент не скачивает CRM, сотрудник — только открытый раздел
@@ -51,14 +54,14 @@ const CabinetStale = lazy(() => import('./patient/cabinet/CabinetEntry').then((m
 /** Кабинет пациента: адрес /me (браузер, ссылка из бота) или кнопка Mini App «🌐 Мой кабинет» (?screen=cabinet). */
 const cabinetWanted = () => isCabinetPath() || new URLSearchParams(launchSearch()).get('screen') === 'cabinet'
 // 3D-атлас для показа пациенту — свой чанк с three.js (около 0,5 МБ): грузится, только когда его открыли
-const AtlasPage = lazy(() => import('./atlas/AtlasPage'))
+const AtlasPage = lazy(withCrmStyles(() => import('./atlas/AtlasPage')))
 // Ссылка-приглашение (/invite#…) — маленький свой чанк: нужен один раз в жизни сотрудника
-const InvitePage = lazy(() => import('./invite/InvitePage').then((m) => ({ default: m.InvitePage })))
+const InvitePage = lazy(withCrmStyles(() => import('./invite/InvitePage').then((m) => ({ default: m.InvitePage }))))
 // Регистрация клиники (/start) — тоже свой чанк: нужна один раз в жизни клиники
-const SignupPage = lazy(() => import('./signup/SignupPage').then((m) => ({ default: m.SignupPage })))
+const SignupPage = lazy(withCrmStyles(() => import('./signup/SignupPage').then((m) => ({ default: m.SignupPage }))))
 // «Посмотреть демо» (/demo) — вход гостем в демо-клинику: маленький свой чанк
-const DemoEnter = lazy(() => import('./demo/DemoEnter').then((m) => ({ default: m.DemoEnter })))
-const SignupConfirmPage = lazy(() => import('./signup/ConfirmPage').then((m) => ({ default: m.ConfirmPage })))
+const DemoEnter = lazy(withCrmStyles(() => import('./demo/DemoEnter').then((m) => ({ default: m.DemoEnter }))))
+const SignupConfirmPage = lazy(withCrmStyles(() => import('./signup/ConfirmPage').then((m) => ({ default: m.ConfirmPage }))))
 
 /**
  * Одно приложение на всех (ADR 0001 и 0002 бэкенда): сотрудник видит CRM, команда платформы —

@@ -52,8 +52,9 @@
 @media (prefers-reduced-motion: reduce) { .pwa-safari-btn.hot { animation: none; } }
 .pwa-warn { color: var(--wait-ink); }
 
-/* Окно «Включить уведомления» при первом запуске приложения (PushPrompt): лист подтверждения (.confirm) с заголовком */
-.push-prompt { gap: 14px; }
+/* Окно «Включить уведомления» при первом запуске приложения (PushPrompt): лист подтверждения (.confirm) с заголовком.
+   .confirm.push-prompt, а не .push-prompt: crm.css (там .confirm) в CRM грузится позже этого файла (crmStyles.ts) */
+.confirm.push-prompt { gap: 14px; }
 .push-prompt h2 { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.3; }
 .push-prompt-body { display: grid; gap: 8px; }
 .push-prompt-body p { margin: 0; }

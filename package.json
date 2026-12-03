@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "test:tz": "node scripts/test-tz.mjs",
     "api:sync": "node scripts/sync-api.mjs",
-    "api:types": "openapi-typescript api/openapi.json -o src/api/schema.d.ts"
+    "api:types": "openapi-typescript api/openapi.json -o src/api/schema.d.ts",
+    "css:shared": "node scripts/crm-shared.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.3.7",
