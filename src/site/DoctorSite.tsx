@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
+import { DoctorArt } from '../lib/DoctorArt'
 import { Loading } from '../layout/Loading'
 import { LangSwitch } from './ClinicSite'
 import { RatingBadge, ReviewList } from './Reviews'
@@ -9,7 +10,7 @@ import { doctorPath } from './doctorPath'
 import { childrenBadge } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
 import './clinicSite.css'
-import { getJson, initials, useSiteLang } from './web'
+import { getJson, useSiteLang } from './web'
 
 export type DoctorPage = Schemas['DoctorPagesPage']
 
@@ -79,7 +80,7 @@ export function DoctorSite() {
       {header}
       <section className="site-hero doctor-hero">
         {d.photoUrl ? <img className="doctor-photo" src={d.photoUrl} alt={d.fullName} width={112} height={112} />
-          : <span className="doctor-photo initials" aria-hidden="true">{initials(d.fullName)}</span>}
+          : <DoctorArt doc={{ id: Number(id), fullName: d.fullName }} className="doctor-photo" />}
         <div className="doctor-hero-text">
           <h1>{d.fullName}</h1>
           <p className="doctor-specialty">{d.specialty ?? t.dentist}</p>

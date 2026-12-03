@@ -10,6 +10,7 @@ import { clinicCode, type ClinicPage } from './web'
 import { clinicServicePages, pageOfGroup, serviceUrl } from '../lib/servicePages'
 import { MorePanels } from './ClinicMore'
 import { IgIcon } from './ClinicContact'
+import { photoAlt, SAMPLE_TEXTS, sitePhotos, type SitePhoto } from '../lib/samplePhotos'
 
 /**
  * Разделы страницы клиники как сайта (V291 бэкенда): плитки-цифры, «О клинике», «Что есть в клинике», фото помещений с
@@ -37,6 +38,8 @@ const TEXTS = {
     about: 'О клинике', amenities: 'Что есть в клинике', implants: 'Импланты', from: (n: string) => `от ${n} сом`,
     photos: 'Какая она — наша клиника', photo: (i: number, n: number) => `Фото ${i} из ${n}`, close: 'Закрыть', prev: 'Предыдущее', next: 'Следующее',
     more: (n: number) => `ещё ${n} фото`, count: (n: number) => `${n} фото`,
+    sampleEyebrow: 'Фото-примеры', sampleTitle: 'Какой бывает хорошая стоматология', sampleLead: 'Это фото-примеры — клиника скоро добавит фото своих кабинетов.',
+    sampleCredits: 'Фото-примеры: Wikimedia Commons, лицензии CC BY и CC BY-SA.', sampleAuthors: 'Авторы и лицензии',
     faq: 'Частые вопросы', contacts: 'Как добраться и контакты', landmark: 'Ориентир', hours: 'Часы работы', dayOff: 'выходной', today: 'сегодня',
     gis: 'Открыть в 2ГИС', google: 'Google Карты', payments: 'Оплата', cash: 'Наличные', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
     call: 'Позвонить', whatsapp: 'Написать в WhatsApp', map: 'Схема: клиника на карте — открыть в 2ГИС',
@@ -56,6 +59,8 @@ const TEXTS = {
     about: 'Клиника жөнүндө', amenities: 'Клиникада эмне бар', implants: 'Импланттар', from: (n: string) => `${n} сомдон баштап`,
     photos: 'Биздин клиника кандай', photo: (i: number, n: number) => `${n} сүрөттүн ${i}-сү`, close: 'Жабуу', prev: 'Мурунку', next: 'Кийинки',
     more: (n: number) => `дагы ${n} сүрөт`, count: (n: number) => `${n} сүрөт`,
+    sampleEyebrow: 'Сүрөт-мисалдар', sampleTitle: 'Жакшы стоматология кандай болот', sampleLead: 'Бул сүрөт-мисалдар — клиника жакында өз кабинеттеринин сүрөттөрүн кошот.',
+    sampleCredits: 'Сүрөт-мисалдар: Wikimedia Commons, CC BY жана CC BY-SA лицензиялары.', sampleAuthors: 'Авторлор жана лицензиялар',
     faq: 'Көп берилүүчү суроолор', contacts: 'Кантип жетүү жана байланыш', landmark: 'Белги', hours: 'Иш убактысы', dayOff: 'дем алыш', today: 'бүгүн',
     gis: '2ГИСте ачуу', google: 'Google Карталар', payments: 'Төлөм', cash: 'Накталай', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
     call: 'Чалуу', whatsapp: 'WhatsApp’ка жазуу', map: 'Схема: клиника картада — 2ГИСте ачуу',
@@ -161,8 +166,8 @@ export function ClinicAbout({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang
   const text = siteAbout(d, lang)
   const have = AMENITIES.filter((a) => d.profile?.amenities.includes(a.code) && !PAYMENT_AMENITIES.includes(a.code))
   const brands = d.profile?.implantBrands
-  // Первое фото уже в первом экране — здесь следующие два, если фото хватает
-  const all = d.photos ?? []
+  // Первое фото уже в первом экране — здесь следующие два, если фото хватает; своих нет — фото-примеры (lib/samplePhotos)
+  const all = sitePhotos(d.photos, lang, audienceOf(d.profile) === 'KIDS').photos
   const photos = all.length >= 3 ? all.slice(1, 3) : all.slice(0, 2)
   if (!text && !have.length && !brands) return null
   return (
@@ -176,7 +181,13 @@ export function ClinicAbout({ d, lang, id, onBook }: { d: ClinicPage; lang: Lang
           </div>
           {photos.length > 0 && (
             <div className={`cs-about-photos n${photos.length}`}>
-              {photos.map((p) => <img key={p.id} className="cs-glass" src={p.url} alt={p.caption ?? t.photo(all.indexOf(p) + 1, all.length)} loading="lazy" decoding="async" />)}
+              {photos.map((p) => (
+                <span key={p.id} className="cs-about-photo cs-glass">
+                  <img src={p.url} srcSet={p.srcSet} sizes="(min-width: 1000px) 360px, 50vw" alt={photoAlt(p, lang, t.photo(all.indexOf(p) + 1, all.length))}
+                    loading="lazy" decoding="async" />
+                  {p.sample && <SampleBadge lang={lang} />}
+                </span>
+              ))}
             </div>
           )}
         </section>
@@ -275,32 +286,43 @@ const MOSAIC = 8
 /** Галерея помещений мозаикой (первое фото крупно): ленивая загрузка, по нажатию — во весь экран с листанием. */
 export function ClinicGallery({ d, lang, id }: { d: ClinicPage; lang: Lang; id: string }) {
   const t = TEXTS[lang]
-  const photos = d.photos ?? []
+  const { photos, sample } = sitePhotos(d.photos, lang, audienceOf(d.profile) === 'KIDS')
   const [open, setOpen] = useState<number | null>(null)
-  if (!photos.length) return null
   const shown = photos.slice(0, MOSAIC)
   const rest = photos.length - shown.length
+  const alt = (p: SitePhoto, i: number) => photoAlt(p, lang, t.photo(i + 1, photos.length))
   return (
     <Band id={id} labelledBy="cs-photos-title">
-      <SectionHead id="cs-photos-title" eyebrow={`${t.tourEyebrow} · ${t.count(photos.length)}`} title={t.photos} />
+      {/* Примеры — не «наша клиника»: другой заголовок и строка, что это примеры */}
+      {sample ? <SectionHead id="cs-photos-title" eyebrow={`${t.sampleEyebrow} · ${t.count(photos.length)}`} title={t.sampleTitle} lead={t.sampleLead} />
+        : <SectionHead id="cs-photos-title" eyebrow={`${t.tourEyebrow} · ${t.count(photos.length)}`} title={t.photos} />}
       <ul className={`cs-gallery n${shown.length}`}>
         {shown.map((p, i) => (
           <li key={p.id}>
-            <button type="button" onClick={() => setOpen(i)} aria-label={`${p.caption ?? t.photo(i + 1, photos.length)} — открыть`}>
-              <img src={p.url} alt={p.caption ?? t.photo(i + 1, photos.length)} loading="lazy" decoding="async" />
+            <button type="button" onClick={() => setOpen(i)} aria-label={`${alt(p, i)} — открыть`}>
+              <img src={p.url} srcSet={p.srcSet} sizes="(min-width: 640px) 25vw, 50vw" alt={alt(p, i)} loading="lazy" decoding="async" />
+              {p.sample && <SampleBadge lang={lang} />}
               {p.caption && <span className="cs-gallery-caption">{p.caption}</span>}
               {rest > 0 && i === shown.length - 1 && <span className="cs-gallery-more">+{rest}<span>{t.more(rest)}</span></span>}
             </button>
           </li>
         ))}
       </ul>
-      {open != null && <Lightbox photos={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} t={t} />}
+      {/* Лицензии CC BY / CC BY-SA требуют указать авторов — строка под примерами со ссылкой на список */}
+      {sample && <p className="cs-sample-credits hint small">{t.sampleCredits} <a href={`${import.meta.env.BASE_URL}samples/CREDITS.html`} target="_blank"
+        rel="noopener noreferrer">{t.sampleAuthors}</a></p>}
+      {open != null && <Lightbox photos={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} t={t} lang={lang} />}
     </Band>
   )
 }
 
-function Lightbox({ photos, index, onIndex, onClose, t }: {
-  photos: NonNullable<ClinicPage['photos']>; index: number; onIndex: (i: number) => void; onClose: () => void; t: (typeof TEXTS)['ru']
+/** Плашка «Фото-пример» в углу фото: это не помещения клиники, а общий пример (lib/samplePhotos). */
+export function SampleBadge({ lang }: { lang: Lang }) {
+  return <span className="cs-sample-badge" aria-hidden="true">{SAMPLE_TEXTS[lang].badge}</span>
+}
+
+function Lightbox({ photos, index, onIndex, onClose, t, lang }: {
+  photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; t: (typeof TEXTS)['ru']; lang: Lang
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const touch = useRef<number | null>(null)
@@ -318,7 +340,7 @@ function Lightbox({ photos, index, onIndex, onClose, t }: {
   }, [])
   const p = photos[index]!
   return (
-    <div className="cs-lightbox" role="dialog" aria-modal="true" aria-label={p.caption ?? t.photo(index + 1, n)} tabIndex={-1} ref={ref}
+    <div className="cs-lightbox" role="dialog" aria-modal="true" aria-label={photoAlt(p, lang, t.photo(index + 1, n))} tabIndex={-1} ref={ref}
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose()
         if (e.key === 'ArrowRight') go(1)
@@ -334,8 +356,8 @@ function Lightbox({ photos, index, onIndex, onClose, t }: {
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <button type="button" className="cs-lightbox-close" onClick={onClose} aria-label={t.close}>×</button>
       <figure>
-        <img src={p.url} alt={p.caption ?? t.photo(index + 1, n)} />
-        <figcaption>{p.caption ? `${p.caption} · ` : ''}{index + 1} / {n}</figcaption>
+        <img src={p.url} alt={photoAlt(p, lang, t.photo(index + 1, n))} />
+        <figcaption>{p.sample ? `${SAMPLE_TEXTS[lang].badge} · ` : ''}{p.caption ? `${p.caption} · ` : ''}{index + 1} / {n}</figcaption>
       </figure>
       {n > 1 && <>
         <button type="button" className="cs-lightbox-nav prev" onClick={() => go(-1)} aria-label={t.prev}>‹</button>

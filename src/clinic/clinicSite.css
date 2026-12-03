@@ -15,6 +15,9 @@
 .cs-faq-add .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 
 .cs-photo-rule { margin: 0; padding: 8px 12px; border-radius: var(--r-md); }
+/* Своих фото нет — на сайте фото-примеры (lib/samplePhotos): подсказка загрузить свои */
+.cs-sample-hint { margin: 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); }
+.cs-sample-hint .link { text-decoration: underline; font-weight: 600; }
 .cs-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .cs-photo { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .cs-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-md); background: var(--sunken); }
@@ -37,6 +40,9 @@
 .my-site-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s; }
 .my-site-todo { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
 .my-site-todo .link { text-align: left; }
+.my-site-samples { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); }
+.my-site-samples p { margin: 0; }
+.my-site-samples .link { font-weight: 600; text-decoration: underline; }
 .my-site-qr summary { cursor: pointer; color: var(--link); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .my-site-bar span { transition: none; } }
 

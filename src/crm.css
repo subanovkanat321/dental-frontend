@@ -895,6 +895,9 @@ button.grid-head:not(:disabled):hover .grid-head-name { color: var(--link); }
 .own-doctor-head { display: flex; align-items: center; gap: 14px; grid-column: 1 / -1; }
 .own-doctor-head img, .own-doctor-head .photo-empty { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
 .own-doctor-head .photo-empty { display: grid; place-items: center; background: var(--accent-soft); color: var(--link); font: 700 1.3rem var(--display); }
+/* Нет фото — рисунок врача (lib/DoctorArt), как на сайте клиники */
+svg.photo-empty { overflow: hidden; }
+.profile-art-hint { margin: 0 0 6px; font-size: .86rem; color: var(--wait-ink); }
 .own-doctor-head h2 { margin: 0; font: 600 1.15rem var(--display); }
 .own-doctor-head p { margin: 2px 0 0; }
 .doctor-work > :is(.form, section) + :is(.form, section, div) { padding-top: 12px; border-top: 1px solid var(--separator); }

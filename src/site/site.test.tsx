@@ -374,9 +374,10 @@ test('страница клиники как сайт: разделы по по�
   render(<ClinicSite />)
   expect(await screen.findByRole('heading', { level: 1, name: 'Улыбка' })).toBeInTheDocument()
   const nav = screen.getByRole('navigation', { name: 'Разделы страницы' })
-  expect(within(nav).getAllByRole('link').slice(1).map((a) => a.textContent)).toEqual(['О клинике', 'Услуги', 'Цены', 'Врачи', 'Как добраться'])
+  expect(within(nav).getAllByRole('link').slice(1).map((a) => a.textContent)).toEqual(['О клинике', 'Услуги', 'Цены', 'Врачи', 'Фото', 'Как добраться'])
   const titles = screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('.cs-form')).map((h) => h.textContent)
-  expect(titles).toEqual(['О клинике', 'Услуги', 'Цены на услуги', 'Врачи', 'Как добраться и контакты', 'Записаться онлайн'])
+  // Своих фото нет — галерея фото-примеров с честным заголовком (lib/samplePhotos)
+  expect(titles).toEqual(['О клинике', 'Услуги', 'Цены на услуги', 'Врачи', 'Какой бывает хорошая стоматология', 'Как добраться и контакты', 'Записаться онлайн'])
   // Клиника не написала «О клинике» — честный автотекст из её данных
   expect(screen.getByRole('region', { name: 'О клинике' })).toHaveTextContent('Стоматология, Бишкек, Шевченко 6: 1 врач, запись онлайн.')
   expect(screen.getByRole('link', { name: 'Записаться к врачу' })).toHaveAttribute('href', '/c/abc123?doctor=3#book')

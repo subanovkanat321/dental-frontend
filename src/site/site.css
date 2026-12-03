@@ -294,7 +294,7 @@ body.site {
 /* Страница врача /c/<код>/d/<id> (V282 бэкенда) */
 .doctor-hero { align-items: flex-start; }
 .doctor-hero .doctor-photo { flex: none; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; background: var(--card); }
-.doctor-photo.initials { display: grid; place-items: center; color: var(--link); font: 600 2rem var(--display); }
+.doctor-photo.doctor-art { overflow: hidden; }
 .doctor-hero-text { display: grid; gap: 6px; min-width: 0; }
 .doctor-hero-text h1 { margin: 0; }
 .doctor-hero-text p { margin: 0; }

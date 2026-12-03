@@ -45,8 +45,8 @@
 
 .csv-doctors { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .csv-doctor { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
-.csv-doctor img, .csv-doctor-initials { flex: none; width: 88px; height: 88px; border-radius: 20px; object-fit: cover; }
-.csv-doctor-initials { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 1.6rem; }
+.csv-doctor img, .csv-doctor-art { flex: none; width: 88px; height: 88px; border-radius: 20px; object-fit: cover; }
+.csv-doctor-art { overflow: hidden; }
 .csv-doctor > div { display: grid; gap: 4px; min-width: 0; }
 .csv-doctor h3 { margin: 0; font-size: 17px; }
 .csv-doctor h3 a { color: inherit; text-decoration: none; }

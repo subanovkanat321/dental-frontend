@@ -56,6 +56,9 @@ test('админ: карточка врача, который ещё не вош
 
   const patients = within(panel).getByRole('region', { name: 'Для пациентов' })
   expect(patients).toHaveTextContent('Врач ещё не вошёл — можно заполнить черновик')
+  // Фото нет — рисунок, как на сайте клиники, и подсказка загрузить своё
+  expect(patients).toHaveTextContent('Пока фото нет — на сайте клиники рисунок')
+  expect(patients.querySelector('svg.doctor-art')).not.toBeNull()
   const form = within(patients).getByRole('form', { name: 'Данные врача' })
   await user.type(within(form).getByRole('textbox', { name: /Кратко/ }), 'хирург')
   await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
