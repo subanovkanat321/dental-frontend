@@ -1,12 +1,15 @@
-import { screen, within } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
+import { createQueryClient } from '../../api/queryClient'
 import { rememberLaunch } from '../../lib/deepLink'
 import { addDays, slotInstant, todayIn } from '../../lib/time'
 import { renderApp } from '../../test/fixtures'
 import { server } from '../../test/server'
+import { Cabinet } from './Cabinet'
 
 /**
  * «Мой кабинет» (/me, ADR 0011 бэкенда, дополнение): ссылка из бота /me#t=… — секрет сразу снят с адреса и обменян на
@@ -163,4 +166,14 @@ test('/me без входа и без ссылки — подсказка отк
   )
   renderApp()
   expect(await screen.findByText(/напишите боту \/cabinet/)).toBeInTheDocument()
+})
+
+test('кабинет и экраны Mini App держат «Мою улыбку» под одним ключом кэша: одно чтение, одна инвалидация', async () => {
+  patientData()
+  const client = createQueryClient({ queries: { retry: false } })
+  render(<QueryClientProvider client={client}><Cabinet me={me()} onOpenApp={() => {}} /></QueryClientProvider>)
+  expect(await screen.findByRole('heading', { level: 1, name: 'Здравствуйте, Жылдыз' })).toBeInTheDocument()
+  // Тот же ключ, что у SmileScreen, TeethScreen, ForYou («Перенести», «План» из кабинета открывают их без нового запроса)
+  await waitFor(() => expect(client.getQueryData(['patient-smile'])).toBeTruthy())
+  expect(client.getQueryData(['smile'])).toBeUndefined()
 })
