@@ -4496,6 +4496,50 @@
         }
       }
     },
+    "/api/clinic/review-change" : {
+      "get" : {
+        "tags" : [ "review-settings-controller" ],
+        "operationId" : "change_2",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewSettingsControllerReviewChangeView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "review-settings-controller" ],
+        "operationId" : "updateChange",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewSettingsControllerReviewChangeView"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewSettingsControllerReviewChangeView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/reminder-template" : {
       "put" : {
         "tags" : [ "clinic-controller" ],
@@ -27515,6 +27559,14 @@
           }
         }
       },
+      "ReviewSettingsControllerReviewChangeView" : {
+        "properties" : {
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "ClinicControllerReminderRequest" : {
         "properties" : {
           "reminderTemplate" : {
@@ -28930,6 +28982,10 @@
           },
           "published" : {
             "type" : "boolean"
+          },
+          "changeUntil" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
         "required" : [ "canComment", "clinicName", "commented", "published", "startAt" ]

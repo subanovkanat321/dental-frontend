@@ -7,7 +7,18 @@ import { SubHeader } from './SubHeader'
 type View = Schemas['ReviewSettingsControllerReviewTimingView']
 type Timing = NonNullable<View['timing']>
 
+type Change = Schemas['ReviewSettingsControllerReviewChangeView']
+
 const KEY = ['review-timing']
+
+const CHANGE_KEY = ['review-change']
+
+/** «Пациент может изменить оценку» (V314): сколько дней после первой оценки; первый — по умолчанию. */
+const CHANGE_OPTIONS: [number, string, string][] = [
+  [0, 'Нельзя', 'Оценка ставится один раз — как было раньше.'],
+  [7, 'В течение 7 дней', 'Передумал — может поставить другую оценку в течение недели после первой.'],
+  [30, 'В течение 30 дней', 'Например, оценил сразу, а результат лечения стал ясен позже.'],
+]
 
 /** Варианты — как ReviewTiming на сервере (V224); первый — по умолчанию. */
 const OPTIONS: [Timing, string, string][] = [
@@ -18,7 +29,8 @@ const OPTIONS: [Timing, string, string][] = [
 
 /**
  * «Настройки → Сообщения пациентам → Оценка приёма» (только руководитель — сервер отвечает 403 остальным): когда бот спросит пациента
- * «Как прошёл приём?» и пять ⭐. Выбор сохраняется сразу, как переключатели «ИИ в клинике».
+ * «Как прошёл приём?» и пять ⭐, и может ли пациент потом изменить оценку (V314). Выбор сохраняется сразу, как
+ * переключатели «ИИ в клинике».
  */
 export function ReviewTimingPage({ onBack }: { onBack: () => void }) {
   const client = useQueryClient()
@@ -28,6 +40,12 @@ export function ReviewTimingPage({ onBack }: { onBack: () => void }) {
     onSuccess: (now) => client.setQueryData(KEY, now),
   })
   const value = change.isPending ? change.variables : current.data?.timing
+  const days = useQuery<Change, ApiError>({ queryKey: CHANGE_KEY, queryFn: () => unwrap(api.GET('/api/clinic/review-change')) })
+  const changeDays = useMutation<Change, ApiError, number>({
+    mutationFn: (d) => unwrap(api.PUT('/api/clinic/review-change', { body: { days: d } })),
+    onSuccess: (now) => client.setQueryData(CHANGE_KEY, now),
+  })
+  const daysValue = changeDays.isPending ? changeDays.variables : days.data?.days
   return (
     <section className="schedule-main">
       <SubHeader title="Оценка приёма" onBack={onBack} />
@@ -57,6 +75,26 @@ export function ReviewTimingPage({ onBack }: { onBack: () => void }) {
               {change.error && <p className="error" role="alert">{change.error.fieldErrors.timing ?? change.error.message}</p>}
             </section>
           )}
+      {days.data && (
+        <section className="card-block form" aria-label="Пациент может изменить оценку">
+          <fieldset>
+            <legend>Пациент может изменить оценку</legend>
+            {CHANGE_OPTIONS.map(([d, title, hint]) => (
+              <label key={d} className="check">
+                <input type="radio" name="review-change" value={d} checked={daysValue === d} disabled={changeDays.isPending}
+                  onChange={() => changeDays.mutate(d)} />
+                <span><strong>{title}</strong><span className="hint"> — {hint}</span></span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="hint small">
+            Менять может только сам пациент и тем же путём: в боте — кнопкой «✏️ Изменить оценку», по ссылке из WhatsApp — на
+            той же странице. Средняя оценка пересчитается сама. Врачу придёт уведомление, только если оценка стала низкой
+            (была 4–5 ⭐, стала 1–3).
+          </p>
+          {changeDays.error && <p className="error" role="alert">{changeDays.error.fieldErrors.days ?? changeDays.error.message}</p>}
+        </section>
+      )}
     </section>
   )
 }

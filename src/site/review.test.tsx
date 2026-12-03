@@ -138,3 +138,55 @@ test('5 ⭐ — «пару слов (необязательно)» и галоч
   expect(calls).toEqual([{ rating: 5 }, { text: 'Всё понравилось', published: true }])
   expect(await screen.findByRole('status')).toHaveTextContent('Спасибо за добрые слова!')
 })
+
+test('клиника разрешила менять оценку: «Изменить оценку» до даты окна — снова звёзды, текущая отмечена; после окна — 409', async () => {
+  window.history.replaceState(null, '', `/r/${TOKEN}`)
+  const UNTIL = '2026-11-23T08:00:00Z'
+  let rated: Page = { ...BASE, rating: 5, changeUntil: UNTIL }
+  const calls: unknown[] = []
+  let closed = false
+  server.use(
+    http.get(`*/web/review/${TOKEN}`, () => HttpResponse.json(rated)),
+    http.post(`*/web/review/${TOKEN}`, async ({ request }) => {
+      const body = await request.json() as { rating: number }
+      calls.push(body)
+      if (closed) {
+        return HttpResponse.json({ code: 'already-rated', detail: 'Оценка уже сохранена — спасибо!' }, { status: 409 })
+      }
+      rated = { ...rated, rating: body.rating, canComment: true }
+      return HttpResponse.json(rated)
+    }),
+  )
+  const user = userEvent.setup()
+  render(<ReviewPage />)
+  expect(await screen.findByText(/Оценку можно изменить до 23 ноября/)).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Изменить оценку' }))
+  expect(screen.getByRole('heading', { name: 'Новая оценка' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '5 из 5' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: 'Отмена' }))
+  expect(screen.getByRole('heading', { name: 'Спасибо за оценку!' })).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Изменить оценку' }))
+  await user.click(screen.getByRole('button', { name: '2 из 5' }))
+  expect(calls).toEqual([{ rating: 2 }])
+  expect(await screen.findByRole('heading', { name: 'Оценка изменена — спасибо!' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Что было не так?')).toBeInTheDocument()
+
+  // Окно закрылось, пока страница была открыта: сервер — 409, страница обновляется без «Изменить»
+  closed = true
+  rated = { ...rated, changeUntil: undefined }
+  await user.click(screen.getByRole('button', { name: 'Изменить оценку' }))
+  await user.click(screen.getByRole('button', { name: '1 из 5' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/уже/i)
+  expect(screen.queryByRole('button', { name: 'Изменить оценку' })).not.toBeInTheDocument()
+})
+
+test('кыргызча: «Бааны өзгөртүү»', async () => {
+  window.history.replaceState(null, '', `/r/${TOKEN}`)
+  localStorage.setItem('clinic.lang', 'ky')
+  server.use(http.get(`*/web/review/${TOKEN}`, () => HttpResponse.json({ ...BASE, rating: 4, changeUntil: '2026-12-10T08:00:00Z' } satisfies Page)))
+  render(<ReviewPage />)
+  expect(await screen.findByRole('button', { name: 'Бааны өзгөртүү' })).toBeInTheDocument()
+  expect(screen.getByText(/10-декабрь чейин/)).toBeInTheDocument()
+})
