@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { doctorArt, type ArtHair } from './doctorArt'
+import { doctorArt, type ArtDoctor, type ArtHair } from './doctorArt'
 
 /**
  * Рисунок врача без фото: мягкий портрет по плечи в белом халате, под халатом — форма цвета сайта клиники (var(--accent):
@@ -11,7 +11,7 @@ const SKIN = ['#F6D2B8', '#E9B894', '#C98F6B'] as const
 const SKIN_SHADE = ['#E8BC9E', '#D9A27C', '#B47A57'] as const
 const HAIR = ['#2B2220', '#4A3328', '#1C1A1A', '#7A5A44'] as const
 
-export function DoctorArt({ doc, className }: { doc: { id?: number | null; fullName?: string | null }; className?: string }) {
+export function DoctorArt({ doc, className }: { doc: ArtDoctor; className?: string }) {
   const spec = doctorArt(doc)
   const skin = SKIN[spec.skin]!
   const shade = SKIN_SHADE[spec.skin]!
@@ -19,7 +19,7 @@ export function DoctorArt({ doc, className }: { doc: { id?: number | null; fullN
   const scarf = spec.hair === 'scarf'
   return (
     <svg className={`doctor-art${className ? ` ${className}` : ''}`} viewBox="-50 40 300 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true"
-      focusable="false" data-hair={spec.hair} data-skin={spec.skin}>
+      focusable="false" data-gender={spec.gender} data-hair={spec.hair} data-skin={spec.skin}>
       <rect x="-100" width="400" height="200" style={{ fill: 'var(--accent-soft)' }} />
       <circle cx="100" cy="96" r="70" fill="#fff" opacity=".45" />
       <circle cx="172" cy="64" r="10" style={{ fill: 'var(--accent)' }} opacity=".14" />

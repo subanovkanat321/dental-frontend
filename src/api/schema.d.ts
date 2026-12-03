@@ -1428,6 +1428,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/doctors/{id}/art-gender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["artGender"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/doctors/{id}/admin": {
         parameters: {
             query?: never;
@@ -11718,6 +11734,7 @@ export interface components {
             telegramLinked: boolean;
             specialty?: string;
             languages?: string[];
+            artGender?: string;
         };
         PayRequisitesControllerDetails: {
             details?: string;
@@ -11775,6 +11792,9 @@ export interface components {
             /** Format: time-local */
             end?: string;
         };
+        DoctorControllerArtGenderRequest: {
+            artGender?: string;
+        };
         DoctorControllerAdminRole: {
             admin?: boolean;
         };
@@ -11793,6 +11813,7 @@ export interface components {
             role?: string;
             phone?: string;
             phoneOnly: boolean;
+            artGender?: string;
         };
         ClinicControllerRequest: {
             brandName?: string;
@@ -14687,6 +14708,7 @@ export interface components {
             /** Format: int32 */
             childrenFrom?: number;
             methods?: string[];
+            artGender?: string;
         };
         DoctorPagesSvc: {
             name: string;
@@ -14792,6 +14814,7 @@ export interface components {
             childrenFrom?: number;
             methods?: string[];
             groups?: ("EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER")[];
+            artGender?: string;
         };
         ClinicPageControllerHours: {
             days: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
@@ -20934,6 +20957,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChairOverview"][];
+                };
+            };
+        };
+    };
+    artGender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctorControllerArtGenderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorView"];
                 };
             };
         };

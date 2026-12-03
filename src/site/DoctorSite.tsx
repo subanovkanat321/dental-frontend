@@ -80,7 +80,7 @@ export function DoctorSite() {
       {header}
       <section className="site-hero doctor-hero">
         {d.photoUrl ? <img className="doctor-photo" src={d.photoUrl} alt={d.fullName} width={112} height={112} />
-          : <DoctorArt doc={{ id: Number(id), fullName: d.fullName }} className="doctor-photo" />}
+          : <DoctorArt doc={{ id: Number(id), fullName: d.fullName, artGender: d.artGender }} className="doctor-photo" />}
         <div className="doctor-hero-text">
           <h1>{d.fullName}</h1>
           <p className="doctor-specialty">{d.specialty ?? t.dentist}</p>

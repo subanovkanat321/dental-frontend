@@ -36,10 +36,18 @@ export function hashSeed(s: string): number {
   return h >>> 0
 }
 
-/** Вариант рисунка для врача: по id (есть) или по имени — детерминированно. */
-export function doctorArt(doc: { id?: number | null; fullName?: string | null }): DoctorArtSpec {
+/** Что нужно рисунку от врача: id, имя и выбор «мужчина / женщина» (V313, artGender: m, f; null — по фамилии). */
+export type ArtDoctor = { id?: number | null; fullName?: string | null; artGender?: string | null }
+
+/** Выбранный вручную пол рисунка (m, f) — или угаданный по фамилии, если не выбран. */
+export function artGenderOf(doc: ArtDoctor): ArtGender {
+  return doc.artGender === 'm' || doc.artGender === 'f' ? doc.artGender : guessGender(doc.fullName ?? '')
+}
+
+/** Вариант рисунка для врача: по id (есть) или по имени — детерминированно; пол — выбранный врачом или по фамилии. */
+export function doctorArt(doc: ArtDoctor): DoctorArtSpec {
   const name = doc.fullName ?? ''
-  const gender = guessGender(name)
+  const gender = artGenderOf(doc)
   const h = hashSeed(doc.id != null ? `doctor-${doc.id}` : name)
   const pool: readonly ArtHair[] = gender === 'f' ? FEMALE_HAIR : gender === 'm' ? MALE_HAIR : [...FEMALE_HAIR, ...MALE_HAIR]
   return { gender, hair: pool[h % pool.length]!, skin: (h >>> 4) % SKINS, hairColor: (h >>> 8) % HAIR_COLORS }

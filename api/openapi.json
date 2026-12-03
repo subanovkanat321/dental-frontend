@@ -4128,6 +4128,43 @@
         }
       }
     },
+    "/api/doctors/{id}/art-gender" : {
+      "put" : {
+        "tags" : [ "doctor-controller" ],
+        "operationId" : "artGender",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoctorControllerArtGenderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/doctors/{id}/admin" : {
       "put" : {
         "tags" : [ "doctor-controller" ],
@@ -26947,6 +26984,9 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "artGender" : {
+            "type" : "string"
           }
         },
         "required" : [ "active", "id", "telegramLinked" ]
@@ -27094,6 +27134,13 @@
         },
         "required" : [ "doctorId", "otherDoctorId" ]
       },
+      "DoctorControllerArtGenderRequest" : {
+        "properties" : {
+          "artGender" : {
+            "type" : "string"
+          }
+        }
+      },
       "DoctorControllerAdminRole" : {
         "properties" : {
           "admin" : {
@@ -27138,6 +27185,9 @@
           },
           "phoneOnly" : {
             "type" : "boolean"
+          },
+          "artGender" : {
+            "type" : "string"
           }
         },
         "required" : [ "active", "id", "phoneOnly" ]
@@ -34400,6 +34450,9 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "artGender" : {
+            "type" : "string"
           }
         },
         "required" : [ "clinicListed", "clinicName", "clinicUrl", "fullName", "id", "languages", "pageUrl", "rating", "reviews", "services" ]
@@ -34705,6 +34758,9 @@
               "type" : "string",
               "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
             }
+          },
+          "artGender" : {
+            "type" : "string"
           }
         },
         "required" : [ "fullName" ]
