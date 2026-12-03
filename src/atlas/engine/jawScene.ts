@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 import type { WisdomPosition } from '../content'
-import { ALL_FDI, fdiToIndex } from '../fdi'
-import { shapeOf, toothPlacement, WISDOM_BONE_TOP, WISDOM_NEIGHBOURS, WISDOM_POSES, WISDOM_SCALE, type JawShape } from '../geometry/jawModel'
+import { ALL_FDI, fdiToIndex, isUpper } from '../fdi'
+import { anteriorShift, ease, upperSideShift, HINGE, lerpPose, lowerMotion, lowerPoint, poseOf, type BiteType, type JawPose } from '../geometry/bite'
+import { shapeOf, toothPlacement, toothTip, WISDOM_BONE_TOP, WISDOM_NEIGHBOURS, WISDOM_POSES, WISDOM_SCALE, type JawShape } from '../geometry/jawModel'
 import type { Materials } from './materials'
 import { cloneSurface, applySurface } from './surface'
 
@@ -13,6 +14,13 @@ import { cloneSurface, applySurface } from './surface'
  */
 export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeometry>) {
   const root = new THREE.Group()
+  // Верхняя челюсть стоит на месте, нижняя двигается целиком (смыкание, вид прикуса) — своя группа с матрицей
+  const upperJaw = new THREE.Group()
+  const lowerJaw = new THREE.Group()
+  lowerJaw.matrixAutoUpdate = false
+  root.add(upperJaw, lowerJaw)
+  /** Места зубов и их исходная высота — передние зубы выдвигаются из десны по виду прикуса. */
+  const places: { group: THREE.Group; x: number; y: number; z: number; upper: boolean }[] = []
   // Белый зуб + свечение пересвечивается в белый — поэтому выделенный зуб и сам бирюзовый
   const highlight = cloneSurface(m.toothJaw)
   highlight.color.set('#62d8cb')
@@ -34,15 +42,73 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     mesh.userData.fdi = fdi
     teeth[fdiToIndex(fdi)!] = mesh
     place.add(mesh)
-    root.add(place)
+    places.push({ group: place, x: p.x, y: p.y, z: p.z, upper: p.upper })
+    ;(p.upper ? upperJaw : lowerJaw).add(place)
   }
   const gums = [gumGeometry(true), gumGeometry(false)]
-  for (const geo of gums) {
+  // Исходные вершины десны: при выдвижении передних зубов десна гнётся вместе с ними (тот же сдвиг по z)
+  const gumBase = gums.map((g) => Float32Array.from(g.getAttribute('position').array))
+  gums.forEach((geo, i) => {
     const mesh = new THREE.Mesh(geo, m.gumJaw)
     mesh.receiveShadow = true
-    root.add(mesh)
-  }
+    ;(i === 0 ? upperJaw : lowerJaw).add(mesh)
+  })
   let selected: number | null = null
+
+  // Положение челюстей: плавный переход from → to за `duration` секунд с момента `since`
+  let bite: BiteType = 'normal'
+  let closed = false
+  let from: JawPose = poseOf(bite, closed)
+  let to: JawPose = from
+  let pose: JawPose = from
+  let since = -10
+  let duration = 0
+  /** Сменили вид прикуса при сомкнутых зубах — по пути приоткрыть рот, чтобы зубы не проходили сквозь друг друга. */
+  let reopen = 0
+  let applied: JawPose | null = null
+
+  const hinge = new THREE.Matrix4()
+  const rot = new THREE.Matrix4()
+  function apply(p: JawPose) {
+    if (applied && (Object.keys(p) as (keyof JawPose)[]).every((k) => Math.abs(p[k] - applied![k]) < 1e-5)) return
+    const eChanged = !applied || applied.eU !== p.eU || applied.eL !== p.eL || applied.cU !== p.cU
+    applied = p
+    const mo = lowerMotion(p)
+    // Как lowerPoint: повернуть вокруг оси суставов, затем сдвинуть
+    lowerJaw.matrix.makeTranslation(mo.dx, mo.dy + HINGE.y, mo.dz + HINGE.z)
+      .multiply(rot.makeRotationY(mo.yaw))
+      .multiply(rot.makeRotationX(mo.pitch))
+      .multiply(hinge.makeTranslation(0, -HINGE.y, -HINGE.z))
+    lowerJaw.matrixWorldNeedsUpdate = true
+    if (!eChanged) return
+    for (const t of places) {
+      t.group.position.y = t.y + anteriorShift(t.z, t.upper, p)
+      t.group.position.x = t.x + (t.upper ? upperSideShift(t.x, t.z, p) : 0)
+    }
+    gums.forEach((geo, i) => {
+      const pos = geo.getAttribute('position') as THREE.BufferAttribute
+      const base = gumBase[i]!
+      const arr = pos.array as Float32Array
+      for (let v = 0; v < arr.length; v += 3) {
+        arr[v + 1] = base[v + 1]! + anteriorShift(base[v + 2]!, i === 0, p)
+        if (i === 0) arr[v] = base[v]! + upperSideShift(base[v]!, base[v + 2]!, p)
+      }
+      pos.needsUpdate = true
+      geo.computeVertexNormals()
+      geo.computeBoundingBox()
+      geo.computeBoundingSphere()
+    })
+  }
+  apply(pose)
+
+  function go(next: JawPose, time: number, seconds: number, viaOpen: boolean) {
+    from = pose
+    to = next
+    since = time
+    duration = seconds
+    reopen = viaOpen ? Math.min(1, from.closed, to.closed) : 0
+    if (seconds <= 0) { pose = to; apply(pose) }
+  }
 
   return {
     root,
@@ -59,8 +125,54 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
       m.gumJaw.depthWrite = !show
       m.gumJaw.needsUpdate = true
     },
+    /** Вид прикуса; animate = false — сразу в конечное положение (без анимаций в системе). */
+    setBite(next: BiteType, time: number, animate: boolean) {
+      if (next === bite) return
+      const wasClosed = pose.closed > 0.5
+      bite = next
+      go(poseOf(bite, closed), time, animate ? 1.1 : 0, wasClosed && closed)
+    },
+    setClosed(next: boolean, time: number, animate: boolean) {
+      if (next === closed) return
+      closed = next
+      go(poseOf(bite, closed), time, animate ? 0.9 : 0, false)
+    },
+    /** Идёт ли движение (тени пересчитывать каждый кадр). */
+    moving(time: number) {
+      return time - since < duration + 0.05
+    },
+    /**
+     * Где метка зуба сейчас: над коронкой; у сомкнутых зубов коронку закрывает другая челюсть — тогда над шейкой,
+     * на десне.
+     */
+    labelPoint(fdi: number): [number, number, number] {
+      const [x, y, z] = toothTip(fdi)
+      const p = toothPlacement(fdi)
+      const upper = isUpper(fdi)
+      const shift = anteriorShift(p.z, upper, pose)
+      // Над шейкой — со стороны десны (у верхнего зуба выше, у нижнего ниже)
+      const gumY = upper ? p.y + 0.32 : p.y - 0.32
+      const at: [number, number, number] = [x + (upper ? upperSideShift(p.x, p.z, pose) : 0), y + (gumY - y) * pose.closed + shift, z]
+      return upper ? at : lowerPoint(at, pose)
+    },
+    /** На время подгонки камеры — раскрытое положение: смыкание и вид прикуса не двигают камеру. */
+    withFitPose<T>(fn: () => T): T {
+      const keep = pose
+      apply(poseOf('normal', false))
+      root.updateMatrixWorld(true)
+      try { return fn() } finally { apply(keep); root.updateMatrixWorld(true) }
+    },
     update(time: number) {
       highlight.emissiveIntensity = 0.25 + 0.2 * Math.sin(time * 4)
+      if (duration > 0 && time - since <= duration + 0.05) {
+        const k = ease((time - since) / duration)
+        pose = lerpPose(from, to, k)
+        if (reopen) pose.closed = Math.max(0, pose.closed - 0.75 * reopen * Math.sin(Math.PI * Math.min(1, (time - since) / duration)))
+        apply(pose)
+      } else if (pose !== to) {
+        pose = to
+        apply(pose)
+      }
     },
     dispose() {
       for (const g of gums) g.dispose()
