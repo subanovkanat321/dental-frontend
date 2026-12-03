@@ -49,7 +49,7 @@ export function RequestsBanner({ me, onOpen }: { me: Me; onOpen: (a: Appointment
       <div className="requests-banner-head">
         <span className="requests-banner-icon" aria-hidden="true">🆕</span>
         <p className="requests-banner-text">
-          <b>{requestsText(count)}</b> <span className="requests-banner-sub">— ждут подтверждения</span>
+          <b>{requestsText(count)}</b> <span className="requests-banner-sub">— {plural(count, 'ждёт', 'ждут', 'ждут')} подтверждения</span>
         </p>
         <button type="button" className="btn small requests-banner-btn" aria-expanded={open} onClick={() => setRequestsOpen(!open)}>
           {open ? 'Скрыть' : 'Посмотреть'}

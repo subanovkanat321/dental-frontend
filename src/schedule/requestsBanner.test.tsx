@@ -109,6 +109,8 @@ test('красное число у «Расписания» и «(N) Tish CRM» 
   expect(await within(await screen.findByRole('navigation', { name: 'Разделы' })).findByLabelText('Расписание: заявок ждут подтверждения — 1'))
     .not.toHaveClass('quiet')
   await waitFor(() => expect(document.title).toBe('(1) Tish CRM'))
+  // Одна заявка — «ждёт», не «ждут»
+  expect(within(await banner()).getByText('— ждёт подтверждения')).toBeInTheDocument()
   // Первое число после входа — не «новое»: тоста нет
   expect(screen.queryByText(/Новая заявка на запись/)).toBeNull()
 
