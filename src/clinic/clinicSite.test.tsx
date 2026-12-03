@@ -270,3 +270,31 @@ test('«Цвет сайта»: бирюзовый по умолчанию, вы�
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toMatchObject({ siteColor: 'BLUE' })
 })
+
+test('«Профиль клиники»: по умолчанию «Взрослая и детская», «Только детская» с детским цветом уходит с формой', async () => {
+  const sent: Schemas['ClinicProfile'][] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/profile', () => HttpResponse.json(empty)),
+    http.get('*/api/clinic/photos', () => HttpResponse.json([])),
+    http.get('*/web/clinic', () => HttpResponse.json(site)),
+    http.put('*/api/clinic/profile', async ({ request }) => {
+      const body = await request.json() as Schemas['ClinicProfile']
+      sent.push(body)
+      return HttpResponse.json(body)
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const form = await screen.findByRole('form', { name: 'Страница клиники для пациентов' })
+  const profile = within(form).getByRole('group', { name: 'Профиль клиники' })
+  expect(within(profile).getByRole('radio', { name: 'Взрослая и детская' })).toBeChecked()
+  await user.click(within(profile).getByRole('radio', { name: 'Только детская' }))
+  expect(within(profile).getByText(/Сайт говорит с родителями/)).toBeInTheDocument()
+  expect(within(form).getByText(/Стандартные тексты сменятся на детские/)).toBeInTheDocument()
+  await user.click(within(profile).getByRole('button', { name: 'Взять детский цвет' }))
+  expect(within(form).getByRole('radio', { name: /Детский/ })).toBeChecked()
+  await user.click(within(form).getByRole('button', { name: 'Сохранить страницу' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ audience: 'KIDS', siteColor: 'KIDS' })
+})

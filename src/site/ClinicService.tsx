@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { groupServices } from '../clinic/services'
-import { childrenBadge, clinicTitle, openState, openText } from '../lib/clinicSite'
+import { childrenBadge, clinicTitle, openState, openText, siteColorSuffix } from '../lib/clinicSite'
 import { doctorsOfGroup, pageOfGroup, servicePage, serviceSlugFromPath, serviceTitle, type ServicePageInfo } from '../lib/servicePages'
 import { Loading } from '../layout/Loading'
 import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
@@ -135,7 +135,7 @@ export function ClinicServicePage() {
   const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : d.telegramUrl, phones: d.phones, hours: d.hours, instagram: d.instagram, mapUrl: d.mapUrl }
   const bookDoctor = (doc: SiteDoctor) => (d.bookingUrl && !d.settingUp && doc.id != null ? `${home}?doctor=${doc.id}#book` : null)
   return (
-    <main className={`site-page clinic-site clinic-service${d.profile?.siteColor === 'BLUE' ? ' site-color-blue' : ''}`} ref={pageRef}>
+    <main className={`site-page clinic-site clinic-service${siteColorSuffix(d.profile?.siteColor)}`} ref={pageRef}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cs-header">
         <div className="cs-wrap cs-header-row">

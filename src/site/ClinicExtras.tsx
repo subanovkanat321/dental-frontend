@@ -1,5 +1,5 @@
 import { groupServices } from '../clinic/services'
-import { AMENITIES, starCounts } from '../lib/clinicSite'
+import { AMENITIES, audienceOf, starCounts } from '../lib/clinicSite'
 import { Band, SectionHead } from './ClinicSections'
 import { averageText, reviewDate } from './reviewText'
 import type { ClinicPage } from './web'
@@ -18,6 +18,7 @@ const TEXTS = {
     kidsText: 'Спокойно и без спешки — чтобы ребёнок не боялся стоматолога.',
     rating: (a: string) => `Оценка ${a} из 5`, ratingText: (c: number) => `По ${c} ${n(c, 'оценке', 'оценкам', 'оценкам')} пациентов после настоящих приёмов.`,
     full: 'Всё лечение в одной клинике', fullText: (k: number) => `${k} ${n(k, 'направление', 'направления', 'направлений')} — от профилактики до протезирования.`,
+    kidsFull: (k: number) => `${k} ${n(k, 'направление', 'направления', 'направлений')} — от профилактики до ортодонтии.`,
     tech: 'Своё оборудование', sleep: 'Лечение во сне', sleepText: 'Наркоз или седация — для детей, при страхе и большом объёме работы.',
     weekend: (days: string) => `Принимаем ${days}.`, weekendText: (when: string) => `${when} — удобно прийти без отгула.`,
     evening: (end: string) => `Принимаем до ${end}.`, eveningText: 'Можно прийти после работы — запишитесь на удобное время.',
@@ -31,6 +32,7 @@ const TEXTS = {
     kidsText: 'Бала тиш доктурунан коркпошу үчүн шашпай, тынч.',
     rating: (a: string) => `Баа: 5тен ${a}`, ratingText: (c: number) => `Чыныгы кабыл алуулардан кийинки ${c} баа боюнча.`,
     full: 'Бардык дарылоо бир клиникада', fullText: (k: number) => `${k} багыт — алдын алуудан протездөөгө чейин.`,
+    kidsFull: (k: number) => `${k} багыт — алдын алуудан ортодонтияга чейин.`,
     tech: 'Өз жабдуубуз', sleep: 'Уйку менен дарылоо', sleepText: 'Наркоз же седация — балдарга, корккондо жана иш көп болгондо.',
     weekend: (days: string) => `${days} кабыл алабыз.`, weekendText: (when: string) => `${when} — жумуштан сурануусуз келсеңиз болот.`,
     evening: (end: string) => `Саат ${end} чейин кабыл алабыз.`, eveningText: 'Жумуштан кийин келсеңиз болот — ыңгайлуу убакытка жазылыңыз.',
@@ -58,10 +60,17 @@ function whyCards(d: ClinicPage, lang: Lang): Card[] {
   if (d.doctors.length >= 2) cards.push({ icon: '👩‍⚕️', title: t.team(d.doctors.length), text: t.teamText(exp.length ? Math.max(...exp) : null) })
   if (d.rating?.average != null && d.rating.count >= 3) cards.push({ icon: '⭐', title: t.rating(averageText(d.rating.average)), text: t.ratingText(d.rating.count) })
   const kidsFrom = d.doctors.map((doc) => doc.childrenFrom).filter((v): v is number => v != null && v < 18)
-  const kids = kidsFrom.length > 0 || d.services.some((s) => s.group === 'KIDS') || Boolean(d.profile?.amenities.includes('KIDS_ZONE'))
-  if (kids) cards.push({ icon: '🧸', title: t.kids(kidsFrom.length ? Math.min(...kidsFrom) : null), text: t.kidsText })
+  // Профиль клиники (V310): взрослой — о детях ни слова; детской — дети первой карточкой
+  const audience = audienceOf(d.profile)
+  const kids = audience !== 'ADULTS' && (audience === 'KIDS' || kidsFrom.length > 0 || d.services.some((s) => s.group === 'KIDS')
+    || Boolean(d.profile?.amenities.includes('KIDS_ZONE')))
+  if (kids) {
+    const card = { icon: '🧸', title: t.kids(kidsFrom.length ? Math.min(...kidsFrom) : null), text: t.kidsText }
+    if (audience === 'KIDS') cards.unshift(card)
+    else cards.push(card)
+  }
   const groups = groupServices(d.services).filter((g) => g.group !== 'OTHER').length
-  if (groups >= 5) cards.push({ icon: '🦷', title: t.full, text: t.fullText(groups) })
+  if (groups >= 5) cards.push({ icon: '🦷', title: t.full, text: audience === 'KIDS' ? t.kidsFull(groups) : t.fullText(groups) })
   const tech = Object.keys(TECH).filter((code) => d.profile?.amenities.includes(code as never))
   if (tech.length) cards.push({ icon: '🔬', title: t.tech, text: tech.map((code) => TECH[code]![lang]).join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' })
   const sleep = AMENITIES.find((a) => (a.code === 'ANESTHESIA' || a.code === 'SEDATION') && d.profile?.amenities.includes(a.code))

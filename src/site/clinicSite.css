@@ -31,6 +31,21 @@ body.site:has(.clinic-site) { background: var(--page); }
   --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; --link: #6AA6F2; --page: #0C1621; } }
 /* Синий сайт: холодное пятно слева — мятное, чтобы фон не стал «весь синий» и остался спокойным */
 .clinic-site.site-color-blue .cs-bg .b2 { background: radial-gradient(closest-side, color-mix(in srgb, #5FC4B8 11%, transparent), transparent); }
+/*
+ * Детский цвет (V310, детские клиники): тёплый коралл действия и мятные пятна фона — мягко, не «мультяшно»; те же токены.
+ * Контраст (WCAG AA): белый на #C24E35 — 4,7:1; ссылки #B5462E на фоне #FBF6F2 — 5,0:1; #9A3520 на #FDE9E2 — 6,2:1;
+ * тёмная тема: #3A1208 на #F29A82 — 7,7:1, #F6B8A6 на #3A2019 — 8,8:1.
+ */
+.clinic-site.site-color-kids { --accent: #C24E35; --accent-hover: #A94430; --accent-text: #FFFFFF; --accent-soft: #FDE9E2; --accent-ink: #9A3520;
+  --link: #B5462E; --page: #FBF6F2; --cs-mint: #3FAE8E; }
+:root[data-theme=dark] .clinic-site.site-color-kids { --accent: #F29A82; --accent-hover: #F6B09D; --accent-text: #3A1208; --accent-soft: #3A2019;
+  --accent-ink: #F6B8A6; --link: #F4A68F; --page: #17110F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .clinic-site.site-color-kids { --accent: #F29A82; --accent-hover: #F6B09D;
+  --accent-text: #3A1208; --accent-soft: #3A2019; --accent-ink: #F6B8A6; --link: #F4A68F; --page: #17110F; } }
+/* Детский сайт: холодное пятно — мятное, нижнее — персиковое, центральное — мятное: тёплый и свежий фон без «радуги» */
+.clinic-site.site-color-kids .cs-bg .b2 { background: radial-gradient(closest-side, color-mix(in srgb, #5FC9A8 16%, transparent), transparent); }
+.clinic-site.site-color-kids .cs-bg .b3 { background: radial-gradient(closest-side, color-mix(in srgb, #F7B58C 20%, transparent), transparent); }
+.clinic-site.site-color-kids .cs-bg .b4 { background: radial-gradient(closest-side, color-mix(in srgb, #5FC9A8 10%, transparent), transparent); }
 
 .site-page.clinic-site h1, .site-page.clinic-site h2, .site-page.clinic-site h3, .site-page.clinic-site .btn { font-family: inherit; }
 
@@ -638,3 +653,26 @@ a.cs-map:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; 
 .cs-form .wiz-reasons .wiz-card.reason strong { font-weight: 600; white-space: nowrap; }
 .cs-form .wiz-reasons .wiz-card.reason[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: #fff; }
 .cs-form .wiz-reasons .wiz-card.reason.other { border-style: dashed; }
+
+/*
+ * Детская клиника (V310): «Первый визит — знакомство» — четыре шага карточками-стеклом с номером в мягком круге акцента; мятная
+ * капля у значка — второй цвет детской палитры. Мягко, без мультяшных рисунков: те же радиусы, шрифт и стекло, что у сайта.
+ */
+.cs-first-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.cs-first-steps li { position: relative; display: grid; align-content: start; gap: 8px; padding: 22px 20px 20px; border-radius: 24px; }
+.cs-first-num { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: .85rem; }
+.cs-first-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; font-size: 1.5rem;
+  background: color-mix(in srgb, var(--cs-mint, var(--accent)) 16%, var(--card)); }
+.cs-first-steps strong { font-size: 1.05rem; }
+.cs-first-steps li > span:last-child { color: var(--text-muted); line-height: 1.5; }
+.cs-first-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 20px; }
+.cs-first-price { margin: 0; font-weight: 700; color: var(--accent-ink); }
+@media (max-width: 900px) { .cs-first-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cs-first-steps { grid-template-columns: 1fr; gap: 12px; } .cs-first-foot .btn { width: 100%; } }
+.cs-reveal .cs-first-steps > :nth-child(2) { --cs-i: 1; }
+.cs-reveal .cs-first-steps > :nth-child(3) { --cs-i: 2; }
+.cs-reveal .cs-first-steps > :nth-child(4) { --cs-i: 3; }
+/* «Принимаем детей с N лет» в первом экране — мягкая таблетка акцента */
+.cs-kids-from { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin: 0; padding: 6px 14px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; font-size: .95rem; }

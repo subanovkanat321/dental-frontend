@@ -10,12 +10,13 @@ import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicBooking } from './ClinicBooking'
 import { ClinicPrices } from './ClinicPrices'
 import { ClinicWhy } from './ClinicExtras'
+import { ClinicFirstVisit, KidsFromNote } from './ClinicKids'
 import { Band, ClinicAbout, ClinicContacts, ClinicFaq, ClinicGallery, ClinicReviews, ClinicServiceCards, ClinicStats, SectionHead } from './ClinicSections'
 import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
 import { useActiveSection, useReveal } from './motion'
 import type { FreeWindow } from './FreeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
-import { brandInitial, nameSize, siteAbout, sloganParts, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, siteTexts } from '../lib/clinicSite'
+import { brandInitial, nameSize, siteAbout, sloganParts, childrenBadge, clinicTitle, doctorShort, openState, openText, PAYMENT_AMENITIES, audienceOf, siteColorSuffix, siteTexts } from '../lib/clinicSite'
 // Сайт клиники — один шрифт и плотные заголовки 700 (как olio.kg); файл шрифта грузится, только когда он нужен странице
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
@@ -66,6 +67,7 @@ const TEXTS = {
     experience: (n: number) => `опыт ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'год' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'года' : 'лет'}`,
     expShort: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'год' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'года' : 'лет'} опыта`,
     kicker: (city?: string | null) => (city ? `Стоматология · ${city}` : 'Стоматология'),
+    kidsKicker: (city?: string | null) => (city ? `Детская стоматология · ${city}` : 'Детская стоматология'), firstVisit: 'Первый визит',
     free: 'Ближайшее свободное время', freeToday: 'Свободно сегодня', freeTomorrow: 'Свободно завтра', freeAt: 'в', freeWith: 'у',
     freeBook: 'Записаться на это время', doctorsEyebrow: 'Команда клиники', doctorsSub: 'Выберите врача — запись сразу к нему.',
     promo: (code: string) => `Промокод ${code} — скидка по акции клиники. Он сам подставится в запись, а скидку применят на приёме.`,
@@ -86,6 +88,7 @@ const TEXTS = {
     experience: (n: number) => `тажрыйбасы ${n} жыл`,
     expShort: (n: number) => `${n} жыл тажрыйба`,
     kicker: (city?: string | null) => (city ? `Стоматология · ${city}` : 'Стоматология'),
+    kidsKicker: (city?: string | null) => (city ? `Балдар стоматологиясы · ${city}` : 'Балдар стоматологиясы'), firstVisit: 'Биринчи келүү',
     free: 'Жакынкы бош убакыт', freeToday: 'Бүгүн бош', freeTomorrow: 'Эртең бош', freeAt: 'саат', freeWith: 'дарыгер:',
     freeBook: 'Ушул убакытка жазылуу', doctorsEyebrow: 'Клиниканын командасы', doctorsSub: 'Дарыгерди тандаңыз — ошол замат ага жазыласыз.',
     promo: (code: string) => `${code} промокоду — клиниканын акциясы боюнча арзандатуу. Жазылууда өзү коюлат, арзандатууну кабыл алууда колдонушат.`,
@@ -188,8 +191,10 @@ export function ClinicSite() {
   const texts = d ? siteTexts(d, lang, t.tagline) : { slogan: null, faq: [] }
   const hasAmenities = Boolean(p?.implantBrands) || (p?.amenities ?? []).some((a) => !PAYMENT_AMENITIES.includes(a))
   const hasAbout = Boolean(d && siteAbout(d, lang))
+  const kidsOnly = audienceOf(p) === 'KIDS'
   const sections = d ? ([
     [hasAbout || hasAmenities, 'o-klinike', t.about],
+    [kidsOnly, 'pervyj-vizit', t.firstVisit],
     [d.services.length > 0, 'uslugi', t.services],
     [d.services.length > 0, 'ceny', t.prices],
     [d.doctors.length > 0, 'vrachi', t.doctors],
@@ -227,7 +232,7 @@ export function ClinicSite() {
   const isOpen = openState(d.hours)?.open
   const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours, instagram: d.instagram, mapUrl: d.mapUrl }
   return (
-    <main className={`site-page clinic-site${d.profile?.siteColor === 'BLUE' ? ' site-color-blue' : ''}`} ref={pageRef}>
+    <main className={`site-page clinic-site${siteColorSuffix(d.profile?.siteColor)}`} ref={pageRef}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cs-header">
         <div className="cs-wrap cs-header-row">
@@ -245,7 +250,7 @@ export function ClinicSite() {
         <div className="cs-hero-glow" aria-hidden="true" />
         <div className="cs-wrap cs-hero-grid">
           <div className="cs-hero-intro cs-reveal">
-            <p className="cs-kicker">{t.kicker(d.city)}{d.verified && <> · <VerifiedBadge lang={lang} className="cs-verified" /></>}</p>
+            <p className="cs-kicker">{kidsOnly ? t.kidsKicker(d.city) : t.kicker(d.city)}{d.verified && <> · <VerifiedBadge lang={lang} className="cs-verified" /></>}</p>
             <div className={`cs-title size-${nameSize(name)}`}>
               <span className="cs-monogram" aria-hidden="true">{brandInitial(name)}</span>
               <h1 id="cs-name"><NameText name={name} /></h1>
@@ -274,6 +279,7 @@ export function ClinicSite() {
             <div className="cs-hero-facts">
               {open && <p className={`cs-open ${isOpen ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{open}</p>}
               {d.address && <p className="cs-hero-address">📍 {d.address}</p>}
+              <KidsFromNote d={d} lang={lang} />
             </div>
             {slot && <NearestSlot slot={slot} t={t} />}
             {!webBooking && (
@@ -291,6 +297,7 @@ export function ClinicSite() {
         </div></div>
       )}
       {(hasAbout || hasAmenities) && <ClinicAbout d={d} lang={lang} id="o-klinike" onBook={online ? book : null} />}
+      <ClinicFirstVisit d={d} lang={lang} id="pervyj-vizit" onBook={online ? book : null} />
       <ClinicWhy d={d} lang={lang} onBook={online ? book : null} />
       <ClinicServiceCards d={d} lang={lang} onBook={online ? book : null} />
       <ClinicPrices page={d} code={code} lang={lang} id="ceny" onBook={online ? book : null} />

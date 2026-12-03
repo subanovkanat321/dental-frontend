@@ -78,3 +78,22 @@
 .cs-color-name { display: grid; gap: 2px; }
 .cs-color-name strong { display: flex; align-items: center; gap: 6px; }
 .cs-color.on .cs-color-name strong::after { content: '✓'; color: var(--accent-ink); }
+
+/* «Цвет сайта»: детская палитра — тем же классом, что на сайте клиники (site-color-kids) */
+.cs-color.site-color-kids { --accent: #C24E35; --accent-hover: #A94430; --accent-text: #FFFFFF; --accent-soft: #FDE9E2; --accent-ink: #9A3520; }
+:root[data-theme=dark] .cs-color.site-color-kids { --accent: #F29A82; --accent-text: #3A1208; --accent-soft: #3A2019; --accent-ink: #F6B8A6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cs-color.site-color-kids { --accent: #F29A82; --accent-text: #3A1208; --accent-soft: #3A2019; --accent-ink: #F6B8A6; } }
+.cs-color-options { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+/* «Профиль клиники»: переключатель из трёх (сегменты), под ним — что изменится */
+.cs-audience { border: 0; padding: 0; margin: 0; min-width: 0; }
+.cs-audience legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.cs-segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--r-lg, 10px); background: var(--sunken); }
+.cs-segmented label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 8px; border-radius: var(--r-md, 8px);
+  text-align: center; font-size: .9rem; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: background .15s, color .15s; }
+.cs-segmented label:hover { color: var(--text); }
+.cs-segmented label.on { background: var(--card); color: var(--primary-ink, var(--accent-ink)); box-shadow: 0 1px 2px rgb(15 42 48 / .12), 0 0 0 1px var(--line); }
+.cs-segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.cs-segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 520px) { .cs-segmented { grid-template-columns: 1fr; } .cs-segmented label { min-height: 44px; justify-content: flex-start; padding: 8px 12px; } }
+.cs-audience-color { margin-top: 4px; }

@@ -27514,7 +27514,11 @@
           },
           "siteColor" : {
             "type" : "string",
-            "enum" : [ "TEAL", "BLUE" ]
+            "enum" : [ "TEAL", "BLUE", "KIDS" ]
+          },
+          "audience" : {
+            "type" : "string",
+            "enum" : [ "MIXED", "KIDS", "ADULTS" ]
           }
         },
         "required" : [ "amenities", "faq" ]
@@ -27784,6 +27788,13 @@
           },
           "expireRemind" : {
             "type" : "boolean"
+          },
+          "welcomeEnabled" : {
+            "type" : "boolean"
+          },
+          "welcomeSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "earnPercent", "enabled", "spendPercent" ]
