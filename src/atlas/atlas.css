@@ -81,6 +81,18 @@
 .atlas-stages input[type='range'] { width: 220px; accent-color: var(--a-accent); }
 .atlas-step { font-size: 1.15rem; font-weight: 500; padding: 6px 14px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
 
+/* Прикус: чипы видов и «Сомкнуть/Раскрыть» одной строкой, под ними — что это и чем грозит */
+.atlas-bite { display: grid; gap: 6px; justify-items: center; max-width: 980px; }
+.atlas-bite-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.atlas-bites { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.atlas-bites button, .atlas .atlas-jaws {
+  min-height: 40px; padding: 6px 14px; border: 1px solid var(--a-line); border-radius: 999px; background: rgba(255, 255, 255, .05);
+  font-weight: 500; white-space: nowrap; transition: background .15s, border-color .15s;
+}
+.atlas .atlas-jaws { border-color: var(--a-accent); color: #5fd6c9; font-weight: 600; }
+.atlas-bite-note { margin: 0; max-width: 760px; min-height: calc(3 * 1.45em); text-align: center; color: var(--a-muted); font-size: .98rem; line-height: 1.45; }
+.atlas-bite-note strong { color: var(--a-text); font-weight: 600; }
+
 .atlas-fdi { display: grid; gap: 6px; justify-items: center; }
 .atlas-fdi-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
 .atlas-fdi-jaw { flex-basis: 100%; text-align: center; font-size: .78rem; opacity: .7; }
@@ -177,6 +189,12 @@
   .atlas .atlas-chips button { flex-shrink: 0; min-height: 38px; padding: 6px 14px; border-radius: 999px; font-size: .95rem; }
   .atlas-chips .atlas-num { min-width: 22px; height: 22px; margin-right: 6px; font-size: .78rem; }
   .atlas-stage-title, .atlas-stages input[type='range'] { display: none; }
+
+  /* Прикус: лента чипов листается, «Сомкнуть» — всегда видна справа; описание — в карточке над ними */
+  .atlas-bite { justify-items: stretch; gap: 4px; min-width: 0; width: 100%; max-width: none; }
+  .atlas-bite-row { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+  .atlas-bites { flex: 1; min-width: 0; }
+  .atlas .atlas-jaws { flex-shrink: 0; min-height: 38px; padding: 6px 12px; font-size: .95rem; }
 
   /* Челюсть: «Зуб по номеру ›» и «Корни» одной строкой; сетка — плотнее и ниже */
   .atlas-fdi { gap: 4px; }

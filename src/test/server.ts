@@ -183,6 +183,7 @@ export const server = setupServer(
   http.get('*/web/booking/short-days', () => HttpResponse.json([] satisfies Schemas['BookingServiceShortDay'][])),
   http.get('*/api/clinic/auto-reminders', () => HttpResponse.json({ enabled: true, hour: 18, minute: 0, hours: [12, 15, 18], prepTip: true, aftercareTips: false } satisfies Schemas['AutoRemindersControllerAutoRemindersView'])),
   http.get('*/api/clinic/review-timing', () => HttpResponse.json({ timing: 'TWO_HOURS' } satisfies Schemas['ReviewSettingsControllerReviewTimingView'])),
+  http.get('*/api/clinic/review-change', () => HttpResponse.json({ days: 0 } satisfies Schemas['ReviewSettingsControllerReviewChangeView'])),
   http.get('*/api/clinic/comeback-auto', () => HttpResponse.json({
     settings: { enabled: false, plan: true, recall: true, noShow: true, cancelled: true, sendHour: 11, dailyLimit: 20 },
   } satisfies Schemas['AutoComebacksView'])),

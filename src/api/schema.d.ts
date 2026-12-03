@@ -1572,6 +1572,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/review-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["change_2"];
+        put: operations["updateChange"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/reminder-template": {
         parameters: {
             query?: never;
@@ -11930,6 +11946,10 @@ export interface components {
             /** @enum {string} */
             timing?: "TWO_HOURS" | "EVENING" | "NEXT_DAY";
         };
+        ReviewSettingsControllerReviewChangeView: {
+            /** Format: int32 */
+            days?: number;
+        };
         ClinicControllerReminderRequest: {
             reminderTemplate?: string;
             reminderTemplateKy?: string;
@@ -12500,6 +12520,8 @@ export interface components {
             mapUrl?: string;
             googleUrl?: string;
             published: boolean;
+            /** Format: date-time */
+            changeUntil?: string;
         };
         ReviewLinkControllerComment: {
             text?: string;
@@ -21298,6 +21320,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewSettingsControllerReviewTimingView"];
+                };
+            };
+        };
+    };
+    change_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSettingsControllerReviewChangeView"];
+                };
+            };
+        };
+    };
+    updateChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewSettingsControllerReviewChangeView"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSettingsControllerReviewChangeView"];
                 };
             };
         };

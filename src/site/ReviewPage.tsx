@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
-import { dayLong, linkTranslator } from '../patient/linkTexts'
+import { dayLong, KY_MONTHS, linkTranslator } from '../patient/linkTexts'
 import { dateOf, timeOf } from '../lib/time'
 import { reviewToken } from './reviewToken'
 import { getJson, postJson, useSiteLang } from './web'
@@ -15,13 +15,24 @@ const MORE = {
     publish: 'Можно показать отзыв на странице клиники в Tish', publishHint: 'Подпишем именем и первой буквой фамилии, телефон не показываем.',
     published: 'Отзыв появится на странице клиники в Tish.', private: 'Отзыв видит только клиника.',
     saved: 'Спасибо за добрые слова! 🙏 Передали врачу.',
+    change: 'Изменить оценку', changeUntil: 'Оценку можно изменить до {date}.', changeTitle: 'Новая оценка',
+    changeAsk: 'Нажмите на звезду — прежняя оценка заменится.', changeCancel: 'Отмена', changed: 'Оценка изменена — спасибо!',
   },
   ky: {
     good: 'Кабыл алуу тууралуу бир-эки сөз жазыңыз (милдеттүү эмес)', goodHint: 'Дарыгер окуйт. Төмөнкү белгисиз пикирди клиника гана көрөт.',
     publish: 'Пикирди Tish’теги клиниканын барагында көрсөтсөк болот', publishHint: 'Атыңыз жана фамилияңыздын биринчи тамгасы менен кол коебуз, телефон көрсөтүлбөйт.',
     published: 'Пикир Tish’теги клиниканын барагында чыгат.', private: 'Пикирди клиника гана көрөт.',
     saved: 'Жылуу сөздөрүңүз үчүн рахмат! 🙏 Дарыгерге жеткирдик.',
+    change: 'Бааны өзгөртүү', changeUntil: 'Бааны {date} чейин өзгөртсөңүз болот.', changeTitle: 'Жаңы баа',
+    changeAsk: 'Жылдызды басыңыз — мурунку баа алмашат.', changeCancel: 'Жокко чыгаруу', changed: 'Баа өзгөрдү — рахмат!',
   },
+}
+
+/** «10 декабря» / «10-декабрь» — день окна «можно изменить оценку» (дата YYYY-MM-DD по Бишкеку). */
+function dayMonth(lang: 'ru' | 'ky', date: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  if (lang === 'ky') return `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]}`
+  return new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(d)
 }
 
 /**
@@ -33,6 +44,8 @@ const MORE = {
  * Под полем — галочка «Можно показать отзыв на странице клиники в Tish» (V281, по умолчанию выключена): без неё текст
  * видит только клиника. Имени пациента на странице нет — клиника, врач и дата.
  * Открыть ссылку — ничего не тратит: оценку ставит только нажатие на звезду.
+ * Клиника разрешила менять оценку (V314, 7 или 30 дней) и оценили по этой ссылке — сервер отдаёт changeUntil: под оценкой
+ * «Изменить оценку» и «можно до …»; нажали — снова пять звёзд, текущая отмечена. Окно закрылось — сервер ответит 409.
  */
 export function ReviewPage() {
   const token = reviewToken()
@@ -45,6 +58,9 @@ export function ReviewPage() {
   const [text, setText] = useState('')
   // Согласие на публикацию — по умолчанию нет: без галочки текст видит только клиника
   const [published, setPublished] = useState(false)
+  // «Изменить оценку» (V314): снова звёзды вместо благодарности
+  const [changing, setChanging] = useState(false)
+  const [changed, setChanged] = useState(false)
   const more = MORE[lang]
 
   useEffect(() => {
@@ -60,7 +76,12 @@ export function ReviewPage() {
     setError(null)
     const { status, data, problem } = await postJson<Page>(`/web/review/${token}${path}`, body)
     setBusy(false)
-    if (data) return setPage(data)
+    if (data) {
+      if (changing) setChanged(true)
+      setChanging(false)
+      return setPage(data)
+    }
+    setChanging(false)
     if (status === 404) return setState('gone')
     if (status === 409 && problem?.code === 'already-rated') {
       setError(t('reviewAlready'))
@@ -88,24 +109,32 @@ export function ReviewPage() {
               date: `${dayLong(lang, dateOf(page.startAt))}, ${timeOf(page.startAt)}`, doctor: page.doctorName ?? '',
             })}</p>
           </header>
-          {page.rating == null ? (
+          {page.rating == null || changing ? (
             <section className="review-ask" aria-labelledby="review-title">
-              <h1 id="review-title">{t('reviewTitle')}</h1>
-              <p>{t('reviewAsk')}</p>
-              <div className="review-stars" role="group" aria-label={t('reviewTitle')}>
+              <h1 id="review-title">{changing ? more.changeTitle : t('reviewTitle')}</h1>
+              <p>{changing ? more.changeAsk : t('reviewAsk')}</p>
+              <div className="review-stars" role="group" aria-label={changing ? more.changeTitle : t('reviewTitle')}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" disabled={busy} aria-label={t('reviewStar', { n })} onClick={() => void send('', { rating: n })}>
+                  <button key={n} type="button" disabled={busy} aria-label={t('reviewStar', { n })}
+                    aria-pressed={changing ? page.rating === n : undefined} onClick={() => void send('', { rating: n })}>
                     <span aria-hidden="true">★</span><span className="review-star-n">{n}</span>
                   </button>
                 ))}
               </div>
+              {changing && <button type="button" className="btn" disabled={busy} onClick={() => setChanging(false)}>{more.changeCancel}</button>}
             </section>
           ) : (
             <section className="review-done" aria-live="polite">
               <p className="review-given" aria-label={t('reviewStar', { n: page.rating })}>
                 {'★'.repeat(page.rating)}<span className="review-off">{'★'.repeat(5 - page.rating)}</span>
               </p>
-              <h1>{t('reviewThanks')}</h1>
+              <h1>{changed ? more.changed : t('reviewThanks')}</h1>
+              {page.changeUntil && (
+                <p className="review-change hint">
+                  {more.changeUntil.replace('{date}', dayMonth(lang, dateOf(page.changeUntil)))}{' '}
+                  <button type="button" className="btn small" onClick={() => { setError(null); setChanging(true) }}>{more.change}</button>
+                </p>
+              )}
               {page.rating >= 4 && <p>{t('reviewGood')}</p>}
               {page.rating >= 4 && (page.mapUrl || page.googleUrl) && (
                 <div className="review-public">
