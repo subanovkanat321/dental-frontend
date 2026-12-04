@@ -89,7 +89,7 @@ test('каталог: чип «Кыргызча» — когда хоть оди
   const user = userEvent.setup()
   render(<Directory />)
   await screen.findByRole('heading', { name: 'Дент' })
-  expect(screen.getByRole('link', { name: 'Врач Улыбка' })).toHaveAttribute('href', '/c/Улыбка/d/1')
+  expect(screen.getByRole('link', { name: /^Врач Улыбка/ })).toHaveAttribute('href', '/c/Улыбка/d/1')
   await user.click(screen.getByRole('button', { name: '🗣 Кыргызча' }))
   expect(screen.queryByRole('heading', { name: 'Дент' })).toBeNull()
   expect(screen.getByRole('heading', { name: 'Улыбка' })).toBeInTheDocument()

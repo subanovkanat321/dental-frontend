@@ -100,3 +100,20 @@ test('геопозицию не дали — понятная подсказка
   expect(await screen.findByText(/разрешите доступ к геопозиции/)).toBeInTheDocument()
   expect(cards()).toEqual(['Far', 'Near'])
 })
+
+test('карточка каталога ведёт на сайт клиники: название, «Сайт клиники →», строка врача (без своей страницы — к врачам клиники)', async () => {
+  backend([
+    clinic('Dent', { doctors: [{ fullName: 'Асель Демо' }, { fullName: 'Бакыт Демо', pageUrl: '/c/dent/d/1' }] }),
+    clinic('Smile'),
+  ])
+  window.history.replaceState(null, '', '/clinics')
+  render(<Directory />)
+  const name = await screen.findByRole('heading', { level: 2, name: 'Dent' })
+  expect(within(name).getByRole('link', { name: 'Dent' })).toHaveAttribute('href', '/c/dent')
+  const card = name.closest('article')!
+  expect(within(card).getByRole('link', { name: /Сайт клиники/ })).toHaveAttribute('href', '/c/dent')
+  expect(within(card).getByRole('link', { name: /Асель Демо/ })).toHaveAttribute('href', '/c/dent#vrachi')
+  expect(within(card).getByRole('link', { name: /Бакыт Демо/ })).toHaveAttribute('href', '/c/dent/d/1')
+  // Вход для сотрудников — в шапке, без отдельной полосы
+  expect(screen.getByRole('link', { name: /Вход в CRM/ })).toHaveAttribute('href', '/login')
+})

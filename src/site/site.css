@@ -93,10 +93,27 @@ body.site {
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .site-message { padding: 24px; text-align: center; }
 .site-message p { margin: 0 0 12px; }
-/* /clinics: «Вы врач или руководитель клиники? Войти в CRM» — для сотрудников */
-.site-staff { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 10px 14px;
-  border-radius: 12px; background: var(--card); border: 1px solid var(--separator); color: var(--text); text-decoration: none; font-size: .95rem; }
-.site-staff strong { color: var(--link); white-space: nowrap; }
+/*
+ * /clinics (2026-12-04, владелец: «слишком много места заняли»): вход для сотрудников — маленькой ссылкой в шапке, вместо
+ * большой шапки — тонкая строка: Тишка 44px, заголовок и одна строка подписи (на телефоне без подписи). «Подобрать клинику»
+ * с полем и услугами — на первом экране и на ноутбуке, и на телефоне.
+ */
+.dir-staff { white-space: nowrap; }
+.dir-narrow, .lang-switch .ls-short { display: none; }
+@media (max-width: 599px) {
+  .dir-wide, .lang-switch .ls-full { display: none; }
+  .dir-narrow, .lang-switch .ls-short { display: inline; }
+  .site-top-right:has(.dir-staff) { gap: 8px; }
+  .site-top-right .dir-staff { padding: 0 12px; }
+  .site-page .lang-switch.compact button { padding: 4px 10px; }
+}
+.dir-hero { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dir-hero img { flex: none; width: 44px; height: auto; }
+.dir-hero > div { min-width: 0; }
+.site-page .dir-hero h1 { margin: 0; font-size: 1.35rem; line-height: 1.2; }
+.dir-hero p { margin: 2px 0 0; overflow: hidden; color: var(--hint); font-size: .92rem; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 599px) { .dir-hero p { display: none; } .dir-hero img { width: 36px; } }
+@media (min-width: 1000px) { .site-page.wide .dir-hero h1 { font-size: 1.6rem; } }
 /* Встроенный браузер Instagram: подсказка и запасная ссылка tg:// */
 .site-inapp { margin: 0; font-size: .9rem; }
 .site-inapp-link { display: inline-block; margin-top: 6px; font-weight: 600; }
@@ -374,3 +391,12 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .web-child-age { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
 .web-child-age input { width: 100%; }
 .web-child-toggle { display: flex; align-items: center; gap: 8px; }
+
+/* Каталог /clinics (2026-12-04, «не кликабельно»): название — ссылка со стрелкой, под адресом — «Сайт клиники →», строка врача — вся ссылка */
+.catalog-name a { color: var(--text); text-decoration: none; }
+.catalog-name a::after { content: '\203A'; content: '\203A' / ''; margin-left: .3em; color: var(--accent); }
+.catalog-name a:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+.catalog-site { justify-self: start; align-self: flex-start; font-weight: 600; color: var(--link); }
+a.catalog-doctor { margin: -4px; padding: 4px; border-radius: 12px; }
+a.catalog-doctor:hover { background: var(--accent-soft); }
+a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }

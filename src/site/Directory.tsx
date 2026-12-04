@@ -26,10 +26,10 @@ import '@fontsource/golos-text/latin-700.css'
 const TEXTS = {
   ru: {
     title: 'Запись к стоматологу', tagline: 'Выберите клинику или врача и запишитесь в Telegram за минуту — бот напомнит о приёме 😊',
-    search: 'Клиника, врач, адрес или услуга', cities: 'Город', allCities: 'Все города', showAll: 'Показать все клиники', book: 'Записаться в Telegram', bookWeb: 'Без Telegram — записаться на сайте', more: 'Врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
+    search: 'Клиника, врач, адрес или услуга', cities: 'Город', allCities: 'Все города', showAll: 'Показать все клиники', book: 'Записаться в Telegram', bookWeb: 'Без Telegram — записаться на сайте', more: 'Врачи, услуги и цены', site: 'Сайт клиники: врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
     clinic: 'Стоматология', nothing: 'Ничего не нашлось — попробуйте другое слово.', empty: 'Клиники скоро появятся здесь.',
     forClinics: 'Для клиник', about: 'О Tish', back: 'Назад', login: 'Вход для клиники', join: 'Подключить клинику',
-    staff: 'Вы врач или руководитель клиники?', staffLogin: 'Войти в CRM',
+    staff: 'Вы врач или руководитель клиники? Войти в CRM', staffWide: 'Для врачей → Вход в CRM', staffShort: 'Вход для врачей',
     error: 'Не удалось загрузить список — обновите страницу через минуту.', loading: 'Загрузка…',
     inAppTop: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или «📲 открыть Telegram» у клиники.', openTg: 'открыть Telegram',
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
@@ -41,10 +41,10 @@ const TEXTS = {
   },
   ky: {
     title: 'Тиш дарыгерине жазылуу', tagline: 'Клиниканы же дарыгерди тандап, Telegram аркылуу бир мүнөттө жазылыңыз — бот эскертет 😊',
-    search: 'Клиника, дарыгер, дарек же кызмат', cities: 'Шаар', allCities: 'Бардык шаарлар', showAll: 'Бардык клиникаларды көрсөтүү', book: 'Telegram аркылуу жазылуу', bookWeb: 'Telegram’сыз — сайтта жазылуу', more: 'Дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
+    search: 'Клиника, дарыгер, дарек же кызмат', cities: 'Шаар', allCities: 'Бардык шаарлар', showAll: 'Бардык клиникаларды көрсөтүү', book: 'Telegram аркылуу жазылуу', bookWeb: 'Telegram’сыз — сайтта жазылуу', more: 'Дарыгерлер, кызматтар жана баалар', site: 'Клиниканын сайты: дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
     clinic: 'Стоматология', nothing: 'Эч нерсе табылган жок — башка сөз менен издеңиз.', empty: 'Клиникалар жакында ушул жерде болот.',
     forClinics: 'Клиникалар үчүн', about: 'Tish жөнүндө', back: 'Артка', login: 'Клиника үчүн кирүү', join: 'Клиниканы туташтыруу',
-    staff: 'Сиз клиниканын дарыгерисизби же жетекчисисизби?', staffLogin: 'CRMге кирүү',
+    staff: 'Сиз клиниканын дарыгерисизби же жетекчисисизби? CRMге кирүү', staffWide: 'Дарыгерлерге → CRMге кирүү', staffShort: 'Дарыгерлерге кирүү',
     error: 'Тизме жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.', loading: 'Жүктөлүүдө…',
     inAppTop: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» же клиниканын «📲 Telegram’ды ачуу» баскычын басыңыз.', openTg: 'Telegram’ды ачуу',
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
@@ -150,11 +150,18 @@ export function Directory() {
   return (
     // Ноутбук: карточки клиник сеткой в 2–3 колонки (site.css, .site-grid)
     <main className="site-page wide">
-      <SiteHeader back={t.back}><LangSwitch lang={lang} onChange={setLang} /></SiteHeader>
-      {/* Сотрудники клиник набирают tish.kg и попадают сюда — вход в CRM сразу видно, а не только внизу */}
-      <a className="site-staff" href="/login"><span>{t.staff}</span><strong>{t.staffLogin} →</strong></a>
-      <div className="site-hero">
-        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} />
+      {/* Сотрудники клиник набирают tish.kg и попадают сюда — вход в CRM видно сразу, маленькой ссылкой в шапке (2026-12-04,
+          владелец: «слишком много места заняли» — отдельной полосы и большой шапки больше нет, «Подобрать клинику» — на первом экране) */}
+      <SiteHeader back={t.back}>
+        <span className="site-top-right">
+          <a className="site-about dir-staff" href="/login" title={t.staff}>
+            <span className="dir-wide">{t.staffWide}</span><span className="dir-narrow">{t.staffShort}</span>
+          </a>
+          <LangSwitch lang={lang} onChange={setLang} compact />
+        </span>
+      </SiteHeader>
+      <div className="dir-hero">
+        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={44} height={42} />
         <div><h1>{t.title}</h1><p>{t.tagline}</p></div>
       </div>
       <InAppHint text={t.inAppTop} link="" />
@@ -203,7 +210,8 @@ export function Directory() {
             <div className="site-grid">
               {found.map(({ c, hits, km }) => (
                 <article key={c.pageUrl} className="site-card">
-                  <h2>{c.name || t.clinic}</h2>
+                  {/* Название — ссылка на сайт клиники (2026-12-04, владелец: «как перейти к сайту клиники? не кликабельно») */}
+                  <h2 className="catalog-name"><a href={c.pageUrl}>{c.name || t.clinic}</a></h2>
                   <RatingBadge rating={c.rating} lang={lang} />
                   {(c.openNow || c.kids || c.promos?.length || c.verified || c.installments) && (
                     <p className="site-badges">
@@ -229,14 +237,18 @@ export function Directory() {
                   )}
                   {(c.address || c.city || km != null) && <p>📍 {withCity(c.address, c.city)}
                     {km != null && <>{c.address || c.city ? ' · ' : ''}<strong className="num site-km">{t.away(kmText(km))}</strong></>}{c.mapUrl && <> · <a href={c.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></>}</p>}
+                  <a className="catalog-site" href={c.pageUrl}>{t.site} →</a>
                   {c.doctors.length > 0 && (
                     <ul className="site-list" aria-label={t.doctors}>
                       {c.doctors.map((d) => (
-                        <li key={d.fullName} className="site-doctor small">
-                          {d.photoUrl ? <img src={d.photoUrl} alt="" width={40} height={40} /> : <span className="initials" aria-hidden="true">{initials(d.fullName)}</span>}
-                          <span>{d.pageUrl ? <a className="site-doctor-name" href={d.pageUrl}><strong>{d.fullName}</strong></a> : <strong>{d.fullName}</strong>}
-                            {(d.specialty || d.about) && <span className="hint">{d.specialty ?? d.about}</span>}
-                            {speaksMore(d.languages) && <span className="hint small">🗣 {languagesText(d.languages, lang)}</span>}</span>
+                        <li key={d.fullName}>
+                          {/* Вся строка врача — ссылка: на страницу врача, а нет её — к врачам на сайте клиники */}
+                          <a className="site-doctor small site-doctor-link catalog-doctor" href={d.pageUrl || `${c.pageUrl}#vrachi`}>
+                            {d.photoUrl ? <img src={d.photoUrl} alt="" width={40} height={40} /> : <span className="initials" aria-hidden="true">{initials(d.fullName)}</span>}
+                            <span><strong>{d.fullName}</strong>
+                              {(d.specialty || d.about) && <span className="hint">{d.specialty ?? d.about}</span>}
+                              {speaksMore(d.languages) && <span className="hint small">🗣 {languagesText(d.languages, lang)}</span>}</span>
+                          </a>
                         </li>
                       ))}
                     </ul>
@@ -244,7 +256,6 @@ export function Directory() {
                   <div className="site-actions">
                     {c.telegramUrl && <a className="btn primary" href={c.telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.book}</a>}
                     {c.bookingUrl && <a className={c.telegramUrl ? 'btn' : 'btn primary'} href={c.bookingUrl}>🌐 {t.bookWeb}</a>}
-                    <a className="btn" href={c.pageUrl}>🦷 {t.more}</a>
                   </div>
                   {c.telegramUrl && inAppBrowser() && tgLink(c.telegramUrl) && <a className="site-inapp-link" href={tgLink(c.telegramUrl)!}>📲 {t.openTg}</a>}
                 </article>
