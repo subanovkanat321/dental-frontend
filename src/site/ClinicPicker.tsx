@@ -123,6 +123,16 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
     el.focus({ preventScroll: true })
   }, [jump])
   const reveal = () => { setOpen(true); setJump((n) => n + 1) }
+  // Выбрали услугу — опускаем к «Что важнее», выбрали «что важнее» — к «Нашли N · Посмотреть клиники» (владелец,
+  // 2026-12-04: «нажали кнопку — чуть опустим на следующий шаг»). Следующий шаг — по центру экрана, без прыжка к самому низу
+  const presetsRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const nudge = (to: { current: HTMLElement | null }) => {
+    requestAnimationFrame(() => {
+      const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      to.current?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+    })
+  }
 
   // «Свободно сегодня»: ближайшее окно каждой клиники города (сервер кэширует, до двух окон на клинику)
   const [free, setFree] = useState<Map<string, FreeSlot>>(new Map())
@@ -296,7 +306,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
             <div className="finder-chips" role="group" aria-labelledby="finder-service">
               <button type="button" aria-pressed={!topic} onClick={() => setTopic(null)}>{t.anyService}</button>
               {visibleTopics.map((slug) => (
-                <button key={slug} type="button" aria-pressed={topic === slug} onClick={() => { setTopic(topic === slug ? null : slug); setShown(ROWS_SHOWN) }}>
+                <button key={slug} type="button" aria-pressed={topic === slug} onClick={() => { setTopic(topic === slug ? null : slug); setShown(ROWS_SHOWN); if (topic !== slug) nudge(presetsRef) }}>
                   {label(slug, lang)}
                 </button>
               ))}
@@ -309,11 +319,11 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
           </div>
         )}
 
-        <div className="finder-row">
+        <div className="finder-row" ref={presetsRef}>
           <span className="finder-label" id="finder-presets">{t.presets}</span>
           <div className="finder-presets" role="group" aria-labelledby="finder-presets">
             {available.map((k) => (
-              <button key={k} type="button" aria-pressed={preset === k} aria-busy={k === 'near' && near.state.status === 'asking'} onClick={() => choose(k)}>
+              <button key={k} type="button" aria-pressed={preset === k} aria-busy={k === 'near' && near.state.status === 'asking'} onClick={() => { if (preset !== k) nudge(barRef); choose(k) }}>
                 <span aria-hidden="true">{PRESET_ICON[k]}</span> {k === 'near' && near.state.status === 'asking' ? t.nearAsking : p.presets[k]}
               </button>
             ))}
@@ -329,7 +339,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
         )}
 
         {/* Ответ сразу под кнопками: число меняется с каждым нажатием, кнопка ведёт к карточкам (телефон: прилипает снизу) */}
-        <div className="finder-bar">
+        <div className="finder-bar" ref={barRef}>
           <p className="finder-bar-count" aria-live="polite">
             {showList || !rows.length ? t.found(rows.length, relaxed === 'city' ? cityIn('', lang) : whereCity) : t.total(rows.length, whereCity)}
           </p>
