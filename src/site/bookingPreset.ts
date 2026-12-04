@@ -1,3 +1,4 @@
+import type { ServiceGroup } from '../clinic/services'
 import { dateOf, timeOf } from '../lib/time'
 
 /**
@@ -26,4 +27,14 @@ const GROUPS = ['EXAM', 'HYGIENE', 'THERAPY', 'SURGERY', 'PROSTHETICS', 'ORTHODO
 export function groupFromUrl(search = window.location.search): (typeof GROUPS)[number] | null {
   const g = new URLSearchParams(search).get('group')
   return GROUPS.find((x) => x === g) ?? null
+}
+
+/**
+ * «Записаться» в карточке раздела и нажатие на услугу в прайсе (как у olio.kg — сразу выбирает причину визита): запись на весь экран с этим
+ * разделом — /c/<код>?group=<раздел>#book (WebBooking берёт раздел из адреса); «Назад» в браузере — снова страница.
+ */
+export function bookGroup(group: ServiceGroup) {
+  window.history.pushState({ fromPage: true }, '', `${window.location.pathname}?group=${group}#book`)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+  window.scrollTo?.({ top: 0 })
 }

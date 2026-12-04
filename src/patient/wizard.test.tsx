@@ -83,13 +83,9 @@ test('шаги и «Назад»: причина → услуга → врач �
   await user.click(screen.getByRole('button', { name: 'Другое — все услуги' }))
   expect(await screen.findByRole('heading', { name: 'Выберите услугу' })).toBeInTheDocument()
   expect(stepText()).toBe('Шаг 2 из 6')
-  // По разделам, цена «от» и длительность
-  // Разделы свёрнуты: только «Терапия 1 ›», «Хирургия 1 ›»; нажали — раскрылся
-  expect(screen.queryByRole('button', { name: /Лечение кариеса/ })).toBeNull()
-  await user.click(screen.getByRole('button', { name: /^Терапия/ }))
-  const therapy = screen.getByRole('group', { name: 'Терапия' })
-  expect(within(therapy).getByRole('button', { name: /Лечение кариеса.*60 мин.*от 2\s500 сом/ })).toBeInTheDocument()
-  await user.click(within(therapy).getByRole('button', { name: /Лечение кариеса/ }))
+  // Услуг мало — одним списком, без разделов: название, длительность, цена «от»
+  expect(screen.queryByRole('button', { name: /^Терапия/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: /Лечение кариеса.*60 мин.*от 2\s500 сом/ }))
   expect(await screen.findByRole('heading', { name: 'Выберите врача' })).toBeInTheDocument()
   expect(stepText()).toBe('Шаг 3 из 6')
   // Карточка врача: фото, специальность (первая строка «о себе») и подробнее
@@ -271,7 +267,10 @@ test('«Причина визита» — первый шаг: «Болит зу
   expect(screen.getByRole('button', { name: /Болит зуб/ })).toHaveAttribute('aria-pressed', 'true')
   await user.click(screen.getByRole('button', { name: 'Другое — все услуги' }))
   expect(await screen.findByRole('heading', { name: 'Выберите услугу' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /^Хирургия/ })).toBeInTheDocument()
+  // Три услуги — одним списком; осмотр первым, с подсказкой «Начните с осмотра»
+  expect(screen.getAllByRole('button', { pressed: false }).filter((b) => b.classList.contains('service')).map((b) => b.querySelector('strong')?.textContent))
+    .toEqual(['Первичный осмотр', 'Лечение кариеса', 'Удаление зуба'])
+  expect(screen.getByText('Не знаете, что выбрать? Начните с осмотра')).toBeInTheDocument()
 })
 
 test('«Записаться снова» к врачу — шага причины нет: контекст не теряется', async () => {

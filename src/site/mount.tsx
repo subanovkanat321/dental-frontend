@@ -19,7 +19,9 @@ import { SiteBg } from './SiteBg'
  * Страницы сайта (/clinics, /c/<код>, /join, /go) — отдельные лёгкие входы Vite: без CRM, без
  * React Query и без скрипта Telegram. Свой HTML у каждой — свои og:-теги для превью ссылки.
  */
-export function mount(page: ReactNode, { theme = 'light' }: { theme?: 'light' | 'system' } = {}): void {
+export function mount(page: ReactNode, { theme = 'light', background = true }: { theme?: 'light' | 'system'
+  /** false — без общего фона tish.kg: страница записи во фрейме на чужом сайте (/c/<код>/embed) — белая и простая */
+  background?: boolean } = {}): void {
   // Всегда светлые, как посты Instagram: в тёмной теме телефона (и во встроенном браузере
   // Instagram) страница была тёмной. data-theme=light отключает тёмные цвета из tokens.css
   // /about тоже всегда светлая и белая (владелец, 2026-11-26); theme: 'system' — по настройке системы, как у CRM
@@ -30,7 +32,7 @@ export function mount(page: ReactNode, { theme = 'light' }: { theme?: 'light' | 
   // пятна бирюзы и тёплого, зерно. У страницы клиники свой фон в её цвете — там этот слой скрыт (site.css, :has(.cs-bg))
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <SiteBg />
+      {background && <SiteBg />}
       {page}
     </StrictMode>,
   )

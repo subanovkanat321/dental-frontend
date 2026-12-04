@@ -73,13 +73,15 @@ describe('первый экран: монограмма, размер назва
   })
 })
 
-test('часы короткими строками: подряд идущие рабочие и выходные дни — одной строкой, все семь — «Ежедневно»', () => {
+test('часы короткими строками: подряд идущие рабочие и выходные дни — одной строкой, все семь — «Ежедневно»; строка с сегодняшним днём отмечена', () => {
   const h = (days: string[]) => ({ days, start: '08:00:00', end: '20:00:00' })
   const weekdays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY']
-  expect(hoursGroups(h([...weekdays, 'SATURDAY']))).toEqual([{ days: 'Пн–Сб', time: '08:00–20:00' }, { days: 'Вс', time: null }])
-  expect(hoursGroups(h(weekdays))).toEqual([{ days: 'Пн–Пт', time: '08:00–20:00' }, { days: 'Сб, Вс', time: null }])
-  expect(hoursGroups(h(['MONDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']), 'ky'))
-    .toEqual([{ days: 'Дш', time: '08:00–20:00' }, { days: 'Шш', time: null }, { days: 'Шр–Жк', time: '08:00–20:00' }])
-  expect(hoursGroups(h([...weekdays, 'SATURDAY', 'SUNDAY']))).toEqual([{ days: 'Ежедневно', time: '08:00–20:00' }])
+  const sunday = new Date('2026-12-06T06:00:00Z') // воскресенье, 12:00 в Бишкеке
+  const friday = new Date('2026-12-04T06:00:00Z')
+  expect(hoursGroups(h([...weekdays, 'SATURDAY']), 'ru', sunday)).toEqual([{ days: 'Пн–Сб', time: '08:00–20:00', today: false }, { days: 'Вс', time: null, today: true }])
+  expect(hoursGroups(h(weekdays), 'ru', friday)).toEqual([{ days: 'Пн–Пт', time: '08:00–20:00', today: true }, { days: 'Сб, Вс', time: null, today: false }])
+  expect(hoursGroups(h(['MONDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']), 'ky', friday))
+    .toEqual([{ days: 'Дш', time: '08:00–20:00', today: false }, { days: 'Шш', time: null, today: false }, { days: 'Шр–Жк', time: '08:00–20:00', today: true }])
+  expect(hoursGroups(h([...weekdays, 'SATURDAY', 'SUNDAY']))).toEqual([{ days: 'Ежедневно', time: '08:00–20:00', today: false }])
   expect(hoursGroups(null)).toEqual([])
 })

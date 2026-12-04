@@ -16,6 +16,7 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   REFERRAL: '🤝 Приведи друга',
   RECALL: '🔁 Возврат пациентов',
   SECOND_OPINION: '💬 Второе мнение',
+  WIDGET: '🧩 С вашего сайта',
 }
 
 /**

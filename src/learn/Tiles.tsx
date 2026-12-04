@@ -1,5 +1,6 @@
 import type { Lang } from './catalog'
 import { ArtView } from './media'
+import { SHOTS } from './shots.gen'
 import { POSTERS, posterCover, type Poster } from './posters'
 import { TOPIC_LIST, type Topic } from './topics'
 
@@ -31,20 +32,31 @@ export function TopicTiles({ lang, onOpen, href, action }: { lang: Lang; onOpen?
   )
 }
 
-/** Обложки плакатов: кадр плаката, название и что на нём. */
+/**
+ * Обложки плакатов — крупнее обложек тем (владелец 2026-12-04: «плакаты маленькие»): плакат и есть картинка —
+ * самый показательный кадр (posterCover) почти на всю обложку. Кадры 640 px, лениво: ниже экрана не качаются.
+ */
 export function PosterTiles({ lang, onOpen }: { lang: Lang; onOpen: (poster: Poster) => void }) {
   return (
-    <ul className="learn-grid">
-      {POSTERS.map((p) => (
-        <li key={p.slug}>
-          <button type="button" className="learn-tile" onClick={() => onOpen(p)}>
-            <div className="learn-art"><ArtView art={{ img: posterCover(p), alt: p.title, svg: () => null }} lang={lang} place="cover" /></div>
-            <strong>{p.title[lang]}</strong>
-            <span>{p.kind === 'anatomy' ? `${p.legend.length} подписей с пояснениями` : `${p.panels.length} картинки в ряд`}</span>
-            <span className="learn-show" aria-hidden="true">Открыть</span>
-          </button>
-        </li>
-      ))}
+    <ul className="learn-grid learn-posters">
+      {POSTERS.map((p) => {
+        const shot = posterCover(p)
+        return (
+          <li key={p.slug}>
+            <button type="button" className="learn-tile learn-poster" onClick={() => onOpen(p)}>
+              <div className="learn-art learn-poster-art">
+                <img src={`/content/learn/${shot}-640.webp`} alt="" loading="lazy" decoding="async"
+                  style={{ aspectRatio: `${SHOTS[shot].w} / ${SHOTS[shot].h}` }} />
+              </div>
+              <strong>{p.title[lang]}</strong>
+              <span>{p.kind === 'anatomy'
+                ? (lang === 'ky' ? `1 сүрөт · ${p.legend.length} бөлүк` : `1 картинка · ${p.legend.length} частей`)
+                : (lang === 'ky' ? `${p.panels.length} сүрөт` : `${p.panels.length} ${p.panels.length < 5 ? 'картинки' : 'картинок'}`)}</span>
+              <span className="learn-show" aria-hidden="true">{lang === 'ky' ? 'Ачуу' : 'Открыть'}</span>
+            </button>
+          </li>
+        )
+      })}
     </ul>
   )
 }

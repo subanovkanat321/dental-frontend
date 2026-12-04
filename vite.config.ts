@@ -186,7 +186,7 @@ const colorMixPostcss = {
 
 /**
  * Короткие адреса страниц сайта → их HTML — как nginx на проде (deploy/nginx/default.conf.template бэкенда): /clinics,
- * /c/<код>, /c/<код>/u/<раздел>, /c/<код>/d/<id>, /prices[/<услуга>[/<город>]], /articles[/<статья>], /join, /go, /guide, /tour, /crm, /learn…, /plan, /x, /privacy, /terms, /account-delete, /r/<секрет>, /pay/<токен>, /about, /call.html. Без этого в
+ * /c/<код>, /c/<код>/u/<раздел>, /c/<код>/d/<id>, /c/<код>/embed, /prices[/<услуга>[/<город>]], /articles[/<статья>], /join, /go, /guide, /tour, /crm, /learn…, /plan, /x, /privacy, /terms, /account-delete, /r/<секрет>, /pay/<токен>, /about, /call.html. Без этого в
  * `npm run dev` /clinics открывал index.html (Mini App) — а страница клиники при 404 уводит на /clinics, и
  * Mini App без входа бесконечно просил /api/patient/me. null — не страница сайта (CRM, Mini App, файлы).
  */
@@ -200,6 +200,7 @@ export function sitePageFor(path: string): string | null {
   if (exact[clean]) return `/site/${exact[clean]}.html`
   if (/^\/c\/[A-Za-z0-9_-]+(\/u\/[a-z-]+)?$/.test(clean)) return '/site/clinic.html'
   if (/^\/c\/[A-Za-z0-9_-]+\/d\/\d+$/.test(clean)) return '/site/doctor.html'
+  if (/^\/c\/[A-Za-z0-9_-]+\/embed$/.test(clean)) return '/site/embed.html'
   if (/^\/prices(\/[a-z0-9-]+){0,2}$/.test(clean)) return '/site/prices.html'
   if (/^\/articles(\/[a-z0-9-]+)?$/.test(clean)) return '/site/articles.html'
   if (/^\/learn\/[^/]+$/.test(clean)) return '/site/learn.html'
@@ -239,7 +240,7 @@ export default defineConfig({
       // CRM и Mini App — index.html; страницы сайта — свои HTML с og:-тегами и лёгкими скриптами
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
-        ...Object.fromEntries(['clinic', 'clinics', 'doctor', 'prices', 'articles', 'join', 'go', 'call', 'guide', 'plan', 'review', 'pay', 'learn', 'about', 'tour', 'crm', 'x', 'privacy', 'terms', 'account-delete'].map((name) => [name, resolve(import.meta.dirname, `site/${name}.html`)])),
+        ...Object.fromEntries(['clinic', 'clinics', 'doctor', 'prices', 'articles', 'join', 'go', 'call', 'guide', 'plan', 'review', 'pay', 'learn', 'about', 'tour', 'crm', 'x', 'privacy', 'terms', 'account-delete', 'embed'].map((name) => [name, resolve(import.meta.dirname, `site/${name}.html`)])),
       },
     },
   },

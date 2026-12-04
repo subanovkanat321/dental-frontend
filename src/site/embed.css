@@ -1,0 +1,17 @@
+/*
+ * Страница записи во фрейме на сайте клиники (/c/<код>/embed): белая, плотная, без фона сайта — окно виджета невелико
+ * (480px на компьютере, весь экран телефона). Цвет действия — из ?color= (EmbedBooking → --accent).
+ */
+body.site.embed { background: var(--surface, #fff); }
+.embed-page { max-width: 560px; margin: 0 auto; padding: 12px 16px 16px; display: grid; gap: 14px; color: var(--text); font-size: 1rem; line-height: 1.5; }
+.embed-page .btn { min-height: 48px; justify-content: center; border-radius: 12px; }
+.embed-page .site-message { padding: 24px 0; }
+.embed-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 12px;
+  border-top: 1px solid var(--line); font-size: .85rem; color: var(--text-muted); }
+.embed-foot a { color: var(--link); text-underline-offset: 3px; }
+.embed-foot .embed-brand { color: var(--text-muted); }
+.embed-foot .lang-switch { display: flex; gap: 4px; }
+.embed-foot .lang-switch button { min-height: 36px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface, #fff);
+  color: var(--text); font: inherit; cursor: pointer; }
+.embed-foot .lang-switch button[aria-pressed=true] { border-color: var(--accent); color: var(--link); font-weight: 600; }
+.embed-foot .lang-switch .ls-full { display: none; }

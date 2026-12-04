@@ -75,7 +75,8 @@ test('запись: врач → дата (свободные дни) → вре
   expect(within(summary).getByText('Айгерим Садыкова')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: dayLong('ru', tomorrow) }))
   const grid = await screen.findByRole('group', { name: 'Свободное время' })
-  expect(within(grid).getByRole('button', { name: '10:30 — занято' })).toBeDisabled()
+  // Занятое время не показываем вовсе — только свободное
+  expect(within(grid).queryByRole('button', { name: /10:30/ })).toBeNull()
   expect(within(grid).getByRole('heading', { name: 'Утро' })).toBeInTheDocument()
   await user.click(within(grid).getByRole('button', { name: '11:00' }))
 
