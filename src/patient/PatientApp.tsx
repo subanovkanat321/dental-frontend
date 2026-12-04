@@ -1169,7 +1169,7 @@ function RescheduleScreen({ ctx, b }: { ctx: Ctx; b: Booking }) {
       <div className="field"><span>{t('time')}</span>
         {error && <p className="error" role="alert">{error}</p>}
         {slots.isPending ? <Loading text={t('loading')} offlineText={t('offlineWait')} /> : slots.error ? <p className="error">{errorText(t, slots.error, ctx.me.clinicContact)}</p>
-          : <SlotGrid t={t} lang={lang} slots={slots.data} chosen={chosen} onPick={(time) => { setChosen(time); setError('') }}
+          : <SlotGrid key={date} t={t} lang={lang} slots={slots.data} chosen={chosen} onPick={(time) => { setChosen(time); setError('') }}
             empty={slots.data.dayOff ? t('otherDay') : slots.data.workingDay ? t('noFree') : t('dayOff')} />}
       </div>
       <MainButton text={t('move')} busy={move.isPending} onClick={() => (chosen ? move.mutate() : setError(t('pickTime')))} />

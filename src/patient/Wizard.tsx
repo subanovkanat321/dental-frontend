@@ -363,7 +363,7 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
           {notice && <p className="error" role="alert">{notice}</p>}
           {slots === 'loading' || !slots ? <Loading text={t('loading')} offlineText={t('offlineWait')} />
             : !slots.ok ? <p className="error" role="alert">{errorText(slots.error)}</p>
-              : <SlotGrid t={t} lang={lang} slots={slots.value} chosen={time} onPick={pickTime}
+              : <SlotGrid key={date} t={t} lang={lang} slots={slots.value} chosen={time} onPick={pickTime}
                 empty={slots.value.dayOff ? t('otherDay') : slots.value.workingDay ? t('noFree') : t('dayOff')} />}
           {/* День без свободного времени — одним нажатием к ближайшему свободному, а не листать */}
           {slots && slots !== 'loading' && slots.ok && !slots.value.starts?.length && freeDays?.some((d) => d !== date) && (
@@ -464,7 +464,31 @@ function ReasonStep({ t, lang, reasons, chosen, onPick }: {
   )
 }
 
-/** Услуги по разделам (V169), крупными строками: значок, название, длительность, цена «от». Много — поиск. */
+/** Услуг всего столько или меньше — без разделов, одним списком: раскрывать нечего. */
+export const FLAT_UP_TO = 6
+
+/** Раздел «Осмотр и консультация» (EXAM, V169 бэкенда) — с него начинать, если не знаете, что выбрать. */
+const isExam = (s: WizardService) => s.group === 'EXAM'
+
+/**
+ * Цена для пациента: 0 — «бесплатно» (как на странице врача, site/doctorPrice.ts), иначе «от 2 500 сом»; цены нет — null.
+ */
+function priceHint(t: T, lang: Lang, som?: number | null): string | null {
+  return som === 0 ? t('priceFree') : priceText(lang, som)
+}
+
+/** Самая низкая известная цена раздела — подсказка «от 2 500 сом» у свёрнутого раздела; ни одной цены нет — null. */
+function minPrice(items: WizardService[]): number | null {
+  const prices = items.map((s) => s.priceSom).filter((p): p is number => p != null)
+  return prices.length ? Math.min(...prices) : null
+}
+
+/**
+ * Услуги, крупными строками: значок, название, длительность, цена. Немного услуг (≤ {@link FLAT_UP_TO}) — одним списком;
+ * больше — по разделам (V169): раздел из одной услуги — сразу эта услуга (раскрывать нечего), остальные свёрнуты, с ценой
+ * «от» самой дешёвой. «Осмотр и консультация» — первым и выделен: «Не знаете, что выбрать? Начните с осмотра». Много — поиск
+ * по всем услугам.
+ */
 function ServiceStep({ t, lang, services, chosen, query, onQuery, onPick, openFirst }: {
   t: T; lang: Lang; services: WizardService[]; chosen: WizardService | null; query: string; onQuery: (q: string) => void
   onPick: (s: WizardService) => void
@@ -476,16 +500,59 @@ function ServiceStep({ t, lang, services, chosen, query, onQuery, onPick, openFi
   if (!services.length) return <p className="hint">{t('unavailable')}</p>
   const shown = services.filter((s) => textMatches(s.name, query))
   const groups = groupServices(shown)
-  const card = (s: WizardService) => (
-    <button key={s.id} type="button" className="wiz-card service" aria-pressed={chosen?.id === s.id} onClick={() => onPick(s)}>
-      <span className="svc-emoji" aria-hidden="true">{serviceEmoji(s.name)}</span>
-      <span className="wiz-card-text">
-        <strong>{s.name}</strong>
-        {s.durationMinutes ? <span className="hint num">⏱ {s.durationMinutes} {t('min')}</span> : null}
-      </span>
-      {priceText(lang, s.priceSom) && <span className="price num">{priceText(lang, s.priceSom)}</span>}
-    </button>
+  // Осмотр выделяем, только если есть из чего выбирать, кроме него
+  const examTip = services.some(isExam) && services.some((s) => !isExam(s))
+  const card = (s: WizardService, withGroup = false) => {
+    const price = priceHint(t, lang, s.priceSom)
+    return (
+      <button key={s.id} type="button" className="wiz-card service" aria-pressed={chosen?.id === s.id} onClick={() => onPick(s)}>
+        <span className="svc-emoji" aria-hidden="true">{serviceEmoji(s.name)}</span>
+        <span className="wiz-card-text">
+          <strong>{s.name}</strong>
+          {(withGroup || s.durationMinutes) ? (
+            <span className="hint wiz-card-meta">
+              {withGroup && <span className="wiz-card-group">{groupLabel(s.group, lang)}</span>}
+              {s.durationMinutes ? <span className="num">⏱ {s.durationMinutes} {t('min')}</span> : null}
+            </span>
+          ) : null}
+        </span>
+        {price && <span className="price num">{price}</span>}
+      </button>
+    )
+  }
+  // Выделенный осмотр: подсказка над ним, рамка цветом действия
+  const exam = (key: string, node: ReactNode) => (
+    <div key={key} className="wiz-exam">
+      <p className="wiz-exam-tip">{t('examTip')}</p>
+      {node}
+    </div>
   )
+  const flat = () => {
+    const ordered = [...shown.filter(isExam), ...shown.filter((s) => !isExam(s))]
+    const examItems = examTip ? ordered.filter(isExam) : []
+    return (
+      <>
+        {examItems.length > 0 && exam('exam', <>{examItems.map((s) => card(s))}</>)}
+        {ordered.filter((s) => !examItems.includes(s)).map((s) => card(s))}
+      </>
+    )
+  }
+  const body = query.trim()
+    // Поиск: найденное — по разделам, раскрыто (раздел один — просто список)
+    ? groups.length > 1 ? groups.map(({ group, items }) => (
+      <div key={group} className="wiz-group" role="group" aria-label={groupLabel(group, lang)}>
+        <h3>{groupLabel(group, lang)}</h3>
+        {items.map((s) => card(s))}
+      </div>
+    )) : shown.map((s) => card(s))
+    : services.length <= FLAT_UP_TO || groups.length <= 1 ? flat()
+      // Разделы: из одной услуги — сразу услуга с названием раздела; остальные свёрнуты (число услуг и цена «от»)
+      : groups.map(({ group, items }) => {
+        const node = items.length === 1 ? card(items[0]!, true)
+          : <ServiceFold key={group} label={groupLabel(group, lang)} count={items.length} price={priceHint(t, lang, minPrice(items))}
+            open={openGroup === group} onToggle={() => setOpenGroup(openGroup === group ? null : group)}>{items.map((s) => card(s))}</ServiceFold>
+        return group === 'EXAM' && examTip ? exam(group, node) : node
+      })
   return (
     <div className="wiz-list">
       {services.length >= SEARCH_FROM && (
@@ -498,27 +565,22 @@ function ServiceStep({ t, lang, services, chosen, query, onQuery, onPick, openFi
           <button type="button" className="btn" onClick={() => onQuery('')}>{t('serviceAll')}</button>
         </div>
       )}
-      {groups.length > 1 && !query.trim() ? (
-        // Много разделов: сначала только разделы (с числом услуг), нажали — раскрылся один
-        groups.map(({ group, items }) => <ServiceFold key={group} label={groupLabel(group, lang)} count={items.length}
-          open={openGroup === group} onToggle={() => setOpenGroup(openGroup === group ? null : group)}>{items.map(card)}</ServiceFold>)
-      ) : groups.length > 1 ? groups.map(({ group, items }) => (
-        // Поиск: найденное — по разделам, раскрыто
-        <div key={group} className="wiz-group" role="group" aria-label={groupLabel(group, lang)}>
-          <h3>{groupLabel(group, lang)}</h3>
-          {items.map(card)}
-        </div>
-      )) : shown.map(card)}
+      {body}
     </div>
   )
 }
 
-/** Раздел услуг: заголовок-кнопка «Терапия · 5 ›», раскрыт — услуги под ним. */
-function ServiceFold({ label, count, open, onToggle, children }: { label: string; count: number; open: boolean; onToggle: () => void; children: ReactNode }) {
+/** Раздел услуг: заголовок-кнопка «Терапия · от 2 500 сом · 5 ›», раскрыт — услуги под ним. */
+function ServiceFold({ label, count, price, open, onToggle, children }: {
+  label: string; count: number; price: string | null; open: boolean; onToggle: () => void; children: ReactNode
+}) {
   return (
     <div className={`wiz-fold${open ? ' open' : ''}`} role="group" aria-label={label}>
       <button type="button" className="wiz-fold-head" aria-expanded={open} onClick={onToggle}>
-        <strong>{label}</strong>
+        <span className="wiz-fold-title">
+          <strong>{label}</strong>
+          {price && <span className="hint wiz-fold-price num">{price}</span>}
+        </span>
         <span className="hint num">{count} <span className="chevron" aria-hidden="true">{open ? '▾' : '›'}</span></span>
       </button>
       {open && <div className="wiz-fold-body">{children}</div>}

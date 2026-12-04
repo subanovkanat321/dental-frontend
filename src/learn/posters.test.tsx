@@ -45,7 +45,68 @@ test('плакаты: кадры 3D лежат в public/content/learn, у ка�
   expect(TOPICS.filter((t) => posterForTopic(t.slug)).map((t) => t.slug)).toEqual(expect.arrayContaining(['caries', 'canals', 'gums', 'implant', 'extraction']))
 })
 
-test('просмотр плакатов: ← → и кнопки, Home/End, цифра или подпись выделяет часть, Esc снимает выделение и закрывает; язык', async () => {
+test('плакаты по умолчанию — только большие картинки: подписи и пояснения скрыты, «Подписи» их показывают и запоминаются', async () => {
+  const onClose = vi.fn()
+  const { unmount } = render(<PosterView start="tooth" onClose={onClose} />)
+  const dialog = screen.getByRole('dialog', { name: 'Плакат: Строение зуба' })
+  expect(within(dialog).getByRole('heading', { name: 'Строение зуба' })).toBeInTheDocument()
+  // Картинка — да, пояснений и легенды — нет; на частях только номера
+  expect(screen.getByRole('img', { name: /Здоровый зуб в разрезе/ })).toHaveAttribute('src', '/content/learn/healthy-1280.webp')
+  expect(screen.queryByText(/Самая твёрдая ткань организма/)).toBeNull()
+  expect(screen.queryByText('Зуб в разрезе: из чего он состоит и на чём держится')).toBeNull()
+  expect(document.querySelectorAll('.pst-callout')).toHaveLength(0)
+  expect(document.querySelectorAll('.pst-dot')).toHaveLength(7)
+  expect(screen.queryByText('Эмаль')).toBeNull()
+  const caps = screen.getByRole('button', { name: 'Подписи' })
+  expect(caps).toHaveAttribute('aria-pressed', 'false')
+
+  // Цифра — название части рядом с номером («вот здесь»); Esc снимает, второй Esc закрывает
+  fireEvent.keyDown(window, { key: '1' })
+  expect(screen.getByRole('button', { name: '1. Эмаль' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText('Эмаль')).toBeInTheDocument()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByText('Эмаль')).toBeNull()
+  expect(onClose).not.toHaveBeenCalled()
+
+  // Ряд картинок: только номера и короткие названия, без пояснений; цифра — одна картинка крупно, ← → по картинкам
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  expect(screen.getByRole('heading', { name: 'Кариес: от пятна до воспаления у корня' })).toBeInTheDocument()
+  expect(screen.getAllByRole('img')).toHaveLength(5)
+  expect(screen.getByRole('button', { name: '4. Пульпит' })).toBeInTheDocument()
+  expect(screen.queryByText(/Кариес дошёл до нерва/)).toBeNull()
+  expect(screen.queryByText(/Чем раньше — тем проще/)).toBeNull()
+  fireEvent.keyDown(window, { key: '4' })
+  expect(screen.getAllByRole('img')).toHaveLength(1)
+  expect(screen.getByRole('img', { name: 'Кариес дошёл до пульпы, нерв воспалён' })).toBeInTheDocument()
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  expect(screen.getByRole('img', { name: /Нерв погиб/ })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Кариес: от пятна до воспаления у корня' })).toBeInTheDocument()
+  // За последней картинкой — следующий плакат
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  expect(screen.getByRole('heading', { name: 'Дёсны: гингивит и пародонтит' })).toBeInTheDocument()
+  expect(screen.getAllByRole('img')).toHaveLength(4)
+
+  // «Подписи» — прежние пояснения; выбор помнит устройство
+  await userEvent.click(caps)
+  expect(screen.getByRole('button', { name: 'Подписи' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText(/Бледно-розовая, плотная, не кровит/)).toBeInTheDocument()
+  expect(screen.getByText(/Гингивит проходит полностью/)).toBeInTheDocument()
+  expect(localStorage.getItem('tish.posterCaptions')).toBe('1')
+  unmount()
+  render(<PosterView start="tooth" onClose={onClose} />)
+  expect(screen.getByText(/Самая твёрдая ткань организма/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Подписи' }))
+  expect(screen.queryByText(/Самая твёрдая ткань организма/)).toBeNull()
+  expect(localStorage.getItem('tish.posterCaptions')).toBeNull()
+
+  // KG: название и номера — на кыргызском
+  await userEvent.click(screen.getByRole('button', { name: 'KG' }))
+  expect(screen.getByRole('heading', { name: 'Тиштин түзүлүшү' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Жазуулар' })).toBeInTheDocument()
+})
+
+test('плакаты с «Подписями» (прежний вид): ← → и кнопки, Home/End, цифра или подпись выделяет часть, Esc снимает выделение и закрывает; язык', async () => {
+  localStorage.setItem('tish.posterCaptions', '1')
   const onClose = vi.fn()
   render(<PosterView start="tooth" onClose={onClose} />)
   const dialog = screen.getByRole('dialog', { name: 'Плакат: Строение зуба' })

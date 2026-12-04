@@ -150,17 +150,20 @@ export function daysText(days: string[], lang: 'ru' | 'ky' = 'ru'): string {
  * Часы клиники короткими строками, как на визитке: «Пн–Сб: 09:00–19:00», «Вс: выходной». Подряд идущие дни одного вида
  * (рабочие или выходные) — одной строкой; все семь рабочих — «Ежедневно». time у выходных — null. Нет часов — пусто.
  */
-export function hoursGroups(hours: { days: string[]; start: string; end: string } | null | undefined, lang: 'ru' | 'ky' = 'ru'): { days: string; time: string | null }[] {
+export function hoursGroups(hours: { days: string[]; start: string; end: string } | null | undefined, lang: 'ru' | 'ky' = 'ru',
+  now = new Date()): { days: string; time: string | null; today: boolean }[] {
   if (!hours?.days.length) return []
   const time = `${hours.start.slice(0, 5)}–${hours.end.slice(0, 5)}`
   const on = WEEK.map((d) => hours.days.includes(d))
-  if (on.every(Boolean)) return [{ days: lang === 'ru' ? 'Ежедневно' : 'Күн сайын', time }]
+  // «Ежедневно» — одна строка, подсвечивать «сегодня» в ней незачем
+  if (on.every(Boolean)) return [{ days: lang === 'ru' ? 'Ежедневно' : 'Күн сайын', time, today: false }]
+  const today = bishkekNow(now).day
   const name = (i: number) => SHORT[lang][i]!.charAt(0).toUpperCase() + SHORT[lang][i]!.slice(1)
-  const out: { days: string; time: string | null }[] = []
+  const out: { days: string; time: string | null; today: boolean }[] = []
   for (let i = 0; i < 7; i++) {
     let j = i
     while (j + 1 < 7 && on[j + 1] === on[i]) j++
-    out.push({ days: j - i >= 2 ? `${name(i)}–${name(j)}` : j > i ? `${name(i)}, ${name(j)}` : name(i), time: on[i] ? time : null })
+    out.push({ days: j - i >= 2 ? `${name(i)}–${name(j)}` : j > i ? `${name(i)}, ${name(j)}` : name(i), time: on[i] ? time : null, today: today >= i && today <= j })
     i = j
   }
   return out

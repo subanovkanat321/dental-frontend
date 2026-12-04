@@ -1,7 +1,7 @@
 /*
  * Сайт клиники /c/<код> (короткий tish.kg/<код>) — по системе «как olio.kg» (владелец, 2026-12-02; разбор — DESIGN.md,
  * Decisions Log): один общий мягкий фон на всю страницу (.cs-bg — фиксированный слой), разделы без своих фонов, контент —
- * колонка 1120px (.cs-wrap; узкая 720px — .narrow: цены, вопросы), карточки — «стекло» (.cs-glass: полупрозрачный фон,
+ * колонка 1240px (.cs-wrap; узкая 720px — .narrow: цены, вопросы), карточки — «стекло» (.cs-glass: полупрозрачный фон,
  * размытие, белая рамка, мягкая длинная тень), радиус 24, кнопки-«таблетки», один шрифт (Golos Text). Цвет действия —
  * бирюзовый Tish (primary), тёплый — только акция. Тёмная тема — те же роли на тёмном стекле.
  */
@@ -73,7 +73,7 @@ body.site:has(.clinic-site) { background: var(--page); }
 
 .cs-glass { background: var(--cs-glass); border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow); border-radius: var(--cs-r);
   -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
-.cs-wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding-inline: var(--cs-gutter); box-sizing: border-box; min-width: 0; }
+.cs-wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding-inline: var(--cs-gutter); box-sizing: border-box; min-width: 0; }
 .cs-wrap.narrow { max-width: 760px; }
 .cs-band { padding-block: var(--cs-band-y); scroll-margin-top: 104px; }
 .cs-band > .cs-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
@@ -319,8 +319,10 @@ button.cs-team-face:focus-visible { position: relative; z-index: 1; outline: 3px
 .cs-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .cs-more { justify-self: center; }
 
-/* ── Цены: узкая колонка, строки — плашки ── */
-.cs-services-tools { display: grid; gap: 12px; }
+/* ── Цены: на компьютере слева разделы и поиск, справа плотный прайс; строка — название, длительность чипом, цена справа ── */
+.cs-prices-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.cs-prices-main { display: grid; gap: 14px; min-width: 0; }
+.cs-services-tools { display: grid; gap: 12px; min-width: 0; }
 .cs-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--cs-gutter)); padding: 2px var(--cs-gutter); }
 .cs-chips::-webkit-scrollbar { display: none; }
 .cs-chips button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 7px 14px; border: 1px solid var(--cs-glass-line);
@@ -332,18 +334,36 @@ button.cs-team-face:focus-visible { position: relative; z-index: 1; outline: 3px
 .cs-chips button[aria-pressed=true] .cs-chip-n { background: rgb(255 255 255 / .22); color: inherit; }
 .cs-search { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 14px; background: var(--cs-glass-strong); border: 1px solid var(--cs-glass-line);
   box-shadow: inset 0 1px 2px rgb(15 42 48 / .06); }
-.cs-search input { flex: 1; min-width: 0; min-height: 47px; border: 0; background: none; color: var(--cs-ink); font: inherit; outline: none; }
+.cs-search input { flex: 1; min-width: 0; min-height: 47px; border: 0; background: none; color: var(--cs-ink); font: inherit; font-size: 16px; outline: none; }
 .cs-search:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
-.cs-service-groups { display: grid; gap: 7px; padding: 14px; }
-.cs-service-groups.titled { gap: 18px; }
-.cs-service-group h3 { margin: 4px 4px 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--cs-muted); }
-.clinic-prices .site-services { gap: 7px; }
-.clinic-prices .site-services li { align-items: center; padding: 14px 18px; border: 0 !important; border-radius: 10px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, transparent), color-mix(in srgb, var(--accent-soft) 45%, var(--card))); box-shadow: 0 3px 5px -2px rgb(15 42 48 / .08); }
-.clinic-prices .site-services strong { font-weight: 600; }
-.clinic-prices .site-services li > span:first-child { display: grid; gap: 2px; }
-.clinic-prices .site-services li > span:first-child .hint { font-size: .85rem; }
-.clinic-prices .site-price b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cs-ink); }
+.cs-service-groups { display: grid; gap: 4px; padding: 10px; }
+.cs-service-groups.empty { display: none; }
+.cs-service-groups.titled { gap: 14px; }
+.cs-service-group { break-inside: avoid; }
+.site-page.clinic-site .cs-service-group h3 { margin: 6px 8px 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--cs-muted); }
+.clinic-prices .site-services { gap: 4px; }
+.clinic-prices .site-services li { display: flex; align-items: center; gap: 6px; padding: 0; border: 0 !important; }
+.cs-svc { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 11px 14px; border: 0; border-radius: 12px;
+  background: var(--cs-glass-strong); color: var(--cs-ink); font: inherit; text-align: left; transition: background .15s, box-shadow .15s; }
+button.cs-svc { grid-template-columns: minmax(0, 1fr) auto 12px; cursor: pointer; }
+button.cs-svc:hover { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+button.cs-svc:hover .cs-svc-name { color: var(--accent-ink); }
+button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cs-svc-name { font-weight: 600; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.cs-svc-meta { display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.cs-dur { padding: 2px 9px; border-radius: 999px; background: var(--sunken); color: var(--cs-muted); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.cs-price { display: grid; justify-items: end; min-width: 7.5em; text-align: right; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cs-price.none { font-weight: 500; color: var(--cs-muted); font-size: .9rem; }
+.cs-price .price-unit { font-size: .75rem; font-weight: 500; white-space: normal; }
+.cs-svc-go { color: var(--accent-ink); font-weight: 700; font-size: 1.2rem; line-height: 1; text-align: right; }
+.cs-svc-row > .wa-ask-icon { flex: none; margin: 0; }
+@media (max-width: 639px) {
+  .cs-service-groups { padding: 6px; }
+  .cs-svc, button.cs-svc { grid-template-columns: minmax(0, 1fr) 12px; padding: 10px 12px; }
+  .cs-svc-meta { grid-column: 1; grid-row: 2; justify-content: space-between; }
+  .cs-svc-go { grid-column: 2; grid-row: 1 / span 2; }
+  .cs-price { min-width: 0; }
+}
 .cs-show-all { justify-self: center; }
 .cs-none { padding: 12px 0; }
 .cs-price-note { display: grid; gap: 12px; padding: 16px 18px; }
@@ -364,6 +384,8 @@ button.cs-team-face:focus-visible { position: relative; z-index: 1; outline: 3px
 .cs-doctors { display: grid; grid-auto-flow: column; grid-auto-columns: min(74%, 274px); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
   margin-inline: calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px; scrollbar-width: none; align-items: stretch; }
 .cs-doctors::-webkit-scrollbar { display: none; }
+/* Один врач (новая клиника) — карточка во всю ширину колонки, без ленты с пустотой справа */
+.cs-doctors:has(> :only-child) { grid-auto-columns: 100%; overflow: visible; }
 .cs-doctor { scroll-snap-align: start; overflow: hidden; display: grid; grid-template-rows: auto 1fr; transition: transform .2s ease-out, box-shadow .2s ease-out; }
 .cs-doctor-photo { position: relative; aspect-ratio: 5 / 4; background: var(--sunken); overflow: hidden; }
 .cs-doctor-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; transition: transform .4s ease-out; }
@@ -436,6 +458,9 @@ button.cs-team-face:focus-visible { position: relative; z-index: 1; outline: 3px
 .cs-review-track { display: grid; grid-auto-flow: column; grid-auto-columns: min(84%, 320px); gap: 16px; margin: 0 calc(-1 * var(--cs-gutter)); padding: 4px var(--cs-gutter) 16px;
   list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--cs-gutter); scrollbar-width: none; min-width: 0; padding-bottom: 28px !important; margin-bottom: -12px; }
 .cs-review-track::-webkit-scrollbar { display: none; }
+/* «Все отзывы»: лента → сетка (телефон — столбиком, компьютер — по три в ряд) */
+.cs-review-track.all { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; margin-inline: 0; padding-inline: 0; }
+.cs-review-track.all .cs-review-text { -webkit-line-clamp: unset; display: block; }
 .cs-review { scroll-snap-align: start; display: grid; gap: 10px; align-content: start; padding: 20px; border-radius: var(--cs-r); background: var(--cs-glass-strong);
   border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow); }
 .cs-review-top { display: flex; align-items: center; gap: 10px; }
@@ -488,6 +513,9 @@ button.cs-team-face:focus-visible { position: relative; z-index: 1; outline: 3px
 .cs-tel:hover, .cs-tel-more:hover { text-decoration: underline; }
 .cs-hours-line { color: var(--cs-ink); font-weight: 600; }
 .cs-hours-line.off { color: var(--cs-muted); font-weight: 500; }
+/* Строка с сегодняшним днём — мягкая подложка цвета сайта и метка «сегодня» */
+.cs-hours-line.today { justify-self: start; margin-inline: -8px; padding: 2px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); }
+.cs-today { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: .72rem; font-weight: 700; vertical-align: 1px; }
 .cs-row-main .cs-open { margin-top: 6px !important; font-size: 13px; padding: 3px 10px; }
 .cs-payments { color: var(--cs-ink); }
 .cs-payments .hint { color: inherit; font-weight: 600; }
@@ -668,6 +696,30 @@ button.cs-team-face:focus-visible { position: relative; z-index: 1; outline: 3px
   .cs-score > :not(.cs-bars) { grid-column: 1; }
   .cs-bars { grid-column: 2; grid-row: 1 / span 4; max-width: 420px; justify-self: end; width: 100%; }
   .cs-review-track { margin: 0; padding-inline: 0; scroll-padding-inline: 0; grid-auto-columns: calc((100% - 32px) / 3); }
+  .cs-review-track.all { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-doctors:has(> :only-child) { grid-template-columns: minmax(0, 820px); }
+  .cs-doctors:has(> :only-child) .cs-doctor { grid-template-rows: none; grid-template-columns: 300px minmax(0, 1fr); }
+  .cs-doctors:has(> :only-child) .cs-doctor-photo { aspect-ratio: auto; min-height: 260px; }
+  .cs-doctors:has(> :only-child) .cs-doctor-body { padding: 24px 28px; justify-content: center; }
+  /* Прайс: слева разделы столбиком и поиск (липнут), справа строки; «Показать все» — разделы в две колонки */
+  .clinic-prices.with-tools .cs-prices-layout { grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: 'tools main' 'tools note'; grid-template-rows: auto 1fr; gap: 16px 28px; align-items: start; }
+  .clinic-prices.with-tools .cs-search { order: -1; }
+  .clinic-prices.with-tools .cs-price-note { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .clinic-prices:not(.with-tools) .cs-prices-layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 28px; }
+  .clinic-prices.with-tools .cs-services-tools { grid-area: tools; }
+  .clinic-prices.with-tools .cs-prices-main { grid-area: main; align-content: start; }
+  .clinic-prices.with-tools .cs-price-note { grid-area: note; align-self: start; }
+  .clinic-prices.with-tools .cs-chips { flex-direction: column; overflow: visible; mask-image: none; margin: 0; padding: 0; }
+  .clinic-prices.with-tools .cs-chips button { justify-content: space-between; min-height: 38px; border-radius: 12px; text-align: left; }
+  .clinic-prices.with-tools .cs-chips button:hover { transform: none; background: var(--accent-soft); }
+  .clinic-prices.with-tools .cs-chips button[aria-pressed=true] { background: var(--accent); }
+  .clinic-prices.with-tools .cs-service-groups.titled { display: block; columns: 2; column-gap: 14px; }
+  .clinic-prices.with-tools .cs-service-groups.titled .cs-service-group { margin-bottom: 14px; }
+  /* В две колонки строка узкая — название сверху, длительность и цена под ним (как на телефоне) */
+  .clinic-prices.with-tools .cs-service-groups.titled .cs-svc { grid-template-columns: minmax(0, 1fr) 12px; }
+  .clinic-prices.with-tools .cs-service-groups.titled .cs-svc-meta { grid-column: 1; grid-row: 2; justify-content: space-between; }
+  .clinic-prices.with-tools .cs-service-groups.titled .cs-svc-go { grid-column: 2; grid-row: 1 / span 2; }
+  .cs-show-all { justify-self: start; }
   .cs-contacts { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: stretch; }
   .cs-contacts-card { padding: 36px 32px; gap: 16px; }
   .cs-map-box { min-height: 520px; }
@@ -706,9 +758,7 @@ button.cs-team-face:focus-visible { position: relative; z-index: 1; outline: 3px
 @media (min-width: 640px) { .cs-gallery.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cs-gallery.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cs-gallery.n2 li { aspect-ratio: 4 / 3; } }
 /* Ленты на телефоне: первая карточка — на поле страницы, а не у края; прайс не шире колонки */
 .cs-cards, .cs-tiles, .cs-doctors { scroll-padding-inline: var(--cs-gutter); }
-.cs-service-groups, .cs-service-group { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.clinic-prices .site-services li > span:first-child { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
-@media (max-width: 639px) { .cs-service-groups { padding: 8px; } .clinic-prices .site-services li { padding: 12px 12px 12px 14px; } .clinic-prices .site-price b { font-size: 16px; } }
+.cs-service-group { min-width: 0; }
 
 /* Причина визита в форме первого экрана — «таблетками», как на olio.kg (владелец 2026-12-02): общие слова в одну-две
    строки вместо карточек с услугой и ценой; услугу уточнит врач. В Mini App и в #book на весь экран — прежние карточки */
