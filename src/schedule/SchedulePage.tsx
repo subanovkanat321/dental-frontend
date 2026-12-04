@@ -29,7 +29,7 @@ import { orderDoctors, useDoctorOrder } from './doctorOrder'
 import { useHiddenDoctors, visibleDoctors } from './doctorVisibility'
 import { OffDaysHint } from './OffDaysHint'
 import './doctorChips.css'
-import { colorOf as doctorColor, initials, specialtyOf } from '../lib/avatars'
+import { colorOf as doctorColor, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, NoteToast } from './BookedToast'
 import { RequestsBanner } from './RequestsBanner'
@@ -495,7 +495,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
       )}
       {doctors.map((d) => (
         <button key={d.id} type="button" className="doctor-chip" aria-pressed={(weekMode ? weekDoctor : view) === d.id} onClick={() => setView(d.id)}>
-          <span className="avatar" style={{ background: colorOf(d) }} aria-hidden="true">{initials(d.fullName)}</span>
+          <DoctorAvatar doc={d} color={colorOf(d)} />
           {d.fullName}{d.id === me.doctorId ? ' (я)' : ''}
         </button>
       ))}

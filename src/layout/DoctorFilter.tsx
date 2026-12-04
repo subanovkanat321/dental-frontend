@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { initials } from '../lib/avatars'
+import { DoctorArt } from '../lib/DoctorArt'
+import type { ArtDoctor } from '../lib/doctorArt'
 import { useBack } from '../lib/back'
 import './doctorFilter.css'
 
@@ -11,16 +13,18 @@ export type DoctorOption<K extends number | string = number> = {
   photoUrl?: string
   /** Цвет кружка с инициалами — как у врача в «Расписании» (lib/avatars.ts colorOf) */
   color: string
+  /** Врач без фото — его рисунок (как на сайте клиники) вместо инициалов; цвет врача — кольцом */
+  art?: ArtDoctor
   /** Под именем серым: «2 работы в лаборатории», «5 записей сегодня» */
   sub?: string
   /** Справа от имени: чип «🆕 2» */
   badge?: ReactNode
 }
 
-function Avatar({ option }: { option: Pick<DoctorOption<number | string>, 'name' | 'photoUrl' | 'color'> }) {
-  return option.photoUrl
-    ? <img className="pick-avatar" src={option.photoUrl} alt="" />
-    : <span className="pick-avatar" style={{ background: option.color }} aria-hidden="true">{initials(option.name.replace(/ \(я\)$/, ''))}</span>
+function Avatar({ option }: { option: Pick<DoctorOption<number | string>, 'name' | 'photoUrl' | 'color' | 'art'> }) {
+  if (option.photoUrl) return <img className="pick-avatar" src={option.photoUrl} alt="" />
+  if (option.art) return <span className="pick-avatar art" style={{ boxShadow: `0 0 0 2px ${option.color}` }} aria-hidden="true"><DoctorArt doc={option.art} /></span>
+  return <span className="pick-avatar" style={{ background: option.color }} aria-hidden="true">{initials(option.name.replace(/ \(я\)$/, ''))}</span>
 }
 
 /** «Все врачи» (или «Вся клиника») — последним пунктом, с кружком 👥. */

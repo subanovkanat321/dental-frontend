@@ -87,7 +87,7 @@ export function PaymentsTable({ rows, label, onOpen, active, withStatus = false,
             options={doctors.map((name) => {
               const d = colorDoctors.find((x) => x.fullName === name)
               const n = rows.filter((r) => r.doctor === name).length
-              return { id: name, name, photoUrl: d?.photoUrl, color: colorOf(colorDoctors, d?.id), sub: `${n} ${plural(n, 'приём', 'приёма', 'приёмов')}` }
+              return { id: name, name, photoUrl: d?.photoUrl, art: d ? { id: d.id, fullName: d.fullName, artGender: d.artGender } : undefined, color: colorOf(colorDoctors, d?.id), sub: `${n} ${plural(n, 'приём', 'приёма', 'приёмов')}` }
             })}
             all={{ sub: `${rows.length} ${plural(rows.length, 'приём', 'приёма', 'приёмов')}` }} />
         )}

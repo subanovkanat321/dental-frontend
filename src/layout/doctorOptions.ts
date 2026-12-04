@@ -24,6 +24,7 @@ export function doctorOptions(doctors: readonly Doctor[], { me, colorDoctors = m
     id: d.id,
     name: `${d.fullName ?? ''}${me?.doctorId != null && d.id === me.doctorId ? ' (я)' : ''}`,
     photoUrl: d.photoUrl,
+    art: { id: d.id, fullName: d.fullName, artGender: d.artGender },
     color: colorOf(colorDoctors, d.id),
     sub: sub?.(d, i),
   }))

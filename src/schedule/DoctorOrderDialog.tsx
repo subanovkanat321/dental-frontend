@@ -1,8 +1,9 @@
+import { DoctorAvatar } from '../lib/DoctorAvatar'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { Schemas } from '../api/client'
-import { colorOf, initials } from '../lib/avatars'
+import { colorOf } from '../lib/avatars'
 import { useBack } from '../lib/back'
 import { useSwipeDown } from '../layout/useSwipeDown'
 
@@ -84,7 +85,7 @@ export function DoctorOrderDialog({ doctors, hidden = [], myDoctorId, colorDocto
               {/* label вокруг галочки, кружка и имени — нажать можно на всю строку слева от ↑ ↓ */}
               <label className="doctor-order-show" title={last ? 'Хотя бы один врач должен быть в «Все врачи»' : undefined}>
                 <input type="checkbox" checked={shown} disabled={last} aria-label={`Показывать: ${d.fullName}`} onChange={() => toggle(d.id)} />
-                <span className="avatar" style={{ background: colorOf(colorDoctors, d.id) }} aria-hidden="true">{initials(d.fullName)}</span>
+                <DoctorAvatar doc={d} color={colorOf(colorDoctors, d.id)} />
                 <span className="doctor-order-name">{nameOf(d)}{shown ? '' : <span className="hint"> · скрыт</span>}</span>
               </label>
               <button type="button" className="btn icon" aria-label={`Выше: ${d.fullName}`} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>

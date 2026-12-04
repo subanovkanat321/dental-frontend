@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
-import { AVATARS } from '../lib/avatars'
 import { DoctorFilter } from './DoctorFilter'
 import { doctorOptions } from './doctorOptions'
 import { me } from '../test/fixtures'
@@ -26,11 +25,13 @@ test('кружок цвета врача (как в «Расписании»), �
   render(<Harness initial={2} />)
   const button = screen.getByRole('button', { name: 'Врач: Дастан Т.' })
   expect(button).toHaveAttribute('aria-haspopup', 'listbox')
-  expect(button.querySelector('.pick-avatar')).toHaveStyle({ background: AVATARS[1] })
+  // Без фото — рисунок врача, цвет врача — кольцом
+  expect(button.querySelector('.pick-avatar svg.doctor-art')).not.toBeNull()
+  expect((button.querySelector('.pick-avatar') as HTMLElement).style.boxShadow).not.toBe('')
   await userEvent.click(button)
   expect(button).toHaveAttribute('aria-expanded', 'true')
   const options = within(screen.getByRole('listbox', { name: 'Врач' })).getAllByRole('option')
-  expect(options.map((o) => o.textContent)).toEqual(['АСАйгерим Садыкова (я)', 'ДТДастан Т.1 запись✓', '👥Все врачи3 записи'])
+  expect(options.map((o) => o.textContent)).toEqual(['Айгерим Садыкова (я)', 'Дастан Т.1 запись✓', '👥Все врачи3 записи'])
   expect(options[1]).toHaveAttribute('aria-selected', 'true')
   await userEvent.click(options[2]!)
   expect(screen.getByRole('status')).toHaveTextContent('все')

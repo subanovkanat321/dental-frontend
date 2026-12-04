@@ -122,7 +122,7 @@ test('выбор врача — как «Чьё расписание»: свой
   await userEvent.click(button)
   const options = within(screen.getByRole('listbox', { name: 'Врач' })).getAllByRole('option')
   await waitForSlow(() => expect(options.map((o) => o.textContent)).toEqual([
-    'АСАйгерим Садыкова (я)ждём 1 · готово 1✓', 'ДТДастан Т.ждём 1', '👥Все врачиждём 2 · готово 1',
+    'Айгерим Садыкова (я)ждём 1 · готово 1✓', 'Дастан Т.ждём 1', '👥Все врачиждём 2 · готово 1',
   ]))
   expect(options[0]).toHaveAttribute('aria-selected', 'true')
   await userEvent.click(options[2]!)
