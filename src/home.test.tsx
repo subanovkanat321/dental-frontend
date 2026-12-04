@@ -54,12 +54,16 @@ test('tish.kg без входа — главная для пациентов: п
   // Три шага для пациента, ниже — глава для клиник (подробно — отдельный тест)
   expect(screen.getByRole('heading', { name: 'Как записаться' })).toBeInTheDocument()
   expect(document.getElementById('for-clinics')).toHaveTextContent('Программа для стоматологии, которая работает за вас')
-  // Внизу — связаться: WhatsApp из «Сведений о платформе», Telegram и Instagram — адреса Tish по умолчанию
+  // Внизу — сами контакты: номер WhatsApp из «Сведений о платформе», остальное — адреса Tish по умолчанию
   const contact = screen.getByRole('region', { name: 'Связаться с нами' })
-  await waitFor(() => expect(within(contact).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996700000999\?text=/)))
-  expect(within(contact).getByRole('link', { name: 'Telegram' })).toHaveAttribute('href', 'https://t.me/veratti_16')
-  expect(within(contact).getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/tish.app.kg/')
-  for (const a of within(contact).getAllByRole('link')) expect(a).toHaveAttribute('rel', 'noopener noreferrer')
+  await waitFor(() => expect(within(contact).getByRole('link', { name: 'WhatsApp 0700 000 999' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996700000999\?text=/)))
+  expect(within(contact).getByRole('link', { name: 'Позвонить 0558 162 998' })).toHaveAttribute('href', 'tel:+996558162998')
+  expect(within(contact).getByRole('link', { name: 'Instagram @tish.app.kg' })).toHaveAttribute('href', 'https://www.instagram.com/tish.app.kg/')
+  expect(within(contact).getByRole('link', { name: 'Telegram — поддержка @veratti_16' })).toHaveAttribute('href', 'https://t.me/veratti_16')
+  expect(within(contact).getByRole('link', { name: 'Канал Tish Tish в Telegram' })).toHaveAttribute('href', 'https://t.me/+tYKBuv9OgZ40YTky')
+  for (const a of within(contact).getAllByRole('link').filter((a) => !a.getAttribute('href')!.startsWith('tel:'))) {
+    expect(a).toHaveAttribute('rel', 'noopener noreferrer')
+  }
   // Вход для клиник на главной не показываем
   expect(screen.queryByRole('heading', { name: 'Вход для клиники' })).not.toBeInTheDocument()
   // По-кыргызски — тексты и заголовок вкладки

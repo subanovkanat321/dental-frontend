@@ -243,11 +243,16 @@
 .home-contact { grid-column: 1 / -1; display: grid; gap: 10px; align-content: start; font-size: .94rem; }
 @media (min-width: 768px) { .home-contact { grid-column: auto; } }
 .home-contact strong { font-weight: 600; }
-.home-contact > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.home .home-social { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--separator);
-  border-radius: 999px; background: var(--card); color: var(--text); font-weight: 600; text-decoration: none; }
-.home .home-social:hover { border-color: var(--accent); color: var(--link); }
-.home-social svg { color: var(--accent); }
+/* Контакты Tish (2026-12-04): строками «значок — что — номер или адрес», одинаково на телефоне и компьютере */
+.home-contacts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 480px) and (max-width: 767px) { .home-contacts { grid-template-columns: 1fr 1fr; } }
+.home .home-contacts a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; border: 1px solid var(--separator);
+  border-radius: 14px; background: var(--card); color: var(--text); text-decoration: none; }
+.home .home-contacts a:hover { border-color: var(--accent); }
+.home-contacts svg { flex: none; color: var(--accent); }
+.home-contacts a > span { display: grid; min-width: 0; line-height: 1.25; }
+.home-contacts small { color: var(--hint); font-size: .8rem; }
+.home-contacts strong { font-weight: 600; overflow-wrap: anywhere; }
 .home-footer nav { display: grid; gap: 8px; align-content: start; font-size: .94rem; }
 .home-footer nav strong { font-weight: 600; }
 .home-footer nav a { color: var(--hint); text-decoration: none; }

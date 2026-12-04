@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
-import { OFFER, TISH_PHONE, tishWhatsapp } from '../lib/brand'
+import { localPhone, OFFER, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { useDemoEnabled, type Links } from './web'
 import './homeClinics.css'
@@ -187,12 +187,6 @@ const TEXTS: Record<Lang, Texts> = {
   },
 }
 
-/** Номер Tish для звонка: 996558162998 → «0558 162 998». */
-function localPhone(n: string): string {
-  const d = n.replace(/^996/, '0')
-  return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`
-}
-
 function Img({ shot, className }: { shot: Shot; className?: string }) {
   return <img className={className} src={shot.src} alt={shot.alt} width={shot.w} height={shot.h} loading="lazy" decoding="async" />
 }
@@ -205,6 +199,8 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
   const t = TEXTS[lang]
   const demo = useDemoEnabled()
   const whatsapp = tishWhatsapp(t.waText, links.supportWhatsapp || undefined)
+  const callPhone = links.supportPhone || TISH_PHONE
+  const support = links.supportUrl || TISH_TELEGRAM
   const { chapter: chapterRef, final: finalRef, shown } = useStickyInside()
   return (
     <div className="hc" ref={chapterRef}>
@@ -280,8 +276,14 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
           <div className="hc-ctas hc-center">
             <a className="home-btn home-btn-primary hc-big" href={START}>{OFFER}</a>
             <a className="home-btn hc-big" href={whatsapp} target="_blank" rel="noopener noreferrer"><WaIcon />{t.whatsapp}</a>
-            <a className="home-btn hc-big" href={`tel:+${TISH_PHONE}`}>{t.call} <span className="num">{localPhone(TISH_PHONE)}</span></a>
+            <a className="home-btn hc-big" href={`tel:+${callPhone}`}>{t.call} <span className="num">{localPhone(callPhone)}</span></a>
           </div>
+          {/* Остальная связь — строкой: Instagram и Telegram (полный список — в подвале ниже) */}
+          <p className="hc-more-contacts">
+            <a href={TISH_INSTAGRAM} target="_blank" rel="noopener noreferrer">Instagram {TISH_INSTAGRAM_NAME}</a>
+            <span aria-hidden="true"> · </span>
+            <a href={support} target="_blank" rel="noopener noreferrer">Telegram {tgHandle(support) ?? ''}</a>
+          </p>
           <a className="hc-signin" href="/login">{t.signIn} →</a>
         </div>
       </section>

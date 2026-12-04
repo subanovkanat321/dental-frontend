@@ -151,6 +151,8 @@
   background: var(--card); border: 1px solid var(--separator); box-shadow: var(--home-shadow); }
 @media (min-width: 768px) { .hc-final { padding: 48px 40px; } }
 .hc-final-tishka { width: 84px; height: auto; }
+.hc-more-contacts { margin: 0; color: var(--hint); font-size: .95rem; }
+.hc-more-contacts a { font-weight: 600; white-space: nowrap; }
 .home .hc-final h2 { display: block; max-width: 18em; font-size: 1.7rem; }
 @media (min-width: 960px) { .home .hc-final h2 { font-size: 2.3rem; } }
 .hc-final > p { max-width: 36em; color: var(--hint); font-size: 1.04rem; }

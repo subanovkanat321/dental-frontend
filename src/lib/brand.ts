@@ -1,4 +1,4 @@
-import { waLink } from './phone'
+import { formatPhone, waLink } from './phone'
 
 /** Instagram Tish (платформы, не клиники): видео-инструкции, советы, новости. Один адрес на всё приложение. */
 export const TISH_INSTAGRAM = 'https://www.instagram.com/tish.app.kg/'
@@ -34,4 +34,17 @@ export const TISH_PHONE = '996558162998'
 /** Ссылка WhatsApp Tish с готовым первым сообщением; number — из «Сведений о платформе», иначе {@link TISH_WHATSAPP}. */
 export function tishWhatsapp(text?: string, number: string = TISH_WHATSAPP): string {
   return waLink(number, text)
+}
+
+/** Номер Tish для показа: 996558162998 → «0558 162 998» (как набирают в Кыргызстане); другой страны — +код и группы. */
+export function localPhone(digits: string): string {
+  const d = digits.replace(/\D/g, '')
+  if (/^996\d{9}$/.test(d)) return `0${d.slice(3, 6)} ${d.slice(6, 9)} ${d.slice(9)}`
+  return formatPhone(d)
+}
+
+/** «https://t.me/veratti_16» → «@veratti_16»; ссылка-приглашение (t.me/+…) и не Telegram — null. */
+export function tgHandle(url: string): string | null {
+  const m = /^https?:\/\/(?:t\.me|telegram\.me)\/([A-Za-z0-9_]{4,})\/?$/.exec(url.trim())
+  return m ? `@${m[1]}` : null
 }
