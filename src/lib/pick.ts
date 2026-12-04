@@ -313,3 +313,26 @@ export function presetAvailable(preset: PresetKey, clinics: PickClinic[], free: 
     case 'ky': case 'en': return clinics.some((c) => hasLang(c, preset))
   }
 }
+
+/** Какое условие подборки ослабили, когда точно под выбор ничего нет. */
+export type Relaxed = 'preset' | 'topic' | 'both' | 'city'
+
+/**
+ * Подборка без пустого ответа (2026-12-04, владелец: «нажимаю — ничего не происходит»): точно под выбор ничего нет —
+ * ослабляем по одному условию и говорим какое: сначала кнопку «Что важнее», потом услугу, потом обе, потом город.
+ * В каталоге нет вообще ничего — пусто и relaxed null.
+ */
+export function pickRelaxed<C extends PickClinic>(input: PickInput<C>): { rows: PickRow<C>[]; relaxed: Relaxed | null } {
+  const exact = pickClinics(input)
+  if (exact.length || (!input.preset && !input.topic && !input.city)) return { rows: exact, relaxed: null }
+  const tries: [Relaxed, Partial<PickInput<C>>][] = []
+  if (input.preset) tries.push(['preset', { preset: null }])
+  if (input.topic) tries.push(['topic', { topic: null }])
+  if (input.preset && input.topic) tries.push(['both', { preset: null, topic: null }])
+  if (input.city) tries.push(['city', { city: '' }], ['city', { city: '', preset: null, topic: null }])
+  for (const [relaxed, change] of tries) {
+    const rows = pickClinics({ ...input, ...change })
+    if (rows.length) return { rows, relaxed }
+  }
+  return { rows: [], relaxed: null }
+}

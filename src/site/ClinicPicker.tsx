@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
 import type { Schemas } from '../api/client'
 import { cityName } from '../lib/clinicSearch'
 import { CONCERN_EXAMPLES, matchConcern, type ConcernMatch } from '../lib/concern'
 import { useNearMe } from '../lib/nearMe'
-import { catalogLink, cityIn, PICK_TEXTS, pickClinics, presetAvailable, PRESETS, TOPIC_LABELS, topicLabel as label, type FreeSlot, type PresetKey } from '../lib/pick'
+import { catalogLink, cityIn, PICK_TEXTS, pickRelaxed, presetAvailable, PRESETS, TOPIC_LABELS, topicLabel as label, type FreeSlot, type PresetKey, type Relaxed } from '../lib/pick'
+import { plural } from '../lib/plural'
 import { todayIn } from '../lib/time'
 import { Cheapest } from './Cheapest'
 import type { FreeWindow } from './FreeToday'
@@ -23,8 +24,8 @@ const ROWS_MORE = 10
 
 const TEXTS = {
   ru: {
-    kicker: 'Подбор клиники', title: 'Подобрать клинику',
-    sub: 'Сравним цены из прайсов клиник, проверенные оценки и свободное время — и покажем, почему клиника в списке.',
+    title: 'Подобрать клинику',
+    sub: 'Цены из прайсов, проверенные оценки и свободное время — и почему клиника в списке.',
     city: 'Город', allCities: 'Все города',
     concern: 'Опишите, что беспокоит', concernPh: 'Например: болит зуб ночью', concernGo: 'Подобрать',
     looks: 'Похоже, вам нужно:', notDiagnosis: 'Это не диагноз — точно скажет врач на осмотре.',
@@ -39,10 +40,19 @@ const TEXTS = {
     noPrice: 'У клиник ещё нет цены на эту услугу в прайсе — уточните при записи.',
     book: 'Записаться', more: 'Подробнее', showMore: 'Показать ещё', all: 'Все клиники и фильтры →',
     why: 'Почему здесь', verified: '✓ Проверена Tish',
+    found: (n: number, where: string) => `Нашли ${n} ${plural(n, 'клинику', 'клиники', 'клиник')} ${where}`,
+    total: (n: number, where: string) => `${n} ${plural(n, 'клиника', 'клиники', 'клиник')} ${where}`,
+    show: (n: number) => `Посмотреть клиники (${n})`,
+    relax: {
+      preset: (a: string, where: string) => `Точно под «${a}» ${where} пока ничего — показываем без этого условия.`,
+      topic: (a: string, where: string) => `«${a}» пока нет в прайсах клиник ${where} — показываем другие клиники, услугу уточните при записи.`,
+      both: (a: string, b: string, where: string) => `Под «${a}» и «${b}» ${where} пока ничего — показываем все клиники ${where}.`,
+      city: (where: string) => `${where.charAt(0).toUpperCase()}${where.slice(1)} под это пока ничего — показываем клиники других городов.`,
+    },
   },
   ky: {
-    kicker: 'Клиника тандоо', title: 'Клиника тандап берели',
-    sub: 'Клиникалардын прайстарындагы бааларды, текшерилген бааларды жана бош убакытты салыштырып, эмне үчүн тизмеде экенин көрсөтөбүз.',
+    title: 'Клиника тандап берели',
+    sub: 'Прайстагы баалар, текшерилген баалар жана бош убакыт — жана эмне үчүн тизмеде.',
     city: 'Шаар', allCities: 'Бардык шаарлар',
     concern: 'Эмне тынчсыздандырат — жазыңыз', concernPh: 'Мисалы: түнү тиш ооруйт', concernGo: 'Тандоо',
     looks: 'Сизге керек болушу мүмкүн:', notDiagnosis: 'Бул диагноз эмес — так врач кароодо айтат.',
@@ -57,6 +67,15 @@ const TEXTS = {
     noPrice: 'Клиникалардын прайсында бул кызматтын баасы жок — жазылууда сураңыз.',
     book: 'Жазылуу', more: 'Кененирээк', showMore: 'Дагы көрсөтүү', all: 'Бардык клиникалар жана чыпкалар →',
     why: 'Эмне үчүн бул жерде', verified: '✓ Tish текшерген',
+    found: (n: number, where: string) => `${where} ${n} клиника табылды`,
+    total: (n: number, where: string) => `${where} ${n} клиника`,
+    show: (n: number) => `Клиникаларды көрүү (${n})`,
+    relax: {
+      preset: (a: string, where: string) => `${where} «${a}» боюнча азырынча жок — бул шартсыз көрсөтөбүз.`,
+      topic: (a: string, where: string) => `${where} клиникалардын прайсында «${a}» азырынча жок — башка клиникаларды көрсөтөбүз, кызматты жазылууда сураңыз.`,
+      both: (a: string, b: string, where: string) => `${where} «${a}» жана «${b}» боюнча азырынча жок — бардык клиникаларды көрсөтөбүз.`,
+      city: (where: string) => `${where} азырынча жок — башка шаарлардын клиникаларын көрсөтөбүз.`,
+    },
   },
 }
 
@@ -89,7 +108,21 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
   const [aiState, setAiState] = useState<'idle' | 'asking' | 'failed'>('idle')
   const [district, setDistrict] = useState('')
   const [shown, setShown] = useState(ROWS_SHOWN)
+  // Подборку попросили без кнопок («Подобрать» с пустым полем или «Посмотреть клиники») — показать лучшие по оценке
+  const [open, setOpen] = useState(false)
   const near = useNearMe()
+  // «Подобрать» и «Посмотреть клиники»: к подборке и фокус на её заголовок (экранная читалка прочтёт «Нашли …»).
+  // Скролл — после отрисовки: подборки до нажатия могло не быть
+  const resultsRef = useRef<HTMLDivElement>(null)
+  const [jump, setJump] = useState(0)
+  useEffect(() => {
+    const el = resultsRef.current
+    if (!jump || !el) return
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    el.focus({ preventScroll: true })
+  }, [jump])
+  const reveal = () => { setOpen(true); setJump((n) => n + 1) }
 
   // «Свободно сегодня»: ближайшее окно каждой клиники города (сервер кэширует, до двух окон на клинику)
   const [free, setFree] = useState<Map<string, FreeSlot>>(new Map())
@@ -118,8 +151,12 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
   const visibleTopics = allTopics ? topicChips : topicChips.slice(0, TOPICS_SHOWN)
   if (topic && !visibleTopics.includes(topic)) visibleTopics.push(topic)
   const topicLabel = topic ? label(topic, lang) : undefined
-  const rows = pickClinics({
-    clinics, preset, topic, topicLabel, city, lang, free, district,
+  // «Ближе всего», пока телефон не ответил, где вы (и района нет), — просто лучшие, без «ничего не нашли»
+  const nearWaiting = preset === 'near' && !near.point && !district.trim()
+  // Город один на весь каталог — считаем его выбранным: «дешевле всех в Бишкеке», а не «в каталоге»
+  const pickCity = city || (cities.length === 1 && cities[0]!.count === clinics.length ? cities[0]!.city : '')
+  const { rows, relaxed } = pickRelaxed({
+    clinics, preset: nearWaiting ? null : preset, topic, topicLabel, city: pickCity, lang, free, district,
     near: preset === 'near' ? near.point : null,
   })
   const current = topics.find((x) => x.slug === topic)
@@ -148,7 +185,15 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
     ;(document.activeElement as HTMLElement | null)?.blur?.()
-    applyMatch(matchConcern(text))
+    // Пустое поле — не «Не поняли», а подборка по выбранным кнопкам (или лучшие клиники города)
+    if (!text.trim()) {
+      setMatch(undefined)
+      reveal()
+      return
+    }
+    const m = matchConcern(text)
+    applyMatch(m)
+    if (m || preset || topic) reveal()
   }
   const askAi = async () => {
     setAiState('asking')
@@ -170,17 +215,31 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
     setMatch(undefined)
     setDistrict('')
     setShown(ROWS_SHOWN)
+    setOpen(false)
     near.off()
   }
   const matched = match && match !== 'none' ? match : null
   const busy = preset || topic
+  const showList = Boolean(busy || matched || open)
+  const presetName = preset ? p.presets[preset] : ''
+  const whereCity = cityIn(pickCity, lang)
+  const relaxText = ((r: Relaxed | null): string | null => {
+    switch (r) {
+      case 'preset': return preset === 'cheap' && topic ? t.noPrice : t.relax.preset(presetName, whereCity)
+      case 'topic': return t.relax.topic(topicLabel ?? '', whereCity)
+      case 'both': return t.relax.both(topicLabel ?? '', presetName, whereCity)
+      case 'city': return t.relax.city(whereCity)
+      default: return null
+    }
+  })(relaxed)
+  // Что выбрано — строкой над подборкой: после прокрутки видно, под что она
+  const chosen = [topicLabel, preset && `${PRESET_ICON[preset]} ${presetName}`].filter(Boolean).join(' · ')
 
   return (
     <section className="finder" aria-labelledby="finder-title">
       <div className="finder-glow" aria-hidden="true"><i /><i /><i /></div>
       <div className="finder-panel">
         <header className="finder-head">
-          <p className="finder-kicker">{t.kicker}</p>
           <h2 id="finder-title">{t.title}</h2>
           <p className="finder-sub">{t.sub}</p>
         </header>
@@ -208,7 +267,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
           </div>
           <div className="finder-examples">
             {CONCERN_EXAMPLES[lang].map((ex) => (
-              <button key={ex} type="button" onClick={() => { setText(ex); applyMatch(matchConcern(ex)) }}>{ex}</button>
+              <button key={ex} type="button" onClick={() => { setText(ex); const m = matchConcern(ex); applyMatch(m); if (m) reveal() }}>{ex}</button>
             ))}
           </div>
           {matched && (
@@ -269,16 +328,20 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
           </label>
         )}
 
-        {current && spread && (
-          <Cheapest spread={spread} lang={lang} date={todayIn()}
-            what={lang === 'ky' ? label(current.slug, lang).toLowerCase() : current.genitive}
-            where={city ? cityIn(city, lang) : current.cities.length === 1 ? where : ''}
-            compareUrl={citySpread && current.cities.length > 1 ? `${current.url}/${citySpread.slug}` : current.url} />
-        )}
+        {/* Ответ сразу под кнопками: число меняется с каждым нажатием, кнопка ведёт к карточкам (телефон: прилипает снизу) */}
+        <div className="finder-bar">
+          <p className="finder-bar-count" aria-live="polite">
+            {showList || !rows.length ? t.found(rows.length, relaxed === 'city' ? cityIn('', lang) : whereCity) : t.total(rows.length, whereCity)}
+          </p>
+          {rows.length > 0 && <button type="button" className="finder-show" onClick={reveal}>{t.show(rows.length)}</button>}
+        </div>
 
-        {(busy || matched) && (
-          <div className="finder-results" aria-live="polite">
-            <p className="finder-count">{rows.length ? t.results(rows.length) : (preset === 'cheap' || (topic && !rows.length)) && topic ? t.noPrice : t.none}</p>
+        {showList && (
+          <div className="finder-results" ref={resultsRef} tabIndex={-1} aria-labelledby="finder-count">
+            <p className="finder-count" id="finder-count">
+              {rows.length ? t.results(rows.length) : t.none}{chosen && <span className="finder-chosen"> · {chosen}</span>}
+            </p>
+            {relaxText && <p className="finder-relaxed">{relaxText}</p>}
             {rows.length > 0 && (
               <ol className="finder-list">
                 {rows.slice(0, shown).map(({ c, reasons, free: slot }) => (
@@ -289,7 +352,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
                         {reasons.map((r) => <li key={r.text} className={r.main ? 'main' : undefined}>{r.text}</li>)}
                         {c.verified && <li className="ok">{t.verified}</li>}
                       </ul>
-                      {c.address && <p className="finder-address">{c.address}</p>}
+                      {c.address && <p className="finder-address">{relaxed === 'city' && c.city ? `${cityName(c.city, lang)}, ` : ''}{c.address}</p>}
                     </div>
                     <div className="finder-card-actions">
                       <a className="finder-book" href={(preset === 'today' && slot?.bookingUrl) || c.bookingUrl || `${c.pageUrl}#book`}>{t.book}</a>
@@ -304,6 +367,13 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
               <a className="finder-all" href={catalogLink(preset, topic ? label(topic, 'ru') : '')}>{t.all}</a>
             </div>
           </div>
+        )}
+
+        {current && spread && (
+          <Cheapest spread={spread} lang={lang} date={todayIn()}
+            what={lang === 'ky' ? label(current.slug, lang).toLowerCase() : current.genitive}
+            where={city ? cityIn(city, lang) : current.cities.length === 1 ? where : ''}
+            compareUrl={citySpread && current.cities.length > 1 ? `${current.url}/${citySpread.slug}` : current.url} />
         )}
       </div>
     </section>

@@ -32,16 +32,17 @@
 @keyframes finder-drift { to { transform: translate(6%, 8%) scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .finder-glow i { animation: none; } }
 
-.finder-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px 16px; border-radius: 24px; background: var(--finder-glass);
+.finder-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: 24px; background: var(--finder-glass);
   border: 1px solid var(--finder-line); box-shadow: var(--finder-shadow);
   -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px); }
-@media (min-width: 768px) { .finder-panel { gap: 20px; padding: 32px; border-radius: 28px; } }
+@media (min-width: 768px) { .finder-panel { gap: 16px; padding: 24px 32px 28px; border-radius: 28px; } }
 
 .finder-kicker { color: var(--accent-ink); font: 700 .72rem/1.2 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
-.finder-head { display: grid; gap: 6px; }
-.finder .finder-head h2 { font: 700 1.6rem/1.15 var(--display); letter-spacing: -.025em; }
-@media (min-width: 768px) { .finder .finder-head h2 { font-size: 2.1rem; } }
-.finder-sub { max-width: 64ch; color: var(--hint); }
+.finder-head { display: grid; gap: 4px; }
+.finder .finder-head h2 { font: 700 1.4rem/1.15 var(--display); letter-spacing: -.02em; }
+@media (min-width: 768px) { .finder .finder-head h2 { font-size: 1.7rem; } }
+/* Подпись — одна короткая строка (2026-12-04: поле и услуги должны быть на первом экране) */
+.finder-sub { max-width: 80ch; color: var(--hint); font-size: .94rem; }
 
 /* Город — крупные таблетки, видно сразу; выбранный — залит бирюзовым (он решает всё ниже) */
 .finder-cities { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -144,3 +145,30 @@
 .finder-ghost:hover { border-color: var(--accent); }
 .finder-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .finder-all { font-weight: 600; }
+
+/*
+ * Ответ сразу под кнопками (2026-12-04, владелец: «нажимаю — ничего не происходит»): «Нашли 6 клиник» меняется с каждым
+ * нажатием, рядом — главная кнопка «Посмотреть клиники (6)». Телефон: полоса прилипает к низу экрана, пока виден блок, —
+ * выбираете кнопки и сразу видите число, искать подборку прокруткой не нужно.
+ */
+.finder-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 12px 12px 18px;
+  border-radius: 20px; background: var(--finder-glass-strong); border: 1px solid var(--line-strong); }
+.finder-bar-count { font-weight: 600; font-size: 1.02rem; }
+.finder .finder-show { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px;
+  background: var(--accent); color: var(--accent-text); font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .15s ease-out; }
+.finder .finder-show:hover { background: var(--accent-hover); }
+@media (max-width: 767px) {
+  .finder-bar { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 2; flex-wrap: nowrap; gap: 10px; padding: 6px 6px 6px 14px;
+    border-radius: 999px; box-shadow: 0 12px 28px -12px rgb(15 42 48 / .35); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .finder-bar-count { min-width: 0; font-size: .88rem; line-height: 1.25; }
+  /* Узко: число и так на кнопке «Посмотреть клиники (6)» — фраза «Нашли 6…» остаётся только для экранной читалки */
+  .finder-bar:has(.finder-show) { padding: 6px; }
+  .finder-bar:has(.finder-show) .finder-bar-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .finder .finder-show { flex: 1 1 auto; min-height: 44px; padding: 0 16px; font-size: 1rem; }
+}
+.finder-results { scroll-margin-top: 88px; }
+.finder-results:focus { outline: none; }
+.finder-results:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 12px; }
+.finder-chosen { color: var(--text); font-weight: 600; }
+.finder-relaxed { padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--text); font-size: .94rem; }
+.finder-card h3 a::after { content: '\203A'; content: '\203A' / ''; margin-left: .3em; color: var(--accent); }

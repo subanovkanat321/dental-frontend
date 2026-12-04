@@ -1,4 +1,4 @@
-import { bayes, catalogLink, cityIn, pickClinics, presetAvailable, type PickClinic } from './pick'
+import { bayes, catalogLink, cityIn, pickClinics, pickRelaxed, presetAvailable, type PickClinic } from './pick'
 
 /** «Подобрать клинику»: кнопки, порядок и «почему здесь». Клиники — вымышленные. */
 const svc = (name: string, priceSom: number | null, topics: string[]) => ({ name, priceSom, group: 'THERAPY', topics })
@@ -93,4 +93,18 @@ test('«Детский врач»: детская клиника (V310 бэке�
   const kids = ALL.map((c) => (c.name === 'Ак-Тиш' ? { ...c, audience: 'KIDS' as const } : c))
   expect(pickClinics({ clinics: kids, preset: 'kids', topic: null, city: 'Бишкек', lang: 'ru' }).map((r) => [r.c.name, r.reasons[0]!.text]))
     .toEqual([['Ак-Тиш', 'Детская клиника — лечат только детей']])
+})
+
+test('pickRelaxed: точно ничего нет — ослабляем по одному условию: кнопку, услугу, обе, потом город', () => {
+  const names = (r: ReturnType<typeof pickRelaxed<PickClinic>>) => [r.relaxed, r.rows.map((x) => x.c.name)]
+  const base = { clinics: ALL, lang: 'ru' as const }
+  expect(names(pickRelaxed({ ...base, preset: 'rating', topic: 'lechenie-kariesa', city: 'Бишкек' }))[0]).toBeNull()
+  // В Оше нет рассрочки — без кнопки
+  expect(names(pickRelaxed({ ...base, preset: 'installments', topic: null, city: 'Ош' }))).toEqual(['preset', ['Ош Дент']])
+  // В Оше нет консультации в прайсе — без услуги, но в Оше
+  expect(names(pickRelaxed({ ...base, preset: null, topic: 'konsultaciya-stomatologa', city: 'Ош' }))).toEqual(['topic', ['Ош Дент']])
+  // Рассрочка + консультация в Оше — ни то ни другое
+  expect(names(pickRelaxed({ ...base, preset: 'installments', topic: 'konsultaciya-stomatologa', city: 'Ош' }))).toEqual(['both', ['Ош Дент']])
+  // В Караколе клиник нет — другие города с тем же выбором
+  expect(names(pickRelaxed({ ...base, preset: 'installments', topic: null, city: 'Каракол' }))).toEqual(['city', ['Улыбка']])
 })

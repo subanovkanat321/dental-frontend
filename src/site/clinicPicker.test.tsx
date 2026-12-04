@@ -136,3 +136,79 @@ test('по-кыргызски: город, кнопки и «почему зде
   await user.click(screen.getByRole('button', { name: /Эң арзан/ }))
   expect(screen.getAllByRole('listitem').find((li) => li.classList.contains('finder-card'))).toHaveTextContent('Консультация — 500 сомдон')
 })
+
+/** Карточки подборки (не карточки списка ниже). */
+const pickCards = () => screen.queryAllByRole('listitem').filter((li) => li.classList.contains('finder-card'))
+
+describe('«ничего не происходит» (2026-12-04): ответ сразу под кнопками', () => {
+  test('услуга + «Подобрать» с пустым полем — подборка видна, без «Не поняли»', async () => {
+    localStorage.setItem('clinics.city', 'Бишкек')
+    const user = userEvent.setup()
+    render(<Page />)
+    await user.click(within(screen.getByRole('group', { name: 'Услуга' })).getByRole('button', { name: 'Кариес и пломба' }))
+    expect(screen.getByText('Нашли 2 клиники в Бишкеке')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Подобрать' }))
+    expect(screen.queryByText(/Не поняли/)).not.toBeInTheDocument()
+    expect(pickCards().map((c) => within(c).getByRole('heading').textContent)).toEqual(['Улыбка', 'Ак-Тиш'])
+    expect(screen.getByText(/Подходит: 2/)).toHaveTextContent('Подходит: 2 · Кариес и пломба')
+  })
+
+  test('кнопка «Что важнее» сразу меняет число и подборку', async () => {
+    localStorage.setItem('clinics.city', 'Бишкек')
+    const user = userEvent.setup()
+    render(<Page />)
+    expect(screen.getByText('2 клиники в Бишкеке')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Рассрочка/ }))
+    expect(screen.getByText('Нашли 1 клинику в Бишкеке')).toBeInTheDocument()
+    expect(pickCards().map((c) => within(c).getByRole('heading').textContent)).toEqual(['Улыбка'])
+    await user.click(screen.getByRole('button', { name: /Дешевле всего/ }))
+    // «Дешевле всего» вместо рассрочки: консультация 500 сом у Ак-Тиш — первой
+    expect(pickCards().map((c) => within(c).getByRole('heading').textContent)).toEqual(['Ак-Тиш'])
+  })
+
+  test('пустое поле и ни одной кнопки — «Подобрать» показывает лучшие клиники города', async () => {
+    localStorage.setItem('clinics.city', 'Бишкек')
+    const user = userEvent.setup()
+    render(<Page />)
+    expect(pickCards()).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Подобрать' }))
+    expect(screen.queryByText(/Не поняли/)).not.toBeInTheDocument()
+    expect(pickCards()).toHaveLength(2)
+    expect(within(pickCards()[0]!).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/smile#book')
+  })
+
+  test('точно ничего не подходит — ближайшее и какое условие ослабили', async () => {
+    localStorage.setItem('clinics.city', 'Бишкек')
+    const user = userEvent.setup()
+    render(<Page />)
+    await user.click(within(screen.getByRole('group', { name: 'Услуга' })).getByRole('button', { name: 'Лечение каналов' }))
+    await user.click(screen.getByRole('button', { name: /Детский врач/ }))
+    expect(screen.getByText('Точно под «Детский врач» в Бишкеке пока ничего — показываем без этого условия.')).toBeInTheDocument()
+    expect(pickCards().map((c) => within(c).getByRole('heading').textContent)).toEqual(['Улыбка'])
+  })
+
+  test('в городе нет услуги — остаёмся в городе: другие клиники и почему', async () => {
+    localStorage.setItem('clinics.city', 'Ош')
+    const user = userEvent.setup()
+    render(<Page />)
+    await user.click(within(screen.getByRole('group', { name: 'Услуга' })).getByRole('button', { name: 'Лечение каналов' }))
+    expect(screen.getByText('«Лечение каналов» пока нет в прайсах клиник в Оше — показываем другие клиники, услугу уточните при записи.')).toBeInTheDocument()
+    expect(pickCards().map((c) => within(c).getByRole('heading').textContent)).toEqual(['Ош Дент'])
+  })
+
+  test('«Посмотреть клиники (N)» — к подборке: прокрутка и фокус на заголовок подборки', async () => {
+    localStorage.setItem('clinics.city', 'Бишкек')
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const user = userEvent.setup()
+    render(<Page />)
+    await user.click(screen.getByRole('button', { name: /Лучшая оценка/ }))
+    await user.click(screen.getByRole('button', { name: 'Посмотреть клиники (2)' }))
+    const results = screen.getByText(/Подходит: 2/).closest('.finder-results')!
+    expect(results).toHaveFocus()
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
+    expect(within(results as HTMLElement).getAllByRole('link', { name: 'Записаться' })).toHaveLength(2)
+    // @ts-expect-error — убираем заглушку jsdom
+    delete Element.prototype.scrollIntoView
+  })
+})
