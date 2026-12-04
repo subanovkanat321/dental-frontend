@@ -37734,7 +37734,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET" ]
           },
           "newPatients" : {
             "type" : "integer",
@@ -42019,7 +42019,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET" ]
           },
           "newPatients" : {
             "type" : "integer",

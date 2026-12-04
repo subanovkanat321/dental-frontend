@@ -106,6 +106,8 @@ export const SETTINGS_GROUPS: [string, SettingsItem[]][] = [
       tab('promo', 'Промокоды', (me) => !isAssistant(me)),
       // П. 10 «Пациенты ищут стоматолога»: ссылки записи для кнопки в 2ГИС и Google Картах (метки 2gis, gmaps)
       tab('maps', 'Запись из 2ГИС и Google Карт', (me) => !isAssistant(me), 'Карты'),
+      // «Запись с вашего сайта»: кнопка-виджет tish.kg/widget.js на собственный сайт клиники, ссылки для Instagram и Linktree (канал WIDGET)
+      tab('site-widget', 'Запись с вашего сайта', (me) => !isAssistant(me), 'Сайт'),
       // «Приведи друга» (V260): бонусы от имени клиники
       tab('referral', 'Приведи друга', admin, 'Друзья'),
       // Шаг 6Б: поздравление именинникам и 🎁 подарок

@@ -34,6 +34,7 @@ const CalendarPage = lazy(() => import('./CalendarPage').then((m) => ({ default:
 const ProfilePage = lazy(() => import('./ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const ReviewTimingPage = lazy(() => import('./ReviewTimingPage').then((m) => ({ default: m.ReviewTimingPage })))
 const MapsLinksPage = lazy(() => import('./MapsLinksPage').then((m) => ({ default: m.MapsLinksPage })))
+const SiteWidgetPage = lazy(() => import('./SiteWidgetPage').then((m) => ({ default: m.SiteWidgetPage })))
 const ReferralPage = lazy(() => import('./ReferralPage').then((m) => ({ default: m.ReferralPage })))
 const WhatsAppPage = lazy(() => import('./WhatsAppPage').then((m) => ({ default: m.WhatsAppPage })))
 const CashbackPage = lazy(() => import('./CashbackPage').then((m) => ({ default: m.CashbackPage })))
@@ -91,6 +92,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   sources: (t) => clinic('sources', t),
   promo: (t) => clinic('promo', t),
   maps: () => (me, back) => <MapsLinksPage me={me} onBack={back} />,
+  'site-widget': () => (me, back) => <SiteWidgetPage me={me} onBack={back} />,
   tags: () => (me, back) => <TagsPage me={me} onBack={back} />,
   discounts: () => (me, back) => <DiscountsPage me={me} onBack={back} />,
   'visit-edit': () => (me, back) => <VisitEditPage me={me} onBack={back} />,

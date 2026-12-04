@@ -1,0 +1,37 @@
+/* «Запись с вашего сайта» (SiteWidgetPage): настройки кнопки-виджета, предпросмотр «на сайте», код и ссылки */
+.site-widget .sw-options { display: grid; gap: 14px; margin: 12px 0; }
+.site-widget fieldset { margin: 0; padding: 0; border: 0; }
+.site-widget legend { margin-bottom: 6px; font-weight: 600; font-size: .9rem; }
+.sw-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sw-colors legend { width: 100%; }
+.sw-swatch { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.sw-swatch.on { border-color: var(--text); }
+.sw-swatch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sw-swatch input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 4px; }
+.sw-swatch span { width: 30px; height: 30px; border-radius: 50%; }
+.sw-custom { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; }
+.sw-custom input { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: none; cursor: pointer; }
+.sw-preview { position: relative; max-width: 760px; height: 380px; margin: 4px 0 6px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); overflow: hidden;
+  background: linear-gradient(var(--sunken) 0 36px, var(--surface) 36px); }
+.sw-fake { display: grid; gap: 10px; padding: 52px 20px 20px; }
+.sw-fake b { font: 600 1.1rem var(--display); color: var(--text-muted); }
+.sw-fake i { display: block; height: 10px; border-radius: 5px; background: var(--sunken); }
+.sw-fake i.short { width: 60%; }
+.sw-fab { position: absolute; bottom: 14px; z-index: 2; min-height: 44px; padding: 10px 18px; border: 0; border-radius: 999px; font: 600 .95rem/1.2 inherit;
+  box-shadow: 0 6px 18px rgba(15, 42, 48, .25); cursor: pointer; }
+.sw-fab.right { right: 14px; }
+.sw-fab.left { left: 14px; }
+.sw-frame { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 24px)); height: calc(100% - 82px); border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: #fff; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+.sw-code { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; resize: vertical; }
+.sw-more { margin-top: 12px; }
+.sw-more summary { cursor: pointer; font-weight: 600; min-height: 36px; }
+.sw-more > * + * { margin-top: 8px; }
+.sw-doctors { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.sw-doctors li { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); }
+.sw-doctors a { font-size: .85rem; overflow-wrap: anywhere; }
+.sw-doctors .btn { justify-self: start; }
+.site-widget .booking-link a { overflow-wrap: anywhere; }
+.sw-places { margin: 8px 0 0; display: grid; gap: 10px; }
+.sw-places dt { font-weight: 600; }
+.sw-places dd { margin: 2px 0 0; color: var(--text-muted); }

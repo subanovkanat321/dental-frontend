@@ -38,8 +38,12 @@ function callText(t: T, phones?: string[] | null): string {
  * тот же пошаговый мастер, что в Telegram (услуга → врач или «любой свободный» → дата → время), и
  * имя, телефон, согласие → «Записаться». Заявку клиника подтверждает звонком.
  */
-export default function WebBooking({ code, lang, onClose, embedded = false, group, doctor, pickKey }: {
+export default function WebBooking({ code, lang, onClose, embedded = false, group, doctor, pickKey, service, onBooked }: {
   code: string | null; lang: Lang; onClose?: (() => void) | null
+  /** услуга заранее (страница записи для чужого сайта, ?service=<id>): шаг «Услуга» пропускаем, если она есть в записи */
+  service?: number | null
+  /** заявка или «подберите время» отправлены — без данных пациента (виджет на сайте клиники сообщает сайту «записались») */
+  onBooked?: (() => void) | null
   /** врач, выбранный на странице (лицо в «команде» первого экрана), — важнее ?doctor= адреса */
   doctor?: number | null
   /** новый выбор врача на странице — мастер записи начинается заново (без нового запроса /web/booking) */
@@ -134,7 +138,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
     <div className="web-book" aria-label={t('webTitle')} role="region" ref={box}>
       {back}
       <BookingWizard key={pickKey ?? 0} t={t} lang={lang} services={info.services} doctors={info.doctors} doctorServices={info.doctorServices}
-        audience={info.audience} length={stripLength(info.daysAhead)} initial={preset} initialDoctor={doctor ?? initialDoctor} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
+        audience={info.audience} length={stripLength(info.daysAhead)} initial={preset} initialDoctor={doctor ?? initialDoctor} initialService={service ?? null} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
         noneSoon={`${t('noFreeSoon')} ${callText(t, info.phones)}`} errorText={() => t('noConnection')}
         onStep={embedded ? toForm : null}
         intro={<div>{!embedded && <><h2>{t('webTitle')}</h2><p className="hint">{t('webSub')}</p></>}
@@ -149,10 +153,12 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
         askTime={(a) => <WebTimeRequest code={code} lang={lang} info={info} serviceId={a.service.id} doctorId={a.doctorId} date={a.date}
           onSent={(r) => {
             setAsked(r)
+            onBooked?.()
             done()
           }} />}
         contacts={(args) => <WebContacts {...args} t={t} lang={lang} code={code} info={info} onBooked={(b) => {
           setBooked(b)
+          onBooked?.()
           done()
         }} />} />
     </div>
