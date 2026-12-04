@@ -58,7 +58,7 @@ test('страница клиники как сайт: слоган, плитк�
   expect(doctor).toHaveTextContent('👶 Дети с 3 лет')
   expect(doctor).toHaveTextContent('Элайнеры')
   // Telegram объяснён словами, а не голой иконкой
-  expect(screen.getByRole('region', { name: 'Записаться онлайн' })).toHaveTextContent('бот напомнит о приёме и покажет свободное время')
+  expect(screen.getByRole('region', { name: 'Записаться онлайн' })).toHaveTextContent('Напомним о приёме · 🔁 перенос в один тап')
 
   await user.click(screen.getByRole('button', { name: 'Холл — открыть' }))
   const dialog = screen.getByRole('dialog', { name: 'Холл' })

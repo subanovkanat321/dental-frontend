@@ -51,3 +51,12 @@ test('на кыргызском и «Нет» в боте — понятно, ч
   expect(screen.getByRole('heading', { level: 1, name: 'Менин жазылууларым' })).toBeInTheDocument()
   expect(await screen.findByRole('status')).toHaveTextContent('Кирүү Telegramда жокко чыгарылды.')
 })
+
+test('«Мои записи»: под входом — что даст Telegram, без второй кнопки', async () => {
+  server.use(http.get('*/web/login/patient/status', () => HttpResponse.json({ state: 'none', secondsLeft: 0 } satisfies Schemas['PatientLoginControllerStatus'])))
+  render(<PatientLogin />)
+  const perks = screen.getByRole('complementary', { name: 'Подключите Telegram — так удобнее' })
+  expect(perks).toHaveTextContent('Напомним о приёме')
+  expect(perks.querySelector('a')).toBeNull()
+  expect(await screen.findByRole('button', { name: 'Войти через Telegram' })).toBeInTheDocument()
+})

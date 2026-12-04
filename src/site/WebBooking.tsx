@@ -15,6 +15,8 @@ import { doctorFromUrl, groupFromUrl, presetFromUrl } from './bookingPreset'
 import { channelSlug, getJson, postJson, referralCode, withChannel, type SiteProblem, type WebBooked, type WebBookingInfo } from './web'
 import { Loading } from '../layout/Loading'
 import { TimeRequestSent, WebTimeRequest, type TimeRequested } from './TimeRequest'
+import { TelegramPerks } from './TelegramPerks'
+import { TISH_BOT } from '../lib/brand'
 
 type Slots = Schemas['BookingViewsSlots']
 
@@ -109,7 +111,8 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
         <div className="site-actions"><ContactLinks className={null} phones={booked.phones} whatsapp={booked.whatsapp}
           waText={t('webWaText', { when: whenAt(lang, booked.startAt), doctor: booked.doctorName, service: booked.serviceName })}
           texts={{ call: t('call'), whatsapp: t('webWaSend') }} /></div>
-        {booked.telegramUrl && <p className="hint">{t('webTgHint')} <a href={booked.telegramUrl} target="_blank" rel="noopener noreferrer">{t('webTgLink')}</a></p>}
+        {/* Записался без Telegram — что даст бот и кнопка в бота этой клиники (TelegramPerks) */}
+        <TelegramPerks lang={lang} href={withChannel(booked.telegramUrl, channelSlug()) ?? TISH_BOT} />
         {back}
       </section>
     )

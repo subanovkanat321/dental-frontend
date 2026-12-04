@@ -2,6 +2,7 @@ import { forwardRef, lazy, Suspense, useState } from 'react'
 
 import { Band } from './ClinicSections'
 import { InAppHint } from './InAppHint'
+import { TelegramPerks } from './TelegramPerks'
 import { clinicCode } from './web'
 import { waLink } from '../lib/phone'
 
@@ -12,7 +13,6 @@ const TEXTS = {
   ru: {
     title: 'Записаться онлайн', book: 'Записаться онлайн в Telegram', bookWeb: 'Записаться на сайте — без Telegram',
     webHint: 'Выберите услугу, врача и свободное время — клиника подтвердит запись звонком.',
-    tgHint: 'Запишитесь в Telegram: бот напомнит о приёме и покажет свободное время.',
     off: 'Онлайн-записи в клинике сейчас нет: оставьте заявку — клиника подберёт удобное время и подтвердит. Или напишите.',
     pick: 'Подберите мне время', waBook: 'Записаться через WhatsApp', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
     soon: 'Клиника ещё настраивается — онлайн-запись откроется скоро. Пока можно позвонить или написать.',
@@ -24,7 +24,6 @@ const TEXTS = {
   ky: {
     title: 'Онлайн жазылуу', book: 'Telegram аркылуу онлайн жазылуу', bookWeb: 'Сайтта жазылуу — Telegram’сыз',
     webHint: 'Кызматты, дарыгерди жана бош убакытты тандаңыз — клиника чалып ырастайт.',
-    tgHint: 'Telegram аркылуу жазылыңыз: бот кабыл алуу тууралуу эскертет жана бош убакытты көрсөтөт.',
     off: 'Клиникада азыр онлайн жазылуу жок: өтүнмө калтырыңыз — клиника ыңгайлуу убакыт тандап, ырастайт. Же жазыңыз.',
     pick: 'Мага убакыт тандап бериңиз', waBook: 'WhatsApp аркылуу жазылуу', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
     soon: 'Клиника азыр даярдалып жатат — онлайн жазылуу жакында ачылат. Азырынча чалсаңыз же жазсаңыз болот.',
@@ -77,7 +76,7 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
       {!settingUp && telegramUrl && (
         <div className="cs-booking-way">
           <a className={bookingUrl ? 'btn' : 'btn primary'} href={telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.book}</a>
-          <p className="hint small">{t.tgHint}</p>
+          <TelegramPerks lang={lang} compact href={null} className="tg-perks-plain" />
           {promo && <p className="hint">🎟 {t.promo.replace('{code}', promo)}</p>}
           <InAppHint url={telegramUrl} text={t.inApp} link={t.openTg} />
         </div>

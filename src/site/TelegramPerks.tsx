@@ -1,0 +1,103 @@
+import { TISH_BOT } from '../lib/brand'
+import { telegram } from '../lib/telegram'
+import { InAppHint } from './InAppHint'
+import './telegramPerks.css'
+
+type Lang = 'ru' | 'ky'
+
+/**
+ * Что пациенту даёт бот Tish в Telegram — только то, что бот правда умеет сегодня (сверено с бэкендом 2026-12-04):
+ * - напоминания: накануне в 19:00 (PatientReminders, PATIENT_REMINDER_TIME) и за 2 часа с адресом и 2ГИС (SoonReminders);
+ * - «Приду» / «Нужно перенести» под напоминанием, «Моя запись»: перенести, отменить (reminder.*, mine.*);
+ * - «⏰ Хочу раньше»: освободится время — бот предложит его кнопкой «Записаться» (mine.earlier, waitlist.offer);
+ * - «😁 Моя улыбка»: записи и визиты во всех клиниках Tish, план лечения, профосмотр — по желанию (smile.*, SmileReminders);
+ * - вопрос клинике словами — ответ в этот же чат; план лечения, памятки и снимки от врача (question.*, doc.*);
+ * - бонусы за визит и за подписку, подарок на день рождения — только если клиника их включила (cashback.*, birthday.*).
+ * Новости клиники — только по подписке (news.offer), вход без пароля и SMS — поэтому строка «Бесплатно · …» честная.
+ */
+const TEXTS = {
+  ru: {
+    title: 'Подключите Telegram — так удобнее',
+    lead: 'Бот Tish возьмёт заботы о записи на себя:',
+    perks: [
+      ['🔔', 'Напомним о приёме', 'накануне вечером и за 2 часа — с адресом и картой'],
+      ['🔁', 'Перенос и отмена в один тап', '«Приду», «Перенести» или «Отменить» — кнопкой, без звонков'],
+      ['⏰', 'Время раньше — сразу вам', 'освободится окно пораньше — бот предложит его первым'],
+      ['😁', '«Моя улыбка»', 'записи и визиты во всех клиниках Tish, план лечения, профосмотр — по желанию'],
+      ['💬', 'Клиника в одном чате', 'вопрос словами, план лечения, памятки и снимки от врача'],
+      ['🎁', 'Бонусы и подарки клиники', 'за визиты и подписку, ко дню рождения — если клиника их даёт'],
+    ],
+    short: '🔔 Напомним о приёме · 🔁 перенос в один тап · 😁 «Моя улыбка»',
+    button: 'Подключить Telegram',
+    note: 'Бесплатно · без пароля и SMS · новости клиники — только если захотите',
+    inApp: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или',
+    openTg: 'открыть приложение Telegram',
+  },
+  ky: {
+    title: 'Telegram’га кошулуңуз — ыңгайлуураак',
+    lead: 'Tish боту жазылуу түйшүгүн өзүнө алат:',
+    perks: [
+      ['🔔', 'Кабыл алууну эскертебиз', 'бир күн мурун кечинде жана 2 саат калганда — дареги жана картасы менен'],
+      ['🔁', 'Бир басуу менен жылдыруу', '«Келем», «Жылдыруу» же «Жокко чыгаруу» — баскыч менен, чалуусуз'],
+      ['⏰', 'Эртерээк убакыт — сизге', 'эртерээк убакыт бошосо — бот биринчи сизге сунуштайт'],
+      ['😁', '«Менин жылмаюум»', 'Tish клиникаларынын баарындагы жазылуулар жана кабыл алуулар, дарылоо планы, профилактикалык кароо — каалосоңуз'],
+      ['💬', 'Клиника бир чатта', 'сөз менен суроо, дарылоо планы, дарыгерден эскертмелер жана сүрөттөр'],
+      ['🎁', 'Клиниканын бонустары жана белектери', 'кабыл алуу жана жазылуу үчүн, туулган күнгө — клиника берсе'],
+    ],
+    short: '🔔 Эскертебиз · 🔁 бир басуу менен жылдыруу · 😁 «Менин жылмаюум»',
+    button: 'Telegram’га кошулуу',
+    note: 'Акысыз · сырсөз жана SMS жок · клиниканын жаңылыктары — каалаганда гана',
+    inApp: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» басыңыз же',
+    openTg: 'Telegram колдонмосун ачыңыз',
+  },
+} as const
+
+/**
+ * «Подключите Telegram — так удобнее» для пациента, который записался или смотрит записи без Telegram: что даст бот
+ * (строки со значками) и кнопка в бота. Полный вид — экран «Заявка отправлена» и /my; `compact` — одна строка (и кнопка),
+ * где тесно (страница клиники рядом с записью).
+ *
+ * Кнопка ведёт по ссылке клиники `t.me/<бот>?start=c_<код>` (если она есть): бот запомнит клинику, и когда пациент
+ * поделится в нём номером (при записи в Mini App), сервер сам привяжет карточку с сайта (`PatientService.linkByPhone`) —
+ * его записи появятся в «Моих записях», напоминания пойдут в Telegram. Никаких данных пациента в ссылке нет.
+ *
+ * В Telegram Mini App блока нет: человек уже в Telegram.
+ *
+ * @param href ссылка в бота (клиники); не задана — общий бот Tish; null — без кнопки (действие рядом своё, как вход на /my)
+ */
+export function TelegramPerks({ lang, href, compact = false, className }: {
+  lang: Lang; href?: string | null; compact?: boolean; className?: string
+}) {
+  if (telegram()) return null
+  const t = TEXTS[lang]
+  const link = href === undefined ? TISH_BOT : href
+  const button = link && (
+    <a className="btn primary tg-perks-btn" href={link} target="_blank" rel="noopener noreferrer">{t.button}</a>
+  )
+  const classes = ['tg-perks', compact ? 'tg-perks-compact' : null, className].filter(Boolean).join(' ')
+  if (compact) {
+    return (
+      <aside className={classes} aria-label={t.title}>
+        <p className="tg-perks-short">{t.short}</p>
+        {button}
+      </aside>
+    )
+  }
+  return (
+    <aside className={classes} aria-labelledby={`tg-perks-title-${lang}`}>
+      <h3 id={`tg-perks-title-${lang}`} className="tg-perks-title">{t.title}</h3>
+      <p className="tg-perks-lead">{t.lead}</p>
+      <ul className="tg-perks-list">
+        {t.perks.map(([icon, head, text]) => (
+          <li key={head}>
+            <span className="tg-perks-ico" aria-hidden="true">{icon}</span>
+            <span><strong>{head}</strong><span className="tg-perks-text">{text}</span></span>
+          </li>
+        ))}
+      </ul>
+      {button}
+      <p className="tg-perks-note">{t.note}</p>
+      {link && <InAppHint url={link} text={t.inApp} link={t.openTg} />}
+    </aside>
+  )
+}
