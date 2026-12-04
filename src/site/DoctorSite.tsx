@@ -65,7 +65,7 @@ function years(n: number): string {
  * /web/clinic, свободное время — из /web/free-today?code= (окна этого врача); не загрузились — страница без них.
  */
 export function DoctorSite() {
-  const [lang, setLang] = useSiteLang()
+  const [lang, setLang] = useSiteLang(true)
   const t = TEXTS[lang]
   const { code, id } = doctorPath()
   // Адрес не страницы врача — сразу «не найден», без запроса

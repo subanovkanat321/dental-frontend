@@ -9,24 +9,25 @@
  */
 export type SitePhoto = { id: number | string; url: string; caption?: string | null; srcSet?: string; sample?: boolean }
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
-type Sample = { key: string; ru: string; ky: string }
+type Sample = { key: string; ru: string; ky: string; en: string }
 
 /** Порядок важен: первое — в первом экране, второе и третье — в «О клинике», дальше — галерея. */
 export const SAMPLES: Sample[] = [
-  { key: 'kabinet', ru: 'Кабинет лечения', ky: 'Дарылоо кабинети' },
-  { key: 'kreslo', ru: 'Стоматологическое кресло', ky: 'Стоматологиялык кресло' },
-  { key: 'instrumenty', ru: 'Инструменты', ky: 'Аспаптар' },
-  { key: 'rentgen', ru: 'Рентген и 3D-снимки', ky: 'Рентген жана 3D-сүрөттөр' },
-  { key: 'kabinet-2', ru: 'Кабинет врача', ky: 'Дарыгердин кабинети' },
-  { key: 'sterilizaciya', ru: 'Стерилизация', ky: 'Стерилизация' },
-  { key: 'detskij-ugolok', ru: 'Детский уголок', ky: 'Балдар бурчу' },
+  { key: 'kabinet', ru: 'Кабинет лечения', ky: 'Дарылоо кабинети', en: 'Treatment room' },
+  { key: 'kreslo', ru: 'Стоматологическое кресло', ky: 'Стоматологиялык кресло', en: 'Dental chair' },
+  { key: 'instrumenty', ru: 'Инструменты', ky: 'Аспаптар', en: 'Instruments' },
+  { key: 'rentgen', ru: 'Рентген и 3D-снимки', ky: 'Рентген жана 3D-сүрөттөр', en: 'X-ray and 3D scans' },
+  { key: 'kabinet-2', ru: 'Кабинет врача', ky: 'Дарыгердин кабинети', en: 'Dentist’s office' },
+  { key: 'sterilizaciya', ru: 'Стерилизация', ky: 'Стерилизация', en: 'Sterilization' },
+  { key: 'detskij-ugolok', ru: 'Детский уголок', ky: 'Балдар бурчу', en: 'Kids’ corner' },
 ]
 
 export const SAMPLE_TEXTS = {
   ru: { badge: 'Фото-пример', alt: 'Пример фото стоматологии' },
   ky: { badge: 'Сүрөт-мисал', alt: 'Стоматологиянын сүрөт-мисалы' },
+  en: { badge: 'Sample photo', alt: 'Sample dental photo' },
 } as const
 
 /** Адрес файла примера: 1200 px (основной) и 600 px (телефон, srcset). */

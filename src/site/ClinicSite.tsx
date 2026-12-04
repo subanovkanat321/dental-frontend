@@ -158,7 +158,7 @@ function useNearestSlot(code: string | null, enabled: boolean): FreeWindow | nul
  * клиники: раздела без данных нет. Без входа.
  */
 export function ClinicSite() {
-  const [lang, setLang] = useSiteLang()
+  const [lang, setLang] = useSiteLang(true)
   const t = TEXTS[lang]
   const [state, setState] = useState<{ data: ClinicPage | null; failed: boolean }>({ data: null, failed: false })
   const [booking, , hideBooking] = useBookHash()

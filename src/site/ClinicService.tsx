@@ -72,7 +72,7 @@ const ESTIMATE_OF: Partial<Record<ServicePageInfo['group'], string>> = {
  * title как в SSI-заголовке (SeoController) и FAQPage этой страницы.
  */
 export function ClinicServicePage() {
-  const [lang, setLang] = useSiteLang()
+  const [lang, setLang] = useSiteLang(true)
   const t = TEXTS[lang]
   const code = clinicCode()
   const info = servicePage(serviceSlugFromPath())

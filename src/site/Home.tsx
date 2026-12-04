@@ -89,7 +89,7 @@ const DOCTOR_TAGS = 3
  * только ссылки на неё; каталог /clinics (Directory.tsx) — как был, с той же логикой поиска (useClinicFilter).
  */
 export function Home() {
-  const [lang, setLang] = useSiteLang()
+  const [lang, setLang] = useSiteLang(true)
   const t = TEXTS[lang]
   const [clinics, setClinics] = useState<DirectoryClinic[] | null | 'error'>(null)
   useEffect(() => {

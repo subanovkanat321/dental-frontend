@@ -97,7 +97,7 @@ function toUrl(q: string, max: number | null, flags: Set<CatalogFlag>) {
  * клиники с услугой — первыми, дешевле — выше; фильтры «Открыто сейчас», «Работают в выходные», «Детский врач», «Кыргызча» (язык приёма в профиле врача); ссылки на страницы цен.
  */
 export function Directory() {
-  const [lang, setLang] = useSiteLang()
+  const [lang, setLang] = useSiteLang(true)
   const t = TEXTS[lang]
   const [clinics, setClinics] = useState<DirectoryClinic[] | null | 'error'>(null)
   const [initial] = useState(fromUrl)
