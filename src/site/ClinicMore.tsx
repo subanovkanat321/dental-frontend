@@ -2,11 +2,12 @@ import { lessonUrl, topicInfo } from '../learn/catalog'
 import { serviceUrl, type ServicePageInfo } from '../lib/servicePages'
 import './clinicService.css'
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 const TEXTS = {
   ru: { other: 'Другие услуги клиники', otherAll: 'Подробно об услугах', useful: 'Полезно знать', lesson: 'Урок', article: 'Статья' },
   ky: { other: 'Клиниканын башка кызматтары', otherAll: 'Кызматтар тууралуу кененирээк', useful: 'Пайдалуу маалымат', lesson: 'Сабак', article: 'Макала' },
+  en: { other: 'Other services at the clinic', otherAll: 'More about services', useful: 'Good to know', lesson: 'Lesson (in Russian)', article: 'Article (in Russian)' },
 }
 
 /**
@@ -19,6 +20,8 @@ export function MorePanels({ code, lang, others, info }: { code: string; lang: L
   const lessons = [...new Set(sources.flatMap((p) => p.learn))].slice(0, info ? 6 : 4)
   const articles = [...new Map(sources.flatMap((p) => p.articles)).entries()].slice(0, 4)
   const origin = typeof window === 'undefined' ? '' : window.location.origin
+  // Уроки «Коротко о лечении» — только ru и ky: с English страницы открываем русский урок
+  const learnLang = lang === 'en' ? 'ru' : lang
   if (!others.length && !lessons.length && !articles.length) return null
   return (
     <div className="csv-panels">
@@ -36,7 +39,7 @@ export function MorePanels({ code, lang, others, info }: { code: string; lang: L
           <ol className="csv-links numbered">
             {lessons.map((slug) => {
               const topic = topicInfo(slug)
-              return topic ? <li key={slug}><a href={lessonUrl(origin, slug, code, lang)}><span className="csv-tag">{t.lesson}</span>{topic.title[lang]}<i aria-hidden="true">›</i></a></li> : null
+              return topic ? <li key={slug}><a href={lessonUrl(origin, slug, code, learnLang)}><span className="csv-tag">{t.lesson}</span>{topic.title[learnLang]}<i aria-hidden="true">›</i></a></li> : null
             })}
             {articles.map(([slug, title]) => <li key={slug}><a href={`/articles/${slug}`}><span className="csv-tag">{t.article}</span>{title}<i aria-hidden="true">›</i></a></li>)}
           </ol>

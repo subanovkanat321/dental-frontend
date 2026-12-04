@@ -68,6 +68,8 @@ const TEXTS = {
       ['🎁', 'Clinic bonuses and gifts', 'for visits and subscribing, on your birthday — if the clinic offers them'],
     ],
     short: '🔔 Reminders · 🔁 reschedule in one tap · 😁 “My smile”',
+    how: 'Open the bot and tap “📱\u00a0Share phone number” — your booking from the site will appear in Telegram, and reminders will come there.',
+    howShort: 'Booked on the site? In the bot, tap “📱\u00a0Share phone number” — the booking will appear in Telegram.',
     button: 'Connect Telegram',
     note: 'Free · no password or SMS · clinic news only if you want it',
     inApp: 'Opened from Instagram? If Telegram doesn’t open, tap ⋮ at the top → “Open in browser” or',

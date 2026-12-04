@@ -74,7 +74,8 @@ const isSiteLang = (v: unknown): v is SiteLang => v === 'ru' || v === 'ky' || v 
 
 /**
  * Язык при открытии: ?lang= в адресе (ссылка «на английском», hreflang) → выбранный раньше (только «ru»/«ky»/«en» в localStorage —
- * не личные данные) → язык браузера: кыргызский — ky; английский, если среди языков браузера нет ни русского, ни кыргызского, — en.
+ * не личные данные) → язык браузера: кыргызский — ky, иначе ru. English по языку браузера сам не включаем: в Бишкеке у многих
+ * телефон на английском, а читают по-русски — English только по выбору или по ссылке с ?lang=en.
  */
 export function initialSiteLang(search = window.location.search, languages: readonly string[] = navigator.languages ?? [navigator.language]): SiteLang {
   const fromUrl = new URLSearchParams(search).get('lang')
@@ -85,10 +86,7 @@ export function initialSiteLang(search = window.location.search, languages: read
   } catch {
     // приватный режим, фрейм с заблокированным хранилищем
   }
-  const list = languages.filter(Boolean).map((l) => l.toLowerCase())
-  if (list[0]?.startsWith('ky')) return 'ky'
-  if (list[0]?.startsWith('en') && !list.some((l) => l.startsWith('ru') || l.startsWith('ky'))) return 'en'
-  return 'ru'
+  return languages[0]?.toLowerCase().startsWith('ky') ? 'ky' : 'ru'
 }
 
 /**

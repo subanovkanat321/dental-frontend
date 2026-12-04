@@ -5,7 +5,7 @@ import { averageText, reviewDate } from './reviewText'
 export type PublicRating = Schemas['PublicRating']
 export type PublicReview = Schemas['PublicReview']
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 const TEXTS = {
   ru: {
@@ -18,6 +18,11 @@ const TEXTS = {
     verified: 'Текшерилген кабыл алуу', verifiedHint: 'Пикирди Tish аркылуу жазылган кабыл алуудан кийин бейтап калтырган', reply: 'Клиниканын жообу',
     doctor: 'Дарыгер', stars: (n: number) => `Баа: 5тен ${n}`,
   },
+  en: {
+    count: (n: number) => `${n} ${n === 1 ? 'rating' : 'ratings'}`, of5: 'of 5', reviews: 'Patient reviews',
+    verified: 'Verified visit', verifiedHint: 'Left by a patient after a visit booked through Tish', reply: 'Clinic’s reply',
+    doctor: 'Dentist', stars: (n: number) => `Rated ${n} of 5`,
+  },
 }
 
 /**
@@ -27,10 +32,11 @@ const TEXTS = {
 export function RatingBadge({ rating, lang = 'ru', className }: { rating?: PublicRating | null; lang?: Lang; className?: string }) {
   if (rating?.average == null) return null
   const t = TEXTS[lang]
+  const avg = lang === 'en' ? rating.average.toFixed(1) : averageText(rating.average)
   return (
-    <span className={['site-rating', className].filter(Boolean).join(' ')} title={`${averageText(rating.average)} ${t.of5}`}>
+    <span className={['site-rating', className].filter(Boolean).join(' ')} title={`${avg} ${t.of5}`}>
       <span className="site-rating-star" aria-hidden="true">★</span>
-      <strong>{averageText(rating.average)}</strong>
+      <strong>{avg}</strong>
       <span className="hint"> · {t.count(rating.count)}</span>
     </span>
   )

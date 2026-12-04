@@ -2,7 +2,7 @@ import { audienceOf, kidsFrom } from '../lib/clinicSite'
 import { Band, SectionHead } from './ClinicSections'
 import type { ClinicPage } from './web'
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 const TEXTS = {
   ru: {
@@ -30,6 +30,19 @@ const TEXTS = {
     price: (som: string) => `Адаптациялык келүү — ${som} сомдон`,
     book: 'Таанышууга жазылуу',
     kidsFrom: (from: number) => (from === 0 ? 'Балдарды алгачкы айлардан кабыл алабыз' : `Балдарды ${from} жаштан кабыл алабыз`),
+  },
+  en: {
+    eyebrow: 'For parents', title: 'The first visit is getting to know each other',
+    lead: 'The first visit can be a calm introduction: your child gets used to the room and the dentist, and treatment — if needed — comes another time.',
+    steps: [
+      { icon: '👋', title: 'Getting to know', text: 'Your child looks around the room, sits in the chair and checks out the little mirror — at their own pace.' },
+      { icon: '🔍', title: 'Looking at the teeth', text: 'The dentist checks the teeth and tells you what they see — clearly, with no rush to decide.' },
+      { icon: '🪥', title: 'Learning to care', text: 'We show how to brush teeth at this age and answer your questions.' },
+      { icon: '🤝', title: 'Deciding together', text: 'If treatment is needed, the dentist explains the options and the cost — the decision is yours.' },
+    ],
+    price: (som: string) => `Introductory visit — from ${som} som`,
+    book: 'Book an introductory visit',
+    kidsFrom: (from: number) => (from === 0 ? 'We see children from birth' : `We see children from age ${from}`),
   },
 }
 

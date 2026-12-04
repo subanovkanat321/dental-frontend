@@ -57,6 +57,24 @@ const TEXTS = {
     article: 'Макала', note: 'Бул барактагы тексттер — жалпы маалымат, диагноз эмес. Так планды жана бааны дарыгер кароодон кийин айтат.',
     notFound: 'Клиникада мындай кызмат жок — бул анын сайты.', toClinic: 'Клиниканын сайтын ачуу',
   },
+  en: {
+    catalog: 'Tish clinics', crumbs: 'You are here', back: 'To the clinic site', loading: 'Loading…',
+    error: 'Couldn’t load the page — please refresh in a minute.',
+    // Сообщение в WhatsApp читает администратор клиники — по-русски
+    book: 'Book online', ask: 'Ask on WhatsApp', askText: (what: string) => `Здравствуйте! Хочу записаться: ${what}`,
+    count: (n: number) => `${n} ${n === 1 ? 'service' : 'services'}`,
+    from: (n: number) => `from ${new Intl.NumberFormat('en-GB').format(n)} som`, free: 'free', min: 'min',
+    doctorsN: (n: number) => `${n} ${n === 1 ? 'dentist' : 'dentists'}`,
+    whenEyebrow: 'When you need it', when: 'When people come', howEyebrow: 'How it goes', how: 'How the visit goes',
+    pricesEyebrow: 'Clinic price list', prices: 'Prices', allPrices: 'All clinic prices →', full: 'How much the whole treatment costs',
+    fullSub: 'A price list item is for one service. Treatment has several stages — we added up the clinic’s prices:',
+    doctorsEyebrow: 'Who sees you', doctors: 'Dentists', bookDoctor: 'Book with this dentist', profile: 'Profile', exp: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`,
+    reviewsEyebrow: 'Reviews', reviews: 'What patients say', verified: 'Verified visit', doctor: 'Dentist',
+    formEyebrow: 'Online booking', form: 'Book', formSub: 'Choose a service, a dentist and a time — you only type your name and phone.',
+    faqEyebrow: 'Questions', faq: 'Frequently asked questions', other: 'Other services at the clinic', otherAll: 'More about services', useful: 'Good to know', lesson: 'Lesson',
+    article: 'Article', note: 'The texts on this page are general information, not a diagnosis. The dentist gives the exact plan and price after a check-up.',
+    notFound: 'The clinic doesn’t offer this service — here is its site.', toClinic: 'Open the clinic site',
+  },
 }
 
 /** Расчёт «всё лечение» (GET /web/prices/clinic/{code}) — к какому разделу относится. */
@@ -112,7 +130,7 @@ export function ClinicServicePage() {
     document.head.appendChild(el)
     return () => el.remove()
   }, [info, lang])
-  const langSwitch = <LangSwitch lang={lang} onChange={setLang} />
+  const langSwitch = <LangSwitch lang={lang} onChange={setLang} en />
   if (state.failed) return <main className="site-page"><SiteHeader back={t.catalog} home="/clinics">{langSwitch}</SiteHeader><p className="site-message">{t.error}</p></main>
   if (!d || !info || !items.length) return <main className="site-page"><SiteHeader back={t.catalog} home="/clinics">{langSwitch}</SiteHeader><Loading className="site-message" text={t.loading} /></main>
   const name = d.name || 'Стоматология'

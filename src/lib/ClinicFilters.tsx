@@ -6,7 +6,7 @@ type Texts = { search: string; cities: string; allCities: string }
  * Поиск и города над списком клиник (каталог /clinics и выбор клиники в Mini App). Показывается
  * только то, что помогает: поиск — от шести клиник, города — если их хотя бы два.
  */
-export function ClinicFilters({ filter: f, texts: t, lang, cities = true }: { filter: ReturnType<typeof useClinicFilter>; texts: Texts; lang: 'ru' | 'ky'
+export function ClinicFilters({ filter: f, texts: t, lang, cities = true }: { filter: ReturnType<typeof useClinicFilter>; texts: Texts; lang: 'ru' | 'ky' | 'en'
   /** города здесь не показывать — их показывает «Подобрать клинику» (каталог /clinics) */
   cities?: boolean }) {
   const showCities = cities && f.showCities

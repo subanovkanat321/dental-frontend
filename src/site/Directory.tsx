@@ -56,6 +56,22 @@ const TEXTS = {
     // Страницы цен пока по-русски
     prices: 'Кызматтардын баалары', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
+  en: {
+    title: 'Book a dentist', tagline: 'Choose a clinic or a dentist and book in Telegram in a minute — the bot will remind you of your visit 😊',
+    search: 'Clinic, dentist, address or service', cities: 'City', allCities: 'All cities', showAll: 'Show all clinics', book: 'Book in Telegram', bookWeb: 'No Telegram — book on the site', more: 'Dentists, services and prices', site: 'Clinic site: dentists, services and prices', map: 'On the map', doctors: 'Dentists',
+    clinic: 'Dental clinic', nothing: 'Nothing found — try another word.', empty: 'Clinics will appear here soon.',
+    forClinics: 'For clinics', about: 'About Tish', back: 'Back', login: 'Clinic login', join: 'Connect a clinic',
+    staff: 'Are you a dentist or clinic manager? Log in to the CRM', staffWide: 'For dentists → CRM login', staffShort: 'Dentist login',
+    error: 'Couldn’t load the list — please refresh in a minute.', loading: 'Loading…',
+    inAppTop: 'Opened from Instagram? If Telegram doesn’t open, tap ⋮ at the top → “Open in browser”, or “📲 open Telegram” on the clinic.', openTg: 'open Telegram',
+    filters: 'Filters', price: 'Price', anyPrice: 'Any', upTo: (n: string) => `up to ${n} som`, from: (n: string) => `from ${n} som`,
+    openNow: 'Open now', weekends: 'Open at weekends', kids: 'Kids’ dentist', noPrice: 'ask the clinic for the price',
+    kyrgyz: '🗣 Kyrgyz', promos: '🎁 Offers', promo: '🎁 Offer', installments: 'Installments', anesthesia: '😴 Anesthesia/sedation', ct: '🩻 CT on site', kidsZone: '🧸 Kids’ area', kidsClinics: '🧸 Children’s clinics', kidsClinic: '🧸 Children’s clinic', away: (km: string) => `${km} from you`,
+    nearMe: '📍 Near me', nearAsking: 'Finding your location…', nearDenied: 'Couldn’t find your location — allow location access in your browser.',
+    nearHint: 'Closest first. Only your phone knows where you are: we don’t save it or send it anywhere.',
+    // Страницы цен пока по-русски
+    prices: 'Prices (in Russian)', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
+  },
 }
 
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
@@ -110,7 +126,8 @@ export function Directory() {
   }, [])
   useEffect(() => {
     // Заголовок вкладки и поиска — с городом и тем, что ищут (2026-12-01: в Google было общее «Стоматологи — запись онлайн»)
-    document.title = lang === 'ky' ? 'Бишкектин стоматологиялары — баалар, пикирлер, онлайн жазылуу | Tish' : 'Стоматологии Бишкека — цены, отзывы, онлайн-запись | Tish'
+    document.title = lang === 'ky' ? 'Бишкектин стоматологиялары — баалар, пикирлер, онлайн жазылуу | Tish'
+      : lang === 'en' ? 'Dental clinics in Bishkek — prices, reviews, online booking | Tish' : 'Стоматологии Бишкека — цены, отзывы, онлайн-запись | Tish'
   }, [lang])
   const list = Array.isArray(clinics) ? clinics : []
   // Поиск по услуге полезен и при двух клиниках; без прайсов — как раньше, с шести клиник
@@ -158,7 +175,7 @@ export function Directory() {
           <a className="site-about dir-staff" href="/login" title={t.staff}>
             <span className="dir-wide">{t.staffWide}</span><span className="dir-narrow">{t.staffShort}</span>
           </a>
-          <LangSwitch lang={lang} onChange={setLang} compact />
+          <LangSwitch lang={lang} onChange={setLang} compact en />
         </span>
       </SiteHeader>
       <div className="dir-hero">
@@ -200,7 +217,7 @@ export function Directory() {
           {topic && topicLink && (
             <a className="price-link" href={topicLink.url}>{t.pricesFor(topic.genitive, topicLink.where)}
               {/* Полная цена по этапам (имплант под ключ…): самая низкая сумма среди клиник — считает сервер */}
-              {topic.fullMinSom != null && <span className="price-link-full">· ≈ всё лечение от {som(topic.fullMinSom)} сом</span>} ›</a>
+              {topic.fullMinSom != null && <span className="price-link-full">· {lang === 'en' ? `≈ full treatment from ${som(topic.fullMinSom)} som` : `≈ всё лечение от ${som(topic.fullMinSom)} сом`}</span>} ›</a>
           )}
           {clinics.length === 0 ? <p className="site-message">{t.empty}</p> : found.length === 0 ? (
             <div className="site-message">
@@ -273,7 +290,7 @@ export function Directory() {
           <ul className="price-related-list">
             {topics.map((p) => <li key={p.slug}><a href={p.url}>{p.title}</a></li>)}
             {/* Статьи «Полезно знать» (/articles): сколько стоит имплант, болит зуб… — с ценами клиник */}
-            <li><a href="/articles">📖 {lang === 'ky' ? 'Пайдалуу маалымат' : 'Полезно знать'}</a></li>
+            <li><a href="/articles">📖 {lang === 'ky' ? 'Пайдалуу маалымат' : lang === 'en' ? 'Good to know (in Russian)' : 'Полезно знать'}</a></li>
           </ul>
         </nav>
       )}

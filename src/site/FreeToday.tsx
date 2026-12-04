@@ -19,6 +19,10 @@ const TEXTS = {
     title: 'Тиш ооруйбу? Бүгүн бош убакыт', sub: 'Tish клиникаларында кароого жакынкы убакыт — чалбай эле бир мүнөттө жазылыңыз.',
     today: 'Бүгүн', tomorrow: 'Эртең', book: 'Жазылуу', min: 'мүн', from: (n: string) => `${n} сомдон баштап`, list: 'Бош убакыт',
   },
+  en: {
+    title: 'Toothache? Free today', sub: 'The nearest check-up times at Tish clinics — book in a minute, no calls.',
+    today: 'Today', tomorrow: 'Tomorrow', book: 'Book', min: 'min', from: (n: string) => `from ${n} som`, list: 'Free times',
+  },
 }
 
 /**
@@ -27,7 +31,7 @@ const TEXTS = {
  * время (/c/<код>?service=&doctor=&at=#book): остаются имя и телефон. Пусто, не загрузилось или грузится — блока нет:
  * он не должен мешать каталогу.
  */
-export function FreeToday({ lang, city }: { lang: 'ru' | 'ky'; city: string }) {
+export function FreeToday({ lang, city }: { lang: 'ru' | 'ky' | 'en'; city: string }) {
   const t = TEXTS[lang]
   const [windows, setWindows] = useState<FreeWindow[]>([])
   useEffect(() => {

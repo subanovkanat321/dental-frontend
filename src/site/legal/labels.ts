@@ -18,4 +18,14 @@ export const UI = {
     deletion: 'Аккаунтту өчүрүү',
     home: 'tish.kg',
   },
+  // Ссылки в подвалах English страниц; сами правовые тексты — только ru и ky (страница откроется по-русски)
+  en: {
+    updated: 'Version of 2 December 2026',
+    draft: 'Draft for the Tish owner.',
+    contents: 'Contents',
+    privacy: 'Privacy policy',
+    terms: 'Terms of use',
+    deletion: 'Account deletion',
+    home: 'tish.kg',
+  },
 } as const

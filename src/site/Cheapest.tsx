@@ -27,6 +27,16 @@ const TEXTS = {
     compare: (n: number) => (n > 1 ? `Баарын салыштыруу (${n}) →` : 'Салыштыруу →'),
     medianHint: 'медиана: клиникалардын жарымында арзан, жарымында кымбат',
   },
+  en: {
+    title: 'Where it’s cheaper',
+    lead: (what: string, where: string) => `The lowest price for ${what}${where ? ` ${where}` : ''} —`,
+    from: (n: number) => `from ${new Intl.NumberFormat('en-GB').format(n)} som`,
+    min: 'Lowest', median: 'Typical', max: 'Highest',
+    clinics: (n: number) => `${n} ${n === 1 ? 'clinic' : 'clinics'}`,
+    note: (date: string) => `Prices from the clinics’ own price lists, as of ${date}. A “from” price is the lower bound; the final price comes after a check-up.`,
+    compare: (n: number) => (n > 1 ? `Compare all prices (${n}) →` : 'Price table →'),
+    medianHint: 'median: half of the clinics are cheaper, half are more expensive',
+  },
 }
 
 /**
@@ -42,7 +52,7 @@ export function Cheapest({ spread, what, where, date, lang, compareUrl, headless
   where: string
   /** день цен, YYYY-MM-DD */
   date: string
-  lang: 'ru' | 'ky'
+  lang: 'ru' | 'ky' | 'en'
   /** страница цен с таблицей; нет — без ссылки */
   compareUrl?: string
   /** без заголовка «Где дешевле» (он уже есть рядом) */

@@ -3,7 +3,8 @@ import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { LangSwitch } from './LangSwitch'
 import { SiteHeader } from './SiteHeader'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
-import { clinicCode, getJson, initials, channelSlug, promoCode, useSiteLang, withChannel, withPromo, type ClinicPage, type SiteDoctor } from './web'
+import { clinicCode, getJson, initials, channelSlug, promoCode, useSiteLang, withChannel, withPromo, type ClinicPage, type SiteDoctor, type SiteLang } from './web'
+import { cityName } from '../lib/clinicSearch'
 import { Loading } from '../layout/Loading'
 import { RatingBadge } from './Reviews'
 import { VERIFIED_TEXTS } from '../lib/verified'
@@ -101,6 +102,29 @@ const TEXTS = {
     team: (n: number) => `${n} дарыгер`,
     teamSub: 'каалаганына онлайн жазылуу',
     bookWith: (name: string) => `Жазылуу: ${name}`,
+  },
+  en: {
+    title: 'Dental clinic', tagline: 'Book online in a minute — the bot will remind you of your visit 😊', book: 'Book online', bookShort: 'Book',
+    settingUp: '🛠 The clinic is still setting up — booking opens soon.', toCatalog: 'Tish clinics',
+    back: 'Back', map: 'Open in 2GIS', doctors: 'Dentists', reviews: 'Reviews', contacts: 'How to get there', booking: 'Booking',
+    services: 'Services', sections: 'Page sections', about: 'About', photos: 'Photos', faq: 'Questions', methods: 'Methods and patient ages',
+    // Сообщение в WhatsApp читает администратор клиники — по-русски
+    waText: 'Здравствуйте! Хочу записаться на приём 🦷', whatsapp: 'Message on WhatsApp', call: 'Call',
+    error: 'Couldn’t load the page — please refresh in a minute.', loading: 'Loading…',
+    profile: 'Dentist profile', bookDoctor: 'Book with this dentist',
+    experience: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`,
+    expShort: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`,
+    kicker: (city?: string | null) => (city ? `Dental clinic · ${cityName(city, 'en')}` : 'Dental clinic'),
+    kidsKicker: (city?: string | null) => (city ? `Children’s dentistry · ${cityName(city, 'en')}` : 'Children’s dentistry'), firstVisit: 'First visit',
+    free: 'Next free time', freeToday: 'Free today', freeTomorrow: 'Free tomorrow', freeAt: 'at', freeWith: 'with',
+    freeBook: 'Book this time', doctorsEyebrow: 'Clinic team', doctorsSub: 'Choose a dentist — you book straight with them.',
+    promo: (code: string) => `Promo code ${code} — a discount from the clinic’s offer. It’s added to your booking automatically, and the discount is applied at the visit.`,
+    promoTitle: 'Clinic offer', more: 'More', min: 'min',
+    prices: 'Prices', waClinic: 'Clinic WhatsApp', formTitle: 'Online booking', formSub: 'Just tap to choose — you only type your name and phone',
+    details: 'Details', doctorsLead: 'The clinic’s dentists — choose yours and book straight with them.', home: 'Home',
+    team: (n: number) => `${n} ${n === 1 ? 'dentist' : 'dentists'}`,
+    teamSub: 'book any of them online',
+    bookWith: (name: string) => `Book with ${name}`,
   },
 }
 
@@ -204,7 +228,7 @@ export function ClinicSite() {
     [true, 'kontakty', t.contacts],
   ] as [boolean, string, string][]).filter(([on]) => on).map(([, id, text]) => [id, text] as [string, string]) : []
   const active = useActiveSection(sections.map(([id]) => id), ready)
-  const langSwitch = <LangSwitch lang={lang} onChange={setLang} />
+  const langSwitch = <LangSwitch lang={lang} onChange={setLang} en />
   if (state.failed) return <main className="site-page"><SiteHeader back={t.toCatalog} home="/clinics">{langSwitch}</SiteHeader><p className="site-message">{t.error}</p></main>
   if (!d) return <main className="site-page"><SiteHeader back={t.toCatalog} home="/clinics">{langSwitch}</SiteHeader><Loading className="site-message" text={t.loading} /></main>
   const name = d.name || t.title
@@ -337,12 +361,12 @@ const WaGlyph = () => (
 )
 
 /** Обложка первого экрана: первое фото клиники; своих нет — фото-пример с плашкой «Фото-пример» (lib/samplePhotos). */
-function coverOf(d: ClinicPage, lang: 'ru' | 'ky') {
+function coverOf(d: ClinicPage, lang: SiteLang) {
   return sitePhotos(d.photos, lang, audienceOf(d.profile) === 'KIDS').photos[0]!
 }
 
 /** Самозаписи на сайте нет — справа в первом экране первое фото клиники (или фото-пример), чтобы экран не пустел. */
-function HeroPhoto({ d, lang }: { d: ClinicPage; lang: 'ru' | 'ky' }) {
+function HeroPhoto({ d, lang }: { d: ClinicPage; lang: SiteLang }) {
   const cover = coverOf(d, lang)
   return (
     <div className="cs-hero-photo cs-glass cs-reveal">
@@ -364,7 +388,7 @@ function teamFaces(doctors: SiteDoctor[]): SiteDoctor[] {
  * «Команда» нажимается (владелец 2026-12-03: «три врача онлайн запись может сделаем кликабельными?»): вся плашка — кнопка
  * «к форме записи» (растянута на плашку через ::before), лицо врача поверх неё — своя кнопка «Записаться к …» с этим врачом.
  */
-function HeroVisual({ d, t, lang, onTeam, onDoctor }: { d: ClinicPage; t: Texts; lang: 'ru' | 'ky'; onTeam: () => void; onDoctor: (id: number) => void }) {
+function HeroVisual({ d, t, lang, onTeam, onDoctor }: { d: ClinicPage; t: Texts; lang: SiteLang; onTeam: () => void; onDoctor: (id: number) => void }) {
   const cover = coverOf(d, lang)
   const faces = teamFaces(d.doctors)
   const team = faces.length >= 2 && (
@@ -442,7 +466,7 @@ function SectionNav({ sections, label, active, name }: { sections: [string, stri
 }
 
 /** Карточка врача: фото во всю ширину (или заглушка с инициалами), имя, должность, одна строка и «Подробнее» с остальным. */
-function DoctorCard({ doc, t, lang, bookingUrl }: { doc: SiteDoctor; t: Texts; lang: 'ru' | 'ky'; bookingUrl?: string | null }) {
+function DoctorCard({ doc, t, lang, bookingUrl }: { doc: SiteDoctor; t: Texts; lang: SiteLang; bookingUrl?: string | null }) {
   const kids = childrenBadge(doc.childrenFrom, lang)
   const bookHref = bookingUrl && doc.id != null ? bookingUrl.replace('#book', `${bookingUrl.includes('?') ? '&' : '?'}doctor=${doc.id}#book`) : null
   const more = Boolean(doc.about) || (doc.methods?.length ?? 0) > 0 || Boolean(kids)

@@ -4,7 +4,7 @@ import { inlineStages } from './stageText'
 /** Полная цена лечения по этапам (GET /web/prices/clinic/{code}, PricePages.Clinic.estimate): считает сервер. */
 export type Estimate = Schemas['TreatmentEstimate']
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
 
@@ -18,6 +18,11 @@ const HONESTY_TEXTS = {
     full: '≈ толук дарылоо', forAll: 'баары', ask: 'клиникадан тактаңыз', stages: 'Эмнелерден турат',
     from: (n: number) => `${som(n)} сомдон баштап`,
     footnote: 'Баа — бир кызмат үчүн. Сүрөт керек болсо же учур татаалыраак болсо кымбатыраак, иш азыраак болсо арзаныраак болушу мүмкүн. Так баасын дарыгер кароодон кийин айтат.',
+  },
+  en: {
+    full: '≈ full treatment', forAll: 'in total', ask: 'ask the clinic', stages: 'What it includes',
+    from: (n: number) => `from ${new Intl.NumberFormat('en-GB').format(n)} som`,
+    footnote: 'The price is for one service. It may be higher if an X-ray is needed or the case is more complex, and lower if there is less work. The dentist gives the exact cost after the check-up.',
   },
 }
 

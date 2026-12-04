@@ -5,7 +5,7 @@ import { averageText, reviewDate } from './reviewText'
 import type { ClinicPage } from './web'
 import './clinicExtras.css'
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 const n = (v: number, one: string, few: string, many: string) =>
   v % 10 === 1 && v % 100 !== 11 ? one : [2, 3, 4].includes(v % 10) && ![12, 13, 14].includes(v % 100) ? few : many
@@ -39,11 +39,25 @@ const TEXTS = {
     sat: 'Ишемби күнү', sun: 'Жекшемби күнү', both: 'Дем алыш күндөрү', satShort: 'Ишемби', sunShort: 'Жекшемби',
     phoneRating: (c: number) => `Бейтаптардын ${c} баасы · Tish`, verified: 'Текшерилген кабыл алуу',
   },
+  en: {
+    eyebrow: 'Why us', title: 'Why patients recommend us', reviews: 'Reviews', book: 'Book',
+    team: (v: number) => `${v} ${v === 1 ? 'dentist' : 'dentists'} on the team`, teamText: (max: number | null) => (max ? `Up to ${max} ${max === 1 ? 'year' : 'years'} of experience. ` : '') + 'Choose your dentist — you book straight with them.',
+    kids: (from: number | null) => (from != null && from > 0 ? `We treat children from age ${from}` : 'We treat children from their first teeth'),
+    kidsText: 'Calmly and without rushing — so children aren’t afraid of the dentist.',
+    rating: (a: string) => `Rated ${a} of 5`, ratingText: (c: number) => `From ${c} patient ${c === 1 ? 'rating' : 'ratings'} after real visits.`,
+    full: 'All treatment in one clinic', fullText: (k: number) => `${k} ${k === 1 ? 'area' : 'areas'} — from prevention to crowns and dentures.`,
+    kidsFull: (k: number) => `${k} ${k === 1 ? 'area' : 'areas'} — from prevention to orthodontics.`,
+    tech: 'Our own equipment', sleep: 'Treatment while asleep', sleepText: 'General anesthesia or sedation — for children, anxious patients and big treatments.',
+    weekend: (days: string) => `Open ${days}.`, weekendText: (when: string) => `${when} — come without taking a day off.`,
+    evening: (end: string) => `Open until ${end}.`, eveningText: 'Come after work — book a convenient time.',
+    sat: 'on Saturdays', sun: 'on Sundays', both: 'at weekends', satShort: 'Saturday', sunShort: 'Sunday',
+    phoneRating: (c: number) => `${c} patient ${c === 1 ? 'rating' : 'ratings'} · Tish`, verified: 'Verified visit',
+  },
 }
 
 const TECH: Record<string, Record<Lang, string>> = {
-  XRAY_CT: { ru: 'КТ на месте', ky: 'КТ ушул жерде' }, MICROSCOPE: { ru: 'микроскоп', ky: 'микроскоп' },
-  SCANNER_3D: { ru: '3D-сканер без слепков', ky: 'калыпсыз 3D-сканер' },
+  XRAY_CT: { ru: 'КТ на месте', ky: 'КТ ушул жерде', en: 'CT on site' }, MICROSCOPE: { ru: 'микроскоп', ky: 'микроскоп', en: 'microscope' },
+  SCANNER_3D: { ru: '3D-сканер без слепков', ky: 'калыпсыз 3D-сканер', en: '3D scanner, no impressions' },
 }
 
 type Card = { icon: string; title: string; text: string }
@@ -87,7 +101,7 @@ function weekendText(hours: ClinicPage['hours'], lang: Lang): { title: string; t
   const range = `${hours.start.slice(0, 5).replace(/^0/, '')}–${hours.end.slice(0, 5)}`
   if (sat || sun) {
     const days = sat && sun ? t.both : sat ? t.sat : t.sun
-    const when = [sat ? t.satShort : null, sun ? t.sunShort : null].filter(Boolean).join(lang === 'ru' ? ' и ' : ' жана ')
+    const when = [sat ? t.satShort : null, sun ? t.sunShort : null].filter(Boolean).join(lang === 'ru' ? ' и ' : lang === 'en' ? ' and ' : ' жана ')
     return { title: t.weekend(days).replace(/^./, (c) => c.toUpperCase()), text: t.weekendText(`${when} ${range}`) }
   }
   if (hours.end.slice(0, 5) >= '19:00') return { title: t.evening(hours.end.slice(0, 5)), text: t.eveningText }

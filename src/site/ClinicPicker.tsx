@@ -13,7 +13,7 @@ import type { PriceTopic } from './Prices'
 import { getJson, type DirectoryClinic } from './web'
 import './picker.css'
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 /** Сколько чипов услуг видно сразу; остальные — «Ещё». */
 const TOPICS_SHOWN = 6
@@ -75,6 +75,33 @@ const TEXTS = {
       topic: (a: string, where: string) => `${where} клиникалардын прайсында «${a}» азырынча жок — башка клиникаларды көрсөтөбүз, кызматты жазылууда сураңыз.`,
       both: (a: string, b: string, where: string) => `${where} «${a}» жана «${b}» боюнча азырынча жок — бардык клиникаларды көрсөтөбүз.`,
       city: (where: string) => `${where} азырынча жок — башка шаарлардын клиникаларын көрсөтөбүз.`,
+    },
+  },
+  en: {
+    title: 'Find a clinic',
+    sub: 'Prices from price lists, verified ratings and free times — and why each clinic is on the list.',
+    city: 'City', allCities: 'All cities',
+    concern: 'Describe what bothers you', concernPh: 'For example: toothache at night', concernGo: 'Find',
+    looks: 'Looks like you need:', notDiagnosis: 'This is not a diagnosis — the dentist will tell you for sure at the check-up.',
+    urgent: 'If it hurts a lot, see where there’s a free time today.', showToday: 'Free today',
+    unknown: 'We didn’t get that — choose a service below or start with a consultation.', askAi: 'Ask AI',
+    aiAsking: 'Thinking…', aiNote: 'We don’t save the text.', aiFailed: 'AI didn’t answer just now — choose a service below.',
+    service: 'Service', anyService: 'Any', moreTopics: 'More services', lessTopics: 'Show less',
+    presets: 'What matters most', reset: 'Reset',
+    nearAsking: 'Finding your location…', nearHint: 'Only your phone knows where you are: we don’t save it or send it anywhere.',
+    nearDenied: 'Location unavailable — type your district or street:', districtPh: 'For example: Dzhal, Asanbay, Toktogula',
+    results: (n: number) => `Matches: ${n}`, none: 'Nothing fits yet — try another button or city.',
+    noPrice: 'The clinics don’t list a price for this service yet — ask when you book.',
+    book: 'Book', more: 'Details', showMore: 'Show more', all: 'All clinics and filters →',
+    why: 'Why it’s here', verified: '✓ Verified by Tish',
+    found: (n: number, where: string) => `Found ${n} ${n === 1 ? 'clinic' : 'clinics'} ${where}`,
+    total: (n: number, where: string) => `${n} ${n === 1 ? 'clinic' : 'clinics'} ${where}`,
+    show: (n: number) => `See clinics (${n})`,
+    relax: {
+      preset: (a: string, where: string) => `Nothing matches “${a}” ${where} yet — showing results without it.`,
+      topic: (a: string, where: string) => `“${a}” isn’t in clinic price lists ${where} yet — showing other clinics; ask about the service when you book.`,
+      both: (a: string, b: string, where: string) => `Nothing matches “${a}” and “${b}” ${where} yet — showing all clinics ${where}.`,
+      city: (where: string) => `Nothing ${where} yet — showing clinics in other cities.`,
     },
   },
 }
@@ -381,7 +408,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
 
         {current && spread && (
           <Cheapest spread={spread} lang={lang} date={todayIn()}
-            what={lang === 'ky' ? label(current.slug, lang).toLowerCase() : current.genitive}
+            what={lang !== 'ru' ? label(current.slug, lang).toLowerCase() : current.genitive}
             where={city ? cityIn(city, lang) : current.cities.length === 1 ? where : ''}
             compareUrl={citySpread && current.cities.length > 1 ? `${current.url}/${citySpread.slug}` : current.url} />
         )}

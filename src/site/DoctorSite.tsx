@@ -45,6 +45,19 @@ const TEXTS = {
     servicesHint: 'Кызматты басыңыз — ушул дарыгерге жазылуу ачылат.', descr: (n: string, s: string, c: string, where: string) =>
       `${n} — «${c}» клиникасында ${s.toLowerCase()}${where ? `, ${where}` : ''}. Тажрыйба, билим, кызматтар жана баалар, пикирлер, онлайн жазылуу.`,
   },
+  en: {
+    back: 'Back', loading: 'Loading…', error: 'Couldn’t load the page — please refresh in a minute.',
+    gone: 'Dentist not found — they may no longer work at this clinic.', toClinic: 'All the clinic’s dentists', toCatalog: 'All clinics',
+    book: 'Book with this dentist', bookShort: 'Book', bookTg: 'Book in Telegram', experience: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`,
+    languages: 'Languages', about: 'About the dentist', education: 'Education and certificates', services: 'Services and prices', min: 'min',
+    from: (n: string) => `from ${n} som`, free: 'free', noPrice: 'after consultation', clinic: 'Clinic', dentist: 'Dentist', methods: 'Methods',
+    bookTitle: 'Book with this dentist', bookSub: 'Online, no calls — choose a time, then just your name and phone.', nearest: 'Next free time',
+    today: 'Today', tomorrow: 'Tomorrow', clinicSite: 'Clinic site', whatsapp: 'Message on WhatsApp', call: 'Call',
+    // Сообщение в WhatsApp читает администратор клиники — по-русски
+    waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Book this service',
+    servicesHint: 'Tap a service to book it with this dentist.', descr: (n: string, s: string, c: string, where: string) =>
+      `${n} — ${s.toLowerCase()} at ${c}${where ? `, ${where}` : ''}. Experience, education, services and prices, patient reviews, online booking.`,
+  },
 }
 type Texts = (typeof TEXTS)['ru']
 
@@ -94,7 +107,7 @@ export function DoctorSite() {
     document.title = `${d.fullName} — ${d.specialty ?? 'стоматолог'} в «${d.clinicName}» | Tish`
     document.querySelector('meta[name="description"]')?.setAttribute('content', TEXTS.ru.descr(d.fullName, d.specialty ?? 'стоматолог', d.clinicName, where))
   }, [d, where])
-  const header = <SiteHeader back={t.back} home={code ? `/c/${code}` : undefined}><LangSwitch lang={lang} onChange={setLang} /></SiteHeader>
+  const header = <SiteHeader back={t.back} home={code ? `/c/${code}` : undefined}><LangSwitch lang={lang} onChange={setLang} en /></SiteHeader>
   if (!state || (state.page && clinic === undefined)) return <main className="site-page">{header}<Loading className="site-message" text={t.loading} /></main>
   if (!d) {
     return (

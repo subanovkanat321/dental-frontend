@@ -31,6 +31,16 @@ const TEXTS = {
     popular: 'Популярдуу', groups: 'Прайстын бөлүмдөрү', showAll: (n: number) => `Бардык ${n} кызматты көрсөтүү`, collapse: 'Жыйноо',
     search: 'Кызмат издөө', searchPh: 'Мисалы, тазалоо же имплант', none: 'Мындай кызмат прайста жок — клиникадан сураңыз.',
   },
+  en: {
+    services: 'Prices', min: 'min', full: 'How much the whole treatment costs',
+    fullSub: 'A price list item is for one service. Treatment has several stages — we added up the clinic’s prices:',
+    fullHint: (n: number) => `${n} stage-by-stage ${n === 1 ? 'estimate' : 'estimates'} — implant, crown, root canal`,
+    from: (n: string) => `from ${n} som`, eyebrow: (n: number) => `Clinic price list · ${n} ${n === 1 ? 'service' : 'services'}`,
+    // Сообщение в WhatsApp читает администратор клиники — по-русски, название услуги — как в прайсе
+    exam: 'Book a check-up', free: 'free', noPrice: 'after consultation', bookService: (name: string) => `Book: ${name}`, ask: 'Ask on WhatsApp', askText: (what: string) => `Здравствуйте! Хочу записаться: ${what}`,
+    popular: 'Popular', groups: 'Price list sections', showAll: (n: number) => `Show all ${n} services`, collapse: 'Show less',
+    search: 'Find a service', searchPh: 'For example, cleaning or implant', none: 'This service isn’t in the price list — ask the clinic.',
+  },
 }
 
 /** Сколько услуг видно, пока список свёрнут; поиск — когда услуг больше SEARCH_FROM. */
@@ -46,7 +56,7 @@ type Service = ClinicPage['services'][number]
  * длительность чипом и цена справа, нажатие — запись с разделом услуги. Ниже — «Сколько стоит всё лечение» (бэклог 2026-12-01 «Идеи с сайта olio.kg»):
  * имплант под ключ, коронка, каналы по этапам — GET /web/prices/clinic/{code}, считает сервер; свёрнутой карточкой.
  */
-export function ClinicPrices({ page: d, code, lang, id, onBook }: { page: ClinicPage; code: string | null; lang: 'ru' | 'ky'; id?: string; onBook?: (() => void) | null }) {
+export function ClinicPrices({ page: d, code, lang, id, onBook }: { page: ClinicPage; code: string | null; lang: 'ru' | 'ky' | 'en'; id?: string; onBook?: (() => void) | null }) {
   const t = TEXTS[lang]
   const [estimates, setEstimates] = useState<Estimate[]>([])
   const [tab, setTab] = useState<'popular' | ServiceGroup>('popular')

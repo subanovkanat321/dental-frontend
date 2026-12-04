@@ -32,10 +32,22 @@ const TEXTS = {
     inApp: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» басыңыз же', openTg: 'Telegram колдонмосун ачыңыз',
     callHint: 'Клиникага чалыңыз — телефондор жогоруда «Кантип жетүү» бөлүмүндө.',
   },
+  en: {
+    title: 'Book online', book: 'Book online in Telegram', bookWeb: 'Book on the site — no Telegram needed',
+    webHint: 'Choose a service, a dentist and a free time — the clinic will call to confirm.',
+    off: 'The clinic doesn’t take online bookings right now: leave a request — the clinic will find a time and confirm. Or send a message.',
+    // Сообщение в WhatsApp читает администратор клиники — по-русски
+    pick: 'Find me a time', waBook: 'Book via WhatsApp', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
+    soon: 'The clinic is still setting up — online booking opens soon. For now you can call or send a message.',
+    how: ['Tap “Book online”', 'Choose a dentist, a service and a convenient time', 'The clinic confirms, and the bot reminds you the day before'],
+    promo: 'Promo code {code} is applied when you book in the bot. The clinic gives the discount at the visit.',
+    inApp: 'Opened from Instagram? If Telegram doesn’t open, tap ⋮ at the top → “Open in browser” or', openTg: 'open the Telegram app',
+    callHint: 'Call the clinic — phone numbers are in “How to get there” above.',
+  },
 }
 
 export type ClinicBookingProps = {
-  lang: 'ru' | 'ky'
+  lang: 'ru' | 'ky' | 'en'
   /** запись на сайте без Telegram — форма WebBooking (/c/<код>#book); null — самозапись выключена */
   bookingUrl?: string | null
   /** бот клиники с промокодом и меткой канала; null — бот не настроен */
