@@ -36320,9 +36320,35 @@
           "unpriced" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceSuppliesDoctorCost"
+            }
           }
         },
         "required" : [ "serviceTypeId", "unpriced" ]
+      },
+      "ServiceSuppliesDoctorCost" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "materialsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unpriced" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "doctorId", "unpriced" ]
       },
       "ServiceTypeControllerPopular" : {
         "properties" : {

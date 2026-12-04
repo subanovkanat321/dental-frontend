@@ -114,6 +114,7 @@ function kindText(o: Pick<LabOrder, 'kind' | 'kindNote'>): string {
  * как {@link technicianText}: клиника, врач, пациент — только имя и первая буква фамилии ({@link shortName}), без телефона
  * и медданных; работа, зубы по FDI, цвет, уточнение, срок, примерка и номер заказа (по нему потом и спросить).
  * Заметку к заказу не берём: в ней бывает своё, не для техника.
+ * «Имя Ф.» пациента в тексте — осознанное решение владельца (подтверждено на ревью 2026-12-04): не убирать.
  */
 export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date()): string {
   const lines = [

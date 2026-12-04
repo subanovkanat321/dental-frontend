@@ -688,3 +688,28 @@ test('себестоимость: «материалы ≈ N сом · оста�
   expect(within(exam).queryByLabelText('Материалы и остаток')).not.toBeInTheDocument()
 })
 
+test('себестоимость при «своём складе у каждого врача» — от и до по врачам, а не сумма всех норм', async () => {
+  server.use(
+    http.get('*/api/service-types', () => HttpResponse.json([
+      { id: 1, name: 'Лечение кариеса', durationMinutes: 60, priceSom: 3000, group: 'THERAPY', active: true },
+      { id: 2, name: 'Пломба', durationMinutes: 60, priceSom: 2000, group: 'THERAPY', active: true },
+    ] satisfies Schemas['ServiceTypeView'][])),
+    http.get('*/api/service-types/supply-costs', () => HttpResponse.json([
+      { serviceTypeId: 1, materialsSom: 100, unpriced: 0, doctors: [
+        { doctorId: 1, doctorName: 'Асель К.', materialsSom: 350, unpriced: 0 },
+        { doctorId: 2, doctorName: 'Дастан Т.', materialsSom: 420, unpriced: 1 },
+      ] },
+      // Врач видит только себя — одна сумма
+      { serviceTypeId: 2, unpriced: 0, doctors: [{ doctorId: 2, doctorName: 'Дастан Т.', materialsSom: 200, unpriced: 0 }] },
+    ] satisfies Schemas['ServiceSuppliesCost'][])),
+  )
+  renderApp()
+  const table = await screen.findByRole('table', { name: 'Услуги' })
+  const caries = (await within(table).findByRole('button', { name: 'Лечение кариеса' })).closest('tr')!
+  const line = await within(caries).findByLabelText('Материалы и остаток')
+  expect(line).toHaveTextContent('материалы ≈ 350–420 сом · остаётся ≈ 86–88% · без цены: 1')
+  expect(line).toHaveAttribute('title', 'Асель К.: ≈ 350 сом\nДастан Т.: ≈ 420 сом')
+  const filling = within(table).getByRole('button', { name: 'Пломба' }).closest('tr')!
+  expect(within(filling).getByLabelText('Материалы и остаток')).toHaveTextContent('материалы ≈ 200 сом · остаётся ≈ 90%')
+})
+
