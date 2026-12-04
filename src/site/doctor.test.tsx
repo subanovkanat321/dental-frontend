@@ -8,6 +8,8 @@ import { ClinicSite } from './ClinicSite'
 import { Directory } from './Directory'
 import { doctorPath } from './doctorPath'
 import { DoctorSite, type DoctorPage } from './DoctorSite'
+import { servicePrice } from './doctorPrice'
+import type { FreeWindow } from './FreeToday'
 import type { ClinicPage, DirectoryClinic } from './web'
 
 afterEach(() => {
@@ -36,7 +38,7 @@ test('страница врача: специализация, опыт, язы�
   server.use(http.get('*/web/doctor', ({ request }) => {
     asked = new URL(request.url).search
     return HttpResponse.json(DOCTOR)
-  }))
+  }), http.get('*/web/clinic', () => new HttpResponse(null, { status: 500 })))
   const user = userEvent.setup()
   render(<DoctorSite />)
   expect(await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })).toBeInTheDocument()
@@ -44,7 +46,8 @@ test('страница врача: специализация, опыт, язы�
   expect(screen.getByText('Ортодонт')).toBeInTheDocument()
   expect(screen.getByText('Опыт 14 лет')).toBeInTheDocument()
   expect(screen.getByText('кыргызский')).toBeInTheDocument()
-  expect(screen.getByText('Курс по брекетам, 2019')).toBeInTheDocument()
+  expect(screen.getByText('Курс по брекетам')).toBeInTheDocument()
+  expect(screen.getByText('2019')).toBeInTheDocument()
   expect(screen.getByText(/от 800 сом/)).toBeInTheDocument()
   expect(screen.getAllByText('4,9')[0]).toBeInTheDocument()
   expect(within(screen.getByRole('region', { name: 'Отзывы пациентов' })).getByText('Спасибо!')).toBeInTheDocument()
@@ -52,6 +55,101 @@ test('страница врача: специализация, опыт, язы�
   expect(document.title).toBe('Бермет Касымова — Ортодонт в «Улыбка» | Tish')
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByRole('link', { name: /Дарыгерге жазылуу/ })).toBeInTheDocument()
+})
+
+const CLINIC: ClinicPage = {
+  name: 'Улыбка', settingUp: false, whatsapp: '996555000111', phones: ['996555000111'], doctors: [],
+  services: [{ name: 'Лечение кариеса', durationMinutes: 60, priceSom: 2500, group: 'THERAPY' }],
+}
+
+test('страница врача: годы образования отдельно, услуга без цены — «по консультации», 0 — «бесплатно», услуга ведёт в запись', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  server.use(
+    http.get('*/web/doctor', () => HttpResponse.json({
+      ...DOCTOR, about: undefined, specialty: 'Врач-стоматолог',
+      education: 'КГМА , стоматологический факультет 2016-2021 . ОШГУ 2021-2023 ординатура',
+      services: [
+        { name: 'Лечение кариеса', durationMinutes: 60, priceSom: 2500 },
+        { name: 'Консультация', durationMinutes: 30, priceSom: 0 },
+        { name: 'Изготовление протеза', durationMinutes: 60 },
+      ],
+    } satisfies DoctorPage)),
+    http.get('*/web/clinic', () => HttpResponse.json(CLINIC)),
+  )
+  render(<DoctorSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })
+  const edu = screen.getByRole('region', { name: 'Образование и сертификаты' })
+  expect(within(edu).getByText('2016–2021')).toBeInTheDocument()
+  expect(within(edu).getByText('КГМА, стоматологический факультет')).toBeInTheDocument()
+  expect(within(edu).getByText('ОШГУ, ординатура')).toBeInTheDocument()
+  // Только специализация — отдельного «О враче» нет: она в первом экране
+  expect(screen.queryByRole('heading', { name: 'О враче' })).not.toBeInTheDocument()
+  const services = screen.getByRole('region', { name: 'Услуги и цены' })
+  const prosthesis = within(services).getByRole('link', { name: /Изготовление протеза/ })
+  expect(prosthesis).toHaveTextContent('60 мин')
+  expect(prosthesis).toHaveTextContent('по консультации')
+  expect(within(services).getByRole('link', { name: /Консультация/ })).toHaveTextContent('бесплатно')
+  // Раздел прайса из данных клиники — запись сразу к врачу и в нужный раздел
+  expect(await within(services).findByRole('link', { name: /Лечение кариеса/ })).toHaveAttribute('href', '/c/abc123?doctor=7&group=THERAPY#book')
+  expect(prosthesis).toHaveAttribute('href', '/c/abc123?doctor=7#book')
+  // WhatsApp клиники в карточке записи
+  expect(await screen.findByRole('link', { name: 'Написать в WhatsApp' })).toHaveAttribute('href', expect.stringContaining('wa.me/996555000111'))
+})
+
+test('сайт клиники: имя клиники в первом экране, карточка клиники и кнопка «Сайт клиники» ведут на /c/<код>', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  server.use(http.get('*/web/doctor', () => HttpResponse.json(DOCTOR)), http.get('*/web/clinic', () => HttpResponse.json(CLINIC)))
+  render(<DoctorSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })
+  const toSite = screen.getAllByRole('link', { name: /Сайт клиники/ })
+  expect(toSite.length).toBeGreaterThanOrEqual(2)
+  for (const a of toSite) expect(a).toHaveAttribute('href', '/c/abc123')
+  expect(screen.getAllByRole('link', { name: /Улыбка/ })[0]).toHaveAttribute('href', '/c/abc123')
+  expect(within(screen.getByRole('region', { name: 'Клиника' })).getByRole('link', { name: 'Улыбка' })).toHaveAttribute('href', '/c/abc123')
+})
+
+test('цвет сайта клиники: синяя клиника — синяя страница врача, без цвета — бирюза Tish', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  server.use(http.get('*/web/doctor', () => HttpResponse.json(DOCTOR)),
+    http.get('*/web/clinic', () => HttpResponse.json({ ...CLINIC, profile: { siteColor: 'BLUE' } } as ClinicPage)))
+  const { container, unmount } = render(<DoctorSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })
+  expect(container.querySelector('main')).toHaveClass('clinic-site', 'site-color-blue')
+  unmount()
+  server.use(http.get('*/web/clinic', () => HttpResponse.json(CLINIC)))
+  const again = render(<DoctorSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })
+  expect(again.container.querySelector('main')).not.toHaveClass('site-color-blue')
+})
+
+test('ближайшее время — только окна этого врача, ссылка сразу на время; пустые разделы скрыты', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  const at = new Date(Date.now() + 2 * 3600e3).toISOString().replace(/\.\d+Z$/, 'Z')
+  const win = (doctorId: number): FreeWindow => ({
+    startAt: at, clinicName: 'Улыбка', doctorName: 'Врач', serviceName: 'Осмотр', durationMinutes: 30, pageUrl: '/c/abc123',
+    bookingUrl: `/c/abc123?service=3&doctor=${doctorId}&at=${at}#book`, clinicCode: 'abc123', doctorId, serviceTypeId: 3,
+  })
+  server.use(
+    http.get('*/web/doctor', () => HttpResponse.json({ ...DOCTOR, education: undefined, services: [], reviews: [], about: undefined } satisfies DoctorPage)),
+    http.get('*/web/clinic', () => HttpResponse.json(CLINIC)),
+    http.get('*/web/free-today', () => HttpResponse.json([win(8), win(7)])),
+  )
+  render(<DoctorSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })
+  const slots = await screen.findAllByRole('link', { name: /Сегодня|Завтра/ })
+  expect(slots).toHaveLength(1)
+  expect(slots[0]).toHaveAttribute('href', expect.stringContaining('doctor=7&at='))
+  expect(screen.queryByRole('region', { name: 'Образование и сертификаты' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Услуги и цены' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Отзывы пациентов' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Записаться к врачу/ })).toHaveAttribute('href', '/c/abc123?doctor=7#book')
+})
+
+test('цена услуги: нет — «по консультации», 0 — «бесплатно»', () => {
+  const t = { from: (n: string) => `от ${n} сом`, free: 'бесплатно', noPrice: 'по консультации' }
+  expect(servicePrice(undefined, t)).toEqual({ text: 'по консультации', none: true })
+  expect(servicePrice(0, t)).toEqual({ text: 'бесплатно', none: false })
+  expect(servicePrice(12000, t).text).toBe('от 12\u00a0000 сом')
 })
 
 test('врача нет (скрыт или чужая клиника) — «не найден» и ссылки на клинику и каталог', async () => {
