@@ -13,6 +13,7 @@ import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links } from './web'
 import './home.css'
 import { SiteBg } from './SiteBg'
+import { TelegramPerks } from './TelegramPerks'
 
 type Lang = 'ru' | 'ky'
 
@@ -230,6 +231,8 @@ export function Home() {
               <li key={title}><span className="home-step-n" aria-hidden="true">{i + 1}</span><strong>{title}</strong><span>{text}</span></li>
             ))}
           </ol>
+          {/* Записался на сайте без Telegram — как подключить бота: «Поделиться номером» подтянет запись (PatientPhoneLink) */}
+          <TelegramPerks lang={lang} compact className="home-tg-perks" />
         </section>
 
         <HomeForClinics lang={lang} links={links} />

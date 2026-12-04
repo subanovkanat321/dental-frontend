@@ -16,6 +16,7 @@ import { InAppHint } from './InAppHint'
 import { LangSwitch } from './LangSwitch'
 import { RatingBadge } from './Reviews'
 import { SiteHeader } from './SiteHeader'
+import { TelegramPerks } from './TelegramPerks'
 import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic } from './web'
 import { Loading } from '../layout/Loading'
@@ -262,6 +263,8 @@ export function Directory() {
               ))}
             </div>
           )}
+          {/* Записался на сайте без Telegram — как подключить бота (одна строка, под списком: верх остаётся «Подобрать клинику») */}
+          {clinics.length > 0 && <TelegramPerks lang={lang} compact className="catalog-tg-perks" />}
         </>
       )}
       {topics.length > 0 && (

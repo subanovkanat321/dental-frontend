@@ -117,3 +117,16 @@ test('карточка каталога ведёт на сайт клиники:
   // Вход для сотрудников — в шапке, без отдельной полосы
   expect(screen.getByRole('link', { name: /Вход в CRM/ })).toHaveAttribute('href', '/login')
 })
+
+test('«Подключите Telegram» в каталоге — одной строкой под списком клиник, а не наверху: «Подобрать клинику» первым', async () => {
+  backend([clinic('Dent'), clinic('Smile')])
+  window.history.replaceState(null, '', '/clinics')
+  render(<Directory />)
+  await screen.findByRole('heading', { name: 'Dent' })
+  const perks = screen.getByRole('complementary', { name: 'Подключите Telegram — так удобнее' })
+  expect(perks).toHaveTextContent('Записывались на сайте? В боте нажмите «📱 Поделиться номером» — запись появится в Telegram.')
+  expect(within(perks).getByRole('link', { name: 'Подключить Telegram' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/t\.me\//))
+  // После карточек клиник в документе
+  const lastCard = screen.getByRole('heading', { name: 'Smile' })
+  expect(lastCard.compareDocumentPosition(perks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
