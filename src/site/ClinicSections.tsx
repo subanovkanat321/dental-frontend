@@ -8,6 +8,7 @@ import type { PublicRating, PublicReview } from './Reviews'
 import { clinicCode, type ClinicPage } from './web'
 import { clinicServicePages, pageOfGroup, serviceUrl } from '../lib/servicePages'
 import { MorePanels } from './ClinicMore'
+import { bookGroup } from './bookingPreset'
 import { IgIcon, TgIcon, WaIcon } from './ClinicContact'
 import { CardIcon, ClinicMap, ClockIcon, PhoneLineIcon, PinIcon } from './ClinicMap'
 import { formatPhone, waLink } from '../lib/phone'
@@ -36,7 +37,7 @@ const TEXTS = {
     more: (n: number) => `ещё ${n} фото`, count: (n: number) => `${n} фото`,
     sampleEyebrow: 'Фото-примеры', sampleTitle: 'Какой бывает хорошая стоматология', sampleLead: 'Это фото-примеры — клиника скоро добавит фото своих кабинетов.',
     sampleCredits: 'Фото-примеры: Wikimedia Commons, лицензии CC BY и CC BY-SA.', sampleAuthors: 'Авторы и лицензии',
-    faq: 'Частые вопросы', contacts: 'Нас легко найти', calls: 'звонки', callsWa: 'звонки и WhatsApp', hours: 'Часы работы', dayOff: 'выходной',
+    faq: 'Частые вопросы', contacts: 'Нас легко найти', calls: 'звонки', callsWa: 'звонки и WhatsApp', hours: 'Часы работы', dayOff: 'выходной', today: 'сегодня',
     gis: 'Открыть в 2ГИС', google: 'Google Карты', payments: 'Оплата', cash: 'Наличные', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
     call: 'Позвонить', whatsapp: 'Написать в WhatsApp', mapTitle: (name: string) => `Карта: ${name} — как добраться`, mapHint: 'Нажмите, чтобы двигать карту',
     reviews: 'Отзывы пациентов', of5: 'из 5', ratings: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'оценка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'оценки' : 'оценок'} настоящих приёмов`,
@@ -44,6 +45,7 @@ const TEXTS = {
     starsRow: (s: number, n: number) => `${s} ${s === 1 ? 'звезда' : s < 5 ? 'звезды' : 'звёзд'}: ${n}`,
     verified: 'Проверенный визит', verifiedHint: 'Отзыв оставил пациент после приёма, записанного в Tish', reply: 'Ответ клиники',
     doctor: 'Врач', stars: (n: number) => `Оценка ${n} из 5`, average: (a: string) => `Средняя оценка ${a} из 5`, prevReviews: 'Предыдущие отзывы', nextReviews: 'Следующие отзывы',
+    allReviews: (n: number) => `Все отзывы · ${n}`, fewerReviews: 'Свернуть отзывы',
   },
   ky: {
     years: () => 'жыл иштейбиз', doctors: () => 'дарыгер', rating: (n: number) => `баа · ${n} пикир`,
@@ -57,7 +59,7 @@ const TEXTS = {
     more: (n: number) => `дагы ${n} сүрөт`, count: (n: number) => `${n} сүрөт`,
     sampleEyebrow: 'Сүрөт-мисалдар', sampleTitle: 'Жакшы стоматология кандай болот', sampleLead: 'Бул сүрөт-мисалдар — клиника жакында өз кабинеттеринин сүрөттөрүн кошот.',
     sampleCredits: 'Сүрөт-мисалдар: Wikimedia Commons, CC BY жана CC BY-SA лицензиялары.', sampleAuthors: 'Авторлор жана лицензиялар',
-    faq: 'Көп берилүүчү суроолор', contacts: 'Бизди табуу оңой', calls: 'чалуулар', callsWa: 'чалуулар жана WhatsApp', hours: 'Иш убактысы', dayOff: 'дем алыш',
+    faq: 'Көп берилүүчү суроолор', contacts: 'Бизди табуу оңой', calls: 'чалуулар', callsWa: 'чалуулар жана WhatsApp', hours: 'Иш убактысы', dayOff: 'дем алыш', today: 'бүгүн',
     gis: '2ГИСте ачуу', google: 'Google Карталар', payments: 'Төлөм', cash: 'Накталай', waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷',
     call: 'Чалуу', whatsapp: 'WhatsApp’ка жазуу', mapTitle: (name: string) => `Карта: ${name} — кантип жетүү`, mapHint: 'Картаны жылдыруу үчүн басыңыз',
     reviews: 'Бейтаптардын пикирлери', of5: '5тен', ratings: (n: number) => `чыныгы кабыл алуулардын ${n} баасы`,
@@ -65,6 +67,7 @@ const TEXTS = {
     starsRow: (s: number, n: number) => `${s} жылдыз: ${n}`,
     verified: 'Текшерилген кабыл алуу', verifiedHint: 'Пикирди Tish аркылуу жазылган кабыл алуудан кийин бейтап калтырган', reply: 'Клиниканын жообу',
     doctor: 'Дарыгер', stars: (n: number) => `Баа: 5тен ${n}`, average: (a: string) => `Орточо баа: 5тен ${a}`, prevReviews: 'Мурунку пикирлер', nextReviews: 'Кийинки пикирлер',
+    allReviews: (n: number) => `Бардык пикирлер · ${n}`, fewerReviews: 'Пикирлерди жыйноо',
   },
 }
 
@@ -214,16 +217,6 @@ const GROUP_ICON: Record<ServiceGroup, string> = {
   XRAY: '🩻', OTHER: '➕',
 }
 
-/**
- * «Записаться» в карточке раздела (как у olio.kg — кнопка сразу выбирает причину визита): запись на весь экран с этим
- * разделом — /c/<код>?group=<раздел>#book (WebBooking берёт раздел из адреса); «Назад» в браузере — снова страница.
- */
-function bookGroup(group: ServiceGroup) {
-  window.history.pushState({ fromPage: true }, '', `${window.location.pathname}?group=${group}#book`)
-  window.dispatchEvent(new HashChangeEvent('hashchange'))
-  window.scrollTo?.({ top: 0 })
-}
-
 /** Сколько карточек услуг сразу; остальные — под «Ещё». */
 const CARDS = 8
 
@@ -363,6 +356,9 @@ function Lightbox({ photos, index, onIndex, onClose, t, lang }: {
   )
 }
 
+/** Сколько отзывов видно в ленте на компьютере; больше — кнопка «Все отзывы · N» (сетка всех). */
+const REVIEWS_IN_ROW = 3
+
 function Stars({ n, label }: { n: number; label: string }) {
   return <span className="site-review-stars" role="img" aria-label={label}>{'★'.repeat(n)}<span className="off">{'★'.repeat(5 - n)}</span></span>
 }
@@ -374,6 +370,8 @@ function Stars({ n, label }: { n: number; label: string }) {
 export function ClinicReviews({ reviews, rating, lang, id }: { reviews?: PublicReview[] | null; rating?: PublicRating | null; lang: Lang; id: string }) {
   const t = TEXTS[lang]
   const track = useRef<HTMLUListElement>(null)
+  // «Все отзывы»: лента (карусель) → сетка всех присланных отзывов; на компьютере в ленте видно три
+  const [all, setAll] = useState(false)
   if (!reviews?.length) return null
   const counts = starCounts(reviews)
   const max = Math.max(1, ...counts.map((c) => c.count))
@@ -385,7 +383,7 @@ export function ClinicReviews({ reviews, rating, lang, id }: { reviews?: PublicR
   return (
     <Band id={id} labelledBy="site-reviews-title" className="cs-reviews-band">
       <SectionHead id="site-reviews-title" eyebrow={t.reviewsEyebrow} title={t.reviews}>
-        {reviews.length > 1 && (
+        {reviews.length > 1 && !all && (
           <div className="cs-arrows">
             <button type="button" className="cs-arrow" onClick={() => scroll(-1)} aria-label={t.prevReviews}>‹</button>
             <button type="button" className="cs-arrow" onClick={() => scroll(1)} aria-label={t.nextReviews}>›</button>
@@ -410,7 +408,7 @@ export function ClinicReviews({ reviews, rating, lang, id }: { reviews?: PublicR
           </ul>
           <p className="hint small">{t.lastN(reviews.length)}</p>
         </div>
-        <ul className="cs-review-track" ref={track}>
+        <ul className={`cs-review-track${all ? ' all' : ''}`} ref={track} id="cs-review-list">
           {reviews.map((r, i) => (
             <li key={`${r.visitedOn}-${i}`} className="cs-review">
               <div className="cs-review-top">
@@ -432,6 +430,10 @@ export function ClinicReviews({ reviews, rating, lang, id }: { reviews?: PublicR
             </li>
           ))}
         </ul>
+        {reviews.length > REVIEWS_IN_ROW && (
+          <button type="button" className="btn cs-pill cs-more" aria-expanded={all} aria-controls="cs-review-list" onClick={() => setAll(!all)}>
+            {all ? t.fewerReviews : t.allReviews(reviews.length)}</button>
+        )}
       </div>
     </Band>
   )
@@ -508,7 +510,11 @@ export function ClinicContacts({ d, lang, id, onBook }: { d: ClinicPage; lang: L
                 <span className="cs-row-ico"><ClockIcon /></span>
                 <div className="cs-row-main" aria-label={t.hours}>
                   {groups.map((g) => (
-                    <span key={g.days} className={g.time ? 'cs-hours-line' : 'cs-hours-line off'}>{g.days}: <span className="num">{g.time ?? t.dayOff}</span></span>
+                    <span key={g.days} className={['cs-hours-line', g.time ? null : 'off', g.today && groups.length > 1 ? 'today' : null].filter(Boolean).join(' ')}
+                      aria-current={g.today && groups.length > 1 ? 'date' : undefined}>
+                      {g.days}: <span className="num">{g.time ?? t.dayOff}</span>
+                      {g.today && groups.length > 1 && <span className="cs-today">{t.today}</span>}
+                    </span>
                   ))}
                   {state && <span className={`cs-open ${state.open ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{openText(state, lang)}</span>}
                 </div>
