@@ -213,3 +213,13 @@ test('главная: «Свободно сегодня», поиск по ус�
   expect(cards[0]).toHaveTextContent(/Удаление зуба\s*от 1\s200 сом/)
   expect(cards[1]).toHaveTextContent('Ак-Тиш')
 })
+
+test('главная: «Подключите Telegram» одной строкой в разделе для пациентов «Как записаться», не наверху', async () => {
+  server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(CLINICS)))
+  renderApp()
+  await screen.findAllByRole('article')
+  const perks = screen.getByRole('complementary', { name: 'Подключите Telegram — так удобнее' })
+  expect(perks).toHaveTextContent('В боте нажмите «📱 Поделиться номером» — запись появится в Telegram.')
+  expect(screen.getByRole('heading', { level: 2, name: 'Как записаться' }).closest('section')).toContainElement(perks)
+  expect(screen.getByRole('heading', { level: 1 }).compareDocumentPosition(perks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})

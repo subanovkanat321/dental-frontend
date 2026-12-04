@@ -8,12 +8,14 @@
 .tg-perks-list strong { display: block; font-weight: 600; line-height: 1.35; }
 .tg-perks-text { display: block; color: var(--hint); font-size: .92rem; line-height: 1.4; }
 .tg-perks .tg-perks-btn { justify-self: stretch; min-height: 48px; border-radius: 12px; text-decoration: none; }
+.tg-perks-how { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: .92rem; line-height: 1.45; }
 .tg-perks-note { margin: 0; color: var(--hint); font-size: .85rem; text-align: center; }
 .tg-perks .site-inapp { margin: 0; }
 
 /* Компактный вид: одна строка выгод и кнопка (рядом с формой записи на странице клиники); тесно — кнопка под строкой */
 .tg-perks-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; border-radius: 14px; }
 .tg-perks-short { flex: 999 1 240px; margin: 0; font-size: .92rem; line-height: 1.45; }
+.tg-perks-short .tg-perks-how { display: block; margin-top: 4px; padding: 0; background: none; color: var(--hint); font-size: .88rem; }
 .tg-perks-compact .tg-perks-btn { flex: 1 0 auto; min-height: 44px; padding: 0 20px; }
 
 /* Ширину решает место блока, а не экран: форма записи на компьютере бывает узкой колонкой */

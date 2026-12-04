@@ -21,6 +21,8 @@ test('полный блок: настоящие выгоды бота, кноп�
   expect(block).toHaveTextContent('если клиника их даёт')
   expect(within(block).getByRole('link', { name: 'Подключить Telegram' })).toHaveAttribute('href', 'https://t.me/tish_bot?start=c_abc123')
   expect(block).toHaveTextContent('Бесплатно · без пароля и SMS · новости клиники — только если захотите')
+  // Как подключить — правда: бот после /start предлагает «Поделиться номером — подтянуть записи с сайта» (PatientPhoneLink)
+  expect(block).toHaveTextContent('Откройте бота и нажмите «📱 Поделиться номером» — запись с сайта появится в Telegram, напоминания придут туда.')
 })
 
 test('без ссылки клиники — общий бот Tish; null — без кнопки (действие рядом своё)', () => {
@@ -30,12 +32,15 @@ test('без ссылки клиники — общий бот Tish; null — б
   render(<TelegramPerks lang="ru" href={null} />)
   expect(screen.getByRole('complementary', { name: TITLE })).toBeInTheDocument()
   expect(screen.queryByRole('link')).toBeNull()
+  // Без кнопки в бота и «нажмите „Поделиться номером“» не к чему
+  expect(screen.queryByText(/Поделиться номером/)).toBeNull()
 })
 
 test('компактный вид — одна строка и кнопка; по-кыргызски', () => {
   render(<TelegramPerks lang="ky" compact href="https://t.me/tish_bot?start=c_abc123" />)
   const block = screen.getByRole('complementary', { name: 'Telegram’га кошулуңуз — ыңгайлуураак' })
   expect(block).toHaveTextContent('🔔 Эскертебиз · 🔁 бир басуу менен жылдыруу · 😁 «Менин жылмаюум»')
+  expect(block).toHaveTextContent('Сайтта жазылдыңызбы? Ботто «📱 Номерди бөлүшүү» басыңыз — жазылуу Telegram’да пайда болот.')
   expect(within(block).queryByRole('listitem')).toBeNull()
   expect(within(block).getByRole('link', { name: 'Telegram’га кошулуу' })).toHaveAttribute('href', 'https://t.me/tish_bot?start=c_abc123')
 })
