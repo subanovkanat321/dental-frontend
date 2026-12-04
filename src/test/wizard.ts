@@ -17,17 +17,30 @@ export function stepText(): string {
   return screen.getByRole('navigation', { name: /^(Шаг|\d+ кадамдын)/ }).getAttribute('aria-label') ?? ''
 }
 
-/** Шаг «Услуга»: разделы свёрнуты — раскрыть раздел (если ещё не раскрыт) и выбрать услугу. */
+/**
+ * Шаг «Услуга»: услуга видна сразу (услуг мало — одним списком; раздел из одной услуги — сразу она) — выбрать её; иначе
+ * раскрыть раздел (если ещё не раскрыт) и выбрать в нём.
+ */
 export async function pickService(user: User, group: string, name: RegExp) {
   const foldName = new RegExp(`^${group}`)
+  const direct = () => screen.queryAllByRole('button', { name }).find((b) => b.classList.contains('service'))
   // Шаг «Причина визита» (есть, если в прайсе нашлись подходящие услуги) — «Другое — все услуги» к прайсу
   const other = await waitFor(() => {
     const o = screen.queryByRole('button', { name: /^(Другое — все услуги|Башка — бардык кызматтар)$/ })
-    if (!o && !screen.queryByRole('button', { name: foldName })) throw new Error('нет шага услуги')
+    if (!o && !direct() && !screen.queryByRole('button', { name: foldName })) throw new Error('нет шага услуги')
     return o
   })
   if (other) await user.click(other)
-  const fold = await screen.findByRole('button', { name: foldName })
+  const card = await waitFor(() => {
+    const d = direct()
+    if (!d && !screen.queryByRole('button', { name: foldName })) throw new Error('нет шага услуги')
+    return d
+  })
+  if (card) {
+    await user.click(card)
+    return
+  }
+  const fold = screen.getByRole('button', { name: foldName })
   if (fold.getAttribute('aria-expanded') === 'false') await user.click(fold)
   await user.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }))
 }

@@ -224,7 +224,7 @@ test('«команда» первого экрана нажимается: пл�
     expect(scrolled).toContain(box)
     const fresh = screen.getByRole('region', { name: 'Запись на сайте' })
     expect(within(fresh).queryByRole('button', { name: /Консультация \/ осмотр/ })).toBeNull()
-    await user.click(await within(fresh).findByRole('button', { name: /Профилактика и гигиена/ }))
+    // Услуг две — одним списком, без разделов
     await user.click(await within(fresh).findByRole('button', { name: /Чистка зубов/ }))
     await waitFor(() => expect(freeDays).toContain('6'))
     expect(fresh).toHaveTextContent('Бакыт Тестов')
