@@ -14,8 +14,15 @@ export const CITIES = ['Бишкек', 'Ош', 'Джалал-Абад', 'Кар�
 /** Как город пишут по-кыргызски, где отличается. */
 const KY: Record<string, string> = { 'Джалал-Абад': 'Жалал-Абад', Узген: 'Өзгөн', 'Кара-Куль': 'Кара-Көл', Беловодское: 'Петровка' }
 
-export function cityName(city: string, lang: 'ru' | 'ky' = 'ru'): string {
-  return lang === 'ky' ? KY[city] ?? city : city
+/** Города латиницей — для страниц на English. */
+const EN: Record<string, string> = {
+  Бишкек: 'Bishkek', Ош: 'Osh', 'Джалал-Абад': 'Jalal-Abad', Каракол: 'Karakol', Токмок: 'Tokmok', 'Кара-Балта': 'Kara-Balta', Нарын: 'Naryn',
+  Талас: 'Talas', Баткен: 'Batken', 'Чолпон-Ата': 'Cholpon-Ata', Кант: 'Kant', Балыкчы: 'Balykchy', Узген: 'Uzgen', 'Кара-Суу': 'Kara-Suu',
+  'Кызыл-Кия': 'Kyzyl-Kiya', 'Майлуу-Суу': 'Mailuu-Suu', 'Таш-Кумыр': 'Tash-Kumyr', 'Кара-Куль': 'Kara-Kul', Сокулук: 'Sokuluk', Беловодское: 'Belovodskoe',
+}
+
+export function cityName(city: string, lang: 'ru' | 'ky' | 'en' = 'ru'): string {
+  return lang === 'ky' ? KY[city] ?? city : lang === 'en' ? EN[city] ?? city : city
 }
 
 /** Поиск появляется, когда клиник больше пяти; города — когда у клиник их хотя бы два. */

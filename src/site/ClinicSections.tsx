@@ -20,7 +20,7 @@ import { photoAlt, SAMPLE_TEXTS, sitePhotos, type SitePhoto } from '../lib/sampl
  * полноэкранным просмотром, отзывы, частые вопросы, «Как добраться и контакты». Каждый раздел — полоса во всю ширину окна
  * (Band), контент внутри — до 1200px по центру. Только то, что клиника выложила сама; числа — из базы (сервер), без выдумок.
  */
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 const TEXTS = {
   ru: {
@@ -69,6 +69,31 @@ const TEXTS = {
     doctor: 'Дарыгер', stars: (n: number) => `Баа: 5тен ${n}`, average: (a: string) => `Орточо баа: 5тен ${a}`, prevReviews: 'Мурунку пикирлер', nextReviews: 'Кийинки пикирлер',
     allReviews: (n: number) => `Бардык пикирлер · ${n}`, fewerReviews: 'Пикирлерди жыйноо',
   },
+  en: {
+    years: (n: number) => (n === 1 ? 'year open' : 'years open'), doctors: (n: number): string => (n === 1 ? 'dentist' : 'dentists'),
+    rating: (n: number) => `rating · ${n} ${n === 1 ? 'review' : 'reviews'}`,
+    visits: 'visits via Tish', kidsFrom: 'years — we see children', everyDay: 'Open daily', everyDaySub: 'we work every day', stats: 'The clinic in numbers',
+    whyEyebrow: 'Why patients choose us', details: 'Details', book: 'Book online', bookShort: 'Book', prices: 'Prices',
+    servicesEyebrow: 'What we treat', services: 'Services', servicesLead: 'Sections of the clinic’s price list — “from” prices; the dentist gives the exact price after a check-up.',
+    servicesCount: (n: number) => `${n} ${n === 1 ? 'service' : 'services'}`,
+    moreServices: (n: number) => `${n} more ${n === 1 ? 'section' : 'sections'}`, less: 'Show less',
+    route: 'Directions', bookOnline: 'Book online', tourEyebrow: 'Clinic photos', reviewsEyebrow: 'Reviews', faqEyebrow: 'Questions', contactsEyebrow: 'Contacts',
+    about: 'About the clinic', amenities: 'At the clinic', implants: 'Implants', from: (n: string) => `from ${n} som`,
+    photos: 'A look inside our clinic', photo: (i: number, n: number) => `Photo ${i} of ${n}`, close: 'Close', prev: 'Previous', next: 'Next',
+    more: (n: number) => `${n} more ${n === 1 ? 'photo' : 'photos'}`, count: (n: number) => `${n} ${n === 1 ? 'photo' : 'photos'}`,
+    sampleEyebrow: 'Sample photos', sampleTitle: 'What a good dental clinic looks like', sampleLead: 'These are sample photos — the clinic will add photos of its own rooms soon.',
+    sampleCredits: 'Sample photos: Wikimedia Commons, CC BY and CC BY-SA licenses.', sampleAuthors: 'Authors and licenses',
+    faq: 'Frequently asked questions', contacts: 'Easy to find us', calls: 'calls', callsWa: 'calls and WhatsApp', hours: 'Opening hours', dayOff: 'closed', today: 'today',
+    // Сообщение в WhatsApp читает администратор клиники — по-русски
+    gis: 'Open in 2GIS', google: 'Google Maps', payments: 'Payment', cash: 'Cash', waText: 'Здравствуйте! Хочу записаться на приём 🦷',
+    call: 'Call', whatsapp: 'Message on WhatsApp', mapTitle: (name: string) => `Map: ${name} — how to get there`, mapHint: 'Tap to move the map',
+    reviews: 'Patient reviews', of5: 'of 5', ratings: (n: number) => `${n} ${n === 1 ? 'rating' : 'ratings'} from real visits`,
+    lastN: (n: number) => `Based on the last ${n} ${n === 1 ? 'review' : 'reviews'}`,
+    starsRow: (s: number, n: number) => `${s} ${s === 1 ? 'star' : 'stars'}: ${n}`,
+    verified: 'Verified visit', verifiedHint: 'Left by a patient after a visit booked through Tish', reply: 'Clinic’s reply',
+    doctor: 'Dentist', stars: (n: number) => `Rated ${n} of 5`, average: (a: string) => `Average rating ${a} of 5`, prevReviews: 'Previous reviews', nextReviews: 'Next reviews',
+    allReviews: (n: number) => `All reviews · ${n}`, fewerReviews: 'Show fewer reviews',
+  },
 }
 
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
@@ -113,12 +138,12 @@ function CountUp({ value, decimals, start }: { value: number; decimals: number; 
 
 // Плитка оснащения: крупно — что есть, мелко — что это даёт («Своё / свой КТ на месте» читалось как повтор)
 const EQUIPMENT: [string, Record<Lang, string>, Record<Lang, string>][] = [
-  ['XRAY_CT', { ru: 'КТ', ky: 'КТ' }, { ru: 'снимок прямо в клинике', ky: 'сүрөт ушул эле клиникада' }],
-  ['MICROSCOPE', { ru: 'Микроскоп', ky: 'Микроскоп' }, { ru: 'лечение под увеличением', ky: 'чоңойтуп дарылоо' }],
-  ['SCANNER_3D', { ru: '3D', ky: '3D' }, { ru: 'сканер без слепков', ky: 'калыпсыз сканер' }],
-  ['SEDATION', { ru: 'Во сне', ky: 'Уйкуда' }, { ru: 'лечение под седацией', ky: 'седация менен дарылоо' }],
-  ['ANESTHESIA', { ru: 'Наркоз', ky: 'Наркоз' }, { ru: 'лечение под наркозом', ky: 'наркоз менен дарылоо' }],
-  ['KIDS_ZONE', { ru: 'Детям', ky: 'Балдарга' }, { ru: 'детская зона', ky: 'балдар бурчу' }],
+  ['XRAY_CT', { ru: 'КТ', ky: 'КТ', en: 'CT' }, { ru: 'снимок прямо в клинике', ky: 'сүрөт ушул эле клиникада', en: 'scans right at the clinic' }],
+  ['MICROSCOPE', { ru: 'Микроскоп', ky: 'Микроскоп', en: 'Microscope' }, { ru: 'лечение под увеличением', ky: 'чоңойтуп дарылоо', en: 'treatment under magnification' }],
+  ['SCANNER_3D', { ru: '3D', ky: '3D', en: '3D' }, { ru: 'сканер без слепков', ky: 'калыпсыз сканер', en: 'scanner, no impressions' }],
+  ['SEDATION', { ru: 'Во сне', ky: 'Уйкуда', en: 'Asleep' }, { ru: 'лечение под седацией', ky: 'седация менен дарылоо', en: 'treatment under sedation' }],
+  ['ANESTHESIA', { ru: 'Наркоз', ky: 'Наркоз', en: 'Anesthesia' }, { ru: 'лечение под наркозом', ky: 'наркоз менен дарылоо', en: 'treatment under general anesthesia' }],
+  ['KIDS_ZONE', { ru: 'Детям', ky: 'Балдарга', en: 'Kids' }, { ru: 'детская зона', ky: 'балдар бурчу', en: 'kids’ area' }],
 ]
 
 /**
@@ -393,8 +418,8 @@ export function ClinicReviews({ reviews, rating, lang, id }: { reviews?: PublicR
       <div className="cs-reviews">
         <div className="cs-score">
           {rating?.average != null && <>
-            <p className="cs-score-big num">{averageText(rating.average)}<span> {t.of5}</span></p>
-            <Stars n={Math.round(rating.average)} label={t.average(averageText(rating.average))} />
+            <p className="cs-score-big num">{lang === 'en' ? rating.average.toFixed(1) : averageText(rating.average)}<span> {t.of5}</span></p>
+            <Stars n={Math.round(rating.average)} label={t.average(lang === 'en' ? rating.average.toFixed(1) : averageText(rating.average))} />
             <p className="hint small">{t.ratings(rating.count)}</p>
           </>}
           <ul className="cs-bars" aria-label={t.lastN(reviews.length)}>

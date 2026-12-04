@@ -12,6 +12,11 @@ const TEXTS = {
     ask: 'Ката же эскирген баа таптыңызбы? Бизге жазыңыз — оңдойбуз:',
     message: (url: string) => `Саламатсызбы! Бул бетте ката же эскирген баа таптым: ${url} — `,
   },
+  en: {
+    ask: 'Found a mistake or an outdated price? Message us — we’ll fix it:',
+    // Пишут в поддержку Tish — она отвечает по-русски, но текст понятный
+    message: (url: string) => `Hello! I found a mistake or an outdated price on ${url} — `,
+  },
 }
 
 /**
@@ -19,7 +24,7 @@ const TEXTS = {
  * ценами на страницах цен, статей и клиники. Пишут в поддержку Tish (GET /web/links: WhatsApp и Telegram из «Сведений о
  * платформе», иначе — контакты по умолчанию) с готовым текстом и адресом страницы — без данных о человеке.
  */
-export function ReportPrice({ lang = 'ru' }: { lang?: 'ru' | 'ky' }) {
+export function ReportPrice({ lang = 'ru' }: { lang?: 'ru' | 'ky' | 'en' }) {
   const t = TEXTS[lang]
   const [links, setLinks] = useState<Links>({})
   useEffect(() => {

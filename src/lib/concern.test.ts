@@ -21,6 +21,13 @@ test.each([
   ['тиш жулдуруу', 'udalenie-zuba', false, false],
   ['Брекет койдургум келет', 'brekety', false, false],
   ['тиш ооруйт', 'konsultaciya-stomatologa', true, false],
+  // English (сайт с ?lang=en): примеры под полем и частые слова
+  ['Toothache at night', 'lechenie-kanalov', true, false],
+  ['Filling for my 5 year old', 'lechenie-kariesa', false, true],
+  ['I want braces', 'brekety', false, false],
+  ['Bleeding gums', 'chistka-zubov', false, false],
+  ['my tooth hurts', 'konsultaciya-stomatologa', true, false],
+  ['wisdom tooth removal', 'udalenie-zuba-mudrosti', false, false],
 ])('«%s» → %s', (text, topic, urgent, kids) => {
   expect(matchConcern(text)).toEqual({ topic, urgent, kids })
 })

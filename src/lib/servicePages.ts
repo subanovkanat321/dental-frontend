@@ -8,10 +8,17 @@ import type { TopicSlug } from '../learn/catalog'
  * Тексты — общие и осторожные, одни на все клиники: что это и как обычно проходит; цены, врачи и сроки — только из данных
  * самой клиники, точный план — после осмотра.
  */
-type Lang = 'ru' | 'ky'
+import { SERVICE_PAGES_EN } from './servicePagesEn'
+
+type Lang = 'ru' | 'ky' | 'en'
 type L = Record<Lang, string>
 type LList = Record<Lang, string[]>
 type Faq = Record<Lang, [string, string][]>
+/** Тексты страницы, как они записаны ниже (ru и ky); English добавляется из servicePagesEn.ts. */
+type Base<T> = Omit<T, 'en'>
+type ServicePageBase = Omit<ServicePageInfo, 'title' | 'intro' | 'when' | 'steps' | 'faq'> & {
+  title: Base<L>; intro: Base<L>; when: Base<LList>; steps: Base<LList>; faq: Base<Faq>
+}
 
 export type ServicePageInfo = {
   group: ServiceGroup
@@ -28,7 +35,7 @@ export type ServicePageInfo = {
   articles: [string, string][]
 }
 
-const PAGES: ServicePageInfo[] = [
+const BASE: ServicePageBase[] = [
   {
     group: 'EXAM', slug: 'konsultaciya', emoji: '🩺',
     title: { ru: 'Консультация стоматолога', ky: 'Тиш доктурунун консультациясы' },
@@ -262,6 +269,19 @@ const PAGES: ServicePageInfo[] = [
     learn: ['canals', 'implant'], articles: [],
   },
 ]
+
+/** English нет — русский текст (страница не ломается, если добавят раздел без перевода). */
+const PAGES: ServicePageInfo[] = BASE.map((p) => {
+  const en = SERVICE_PAGES_EN[p.slug]
+  return {
+    ...p,
+    title: { ...p.title, en: en?.title ?? p.title.ru },
+    intro: { ...p.intro, en: en?.intro ?? p.intro.ru },
+    when: { ...p.when, en: en?.when ?? p.when.ru },
+    steps: { ...p.steps, en: en?.steps ?? p.steps.ru },
+    faq: { ...p.faq, en: en?.faq ?? p.faq.ru },
+  }
+})
 
 export const SERVICE_PAGES: readonly ServicePageInfo[] = PAGES
 

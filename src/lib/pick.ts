@@ -1,4 +1,5 @@
 import { distanceKm, kmText, type GeoPoint } from './catalogFilter'
+import { cityName } from './clinicSearch'
 import { languageName } from './doctorLanguages'
 import { plural } from './plural'
 import { timeOf, todayIn, dateOf } from './time'
@@ -14,7 +15,7 @@ export type PresetKey = 'cheap' | 'rating' | 'near' | 'today' | 'evening' | 'wee
 
 export const PRESETS: readonly PresetKey[] = ['cheap', 'rating', 'near', 'today', 'evening', 'weekend', 'installments', 'kids', 'ky', 'en']
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 /** Что нужно от клиники каталога (DirectoryControllerClinic). */
 export type PickClinic = {
@@ -89,7 +90,8 @@ const CITY_IN: Record<string, [string, string]> = {
 
 /** «в Бишкеке», «Бишкекте»; без города — «в каталоге» / «каталогдо». */
 export function cityIn(city: string | null | undefined, lang: Lang): string {
-  if (!city) return lang === 'ky' ? 'каталогдо' : 'в каталоге'
+  if (!city) return lang === 'ky' ? 'каталогдо' : lang === 'en' ? 'in the catalog' : 'в каталоге'
+  if (lang === 'en') return `in ${cityName(city, 'en')}`
   return CITY_IN[city]?.[lang === 'ky' ? 1 : 0] ?? (lang === 'ky' ? `${city} шаарында` : `в г. ${city}`)
 }
 
@@ -147,6 +149,30 @@ export const PICK_TEXTS = {
     verified: '✓ Tish текшерген',
     openNow: 'Азыр ачык',
     entry: 'Консультация',
+  },
+  en: {
+    presets: {
+      cheap: 'Cheapest', rating: 'Top rated', near: 'Nearest', today: 'Free today', evening: 'Evenings',
+      weekend: 'Weekends', installments: 'Installments', kids: 'Kids’ dentist', ky: 'Kyrgyz', en: 'English',
+    } satisfies Record<PresetKey, string>,
+    price: (what: string, n: number) => `${what} — from ${new Intl.NumberFormat('en-GB').format(n)} som`,
+    cheapest: (where: string) => `cheapest ${where}`,
+    cheapestTie: (where: string) => `lowest price ${where}`,
+    rating: (avg: number, n: number) => `★ ${avg.toFixed(1)} from ${n} verified ${n === 1 ? 'review' : 'reviews'}`,
+    few: (avg: number, n: number) => `★ ${avg.toFixed(1)} · few reviews (${n})`,
+    best: (where: string) => `top rated ${where}`,
+    away: (km: string) => `${km} from you`,
+    today: (time: string) => `Free today at ${time}`,
+    tomorrow: (time: string) => `Free tomorrow at ${time}`,
+    evening: 'Open until 7 pm or later',
+    weekend: 'Open on Saturday or Sunday',
+    installments: 'Installments available',
+    kids: 'Sees children',
+    kidsClinic: 'Children’s clinic — treats children only',
+    speaks: (language: string) => `The dentist speaks ${language}`,
+    verified: '✓ Verified by Tish',
+    openNow: 'Open now',
+    entry: 'Consultation',
   },
 }
 
@@ -287,8 +313,17 @@ export const TOPIC_LABELS: [string, string, string][] = [
   ['konsultaciya-stomatologa', 'Консультация', 'Консультация'],
 ]
 
+/** Те же названия на English (страницы с ?lang=en). */
+const TOPIC_LABELS_EN: Record<string, string> = {
+  'lechenie-kariesa': 'Cavity and filling', 'chistka-zubov': 'Teeth cleaning', 'udalenie-zuba': 'Tooth extraction',
+  'lechenie-kanalov': 'Root canal', implantaciya: 'Implants', brekety: 'Braces', 'detskiy-stomatolog': 'Kids’ dentist',
+  'koronka-na-zub': 'Crown', 'udalenie-zuba-mudrosti': 'Wisdom tooth', 'otbelivanie-zubov': 'Whitening', viniry: 'Veneers',
+  'snimok-zuba': 'X-ray and CT', 'konsultaciya-stomatologa': 'Consultation',
+}
+
 /** Короткое название услуги на языке страницы; неизвестная — как есть. */
-export const topicLabel = (slug: string, lang: Lang) => TOPIC_LABELS.find(([s]) => s === slug)?.[lang === 'ky' ? 2 : 1] ?? slug
+export const topicLabel = (slug: string, lang: Lang) =>
+  (lang === 'en' ? TOPIC_LABELS_EN[slug] : TOPIC_LABELS.find(([s]) => s === slug)?.[lang === 'ky' ? 2 : 1]) ?? slug
 
 /** Ссылка «Все клиники с этим фильтром» в каталог /clinics (тот же адрес фильтров, что у каталога). */
 export function catalogLink(preset: PresetKey | null, query: string): string {

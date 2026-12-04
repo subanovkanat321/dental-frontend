@@ -15,7 +15,7 @@ import './home.css'
 import { SiteBg } from './SiteBg'
 import { TelegramPerks } from './TelegramPerks'
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 const TEXTS = {
   ru: {
@@ -68,6 +68,32 @@ const TEXTS = {
     preview: { doctor: 'Тиш дарыгери', days: ['Дш', 'Шш', 'Шр', 'Бш'], free: 'Бүгүн бош', example: 'Үлгү',
       label: 'Жазылуу үлгүсү: күндү жана убакытты тандаңыз', hint: 'Клиниканы тандаңыз — анан анын дарыгерине жазылыңыз' },
   },
+  en: {
+    docTitle: 'Tish — book a dentist online in Bishkek',
+    forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', nav: 'Main menu', connect: 'Connect a clinic',
+    clinicAsk: 'Are you a clinic?', clinicGo: 'Connect for free →', whatTish: 'What Tish can do ↓',
+    eyebrow: 'Book a dentist online', title: 'Book a dentist without calling',
+    tagline: 'Choose a clinic and a dentist, see free times and book in a minute — on the site or in Telegram.',
+    search: 'Clinic, dentist, address or service', find: 'Search', cities: 'City', allCities: 'All cities',
+    prices: 'Prices', allFilters: 'All filters and clinics', from: (n: string) => `from ${n} som`,
+    list: 'Clinics', book: 'Book', telegram: 'In Telegram', more: 'Dentists, services and prices', map: 'On the map', doctors: 'Dentists',
+    clinic: 'Dental clinic', more_doctors: (n: number) => `${n} more`,
+    nothing: 'Nothing found — try another word or city.', showAll: 'Show all clinics',
+    empty: 'Clinics will appear here soon.', error: 'Couldn’t load the list — please refresh in a minute.', loading: 'Loading…',
+    inApp: 'Opened from Instagram? If Telegram doesn’t open, tap ⋮ at the top → “Open in browser”, or book on the site.',
+    stepsTitle: 'How to book',
+    steps: [
+      ['Find a clinic', 'By name, dentist or address — near your home or work.'],
+      ['Choose a dentist and time', 'We only show free slots — no calls and no waiting on the line.'],
+      ['Confirm the booking', 'Leave your name and phone — the clinic sees the booking right away. In Telegram the bot also reminds you of the visit.'],
+    ],
+    join: 'Connect a clinic — free',
+    // Связь с Tish — поддержка отвечает по-русски и по-кыргызски
+    patients: 'For patients', allClinics: 'All clinics', clinics: 'For clinics', about: 'About Tish', tour: 'Tish tour', guide: 'Guide', channel: 'Channel for dentists',
+    made: 'Made in Kyrgyzstan', footerAbout: 'Online dentist booking for patients and a free program for dental clinics.', faq: 'FAQ', articles: 'Articles about teeth (in Russian)', contact: 'Contact us', waText: 'Здравствуйте! Вопрос про Tish', call: 'Call', tgSupport: 'Telegram — support', tgWrite: 'message', tgChannel: 'Tish channel', tgChannelName: 'Tish on Telegram',
+    preview: { doctor: 'Dentist', days: ['Mon', 'Tue', 'Wed', 'Thu'], free: 'Free today', example: 'Example',
+      label: 'Booking example: choose a day and time', hint: 'Choose a clinic — and book with its dentist' },
+  },
 }
 
 /**
@@ -89,7 +115,7 @@ const DOCTOR_TAGS = 3
  * только ссылки на неё; каталог /clinics (Directory.tsx) — как был, с той же логикой поиска (useClinicFilter).
  */
 export function Home() {
-  const [lang, setLang] = useSiteLang()
+  const [lang, setLang] = useSiteLang(true)
   const t = TEXTS[lang]
   const [clinics, setClinics] = useState<DirectoryClinic[] | null | 'error'>(null)
   useEffect(() => {
@@ -235,7 +261,8 @@ export function Home() {
           <TelegramPerks lang={lang} compact className="home-tg-perks" />
         </section>
 
-        <HomeForClinics lang={lang} links={links} />
+        {/* Раздел для клиник — только ru и ky (клиники Кыргызстана): с English страницы — по-русски */}
+        <HomeForClinics lang={lang === 'en' ? 'ru' : lang} links={links} />
       </main>
 
       <footer className="home-footer">
@@ -250,7 +277,7 @@ export function Home() {
             <a href="/clinics">{t.allClinics}</a>
             <a href="/prices">{t.prices}</a>
             {/* «Мои записи» вне Telegram — вход подтверждением в боте (ADR 0011 бэкенда) */}
-            <a href="/my">{lang === 'ky' ? 'Менин жазылууларым' : 'Мои записи'}</a>
+            <a href="/my">{lang === 'ky' ? 'Менин жазылууларым' : lang === 'en' ? 'My appointments (in Russian)' : 'Мои записи'}</a>
             <a href="#faq">{t.faq}</a>
           </nav>
           <nav aria-label={t.clinics}>
@@ -357,9 +384,10 @@ function ClinicCard({ c, t, lang, inApp, hits = [] }: { c: DirectoryClinic; t: T
 /** Переключатель языка шапки: коротко «Рус | Кыр», чтобы влезал в телефон рядом со входом. */
 function HomeLang({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => void }) {
   return (
-    <div className="home-lang" role="group" aria-label="Тил / Язык">
-      <button type="button" aria-pressed={lang === 'ru'} aria-label="Русский" onClick={() => onChange('ru')}>Рус</button>
-      <button type="button" aria-pressed={lang === 'ky'} aria-label="Кыргызча" onClick={() => onChange('ky')}>Кыр</button>
+    <div className="home-lang" role="group" aria-label="Тил / Язык / Language">
+      <button type="button" lang="ru" aria-pressed={lang === 'ru'} aria-label="Русский" onClick={() => onChange('ru')}>Рус</button>
+      <button type="button" lang="ky" aria-pressed={lang === 'ky'} aria-label="Кыргызча" onClick={() => onChange('ky')}>Кыр</button>
+      <button type="button" lang="en" aria-pressed={lang === 'en'} aria-label="English" onClick={() => onChange('en')}>Eng</button>
     </div>
   )
 }

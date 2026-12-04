@@ -8,7 +8,16 @@ import { dayLong, KY_MONTHS, KY_WEEKDAYS, LINK_TEXTS } from './linkTexts'
  */
 export type Lang = 'ru' | 'ky'
 
-const TEXTS: Record<Lang, Record<string, string>> = {
+/**
+ * Язык открытых страниц сайта: ещё и English (с 2026-12-04) — запись на сайте клиники и в окне на чужом сайте, для туристов и
+ * экспатов в Бишкеке. Mini App и кабинет — только ru/ky (Lang); чего нет в en — русский (translator).
+ */
+export type WebLang = Lang | 'en'
+
+/** ru/ky для того, что на английский не переведено (названия разделов прайса, тексты Mini App): en → ru. */
+export const baseLang = (lang: WebLang): Lang => (lang === 'en' ? 'ru' : lang)
+
+const TEXTS: Record<WebLang, Record<string, string>> = {
   ru: {
     langRu: 'Русский',
     langKy: 'Кыргызча',
@@ -1041,6 +1050,164 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     nameEdit: 'Атын өзгөртүү',
     priceFrom: 'Баасы',
   },
+  en: {
+    langRu: 'Русский',
+    langKy: 'Кыргызча',
+    langEn: 'English',
+    doctor: 'Dentist',
+    unavailable: 'Online booking isn’t available yet — please call the clinic.',
+    call: '📞 Call',
+    writeWhatsapp: '💬 Message on WhatsApp',
+    day: 'Day',
+    time: 'Time',
+    freeTime: 'Available times',
+    loading: 'Loading…',
+    noConnection: 'No connection — please try again in a minute.',
+    noFree: 'No available times on this day',
+    busySlot: 'booked',
+    dayOff: 'Day off',
+    otherDay: 'Choose another day',
+    nearestFree: 'Show the nearest available time',
+    taken: 'This time has just been taken — please choose another one',
+    service: 'Service',
+    min: 'min',
+    minutes: 'min',
+    whenAt: '{when} at {time}',
+    webReferral: '🎁 You were invited: {bonus} on your first visit. Mention it at the clinic.',
+    nameRequired: 'Enter the patient’s name',
+    consentRequired: 'Please agree to the processing of your data',
+    patientName: 'Patient’s name',
+    comment: 'Note for the dentist',
+    commentHint: 'For example: tooth pain on the left',
+    sourceQuestion: 'How did you hear about us?',
+    sourceOptional: 'Optional — you can skip this',
+    phone: 'Phone',
+    consent: 'I agree that {holder} processes my data (name and phone number) to book my appointment and send reminders about it',
+    holderDefault: 'the clinic',
+    privacy: 'Privacy policy',
+    privacyWho: 'Who is responsible for the data',
+    privacyWhat: 'What data',
+    privacyWhy: 'Why',
+    privacyWhyText: 'To book you in with a dentist, remind you about the appointment and contact you if the time changes. No ads — we never sell or share your data.',
+    privacyWhere: 'Where it is stored',
+    privacyWhereText: 'On the clinic’s secure server over an encrypted connection. Only clinic staff can see it; medical notes — only your dentist and the clinic manager.',
+    privacyRights: 'Your rights',
+    privacyRightsText: 'You can find out what data is stored about you, correct it, withdraw your consent and ask for it to be deleted (Law of the Kyrgyz Republic “On Personal Information”). Just call or message the clinic.',
+    privacyFull: 'Full Tish privacy policy',
+    back: '‹ Back',
+    offlineWait: 'No internet — waiting for connection…',
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    noFreeSoon: 'No available times in the next few days.',
+    settingUp: '🛠 The clinic is still setting up — online booking is coming soon.',
+    callClinic: 'Please call the clinic: {phone}',
+    contactClinic: 'Please contact the clinic.',
+    webTitle: 'Book online',
+    webSub: 'No Telegram needed: choose a service, dentist and time — the clinic will call you to confirm',
+    webPhoneHint: 'The clinic will call this number to confirm your appointment',
+    webPhoneRequired: 'Enter your phone number',
+    webSubmit: 'Book',
+    webSending: 'Sending…',
+    webSentTitle: 'Request sent',
+    webSentText: 'The clinic will call you to confirm the appointment. If your plans change, please call the clinic.',
+    webTgHint: 'Use Telegram? There the bot reminds you the day before, and you can reschedule yourself.',
+    webTgLink: 'Book in Telegram',
+    webWaSend: '💬 Send the booking to the clinic’s WhatsApp',
+    webWaSendHint: 'The clinic will see your request right away and reply on WhatsApp.',
+    webWaText: 'Hello! I booked on your website: {when}, dentist {doctor}, {service}. Could you please confirm?',
+    webWaPrefer: 'Prefer WhatsApp?',
+    webWaPreferLink: 'Message the clinic',
+    webWaAsk: 'Hello! I’d like to book an appointment 🦷',
+    webPhoneBooked: 'This number already has an appointment at the clinic. To reschedule it or book someone else, please call',
+    webTooMany: 'Several requests have already been sent from this device today — please call the clinic and they will book you in.',
+    webOff: 'Online booking is closed at the moment.',
+    webClose: '‹ Back to the clinic page',
+    embedNewTab: 'Open in a new tab',
+    lockedTitle: 'Booking with the doctor',
+    lockedOff: 'Online booking with this doctor is not available right now.',
+    lockedClose: '‹ Back to the doctor page',
+    lockedSub: 'No Telegram needed: choose a service and time — the clinic will call to confirm',
+    embedPowered: 'Online booking by Tish',
+    webPrivacyText: 'Your name and phone number, your appointments and notes to them. The dentist may keep treatment notes.',
+    webWhen: 'When',
+    webAddress: 'Address',
+    wizStep: 'Step {n} of {total}',
+    wizStepReason: 'Reason',
+    shortDay: 'open {hours}',
+    plateTg: 'we’ll confirm in Telegram',
+    plateWeb: 'the clinic will call to confirm',
+    askButton: 'No suitable time? Let the clinic find one',
+    askTitle: 'We’ll find a time',
+    askSub: 'This is not a booking but a request: the clinic will find a time and confirm it with you.',
+    askDay: 'Which day suits you?',
+    askAnyDay: 'Any day',
+    askPart: 'What time of day?',
+    askPart_MORNING: 'morning (8–12)',
+    askPart_DAY: 'afternoon (12–16)',
+    askPart_EVENING: 'evening (16–20)',
+    askPart_ANY: 'any time',
+    askSend: 'Send request',
+    askPickService: 'Choose a service',
+    askPhoneHint: 'The clinic will call or message you on WhatsApp once it finds a time',
+    askSending: 'Sending…',
+    askSentTitle: 'Request sent',
+    askSentWeb: 'The clinic will find a time and confirm it by phone or WhatsApp.',
+    wizReasonTitle: 'What brings you in?',
+    reason_pain: 'Toothache',
+    reason_exam: 'Consultation / check-up',
+    reason_treat: 'Treatment',
+    reason_ortho: 'Braces & aligners',
+    reason_kid: 'For a child',
+    reason_clean: 'Cleaning',
+    reason_remove: 'Extraction',
+    reason_unsure: 'Not sure what I need',
+    reason_other: 'Other — all services',
+    reason_firstExam: 'First check-up',
+    reason_prevent: 'Prevention (fluoride, sealants)',
+    childName: 'Child’s name',
+    childAge: 'Age, years',
+    childBirth: 'or date of birth',
+    childNameRequired: 'Enter the child’s name',
+    childAgeRequired: 'Enter the child’s age or date of birth',
+    childAgeInvalid: 'The child’s age should be 0 to 17',
+    childBirthInvalid: 'Check the date of birth: the child must be under 18',
+    parentName: 'Your name (parent)',
+    parentPhone: 'Your phone',
+    bookingChild: 'I’m booking for a child',
+    childTitle: 'Who is the appointment for',
+    wizStepService: 'Service',
+    wizStepDoctor: 'Dentist',
+    wizStepDate: 'Date',
+    wizStepTime: 'Time',
+    wizStepContacts: 'Details',
+    wizServiceTitle: 'Choose a service',
+    wizDoctorTitle: 'Choose a dentist',
+    wizDateTitle: 'Choose a date',
+    wizTimeTitle: 'Choose a time',
+    wizContactsTitle: 'Check and confirm',
+    wizSummary: 'Your appointment',
+    wizChange: 'Change',
+    wizChangeWhat: 'Change: {what}',
+    anyDoctor: 'Any available dentist',
+    anyDoctorSub: 'We’ll show all dentists’ times and book you with whoever is free',
+    anyDoctorShort: 'Any available',
+    serviceSearch: 'Find a service',
+    serviceNone: 'Nothing found — try another word.',
+    serviceAll: 'Show all services',
+    night: 'Night',
+    morning: 'Morning',
+    afternoon: 'Afternoon',
+    evening: 'Evening',
+    nearestDay: 'Nearest available: {day}',
+    prevDay: 'Previous day',
+    nextDay: 'Next day',
+    dayFull: 'no available times',
+    examTip: 'Not sure what to choose? Start with a check-up',
+    priceFree: 'free',
+    dayPart: 'Time of day',
+    partNoTime: 'no times',
+    priceFrom: 'Price',
+  },
 };
 
 const KY_WEEKDAYS_SHORT = ['Жк', 'Дш', 'Шш', 'Шр', 'Бш', 'Жм', 'Иш']
@@ -1054,30 +1221,32 @@ export function normalizeLang(code?: string | null): Lang {
 export type T = (key: string, vars?: Record<string, string | number>) => string
 
 /** Тексты языка; {name} — подстановки. Нет перевода — русский (лучше, чем пустая строка). */
-export function translator(lang: Lang): T {
-  return (key, vars = {}) => (TEXTS[lang][key] ?? CARE_TEXTS[lang][key] ?? TEXTS.ru[key] ?? CARE_TEXTS.ru[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''))
+export function translator(lang: WebLang): T {
+  return (key, vars = {}) => (TEXTS[lang][key] ?? (lang === 'en' ? undefined : CARE_TEXTS[lang][key]) ?? TEXTS.ru[key] ?? CARE_TEXTS.ru[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''))
 }
 
 /** «сегодня» / «в среду, 3 июня» — и «бүгүн» / «3-июнь, шаршемби». */
-function whenText(lang: Lang, startAt: string, now = new Date()): string {
+function whenText(lang: WebLang, startAt: string, now = new Date()): string {
   const day = dateOf(startAt)
   const today = todayIn(now)
-  if (day === today) return lang === 'ru' ? 'сегодня' : 'бүгүн'
-  if (day === addDays(today, 1)) return lang === 'ru' ? 'завтра' : 'эртең'
+  if (day === today) return lang === 'ru' ? 'сегодня' : lang === 'en' ? 'today' : 'бүгүн'
+  if (day === addDays(today, 1)) return lang === 'ru' ? 'завтра' : lang === 'en' ? 'tomorrow' : 'эртең'
   const date = new Date(`${day}T00:00:00Z`)
+  // English: «Friday, 5 December» — британский порядок, как принято у экспатов в СНГ
+  if (lang === 'en') return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(date)
   if (lang === 'ky') return `${date.getUTCDate()}-${KY_MONTHS[date.getUTCMonth()]}, ${KY_WEEKDAYS[date.getUTCDay()]}`
   const dayMonth = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(date)
   return `${RU_WEEKDAY_ON[date.getUTCDay()]}, ${dayMonth}`
 }
 
 /** «Завтра, в 10:00» — дата и время записи целиком. */
-export function whenAt(lang: Lang, startAt: string, now = new Date()): string {
+export function whenAt(lang: WebLang, startAt: string, now = new Date()): string {
   const text = translator(lang)('whenAt', { when: whenText(lang, startAt, now), time: timeOf(startAt) })
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /** Лента дней: «Сегодня», «Завтра», «Ср 3» — «Бүгүн», «Эртең», «Шр 3». */
-export function bookingDays(lang: Lang, today: string, n: number): { date: string; label: string }[] {
+export function bookingDays(lang: WebLang, today: string, n: number): { date: string; label: string }[] {
   const t = translator(lang)
   return Array.from({ length: n }, (_, i) => {
     const date = addDays(today, i)
@@ -1085,7 +1254,7 @@ export function bookingDays(lang: Lang, today: string, n: number): { date: strin
     if (i === 1) return { date, label: t('tomorrow') }
     const d = new Date(`${date}T00:00:00Z`)
     const label = lang === 'ky' ? `${KY_WEEKDAYS_SHORT[d.getUTCDay()]} ${d.getUTCDate()}`
-      : new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'short', day: 'numeric' }).format(d).replace(',', '')
+      : new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', weekday: 'short', day: 'numeric' }).format(d).replace(',', '')
     return { date, label: label.charAt(0).toUpperCase() + label.slice(1) }
   })
 }
@@ -1094,52 +1263,57 @@ export function bookingDays(lang: Lang, today: string, n: number): { date: strin
 export { dayLong }
 
 /** «пт 5 дек» — «Жм 5-дек»: коротко в плашке-итоге перед «Записаться». */
-export function dayShort(lang: Lang, date: string): string {
+export function dayShort(lang: WebLang, date: string): string {
   const d = new Date(`${date}T00:00:00Z`)
   if (lang === 'ky') return `${KY_WEEKDAYS_SHORT[d.getUTCDay()]} ${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]!.slice(0, 3)}`
-  const weekday = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'short' }).format(d)
-  const month = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'short' }).format(d).replace('.', '')
+  const locale = lang === 'en' ? 'en-GB' : 'ru-RU'
+  const weekday = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'short' }).format(d)
+  const month = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short' }).format(d).replace('.', '')
   return `${weekday} ${d.getUTCDate()} ${month}`
 }
 
 /** «Ноябрь 2026» — «Ноябрь 2026»: заголовок месяца в календаре записи. */
-export function monthTitle(lang: Lang, date: string): string {
+export function monthTitle(lang: WebLang, date: string): string {
   const d = new Date(`${date}T00:00:00Z`)
   if (lang === 'ky') return `${KY_MONTHS[d.getUTCMonth()]!.charAt(0).toUpperCase()}${KY_MONTHS[d.getUTCMonth()]!.slice(1)} ${d.getUTCFullYear()}`
-  const text = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(d).replace(/\s*г\.?$/, '')
+  const text = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(d).replace(/\s*г\.?$/, '')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /** «12 марта 2026» — «12-март, 2026»: дата визита в «Моей улыбке». */
-export function dateYear(lang: Lang, date: string): string {
+export function dateYear(lang: WebLang, date: string): string {
   const d = new Date(`${date}T00:00:00Z`)
   if (lang === 'ky') return `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]}, ${d.getUTCFullYear()}`
-  return new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(d).replace(/\s*г\.?$/, '')
+  return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(d).replace(/\s*г\.?$/, '')
 }
 
 /** Подписи дней недели с понедельника: «Пн … Вс» — «Дш … Жк». */
-export function weekdaysShort(lang: Lang): string[] {
+export function weekdaysShort(lang: WebLang): string[] {
   if (lang === 'ky') return [...KY_WEEKDAYS_SHORT.slice(1), KY_WEEKDAYS_SHORT[0]!]
+  if (lang === 'en') return ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
   return ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 }
 
 type Break = { start?: string; end?: string; title?: string; emoji?: string }
 
 /** Перерыв над сеткой. Название («Джума-намаз») — как его ввёл врач. */
-export function breakNote(lang: Lang, b: Break): string {
+export function breakNote(lang: WebLang, b: Break): string {
   const title = b.title ?? ''
   if (lang === 'ky') {
     return b.start ? `${b.emoji ?? ''} ${timeOf(b.start)}–${timeOf(b.end!)} — ${title}, дарыгер кабыл албайт` : `${b.emoji ?? ''} ${title} — бул күнү кабыл алуу жок`
+  }
+  if (lang === 'en') {
+    return b.start ? `${b.emoji ?? ''} ${timeOf(b.start)}–${timeOf(b.end!)} — ${title}, the dentist is not seeing patients` : `${b.emoji ?? ''} ${title} — no appointments this day`
   }
   if (!b.start) return `${b.emoji ?? ''} ${title} — в этот день приёма нет`
   return `${b.emoji ?? ''} С ${timeOf(b.start)} до ${timeOf(b.end!)} — ${title.charAt(0).toLowerCase()}${title.slice(1)}, врач не принимает`
 }
 
 /** «от 1 500 сом» / «1 500 сомдон баштап»; цены нет — null. */
-export function priceText(lang: Lang, som?: number | null): string | null {
+export function priceText(lang: WebLang, som?: number | null): string | null {
   if (som == null) return null
-  const n = new Intl.NumberFormat('ru-RU').format(som)
-  return lang === 'ky' ? `${n} сомдон баштап` : `от ${n} сом`
+  const n = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'ru-RU').format(som)
+  return lang === 'ky' ? `${n} сомдон баштап` : lang === 'en' ? `from ${n} som` : `от ${n} сом`
 }
 
 export { serviceEmoji } from '../lib/serviceEmoji'

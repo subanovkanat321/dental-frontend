@@ -4,7 +4,7 @@ import { brandInitial, clinicWaLink, hoursLine, openState, openText } from '../l
 import { formatPhone } from '../lib/time'
 import { UI as LEGAL_UI } from './legal/labels'
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 const TEXTS = {
   ru: {
@@ -16,6 +16,11 @@ const TEXTS = {
     write: 'Бизге жазыңыз', contact: 'Байланышуу', close: 'Жабуу', usually: 'Адатта иш убагында жооп беребиз',
     whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', map: '2ГИС', call: 'Чалуу',
     book: 'Онлайн жазылуу', bookShort: 'Жазылуу', poweredBy: 'Сайт иштейт:', catalog: 'Tish клиникалары',
+  },
+  en: {
+    write: 'Message us', contact: 'Contact', close: 'Close', usually: 'We usually reply during working hours',
+    whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', map: '2GIS', call: 'Call',
+    book: 'Book online', bookShort: 'Book', poweredBy: 'Site powered by', catalog: 'Tish clinics',
   },
 }
 

@@ -67,22 +67,42 @@ export async function postJson<T>(path: string, body: unknown): Promise<{ status
   }
 }
 
-/** Язык страницы: выбранный раньше (только «ru»/«ky» в localStorage — не личные данные) или язык браузера. */
-export function useSiteLang(): ['ru' | 'ky', (l: 'ru' | 'ky') => void] {
-  const [lang, setLang] = useState<'ru' | 'ky'>(() => {
-    try {
-      const saved = localStorage.getItem('clinic.lang')
-      if (saved === 'ru' || saved === 'ky') return saved
-    } catch {
-      // приватный режим
-    }
-    return navigator.language?.toLowerCase().startsWith('ky') ? 'ky' : 'ru'
-  })
+/** Язык страниц сайта: русский, кыргызский и (с 2026-12-04) English — для туристов и экспатов в Бишкеке. */
+export type SiteLang = 'ru' | 'ky' | 'en'
+
+const isSiteLang = (v: unknown): v is SiteLang => v === 'ru' || v === 'ky' || v === 'en'
+
+/**
+ * Язык при открытии: ?lang= в адресе (ссылка «на английском», hreflang) → выбранный раньше (только «ru»/«ky»/«en» в localStorage —
+ * не личные данные) → язык браузера: кыргызский — ky, иначе ru. English по языку браузера сам не включаем: в Бишкеке у многих
+ * телефон на английском, а читают по-русски — English только по выбору или по ссылке с ?lang=en.
+ */
+export function initialSiteLang(search = window.location.search, languages: readonly string[] = navigator.languages ?? [navigator.language]): SiteLang {
+  const fromUrl = new URLSearchParams(search).get('lang')
+  if (isSiteLang(fromUrl)) return fromUrl
+  try {
+    const saved = localStorage.getItem('clinic.lang')
+    if (isSiteLang(saved)) return saved
+  } catch {
+    // приватный режим, фрейм с заблокированным хранилищем
+  }
+  return languages[0]?.toLowerCase().startsWith('ky') ? 'ky' : 'ru'
+}
+
+/**
+ * Язык страницы и его смена (сохраняется в localStorage, как и раньше для ru/ky). Страница с английским — useSiteLang(true);
+ * без него (оплата, отзыв, снимок, правовые страницы) English показывается по-русски, а выбор в хранилище не трогаем.
+ */
+export function useSiteLang(): ['ru' | 'ky', (l: SiteLang) => void]
+export function useSiteLang(withEnglish: true): [SiteLang, (l: SiteLang) => void]
+export function useSiteLang(withEnglish = false): [SiteLang, (l: SiteLang) => void] {
+  const [chosen, setChosen] = useState<SiteLang>(() => initialSiteLang())
+  const lang: SiteLang = chosen === 'en' && !withEnglish ? 'ru' : chosen
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
   return [lang, (next) => {
-    setLang(next)
+    setChosen(next)
     try {
       localStorage.setItem('clinic.lang', next)
     } catch {

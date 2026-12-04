@@ -1,26 +1,29 @@
 import type { Schemas } from '../api/client'
 import { waLink } from './phone'
 
+/** Язык публичных страниц: ru, ky и en (Mini App — только ru и ky). */
+type SiteLang = 'ru' | 'ky' | 'en'
+
 /**
  * Страница клиники как её собственный сайт (V291 бэкенда): что есть в клинике, возраст детей и методики врача, подсказки
  * частых вопросов. Одни слова для «Настройки → О клинике», карточки врача, страницы клиники и каталога.
  */
 export type Amenity = Schemas['ClinicProfile']['amenities'][number]
 
-export type AmenityInfo = { code: Amenity; icon: string; ru: string; ky: string; hint?: string }
+export type AmenityInfo = { code: Amenity; icon: string; ru: string; ky: string; en: string; hint?: string }
 
 /** Галочки «Что есть в клинике» — порядок бейджей на странице (как ClinicAmenity бэкенда). */
 export const AMENITIES: AmenityInfo[] = [
-  { code: 'ANESTHESIA', icon: '😴', ru: 'Лечение под наркозом', ky: 'Наркоз менен дарылоо' },
-  { code: 'SEDATION', icon: '💤', ru: 'Седация (во сне)', ky: 'Седация (уйку менен)' },
-  { code: 'XRAY_CT', icon: '🩻', ru: 'Свой рентген / КТ на месте', ky: 'Өз рентгени / КТ ушул жерде', hint: 'никуда ехать не нужно' },
-  { code: 'MICROSCOPE', icon: '🔬', ru: 'Микроскоп', ky: 'Микроскоп' },
-  { code: 'SCANNER_3D', icon: '📐', ru: '3D-сканер (без слепков)', ky: '3D-сканер (калыпсыз)' },
-  { code: 'KIDS_ZONE', icon: '🧸', ru: 'Детская зона', ky: 'Балдар бурчу' },
-  { code: 'PARKING', icon: '🅿️', ru: 'Парковка', ky: 'Унаа токтотуучу жай' },
-  { code: 'CARD', icon: '💳', ru: 'Оплата картой', ky: 'Карта менен төлөө' },
-  { code: 'QR', icon: '📱', ru: 'Оплата QR', ky: 'QR менен төлөө' },
-  { code: 'INSURANCE', icon: '🛡', ru: 'Работаем с ДМС и страховыми', ky: 'ДМС жана камсыздандыруу менен иштейбиз' },
+  { code: 'ANESTHESIA', icon: '😴', ru: 'Лечение под наркозом', ky: 'Наркоз менен дарылоо', en: 'Treatment under general anesthesia' },
+  { code: 'SEDATION', icon: '💤', ru: 'Седация (во сне)', ky: 'Седация (уйку менен)', en: 'Sedation (sleep dentistry)' },
+  { code: 'XRAY_CT', icon: '🩻', ru: 'Свой рентген / КТ на месте', ky: 'Өз рентгени / КТ ушул жерде', en: 'Own X-ray / CT on site', hint: 'никуда ехать не нужно' },
+  { code: 'MICROSCOPE', icon: '🔬', ru: 'Микроскоп', ky: 'Микроскоп', en: 'Microscope' },
+  { code: 'SCANNER_3D', icon: '📐', ru: '3D-сканер (без слепков)', ky: '3D-сканер (калыпсыз)', en: '3D scanner (no impressions)' },
+  { code: 'KIDS_ZONE', icon: '🧸', ru: 'Детская зона', ky: 'Балдар бурчу', en: 'Kids’ area' },
+  { code: 'PARKING', icon: '🅿️', ru: 'Парковка', ky: 'Унаа токтотуучу жай', en: 'Parking' },
+  { code: 'CARD', icon: '💳', ru: 'Оплата картой', ky: 'Карта менен төлөө', en: 'Card payment' },
+  { code: 'QR', icon: '📱', ru: 'Оплата QR', ky: 'QR менен төлөө', en: 'QR payment' },
+  { code: 'INSURANCE', icon: '🛡', ru: 'Работаем с ДМС и страховыми', ky: 'ДМС жана камсыздандыруу менен иштейбиз', en: 'Health insurance accepted' },
 ]
 
 /** Способы оплаты — отдельной строкой в «Как добраться и контакты». */
@@ -37,8 +40,9 @@ export const CHILDREN_FROM: { value: number; ru: string; ky: string }[] = [
 ]
 
 /** Бейдж у врача: «👶 Дети с 3 лет», «👶 Дети с первых месяцев»; не принимает или не указано — null. */
-export function childrenBadge(from: number | null | undefined, lang: 'ru' | 'ky' = 'ru'): string | null {
+export function childrenBadge(from: number | null | undefined, lang: SiteLang = 'ru'): string | null {
   if (from == null || from >= 18) return null
+  if (lang === 'en') return from === 0 ? '👶 Children from birth' : `👶 Children from ${from}`
   if (lang === 'ky') return from === 0 ? '👶 Балдар алгачкы айлардан' : `👶 Балдар ${from} жаштан`
   return from === 0 ? '👶 Дети с первых месяцев' : `👶 Дети с ${from} ${from === 1 ? 'года' : 'лет'}`
 }
@@ -57,7 +61,9 @@ type Faq = Schemas['ClinicProfileFaq']
  * Ответ без defaults (бэкенд старее) — как раньше: свой слоган или fallback.
  */
 export function siteTexts(d: { profile?: { slogan?: string; faq: Faq[] }; defaults?: Schemas['ClinicPageControllerDefaults'] },
-  lang: 'ru' | 'ky', fallback: string | null = null): { slogan: string | null; faq: Faq[] } {
+  page: SiteLang, fallback: string | null = null): { slogan: string | null; faq: Faq[] } {
+  // Стандартные тексты присылает сервер только на ru и ky — на English странице берём русские (тексты бэкенда не переводим)
+  const lang = page === 'en' ? 'ru' : page
   const std = d.defaults
   return {
     slogan: std?.slogan ? std[lang].slogan : d.profile?.slogan ?? (std ? null : fallback),
@@ -70,10 +76,11 @@ export function siteTexts(d: { profile?: { slogan?: string; faq: Faq[] }; defaul
  * бэкенда: один из 4 вариантов, выбранный по коду клиники); ответ без defaults (бэкенд старее) — автотекст из данных.
  */
 export function siteAbout(d: Parameters<typeof autoAbout>[0] & { profile?: { about?: string }; defaults?: Schemas['ClinicPageControllerDefaults'] },
-  lang: 'ru' | 'ky'): string | null {
+  page: SiteLang): string | null {
+  const lang = page === 'en' ? 'ru' : page
   const std = d.defaults
   if (std?.about && std[lang].about) return std[lang].about
-  return d.profile?.about ?? autoAbout(d, lang)
+  return d.profile?.about ?? autoAbout(d, page)
 }
 
 /**
@@ -126,15 +133,16 @@ const CITY_IN: Record<string, string> = {
 }
 
 const WEEK = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
-const SHORT: Record<'ru' | 'ky', string[]> = {
+const SHORT: Record<SiteLang, string[]> = {
   ru: ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   ky: ['дш', 'шш', 'шр', 'бш', 'жм', 'иш', 'жк'],
 }
 
 /** «пн–сб», «пн–пт, вс», «ежедневно»: рабочие дни клиники коротко, подряд идущие — диапазоном. */
-export function daysText(days: string[], lang: 'ru' | 'ky' = 'ru'): string {
+export function daysText(days: string[], lang: SiteLang = 'ru'): string {
   const on = WEEK.map((d) => days.includes(d))
-  if (on.every(Boolean)) return lang === 'ru' ? 'ежедневно' : 'күн сайын'
+  if (on.every(Boolean)) return lang === 'ru' ? 'ежедневно' : lang === 'en' ? 'daily' : 'күн сайын'
   const parts: string[] = []
   for (let i = 0; i < 7; i++) {
     if (!on[i]) continue
@@ -150,13 +158,13 @@ export function daysText(days: string[], lang: 'ru' | 'ky' = 'ru'): string {
  * Часы клиники короткими строками, как на визитке: «Пн–Сб: 09:00–19:00», «Вс: выходной». Подряд идущие дни одного вида
  * (рабочие или выходные) — одной строкой; все семь рабочих — «Ежедневно». time у выходных — null. Нет часов — пусто.
  */
-export function hoursGroups(hours: { days: string[]; start: string; end: string } | null | undefined, lang: 'ru' | 'ky' = 'ru',
+export function hoursGroups(hours: { days: string[]; start: string; end: string } | null | undefined, lang: SiteLang = 'ru',
   now = new Date()): { days: string; time: string | null; today: boolean }[] {
   if (!hours?.days.length) return []
   const time = `${hours.start.slice(0, 5)}–${hours.end.slice(0, 5)}`
   const on = WEEK.map((d) => hours.days.includes(d))
   // «Ежедневно» — одна строка, подсвечивать «сегодня» в ней незачем
-  if (on.every(Boolean)) return [{ days: lang === 'ru' ? 'Ежедневно' : 'Күн сайын', time, today: false }]
+  if (on.every(Boolean)) return [{ days: lang === 'ru' ? 'Ежедневно' : lang === 'en' ? 'Daily' : 'Күн сайын', time, today: false }]
   const today = bishkekNow(now).day
   const name = (i: number) => SHORT[lang][i]!.charAt(0).toUpperCase() + SHORT[lang][i]!.slice(1)
   const out: { days: string; time: string | null; today: boolean }[] = []
@@ -170,7 +178,7 @@ export function hoursGroups(hours: { days: string[]; start: string; end: string 
 }
 
 /** «пн–сб 9:00–19:00» — часы клиники одной строкой; нет часов — null. */
-export function hoursLine(hours: { days: string[]; start: string; end: string } | null | undefined, lang: 'ru' | 'ky' = 'ru'): string | null {
+export function hoursLine(hours: { days: string[]; start: string; end: string } | null | undefined, lang: SiteLang = 'ru'): string | null {
   if (!hours?.days.length) return null
   const t = (s: string) => s.slice(0, 5).replace(/^0/, '')
   return `${daysText(hours.days, lang)} ${t(hours.start)}–${t(hours.end)}`
@@ -181,11 +189,16 @@ export function hoursLine(hours: { days: string[]; start: string; end: string } 
  * врачей, часы, онлайн-запись. Без выдуманных заслуг.
  */
 export function autoAbout(d: { city?: string | null; address?: string | null; doctors: unknown[]; hours?: { days: string[]; start: string; end: string } | null;
-  bookingUrl?: string | null; telegramUrl?: string | null }, lang: 'ru' | 'ky' = 'ru'): string | null {
+  bookingUrl?: string | null; telegramUrl?: string | null }, lang: SiteLang = 'ru'): string | null {
   const where = d.address ?? d.city ?? null
   const n = d.doctors.length
   const hours = hoursLine(d.hours, lang)
   const online = Boolean(d.bookingUrl || d.telegramUrl)
+  if (lang === 'en') {
+    const facts = [n ? `${n} ${n === 1 ? 'dentist' : 'dentists'}` : null, hours ? `open ${hours}` : null, online ? 'online booking' : null].filter(Boolean)
+    if (!where && !facts.length) return null
+    return `Dental clinic${where ? `, ${where}` : ''}${facts.length ? `: ${facts.join(', ')}` : ''}.`
+  }
   if (lang === 'ky') {
     const facts = [n ? `${n} дарыгер` : null, hours ? `иш убактысы: ${hours}` : null, online ? 'онлайн жазылуу' : null].filter(Boolean)
     if (!where && !facts.length) return null
@@ -232,14 +245,20 @@ export function openState(hours: { days: string[]; start: string; end: string } 
   return null
 }
 
-const DAY_ACC: Record<'ru' | 'ky', string[]> = {
+const DAY_ACC: Record<SiteLang, string[]> = {
+  en: ['on Monday', 'on Tuesday', 'on Wednesday', 'on Thursday', 'on Friday', 'on Saturday', 'on Sunday'],
   ru: ['в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу', 'в воскресенье'],
   ky: ['дүйшөмбүдө', 'шейшембиде', 'шаршембиде', 'бейшембиде', 'жумада', 'ишембиде', 'жекшембиде'],
 }
 
 /** «Сейчас открыто до 18:00» / «Закрыто · откроемся завтра в 9:00»; нет часов — null. */
-export function openText(state: OpenState | null, lang: 'ru' | 'ky' = 'ru'): string | null {
+export function openText(state: OpenState | null, lang: SiteLang = 'ru'): string | null {
   if (!state) return null
+  if (lang === 'en') {
+    if (state.open) return `Open now until ${state.until}`
+    const when = state.day === 'today' ? 'today' : state.day === 'tomorrow' ? 'tomorrow' : DAY_ACC.en[state.day]
+    return `Closed · opens ${when} at ${state.at}`
+  }
   if (state.open) return lang === 'ru' ? `Сейчас открыто до ${state.until}` : `Азыр ачык, ${state.until} чейин`
   const when = state.day === 'today' ? (lang === 'ru' ? 'сегодня' : 'бүгүн') : state.day === 'tomorrow' ? (lang === 'ru' ? 'завтра' : 'эртең') : DAY_ACC[lang][state.day]
   return lang === 'ru' ? `Закрыто · откроемся ${when} в ${state.at}` : `Жабык · ${when} саат ${state.at} ачылабыз`
@@ -278,8 +297,10 @@ export function popularServices<S extends { group?: string | null; priceSom?: nu
 }
 
 /** WhatsApp клиники с готовым текстом «Здравствуйте, <клиника>! Хочу записаться на приём» — виджет «Связаться» и подвал; номера нет — null. */
-export function clinicWaLink(whatsapp: string | null | undefined, name: string, lang: 'ru' | 'ky' = 'ru'): string | null {
+export function clinicWaLink(whatsapp: string | null | undefined, name: string, page: SiteLang = 'ru'): string | null {
   if (!whatsapp) return null
+  // Сообщение читает администратор клиники — с English страницы пишем по-русски
+  const lang = page === 'en' ? 'ru' : page
   const text = lang === 'ru' ? `Здравствуйте, ${name}! Хочу записаться на приём` : `Саламатсызбы, ${name}! Кабыл алууга жазылгым келет`
   return waLink(whatsapp, text)
 }

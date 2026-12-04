@@ -6,8 +6,9 @@ const MONTHS: Record<Lang, string[]> = {
 }
 
 /** «12 ноября 2026» по дате ГГГГ-ММ-ДД (день приёма по Бишкеку — сервер уже посчитал). */
-export function reviewDate(iso: string, lang: Lang = 'ru'): string {
+export function reviewDate(iso: string, lang: Lang | 'en' = 'ru'): string {
   const [y, m, d] = iso.split('-').map(Number)
+  if (lang === 'en') return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)))
   return lang === 'ky' ? `${y}-ж. ${d}-${MONTHS.ky[(m ?? 1) - 1]}` : `${d} ${MONTHS.ru[(m ?? 1) - 1]} ${y}`
 }
 

@@ -30,6 +30,12 @@ const TEXTS = {
     visits: (n: number) => [`${num(n)}+`, 'кабыл алуу Tish аркылуу өттү'],
     rating: (r: number, n: number) => [`★ ${one(r)}`, `кабыл алуудан кийинки ${num(n)}+ баа боюнча`],
   },
+  en: {
+    label: 'Tish in numbers',
+    clinics: (n: number) => [new Intl.NumberFormat('en-GB').format(n), n === 1 ? 'clinic in the catalog' : 'clinics in the catalog'],
+    visits: (n: number) => [`${new Intl.NumberFormat('en-GB').format(n)}+`, 'visits booked through Tish'],
+    rating: (r: number, n: number) => [`★ ${r.toFixed(1)}`, `from ${new Intl.NumberFormat('en-GB').format(n)}+ ratings after visits`],
+  },
 }
 
 /**
@@ -37,7 +43,7 @@ const TEXTS = {
  * сервера (/web/stats — клиники каталога, приёмы «Состоялся», средняя оценка после приёма). Маленькие числа сервер не
  * присылает — их нет и здесь; нет ни одного числа или нет ответа — блока нет.
  */
-export function HomeStats({ lang }: { lang: 'ru' | 'ky' }) {
+export function HomeStats({ lang }: { lang: 'ru' | 'ky' | 'en' }) {
   const [stats, setStats] = useState<Stats | null>(null)
   useEffect(() => {
     void getJson<Stats>('/web/stats').then(({ data }) => setStats(data ?? null))
