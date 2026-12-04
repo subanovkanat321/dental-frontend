@@ -3963,3 +3963,9 @@ button.history-link:hover .history-text { color: var(--link); }
 .doctor-link-status li > span:first-child { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; }
 .doctor-link-status li.ok > span:first-child { background: var(--ok-bg); color: var(--ok-ink); }
 .doctor-link-status li.todo > span:first-child { background: var(--wait-bg); color: var(--wait-ink); }
+
+/* Кружок врача: фото или рисунок вместо буквы (lib/DoctorAvatar); цвет врача — кольцом */
+.avatar.doctor-avatar { overflow: hidden; padding: 0; background: var(--sunken); }
+.avatar.doctor-avatar.art { --accent-soft: #E3F1EF; }
+.avatar.doctor-avatar .doctor-art { width: 100%; height: 100%; display: block; transform: scale(1.45); transform-origin: 50% 48%; }
+.avatar.doctor-avatar.photo { border: 0; }

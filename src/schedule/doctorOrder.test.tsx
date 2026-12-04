@@ -147,14 +147,14 @@ test('компьютер: сетка дня и чипы — в том же по�
   const chips = screen.getByRole('group', { name: 'Чьё расписание' })
   expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['👥Все врачи', 'ЭНЭрмек Н. (я)', 'АСАйгерим Садыкова', 'ДТДастан Т.', '⇅'])
   // Цвет врача — по списку клиники, а не по месту: Айгерим (первая в клинике) — второй, но со своим цветом
-  const aigerimColor = (within(chips).getByRole('button', { name: /Айгерим/ }).querySelector('.avatar') as HTMLElement).style.background
+  const aigerimColor = (within(chips).getByRole('button', { name: /Айгерим/ }).querySelector('.avatar') as HTMLElement).style.boxShadow
 
   await userEvent.click(within(chips).getByRole('button', { name: 'Врачи в расписании…' }))
   const dialog = screen.getByRole('dialog', { name: 'Врачи в расписании' })
   await userEvent.click(within(dialog).getByRole('button', { name: 'Выше: Дастан Т.' }))
   await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   expect(gridColumns()).toEqual(['Эрмек Н.', 'Дастан Т.', 'Айгерим Садыкова'])
-  expect((within(chips).getByRole('button', { name: /Айгерим/ }).querySelector('.avatar') as HTMLElement).style.background).toBe(aigerimColor)
+  expect((within(chips).getByRole('button', { name: /Айгерим/ }).querySelector('.avatar') as HTMLElement).style.boxShadow).toBe(aigerimColor)
 })
 
 test('компьютер: сохранённый порядок — и в сетке дня', async () => {
@@ -206,7 +206,7 @@ test('телефон: у врача свой цвет — кружок в шап
   const row = () => within(screen.getByRole('region', { name: 'Айгерим Садыкова' })).getByRole('button', { name: /10:00–10:30, Бакыт М\./ }).closest('li')!
   await screen.findByRole('region', { name: 'Эрмек Н.' })
   // Цвета — по списку клиники (Айгерим, Дастан, Эрмек), хотя Эрмек стоит первым
-  const before = { aigerim: avatar('Айгерим Садыкова').style.background, ermek: avatar('Эрмек Н.').style.background }
+  const before = { aigerim: avatar('Айгерим Садыкова').style.boxShadow, ermek: avatar('Эрмек Н.').style.boxShadow }
   expect(before.aigerim).not.toBe(before.ermek)
   expect(row().style.getPropertyValue('--doc')).toBe(AVATARS[0])
   // Статус — по-прежнему классом s-… (заливка и слово); какой именно — зависит от времени дня
@@ -219,7 +219,7 @@ test('телефон: у врача свой цвет — кружок в шап
   await userEvent.click(within(dialog).getByRole('button', { name: 'Ниже: Эрмек Н.' }))
   await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   expect(phoneColumns()).toEqual(['Айгерим Садыкова', 'Дастан Т.', 'Эрмек Н.'])
-  expect(avatar('Айгерим Садыкова').style.background).toBe(before.aigerim)
-  expect(avatar('Эрмек Н.').style.background).toBe(before.ermek)
+  expect(avatar('Айгерим Садыкова').style.boxShadow).toBe(before.aigerim)
+  expect(avatar('Эрмек Н.').style.boxShadow).toBe(before.ermek)
   expect(row().style.getPropertyValue('--doc')).toBe(AVATARS[0])
 })

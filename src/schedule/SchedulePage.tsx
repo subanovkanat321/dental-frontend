@@ -1,3 +1,4 @@
+import { DoctorAvatar } from '../lib/DoctorAvatar'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useTaskSummary } from '../tasks/api'
@@ -682,7 +683,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
         )}
 
         {dayList ? (
-          <DayList me={me} doctors={dayList.map((d) => ({ id: d.id, name: d.fullName ?? '', color: colorOf(d) }))} date={date} onDate={setDate} selectedId={selected?.id}
+          <DayList me={me} doctors={dayList.map((d) => ({ id: d.id, name: d.fullName ?? '', color: colorOf(d), photoUrl: d.photoUrl, artGender: d.artGender }))} date={date} onDate={setDate} selectedId={selected?.id}
             paintOf={paintOf} onCalendar={(id) => setCalendar({ id, anchor: null })}
             all={view === 'all' && doctors.length > 1} inToolbar={listMode}
             doctorsNote={!listMode && (partial || offHidden.length) ? <>{partial && <span className="shown-of">{partial.replace(/^./, (c) => c.toUpperCase())}</span>}{partial && offHidden.length ? ' · ' : ''}{offHint}</> : undefined}
@@ -695,7 +696,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             </> : undefined} />
         ) : monthMode ? (
           <MonthGrid month={month} today={today} selected={date} data={monthData} compact={narrow}
-            doctors={(view === 'all' ? doctors : []).map((d) => ({ id: d.id, name: d.fullName ?? '', color: colorOf(d) }))}
+            doctors={(view === 'all' ? doctors : []).map((d) => ({ id: d.id, name: d.fullName ?? '', color: colorOf(d), photoUrl: d.photoUrl, artGender: d.artGender }))}
             onOpenDay={openDayList} />
         ) : weekMode && weekDoctor != null ? (
           <WeekGrid me={me} doctorId={weekDoctor} monday={monday} today={today} selectedId={selected?.id}
@@ -722,9 +723,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                   <button key={d.id} type="button" className="grid-head" title={`Календарь врача: ${d.fullName}`} aria-haspopup="dialog"
                     aria-expanded={calendar?.id === d.id}
                     style={{ '--doc': color } as CSSProperties} onClick={(e) => setCalendar({ id: d.id, anchor: e.currentTarget.getBoundingClientRect() })}>
-                    {d.photoUrl
-                      ? <img className="avatar photo" src={d.photoUrl} alt="" />
-                      : <span className="avatar" style={{ background: color }} aria-hidden="true">{initials(d.fullName)}</span>}
+                    <DoctorAvatar doc={d} color={color} />
                     {/* Две строки: имя; ниже мелко «специальность · часы · 🪑 кресло» одной строкой с многоточием */}
                     <span className="grid-head-text">
                       <span className="grid-head-name">{d.fullName}{d.id === me.doctorId ? ' (я)' : ''}</span>

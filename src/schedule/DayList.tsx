@@ -1,3 +1,4 @@
+import { DoctorAvatar } from '../lib/DoctorAvatar'
 import { markText, statusTone } from '../lib/whatsapp'
 import { ApptBadges } from './ApptBadges'
 import { CancelledList } from './CancelledList'
@@ -51,7 +52,7 @@ function dayTitle(date: string, today: string): { main: string; sub: string } {
 }
 
 /** color — цвет врача (lib/avatars colorOf): кружок в шапке колонки и полоска слева у его записей */
-type Doctor = { id: number; name: string; color?: string }
+type Doctor = { id: number; name: string; color?: string; photoUrl?: string; artGender?: string }
 
 /** «Нурболот Асанов» → «Нурболот»: в строке списка мало места. */
 function shortName(name: string): string {
@@ -238,7 +239,7 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
               return many ? (
                 <section key={g.doctor.id} className="doctor-day" aria-label={g.doctor.name}>
                   <h3 className="doctor-day-head" title={g.doctor.name}>
-                    <span className="avatar" style={g.doctor.color ? { background: g.doctor.color, color: '#fff' } : undefined} aria-hidden="true">{g.doctor.name.slice(0, 1)}</span>
+                    <DoctorAvatar doc={{ id: g.doctor.id, fullName: g.doctor.name, photoUrl: g.doctor.photoUrl, artGender: g.doctor.artGender }} color={g.doctor.color} />
                     {onCalendar ? (
                       <button type="button" className="doctor-day-name link" aria-haspopup="dialog" aria-label={`Календарь врача: ${g.doctor.name}`}
                         onClick={() => onCalendar(g.doctor.id)}>{shortName(g.doctor.name)}{g.doctor.id === me.doctorId ? ' (я)' : ''}</button>

@@ -192,7 +192,7 @@ describe('сетка «Дня»', () => {
     return screen.findByRole('button', { name: /10:00–10:30, Бакыт М\./ })
   }
 
-  test('шапка колонки: круглое фото и специальность — первая строка «Кратко о себе»; без фото — буквы', async () => {
+  test('шапка колонки: круглое фото и специальность — первая строка «Кратко о себе»; без фото — рисунок врача', async () => {
     screenOf('desktop')
     backend()
     await openTomorrow()
@@ -203,7 +203,7 @@ describe('сетка «Дня»', () => {
     expect(heads[0]!.querySelector('.grid-head-spec')).toHaveTextContent(/^Ортодонт, брекеты$/)
     expect(heads[0]).not.toHaveTextContent('Стаж')
     expect(heads[1]!.querySelector('img')).toBeNull()
-    expect(heads[1]!.querySelector('.avatar')).toHaveTextContent('ДТ')
+    expect(heads[1]!.querySelector('.avatar svg.doctor-art')).not.toBeNull()
     expect(heads[1]!.querySelector('.grid-head-spec')).toBeNull()
   })
 
