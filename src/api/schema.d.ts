@@ -15402,6 +15402,16 @@ export interface components {
             materialsSom?: number;
             /** Format: int32 */
             unpriced: number;
+            doctors?: components["schemas"]["ServiceSuppliesDoctorCost"][];
+        };
+        ServiceSuppliesDoctorCost: {
+            /** Format: int64 */
+            doctorId: number;
+            doctorName?: string;
+            /** Format: int64 */
+            materialsSom?: number;
+            /** Format: int32 */
+            unpriced: number;
         };
         ServiceTypeControllerPopular: {
             ids?: number[];

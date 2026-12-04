@@ -7,7 +7,7 @@ import { SaveBar } from '../layout/SaveBar'
 import { useClose } from '../lib/useClose'
 import { useDirty } from '../lib/unsaved'
 import { canEditPrices, canEditServices, isAssistant, PRICES_BY_HEAD } from '../lib/roles'
-import { somText } from '../lib/time'
+import { somNumber, somText } from '../lib/time'
 import { ServiceMemo } from './MemosTab'
 import { ServiceSupplies } from './ServiceSupplies'
 import { StarterCard, StarterPanel } from './StarterPanel'
@@ -221,14 +221,26 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
 /**
  * «материалы ≈ 180 сом · остаётся ≈ 85%» под ценой: нормы услуги × средняя цена покупки материалов (оценка, как «≈» в
  * «Расходах на склад»). Нет норм или ни у одного материала нет цены — строки нет.
+ *
+ * «Свой склад у каждого врача»: у врачей в норме свои материалы — сервер считает себестоимость каждому (его и общие,
+ * `doctors`), и строка — от и до: «материалы ≈ 350–420 сом · остаётся ≈ 86–88%», по врачам — в подсказке. Складывать
+ * нормы всех врачей нельзя: перчатки двух врачей посчитались бы дважды.
  */
 function MarginLine({ price, cost }: { price?: number | null; cost?: Schemas['ServiceSuppliesCost'] }) {
-  if (cost?.materialsSom == null) return null
-  const left = price && price > 0 ? Math.round(((price - cost.materialsSom) / price) * 100) : null
+  const doctors = (cost?.doctors ?? []).filter((d) => d.materialsSom != null)
+  const values = doctors.length > 0 ? doctors.map((d) => d.materialsSom!) : cost?.materialsSom != null ? [cost.materialsSom] : []
+  if (!cost || values.length === 0) return null
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  const unpriced = doctors.length > 0 ? Math.max(...doctors.map((d) => d.unpriced)) : cost.unpriced
+  const pct = (som: number) => Math.round(((price! - som) / price!) * 100)
+  const sum = low === high ? somText(low) : `${somNumber(low)}–${somText(high)}`
+  const left = !price || price <= 0 ? null : low === high ? `${pct(low)}%` : `${pct(high)}–${pct(low)}%`
+  const title = doctors.length > 1 ? doctors.map((d) => `${d.doctorName ?? 'Врач'}: ≈ ${somText(d.materialsSom!)}`).join('\n') : undefined
   return (
-    <span className="hint small service-margin" aria-label="Материалы и остаток">
-      <br />материалы ≈ {somText(cost.materialsSom)}{left != null ? ` · остаётся ≈ ${left}%` : ''}
-      {cost.unpriced > 0 ? ` · без цены: ${cost.unpriced}` : ''}
+    <span className="hint small service-margin" aria-label="Материалы и остаток" title={title}>
+      <br />материалы ≈ {sum}{left != null ? ` · остаётся ≈ ${left}` : ''}
+      {unpriced > 0 ? ` · без цены: ${unpriced}` : ''}
     </span>
   )
 }
