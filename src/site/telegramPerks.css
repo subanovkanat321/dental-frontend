@@ -1,0 +1,28 @@
+/* «Подключите Telegram — так удобнее» (TelegramPerks): белая карточка сайта, значки строк на primary-soft, одна кнопка primary */
+.tg-perks { display: grid; gap: 12px; padding: 18px 18px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--separator); color: var(--text); text-align: left; }
+.tg-perks-title { margin: 0; font: 600 1.15rem/1.3 var(--display); }
+.tg-perks-lead { margin: 0; color: var(--hint); }
+.tg-perks-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tg-perks-list li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.tg-perks-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); font-size: 1.2rem; line-height: 1; }
+.tg-perks-list strong { display: block; font-weight: 600; line-height: 1.35; }
+.tg-perks-text { display: block; color: var(--hint); font-size: .92rem; line-height: 1.4; }
+.tg-perks .tg-perks-btn { justify-self: stretch; min-height: 48px; border-radius: 12px; text-decoration: none; }
+.tg-perks-note { margin: 0; color: var(--hint); font-size: .85rem; text-align: center; }
+.tg-perks .site-inapp { margin: 0; }
+
+/* Компактный вид: одна строка выгод и кнопка (рядом с формой записи на странице клиники); тесно — кнопка под строкой */
+.tg-perks-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; border-radius: 14px; }
+.tg-perks-short { flex: 999 1 240px; margin: 0; font-size: .92rem; line-height: 1.45; }
+.tg-perks-compact .tg-perks-btn { flex: 1 0 auto; min-height: 44px; padding: 0 20px; }
+
+/* Ширину решает место блока, а не экран: форма записи на компьютере бывает узкой колонкой */
+.tg-perks:not(.tg-perks-compact) { container-type: inline-size; }
+@container (min-width: 560px) {
+  .tg-perks-list { grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .tg-perks .tg-perks-btn { justify-self: start; padding: 0 28px; }
+  .tg-perks-note { text-align: left; }
+}
+
+/* Строка без своей карточки — внутри чужой карточки (блок записи на странице клиники): без карточки в карточке */
+.tg-perks.tg-perks-plain { padding: 0; border: 0; border-radius: 0; background: none; color: var(--hint); }

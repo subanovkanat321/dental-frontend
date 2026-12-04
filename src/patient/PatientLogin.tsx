@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ApiError, forgetPatientLogin, patientLoginStatus, startPatientLogin, type PatientLoginStatus } from '../api/client'
 import { POLL_MS } from '../layout/TelegramLogin'
+import { TelegramPerks } from '../site/TelegramPerks'
 import { useSiteLang } from '../site/web'
 import '../site/site.css'
 
@@ -151,6 +152,8 @@ export function PatientLogin() {
           {error && <p className="error" role="alert">{error}</p>}
         </section>
       )}
+      {/* Что даст вход через Telegram; кнопка своя — «Войти через Telegram» выше */}
+      <TelegramPerks lang={lang} href={null} />
       <p className="hint">{t.noTelegram} <a href="/clinics">{t.catalog}</a></p>
       <footer className="site-footer"><a href="/login">{t.clinics}</a> · <a href={`/privacy?lang=${lang}`}>{lang === 'ky' ? 'Купуялуулук' : 'Конфиденциальность'}</a></footer>
     </main>

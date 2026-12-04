@@ -383,7 +383,7 @@ test('страница клиники как сайт: разделы по по�
   expect(screen.getByRole('link', { name: 'Записаться к врачу' })).toHaveAttribute('href', '/c/abc123?doctor=3#book')
   expect(within(screen.getByRole('navigation', { name: 'Навигация' })).getByRole('link', { name: /Клиники Tish/ })).toHaveAttribute('href', '/clinics')
   const booking = screen.getByRole('region', { name: 'Записаться онлайн' })
-  expect(within(booking).getByText(/бот напомнит о приёме и покажет свободное время/)).toBeInTheDocument()
+  expect(within(booking).getByText(/Напомним о приёме · 🔁 перенос в один тап/)).toBeInTheDocument()
   await waitFor(() => expect(document.title).toBe('Стоматология «Улыбка» — врачи, цены, онлайн-запись'))
 })
 
