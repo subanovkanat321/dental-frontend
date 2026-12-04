@@ -196,10 +196,16 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       </div>
       {(err('sentOn') ?? err('dueOn')) && <p className="error">{err('sentOn') ?? err('dueOn')}</p>}
 
-      {patient && (
-        <label className="field"><span>Примерка</span>
+      {/* Примерка — будущий приём пациента: его время уходит технику в заказ-наряд. Будущих записей нет — не список
+          из одного «Ещё не записан» (владелец: «это что такое?»), а подсказка */}
+      {patient && !visits.isPending && !order?.fittingAppointmentId && (visits.data ?? []).length === 0 && (
+        <div className="field"><span>Примерка</span>
+          <p className="hint">У пациента нет будущих записей. Запишите его на примерку — потом откройте заказ и выберите приём здесь: время попадёт в сообщение технику.</p></div>
+      )}
+      {patient && (visits.isPending || Boolean(order?.fittingAppointmentId) || (visits.data ?? []).length > 0) && (
+        <label className="field"><span>Примерка <span className="hint">— приём, на котором примерим работу</span></span>
           <Select value={fitting} onChange={(e) => setFitting(e.target.value === '' ? '' : Number(e.target.value))}>
-            <option value="">Ещё не записан</option>
+            <option value="">Пока не выбрана</option>
             {order?.fittingAppointmentId && order.fittingAt && !(visits.data ?? []).some((v) => v.appointmentId === order.fittingAppointmentId) && (
               <option value={order.fittingAppointmentId}>{fittingText(order.fittingAt)}</option>
             )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBack } from '../lib/back'
@@ -17,8 +17,10 @@ type Props = {
 }
 
 /**
- * Плакаты во весь экран — для ТВ и монитора в кабинете: ← → или кнопки — соседний плакат, цифры 1–9 или
- * нажатие на подпись — выделить часть («вот здесь»), F — весь экран, Esc — снять выделение, ещё раз — закрыть.
+ * Плакаты во весь экран — для ТВ и монитора в кабинете. По умолчанию только крупные картинки (владелец 2026-12-04:
+ * «объяснение не нужно — нужны большие картинки, врач сам покажет и расскажет»); «Подписи» в шапке — прежний вид с
+ * подписями, легендой и пояснениями (выбор помнит устройство). ← → / свайп / кнопки — соседний плакат, цифры 1–9 или
+ * нажатие — выделить часть («вот здесь»; у ряда картинок — одну крупно), F — весь экран, Esc — снять выделение, ещё раз — закрыть.
  * Отдельный чанк (React.lazy): кадры 1280 px скачиваются, только когда плакат открыли.
  */
 export default function PosterView({ start, onClose, lang: outer, onLang }: Props) {
@@ -27,6 +29,7 @@ export default function PosterView({ start, onClose, lang: outer, onLang }: Prop
   const setLang = onLang ?? setOwn
   const [index, setIndex] = useState(() => Math.max(0, POSTERS.findIndex((p) => p.slug === start)))
   const [active, setActive] = useState<number | null>(null)
+  const [captions, setCaptions] = useCaptions()
   const last = POSTERS.length - 1
   const poster = POSTERS[index]!
   const count = poster.kind === 'anatomy' ? poster.legend.length : poster.panels.length
@@ -38,12 +41,18 @@ export default function PosterView({ start, onClose, lang: outer, onLang }: Prop
     setActive(null)
   }, [last])
   const pick = useCallback((i: number) => setActive((a) => (a === i ? null : i)), [])
+  // Крупно одна картинка ряда (без подписей): ← → — соседняя картинка, за краем — соседний плакат
+  const zoomed = !captions && poster.kind === 'stages' && active != null
+  const step = useCallback((d: 1 | -1) => {
+    if (zoomed && active! + d >= 0 && active! + d < count) setActive(active! + d)
+    else go(index + d)
+  }, [zoomed, active, count, go, index])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return
-      if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(index + 1) }
-      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(index - 1) }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); step(1) }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1) }
       else if (e.key === 'Home') go(0)
       else if (e.key === 'End') go(last)
       else if (/^[1-9]$/.test(e.key) && Number(e.key) <= count) pick(Number(e.key) - 1)
@@ -52,7 +61,7 @@ export default function PosterView({ start, onClose, lang: outer, onLang }: Prop
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [index, last, count, active, go, pick, onClose])
+  }, [last, count, active, go, pick, step, onClose])
 
   useEffect(() => {
     const prev = document.body.style.overflow
@@ -64,13 +73,27 @@ export default function PosterView({ start, onClose, lang: outer, onLang }: Prop
     }
   }, [])
 
+  // Свайп по картинке — соседний плакат (на планшете у кресла)
+  const swipe = useRef<{ x: number; y: number } | null>(null)
+  const onDown = (e: ReactPointerEvent) => { if (e.pointerType !== 'mouse') swipe.current = { x: e.clientX, y: e.clientY } }
+  const onUp = (e: ReactPointerEvent) => {
+    const s = swipe.current
+    swipe.current = null
+    if (!s) return
+    const dx = e.clientX - s.x
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - s.y)) step(dx < 0 ? 1 : -1)
+  }
+
   return createPortal(
-    <div ref={root} className="lsn lsn-overlay pst" role="dialog" aria-modal aria-label={`${POSTER_UI.poster[lang]}: ${poster.title[lang]}`} tabIndex={-1} lang={lang}>
+    <div ref={root} className={captions ? 'lsn lsn-overlay pst' : 'lsn lsn-overlay pst pst-bigmode'} role="dialog" aria-modal
+      aria-label={`${POSTER_UI.poster[lang]}: ${poster.title[lang]}`} tabIndex={-1} lang={lang}>
       <header className="lsn-top">
         <span className="lsn-kicker"><span>{POSTER_UI.poster[lang]} {index + 1} / {POSTERS.length}</span><span>{poster.title[lang]}</span></span>
         <div className="lsn-dots" aria-hidden="true">
           {POSTERS.map((p, i) => <button type="button" tabIndex={-1} key={p.slug} className={i === index ? 'on' : ''} onClick={() => go(i)} />)}
         </div>
+        <button type="button" className="pst-caps" aria-pressed={captions} onClick={() => setCaptions(!captions)}
+          title={POSTER_UI.captionsHint[lang]}>{POSTER_UI.captions[lang]}</button>
         <div className="lsn-lang" role="group" aria-label="Тил / Язык">
           <button type="button" aria-pressed={lang === 'ru'} onClick={() => setLang('ru')}>RU</button>
           <button type="button" aria-pressed={lang === 'ky'} onClick={() => setLang('ky')}>KG</button>
@@ -82,17 +105,164 @@ export default function PosterView({ start, onClose, lang: outer, onLang }: Prop
         )}
         <button type="button" className="lsn-close" onClick={onClose} aria-label={POSTER_UI.close[lang]}>✕</button>
       </header>
-      <div className="lsn-stage">
-        <PosterBody key={poster.slug} poster={poster} lang={lang} active={active} onPick={pick} />
-        <p className="lsn-disclaimer pst-disclaimer">{POSTER_UI.disclaimer[lang]}</p>
-      </div>
-      <nav className="lsn-nav">
-        <button type="button" className="lsn-arrow" onClick={() => go(index - 1)} disabled={index === 0} aria-label={POSTER_UI.prev[lang]}>‹</button>
-        <span className="lsn-count" aria-live="polite">{poster.title[lang]}</span>
-        <button type="button" className="lsn-arrow next" onClick={() => go(index + 1)} disabled={index === last} aria-label={POSTER_UI.next[lang]}>›</button>
-      </nav>
+      {captions ? (
+        <>
+          <div className="lsn-stage">
+            <PosterBody key={poster.slug} poster={poster} lang={lang} active={active} onPick={pick} />
+            <p className="lsn-disclaimer pst-disclaimer">{POSTER_UI.disclaimer[lang]}</p>
+          </div>
+          <nav className="lsn-nav">
+            <button type="button" className="lsn-arrow" onClick={() => go(index - 1)} disabled={index === 0} aria-label={POSTER_UI.prev[lang]}>‹</button>
+            <span className="lsn-count" aria-live="polite">{poster.title[lang]}</span>
+            <button type="button" className="lsn-arrow next" onClick={() => go(index + 1)} disabled={index === last} aria-label={POSTER_UI.next[lang]}>›</button>
+          </nav>
+        </>
+      ) : (
+        <div className="pst-bigstage" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { swipe.current = null }}>
+          <h2 className="pst-bigtitle">{poster.title[lang]}</h2>
+          <BigBody key={poster.slug} poster={poster} lang={lang} active={active} onPick={pick} />
+          <button type="button" className="pst-side-arrow prev" onClick={() => step(-1)} disabled={index === 0 && !(zoomed && active! > 0)} aria-label={POSTER_UI.prev[lang]}>‹</button>
+          <button type="button" className="pst-side-arrow next" onClick={() => step(1)} disabled={index === last && !(zoomed && active! < count - 1)} aria-label={POSTER_UI.next[lang]}>›</button>
+        </div>
+      )}
     </div>,
     document.body,
+  )
+}
+
+const CAPTIONS_KEY = 'tish.posterCaptions'
+
+/** «Подписи» — на устройстве (настройка экрана, не данные пациента): по умолчанию выключены — только картинки. */
+function useCaptions(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(CAPTIONS_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const set = useCallback((v: boolean) => {
+    setOn(v)
+    try {
+      if (v) localStorage.setItem(CAPTIONS_KEY, '1')
+      else localStorage.removeItem(CAPTIONS_KEY)
+    } catch {
+      /* приватный режим — помним до закрытия */
+    }
+  }, [])
+  return [on, set]
+}
+
+const src = (shot: ShotName, w: number) => `/content/learn/${shot}-${w}.webp`
+
+/**
+ * Плакат без подписей: картинка почти на весь экран, врач показывает и рассказывает сам. «Строение» — один кадр
+ * с номерами на частях: цифра или нажатие на номер — рядом появляется название этой части. «Стадии» — кадры
+ * сеткой, сколько колонок — считается по экрану, чтобы картинки были как можно крупнее; цифра или нажатие —
+ * одна картинка крупно.
+ */
+function BigBody({ poster, lang, active, onPick }: { poster: Poster; lang: Lang; active: number | null; onPick: (i: number) => void }) {
+  if (poster.kind === 'anatomy') {
+    return (
+      <div className="pst-bigone">
+        <BigFigure shot={poster.shot} alt={poster.alt[lang]} sizes="(max-width: 760px) 100vw, 70vw">
+          <Dots shot={poster.shot} marks={poster.legend} lang={lang} active={active} onPick={onPick} />
+        </BigFigure>
+      </div>
+    )
+  }
+  if (active != null) {
+    const p = poster.panels[active]!
+    return (
+      <div className="pst-bigone pst-zoom">
+        <BigFigure shot={p.shot} alt={p.alt[lang]} sizes="100vw" onClick={() => onPick(active)} />
+        <p className="pst-tag"><b className="pst-n">{active + 1}</b>{p.title[lang]}</p>
+      </div>
+    )
+  }
+  return <BigGrid poster={poster} lang={lang} onPick={onPick} />
+}
+
+/** Сетка кадров «стадий»: число колонок — то, при котором кадр крупнее всего на этом экране. */
+function BigGrid({ poster, lang, onPick }: { poster: Extract<Poster, { kind: 'stages' }>; lang: Lang; onPick: (i: number) => void }) {
+  const n = poster.panels.length
+  const ar = Math.min(...poster.panels.map((p) => SHOTS[p.shot].w / SHOTS[p.shot].h))
+  const box = useRef<HTMLOListElement>(null)
+  const [cols, setCols] = useState(n)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver !== 'function') return
+    const fit = () => setCols(bestCols(n, ar, el.clientWidth, el.clientHeight))
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [n, ar])
+  return (
+    <ol ref={box} className="pst-grid" style={{ '--cols': cols, '--rows': Math.ceil(n / cols) } as CSSProperties}>
+      {poster.panels.map((p, i) => (
+        <li key={p.shot} className="pst-cell">
+          <button type="button" className="pst-cell-btn" onClick={() => onPick(i)} aria-label={`${i + 1}. ${p.title[lang]}`}>
+            <BigFigure shot={p.shot} alt={p.alt[lang]} sizes={`(max-width: 760px) 100vw, ${Math.round(100 / cols)}vw`} />
+            <span className="pst-tag" aria-hidden="true"><b className="pst-n">{i + 1}</b>{p.title[lang]}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+const TAG_H = 44
+const GAP = 16
+
+/** Сколько колонок дать n кадрам с пропорцией ar (ширина / высота) в рамке w × h, чтобы кадр был крупнее. */
+function bestCols(n: number, ar: number, w: number, h: number): number {
+  if (w <= 0 || h <= 0) return n
+  // Телефон стоя: по одной в ряд и листать — крупнее, чем пять крошечных
+  if (w < 600) return 1
+  let best = n
+  let size = 0
+  for (let c = 1; c <= n; c++) {
+    const rows = Math.ceil(n / c)
+    const cw = (w - GAP * (c - 1)) / c
+    const ch = (h - GAP * (rows - 1)) / rows - TAG_H
+    const iw = Math.min(cw, ch * ar)
+    if (iw > size + 0.5) { size = iw; best = c }
+  }
+  return best
+}
+
+/** Кадр, вписанный в свою клетку целиком (как object-fit: contain), — поверх него точки по долям кадра. */
+function BigFigure({ shot, alt, sizes, onClick, children }: { shot: ShotName; alt: string; sizes: string; onClick?: () => void; children?: ReactNode }) {
+  const s = SHOTS[shot]
+  return (
+    <div className="pst-fitbox">
+      <figure className="pst-frame" style={{ '--ar': `${s.w / s.h}` } as CSSProperties} onClick={onClick}>
+        <img src={src(shot, 1280)} srcSet={`${src(shot, 640)} 640w, ${src(shot, 1280)} 1280w`} sizes={sizes} alt={alt} decoding="async" draggable={false} />
+        {children}
+      </figure>
+    </div>
+  )
+}
+
+/** Номера на частях «строения»: нажатая (или цифра на клавиатуре) — с названием рядом. */
+function Dots({ shot, marks, lang, active, onPick }: { shot: ShotName; marks: Mark[]; lang: Lang; active: number | null; onPick: (i: number) => void }) {
+  const at = SHOTS[shot].at as Record<string, readonly [number, number] | undefined>
+  return (
+    <>
+      {marks.map((m, i) => {
+        const p = m.at ?? at[PART_KEY[m.part] ?? m.part]
+        if (!p) return null
+        const text = label(m, lang)
+        return (
+          <button type="button" key={m.part} className={active === i ? 'pst-dot on' : 'pst-dot'} style={{ left: `${p[0] * 100}%`, top: `${p[1] * 100}%` }}
+            aria-pressed={active === i} aria-label={`${i + 1}. ${text}`} onClick={(e) => { e.stopPropagation(); onPick(i) }}
+            data-side={p[0] > 0.5 ? 'l' : 'r'}>
+            <b>{i + 1}</b>{active === i && <span className="pst-dot-label">{text}</span>}
+          </button>
+        )
+      })}
+    </>
   )
 }
 

@@ -184,6 +184,9 @@ test('карточка приёма: приём уже отметили сост
   await userEvent.click(await within(panel).findByRole('button', { name: /О записи/ }))
   await userEvent.click(await within(panel).findByRole('button', { name: '＋ В лабораторию' }))
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
+  // Будущих записей нет — не список из одного варианта, а подсказка, как назначить примерку
+  expect(await within(dialog).findByText(/У пациента нет будущих записей/)).toBeInTheDocument()
+  expect(within(dialog).queryByRole('combobox', { name: /Примерка/ })).toBeNull()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
   await userEvent.click(within(await screen.findByRole('dialog', { name: 'Заказ создан' })).getByRole('button', { name: 'Готово' }))
   await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
