@@ -29846,6 +29846,10 @@
           "childAge" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "onlyDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "consent", "serviceTypeId", "startAt" ]
@@ -29933,6 +29937,10 @@
             "type" : "string",
             "maxLength" : 32,
             "minLength" : 0
+          },
+          "onlyDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "consent", "serviceTypeId" ]
@@ -37760,7 +37768,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR" ]
           },
           "newPatients" : {
             "type" : "integer",
@@ -42045,7 +42053,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR" ]
           },
           "newPatients" : {
             "type" : "integer",

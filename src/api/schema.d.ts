@@ -12867,6 +12867,8 @@ export interface components {
             childBirthDate?: string;
             /** Format: int32 */
             childAge?: number;
+            /** Format: int64 */
+            onlyDoctorId?: number;
         };
         WebBookingServiceBooked: {
             /** Format: date-time */
@@ -12897,6 +12899,8 @@ export interface components {
             consent: boolean;
             website?: string;
             from?: string;
+            /** Format: int64 */
+            onlyDoctorId?: number;
         };
         WebBookingServiceTimeRequested: {
             serviceName: string;
@@ -15964,7 +15968,7 @@ export interface components {
         };
         ClinicCaseNumbersChannel: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */
@@ -17690,7 +17694,7 @@ export interface components {
         };
         TishReportControllerChannelRow: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */

@@ -165,6 +165,13 @@ body.site {
 /* Запись на сайте без Telegram (/c/<код>#book): тот же пошаговый мастер, что в Telegram (patient.css) */
 .web-book { display: grid; gap: 14px; }
 .web-book .web-book-back { justify-self: start; min-height: 44px; }
+/* Запись по ссылке врача (/c/<код>/d/<id>#book): врач зафиксирован сверху — фото и имя, сменить нельзя */
+.web-book-doctor { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
+.web-book-doctor > img, .web-book-doctor-initials { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--link); font: 700 1.15rem var(--display); }
+.web-book-doctor > div { display: grid; gap: 2px; min-width: 0; }
+.web-book-doctor-label { font-size: .85rem; color: var(--hint); }
+.web-book-doctor strong { font-size: 1.05rem; overflow-wrap: anywhere; }
 .web-book-summary { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
 .web-book-summary dt { color: var(--hint); }
 .web-book-summary dd { margin: 0; font-weight: 600; }

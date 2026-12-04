@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 
 import type { Schemas } from '../api/client'
 import { DoctorArt } from '../lib/DoctorArt'
@@ -10,13 +10,16 @@ import { RatingBadge, ReviewList } from './Reviews'
 import { SiteHeader } from './SiteHeader'
 import { doctorPath } from './doctorPath'
 import { educationItems } from './doctorEducation'
-import { servicePrice, withParam } from './doctorPrice'
+import { servicePrice } from './doctorPrice'
 import type { FreeWindow } from './FreeToday'
 import { childrenBadge, openState, openText, siteColorSuffix } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
 import './clinicSite.css'
 import './doctorSite.css'
-import { getJson, useSiteLang, type ClinicPage } from './web'
+import { channelSlug, getJson, referralCode, useSiteLang, withChannel, type ClinicPage } from './web'
+
+// Запись к врачу — тем же мастером, что на сайте клиники (WebBooking), отдельным чанком: нужна только тем, кто нажал
+const WebBooking = lazy(() => import('./WebBooking'))
 
 export type DoctorPage = Schemas['DoctorPagesPage']
 
@@ -59,13 +62,16 @@ function years(n: number): string {
  * Страница врача /c/<код>/d/<id> (V282 бэкенда, DoctorPages) в оформлении сайта клиники (стекло, общий фон, цвет клиники).
  * Компьютер — две колонки до 1160px: слева первый экран врача (фото, имя, специализация, опыт, рейтинг, языки, клиника
  * ссылкой) и разделы «О враче», «Образование», «Услуги и цены», отзывы; справа липкая карточка записи (ближайшее свободное
- * время врача, «Записаться», WhatsApp и телефон клиники) и карточка клиники со ссылкой на её сайт. Телефон — одна колонка:
- * запись сразу после первого экрана и нижняя панель «Записаться» / «Сайт клиники». Раздела без данных нет. Без входа:
+ * время врача, «Записаться», WhatsApp и телефон клиники) и карточка клиники с маленькой ссылкой на её сайт. Телефон — одна
+ * колонка: запись сразу после первого экрана и нижняя панель «Записаться к врачу». Раздела без данных нет. Без входа:
  * только то, что врач и клиника выложили для пациентов. Данные клиники (цвет, контакты, часы, разделы прайса) — из
  * /web/clinic, свободное время — из /web/free-today?code= (окна этого врача); не загрузились — страница без них.
+ * Это и личная ссылка врача («Моя ссылка для записи», ?from=doctor): запись отсюда — только к нему, прямо на этой странице
+ * (#book, WebBooking с lockDoctor: без шага «Врач» и других врачей), бот — его ссылкой start=d_<код>_<id>; списка коллег нет.
  */
 export function DoctorSite() {
   const [lang, setLang] = useSiteLang()
+  const [booking, openBooking, closeBooking] = useDoctorBooking()
   const t = TEXTS[lang]
   const { code, id } = doctorPath()
   // Адрес не страницы врача — сразу «не найден», без запроса
@@ -107,15 +113,29 @@ export function DoctorSite() {
       </main>
     )
   }
+  if (booking && d.bookingUrl) {
+    // Запись только к этому врачу: шага «Врач» нет, врач сверху мастера; «Закрыть» и «Назад» браузера — снова его страница
+    return (
+      <main className={`site-page doctor-book${siteColorSuffix(clinic?.profile?.siteColor)}`}>
+        {header}
+        <Suspense fallback={<Loading className="site-message" text={t.loading} />}>
+          <WebBooking code={code} lang={lang} onClose={closeBooking} lockDoctor={d.id} />
+        </Suspense>
+      </main>
+    )
+  }
   const education = educationItems(d.education)
   const kids = childrenBadge(d.childrenFrom, lang)
   const groupOf = new Map((clinic?.services ?? []).filter((s) => s.group && s.group !== 'OTHER').map((s) => [s.name.trim().toLowerCase(), s.group!]))
   const serviceUrl = (name: string) => {
     if (!d.bookingUrl) return null
     const g = groupOf.get(name.trim().toLowerCase())
-    return g ? withParam(d.bookingUrl, 'group', g) : d.bookingUrl
+    return bookingHref(g ? { group: g } : {})
   }
-  const bookHref = d.bookingUrl ?? d.telegramUrl ?? null
+  // Бот — личной ссылкой врача (start=d_<код>_<id>) с меткой канала из адреса страницы (?from=doctor — «По ссылке врача»)
+  const telegramUrl = withChannel(d.telegramUrl, channelSlug())
+  const webHref = d.bookingUrl ? bookingHref() : null
+  const bookHref = webHref ?? telegramUrl ?? null
   return (
     <main className={`site-page clinic-site doctor-site${siteColorSuffix(clinic?.profile?.siteColor)}${bookHref ? ' with-dock' : ''}`}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
@@ -150,13 +170,14 @@ export function DoctorSite() {
         </section>
 
         <aside className="ds-side">
-          <BookCard d={d} t={t} slots={slots} clinic={clinic ?? null} boxRef={bookRef} />
+          <BookCard d={d} t={t} slots={slots} clinic={clinic ?? null} boxRef={bookRef} webHref={webHref} telegramUrl={telegramUrl} onBook={openBooking} />
+          {/* Страница врача — про него: других врачей клиники здесь нет, сайт клиники — маленькой ссылкой */}
           <section className="ds-clinic cs-glass" aria-label={t.clinic}>
             <p className="ds-eyebrow">{t.clinic}</p>
-            <a className="ds-clinic-name" href={d.clinicUrl}>{d.clinicName}</a>
+            <p className="ds-clinic-name">{d.clinicName}</p>
             {where && <p className="ds-muted">📍 {where}</p>}
             {openText(openState(clinic?.hours), lang) && <p className="ds-muted">🕘 {openText(openState(clinic?.hours), lang)}</p>}
-            <a className="btn ds-clinic-btn" href={d.clinicUrl}>{t.clinicSite} <span aria-hidden="true">→</span></a>
+            <a className="ds-clinic-small" href={d.clinicUrl}>{t.clinicSite} <span aria-hidden="true">›</span></a>
           </section>
         </aside>
 
@@ -194,7 +215,7 @@ export function DoctorSite() {
                   )
                   return (
                     <li key={s.name}>
-                      {href ? <a className="ds-svc" href={href} title={t.bookService}>{inner}</a> : <div className="ds-svc">{inner}</div>}
+                      {href ? <a className="ds-svc" href={href} title={t.bookService} onClick={openBooking}>{inner}</a> : <div className="ds-svc">{inner}</div>}
                     </li>
                   )
                 })}
@@ -207,16 +228,22 @@ export function DoctorSite() {
       <footer className="site-footer ds-footer"><a href={d.clinicUrl}>{d.clinicName}</a> · <a href="/clinics">{t.toCatalog}</a></footer>
       {bookHref && (
         <div className={`ds-dock${dockShown ? '' : ' hidden'}`} aria-hidden={!dockShown || undefined}>
-          <a className="btn primary" href={bookHref} tabIndex={dockShown ? undefined : -1} {...(d.bookingUrl ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>🗓 {t.bookShort}</a>
-          <a className="btn" href={d.clinicUrl} tabIndex={dockShown ? undefined : -1}>{t.clinicSite}</a>
+          <a className="btn primary" href={bookHref} tabIndex={dockShown ? undefined : -1}
+            {...(webHref ? { onClick: openBooking } : { target: '_blank', rel: 'noopener noreferrer' })}>🗓 {t.bookShort}</a>
         </div>
       )}
     </main>
   )
 }
 
-/** Липкая карточка записи: ближайшие окна врача (сразу на это время), «Записаться к врачу», Telegram, WhatsApp и звонок клиники. */
-function BookCard({ d, t, slots, clinic, boxRef }: { d: DoctorPage; t: Texts; slots: FreeWindow[]; clinic: ClinicPage | null; boxRef: RefObject<HTMLElement | null> }) {
+/**
+ * Липкая карточка записи: ближайшие окна врача (сразу на это время), «Записаться к врачу», Telegram, WhatsApp и звонок клиники.
+ * Все кнопки записи — только к этому врачу: на сайте — запись на его же странице (#book), в боте — его личная ссылка.
+ */
+function BookCard({ d, t, slots, clinic, boxRef, webHref, telegramUrl, onBook }: {
+  d: DoctorPage; t: Texts; slots: FreeWindow[]; clinic: ClinicPage | null; boxRef: RefObject<HTMLElement | null>
+  webHref: string | null; telegramUrl: string | null; onBook: (e: MouseEvent<HTMLAnchorElement>) => void
+}) {
   const today = todayIn()
   const day = (at: string) => {
     const date = dateOf(at)
@@ -234,21 +261,85 @@ function BookCard({ d, t, slots, clinic, boxRef }: { d: DoctorPage; t: Texts; sl
           <p className="ds-slots-label"><span className="cs-live" aria-hidden="true" />{t.nearest}</p>
           <ul>
             {slots.map((s) => (
-              <li key={s.startAt}><a href={s.bookingUrl}><span>{day(s.startAt)}</span> <b className="num">{timeOf(s.startAt)}</b></a></li>
+              <li key={s.startAt}><a href={slotHref(s.bookingUrl)} onClick={onBook}><span>{day(s.startAt)}</span> <b className="num">{timeOf(s.startAt)}</b></a></li>
             ))}
           </ul>
         </div>
       )}
       <div className="ds-book-actions">
-        {d.bookingUrl && <a className="btn primary" href={d.bookingUrl}>🗓 {t.book}</a>}
-        {d.telegramUrl && <a className={d.bookingUrl ? 'btn' : 'btn primary'} href={d.telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.bookTg}</a>}
+        {webHref && <a className="btn primary" href={webHref} onClick={onBook}>🗓 {t.book}</a>}
+        {telegramUrl && <a className={webHref ? 'btn' : 'btn primary'} href={telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.bookTg}</a>}
         {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a>}
         {phone && <a className="btn" href={`tel:+${phone}`}>{t.call} <span className="num nowrap">{formatPhone(phone)}</span></a>}
-        {/* Телефон: путь на сайт клиники — рядом с «Записаться» (на компьютере карточка клиники стоит прямо под записью) */}
-        <a className="btn ds-phone-only" href={d.clinicUrl}>{t.clinicSite} <span aria-hidden="true">→</span></a>
       </div>
     </section>
   )
+}
+
+/** Метка канала и код «Приведи друга» из адреса страницы — запись их не теряет (?from=doctor — «По ссылке врача»). */
+function keptParams(): URLSearchParams {
+  const p = new URLSearchParams()
+  const from = channelSlug()
+  const ref = referralCode()
+  if (from) p.set('from', from)
+  if (ref) p.set('ref', ref)
+  return p
+}
+
+/**
+ * Запись к врачу на его же странице: /c/<код>/d/<id>?<метка>&<extra>#book. extra — раздел прайса (?group=) или готовое окно
+ * «Ближайшее свободное время» (?service=&doctor=&at=). Только id и время — данных пациента в адресе нет.
+ */
+function bookingHref(extra: Record<string, string> = {}): string {
+  const p = keptParams()
+  Object.entries(extra).forEach(([k, v]) => p.set(k, v))
+  const q = p.toString()
+  return `${window.location.pathname}${q ? `?${q}` : ''}#book`
+}
+
+/** Окно «Свободно сегодня» (/c/<код>?service=&doctor=&at=#book) → то же время, но запись на странице врача. */
+function slotHref(url: string): string {
+  const src = new URL(url, 'https://x.invalid').searchParams
+  const extra: Record<string, string> = {}
+  for (const k of ['service', 'doctor', 'at']) {
+    const v = src.get(k)
+    if (v) extra[k] = v
+  }
+  return bookingHref(extra)
+}
+
+/**
+ * Запись открыта: адрес страницы врача с #book (можно дать ссылкой; «Назад» в браузере её закрывает), как у сайта клиники.
+ * Кнопка записи — обычная ссылка (открыть в новой вкладке тоже работает), а нажатие — без перезагрузки страницы.
+ */
+function useDoctorBooking(): [boolean, (e: MouseEvent<HTMLAnchorElement>) => void, () => void] {
+  const [open, setOpen] = useState(() => window.location.hash === '#book')
+  useEffect(() => {
+    const sync = () => setOpen(window.location.hash === '#book')
+    window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
+    }
+  }, [])
+  const show = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    e.preventDefault()
+    window.history.pushState({ fromPage: true }, '', e.currentTarget.getAttribute('href') ?? '#book')
+    setOpen(true)
+    window.scrollTo?.({ top: 0 })
+  }
+  const hide = () => {
+    if ((window.history.state as { fromPage?: boolean } | null)?.fromPage) window.history.back()
+    else {
+      // Пришли сразу по ссылке с #book — убрать #book и готовый выбор, метку канала оставить
+      const q = keptParams().toString()
+      window.history.replaceState(null, '', window.location.pathname + (q ? `?${q}` : ''))
+      setOpen(false)
+    }
+  }
+  return [open, show, hide]
 }
 
 /**

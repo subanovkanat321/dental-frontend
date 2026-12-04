@@ -6,7 +6,7 @@ import type { ServiceGroup } from '../clinic/services'
 import { phoneFromInput } from '../clinic/phone'
 import { ContactLinks } from '../lib/ContactLinks'
 import { waLink } from '../lib/phone'
-import { translator, whenAt, type Lang, type T } from '../patient/i18n'
+import { initials, translator, whenAt, type Lang, type T } from '../patient/i18n'
 import { stripLength } from '../patient/slots'
 import { BookingPlate, BookingWizard, type ContactsArgs } from '../patient/Wizard'
 import { CommentField } from '../patient/TimeAsk'
@@ -38,8 +38,13 @@ function callText(t: T, phones?: string[] | null): string {
  * тот же пошаговый мастер, что в Telegram (услуга → врач или «любой свободный» → дата → время), и
  * имя, телефон, согласие → «Записаться». Заявку клиника подтверждает звонком.
  */
-export default function WebBooking({ code, lang, onClose, embedded = false, group, doctor, pickKey, service, onBooked }: {
+export default function WebBooking({ code, lang, onClose, embedded = false, group, doctor, pickKey, service, onBooked, lockDoctor = null }: {
   code: string | null; lang: Lang; onClose?: (() => void) | null
+  /**
+   * Запись только к этому врачу — со страницы врача /c/<код>/d/<id>#book («Моя ссылка для записи»): шага «Врач» нет, других
+   * врачей не видно, услуги и время — только его; врач сверху с фото. Заявка уходит с onlyDoctorId — сервер проверит то же.
+   */
+  lockDoctor?: number | null
   /** услуга заранее (страница записи для чужого сайта, ?service=<id>): шаг «Услуга» пропускаем, если она есть в записи */
   service?: number | null
   /** заявка или «подберите время» отправлены — без данных пациента (виджет на сайте клиники сообщает сайту «записались») */
@@ -81,7 +86,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
   if (info === null) return <Loading className="site-message" text={t('loading')} />
   if (info === 'error') return <p className="site-message">{t('noConnection')}</p>
 
-  const back = onClose ? <button type="button" className="link web-book-back" onClick={onClose}>{t('webClose')}</button> : null
+  const back = onClose ? <button type="button" className="link web-book-back" onClick={onClose}>{t(lockDoctor != null ? 'lockedClose' : 'webClose')}</button> : null
   if (!info.available) {
     return (
       <section className="web-book" aria-label={t('webTitle')}>
@@ -122,6 +127,19 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
     )
   }
 
+  // Ссылка врача: в мастере только он. Нет его среди врачей записи (не принимает онлайн, нет услуг) — честно сказать и дать связь
+  const locked = lockDoctor == null ? null : info.doctors.find((d) => d.id === lockDoctor) ?? null
+  if (lockDoctor != null && !locked) {
+    return (
+      <section className="web-book" aria-label={t('webTitle')}>
+        {back}
+        <p role="status">{t('lockedOff')} {callText(t, info.phones)}</p>
+        <div className="site-actions"><ContactLinks className={null} phones={info.phones} whatsapp={info.whatsapp} waText={t('webWaAsk')}
+          texts={{ call: t('call'), whatsapp: t('writeWhatsapp') }} /></div>
+      </section>
+    )
+  }
+  const doctors = locked ? [locked] : info.doctors
   const query = (doctorId: number | null, params: Record<string, string | number>) => (doctorId == null ? params : { ...params, doctorId })
   const loadSlots = async (date: string, doctorId: number | null, serviceTypeId: number) => {
     const { data } = await getJson<Slots>(url('/web/booking/slots', code, query(doctorId, { date, serviceTypeId })))
@@ -137,11 +155,12 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
   return (
     <div className="web-book" aria-label={t('webTitle')} role="region" ref={box}>
       {back}
-      <BookingWizard key={pickKey ?? 0} t={t} lang={lang} services={info.services} doctors={info.doctors} doctorServices={info.doctorServices}
-        audience={info.audience} length={stripLength(info.daysAhead)} initial={preset} initialDoctor={doctor ?? initialDoctor} initialService={service ?? null} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
+      {locked && <LockedDoctor t={t} doctor={locked} />}
+      <BookingWizard key={pickKey ?? 0} t={t} lang={lang} services={info.services} doctors={doctors} doctorServices={info.doctorServices}
+        audience={info.audience} length={stripLength(info.daysAhead)} initial={preset} initialDoctor={locked?.id ?? doctor ?? initialDoctor} initialService={service ?? null} initialGroup={initialGroup} loadFreeDays={loadFreeDays} loadSlots={loadSlots}
         noneSoon={`${t('noFreeSoon')} ${callText(t, info.phones)}`} errorText={() => t('noConnection')}
         onStep={embedded ? toForm : null}
-        intro={<div>{!embedded && <><h2>{t('webTitle')}</h2><p className="hint">{t('webSub')}</p></>}
+        intro={<div>{!embedded && <><h2>{t('webTitle')}</h2><p className="hint">{t(locked ? 'lockedSub' : 'webSub')}</p></>}
           {(lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) && (
             <p className="notice tone-ok" role="note">{t('webReferral', { bonus: (lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) ?? '' })}</p>
           )}
@@ -156,7 +175,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
             onBooked?.()
             done()
           }} />}
-        contacts={(args) => <WebContacts {...args} t={t} lang={lang} code={code} info={info} onBooked={(b) => {
+        contacts={(args) => <WebContacts {...args} t={t} lang={lang} code={code} info={info} onlyDoctorId={locked?.id ?? null} onBooked={(b) => {
           setBooked(b)
           onBooked?.()
           done()
@@ -170,8 +189,10 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
  * согласие. Имя и комментарий — без React-состояния (читаются при отправке): во встроенном браузере
  * Instagram клавиатура закрывалась от перерисовок во время набора (как в форме /join).
  */
-function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }: ContactsArgs & {
+function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, onlyDoctorId = null }: ContactsArgs & {
   t: T; lang: Lang; code: string | null; info: WebBookingInfo; onBooked: (b: WebBooked) => void
+  /** запись по ссылке врача — сервер примет её только к нему */
+  onlyDoctorId?: number | null
 }) {
   const [phone, setPhone] = useState('')
   const [consent, setConsent] = useState(false)
@@ -242,6 +263,7 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
       ...(channelSlug() ? { from: channelSlug() } : {}),
       // «Приведи друга»: код ссылки друга (?ref=…) — сервер запишет, кто пригласил (только нового пациента)
       ...(referralCode() ? { ref: referralCode() } : {}),
+      ...(onlyDoctorId == null ? {} : { onlyDoctorId }),
     })
     setSending(false)
     if (data) onBooked(data)
@@ -315,5 +337,19 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked }:
       {active && <button type="submit" className="btn primary book-submit" disabled={sending}>{sending ? t('webSending') : t('webSubmit')}</button>}
       {info.telegramUrl && <p className="hint">{t('webTgHint')} <a href={withChannel(info.telegramUrl, channelSlug()) ?? info.telegramUrl} target="_blank" rel="noopener noreferrer">{t('webTgLink')}</a></p>}
     </form>
+  )
+}
+
+/** Врач записи по его ссылке — сверху мастера: фото (или инициалы) и имя; сменить нельзя — запись только к нему. */
+function LockedDoctor({ t, doctor }: { t: T; doctor: WebBookingInfo['doctors'][number] }) {
+  return (
+    <div className="web-book-doctor" role="note" aria-label={t('lockedTitle')}>
+      {doctor.photoUrl ? <img src={doctor.photoUrl} alt="" width={56} height={56} />
+        : <span className="web-book-doctor-initials" aria-hidden="true">{initials(doctor.fullName ?? '')}</span>}
+      <div>
+        <span className="web-book-doctor-label">{t('lockedTitle')}</span>
+        <strong>{doctor.fullName}</strong>
+      </div>
+    </div>
   )
 }

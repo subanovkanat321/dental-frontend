@@ -7,6 +7,7 @@ import { useClose } from '../lib/useClose'
 import { ChairField, ChairHoursHint } from './ChairField'
 import { HoursLink } from './HoursLink'
 import { DoctorPay } from './DoctorPay'
+import { DoctorBookingLink } from './DoctorBookingLink'
 import { DoctorPatientsEditor, DoctorSiteEditor, OwnDoctorHeader } from './DoctorProfileEditor'
 import { doctorRights, refreshDoctors } from './doctorRights'
 import { DoctorServices } from './DoctorServices'
@@ -65,6 +66,8 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
   // «Для пациентов» и «Профиль на сайте» — один редактор на оба места (DoctorProfileEditor)
   const patients = <DoctorPatientsEditor doctor={d} me={me} who={inline ? <><strong>{d.fullName}</strong><span className="hint">{who}</span></> : undefined} />
   const site = <DoctorSiteEditor doctor={d} me={me} />
+  // Личная ссылка для записи (страница врача ?from=doctor): сам врач и руководитель — те же, кто ведёт «Профиль на сайте»
+  const link = editsWork ? <DoctorBookingLink doctor={d} me={me} self={self} /> : null
   const work = (
     <>
       {!own && <ActiveSwitch doctor={d} admin={admin} />}
@@ -95,6 +98,12 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
     return (
       <aside className="doctor-inline" aria-label="Врач">
         {self && <OwnDoctorHeader doctor={d} me={me} />}
+        {link && (
+          <section className="settings-group" aria-label="Моя ссылка для записи">
+            <h2>{self ? 'Моя ссылка для записи' : 'Ссылка для записи к врачу'}</h2>
+            <div className="card-block">{link}</div>
+          </section>
+        )}
         <section className="settings-group" aria-label="Для пациентов">
           <h2>Для пациентов</h2>
           <div className="card-block">{patients}</div>
@@ -141,6 +150,13 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
         <section className="doctor-group" aria-label="Роли">
           <h3 className="group-title">Роли</h3>
           {roles}
+        </section>
+      )}
+
+      {link && (
+        <section className="doctor-group" aria-label="Ссылка для записи к врачу">
+          <h3 className="group-title">{self ? 'Моя ссылка для записи' : 'Ссылка для записи к врачу'}</h3>
+          {link}
         </section>
       )}
 

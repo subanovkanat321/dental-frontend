@@ -288,6 +288,31 @@ test('«Записаться снова» к врачу — шага причи�
   window.history.replaceState(null, '', '/')
 })
 
+test('личная ссылка врача из бота (?doctor=2&only=1): запись только к нему — без шага «Врач» и других врачей, только его время', async () => {
+  fakeTelegram()
+  window.history.replaceState(null, '', '/?doctor=2&only=1')
+  const asked = backend(me({
+    services: [
+      { id: 5, name: 'Лечение кариеса', durationMinutes: 60, priceSom: 2500, group: 'THERAPY', active: true },
+      { id: 6, name: 'Удаление зуба', durationMinutes: 45, priceSom: 1500, group: 'SURGERY', active: true },
+    ],
+    // Дастан (2) делает только удаление
+    doctorServices: [{ doctorId: 2, serviceTypeIds: [6] }],
+  }), () => HttpResponse.json({}))
+  renderApp()
+  // Одна услуга у врача, врач один — сразу дата; врач сверху (Hero) с именем
+  expect(await screen.findByRole('heading', { name: 'Выберите дату' })).toBeInTheDocument()
+  expect(screen.getByText('Дастан Т.')).toBeInTheDocument()
+  expect(screen.queryByText('Айгерим Садыкова')).toBeNull()
+  expect(screen.queryByText('Лечение кариеса')).toBeNull()
+  expect(stepText()).toBe('Шаг 1 из 3')
+  await pickSlot(user0(), tomorrow, '10:00')
+  expect(asked.slots.every((q) => q.includes('doctorId=2'))).toBe(true)
+  window.history.replaceState(null, '', '/')
+})
+
+const user0 = () => userEvent.setup()
+
 test('«Нет удобного времени? Подберите мне»: заявка (не запись) с днём и частью дня, «Ждёт подбора времени» и отмена', async () => {
   fakeTelegram()
   backend(me(), () => HttpResponse.json({}))

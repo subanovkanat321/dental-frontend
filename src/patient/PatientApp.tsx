@@ -52,7 +52,9 @@ type Screen =
    * Пошаговая запись (Wizard); doctorId — «Записаться снова» к этому врачу; preset — окно «Свободно сегодня» из поиска
    * (услуга, врач и время уже выбраны); back — куда «Назад» с первого шага
    */
-  | { name: 'book'; doctorId?: number; serviceId?: number; preset?: FindPreset; back?: Screen }
+  | { name: 'book'; doctorId?: number; serviceId?: number; preset?: FindPreset; back?: Screen
+    /** личная ссылка врача (бот, start=d_<код>_<id> → ?doctor=<id>&only=1): запись только к doctorId — без шага «Врач» */
+    only?: boolean }
   /** Без id: одна запись — она, несколько — список «Мои записи» */
   | { name: 'booking'; id?: number }
   | { name: 'reschedule'; id: number }
@@ -98,6 +100,8 @@ function firstScreen(me: Me): Screen {
   const again = (me.doctors ?? []).find((d) => d.id === Number(params.get('doctor')))
   const nearest = bookingsOf(me)[0]
   const home: Screen = nearest ? { name: 'home' } : again ? { name: 'book', doctorId: again.id } : bookStart()
+  // Личная ссылка врача (?doctor=<id>&only=1): сразу запись только к нему, даже если есть другая запись; «Назад» — главная
+  if (again && params.get('only') === '1') return { name: 'book', doctorId: again.id, only: true, back: nearest ? { name: 'home' } : undefined }
   if (params.get('screen') === 'plan') return { name: 'plan', back: home }
   if (params.get('screen') === 'smile') return { name: 'smile', back: home }
   if (params.get('screen') === 'brush') return { name: 'brush', back: home }
@@ -238,7 +242,8 @@ export default function PatientApp({ me }: { me: Me }) {
         onBook={(doctorId) => ctx.go({ name: 'book', doctorId, back: { name: 'doctors' } })} />}
       {current.name === 'clinic' && <ClinicScreen ctx={ctx} />}
       {current.name === 'find' && <FindView ctx={ctx} back={current.back} />}
-      {current.name === 'book' && <BookScreen ctx={ctx} initialDoctor={current.doctorId} initialService={current.serviceId} preset={current.preset} back={current.back} />}
+      {current.name === 'book' && <BookScreen ctx={ctx} initialDoctor={current.doctorId} initialService={current.serviceId} preset={current.preset} back={current.back}
+        only={current.only} />}
       {current.name === 'booking' && (opened ? <BookingScreen key={opened.id} ctx={ctx} b={opened} />
         : bookings.length > 0 ? <MyBookingsScreen ctx={ctx} bookings={bookings} /> : <NoBookingsScreen ctx={ctx} />)}
       {current.name === 'reschedule' && opened && <RescheduleScreen ctx={ctx} b={opened} />}
@@ -563,11 +568,15 @@ function defaultWho(me: Me): Who {
  * Запись — пошаговый мастер (Wizard): услуга → врач (или «любой свободный») → дата → время →
  * кого записываем, имя, телефон из Telegram, согласие → «Записаться».
  */
-function BookScreen({ ctx, initialDoctor, initialService, preset, back }: {
+function BookScreen({ ctx, initialDoctor, initialService, preset, back, only = false }: {
   ctx: Ctx; initialDoctor?: number; initialService?: number; preset?: FindPreset; back?: Screen
+  /** только к initialDoctor (личная ссылка врача): других врачей в записи нет — шаг «Врач» пропадает сам */
+  only?: boolean
 }) {
   const { me, t, lang } = ctx
-  const doctors = me.doctors ?? []
+  const all = me.doctors ?? []
+  const locked = only ? all.filter((d) => d.id === initialDoctor) : []
+  const doctors = locked.length ? locked : all
   const loadSlots = (date: string, doctorId: number | null, serviceTypeId: number) =>
     unwrap(api.GET('/api/patient/slots', { params: { query: { date, serviceTypeId, ...(doctorId == null ? {} : { doctorId }) } } }))
   const loadFreeDays = (doctorId: number | null, serviceTypeId: number) =>

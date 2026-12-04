@@ -141,7 +141,8 @@ export function withPromo(url: string | null | undefined, promo: string | null):
   try {
     const u = new URL(url)
     const start = u.searchParams.get('start')
-    if (!start?.startsWith('c_')) return url
+    // Ссылка клиники c_<код> и личная ссылка врача d_<код>_<id> — метка канала через «_» в конце
+    if (!start?.startsWith('c_') && !start?.startsWith('d_')) return url
     u.searchParams.set('start', `${start}-${promo}`)
     return u.toString()
   } catch {
@@ -177,7 +178,8 @@ export function withChannel(url: string | null | undefined, slug: string | null)
   try {
     const u = new URL(url)
     const start = u.searchParams.get('start')
-    if (!start?.startsWith('c_')) return url
+    // Ссылка клиники c_<код> и личная ссылка врача d_<код>_<id> — метка канала через «_» в конце
+    if (!start?.startsWith('c_') && !start?.startsWith('d_')) return url
     u.searchParams.set('start', `${start}_${slug}`)
     return u.toString()
   } catch {

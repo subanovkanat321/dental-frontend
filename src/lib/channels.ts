@@ -17,6 +17,7 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   RECALL: '🔁 Возврат пациентов',
   SECOND_OPINION: '💬 Второе мнение',
   WIDGET: '🧩 С вашего сайта',
+  DOCTOR: '👩‍⚕️ По ссылке врача',
 }
 
 /**
@@ -34,3 +35,9 @@ export const LINK_CHANNELS: { channel: Channel; slug: string; title: string; whe
 
 /** Ссылка записи клиники с меткой канала. */
 export const channelLink = (origin: string, clinicCode: string, slug: string) => `${origin}/c/${clinicCode}?from=${slug}`
+
+/**
+ * Личная ссылка врача «Моя ссылка для записи»: его страница /c/<код>/d/<id> с меткой ?from=doctor (канал DOCTOR, V320
+ * бэкенда). Запись с этой страницы — только к нему; id врача — тот же, что уже в адресе страницы врача.
+ */
+export const doctorLink = (origin: string, clinicCode: string, doctorId: number) => `${origin}/c/${clinicCode}/d/${doctorId}?from=doctor`

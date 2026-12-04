@@ -21,7 +21,7 @@ const DOCTOR: DoctorPage = {
   id: 7, fullName: 'Бермет Касымова', about: 'Лечу бережно', specialty: 'Ортодонт', experienceYears: 14, languages: ['ru', 'ky'],
   education: 'КГМА, 2011\nКурс по брекетам, 2019', services: [{ name: 'Консультация ортодонта', durationMinutes: 30, priceSom: 800 }],
   rating: { average: 4.9, count: 12 }, reviews: [{ author: 'Айгуль Т.', rating: 5, text: 'Спасибо!', visitedOn: '2026-11-20', doctorName: 'Бермет Касымова' }],
-  clinicName: 'Улыбка', clinicUrl: '/c/abc123', address: 'Киевская 95', city: 'Бишкек', bookingUrl: '/c/abc123?doctor=7#book',
+  clinicName: 'Улыбка', clinicUrl: '/c/abc123', address: 'Киевская 95', city: 'Бишкек', bookingUrl: '/c/abc123/d/7#book',
   clinicListed: true, pageUrl: '/c/abc123/d/7',
 }
 
@@ -51,7 +51,7 @@ test('страница врача: специализация, опыт, язы�
   expect(screen.getByText(/от 800 сом/)).toBeInTheDocument()
   expect(screen.getAllByText('4,9')[0]).toBeInTheDocument()
   expect(within(screen.getByRole('region', { name: 'Отзывы пациентов' })).getByText('Спасибо!')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /Записаться к врачу/ })).toHaveAttribute('href', '/c/abc123?doctor=7#book')
+  expect(screen.getByRole('link', { name: /Записаться к врачу/ })).toHaveAttribute('href', '/c/abc123/d/7#book')
   expect(document.title).toBe('Бермет Касымова — Ортодонт в «Улыбка» | Tish')
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByRole('link', { name: /Дарыгерге жазылуу/ })).toBeInTheDocument()
@@ -90,22 +90,24 @@ test('страница врача: годы образования отдель�
   expect(prosthesis).toHaveTextContent('по консультации')
   expect(within(services).getByRole('link', { name: /Консультация/ })).toHaveTextContent('бесплатно')
   // Раздел прайса из данных клиники — запись сразу к врачу и в нужный раздел
-  expect(await within(services).findByRole('link', { name: /Лечение кариеса/ })).toHaveAttribute('href', '/c/abc123?doctor=7&group=THERAPY#book')
-  expect(prosthesis).toHaveAttribute('href', '/c/abc123?doctor=7#book')
+  expect(await within(services).findByRole('link', { name: /Лечение кариеса/ })).toHaveAttribute('href', '/c/abc123/d/7?group=THERAPY#book')
+  expect(prosthesis).toHaveAttribute('href', '/c/abc123/d/7#book')
   // WhatsApp клиники в карточке записи
   expect(await screen.findByRole('link', { name: 'Написать в WhatsApp' })).toHaveAttribute('href', expect.stringContaining('wa.me/996555000111'))
 })
 
-test('сайт клиники: имя клиники в первом экране, карточка клиники и кнопка «Сайт клиники» ведут на /c/<код>', async () => {
+test('сайт клиники: имя клиники в первом экране и маленькая ссылка «Сайт клиники» в карточке клиники ведут на /c/<код>', async () => {
   window.history.replaceState(null, '', '/c/abc123/d/7')
   server.use(http.get('*/web/doctor', () => HttpResponse.json(DOCTOR)), http.get('*/web/clinic', () => HttpResponse.json(CLINIC)))
   render(<DoctorSite />)
   await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })
+  // Страница врача — про него: сайт клиники одной маленькой ссылкой, не кнопкой рядом с «Записаться»
   const toSite = screen.getAllByRole('link', { name: /Сайт клиники/ })
-  expect(toSite.length).toBeGreaterThanOrEqual(2)
-  for (const a of toSite) expect(a).toHaveAttribute('href', '/c/abc123')
+  expect(toSite).toHaveLength(1)
+  expect(toSite[0]).toHaveAttribute('href', '/c/abc123')
+  expect(toSite[0]).not.toHaveClass('btn')
   expect(screen.getAllByRole('link', { name: /Улыбка/ })[0]).toHaveAttribute('href', '/c/abc123')
-  expect(within(screen.getByRole('region', { name: 'Клиника' })).getByRole('link', { name: 'Улыбка' })).toHaveAttribute('href', '/c/abc123')
+  expect(within(screen.getByRole('region', { name: 'Клиника' })).getByText('Улыбка')).toBeInTheDocument()
 })
 
 test('цвет сайта клиники: синяя клиника — синяя страница врача, без цвета — бирюза Tish', async () => {
@@ -142,7 +144,7 @@ test('ближайшее время — только окна этого вра�
   expect(screen.queryByRole('region', { name: 'Образование и сертификаты' })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Услуги и цены' })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Отзывы пациентов' })).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /Записаться к врачу/ })).toHaveAttribute('href', '/c/abc123?doctor=7#book')
+  expect(screen.getByRole('link', { name: /Записаться к врачу/ })).toHaveAttribute('href', '/c/abc123/d/7#book')
 })
 
 test('цена услуги: нет — «по консультации», 0 — «бесплатно»', () => {

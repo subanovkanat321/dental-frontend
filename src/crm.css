@@ -3946,3 +3946,20 @@ button.history-link:hover .history-text { color: var(--link); }
 .delete-account .row-actions, .delete-clinic .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn.danger-fill { background: var(--destructive); border-color: var(--destructive); color: #fff; }
 .btn.danger-fill:disabled { opacity: .5; }
+
+/* «Моя ссылка для записи» (team/DoctorBookingLink): ссылка, кнопки и подсказки слева, QR справа; на телефоне — QR под ними */
+.doctor-link { display: grid; gap: 12px; }
+.doctor-link > p { margin: 0; }
+.doctor-link-row { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; }
+.doctor-link-main { flex: 1 1 280px; display: grid; gap: 10px; min-width: 0; }
+.doctor-link-main .actions { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.doctor-link-main p { margin: 0; }
+.doctor-link-url { font-weight: 500; font-size: .95rem; word-break: break-all; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); color: var(--text); text-decoration: none; }
+.doctor-link-url:hover { color: var(--primary-ink, var(--link)); }
+.doctor-link-tips { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--hint); font-size: .9rem; }
+.doctor-link-qr { flex: none; display: grid; gap: 6px; justify-items: center; }
+.doctor-link-status { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .9rem; }
+.doctor-link-status li { display: flex; gap: 8px; align-items: baseline; }
+.doctor-link-status li > span:first-child { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; }
+.doctor-link-status li.ok > span:first-child { background: var(--ok-bg); color: var(--ok-ink); }
+.doctor-link-status li.todo > span:first-child { background: var(--wait-bg); color: var(--wait-ink); }
