@@ -1,0 +1,134 @@
+/*
+ * Страница врача /c/<код>/d/<id> — в системе сайта клиники (clinicSite.css: .cs-bg, .cs-glass, .cs-wrap, цвет клиники
+ * .site-color-*). Компьютер (≥ 960px): две колонки в 1160px — слева первый экран врача и разделы, справа липкая колонка 360px
+ * (запись и клиника). Телефон: одна колонка — первый экран, запись, клиника, разделы; внизу панель «Записаться» / «Сайт
+ * клиники». Классы ds-* — свои, чтобы правки общих .site-hero/.site-card не ломали страницу.
+ */
+.doctor-site { --ds-gap: 20px; padding-bottom: 32px; }
+.doctor-site .site-top { min-height: 52px; }
+
+.ds-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'side' 'body'; gap: var(--ds-gap);
+  padding-top: 20px; padding-bottom: 32px; align-items: start; }
+.ds-hero { grid-area: hero; }
+.ds-side { grid-area: side; display: grid; gap: 16px; min-width: 0; }
+.ds-body { grid-area: body; display: grid; gap: var(--ds-gap); min-width: 0; }
+
+/* ── Первый экран врача ── */
+.ds-hero { display: flex; gap: 28px; align-items: flex-start; padding: 28px; }
+.ds-photo { flex: none; width: 176px; aspect-ratio: 1; border-radius: 28px; overflow: hidden; background: var(--accent-soft);
+  box-shadow: 0 18px 36px -20px rgb(15 42 48 / .45); }
+.ds-photo img, .ds-photo .doctor-art { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.ds-hero-text { display: grid; gap: 10px; min-width: 0; }
+.ds-hero-text > * { margin: 0; }
+.ds-clinic-link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: .92rem; text-decoration: none; transition: background .15s, color .15s; }
+.ds-clinic-link:hover { background: var(--accent); color: var(--accent-text, #fff); text-decoration: underline; text-underline-offset: 3px; }
+.ds-clinic-link:focus-visible, .ds-clinic-name:focus-visible, .ds-svc:focus-visible, .ds-slots a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.site-page.doctor-site .ds-hero h1 { font-weight: 700; font-size: clamp(28px, 7vw, 40px); line-height: 1.08; letter-spacing: -.025em; color: var(--cs-ink); text-wrap: balance; }
+.ds-specialty { color: var(--accent-ink); font-weight: 600; font-size: 1.1rem; }
+.ds-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ds-fact { display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 12px; border-radius: 999px; background: var(--cs-glass-strong);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; white-space: nowrap; }
+.ds-fact .site-rating-star { color: var(--cs-star); }
+.ds-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-badge { padding: 3px 11px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .85rem; font-weight: 600; }
+.ds-badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.ds-methods li { background: var(--cs-glass-strong); }
+.ds-about { white-space: pre-line; line-height: 1.6; color: var(--cs-ink); max-width: 62ch; }
+.ds-where { color: var(--cs-muted); font-size: .95rem; }
+
+/* ── Колонка записи и клиники ── */
+.ds-book, .ds-clinic { display: grid; gap: 12px; padding: 22px; }
+.ds-book > *, .ds-clinic > * { margin: 0; }
+.site-page.doctor-site .ds-side h2 { font-size: 1.3rem; line-height: 1.2; letter-spacing: -.015em; }
+.ds-muted { color: var(--cs-muted); }
+.ds-muted.small, .ds-card .small { font-size: .88rem; }
+.ds-slots { display: grid; gap: 8px; }
+.ds-slots-label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; font-size: .9rem; }
+.ds-slots ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ds-slots a { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 8px 6px; border-radius: 14px; text-decoration: none;
+  background: var(--cs-glass-strong); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); color: var(--accent-ink); transition: background .15s, color .15s; }
+.ds-slots a span { font-size: .8rem; color: var(--cs-muted); }
+.ds-slots a b { font-size: 1.1rem; font-weight: 700; }
+.ds-slots a:hover { background: var(--accent); color: var(--accent-text, #fff); }
+.ds-slots a:hover span { color: inherit; }
+.ds-book-actions { display: grid; gap: 8px; }
+.ds-book-actions .btn, .ds-clinic-btn { width: 100%; }
+.ds-book-actions .btn.ds-phone-only { display: none; }
+.ds-eyebrow { color: var(--accent-ink); font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.ds-clinic-name { font-weight: 700; font-size: 1.2rem; color: var(--cs-ink); text-decoration: none; }
+.ds-clinic-name:hover { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.ds-clinic { gap: 8px; }
+.ds-clinic-btn { margin-top: 6px !important; }
+
+/* ── Разделы ── */
+.ds-card, .doctor-site .site-reviews { display: grid; gap: 14px; padding: 24px; }
+.ds-card > *, .doctor-site .site-reviews > * { margin: 0; }
+.doctor-site .site-reviews { background: var(--cs-glass); border: 1px solid var(--cs-glass-line); box-shadow: var(--cs-glass-shadow); border-radius: var(--cs-r);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+.site-page.doctor-site .ds-card h2, .site-page.doctor-site .site-reviews h2 { font-size: 1.4rem; line-height: 1.2; letter-spacing: -.015em; }
+
+/* Образование — лента: год слева меткой, текст справа; без года — точка на ленте */
+.ds-edu { position: relative; display: grid; gap: 14px; margin: 0; padding: 0 0 0 22px; list-style: none; }
+.ds-edu::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.ds-edu li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; line-height: 1.45; }
+.ds-edu li::before { content: ''; position: absolute; left: -22px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--card);
+  border: 3px solid var(--accent); box-sizing: border-box; }
+.ds-edu-years { justify-self: start; padding: 1px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: .85rem; white-space: nowrap; }
+.ds-edu-text { overflow-wrap: anywhere; }
+
+/* Услуги: название слева, «30 мин» чипом и цена справа — не переносятся; строка — ссылка на запись этой услуги */
+.ds-services { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ds-svc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; padding: 12px 14px; border-radius: 14px;
+  background: var(--cs-glass-strong); color: var(--cs-ink); text-decoration: none; transition: background .15s, box-shadow .15s; }
+a.ds-svc { grid-template-columns: minmax(0, 1fr) auto 14px; }
+a.ds-svc:hover { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+a.ds-svc:hover .ds-svc-name { color: var(--accent-ink); }
+.ds-svc-name { font-weight: 600; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.ds-svc-meta { display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.ds-chip { padding: 2px 9px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.ds-svc .ds-price { min-width: 7.5em; text-align: right; font-weight: 700; white-space: nowrap; }
+.ds-svc .ds-price.none { font-weight: 500; color: var(--cs-muted); font-size: .9rem; }
+.ds-svc-go { color: var(--accent-ink); font-weight: 700; font-size: 1.2rem; line-height: 1; text-align: right; }
+
+.ds-footer { padding: 0 var(--cs-gutter) 16px; }
+.ds-dock { display: none; }
+
+/* ── Компьютер: две колонки, липкая запись справа ── */
+@media (min-width: 960px) {
+  .doctor-site { --ds-gap: 24px; }
+  .ds-grid { grid-template-columns: minmax(0, 1fr) 360px; grid-template-areas: 'hero side' 'body side'; column-gap: 28px; padding-top: 28px; padding-bottom: 48px; }
+  .ds-side { position: sticky; top: 84px; }
+  .ds-hero { padding: 32px; }
+  .ds-photo { width: 200px; }
+}
+
+/* ── Телефон: одна колонка, фото над текстом, цена под названием, нижняя панель записи ── */
+@media (max-width: 959px) {
+  .doctor-site.with-dock { padding-bottom: 96px; }
+  .ds-dock { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 12px var(--cs-gutter) max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, color-mix(in srgb, var(--page) 94%, transparent) 60%, transparent); }
+  .ds-dock .btn { min-height: 50px; }
+  .ds-dock .btn.primary { flex: 1; }
+  .ds-dock .btn:not(.primary) { flex: none; }
+  .ds-dock { transition: transform .2s ease-out, opacity .2s; }
+  .ds-dock.hidden { opacity: 0; transform: translateY(110%); pointer-events: none; }
+  .ds-book-actions .btn.ds-phone-only { display: inline-flex; }
+}
+@media (max-width: 639px) {
+  .doctor-site { --ds-gap: 14px; }
+  .ds-grid { padding-top: 12px; }
+  .ds-hero { flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 22px 18px; }
+  .ds-hero-text { justify-items: center; }
+  .ds-clinic-link { justify-self: center; }
+  .ds-facts, .ds-badges, .ds-methods { justify-content: center; }
+  .ds-photo { width: 132px; border-radius: 50%; }
+  .ds-card, .doctor-site .site-reviews, .ds-book, .ds-clinic { padding: 18px 16px; }
+  .ds-svc, a.ds-svc { grid-template-columns: minmax(0, 1fr) 14px; }
+  .ds-svc-meta { grid-column: 1; grid-row: 2; justify-content: space-between; }
+  .ds-svc-go { grid-column: 2; grid-row: 1 / span 2; }
+  .ds-svc .ds-price { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-clinic-link, .ds-slots a, .ds-svc, .ds-dock { transition: none; }
+}
