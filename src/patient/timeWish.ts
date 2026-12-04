@@ -1,5 +1,5 @@
 import type { Schemas } from '../api/client'
-import { dayLong, type Lang, type T } from './i18n'
+import { dayLong, type WebLang as Lang, type T } from './i18n'
 
 /** Часть дня заявки «Подберите мне время» (V289 бэкенда): утром 8–12, днём 12–16, вечером 16–20, любое время. */
 export type DayPart = Schemas['BookingViewsTimeRequest']['part']

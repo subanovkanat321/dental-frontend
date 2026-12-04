@@ -3,7 +3,7 @@ import { telegram } from '../lib/telegram'
 import { InAppHint } from './InAppHint'
 import './telegramPerks.css'
 
-type Lang = 'ru' | 'ky'
+type Lang = 'ru' | 'ky' | 'en'
 
 /**
  * Что пациенту даёт бот Tish в Telegram — только то, что бот правда умеет сегодня (сверено с бэкендом 2026-12-04):
@@ -49,6 +49,23 @@ const TEXTS = {
     note: 'Акысыз · сырсөз жана SMS жок · клиниканын жаңылыктары — каалаганда гана',
     inApp: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» басыңыз же',
     openTg: 'Telegram колдонмосун ачыңыз',
+  },
+  en: {
+    title: 'Connect Telegram — it’s easier',
+    lead: 'The Tish bot takes care of your appointment:',
+    perks: [
+      ['🔔', 'Appointment reminders', 'the evening before and 2 hours ahead — with the address and map'],
+      ['🔁', 'Reschedule or cancel in one tap', '“I’ll come”, “Reschedule” or “Cancel” — a button, no calls'],
+      ['⏰', 'Earlier time — offered to you first', 'if an earlier slot opens up, the bot offers it to you first'],
+      ['😁', '“My smile”', 'appointments and visits at all Tish clinics, treatment plan, check-up reminders — if you like'],
+      ['💬', 'The clinic in one chat', 'ask questions, get your treatment plan, care tips and X-rays from the dentist'],
+      ['🎁', 'Clinic bonuses and gifts', 'for visits and subscribing, on your birthday — if the clinic offers them'],
+    ],
+    short: '🔔 Reminders · 🔁 reschedule in one tap · 😁 “My smile”',
+    button: 'Connect Telegram',
+    note: 'Free · no password or SMS · clinic news only if you want it',
+    inApp: 'Opened from Instagram? If Telegram doesn’t open, tap ⋮ at the top → “Open in browser” or',
+    openTg: 'open the Telegram app',
   },
 } as const
 

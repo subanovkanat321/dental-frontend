@@ -8,12 +8,6 @@ import WebBooking from './WebBooking'
 import { clinicCode, useSiteLang } from './web'
 import './embed.css'
 
-/** Язык из адреса фрейма (?lang= из data-lang виджета): важнее сохранённого, пока посетитель сам не переключит. */
-function langFromUrl(search = window.location.search): 'ru' | 'ky' | null {
-  const l = new URLSearchParams(search).get('lang')
-  return l === 'ru' ? 'ru' : l === 'ky' ? 'ky' : null
-}
-
 /**
  * Страница записи для фрейма на сайте клиники (/c/<код>/embed, «Запись с вашего сайта»): только мастер записи — без шапки,
  * подвала, фона и блоков сайта клиники. Открывает её виджет tish.kg/widget.js; можно встроить и своим <iframe>.
@@ -23,17 +17,13 @@ function langFromUrl(search = window.location.search): 'ru' | 'ky' | null {
  */
 export function EmbedBooking() {
   const code = clinicCode()
-  const [saved, setSaved] = useSiteLang()
-  const [urlLang, setUrlLang] = useState(() => langFromUrl())
-  const lang = urlLang ?? saved
+  // ?lang= из data-lang виджета — важнее сохранённого (useSiteLang), English тоже
+  const [lang, setLang] = useSiteLang(true)
   const t = translator(lang)
   const bridge = useRef<EmbedBridge | null>(null)
   const [style] = useState(() => accentStyle())
   const [service] = useState(() => serviceFromUrl())
 
-  useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
   useEffect(() => {
     bridge.current = startEmbedBridge()
     return () => bridge.current?.stop()
@@ -46,10 +36,7 @@ export function EmbedBooking() {
         ? <WebBooking code={code} lang={lang} embedded service={service} onBooked={() => bridge.current?.post({ type: 'booked' })} />
         : <p className="site-message">{t('noConnection')}</p>}
       <footer className="embed-foot">
-        <LangSwitch compact lang={lang} onChange={(l) => {
-          setUrlLang(null)
-          setSaved(l)
-        }} />
+        <LangSwitch compact en lang={lang} onChange={setLang} />
         {code && <a href={`/c/${code}${from}#book`} target="_blank" rel="noopener">{t('embedNewTab')}</a>}
         <a className="embed-brand" href="https://tish.kg/" target="_blank" rel="noopener">{t('embedPowered')}</a>
       </footer>

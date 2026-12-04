@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type RefObject } from 'react'
 
 import { todayIn } from '../lib/time'
-import { bookingDays, dayLong, type Lang, type T } from './i18n'
+import { bookingDays, dayLong, type WebLang as Lang, type T } from './i18n'
 import { COMMENT_MAX, DAY_PARTS, DAYS, partText, type TimeWish } from './timeWish'
 
 /**

@@ -23,9 +23,17 @@ export const SERVICE_GROUPS: readonly (readonly [ServiceGroup, string, string])[
   ['OTHER', 'Другое', 'Башка'],
 ]
 
+/** Разделы по-английски — для записи на сайте на English (страницы для туристов и экспатов). */
+const GROUPS_EN: Record<ServiceGroup, string> = {
+  EXAM: 'Check-up & consultation', HYGIENE: 'Prevention & hygiene', THERAPY: 'Fillings & root canals', SURGERY: 'Oral surgery',
+  PROSTHETICS: 'Crowns & dentures', ORTHODONTICS: 'Orthodontics', IMPLANTS: 'Implants', AESTHETICS: 'Cosmetic dentistry',
+  KIDS: 'Children’s dentistry', XRAY: 'X-ray & diagnostics', OTHER: 'Other',
+}
+
 /** «THERAPY» → «Терапия» (ky — по-кыргызски, для самозаписи пациента). */
-export function groupLabel(group: ServiceGroup | null | undefined, lang: 'ru' | 'ky' = 'ru'): string {
+export function groupLabel(group: ServiceGroup | null | undefined, lang: 'ru' | 'ky' | 'en' = 'ru'): string {
   const row = SERVICE_GROUPS.find(([code]) => code === (group ?? 'OTHER')) ?? SERVICE_GROUPS[SERVICE_GROUPS.length - 1]!
+  if (lang === 'en') return GROUPS_EN[row[0]]
   return lang === 'ky' ? row[2] : row[1]
 }
 

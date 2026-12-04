@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import type { Schemas } from '../api/client'
 import { timeOf, todayIn } from '../lib/time'
-import { bookingDays, breakNote, type Lang, type T } from './i18n'
+import { bookingDays, breakNote, type WebLang as Lang, type T } from './i18n'
 import { EmptyState } from '../layout/EmptyState'
 import { partOfDay } from './slots'
 

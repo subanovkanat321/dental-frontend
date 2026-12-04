@@ -1,4 +1,4 @@
-import type { Lang } from './i18n'
+import type { Lang, WebLang } from './i18n'
 
 /**
  * Тексты страниц по ссылке из WhatsApp и бота: QR для оплаты (/pay), отзыв (/r/<секрет>), снимок (/x). Эти страницы
@@ -86,9 +86,9 @@ export function linkTranslator(lang: Lang): (key: string, vars?: Record<string, 
 }
 
 /** «Среда, 12 ноября» — «12-ноябрь, шаршемби»: день в итоге записи и над сеткой времени. */
-export function dayLong(lang: Lang, date: string): string {
+export function dayLong(lang: WebLang, date: string): string {
   const d = new Date(`${date}T00:00:00Z`)
   if (lang === 'ky') return `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]}, ${KY_WEEKDAYS[d.getUTCDay()]}`
-  const text = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(d)
+  const text = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(d)
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
