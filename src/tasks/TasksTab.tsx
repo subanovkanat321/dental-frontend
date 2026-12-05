@@ -12,6 +12,7 @@ import { TASKS, useDeleteTask, useTasks, useTaskStatus, type Task } from './api'
 import { GROUP_TITLES, groupTasks } from './group'
 import { TaskDialog } from './TaskDialog'
 import { TaskRow } from './TaskRow'
+import { useSearchIntent } from '../search/intent'
 import './tasks.css'
 
 /** Сколько держать «Вернуть» после галочки. */
@@ -36,6 +37,8 @@ export function TasksTab({ onOpenPatient, initialTask, initialDraft }: {
   const status = useTaskStatus()
   const remove = useDeleteTask()
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
+  // «Новая задача» из поиска по приложению (src/search)
+  useSearchIntent('new-task', () => setEditing('new'))
   const [undo, setUndo] = useState<Task | null>(null)
   const groups = useMemo(() => groupTasks(open.data ?? []), [open.data])
 

@@ -43,17 +43,21 @@ import { BellIcon, BellPanel } from '../bell/Bell'
 import { useUnread } from '../bell/api'
 import { useFullView } from '../lib/fullView'
 import { confirmLeave } from '../lib/unsaved'
-import { showsPlatform } from '../platform/platformAccess'
 import { usePlatformAttention } from '../platform/attention'
 import { useLeadAttention } from '../patients/leadsApi'
 import { useRequestCount } from '../patients/requestCount'
 import { NewRequestToast } from './NewRequestToast'
 import { useRequestsTitle } from './requestsTitle'
+import { sectionsOf } from './menuSections'
+import { shortcutLabel, useSearchHotkeys } from '../search/entry'
+import { SearchIcon } from '../search/SearchIcon'
 
 type Me = Schemas['BookingViewsMe']
 
 // Чат «Помощь» — отдельным кусочком: грузится, только когда его открыли
 const HelpChatPanel = lazy(() => import('../account/HelpChat').then((m) => ({ default: m.HelpChatPanel })))
+// Поиск по приложению (⌘K) — отдельным кусочком: индекс, словарь и окно грузятся при первом открытии
+const AppSearch = lazy(() => import('../search/AppSearch').then((m) => ({ default: m.AppSearch })))
 
 /**
  * «Помощь». Компьютер — пункт внизу меню (плавающая кнопка в углу закрывала последнюю строку таблиц):
@@ -62,32 +66,6 @@ const HelpChatPanel = lazy(() => import('../account/HelpChat').then((m) => ({ de
  * клиники (сразу чат; под неё у страницы запас снизу) и пункт «Помощь» в «Ещё» — то же меню листом.
  */
 const HELP_PAGES: Page[] = ['schedule', 'patients', 'cash', 'stock']
-
-/** Разделы клиники — сотрудникам; «Платформа» — команде Tish (владелец и менеджеры). */
-const CLINIC_SECTIONS = [
-  { key: 'schedule', title: 'Расписание' },
-  { key: 'patients', title: 'Пациенты' },
-  // 3D-атлас и презентации — показать пациенту на консультации; всем сотрудникам клиники
-  { key: 'learn', title: 'Для пациента' },
-  { key: 'cash', title: 'Касса' },
-  { key: 'stock', title: 'Склад' },
-  // Заказ-наряды технику (2026-12-03 — свой раздел, раньше вкладка «Склада»): всем сотрудникам клиники, как была.
-  // На телефоне — в «Ещё» (внизу место только у PHONE_MAIN)
-  { key: 'lab', title: 'Лаборатория' },
-  // О клинике, персонал, услуги, рабочее время, кресла (с 2026-11-10 — раздел, до того группа «Настроек»)
-  { key: 'clinic', title: 'Клиника' },
-  { key: 'settings', title: 'Настройки' },
-] as const
-const PLATFORM = { key: 'platform', title: 'Платформа' } as const
-
-function sectionsOf(me: Me): readonly { key: Page; title: string }[] {
-  // Ассистенту — без «Кассы»: денег он не видит. Раздел без единого пункта по правам роли не показываем
-  // (страховка: сейчас «Памятки» и «Откуда приходят пациенты» в «Настройках» видны всем ролям)
-  const clinic = CLINIC_SECTIONS.filter((s) => !(s.key === 'cash' && isAssistant(me))
-    && !((s.key === 'settings' || s.key === 'clinic') && subsOf(s.key, me).length === 0))
-  // «Платформа» — и при коротком пароле: внутри подсказка «нужен пароль от 12 символов» (ADR 0009 бэкенда)
-  return [...(me.doctor ? clinic : []), ...(showsPlatform(me) ? [PLATFORM] : [])]
-}
 
 /**
  * Телефон сотрудника клиники: внизу расписание, пациенты, касса, склад и «Ещё» — в нём свой аватар
@@ -203,6 +181,22 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const bellButton = useRef<HTMLButtonElement>(null)
   const unread = useUnread(Boolean(me.doctor)).data?.unread ?? 0
   const closeBell = useCallback(() => setBell(false), [])
+  // Поиск по приложению (src/search): кнопка в меню и ⌘K / Ctrl+K / «/» (компьютер), лупа вверху и «Ещё» (телефон).
+  // После первого открытия остаётся в дереве (закрытым): его «＋ Расход» живёт и после закрытия поиска
+  const [search, setSearch] = useState(false)
+  const [searchUsed, setSearchUsed] = useState(false)
+  const openSearch = useCallback(() => {
+    setSearchUsed(true)
+    setMenu(null)
+    setBell(false)
+    setMore(false)
+    setSearch(true)
+  }, [])
+  const toggleSearch = useCallback(() => {
+    if (search) setSearch(false)
+    else openSearch()
+  }, [search, openSearch])
+  const closeSearch = useCallback(() => setSearch(false), [])
   const helpButton = useRef<HTMLButtonElement>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
   // «Ещё» снизу — тоже слой: «назад» телефона закрывает его, а не уводит из раздела
@@ -243,6 +237,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // вкладками; раскрытые 10 пунктов выталкивали «Помощь» и «Я» за низ экрана 1366×768). Стрелка › раскрывает
   // любой раздел; наведение мышью — панель подразделов справа (и у развёрнутого меню, с 2026-11-13)
   const expanded = (key: Page) => toggled[key] ?? false
+  useSearchHotkeys(Boolean(me.doctor || me.platform) && !phone, toggleSearch, openSearch)
   // Панель подразделов у раздела под мышью (свёрнутое меню — и нажатого пальцем)
   const [fly, setFly] = useState<{ key: Page; top: number; left: number } | null>(null)
   const flyTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -416,7 +411,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   }
   const closeSheet = useCallback(() => setSheet(null), [])
   const nav: NavApi = { openSheet: setSheet, sheet, subs: (key) => subsBy[key] ?? [], active: activeSub, go: goSub, counts, loud, tabsSlot, helpSlot, setHelpSlot,
-    openBell: () => { setMore(false); setBell(true) }, unread }
+    openBell: () => { setMore(false); setBell(true) }, unread, openSearch }
   const sheetSection = sheet ? sections.find((s) => s.key === sheet) : undefined
   const { name } = useWhoAmI(me)
   const meHead = <><Avatar me={me} size="lg" /><p className="menu-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></p></>
@@ -458,6 +453,12 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
         <div className="clinic">
           <strong>{clinic}</strong>
         </div>
+        {!phone && (
+          <button type="button" className="search-open" aria-haspopup="dialog" aria-expanded={search} aria-keyshortcuts="Control+K Meta+K /"
+            aria-label="Поиск по Tish" onClick={openSearch} {...tipOn(`Поиск · ${shortcutLabel()}`)}>
+            <SearchIcon /><span className="search-open-label">Поиск</span><kbd aria-hidden="true">{shortcutLabel()}</kbd>
+          </button>
+        )}
         <nav aria-label="Разделы">
           {sections.map((s) => {
             const subs = subsBy[s.key] ?? []
@@ -478,8 +479,9 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
                     onClick={(e) => {
                       // Телефон: открыт лист «Уведомлений» — вкладка внизу его закрывает и делает своё (лист сначала
                       // снимает свой шаг из истории, потом переход — lib/back)
-                      if (bell && phone) {
+                      if ((bell || search) && phone) {
                         setBell(false)
+                        setSearch(false)
                         const el = e.currentTarget
                         whenHistorySettled(() => el.click())
                         return
@@ -509,8 +511,9 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
               setMenu(null)
               setSheet(null)
               // Открыт лист «Уведомлений» (он из «Ещё») — «Ещё» просто закрывает его
-              if (bell && phone) {
+              if ((bell || search) && phone) {
                 setBell(false)
+                setSearch(false)
                 return
               }
               setMore(!more)
@@ -547,6 +550,9 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
               <Avatar me={me} size="lg" />
               <span className="more-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></span>
               <span className="chev" aria-hidden="true">›</span>
+            </button>
+            <button type="button" className="more-item" data-section="search" onClick={() => { setMore(false); whenHistorySettled(openSearch) }}>
+              <span className="icon" aria-hidden="true"><SearchIcon /></span> <span>Поиск</span>
             </button>
             {me.doctor && (
               <button type="button" className="more-item" data-section="bell" onClick={() => { setMore(false); whenHistorySettled(() => setBell(true)) }}>
@@ -585,6 +591,12 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
           // Лист закрылся и снял свой шаг из истории — тогда переход (lib/back)
           whenHistorySettled(() => onOpenLink?.(link))
         }} />
+      )}
+      {searchUsed && (
+        <Suspense fallback={null}>
+          <AppSearch me={me} open={search} phone={phone} onClose={closeSearch} go={go} goSub={goSub} onOpenLink={onOpenLink}
+            ctx={{ sections, subs: (key) => subsBy[key] ?? [], lean }} />
+        </Suspense>
       )}
       {sheetSection && (
         <NavSheet section={sheetSection} subs={subsBy[sheetSection.key] ?? []} active={activeSub(sheetSection.key)}

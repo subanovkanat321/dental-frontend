@@ -33,6 +33,8 @@ export type NavApi = {
   setHelpSlot: (el: HTMLElement | null) => void
   /** 🔔 Открыть уведомления (кнопка на главном экране телефона) и сколько непрочитанных */
   openBell?: () => void
+  /** Открыть поиск по приложению (src/search) — лупа в шапке телефона */
+  openSearch?: () => void
   unread?: number
 }
 export const NavContext = createContext<NavApi | null>(null)

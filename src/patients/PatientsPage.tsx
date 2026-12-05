@@ -40,6 +40,7 @@ import { useDismissedPairs, useDuplicatePairs } from './duplicatesModel'
 import { FamiliesList } from './FamiliesList'
 import { useFamilyRows } from './family'
 import { usePatientSearch } from './patientSearch'
+import { useSearchIntent } from '../search/intent'
 
 type Me = Schemas['BookingViewsMe']
 type Row = Schemas['PatientListControllerPatientRow']
@@ -78,6 +79,9 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<Sort>({ by: 'last', desc: true })
   const [selected, setSelected] = useState<number | 'new' | null>(initialPatient ?? null)
+  // Поиск по приложению (src/search): «Добавить пациента» и «Все результаты →» — запрос только в памяти, не в адресе
+  useSearchIntent('new-patient', () => setSelected('new'))
+  useSearchIntent('patient-query', (q) => setQuery(q ?? ''))
   // Медкарта — на месте таблицы, во всю ширину: карте зубов нужно место
   const [medical, setMedical] = useState<Patient | null>(null)
   // Подраздел (бывшие вкладки): все пациенты, записаны, лист ожидания, «позвать снова» (с 2026-11-24 — и бывшие «Бросили
