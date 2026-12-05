@@ -54,7 +54,7 @@ test('аналитика: выручка по месяцам, по врачам,
   expect(await within(months).findByText(/как было/)).toBeInTheDocument()
   expect(within(months).getByRole('img').getAttribute('aria-label')).toMatch(/50\s000 сом$/)
   // Рядом — касса того же месяца: деньги, полученные за период
-  expect(within(months).getByLabelText('Касса за месяц')).toHaveTextContent(/45\s000 сом — деньги, полученные за период/)
+  expect(within(months).getByLabelText('Касса за месяц')).toHaveTextContent(/45\s000 сом — деньги, полученные за месяц \(по дню оплаты\)/)
 
   // Врачей двое (2–6) — бублик: доли в описании и в легенде, в центре — выручка всех
   const doctors = await screen.findByRole('region', { name: 'Выручка по врачам' })
