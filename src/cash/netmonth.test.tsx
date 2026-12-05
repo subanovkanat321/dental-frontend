@@ -132,6 +132,8 @@ test('админ: «Итог месяца по врачам» в «Расход�
   expect(rows[2]).toHaveTextContent(/14\s800 сом/)
   expect(rows[2]).toHaveTextContent(/6\s800 сом/)
   expect(rows[3]).toHaveTextContent(/Итого по врачам.*34\s800 сом/)
+  // Обычная клиника: «С долей общих расходов» — на месте
+  expect(within(table).getByRole('columnheader', { name: 'С долей общих расходов' })).toBeInTheDocument()
   // Зарплата / аренда в итоге: аренда Дастана + зарплата Бермет
   expect(within(rows[3]!).getAllByRole('cell')[2]).toHaveTextContent(/42\s000 сом/)
 

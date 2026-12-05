@@ -40,14 +40,18 @@ export function NetMonthTable({ month }: { month: string }) {
   const anySelf = rows.some((r) => r.selfEmployed)
   // «Итого»: зарплаты врачей за клинику и аренды частных — сумма по строкам, а не одно поле итога
   const pay = (r: Row) => (r.doctorId == null ? rows.reduce((s, x) => s + payOf(x), 0) : payOf(r))
-  const anyShared = d.total?.clinicAfterSharedSom != null && d.generalExpensesSom !== 0
+  // «Врачи работают независимо»: сверка — в деньгах клиники (сервер): клинике от врачей − её расходы − её склад
+  const own = d.clinic != null
+  // «С долей общих расходов» — оценка для обычной клиники (сколько врач за клинику приносит после общих расходов). В независимой
+  // клинике общие расходы с ключом — уже доли врачей в их «Чистыми», остальные — расходы клиники: колонку не показываем
+  const anyShared = !own && d.total?.clinicAfterSharedSom != null && d.generalExpensesSom !== 0
   const csv = () => saveCsv(`итог-месяца-${month}`, [
-    ['Врач', 'Как работает', 'Выручка', 'Зарплата / аренда', 'Материалы по списанию', 'Потери', 'Расходы врача', 'Доля общих (независимо)', 'Врачу чистыми', 'Клинике остаётся', 'С долей общих расходов'],
+    ['Врач', 'Как работает', 'Выручка', 'Зарплата / аренда', 'Материалы по списанию', 'Потери', 'Расходы врача', 'Доля общих (независимо)', 'Врачу чистыми', 'Клинике остаётся', ...(own ? [] : ['С долей общих расходов'])],
     ...[...rows, ...(d.total ? [d.total] : [])].map((r) => [r.doctor ?? '', r.doctorId == null ? '' : modeText(r), r.revenueSom, pay(r),
-      r.materialsSom, r.lossesSom, r.expensesSom, r.sharedExpensesSom, r.doctorNetSom ?? '', r.clinicSom, r.clinicAfterSharedSom ?? '']),
+      r.materialsSom, r.lossesSom, r.expensesSom, r.sharedExpensesSom, r.doctorNetSom ?? '', r.clinicSom, ...(own ? [] : [r.clinicAfterSharedSom ?? ''])]),
     [],
     ['Общие расходы клиники', '', '', '', '', '', '', -d.generalExpensesSom],
-    ['Склад вне строк врачей за клинику (материалы частных врачей, потери общего склада)', '', '', '', '', '', '', d.supplySom],
+    [own ? 'Склад клиники (списано без врача и потери; материалы на приёмы врачей — в их строках)' : 'Склад вне строк врачей за клинику (материалы частных врачей, потери общего склада)', '', '', '', '', '', '', d.supplySom],
     ['Закуплено на склад (справочно)', '', '', '', '', '', '', d.purchasedSom],
     ['Расходы частных врачей в «Расходах»', '', '', '', '', '', '', -d.selfEmployedExpensesSom],
     ['Врачам: начислено − выплачено', '', '', '', '', '', '', d.payoutsSom],
@@ -57,8 +61,7 @@ export function NetMonthTable({ month }: { month: string }) {
   // Аренда кресла в условиях «Зарплаты» и доля общего расхода «Аренда» — одна аренда дважды (сервер, rentTwice)
   const twice = rows.filter((r) => r.rentTwice)
   const supply = d.supplySom
-  // «Врачи работают независимо»: сверка — в деньгах клиники (сервер): клинике от врачей − её расходы − её склад
-  const own = d.clinic != null
+  const doctorsMaterials = d.clinic?.doctorsMaterialsSom ?? 0
   const payouts = d.payoutsSom
   return (
     <section className="card-block net-month" aria-label="Итог месяца по врачам">
@@ -114,9 +117,12 @@ export function NetMonthTable({ month }: { month: string }) {
         <div><dt>{own ? 'Расходы клиники (без врача; доли врачей в общих — их)' : 'Общие расходы клиники (без врача)'}</dt><dd className="num">−{somText(d.generalExpensesSom)}</dd></div>
         {supply !== 0 && (
           <div><dt>{own ? 'Склад клиники' : 'Склад вне строк врачей за клинику'}
-            <span className="hint small">{own ? ` (списано ≈ ${somText(d.usedSom)}${d.lossesSom > 0 ? `, потери ≈ ${somText(d.lossesSom)}` : ''}; личные склады врачей — их)`
+            <span className="hint small">{own ? ` (списано без врача ≈ ${somText(d.usedSom)}${d.lossesSom > 0 ? `, потери ≈ ${somText(d.lossesSom)}` : ''}; на приёмы врачей и личные склады — их)`
               : ` (списано всего ≈ ${somText(d.usedSom)}${d.lossesSom > 0 ? `, потери ≈ ${somText(d.lossesSom)}` : ''}, из них в строках врачей за клинику ≈ ${somText(d.clinicMaterialsSom)})`}</span></dt>
           <dd className="num">{signedSom(supply)}</dd></div>
+        )}
+        {own && doctorsMaterials > 0 && (
+          <div className="hint small" aria-label="Материалы врачей со склада клиники"><dt>Материалы врачей со склада клиники: ≈ {somText(doctorsMaterials)} (за счёт врачей, уже в «Материалах» их строк)</dt><dd className="num">справочно</dd></div>
         )}
         {d.selfEmployedExpensesSom > 0 && (
           <div><dt>Расходы частных врачей, записанные в «Расходы»</dt><dd className="num">−{somText(d.selfEmployedExpensesSom)}</dd></div>
