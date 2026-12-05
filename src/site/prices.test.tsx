@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { priceTopicFor } from '../lib/serviceSearch'
@@ -55,7 +55,7 @@ test('страница цен: заголовок, клиника с ценой 
   expect(screen.getByRole('region', { name: 'Где дешевле' })).toHaveTextContent('Самая доступная цена на удаление зуба в Оше — Дент Ош Тест, от 1 200 сом')
   expect(screen.getByRole('region', { name: 'Где дешевле' })).toHaveTextContent('окончательная цена — после осмотра')
   expect(asked).toBe('?city=osh')
-  expect(document.title).toBe('Удаление зуба в Оше — цены в 1 клинике | Tish')
+  await waitFor(() => expect(document.title).toBe('Удаление зуба в Оше — цены в 1 клинике | Tish'))
   const row = within(screen.getByRole('list', { name: 'Клиники и цены' })).getAllByRole('listitem')[0]!
   expect(within(row).getByRole('link', { name: 'Дент Ош Тест' })).toHaveAttribute('href', '/c/osh1')
   expect(row).toHaveTextContent(/от 1\s200 сом/)

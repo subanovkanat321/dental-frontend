@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { server } from '../test/server'
@@ -30,7 +30,7 @@ test('статья: текст, чек-лист, «≈ полная цена», 
   server.use(http.get('*/web/articles/skolko-stoit-implant', () => HttpResponse.json(PAGE)))
   render(<Articles />)
   expect(await screen.findByRole('heading', { level: 1, name: 'Сколько стоит имплант в Бишкеке' })).toBeInTheDocument()
-  expect(document.title).toBe('Сколько стоит имплант в Бишкеке | Tish')
+  await waitFor(() => expect(document.title).toBe('Сколько стоит имплант в Бишкеке | Tish'))
   expect(screen.getByText('коронка на имплант')).toBeInTheDocument()
   expect(screen.getByText('✅ Что уточнить, когда сравниваете цены')).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Сколько стоит всё лечение' })).toHaveTextContent(/≈ от 65\s000 сом/)
