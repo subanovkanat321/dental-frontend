@@ -7,6 +7,7 @@ import { sectionsOf } from '../layout/menuSections'
 import { subsOf } from '../layout/nav'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { resetIntent } from './intent'
 import { search } from './match'
 import { loadRecent, pushRecent, RECENT_KEY } from './recent'
 import { buildIndex, synonymCount } from './searchIndex'
@@ -29,6 +30,7 @@ const assistant: Me = { ...me, admin: false, doctorId: undefined, assistantOf: [
 const manager: Me = { ...me, doctor: false, admin: false, platform: true, owner: false, clinic: undefined, doctorId: undefined }
 
 afterEach(() => {
+  resetIntent()
   localStorage.clear()
   vi.unstubAllGlobals()
 })
