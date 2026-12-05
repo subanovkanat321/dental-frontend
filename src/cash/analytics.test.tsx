@@ -213,13 +213,94 @@ test('аналитика: выручка по дням — оплат нет', a
   expect(within(chart).queryByRole('group')).not.toBeInTheDocument()
 })
 
-test('«Аналитика»: под «30 дней / Месяц» — какие именно дни считаются', async () => {
+test('«Аналитика»: под переключателем периода — какие именно дни считаются', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
   renderApp()
   await userEvent.click(await findSub('Аналитика'))
   expect(await screen.findByLabelText('Даты периода')).toHaveTextContent('последние 30 дней по сегодня')
   await userEvent.click(screen.getByRole('button', { name: 'Месяц' }))
   expect(screen.getByLabelText('Даты периода')).toHaveTextContent(/с 1-го числа|месяц только начался/)
+})
+
+test('«Аналитика»: один переключатель периода на экран — его слушают все карточки, кроме «6 месяцев» и «12 недель»', async () => {
+  const today = todayIn()
+  const asked = { revenue: [] as string[], load: [] as string[], conversion: [] as string[], sources: [] as string[], promo: [] as string[] }
+  const range = (request: Request) => {
+    const q = new URL(request.url).searchParams
+    return `${q.get('from')}..${q.get('to')}`
+  }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/appointments/revenue', ({ request }) => {
+      asked.revenue.push(range(request))
+      return HttpResponse.json({
+        totalSom: 0, paidCount: 0, unpaidCount: 0, byMethod: {}, days: [], freeCount: 0, prepaidCount: 0, debtCount: 0, debtSom: 0,
+        partialCount: 0, partialDebtSom: 0, discountCount: 0, discountSom: 0,
+      } satisfies Schemas['RevenueView'])
+    }),
+    http.get('*/api/appointments/load', ({ request }) => {
+      asked.load.push(range(request))
+      return HttpResponse.json({ from: today, to: today, plannedMinutes: 0, bookedMinutes: 0, doneMinutes: 0, doctors: [], chairs: [] } satisfies Schemas['OwnerReportsLoadView'])
+    }),
+    http.get('*/api/appointments/conversion', ({ request }) => {
+      asked.conversion.push(range(request))
+      return HttpResponse.json({
+        from: today, to: today, booked: 0, done: 0, cancelled: 0, noShow: 0, waiting: 0, patients: 0, continued: 0, newPatients: 0, returningPatients: 0, money: false,
+      } satisfies Schemas['OwnerReportsConversionView'])
+    }),
+    http.get('*/api/appointments/sources', ({ request }) => {
+      asked.sources.push(range(request))
+      return HttpResponse.json({ newPatients: [], firstVisits: 0, repeatVisits: 0 })
+    }),
+    http.get('*/api/appointments/promo-codes', ({ request }) => {
+      asked.promo.push(range(request))
+      return HttpResponse.json({ money: true, rows: [] })
+    }),
+    http.get('*/api/appointments/stats', () => HttpResponse.json([])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Аналитика'))
+  // Переключатель периода — один (раньше над загрузкой был второй: «Эта неделя / Этот месяц / Свои даты»)
+  // «Tish принёс» — своя карточка со своим окном (месяц / 3 месяца / с начала, считает сервер) — её группа отдельно
+  expect(await screen.findAllByRole('group', { name: 'Период аналитики' })).toHaveLength(1)
+  expect(screen.queryByRole('group', { name: 'Период загрузки и конверсии' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Эта неделя' })).not.toBeInTheDocument()
+  const last30 = `${addDays(today, -29)}..${today}`
+  await waitFor(() => expect(asked.load).toContain(last30))
+  expect(asked.conversion).toContain(last30)
+  expect(asked.revenue).toContain(last30)
+  expect(asked.sources).toContain(last30)
+  // Заголовки карточек периода — с периодом; у карточек со своим окном — окно в заголовке
+  expect(screen.getByRole('heading', { name: /^Загрузка врачей за 30 дней/ })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Выручка по дням за 30 дней' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Растём или нет? · 6 месяцев' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Сколько теряем на неявках · 12 недель' })).toBeInTheDocument()
+
+  // «Неделя» — выручка и источники с понедельника по сегодня, загрузка и конверсия — вся неделя (с записанным впереди)
+  await user.click(screen.getByRole('button', { name: 'Неделя' }))
+  const monday = (() => { const d = new Date(`${today}T12:00:00Z`); return addDays(today, -((d.getUTCDay() + 6) % 7)) })()
+  await waitFor(() => expect(asked.load).toContain(`${monday}..${addDays(monday, 6)}`))
+  expect(asked.conversion).toContain(`${monday}..${addDays(monday, 6)}`)
+  await waitFor(() => expect(asked.sources).toContain(`${monday}..${today}`))
+  expect(asked.revenue).toContain(`${monday}..${today}`)
+  await waitFor(() => expect(asked.promo).toContain(`${monday}..${today}`))
+  expect(screen.getByRole('heading', { name: 'Выручка по дням за эту неделю' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /^Конверсия пациентов за эту неделю/ })).toBeInTheDocument()
+
+  // «Свои даты» — тот же период у всех карточек
+  await user.click(screen.getByRole('button', { name: 'Свои даты' }))
+  fireEvent.change(screen.getByLabelText('С какого дня'), { target: { value: addDays(today, -9) } })
+  const ten = `${addDays(today, -9)}..${today}`
+  await waitFor(() => expect(asked.load).toContain(ten))
+  await waitFor(() => expect(asked.revenue).toContain(ten))
+  expect(asked.sources).toContain(ten)
+  // «с» позже «по» — ошибка, карточки периода не спрашивают сервер; «6 месяцев» и «12 недель» остаются
+  fireEvent.change(screen.getByLabelText('С какого дня'), { target: { value: addDays(today, 5) } })
+  expect(screen.getByText('Период — до года, «с» не позже «по».')).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Выручка по дням' })).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Выручка за 6 месяцев' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Неявки по неделям' })).toBeInTheDocument()
 })
 
 test('аналитика: загрузка врачей и кресел — свободные сверху, меньше 50 % подсвечено; конверсия со средним чеком', async () => {

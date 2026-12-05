@@ -70,7 +70,7 @@ export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patient
  * (красные) — «Лист ожидания» с теми, кого пора позвать (patientsCounts.ts). Иначе давний лист держал бы число у
  * «Пациентов» неделями.
  */
-const QUIET_TOTALS: ReadonlySet<string> = new Set(['patients/waitlist'])
+const QUIET_TOTALS: ReadonlySet<string> = new Set(['patients/waitlist', 'patients/comeback'])
 
 /** Заметное ли число у подраздела: `loud` — набор от Shell (LOUD + то, что заметно сейчас), без него — LOUD. */
 export function isLoud(loud: ReadonlySet<string> | undefined, page: Page, key: string): boolean {

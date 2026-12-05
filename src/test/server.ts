@@ -168,6 +168,17 @@ export const server = setupServer(
     messageText: 'Здравствуйте, {имя}!', history: [] } satisfies Schemas['SegmentServiceMembers'])),
   http.get('*/api/patient-groups/results', () => HttpResponse.json({ days: 90, messaged: 0, messagedBooked: 0, called: 0, calledBooked: 0 } satisfies Schemas['SegmentServiceResults'])),
   http.get('*/api/comebacks/result', () => HttpResponse.json({ invited: 0, returned: 0, returnedPlanSom: 0, paidSom: 0 })),
+  // «💎 План есть, не записались» (2026-12-05): по умолчанию пусто — ни плашки, ни плитки, ни числа у «Позвать снова»
+  http.get('*/api/comebacks/plans', () => HttpResponse.json({ patients: [], total: 0, totalSom: 0, allPatients: 0, allSom: 0, days: 30,
+    doctors: [] } satisfies Schemas['ComebacksPlanBoard'])),
+  // «Tish принёс» и показ клиники в «Результатах»: по умолчанию ноль и выключено
+  http.get('*/api/tish-effect', () => HttpResponse.json({ period: 'QUARTER', from: '2026-09-06', to: '2026-12-05', effect: {
+    totalSom: 0, newPatients: { patients: 0, came: 0, revenueSom: 0, channels: [] }, returned: { patients: 0, revenueSom: 0, invited: 0, autoInvited: 0 },
+    debts: { patients: 0, collectedSom: 0 }, planStages: { stages: 0, patients: 0, som: 0 },
+    noShows: { reminded: 0, remindedNoShow: 0, notReminded: 0, notRemindedNoShow: 0 }, selfBooking: { appointments: 0, selfBooked: 0 },
+  } } satisfies Schemas['TishEffectControllerView'])),
+  http.get('*/api/clinic/results-sharing', () => HttpResponse.json({ shown: false } satisfies Schemas['ResultsSharingControllerSharing'])),
+  http.get('*/web/results', () => HttpResponse.json({ days: 90, shown: [], at: '2026-12-05T10:00:00Z' } satisfies Schemas['PublicResultsControllerResults'])),
   http.get('*/api/appointments/:id/visit-report', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/clinic/visit-report-ai', () => HttpResponse.json({ available: false, on: false } satisfies Schemas['VisitReportControllerAiSetting'])),
   http.get('*/api/patients/:id/family', () => new HttpResponse(null, { status: 204 })),

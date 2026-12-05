@@ -166,6 +166,65 @@ test('регистратура: «К оплате на кассе» — нажа
   expect(paid).toEqual({ amountSom: 4000, method: 'CASH' })
 })
 
+test('«К оплате на кассе» и «Долги» не пересекаются: сегодня — у кассы, прошлые дни без оплаты — в долгах; итоги без задвоения', async () => {
+  const today = todayIn()
+  const earlier = addDays(today, -3)
+  // Вымышленные пациенты: «на кассу» сегодня и три дня назад, частичная оплата — долг
+  const toPay = [
+    debt(41, 'Тестова Айпери', { chargeSom: 4000, debtSom: 4000 }),
+    debt(42, 'Примеров Бакыт', { chargeSom: 3000, debtSom: 3000, startAt: `${earlier}T05:00:00Z` }),
+  ]
+  const debts = [debt(43, 'Образцова Жылдыз', { chargeSom: 5000, paidSom: 3000, debtSom: 2000, startAt: `${addDays(today, -10)}T05:00:00Z` })]
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, hasReception: true })),
+    http.get('*/api/appointments/to-pay', () => HttpResponse.json(toPay)),
+    http.get('*/api/appointments/debts', () => HttpResponse.json(debts)),
+  )
+  renderApp()
+  const atDesk = await screen.findByRole('table', { name: 'К оплате на кассе' })
+  // У кассы — только сегодняшний приём
+  expect(within(atDesk).getAllByRole('row')).toHaveLength(2)
+  expect(atDesk).toHaveTextContent('Тестова Айпери')
+  expect(atDesk).not.toHaveTextContent('Примеров Бакыт')
+  expect(screen.getByRole('heading', { name: /^К оплате на кассе · 4\s000 сом$/ })).toBeInTheDocument()
+  expect(screen.getByText(/Приём сегодня, пациент ещё у стойки/)).toBeInTheDocument()
+
+  // Долги — частичная оплата и «на кассу» три дня назад (с пометкой); сегодняшнего нет; итог 2 000 + 3 000
+  const owed = await screen.findByRole('table', { name: 'Долги пациентов' })
+  await waitFor(() => expect(owed).toHaveTextContent('Примеров Бакыт'))
+  expect(owed).toHaveTextContent('Образцова Жылдыз')
+  expect(owed).not.toHaveTextContent('Тестова Айпери')
+  expect(within(owed).getByText('не оплатил на кассе').closest('tr')).toHaveTextContent('Примеров Бакыт')
+  expect(screen.getByRole('heading', { name: /^Долги пациентов · 5\s000 сом$/ })).toBeInTheDocument()
+  expect(screen.getByText(/Всё неоплаченное, кроме сегодняшних «К оплате»/)).toBeInTheDocument()
+
+  // «Должники» — те же долги: итог тот же, прошлые «на кассу» — своим блоком; сегодняшнего нет
+  await userEvent.click(await findSub('Должники'))
+  const tiles = await screen.findByRole('list', { name: 'Итог' })
+  expect(tiles).toHaveTextContent(/Должны всего5\s000 сом/)
+  expect(tiles).toHaveTextContent(/Пациентов2/)
+  expect(tiles).toHaveTextContent(/Не оплатили на кассе1 · 3\s000 сом/)
+  const missed = screen.getByRole('region', { name: 'Не оплатили на кассе в день приёма' })
+  expect(missed).toHaveTextContent('Примеров Бакыт')
+  expect(screen.queryByText('Тестова Айпери')).not.toBeInTheDocument()
+})
+
+test('регистратура: прошлые «на кассу» без оплаты — не в «К оплате», а отдельной карточкой (долгов она не видит)', async () => {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined, hasReception: true })),
+    http.get('*/api/appointments/to-pay', () => HttpResponse.json([
+      debt(51, 'Пробная Асель', { chargeSom: 2500, debtSom: 2500 }),
+      debt(52, 'Вымышленный Эрлан', { chargeSom: 1500, debtSom: 1500, startAt: `${addDays(todayIn(), -1)}T05:00:00Z` }),
+    ])),
+  )
+  renderApp()
+  const atDesk = await screen.findByRole('table', { name: 'К оплате на кассе' })
+  expect(atDesk).toHaveTextContent('Пробная Асель')
+  expect(atDesk).not.toHaveTextContent('Вымышленный Эрлан')
+  expect(screen.getByRole('table', { name: 'Не оплатили в день приёма' })).toHaveTextContent('Вымышленный Эрлан')
+  expect(screen.queryByRole('table', { name: 'Долги пациентов' })).not.toBeInTheDocument()
+})
+
 test('«Врачи работают независимо»: владелец (админ без своего приёма) видит всю кассу; админ-врач — только свою', async () => {
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json({ ...me, doctorId: undefined, platform: false, clinic: { ...me.clinic, independentDoctors: true } })),

@@ -3,6 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useTaskSummary } from '../tasks/api'
 import { openSub } from '../lib/sub'
+import { splitToPay } from '../lib/debt'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { openClinic, type Page } from '../lib/route'
@@ -33,6 +34,7 @@ import { colorOf as doctorColor, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, NoteToast } from './BookedToast'
 import { RequestsBanner } from './RequestsBanner'
+import { PlanTile } from '../patients/PlanTile'
 import { CallbacksDialog } from './Callbacks'
 import { useLeads, type Lead } from '../patients/leadsApi'
 import { itemOf } from '../lib/route'
@@ -365,6 +367,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
     queryFn: () => unwrap(api.GET('/api/appointments/to-pay')),
     enabled: seesToPay(me),
   })
+  // «К оплате» — только сегодняшние (пациент у стойки), как в «Касса → Деньги»; прошлые дни — уже долг (lib/debt.ts)
+  const atDesk = splitToPay(toPay.data).atDesk.length
   const supplies = useQuery({
     queryKey: ['supplies', null],
     queryFn: () => unwrap(api.GET('/api/supplies')),
@@ -526,6 +530,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
       <section className="schedule-main">
         {/* «🆕 N заявок на запись» — заявки пациентов на любой день, во всех видах; «Открыть» — карточка на дне приёма */}
         <RequestsBanner me={me} onOpen={(a) => { setDate(dateOf(a.startAt)); setSide({ kind: 'appointment', id: a.id, fallback: a }) }} />
+        {/* «💎 N пациентов с планом ждут звонка» — пока такие есть; ✕ — до завтра (patients/PlanTile) */}
+        <PlanTile me={me} />
         {/* Телефон: без заголовка дня — день выбирают в ленте (там же месяц и «📅 другой день») */}
         {(!dayList || listMode) && (
           <header ref={toolbar} className="toolbar schedule-toolbar">
@@ -592,7 +598,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
 
         <ListCols on={listOne} aside={aside && dayList && (
           <ListAside date={date} today={today} all={all.filter((x) => x.doctorId === dayList[0]!.id)} doctor={{ id: dayList[0]!.id, name: dayList[0]!.fullName ?? '' }}
-            requests={requests} waiting={waiting} toPay={toPay.data?.length ?? 0} low={low}
+            requests={requests} waiting={waiting} toPay={atDesk} low={low}
             onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onNavigate={onNavigate} onDate={setDate}
             extra={<>
               {tasksChip(false)}
@@ -610,7 +616,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             {/* Телефон: только то, что нужно сделать сейчас, — заявки и оплата на кассе. «Ждём ответа» видно в строках
                 дня, «склад: мало» — в «Складе» и сообщением бота: на главной это было лишнее. Деньги — одной суммой «За день» в
                 шапке дня (2026-11-30: чип «… сом мой день» убрали, он — в «Касса → Мой заработок») */}
-            {(requests.length > 0 || (toPay.data?.length ?? 0) > 0 || overdueTasks > 0) && (
+            {(requests.length > 0 || atDesk > 0 || overdueTasks > 0) && (
               <div className="today-strip compact" role="group" aria-label="Требует внимания">
                 {tasksChip(true)}
                 {requests.length > 0 && (
@@ -618,8 +624,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                     <b>{requests.length}</b> {requests.length === 1 ? 'заявка' : 'заявки'}
                   </button>
                 )}
-                {(toPay.data?.length ?? 0) > 0 && (
-                  <button type="button" className="stat s-cashier" onClick={() => onNavigate?.('cash')}><b>{toPay.data!.length}</b> к оплате</button>
+                {atDesk > 0 && (
+                  <button type="button" className="stat s-cashier" onClick={() => onNavigate?.('cash')}><b>{atDesk}</b> к оплате</button>
                 )}
               </div>
             )}
@@ -647,10 +653,10 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                     <b>{waiting.length}</b> ждут ответа
                   </button>
                 )}
-                {(toPay.data?.length ?? 0) > 0 && (
+                {atDesk > 0 && (
                   <button type="button" className="stat s-cashier" onClick={() => onNavigate?.('cash')}
-                    aria-label={`${toPay.data!.length} ждут оплаты на кассе`} title="Ждут оплаты на кассе">
-                    <b>{toPay.data!.length}</b> к оплате
+                    aria-label={`${atDesk} ждут оплаты на кассе`} title="Ждут оплаты на кассе">
+                    <b>{atDesk}</b> к оплате
                   </button>
                 )}
                 {/* «Список» на компьютере: сумма — «За день» в шапке дня (DayList), второй такой же плашки не нужно */}
@@ -665,7 +671,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                     <b>{low}</b> мало на складе
                   </button>
                 )}
-                {!requests.length && !waiting.length && !toPay.data?.length && !low && (
+                {!requests.length && !waiting.length && !atDesk && !low && (
                   <span className="stat s-quiet calm" title="Всё под контролем: заявок и срочных дел нет" aria-label="Всё под контролем: заявок и срочных дел нет">✓ Всё спокойно</span>
                 )}
               </div>
@@ -847,7 +853,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
         </ListCols>
       </section>
       {summary && (
-        <DaySummary date={date} today={today} all={all} requests={requests} waiting={waiting} toPay={toPay.data?.length ?? 0}
+        <DaySummary date={date} today={today} all={all} requests={requests} waiting={waiting} toPay={atDesk}
           revenueSom={revenue.data ? revenue.data.totalSom : null} earnings={earnings.data ?? null} onOpenEarnings={openEarnings} low={low} free={shown.length > 0 && date >= today ? free : []}
           doctorName={(id) => doctors.find((d) => d.id === id)?.fullName ?? ''}
           onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onBook={bookAt} onNavigate={onNavigate} onClose={toggleSummary} startFull={summaryClicked} />

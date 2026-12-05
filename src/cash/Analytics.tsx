@@ -4,12 +4,13 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { changeOf, datesText, periodText } from '../lib/compare'
 import { sourceLabel } from '../lib/sources'
-import { addDays, monthRange, somText, todayIn, weekLabel, ZONE } from '../lib/time'
+import { addDays, monthRange, somText, todayIn, weekLabel, weekStart, ZONE } from '../lib/time'
 import { MonthPicker } from '../layout/MonthPicker'
 import { Donut, type DonutPart } from '../lib/Donut'
 import { percents } from '../lib/parts'
 import { HBars } from './HBars'
 import { TishChart } from './TishChart'
+import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
 import { BotTile } from './BotTile'
 import { GroupsTile } from './GroupsTile'
@@ -48,64 +49,123 @@ function short(som: number): string {
  * растём ли (выручка 6 месяцев), ровно ли идут деньги (по дням периода), кто сколько приносит (врачи), что приносит деньги (услуги),
  * откуда приходят новые пациенты (и сколько возвращается), сколько теряем на неявках (недели). Считает сервер — здесь только рисуем.
  */
-/** Период блоков «врачи» и «услуги»: последние 30 дней (по умолчанию — не пусто в начале месяца) или месяц. */
-type Period = { label: string; from: string; to: string; months: string[] }
+/**
+ * Период «Аналитики» — один на весь экран (с 2026-12-05; раньше было два: «30 дней / Месяц» в шапке и «Эта неделя /
+ * Этот месяц / Свои даты» над загрузкой — их путали). Его слушают все карточки, кроме тех, у кого своё окно в
+ * заголовке: «Растём или нет? · 6 месяцев» и «Сколько теряем на неявках · 12 недель».
+ * По умолчанию — «30 дней»: в начале месяца «Месяц» почти пуст, а 30 дней — нет.
+ */
+type Kind = 'week' | 'days30' | 'month' | 'custom'
+const KINDS: [Kind, string][] = [['week', 'Неделя'], ['days30', '30 дней'], ['month', 'Месяц'], ['custom', 'Свои даты']]
 
-function last30(): Period {
-  const to = todayIn()
-  const from = addDays(to, -29)
-  const months = from.slice(0, 7) === to.slice(0, 7) ? [to.slice(0, 7)] : [from.slice(0, 7), to.slice(0, 7)]
-  return { label: 'за 30 дней', from, to, months }
+/**
+ * from–to — прошедшие дни периода (выручка, приёмы, источники: будущее денег не даёт); end — конец периода целиком:
+ * у недели и месяца — с днями впереди, для загрузки и конверсии (там важно и уже записанное).
+ */
+type Period = { kind: Kind; label: string; from: string; to: string; end: string; months: string[] }
+type Range = { from: string; to: string }
+
+/** Месяцы 'YYYY-MM' от from до to — отчёт по приёмам сервер отдаёт помесячно. */
+function monthsOf(from: string, to: string): string[] {
+  const out: string[] = []
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7) && out.length < 14; m = monthBack(m, -1)) out.push(m)
+  return out
+}
+
+function periodOf(kind: Kind, month: string, custom: Range, today: string): Period {
+  const past = (from: string, end: string, label: string): Period => {
+    const to = end > today ? (from > today ? from : today) : end
+    return { kind, label, from, to, end, months: monthsOf(from, to) }
+  }
+  if (kind === 'week') {
+    const from = weekStart(today)
+    return past(from, addDays(from, 6), 'за эту неделю')
+  }
+  if (kind === 'month') {
+    const r = monthRange(month)
+    return past(r.from, r.to, `· ${longMonth(month)}`)
+  }
+  if (kind === 'custom') return past(custom.from, custom.to, `за ${datesText(custom)}`)
+  return past(addDays(today, -29), today, 'за 30 дней')
+}
+
+/** Какие именно дни считаются — мелко рядом с переключателем. */
+function periodNote(p: Period, today: string): string {
+  const days = p.kind === 'week' ? periodText('week', p, today)
+    : p.kind === 'month' ? periodText('month', p, today)
+      : p.kind === 'days30' ? `${datesText(p)} — последние 30 дней по сегодня`
+        : datesText(p)
+  return p.end > p.to ? `${days} · загрузка и конверсия — по ${datesText({ from: p.end, to: p.end })}, с уже записанным` : days
 }
 
 export function AnalyticsTab({ me, doctorId, seesAll }: { me: Me; doctorId: number | null; seesAll: boolean }) {
-  const [month, setMonth] = useState<string | null>(null)
+  const today = todayIn()
+  const [kind, setKind] = useState<Kind>('days30')
+  const [month, setMonth] = useState(today.slice(0, 7))
+  const [custom, setCustom] = useState<Range>({ from: addDays(today, -29), to: today })
   const scope = doctorId == null ? {} : { doctorId }
-  const period: Period = month ? { label: `· ${longMonth(month)}`, ...rangeOf(month), months: [month] } : last30()
+  const period = periodOf(kind, month, custom, today)
+  // Свои даты — до года, «с» не позже «по» (загрузку дальше сервер не считает)
+  const valid = kind !== 'custom' || (custom.from <= custom.to && custom.from >= addDays(custom.to, -366))
   return (
     <>
-      {/* Период — в строку шапки «Кассы»; какие именно дни считаются — мелко рядом (в начале месяца
-          «Месяц» почти пуст, а «30 дней» — нет) */}
+      {/* Один период — в строку шапки «Кассы», как в других подразделах; какие дни считаются — мелко рядом */}
       <HeadTools>
         <div className="analytics-filter" role="group" aria-label="Период аналитики">
           <div className="segments">
-            <button type="button" aria-pressed={month == null} onClick={() => setMonth(null)}>30 дней</button>
-            <button type="button" aria-pressed={month != null} onClick={() => setMonth(month ?? todayIn().slice(0, 7))}>Месяц</button>
+            {KINDS.map(([key, title]) => (
+              <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)}>{title}</button>
+            ))}
           </div>
-          {month && <MonthPicker label="Месяц аналитики" value={month} max={todayIn().slice(0, 7)} onChange={setMonth} />}
+          {kind === 'month' && <MonthPicker label="Месяц аналитики" value={month} max={today.slice(0, 7)} onChange={setMonth} />}
+          {kind === 'custom' && (
+            <span className="load-dates">
+              <label>с <input type="date" aria-label="С какого дня" value={custom.from} max={custom.to}
+                onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} /></label>
+              <label>по <input type="date" aria-label="По какой день" value={custom.to} min={custom.from}
+                onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} /></label>
+            </span>
+          )}
         </div>
-        <span className="head-note" aria-label="Даты периода">
-          {month ? periodText('month', period, todayIn()) : `${datesText(period)} — последние 30 дней по сегодня`}
-        </span>
+        {valid && <span className="head-note" aria-label="Даты периода">{periodNote(period, today)}</span>}
       </HeadTools>
-      {/* «Пациенты от Tish» — одна цифра для руководителя: выручка клиники, только тому, кто видит всех врачей */}
-      {seesAll && doctorId == null && <TishChart month={month} />}
+      {!valid && <p className="error">Период — до года, «с» не позже «по».</p>}
+      {/* «Tish принёс» (2026-12-05) — первым: сколько денег дала программа и как считали; руководителю (выручка клиники) */}
+      {seesAll && doctorId == null && <TishEffect />}
+      {/* «Пациенты от Tish» — одна цифра для руководителя: выручка клиники, только тому, кто видит всех врачей; помесячно —
+          выбранный месяц, иначе текущий (месяц — в заголовке карточки) */}
+      {seesAll && doctorId == null && <TishChart month={kind === 'month' ? month : null} />}
       {/* «Бросили лечение» — свои пациенты врача или вся клиника (сервер); выбран другой врач — не показываем */}
       {(doctorId == null || doctorId === me.doctorId) && <DroppedTile />}
       {/* Сколько пациентов в боте — вся клиника (ассистенту сервер считает только его врачей); выбран врач — не показываем */}
       {doctorId == null && <BotTile />}
       {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}
       {/* «Приведи друга» (2026-11-24): выручка клиники — тому, кто видит всех врачей */}
-      {seesAll && doctorId == null && <ReferralTile from={period.from} to={period.to} />}
-      {/* Загрузка врачей и кресел, конверсия (шаг 5Б) — свой период: неделя, месяц, даты; кто что видит — решает сервер */}
-      <LoadReports doctorId={doctorId} leads={(me.admin || me.reception) === true} />
-      <MonthsChart month={month ?? todayIn().slice(0, 7)} scope={scope} />
-      <DaysChart key={`${period.from}-${period.to}`} period={period} scope={scope} />
-      {seesAll && doctorId == null && (me.doctors ?? []).filter((d) => d.active !== false).length > 1 && <DoctorsChart me={me} period={period} />}
-      <ServicesChart period={period} scope={scope} />
-      <div className="chart-pair">
-        <MethodsChart period={period} scope={scope} />
-        <OutcomesChart period={period} scope={scope} />
-      </div>
-      <LoadHeatmap period={period} scope={scope} />
-      <div className="chart-pair">
-        <SourcesChart period={period} scope={scope} />
-        <VisitsChart period={period} scope={scope} />
-      </div>
-      <PromoChart period={period} scope={scope} />
-      <CancelReasonsChart period={period} scope={scope} />
-      {/* Диагнозы МКБ-10 (шаг 3) — врачам и руководителю: числа по кодам, без пациентов */}
-      {(me.admin || me.doctorId != null) && <DiagnosesChart period={period} scope={scope} />}
+      {valid && seesAll && doctorId == null && <ReferralTile from={period.from} to={period.to} />}
+      {/* Загрузка врачей и кресел, конверсия (шаг 5Б) — тот же период, но целиком (с записанным впереди); кто что видит — сервер */}
+      {valid && <LoadReports range={{ from: period.from, to: period.end }} label={period.label} doctorId={doctorId}
+        leads={(me.admin || me.reception) === true} />}
+      <MonthsChart month={kind === 'month' ? month : today.slice(0, 7)} scope={scope} />
+      {valid && (
+        <>
+          <DaysChart key={`${period.from}-${period.to}`} period={period} scope={scope} />
+          {seesAll && doctorId == null && (me.doctors ?? []).filter((d) => d.active !== false).length > 1 && <DoctorsChart me={me} period={period} />}
+          <ServicesChart period={period} scope={scope} />
+          <div className="chart-pair">
+            <MethodsChart period={period} scope={scope} />
+            <OutcomesChart period={period} scope={scope} />
+          </div>
+          <LoadHeatmap period={period} scope={scope} />
+          <div className="chart-pair">
+            <SourcesChart period={period} scope={scope} />
+            <VisitsChart period={period} scope={scope} />
+          </div>
+          <PromoChart period={period} scope={scope} />
+          <CancelReasonsChart period={period} scope={scope} />
+          {/* Диагнозы МКБ-10 (шаг 3) — врачам и руководителю: числа по кодам, без пациентов */}
+          {(me.admin || me.doctorId != null) && <DiagnosesChart period={period} scope={scope} />}
+        </>
+      )}
       <NoShowChart scope={scope} />
     </>
   )
@@ -143,7 +203,7 @@ function MonthsChart({ month, scope }: { month: string; scope: { doctorId?: numb
   const i = picked ?? 5
   return (
     <section className="card-block chart" aria-label="Выручка за 6 месяцев">
-      <h2>Растём или нет?</h2>
+      <h2>Растём или нет? <span className="hint chart-window">· 6 месяцев</span></h2>
       {data.some((q) => q.isPending) ? <Loading /> : failed(data) ? <p className="error">{failed(data)}</p> : (
         <>
           <p className="chart-headline"><b>{somText(last)}</b> за {longMonth(months[full]!)}
@@ -183,6 +243,9 @@ const dayText = (d: string) => `${DOW[at(d).getUTCDay()]}, ${DAY_MONTH.format(at
  * у выбранного дня под графиком. Клавиатура: один столбик в Tab, ← → — соседний день, у каждого
  * столбика своя подпись для экранного диктора.
  */
+/** Дольше — столбики уже 3px на телефоне: «по дням» не рисуем, помесячно — «Растём или нет?». */
+const MAX_DAYS = 93
+
 function DaysChart({ period, scope }: { period: Period; scope: { doctorId?: number } }) {
   // Тот же запрос и ключ, что у «Как платят»: второй раз на сервер не ходим
   const data = useQuery({
@@ -192,7 +255,8 @@ function DaysChart({ period, scope }: { period: Period; scope: { doctorId?: numb
   // Сервер отдаёт только дни с оплатами — пустые дни дорисовываем нулём
   const byDate = new Map((data.data?.days ?? []).map((d) => [d.date, d.totalSom]))
   const dates: string[] = []
-  for (let d = period.from; d <= period.to && dates.length < 62; d = addDays(d, 1)) dates.push(d)
+  for (let d = period.from; d <= period.to && dates.length <= MAX_DAYS; d = addDays(d, 1)) dates.push(d)
+  const tooLong = dates.length > MAX_DAYS
   const values = dates.map((d) => byDate.get(d) ?? 0)
   const total = values.reduce((s, v) => s + v, 0)
   const worked = values.filter((v) => v > 0).length
@@ -211,7 +275,8 @@ function DaysChart({ period, scope }: { period: Period; scope: { doctorId?: numb
   return (
     <section className="card-block chart" aria-label="Выручка по дням">
       <h2>Выручка по дням {period.label}</h2>
-      {data.isPending ? <Loading />
+      {tooLong ? <EmptyState compact title="Период длиннее 3 месяцев — по дням не рисуем">Помесячно — в «Растём или нет?».</EmptyState>
+        : data.isPending ? <Loading />
         : data.error ? <p className="error">{data.error.message}</p>
           : !total ? <EmptyState compact title="Оплат за этот период нет" /> : (
             <>
@@ -600,7 +665,7 @@ function NoShowChart({ scope }: { scope: { doctorId?: number } }) {
   const max = Math.max(1, ...weeks.map((w) => w.done + w.noShow))
   return (
     <section className="card-block chart" aria-label="Неявки по неделям">
-      <h2>Сколько теряем на неявках</h2>
+      <h2>Сколько теряем на неявках <span className="hint chart-window">· 12 недель</span></h2>
       {stats.isPending ? <Loading /> : share == null ? <EmptyState compact title="Отмеченных приёмов за 12 недель пока нет" /> : (
         <>
           <p className="chart-headline"><b>{share}%</b> приёмов — неявка<span className="hint"> · {noShow} из {done + noShow} за 12 недель</span></p>
