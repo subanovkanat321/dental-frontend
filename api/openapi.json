@@ -1559,6 +1559,43 @@
         }
       }
     },
+    "/api/platform/directory/{id}" : {
+      "put" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "platformDirectoryUpdate",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CityDirectoryViewsEntryDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CityDirectoryViewsEntryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/clinics/{id}/verification" : {
       "put" : {
         "tags" : [ "platform-controller" ],
@@ -9813,6 +9850,53 @@
         }
       }
     },
+    "/api/platform/directory" : {
+      "get" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "platformDirectory",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CityDirectoryViewsEntryView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "platformDirectoryCreate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CityDirectoryViewsEntryDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CityDirectoryViewsEntryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/clinics" : {
       "get" : {
         "tags" : [ "platform-controller" ],
@@ -13949,6 +14033,42 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DoctorAdminView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/directory/{id}/copy" : {
+      "post" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "directoryCopy",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CityDirectoryViewsCopy"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CityDirectoryViewsCopied"
                 }
               }
             }
@@ -21065,6 +21185,36 @@
         }
       }
     },
+    "/api/directory" : {
+      "get" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "directoryList",
+        "parameters" : [ {
+          "name" : "kind",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CityDirectoryViewsEntryView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/diagnoses/suggest" : {
       "get" : {
         "tags" : [ "diagnosis-controller" ],
@@ -25488,6 +25638,175 @@
           }
         },
         "required" : [ "expenseId" ]
+      },
+      "CityDirectoryViewsBranchDraft" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "district" : {
+            "type" : "string"
+          },
+          "hours" : {
+            "type" : "string"
+          },
+          "phones" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CityDirectoryViewsEntryDraft" : {
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "kinds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "what" : {
+            "type" : "string"
+          },
+          "site" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "number"
+          },
+          "reviews" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "delivery" : {
+            "type" : "boolean"
+          },
+          "wholesale" : {
+            "type" : "boolean"
+          },
+          "clinicLab" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "branches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CityDirectoryViewsBranchDraft"
+            }
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "CityDirectoryViewsBranchView" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "district" : {
+            "type" : "string"
+          },
+          "hours" : {
+            "type" : "string"
+          },
+          "phones" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "phones" ]
+      },
+      "CityDirectoryViewsEntryView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "kinds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "what" : {
+            "type" : "string"
+          },
+          "site" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "number"
+          },
+          "reviews" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "delivery" : {
+            "type" : "boolean"
+          },
+          "wholesale" : {
+            "type" : "boolean"
+          },
+          "clinicLab" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "whatsapp" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "branches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CityDirectoryViewsBranchView"
+            }
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "inSuppliers" : {
+            "type" : "boolean"
+          },
+          "inLabs" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "branches", "city", "clinicLab", "delivery", "id", "inLabs", "inSuppliers", "kinds", "name", "updatedAt", "wholesale" ]
       },
       "PlatformControllerVerify" : {
         "properties" : {
@@ -33204,6 +33523,33 @@
             "type" : "string"
           }
         }
+      },
+      "CityDirectoryViewsCopy" : {
+        "properties" : {
+          "to" : {
+            "type" : "string",
+            "enum" : [ "SUPPLIER", "LAB" ]
+          }
+        }
+      },
+      "CityDirectoryViewsCopied" : {
+        "properties" : {
+          "to" : {
+            "type" : "string",
+            "enum" : [ "SUPPLIER", "LAB" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "created" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "created", "id", "name", "to" ]
       },
       "ComebackControllerInvite" : {
         "properties" : {

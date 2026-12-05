@@ -15,14 +15,14 @@ const WORDS: DirectoryWords = {
  * WhatsApp может быть на другом номере), заметка. Убрать из списка — руководитель и регистратура (старые заказы и
  * цены остаются); у материалов «где берём» станет пусто.
  */
-export function SuppliersDialog({ me, onClose }: { me: Me; onClose: () => void }) {
+export function SuppliersDialog({ me, onClose, onCity, startNew }: { me: Me; onClose: () => void; onCity?: () => void; startNew?: boolean }) {
   const suppliers = useSuppliers()
   const archive = useArchiveSupplier()
   return (
     <DirectorySheet<Supplier> title="Поставщики" intro="Склады, у которых берёте материалы: номер — для заказа в WhatsApp и звонка."
       items={suppliers.data} pending={suppliers.isPending} addText="＋ Поставщик" onClose={onClose}
       archive={me.admin || me.reception ? { keeps: 'Старые заказы и цены останутся.', run: archive.mutate, error: archive.error } : null}
-      form={(s, done, cancel) => <SupplierForm supplier={s} onSaved={done} onCancel={cancel} />} />
+      form={(s, done, cancel) => <SupplierForm supplier={s} onSaved={done} onCancel={cancel} />} onCity={onCity} startNew={startNew} />
   )
 }
 

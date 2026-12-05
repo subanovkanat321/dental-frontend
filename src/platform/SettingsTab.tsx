@@ -7,6 +7,7 @@ import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { platformModeInHash } from '../lib/route'
 import { AgreementPanel, AgreementsBlock } from './OwnerTabs'
 import { TariffsBlock } from './TariffsBlock'
+import { CityDirectoryBox } from './CityDirectoryBox'
 import { usePlatformInfo } from '../api/platform'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput, phonesFromInput, phonesToInput, phoneToInput } from '../clinic/phone'
@@ -58,6 +59,7 @@ export function SettingsTab({ header, onPanel }: { header: ReactNode; onPanel: (
         <InfoBox info={info} />
         <GroupBox info={info} />
         <AccessBox info={info} />
+        <CityDirectoryBox />
       </section>
       {opened != null && <AgreementPanel id={opened} onClose={close} />}
     </>

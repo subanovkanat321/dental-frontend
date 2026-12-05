@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/directory/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["platformDirectoryUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/clinics/{id}/verification": {
         parameters: {
             query?: never;
@@ -3732,6 +3748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platformDirectory"];
+        put?: never;
+        post: operations["platformDirectoryCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/clinics": {
         parameters: {
             query?: never;
@@ -5454,6 +5486,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["addSelf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/directory/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["directoryCopy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9124,6 +9172,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["directoryList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagnoses/suggest": {
         parameters: {
             query?: never;
@@ -11166,6 +11230,60 @@ export interface components {
             usdRate?: number;
             /** Format: date */
             paidOn?: string;
+        };
+        CityDirectoryViewsBranchDraft: {
+            address?: string;
+            district?: string;
+            hours?: string;
+            phones?: string[];
+            sourceUrl?: string;
+        };
+        CityDirectoryViewsEntryDraft: {
+            city?: string;
+            kinds?: ("LAB" | "INSTRUMENTS" | "MATERIALS")[];
+            name: string;
+            what?: string;
+            site?: string;
+            rating?: number;
+            /** Format: int32 */
+            reviews?: number;
+            delivery?: boolean;
+            wholesale?: boolean;
+            clinicLab?: boolean;
+            note?: string;
+            active?: boolean;
+            branches?: components["schemas"]["CityDirectoryViewsBranchDraft"][];
+        };
+        CityDirectoryViewsBranchView: {
+            address: string;
+            district?: string;
+            hours?: string;
+            phones: string[];
+            sourceUrl?: string;
+        };
+        CityDirectoryViewsEntryView: {
+            /** Format: int64 */
+            id: number;
+            city: string;
+            kinds: ("LAB" | "INSTRUMENTS" | "MATERIALS")[];
+            name: string;
+            what?: string;
+            site?: string;
+            rating?: number;
+            /** Format: int32 */
+            reviews?: number;
+            delivery: boolean;
+            wholesale: boolean;
+            clinicLab: boolean;
+            note?: string;
+            whatsapp?: string;
+            phone?: string;
+            branches: components["schemas"]["CityDirectoryViewsBranchView"][];
+            active: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+            inSuppliers: boolean;
+            inLabs: boolean;
         };
         PlatformControllerVerify: {
             licenseNumber?: string;
@@ -14296,6 +14414,18 @@ export interface components {
         };
         DoctorControllerSelfRequest: {
             fullName?: string;
+        };
+        CityDirectoryViewsCopy: {
+            /** @enum {string} */
+            to?: "SUPPLIER" | "LAB";
+        };
+        CityDirectoryViewsCopied: {
+            /** @enum {string} */
+            to: "SUPPLIER" | "LAB";
+            /** Format: int64 */
+            id: number;
+            name: string;
+            created: boolean;
         };
         ComebackControllerInvite: {
             text?: string;
@@ -19589,6 +19719,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    platformDirectoryUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CityDirectoryViewsEntryDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDirectoryViewsEntryView"];
+                };
             };
         };
     };
@@ -26344,6 +26500,50 @@ export interface operations {
             };
         };
     };
+    platformDirectory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDirectoryViewsEntryView"][];
+                };
+            };
+        };
+    };
+    platformDirectoryCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CityDirectoryViewsEntryDraft"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDirectoryViewsEntryView"];
+                };
+            };
+        };
+    };
     clinics: {
         parameters: {
             query?: never;
@@ -29651,6 +29851,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoctorAdminView"];
+                };
+            };
+        };
+    };
+    directoryCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CityDirectoryViewsCopy"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDirectoryViewsCopied"];
                 };
             };
         };
@@ -35288,6 +35514,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoctorAdminView"][];
+                };
+            };
+        };
+    };
+    directoryList: {
+        parameters: {
+            query?: {
+                kind?: "LAB" | "INSTRUMENTS" | "MATERIALS";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDirectoryViewsEntryView"][];
                 };
             };
         };

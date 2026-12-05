@@ -3,6 +3,8 @@ import { useState } from 'react'
 import type { Schemas } from '../api/client'
 import { myDoctorDefault } from '../lib/roles'
 import { somText } from '../lib/time'
+import { CITY_BUTTON } from '../citydir/api'
+import { CityDirectory } from '../citydir/CityDirectory'
 import { DirectorySheet } from '../clinic/DirectorySheet'
 import { EmptyState } from '../layout/EmptyState'
 import { Fold } from '../layout/Fold'
@@ -45,7 +47,8 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   const debts = useLabDebts(money)
   const { actions, dialogs, error, busyId } = useLabActions(me, onOpenPatient, onBook)
   const [creating, setCreating] = useState(false)
-  const [directory, setDirectory] = useState(false)
+  const [directory, setDirectory] = useState<false | 'list' | 'new'>(false)
+  const [city, setCity] = useState(false)
   const seesAll = Boolean(me.admin || me.reception)
   const doctors = (me.doctors ?? []).filter((d) => d.active !== false)
   const groups = groupOrders(open.data ?? [])
@@ -77,7 +80,8 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
             options={doctorOptions(doctors, { me, sub: (d) => workText(everyone.data?.filter((o) => o.doctorId === d.id)) })}
             all={{ sub: workText(everyone.data) }} />
         )}
-        <button type="button" className="btn" onClick={() => setDirectory(true)}>Лаборатории</button>
+        <button type="button" className="btn" onClick={() => setDirectory('list')}>Лаборатории</button>
+        <button type="button" className="btn" onClick={() => setCity(true)}>{CITY_BUTTON}</button>
         <button type="button" className="btn primary head-end" onClick={() => setCreating(true)}>＋ Заказ</button>
       </HeadTools>
 
@@ -88,6 +92,9 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
             <span className="hint"> · {debts.data.labs.map((l) => `${l.name} — ${somText(l.som)}`).join(', ')}</span>
           )}
         </p>
+      )}
+      {labs.data?.length === 0 && (
+        <p className="city-hint">Лабораторий в списке пока нет. <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника Бишкека</button></p>
       )}
       {error && <p className="error" role="alert">{error.message}</p>}
       {open.isPending && <Loading />}
@@ -118,21 +125,23 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
 
       {creating && <LabOrderDialog me={me} onClose={() => setCreating(false)} />}
       {linkedOrder && <LabOrderDialog key={linkedOrder.id} me={me} order={linkedOrder} onClose={() => setLinkClosed(true)} />}
-      {directory && <LabsDialog onClose={() => setDirectory(false)} />}
+      {directory && <LabsDialog onClose={() => setDirectory(false)} startNew={directory === 'new'}
+        onCity={() => { setDirectory(false); setCity(true) }} />}
+      {city && <CityDirectory context="LAB" onClose={() => setCity(false)} onManual={() => { setCity(false); setDirectory('new') }} />}
       {dialogs}
     </div>
   )
 }
 
 /** Справочник лабораторий — тот же лист, что «Поставщики» (DirectorySheet): «Убрать» — старые заказы остаются. */
-function LabsDialog({ onClose }: { onClose: () => void }) {
+function LabsDialog({ onClose, onCity, startNew }: { onClose: () => void; onCity?: () => void; startNew?: boolean }) {
   const labs = useLabs()
   const archive = useArchiveLab()
   return (
     <DirectorySheet<Lab> title="Лаборатории" intro="Зуботехнические лаборатории: номер — для заказа технику в WhatsApp и звонка."
       items={labs.data} pending={labs.isPending} addText="＋ Лаборатория" onClose={onClose}
       archive={{ keeps: 'Старые заказы останутся.', run: archive.mutate, error: archive.error }}
-      form={(l, done, cancel) => <LabForm lab={l} onSaved={done} onCancel={cancel} />} />
+      form={(l, done, cancel) => <LabForm lab={l} onSaved={done} onCancel={cancel} />} onCity={onCity} startNew={startNew} />
   )
 }
 

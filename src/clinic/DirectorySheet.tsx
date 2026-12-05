@@ -4,13 +4,15 @@ import { ask } from '../lib/confirm'
 import { Loading } from '../layout/Loading'
 import { Sheet } from '../lab/LabOrderDialog'
 import { DirectoryEntryHint, type DirectoryEntry } from './DirectoryEntryForm'
+import { CITY_BUTTON } from '../citydir/api'
+import '../citydir/citydir.css'
 
 /**
  * Лист справочника — «Лаборатории» и «Поставщики» одинаково: строка-подсказка вверху (всегда — зачем этот список),
  * записи «название / телефон · WhatsApp … · заметка» с «Изменить» и «Убрать», «＋ …»; закрыть — ✕ в шапке.
  * Список пуст — сразу форма (лишнее нажатие ни к чему), «Отмена» тогда закрывает лист.
  */
-export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, pending, addText, archive, form, onClose }: {
+export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, pending, addText, archive, form, onClose, onCity, startNew }: {
   title: string
   intro: string
   items: T[] | undefined
@@ -22,8 +24,12 @@ export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, 
   /** Форма записи: entry — правка, без него — новая */
   form: (entry: T | undefined, done: () => void, cancel: () => void) => ReactNode
   onClose: () => void
+  /** «🏙 Справочник Бишкека» (CityDirectory): пустой список — подсказка взять оттуда, иначе ссылка под списком */
+  onCity?: () => void
+  /** Открыть сразу с формой новой записи («Не нашли своего? Добавьте вручную») */
+  startNew?: boolean
 }) {
-  const [editing, setEditing] = useState<T | 'new' | null>(null)
+  const [editing, setEditing] = useState<T | 'new' | null>(startNew ? 'new' : null)
   const empty = items?.length === 0
   const adding = editing === 'new' || (empty && editing == null)
   const done = () => setEditing(null)
@@ -31,6 +37,9 @@ export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, 
     <Sheet title={title} onClose={onClose} onSubmit={(e) => e.preventDefault()} className="lab-directory">
       <p className="hint">{intro}</p>
       {pending && <Loading />}
+      {onCity && empty && editing == null && (
+        <p className="city-hint">Список пуст. <button type="button" className="city-link" onClick={onCity}>Возьмите из справочника Бишкека</button></p>
+      )}
       {!empty && items && (
         <ul className="dir-list">
           {items.map((it) => (
@@ -58,6 +67,9 @@ export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, 
       {adding
         ? form(undefined, done, () => (empty && editing == null ? onClose() : done()))
         : items && editing == null && <button type="button" className="btn dir-add" onClick={() => setEditing('new')}>{addText}</button>}
+      {onCity && !empty && items && editing == null && (
+        <button type="button" className="btn ghost dir-add" onClick={onCity}>{CITY_BUTTON}</button>
+      )}
       {archive?.error && <p className="error" role="alert">{archive.error.message}</p>}
     </Sheet>
   )
