@@ -165,7 +165,7 @@ export function MemoPaper({ appointment: a, memo: m }: { appointment: Appointmen
  */
 export function ReceiptDocs({ appointment: a, me, sendable = true, only }: {
   appointment: Appointment; me: Me; sendable?: boolean
-  /** Один документ без переключателя — строка «Квитанция» или «Акт» блока «Отправить пациенту»: там только «👁 Просмотр» */
+  /** Один документ без переключателя — строка «Квитанция» или «Акт» блока «Отправить пациенту»: там только «🔍 Просмотр» */
   only?: DocKind
 }) {
   const id = a.id
