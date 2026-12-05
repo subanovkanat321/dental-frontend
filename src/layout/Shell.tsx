@@ -475,7 +475,17 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
                     {...(sheetable(s.key) ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': sheet === s.key } : {})}
                     onPointerDown={(e) => { pointer.current = e.pointerType }}
                     onKeyDown={(e) => flyKey(s.key, e)}
-                    onClick={(e) => clickSection(s.key, e)}>
+                    onClick={(e) => {
+                      // Телефон: открыт лист «Уведомлений» — вкладка внизу его закрывает и делает своё (лист сначала
+                      // снимает свой шаг из истории, потом переход — lib/back)
+                      if (bell && phone) {
+                        setBell(false)
+                        const el = e.currentTarget
+                        whenHistorySettled(() => el.click())
+                        return
+                      }
+                      clickSection(s.key, e)
+                    }}>
                     <Icon name={s.key} filled={filled} /> <span>{s.title}</span>
                     <NavCount badge n={total} loud={sum.loud} label={countLabel(s.key, null, s.title, total)} />
                   </button>
@@ -495,7 +505,16 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
           })}
           {/* Телефон: «Ещё» — остальные разделы, свой аватар и «Помощь» (на компьютере кнопки нет) */}
           <button type="button" className={extra.some((s) => s.key === page) || page === 'me' || page === 'help' || more ? 'nav more active' : 'nav more'}
-            aria-expanded={more} data-tour="more" onClick={() => { setMenu(null); setSheet(null); setMore(!more) }}>
+            aria-expanded={more} data-tour="more" onClick={() => {
+              setMenu(null)
+              setSheet(null)
+              // Открыт лист «Уведомлений» (он из «Ещё») — «Ещё» просто закрывает его
+              if (bell && phone) {
+                setBell(false)
+                return
+              }
+              setMore(!more)
+            }}>
             <Icon name="more" filled={filled} /> <span>Ещё</span>
             <NavCount badge n={unread + extraTotal} loud
               label={extraTotal ? `Ещё: новое — ${unread + extraTotal}` : `Ещё: непрочитанных уведомлений — ${unread}`} />
