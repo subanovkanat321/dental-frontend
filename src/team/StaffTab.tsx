@@ -8,6 +8,7 @@ import { phoneText, ROLE_TEXT } from './texts'
 import { Segments } from '../layout/Segments'
 import { Loading } from '../layout/Loading'
 import { ChairBadge } from './ChairBadge'
+import { DoctorAvatar } from '../lib/DoctorAvatar'
 import { useChairs } from './chairs'
 import { EmptyState } from '../layout/EmptyState'
 import { SubHelp } from '../layout/PageHead'
@@ -195,9 +196,10 @@ export function StaffTab({ me, doctors, members, invites, loading, error, opened
   )
 }
 
+/** Врач — фото или его рисунок (как в расписании и на сайте); не врач (администратор) — буква. */
 function Avatar({ row: r }: { row: Row }) {
-  return r.doctor?.photoUrl
-    ? <img className="avatar" src={r.doctor.photoUrl} alt="" />
+  return r.doctor
+    ? <DoctorAvatar doc={r.doctor} />
     : <span className="avatar" aria-hidden="true">{(r.name || '?').slice(0, 1)}</span>
 }
 
