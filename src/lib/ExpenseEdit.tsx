@@ -23,6 +23,8 @@ export function ExpenseEdit({ expense: x, onDone }: { expense: Expense; onDone: 
     void client.invalidateQueries({ queryKey: ['expenses'] })
     void client.invalidateQueries({ queryKey: ['spending'] })
     void client.invalidateQueries({ queryKey: ['net-month'] })
+    void client.invalidateQueries({ queryKey: ['salaries'] })
+    void client.invalidateQueries({ queryKey: ['cash-day'] })
     onDone()
   }
   const save = useMutation<unknown, ApiError>({

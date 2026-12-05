@@ -11,8 +11,8 @@ import { HINTS, type HintKey } from './hints'
  * Свой текст (`title` + `children`) — вместо длинного абзаца-пояснения над таблицей: он прятался бы в
  * «?», а не занимал 2–3 строки над содержимым. Без ссылки на руководство.
  */
-export function HelpHint({ hint, title, children }: { hint?: HintKey; title?: string; children?: ReactNode }) {
-  const h = hint ? HINTS[hint] : { title: title ?? 'Подсказка', text: children, anchor: null }
+export function HelpHint({ hint, title, children, anchor }: { hint?: HintKey; title?: string; children?: ReactNode; anchor?: string }) {
+  const h = hint ? HINTS[hint] : { title: title ?? 'Подсказка', text: children, anchor: anchor ?? null }
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
   const id = useId()

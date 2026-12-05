@@ -11,6 +11,7 @@ import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { PrintSheet } from '../print/PrintSheet'
 import { HBars } from './HBars'
+import { useMe } from '../api/me'
 import './monthReport.css'
 
 type View = Schemas['MonthReportView']
@@ -173,11 +174,12 @@ function ReportBody({ view }: { view: View }) {
   const cur = view.current
   const prev = view.previous ?? undefined
   const prevMonth = prev?.month
-  const money: Row[] = [{ label: 'Выручка (оплачено)', now: cur.revenueSom, was: prev?.revenueSom, format: somText }]
+  const independent = Boolean(useMe().data?.clinic?.independentDoctors)
+  const money: Row[] = [{ label: 'Выручка', now: cur.revenueSom, was: prev?.revenueSom, format: somText }]
   if (cur.costsSom != null && cur.profitSom != null) {
     money.push({ label: 'Расходы и материалы', now: cur.costsSom, was: prev?.costsSom ?? null, format: somText, invert: true })
     if (cur.rentReceivedSom > 0) money.push({ label: 'Аренда кресел от врачей', now: cur.rentReceivedSom, was: prev?.rentReceivedSom, format: somText })
-    money.push({ label: 'Чистая прибыль', now: cur.profitSom, was: prev?.profitSom ?? null, format: somText })
+    money.push({ label: 'Прибыль', now: cur.profitSom, was: prev?.profitSom ?? null, format: somText })
   }
   if (cur.debtSom > 0 || (prev?.debtSom ?? 0) > 0) {
     money.push({ label: 'Не доплачено за приёмы месяца', now: cur.debtSom, was: prev?.debtSom, format: somText, invert: true })
@@ -219,6 +221,13 @@ function ReportBody({ view }: { view: View }) {
         <h2>Деньги</h2>
         <CompareTable label="Деньги" rows={money} view={view} />
         {cur.costsSom == null && <p className="hint small">Расходов за месяц не записано — прибыль не считаем. Расходы — «Касса → Расходы».</p>}
+        {cur.costsSom != null && (
+          <p className="hint small" aria-label="Как считаем прибыль">
+            Выручка — оплачено за приёмы месяца (по дню приёма). Прибыль = выручка + аренда от врачей − материалы − расходы месяца.
+            Зарплата — расход в месяце выплаты: выплатили зарплату за этот месяц в следующем — она уменьшит прибыль следующего.
+            {independent && ' Клиника «врачи работают независимо»: выручка — деньги, которые врачи получили от пациентов сами; доход клиники — аренда от врачей («Касса → Зарплата → Получено от врача»), по врачам — «Касса → Расходы → Итог месяца по врачам», «Клинике остаётся».'}
+          </p>
+        )}
       </section>
       <section className="card-block" aria-label="Приёмы и пациенты">
         <h2>Приёмы и пациенты</h2>

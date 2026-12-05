@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { canShareExpenses, seesAllMoney } from '../lib/roles'
-import { somText, todayIn } from '../lib/time'
+import { addDays, somText, todayIn } from '../lib/time'
 import { DateInput } from '../layout/DateInput'
-import { MATERIALS, MATERIALS_HINT, SPLIT_KEYS, ownerDoctorId, useCategories, useExpenseOwner } from './expenses'
+import { MATERIALS, MATERIALS_HINT, SPLIT_KEYS, ownerDoctorId, refreshExpenses, useCategories, useExpenseOwner } from './expenses'
 import { Select } from '../layout/Select'
 
 type Me = Schemas['BookingViewsMe']
@@ -118,11 +118,7 @@ export function ExpenseForm({ me, doctorId, patientPick, shared: sharedDefault =
       setForm({ ...form, amount: '', comment: '', other: '' })
       setPatient(null)
       setManual({})
-      void client.invalidateQueries({ queryKey: ['expenses'] })
-      void client.invalidateQueries({ queryKey: ['expense-categories'] })
-      void client.invalidateQueries({ queryKey: ['spending'] })
-      void client.invalidateQueries({ queryKey: ['net-month'] })
-      void client.invalidateQueries({ queryKey: ['cash-day'] })
+      refreshExpenses(client)
       onDone?.()
     },
   })
@@ -181,6 +177,60 @@ export function ExpenseForm({ me, doctorId, patientPick, shared: sharedDefault =
       <button type="submit" className="btn primary" disabled={add.isPending || (shared && splitKey === 'MANUAL' && manualSum !== amount)}>
         {shared ? 'Записать общий расход' : 'Добавить'}
       </button>
+      {add.error && <p className="error" role="alert">{errorText(add.error)}</p>}
+    </form>
+  )
+}
+
+/** Подсказки «На что» всегда: частые статьи врача. */
+const QUICK_BASE = ['Техник', 'Материалы', 'Лаборатория']
+
+/**
+ * «＋ Мой расход» (врач) или «＋ Расход врача» (руководитель): три поля — сумма, «На что» своими словами (это и есть
+ * статья расхода) с подсказками из его прошлых статей и комментариев, и дата (сегодня). Расход записывается на этого
+ * врача через тот же POST /api/expenses: у врача сервер всё равно ставит его самого. Вычтется из его «Чистыми за месяц».
+ */
+export function QuickExpenseForm({ me, doctorId, day, onDone }: { me: Me; doctorId: number; day?: string; onDone?: () => void }) {
+  const client = useQueryClient()
+  const [amount, setAmount] = useState('')
+  const [what, setWhat] = useState('')
+  const [spentOn, setSpentOn] = useState(day ?? todayIn())
+  // Прошлые расходы этого врача за полгода — подсказки «На что»
+  const from = addDays(todayIn(), -183)
+  const past = useQuery({
+    queryKey: ['expenses', 'quick', doctorId, from],
+    queryFn: () => unwrap(api.GET('/api/expenses', { params: { query: { from, to: todayIn(), doctorId } } })),
+    staleTime: 60_000,
+  })
+  const own = (past.data ?? []).filter((x) => x.doctorId === doctorId && !x.splitKey)
+  const chips = [...new Set([...own.map((x) => x.category ?? ''), ...own.map((x) => x.comment ?? ''), ...QUICK_BASE]
+    .map((x) => x.trim()).filter((x) => x && x.length <= 40))].slice(0, 10)
+  const add = useMutation<unknown, ApiError>({
+    mutationFn: () => unwrap(api.POST('/api/expenses', {
+      body: { spentOn, amountSom: Number(amount), category: what.trim(), fromCash: false, doctorId: seesAllMoney(me) ? doctorId : me.doctorId ?? undefined },
+    })),
+    onSuccess: () => {
+      refreshExpenses(client)
+      onDone?.()
+    },
+  })
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    add.mutate()
+  }
+  return (
+    <form className="expense-form quick-expense" aria-label="Мой расход" onSubmit={submit}>
+      <label className="field"><span>Сумма, сом</span>
+        <input type="number" min={1} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label className="field"><span>На что</span>
+        <input required maxLength={40} placeholder="Например: техник, коронка" value={what} onChange={(e) => setWhat(e.target.value)} /></label>
+      <div className="day-quick wrap" role="group" aria-label="Подсказки: на что">
+        {chips.map((c) => <button key={c} type="button" className="chip" aria-pressed={what.trim() === c} onClick={() => setWhat(c)}>{c}</button>)}
+      </div>
+      {what.trim() === MATERIALS && <p className="hint small expense-hint" role="note">{MATERIALS_HINT}</p>}
+      <label className="field"><span>Дата</span>
+        <DateInput value={spentOn} max={todayIn()} required onChange={(e) => setSpentOn(e.target.value)} /></label>
+      <button type="submit" className="btn primary" disabled={add.isPending}>Записать расход</button>
       {add.error && <p className="error" role="alert">{errorText(add.error)}</p>}
     </form>
   )

@@ -51,7 +51,7 @@ test('«Деньги»: приход, расход (свои + доля общи
   renderApp()
 
   const flow = await screen.findByLabelText('Приход и расход за период')
-  expect(flow).toHaveTextContent(/Приход \(касса\)31\s000 сом/)
+  expect(flow).toHaveTextContent(/Касса31\s000 сом/)
   expect(flow).toHaveTextContent(/Расход−9\s500 сом/)
   expect(flow).toHaveTextContent(/свои 2\s000 сом \+ доля общих 7\s500 сом/)
   expect(within(flow).getByLabelText('Итог за период')).toHaveTextContent(/21\s500 сом/)

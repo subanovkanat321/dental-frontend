@@ -53,7 +53,7 @@ type Tab = 'money' | 'day' | 'earnings' | 'analytics' | 'expenses' | 'debtors' |
 
 /**
  * «Касса»: за период рядом две суммы — касса (деньги, полученные в эти дни, по дате платежа) и
- * выручка по приёмам (оплачено за состоявшиеся приёмы периода), по способам и по дням, «К оплате на кассе» и долги — таблицами.
+ * выручка (по дню приёма; до 2026-12-06 подписана «По приёмам») — словарь денег: «Помощь → Касса → Слова о деньгах»; (оплачено за состоявшиеся приёмы периода), по способам и по дням, «К оплате на кассе» и долги — таблицами.
  * Нажать на строку — карточка приёма справа с оплатой, как в «Расписании». Права — как на
  * сервере: всю клинику видит админ (если врачи не независимы), врач — свою; «К оплате» —
  * регистратура и клиники с регистратурой.
@@ -168,7 +168,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
         {tab === 'expenses' && <ExpensesTab me={me} doctorId={doctorId} seesAll={seesAll} />}
         {tab === 'debtors' && <DebtorsTab rows={debts.data} pending={debts.isPending} error={debts.error?.message} onOpen={setOpened}
           onOpenPatient={onOpenPatient} />}
-        {tab === 'salary' && <SalaryTab seesAll={seesAll} independent={Boolean(me.clinic?.independentDoctors)} />}
+        {tab === 'salary' && <SalaryTab seesAll={seesAll} independent={Boolean(me.clinic?.independentDoctors)} me={me} />}
         {tab === 'month' && seesAll && <MonthReportTab initialMonth={initialMonth} />}
         {tab === 'report' && <ReportTab doctorId={doctorId} doctors={me.doctors} onOpen={setOpened} active={opened} />}
         {tab === 'money' && <>
@@ -220,7 +220,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
                   <div className="money-cell">
                     <h3>Касса</h3>
                     <p className="total" aria-label="Касса за период">{somText(r.cash?.totalSom ?? 0)}</p>
-                    <p className="hint small">Касса — деньги, полученные за период</p>
+                    <p className="hint small">Касса — деньги, полученные за период (по дню оплаты)</p>
                     <p className="hint">
                       Поступлений: {r.cash?.paymentsCount ?? 0}
                       {Object.entries(r.cash?.byMethod ?? {}).filter(([, v]) => v).map(([k, v]) => ` · ${METHODS[k] ?? k}: ${somText(v)}`).join('')}
@@ -231,9 +231,9 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
                       onOpen={setOpened} onOpenPatient={onOpenPatient} active={opened} />
                   </div>
                   <div className="money-cell">
-                    <h3>По приёмам</h3>
+                    <h3>Выручка</h3>
                     <p className="total" aria-label="Выручка за период">{somText(r.totalSom)}</p>
-                    <p className="hint small">По приёмам — оплачено за состоявшиеся приёмы периода (по дате приёма)</p>
+                    <p className="hint small">Выручка — оплачено за состоявшиеся приёмы периода (по дню приёма). От неё считают процент врача и «Чистыми»</p>
                     <p className="hint">
                       Оплачено приёмов: {r.paidCount}
                       {/* Каждый приём — в одном счётчике: частичная оплата — «оплачен, из них с долгом», «всё в долг» — отдельно */}
@@ -252,10 +252,10 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
                   const left = income - outSom
                   return (
                     <div className="methods cash-flow" aria-label="Приход и расход за период">
-                      <div>Приход (касса)<b>{somText(income)}</b></div>
+                      <div>Касса<b>{somText(income)}</b></div>
                       <div>Расход<b>−{somText(outSom)}</b>
                         <span className="hint">{shareSpent > 0 ? `свои ${somText(ownSpent)} + доля общих ${somText(shareSpent)}` : 'записанные в «Расходы»'}</span></div>
-                      <div className={left < 0 ? 'tone-bad' : 'tone-ok'}>Итог<b aria-label="Итог за период">{left < 0 ? '−' : ''}{somText(Math.abs(left))}</b></div>
+                      <div className={left < 0 ? 'tone-bad' : 'tone-ok'}>Касса минус расходы<b aria-label="Итог за период">{left < 0 ? '−' : ''}{somText(Math.abs(left))}</b></div>
                     </div>
                   )
                 })()}
@@ -269,7 +269,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
                   const ongoing = range.to >= todayIn()
                   return (
                     <p className="compare" aria-label="Сравнение выручки">
-                      По приёмам: <b className={`tone-${ongoing && c.tone === 'bad' ? 'quiet' : c.tone}`}>{c.text}</b> {prev.label}
+                      Выручка: <b className={`tone-${ongoing && c.tone === 'bad' ? 'quiet' : c.tone}`}>{c.text}</b> {prev.label}
                       {ongoing && <span className="hint"> (сегодня ещё идёт)</span>}
                       <span className="hint"> ({datesText(prev)}) · было {somText(before.data.totalSom)}, оплат {before.data.paidCount}</span>
                     </p>

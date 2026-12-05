@@ -107,7 +107,7 @@ export function DaySummary({ date, today, all, doctorName, requests, waiting, to
         <button type="button" className="ds-block ds-money" onClick={() => onNavigate?.('cash')}>
           <span className="ds-title">Выручка {isToday ? 'сегодня' : 'за день'}</span>
           <span className="ds-money-sum">{somText(revenueSom)}</span>
-          <span className="hint small">по приёмам · открыть «Кассу» ›</span>
+          <span className="hint small">за приёмы дня · открыть «Кассу» ›</span>
         </button>
       )}
     </aside>

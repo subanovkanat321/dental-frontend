@@ -2,10 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { somText } from '../lib/time'
-import { monthName, todayOf, useEarnings, type Earnings } from './earnings'
+import { somText, todayIn } from '../lib/time'
+import { monthName, todayOf, useEarnings, useMySalary, type Earnings } from './earnings'
+import { DoctorExpenses } from '../cash/DoctorExpenses'
 import { GoalBar } from './EarningsWidgets'
 import { NetMonthBlock } from './NetMonthBlock'
+import { MoneyTermsHint } from '../help/MoneyTermsHint'
 import { Loading } from '../layout/Loading'
 
 type Me = Schemas['BookingViewsMe']
@@ -36,15 +38,78 @@ export function EarningsTab({ me }: { me: Me }) {
   const q = useEarnings(me)
   if (q.isPending) return <Loading />
   if (q.error) return <p className="error">{q.error.message}</p>
+  const independent = Boolean(me.clinic?.independentDoctors)
+  const month = todayIn().slice(0, 7)
   return (
     <>
-      <EarningsView e={q.data} />
+      <EarningsView e={q.data} independent={independent} />
+      <RentDue me={me} independent={independent} />
+      {me.doctorId != null && (
+        <section className="card-block" aria-label="Мои расходы за месяц">
+          <h2>Мои расходы за {monthName(month)}</h2>
+          <DoctorExpenses me={me} doctorId={me.doctorId} doctorName={me.fullName ?? ''} month={month}
+            effect={q.data.rentSom > 0 || independent ? 'Техник, материалы, лаборатория — всё, что вы платите сами: вычитается из «Чистыми за месяц».'
+              : 'Расходы на вас: техник, лаборатория. Вычитаются ли они из «К выплате», задаёт руководитель («Техник и расходы врача» в «Зарплате»).'} />
+        </section>
+      )}
       <NetMonthBlock me={me} />
+      <GoalBlock e={q.data} />
     </>
   )
 }
 
-function EarningsView({ e }: { e: Earnings }) {
+const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' })
+const dayOfMonth = (month: string, day: number) => DAY_MONTH.format(new Date(`${month}-${String(day).padStart(2, '0')}T00:00:00Z`))
+
+/** Прошлый месяц 'YYYY-MM'. */
+function previousOf(month: string): string {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+}
+
+/**
+ * «Что платить клинике» — у врача на аренде кресла, когда аренду он отдаёт сам: в клинике «врачи работают независимо»
+ * (оплаты пациентов у него) или когда аренда больше заработка («должен клинике»). Этот месяц — сумма и день оплаты,
+ * отдал или нет; прошлый — только если там ещё долг. Всё — из своей строки «Зарплаты» (считает сервер).
+ */
+function RentDue({ me, independent }: { me: Me; independent: boolean }) {
+  const month = todayIn().slice(0, 7)
+  const previous = previousOf(month)
+  const now = useMySalary(me, month)
+  const before = useMySalary(me, previous)
+  const rentOf = (r: typeof now) => !!r && (!!r.rentFixedSom || Number(r.rentPercent ?? 0) > 0)
+  const shown = (r: typeof now) => rentOf(r) && (independent || (r?.owesSom ?? 0) > 0)
+  const beforeLeft = before ? Math.max(0, before.owesSom - before.rentReceivedSom) : 0
+  if (!shown(now) && !(shown(before) && beforeLeft > 0)) return null
+  const line = (r: NonNullable<typeof now>, m: string) => {
+    const left = Math.max(0, r.owesSom - r.rentReceivedSom)
+    const when = r.rentWaiting && r.rentDay ? `до ${dayOfMonth(m, r.rentDay)}` : r.rentDay ? `с ${dayOfMonth(m, r.rentDay)}` : 'за месяц'
+    const amount = r.rentWaiting ? r.rentFixedSom ?? 0 : r.owesSom
+    const status = r.rentWaiting ? 'срок ещё не наступил' : left === 0 && r.owesSom > 0 ? '✅ клиника получила' : r.rentReceivedSom > 0 ? `отдали ${somText(r.rentReceivedSom)}, осталось ${somText(left)}` : left > 0 ? 'ещё не отмечено' : ''
+    return (
+      <div key={m}>
+        <dt>{m === month ? `За ${monthName(m)}` : `За ${monthName(m)} (прошлый месяц)`} <span className="hint small">· {when}</span></dt>
+        <dd><b className={`num${left > 0 && !r.rentWaiting ? ' tone-bad' : ''}`}>{somText(amount)}</b>{status && <span className="hint small"> · {status}</span>}</dd>
+      </div>
+    )
+  }
+  return (
+    <section className="card-block" aria-label="Что платить клинике">
+      <h2>Что платить клинике</h2>
+      <dl className="rent-due-lines">
+        {before && shown(before) && beforeLeft > 0 && line(before, previous)}
+        {now && shown(now) && line(now, month)}
+      </dl>
+      <p className="hint small">
+        {independent ? 'Оплаты пациентов вы получаете сами, клинике отдаёте аренду кресла' : 'Аренда больше заработка за месяц — разницу вы отдаёте клинике'}
+        {now?.rentPercent && Number(now.rentPercent) > 0 ? ` (${String(Number(now.rentPercent)).replace('.', ',')}% от выручки — сумма растёт до конца месяца)` : ''}.
+        {' '}Отдали — руководитель отмечает «Получено от врача» в «Касса → Зарплата», здесь появится «✅ клиника получила».
+      </p>
+    </section>
+  )
+}
+
+function EarningsView({ e, independent }: { e: Earnings; independent: boolean }) {
   const percent = Number(e.percent ?? 0)
   const month = monthName(e.month)
   const rent = e.rentSom
@@ -52,7 +117,7 @@ function EarningsView({ e }: { e: Earnings }) {
   return (
     <>
       <section className="card-block earnings" aria-label="Мой заработок">
-        <h2>Мой заработок</h2>
+        <h2>Мой заработок <MoneyTermsHint /></h2>
         <dl className="salary-sums">
           <div>
             <dt>{percent > 0 || !e.hasTerms ? 'Сегодня' : 'Сегодня принято'}</dt>
@@ -72,7 +137,9 @@ function EarningsView({ e }: { e: Earnings }) {
           <p className="hint">
             {percent > 0 ? `Сегодня — ${percentText(e.percent)} от принятых ${somText(e.todayRevenueSom)}. ` : 'Оклад — в итоге месяца, по дням его не делим. '}
             За {month} — {[e.baseSom ? `оклад ${somText(e.baseSom)}` : '', percent > 0 ? `${percentText(e.percent)} от ${somText(e.monthRevenueSom)}` : '']
-              .filter(Boolean).join(' + ')}{rent > 0 ? ` − аренда кресла ${somText(rent)}` : ''}{e.labSom > 0 ? ` − техник и расходы ${somText(e.labSom)}` : ''}, как «к выплате» в «Зарплате».
+              .filter(Boolean).join(' + ')}{rent > 0 ? ` − аренда кресла ${somText(rent)}` : ''}{e.labSom > 0 ? ` − техник и расходы ${somText(e.labSom)}` : ''}{independent
+              ? '. Оплаты пациентов у вас на руках — это ваш заработок до своих расходов; что останется после них — «Чистыми за месяц» ниже.'
+              : ', как «К выплате» в «Зарплате».'}
           </p>
         )}
         {rent > 0 && (
@@ -90,7 +157,6 @@ function EarningsView({ e }: { e: Earnings }) {
           </p>
         )}
       </section>
-      <GoalBlock e={e} />
     </>
   )
 }

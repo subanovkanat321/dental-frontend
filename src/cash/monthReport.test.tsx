@@ -72,7 +72,7 @@ test('руководитель: прошлый месяц — плитки, вы
   expect(screen.getByRole('region', { name: 'Выводы' })).toHaveTextContent('Неявок стало больше: 25% против 0%')
 
   const money = screen.getByRole('table', { name: 'Деньги' })
-  expect(within(money).getByRole('row', { name: /Чистая прибыль/ })).toHaveTextContent(/23\s000 сом—/)
+  expect(within(money).getByRole('row', { name: /^Прибыль/ })).toHaveTextContent(/23\s000 сом—/)
   expect(within(money).getByRole('row', { name: /Расходы и материалы/ })).toHaveTextContent(/7\s000 сом/)
   // Неявок больше — это плохо: красным, хотя число выросло
   const noShow = within(screen.getByRole('table', { name: 'Приёмы и пациенты' })).getByRole('row', { name: /Доля неявок/ })

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
@@ -39,4 +39,11 @@ export function useExpenseOwner(fallback: number | null | undefined) {
 export function ownerDoctorId(me: Schemas['BookingViewsMe'], owner: string): number | undefined {
   if (!seesAllMoney(me)) return me.doctorId ?? undefined
   return owner ? Number(owner) : undefined
+}
+
+/** Расход записан: перечитать всё, где он считается — списки, прибыль, «Чистыми», «Зарплату» (техник), «Кассу дня». */
+export function refreshExpenses(client: QueryClient) {
+  for (const key of ['expenses', 'expense-categories', 'spending', 'net-month', 'cash-day', 'salaries']) {
+    void client.invalidateQueries({ queryKey: [key] })
+  }
 }

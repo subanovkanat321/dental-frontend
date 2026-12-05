@@ -14,8 +14,8 @@ test('«?» закрыта, пока не нажали; текст и ссылк
 
   await user.click(button)
   const note = screen.getByRole('note', { name: 'Подсказка: Касса' })
-  expect(note).toHaveTextContent(/Выручка за период/)
-  expect(screen.getByRole('link', { name: 'Подробнее в руководстве' })).toHaveAttribute('href', '#/help/guide/kassa')
+  expect(note).toHaveTextContent(/по дню оплаты/)
+  expect(screen.getByRole('link', { name: 'Подробнее в руководстве' })).toHaveAttribute('href', '#/help/guide/slova-o-dengah')
   expect(button).toHaveAttribute('aria-expanded', 'true')
 
   await user.keyboard('{Escape}')

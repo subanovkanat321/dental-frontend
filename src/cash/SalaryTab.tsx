@@ -12,8 +12,11 @@ import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { Timesheet } from './Timesheet'
 import { daysText } from './daysText'
+import { DoctorExpenses } from './DoctorExpenses'
+import { MoneyTermsHint } from '../help/MoneyTermsHint'
 
 type Row = Schemas['SalaryControllerSalaryRow']
+type Me = Schemas['BookingViewsMe']
 type RentKind = 'none' | 'fixed' | 'percent'
 
 const MONTH = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'long', year: 'numeric' })
@@ -56,8 +59,13 @@ const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'nume
 /** «10 декабря» — день оплаты аренды в этом месяце. */
 const dayOfMonth = (month: string, day: number) => DAY_MONTH.format(new Date(`${month}-${String(day).padStart(2, '0')}T00:00:00Z`))
 
-function termsText(r: Row): string {
+function termsText(r: Row, independent = false): string {
   const percent = Number(r.percent ?? 0)
+  // Независимая клиника: оплаты пациентов у врача, клинике — аренда (и доля по проценту меньше 100)
+  if (independent && !isEmployee(r) && (percent === 100 || !percent) && !r.baseSom) {
+    const rent = rentText(r)
+    return `оплаты пациентов — у врача${rent ? `, аренда кресла клинике ${rent}` : ', клинике он ничего не платит'}`
+  }
   const of = `от ${revenueOf(r)}`
   const rent = rentText(r)
   const lab = LAB_TEXT[r.labPercent] ? `, техник и расходы — ${LAB_TEXT[r.labPercent]}` : ''
@@ -80,7 +88,7 @@ function errorText(e: ApiError | null): string | null {
  * Считает сервер — здесь только показываем и отправляем.
  */
 /** @param independent клиника в режиме «врачи работают независимо»: аренду кабинета там обычно делят общим расходом */
-export function SalaryTab({ seesAll, independent = false }: { seesAll: boolean; independent?: boolean }) {
+export function SalaryTab({ seesAll, independent = false, me }: { seesAll: boolean; independent?: boolean; me?: Me }) {
   const [month, setMonth] = useState(previousMonth)
   const list = useQuery({
     queryKey: ['salaries', month],
@@ -88,6 +96,8 @@ export function SalaryTab({ seesAll, independent = false }: { seesAll: boolean; 
   })
   const rows = list.data ?? []
   const due = rows.reduce((s, r) => s + Math.max(0, r.dueSom - r.paidSom), 0)
+  // Врачи должны клинике (аренда больше заработка; в независимой клинике — аренда кресла): сколько ещё не принесли
+  const toReceive = rows.reduce((s, r) => s + Math.max(0, r.owesSom - r.rentReceivedSom), 0)
   return (
     <>
       {/* Месяц — «‹ Октябрь 2026 ›»; по умолчанию прошлый (его зарплату выплачивают), «Этот месяц» — одним нажатием */}
@@ -106,16 +116,22 @@ export function SalaryTab({ seesAll, independent = false }: { seesAll: boolean; 
         : list.error ? <p className="error">{list.error.message}</p>
           : rows.length === 0 ? <EmptyState fill title="Врачей пока нет">Добавьте врачей в «Клиника → Персонал» — здесь появится их зарплата.</EmptyState> : (
             <>
-              {seesAll && rows.length > 1 && <p className="total-line" aria-label="Осталось выплатить">Осталось выплатить: <b className="num">{somText(due)}</b></p>}
+              {seesAll && rows.length > 1 && (
+                <p className="total-line">
+                  <span aria-label="Осталось выплатить">Осталось выплатить: <b className="num">{somText(due)}</b></span>
+                  {toReceive > 0 && <span aria-label="Получить от врачей"> · Получить от врачей: <b className="num">{somText(toReceive)}</b></span>}
+                  {' '}<MoneyTermsHint only={['Выручка', 'К выплате', 'Должен клинике', 'Чистыми', 'Прибыль']} />
+                </p>
+              )}
               {/* Ключ с месяцем: сменили месяц — открытая форма выплаты не переносит сумму прошлого */}
-              {rows.map((r) => <SalaryCard key={`${month}-${r.doctorId != null ? `d${r.doctorId}` : `a${r.assistantId}`}`} row={r} month={month} seesAll={seesAll} independent={independent} />)}
+              {rows.map((r) => <SalaryCard key={`${month}-${r.doctorId != null ? `d${r.doctorId}` : `a${r.assistantId}`}`} row={r} month={month} seesAll={seesAll} independent={independent} me={me} />)}
             </>
           )}
     </>
   )
 }
 
-function SalaryCard({ row: r, month, seesAll, independent }: { row: Row; month: string; seesAll: boolean; independent: boolean }) {
+function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; month: string; seesAll: boolean; independent: boolean; me?: Me }) {
   const client = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [paying, setPaying] = useState(false)
@@ -128,6 +144,13 @@ function SalaryCard({ row: r, month, seesAll, independent }: { row: Row; month: 
   // Аренда (и техник) больше заработка: врач должен клинике; сколько ещё не принёс
   const owes = r.owesSom
   const owesLeft = Math.max(0, owes - r.rentReceivedSom)
+  // Врач клиники «врачи работают независимо»: оплаты пациентов у него, клиника ему не платит — он должен ей аренду
+  const indep = independent && !isEmployee(r)
+  // Врач смотрит свою строку: «вы должны», «вы отдали»; руководитель — «врач должен», «получено от врача»
+  const you = !seesAll
+  const owesTitle = you ? 'Вы должны клинике' : 'Врач должен клинике'
+  const receivedTitle = you ? 'Вы уже отдали' : 'Получено от врача'
+  const clinicShare = indep && Number(r.percent ?? 0) > 0 ? Math.max(0, r.revenueSom - r.earnedSom) : 0
   const cancelRent = useMutation<Row, ApiError>({
     mutationFn: () => unwrap(api.DELETE('/api/salaries/{doctorId}/rent', { params: { path: { doctorId: r.doctorId! }, query: { month } } })),
     onSuccess: () => refresh(),
@@ -141,31 +164,42 @@ function SalaryCard({ row: r, month, seesAll, independent }: { row: Row; month: 
   return (
     <section className="card-block salary" aria-label={`Зарплата: ${r.doctor}`}>
       <div className="salary-head">
-        <h2>{r.doctor}{isEmployee(r) && !r.former && r.position && <span className="hint"> · {r.position}</span>}</h2>
+        <h2>{r.doctor}{isEmployee(r) && !r.former && r.position && <span className="hint"> · {r.position}</span>}
+          {!seesAll && <> <MoneyTermsHint only={['Выручка', 'Заработок', 'К выплате', 'Должен клинике', 'Чистыми']} /></>}</h2>
         {left === 0 && r.dueSom > 0 && <span className="badge-ok">✅ Выплачено</span>}
         {owes > 0 && owesLeft === 0 && <span className="badge-ok">✅ Аренда получена</span>}
       </div>
       <dl className="salary-sums">
-        <div><dt>{!isEmployee(r) ? 'Выручка' : isAssistantRow(r) ? 'Выручка врачей' : 'Выручка клиники'}</dt><dd className="num">{somText(r.revenueSom)}</dd></div>
-        {r.rentSom > 0 && <div><dt>Аренда кресла</dt><dd className="num">−{somText(r.rentSom)}</dd></div>}
+        <div><dt>{indep ? (you ? 'Выручка — у вас' : 'Выручка — у врача') : !isEmployee(r) ? 'Выручка' : isAssistantRow(r) ? 'Выручка врачей' : 'Выручка клиники'}</dt><dd className="num">{somText(r.revenueSom)}</dd></div>
+        {r.rentSom > 0 && <div><dt>Аренда кресла</dt><dd className="num">{indep ? '' : '−'}{somText(r.rentSom)}</dd></div>}
+        {clinicShare > 0 && <div><dt>Клинике по проценту</dt><dd className="num">{somText(clinicShare)}</dd></div>}
         {r.labSom > 0 && <div><dt>Техник и расходы</dt><dd className="num" aria-label="Техник и расходы врача">−{somText(r.labSom)}</dd></div>}
-        {owes > 0
-          ? <div><dt>Врач должен клинике</dt><dd className="num strong tone-bad" aria-label="Врач должен клинике">{somText(owes)}</dd></div>
+        {owes > 0 || (indep && r.dueSom === 0 && r.paidSom === 0)
+          ? <div><dt>{owesTitle}</dt><dd className={`num strong${owesLeft > 0 ? ' tone-bad' : ''}`} aria-label={owesTitle}>{somText(owes)}</dd></div>
           : <div><dt>К выплате</dt><dd className="num strong">{somText(r.dueSom)}</dd></div>}
-        {owes > 0
-          ? <div><dt>Получено от врача</dt><dd className="num">{somText(r.rentReceivedSom)}</dd></div>
+        {owes > 0 || (indep && r.dueSom === 0 && r.paidSom === 0)
+          ? <div><dt>{receivedTitle}</dt><dd className="num">{somText(r.rentReceivedSom)}</dd></div>
           : <div><dt>Выплачено</dt><dd className="num">{somText(r.paidSom)}</dd></div>}
       </dl>
+      {/* Независимая клиника: «Выплатить» здесь не про врача — объясняем, что кому платит */}
+      {indep && !r.former && (
+        <p className="hint" aria-label="Кто кому платит">
+          {you ? 'Оплаты пациентов вы получаете сами — клиника вам не выплачивает.' : 'Оплаты пациентов врач получает сам — клиника ему не выплачивает.'}
+          {owes > 0 && ` Клинике за ${monthTitle(month)}: ${[r.rentSom > 0 ? `аренда кресла ${somText(r.rentSom)}` : '', clinicShare > 0 ? `доля по проценту ${somText(clinicShare)}` : ''].filter(Boolean).join(' + ')}.`}
+          {owesLeft > 0 && (you ? ' Отдадите — руководитель отметит «Получено от врача».' : ' Принёс — нажмите «Получено от врача…».')}
+        </p>
+      )}
       {/* День оплаты аренды ещё впереди: аренду пока не вычитаем — тихая строка, а не «−27 500» */}
       {r.rentWaiting && !!r.rentFixedSom && !!r.rentDay && (
-        <p className="hint" aria-label="Аренда позже">Аренда {somText(r.rentFixedSom)} — с {dayOfMonth(month, r.rentDay)}: до этого дня в «К выплате» не вычитается.</p>
+        <p className="hint" aria-label="Аренда позже">Аренда {somText(r.rentFixedSom)} — с {dayOfMonth(month, r.rentDay)}: {indep
+          ? `в этот день ${you ? 'вы будете должны' : 'врач будет должен'} её клинике.` : 'до этого дня в «К выплате» не вычитается.'}</p>
       )}
       {r.labPercent > 0 && r.labNoExpenseSom > 0 && (
         <p className="hint small">
           Ещё {somText(r.labNoExpenseSom)} оплачено технику в «Лаборатории» без расхода — не вычтено: если расход записали вручную на врача, он уже среди его расходов.
         </p>
       )}
-      {owes > 0 && (
+      {owes > 0 && !indep && (
         <p className="tone-wait" role="note">
           {r.labSom > 0 ? `Аренда кресла и техник (${somText(r.rentSom + r.labSom)})` : `Аренда кресла (${somText(r.rentSom)})`} больше заработка
           врача за месяц ({somText(r.earnedSom)}) — выплаты нет,
@@ -176,7 +210,15 @@ function SalaryCard({ row: r, month, seesAll, independent }: { row: Row; month: 
         ? <p className="hint">Убран из «Персонала» — выплата за этот месяц сохранена в истории. Вернёте в клинику — она снова будет в его строке.</p>
         : noTerms && !editing
           ? <p className="tone-wait">Условия не заданы — «К выплате» считается как 0. Нажмите «Задать процент и оклад».</p>
-          : !noTerms && <p className="hint">Условия: {termsText(r)}</p>}
+          : !noTerms && <p className="hint">Условия: {termsText(r, independent)}</p>}
+      {/* «＋ Мой расход» и «Мои расходы −N сом» за месяц — у врача; руководитель видит и добавляет расходы любого врача */}
+      {me && r.doctorId != null && !r.former && (
+        <DoctorExpenses me={me} doctorId={r.doctorId} doctorName={r.doctor ?? ''} month={month}
+          effect={indep ? 'Расходы вычитаются из «Чистыми за месяц».'
+            : r.labPercent > 0 ? `Из «К выплате» вычитается ${r.labPercent === 100 ? 'вся сумма' : 'половина'} («Техник и расходы врача»)${hasRent(r) ? '; из «Чистыми за месяц» — вся' : ''}.`
+              : hasRent(r) ? 'Из «К выплате» не вычитаются (платит клиника), из «Чистыми за месяц» — вычитаются.'
+                : 'Платит клиника — из «К выплате» не вычитаются.'} />
+      )}
       {/* Оклад по табелю: расшифровка «отработано 20 из 22 дней → 27 273 сом» */}
       {r.byTimesheet && !r.former && (
         <p className="salary-timesheet" aria-label="Оклад по табелю">
@@ -414,7 +456,8 @@ function SalaryHowTo({ seesAll, independent, noTerms }: { seesAll: boolean; inde
         <li><b>Оклад по табелю</b> — галочка в условиях: оклад начисляется за отработанные дни, «Табель» в карточке — сетка дней месяца. Рабочие дни берутся из графика (часы врача, смены сотрудника), отпуск и выходные — из «Перерывов и выходных»; больничный и прогул отмечает руководитель. Пример: оклад 30 000, отработано 20 из 22 дней → 27 273 сом.</li>
         <li><b>Аренда кресла</b> — частный врач забирает выручку своих пациентов, но платит клинике аренду: сумму в месяц или процент от своей выручки. Она вычитается из «К выплате»; если аренда больше заработка — выплаты нет, а карточка покажет, сколько врач должен клинике. Сумме в месяц можно задать день оплаты («каждое 10 число»): в текущем месяце до этого дня аренда не вычитается, за прошлые месяцы — всегда целиком.</li>
         {!independent && <li><b>Техник и расходы врача</b> — кто платит технику: врач, пополам или клиника (по умолчанию). Это расходы на врача в «Касса → Расходы» за месяц — техник, лаборатория (заказы, оплаченные с расходом) и другие его статьи, кроме «Зарплаты». Доля врача вычитается из «К выплате» — плитка «Техник и расходы».</li>}
-        {seesAll && <li><b>Выплата</b> — в начале месяца выберите прошлый месяц и нажмите «Выплатить». Выплата сама запишется в «Расходы» как «Зарплата», прибыль её учтёт.</li>}
+        {independent && <li><b>Врачи работают независимо</b> — оплаты пациентов врач получает сам, поэтому клиника ему не выплачивает: карточка врача показывает, сколько он должен клинике за аренду кресла (и долю клиники, если процент меньше 100). Отдал — «Получено от врача…»: это доход клиники. Без условий врач клинике ничего не должен.</li>}
+        {seesAll && <li><b>Выплата</b> — в начале месяца выберите прошлый месяц и нажмите «Выплатить»{independent ? ' (у сотрудников: ассистента, регистратуры)' : ''}. Выплата сама запишется в «Расходы» как «Зарплата», прибыль её учтёт.</li>}
       </ol>
       <p className="hint">Пример: 30% + оклад 10 000 сом, выручка за месяц 200 000 сом → к выплате 10 000 + 60 000 = 70 000 сом.</p>
     </details>

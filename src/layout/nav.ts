@@ -24,9 +24,10 @@ const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
     tasks: 'Позвонить, напомнить', ratings: 'Как оценили приёмы', opinions: 'Второе мнение и цена',
   },
   cash: {
-    money: 'Оплаты и к оплате', day: 'Наличные за день', earnings: 'Мои приёмы и проценты', analytics: 'Выручка и средний чек',
+    money: 'Касса, выручка, долги', day: 'Наличные за день', earnings: 'Заработок, чистыми, мои расходы', analytics: 'Выручка и средний чек',
     expenses: 'Аренда, закупки, прочее', debtors: 'Кто должен клинике', salary: 'Расчёт врачам и персоналу',
-    report: 'Итоги месяца', month: 'Месяц к прошлому, выводы',
+    // «Приёмы за месяц» (до 2026-12-06 — «Отчёт»): ключ прежний, адрес #/cash/report работает
+    report: 'Все приёмы с оплатой, в бот', month: 'Итоги месяца и выводы',
   },
   stock: {
     materials: 'Остатки и списания', spending: 'Покупки по месяцам', purchase: 'Что купить у поставщиков',
@@ -111,7 +112,7 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       // «Касса дня» (шаг 3Б) — наличные в ящике за день: деньги всей клиники, как выручка клиники (сервер: seesAllDoctors)
       const subs: Sub[] = [{ key: 'money', title: 'Деньги' }, { key: 'day', title: 'Касса дня' }, { key: 'earnings', title: 'Мой заработок' }, { key: 'analytics', title: 'Аналитика' },
         { key: 'expenses', title: 'Расходы' }, { key: 'debtors', title: 'Должники' }, { key: 'salary', title: 'Зарплата' },
-        { key: 'report', title: 'Отчёт' }, { key: 'month', title: 'Отчёт за месяц' }]
+        { key: 'report', title: 'Приёмы за месяц' }, { key: 'month', title: 'Отчёт за месяц' }]
       // «Мой заработок» — только у врача со своим креслом; «Касса дня» и «Отчёт за месяц» (2026-12-05) — деньги всей клиники,
       // руководителю и платформе (сервер: Staff.seesAllDoctors)
       return subs.filter((s) => (s.key !== 'earnings' || seesOwnEarnings(me)) && ((s.key !== 'day' && s.key !== 'month') || seesAllMoney(me)))

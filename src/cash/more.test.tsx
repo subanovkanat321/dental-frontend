@@ -136,7 +136,7 @@ test('«Статистики» больше нет: старая ссылка в
   expect(within(screen.getByRole('table', { name: 'Неявки по неделям, таблица' })).getAllByRole('row')).toHaveLength(4)
 })
 
-test('отчёт: строки месяца, итоги и отправка в бот', async () => {
+test('«Приёмы за месяц» (бывший «Отчёт»): строки месяца, итоги и отправка в бот', async () => {
   let sent: unknown = null
   server.use(
     http.get('*/api/appointments/report', () => HttpResponse.json([
@@ -150,7 +150,7 @@ test('отчёт: строки месяца, итоги и отправка в �
   )
   const user = userEvent.setup()
   renderApp()
-  await user.click(await findSub('Отчёт'))
+  await user.click(await findSub('Приёмы за месяц'))
   expect(await screen.findByRole('cell', { name: 'Бакыт М.' })).toBeInTheDocument()
   expect(screen.getByText(/Оплачено:/)).toHaveTextContent('3 000 сом · долги: 1 000 сом · приёмов: 2 · состоялось: 1 · неявок: 1')
   expect(screen.getByRole('cell', { name: 'Состоялся' })).toBeInTheDocument()
@@ -158,11 +158,11 @@ test('отчёт: строки месяца, итоги и отправка в �
   expect(screen.queryByRole('cell', { name: 'Бакыт М.' })).not.toBeInTheDocument()
   await choose(screen.getByLabelText('Статус'), '')
   await user.click(screen.getByRole('button', { name: 'Отправить в бот' }))
-  expect(await screen.findByRole('status')).toHaveTextContent('Отчёт отправлен в Telegram')
+  expect(await screen.findByRole('status')).toHaveTextContent('Приёмы за месяц отправлены в Telegram')
   expect(sent).toEqual({ month: todayIn().slice(0, 7) })
 })
 
-test('отчёт: дни внутри месяца — «с … по …» и быстрые кнопки', async () => {
+test('«Приёмы за месяц»: дни внутри месяца — «с … по …» и быстрые кнопки', async () => {
   const m = todayIn().slice(0, 7)
   server.use(
     http.get('*/api/appointments/report', () => HttpResponse.json([
@@ -172,7 +172,7 @@ test('отчёт: дни внутри месяца — «с … по …» и б
   )
   const user = userEvent.setup()
   renderApp()
-  await user.click(await findSub('Отчёт'))
+  await user.click(await findSub('Приёмы за месяц'))
   expect(await screen.findByRole('cell', { name: 'Нурлан К.' })).toBeInTheDocument()
   await pickDate(screen.getByLabelText('По день'), `${m}-03`)
   expect(screen.queryByRole('cell', { name: 'Нурлан К.' })).not.toBeInTheDocument()

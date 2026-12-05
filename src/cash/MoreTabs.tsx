@@ -69,7 +69,7 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
     enabled: salaryVisible,
     retry: false,
   })
-  const rent = salaryVisible ? rentHint(salaries.data?.find((r) => r.doctorId === doctorId), Boolean(me.clinic?.independentDoctors)) : null
+  const rent = salaryVisible ? rentHint(salaries.data?.find((r) => r.doctorId === doctorId), Boolean(me.clinic?.independentDoctors), !seesAll && doctorId === me.doctorId) : null
   const spending = useQuery({
     queryKey: ['spending', month],
     queryFn: () => unwrap(api.GET('/api/supplies/spending', { params: { query: range } })),
@@ -133,8 +133,14 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
               <div>Материалы по списанию<b>≈ {somText(sp.usedSom)}</b></div>
               {(sp.lossesSom ?? 0) > 0 && <div>Потери и пересчёт<b>≈ {somText(sp.lossesSom)}</b></div>}
               <div>Расходы<b>{somText(sp.expensesSom ?? 0)}</b></div>
-              <div className={profit < 0 ? 'tone-bad' : 'tone-ok'}>Прибыль<b>{somText(profit)}</b></div>
+              <div className={profit < 0 ? 'tone-bad' : 'tone-ok'}>{me.clinic?.independentDoctors ? 'Прибыль (все врачи вместе)' : 'Прибыль'}<b>{somText(profit)}</b></div>
             </div>
+            {me.clinic?.independentDoctors && (
+              <p className="hint small" role="note" aria-label="Прибыль в независимой клинике">
+                Врачи работают независимо: выручка и расходы здесь — всех врачей вместе (оплаты пациентов у врачей). Доход самой
+                клиники — аренда от врачей («Зарплата» → «Получено от врача»); по каждому врачу — «Клинике остаётся» в «Итоге месяца по врачам» ниже.
+              </p>
+            )}
             <p className="hint small" aria-label="Закуплено на склад">
               Закуплено на склад за месяц: {somText(sp.purchasedSom)} — справочно, в прибыль не входит: материалы считаем по
               списанию (по средней цене покупки). Выручка — оплаты за приёмы этого месяца, а не касса.
@@ -217,8 +223,9 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
 }
 
 /**
- * «Отчёт за месяц»: все приёмы с оплатой и долгами — таблицей; «Отправить в бот» — файл
- * придёт в Telegram (как в приложении), удобно переслать бухгалтеру.
+ * «Приёмы за месяц» (до 2026-12-06 вкладка называлась «Отчёт» и путалась с «Отчётом за месяц»; адрес прежний —
+ * #/cash/report): все приёмы с оплатой и долгами — таблицей; «Отправить в бот» — файл придёт в Telegram (как в
+ * приложении), удобно переслать бухгалтеру.
  */
 export function ReportTab({ doctorId, doctors, onOpen, active }: {
   doctorId: number | null
@@ -243,21 +250,21 @@ export function ReportTab({ doctorId, doctors, onOpen, active }: {
   return (
     <>
       <HeadTools>
-        <MonthPicker label="Месяц отчёта" value={month} max={todayIn().slice(0, 7)} onChange={setMonth} />
+        <MonthPicker label="Месяц" value={month} max={todayIn().slice(0, 7)} onChange={setMonth} />
         <button type="button" className="btn" disabled={send.isPending} onClick={() => send.mutate()}>Отправить в бот</button>
       </HeadTools>
       {sums.data && (
         <div className="card-block money-pair" aria-label="Итоги месяца">
           <p className="money-cell"><span>Касса: <b className="num">{somText(sums.data.cash?.totalSom ?? 0)}</b></span>
-            <span className="hint small">деньги, полученные за период</span></p>
-          <p className="money-cell"><span>По приёмам: <b className="num">{somText(sums.data.totalSom)}</b></span>
-            <span className="hint small">оплачено за состоявшиеся приёмы периода (по дате приёма)</span></p>
+            <span className="hint small">деньги, полученные за месяц (по дню оплаты)</span></p>
+          <p className="money-cell"><span>Выручка: <b className="num">{somText(sums.data.totalSom)}</b></span>
+            <span className="hint small">оплачено за состоявшиеся приёмы месяца (по дню приёма) — сумма строк таблицы</span></p>
         </div>
       )}
-      {send.isSuccess && <p className="tone-ok" role="status">Отчёт отправлен в Telegram</p>}
+      {send.isSuccess && <p className="tone-ok" role="status">Приёмы за месяц отправлены в Telegram</p>}
       {send.error && <p className="error" role="alert">{errorText(send.error)}</p>}
       {rows.error && <p className="error">{rows.error.message}</p>}
-      {rows.data?.length ? <section className="card-block"><PaymentsTable rows={rows.data} doctors={doctors} label="Отчёт за месяц" withStatus onOpen={onOpen} active={active} days={monthRange(month)} /></section>
+      {rows.data?.length ? <section className="card-block"><PaymentsTable rows={rows.data} doctors={doctors} label="Приёмы за месяц" withStatus onOpen={onOpen} active={active} days={monthRange(month)} /></section>
         : rows.isSuccess ? <EmptyState fill title={`Приёмов за ${monthTitle(month)} нет`} /> : null}
     </>
   )

@@ -35,6 +35,21 @@ export function useEarnings(me: Me, enabled = true) {
   })
 }
 
+/**
+ * Своя строка «Зарплаты» врача за месяц (тот же запрос и ключ, что у вкладки «Зарплата»): аренда кресла, день оплаты,
+ * сколько должен клинике и сколько уже отдал. Сервер врачу отдаёт только его строку.
+ */
+export function useMySalary(me: Me, month: string, enabled = true) {
+  const q = useQuery({
+    queryKey: ['salaries', month],
+    queryFn: () => unwrap(api.GET('/api/salaries', { params: { query: { month } } })),
+    enabled: enabled && seesOwnEarnings(me),
+    staleTime: 60_000,
+    retry: false,
+  })
+  return q.data?.find((r) => r.doctorId != null && r.doctorId === me.doctorId)
+}
+
 /** Главная сумма дня: с процентом — заработок, без условий — принятое от пациентов. */
 export function todayOf(e: Earnings): number {
   return Number(e.percent ?? 0) > 0 || !e.hasTerms ? e.todaySom : e.todayRevenueSom

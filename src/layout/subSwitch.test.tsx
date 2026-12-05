@@ -114,7 +114,7 @@ test('телефон: нажатие на «Касса» внизу — лист
   expect(window.location.hash).toBe('#/schedule')
   const sheet = sheetOf('Касса')
   // Ещё не выбирали — первым подраздел по умолчанию, без отметки «в прошлый раз»
-  expect(rows(sheet)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Отчёт', 'Отчёт за месяц'])
+  expect(rows(sheet)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц'])
   expect(within(sheet).getAllByRole('menuitem')[0]).toHaveAccessibleName('Деньги')
   // У каждой строки своя иконка (украшение) и подсказка
   const items = within(sheet).getAllByRole('menuitem')
@@ -136,7 +136,7 @@ test('телефон: нажатие на «Касса» внизу — лист
   noSheet()
   await userEvent.click(await navButton('Касса'))
   const again = sheetOf('Касса')
-  expect(rows(again)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Отчёт', 'Отчёт за месяц'])
+  expect(rows(again)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц'])
   const lit = within(again).getByRole('menuitem', { name: 'Должники · в прошлый раз' })
   expect(lit).toHaveClass('first')
   expect(lit).toHaveFocus()
@@ -223,7 +223,7 @@ test('компьютер: Касса — все 10 вкладок; Платфо�
   window.location.hash = '/cash'
   const first = renderApp()
   const row = await tabs('Касса')
-  expect(names(row)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Отчёт', 'Отчёт за месяц'])
+  expect(names(row)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц'])
   expect(within(row).getByRole('link', { name: 'Деньги' })).toHaveAttribute('aria-current', 'page')
   // «?» раздела — в конце строки вкладок; иконок во вкладках нет
   expect(within(row).getByRole('button', { name: /^Подсказка:/ })).toBeInTheDocument()
@@ -263,9 +263,9 @@ test('компьютер: вкладки над страницей; открыт
   const order = names(row)
   expect(order).toHaveLength(9)
   expect(screen.queryByRole('note')).not.toBeInTheDocument()
-  await userEvent.click(within(row).getByRole('link', { name: 'Отчёт' }))
+  await userEvent.click(within(row).getByRole('link', { name: 'Приёмы за месяц' }))
   expect(window.location.hash).toBe('#/cash/report')
   const after = await tabs('Касса')
-  expect(within(after).getByRole('link', { name: 'Отчёт' })).toHaveAttribute('aria-current', 'page')
+  expect(within(after).getByRole('link', { name: 'Приёмы за месяц' })).toHaveAttribute('aria-current', 'page')
   expect(names(after)).toEqual(order)
 })
