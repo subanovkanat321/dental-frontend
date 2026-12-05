@@ -17787,6 +17787,8 @@ export interface components {
             doctorsRevenueSom: number;
             /** Format: int64 */
             doctorsExpensesSom: number;
+            /** Format: int64 */
+            doctorsMaterialsSom: number;
             doctors?: components["schemas"]["NetMonthOwed"][];
         };
         NetMonthOwed: {

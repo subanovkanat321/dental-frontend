@@ -16,7 +16,7 @@ const head: Me = { ...me, doctorId: undefined, clinic: { ...me.clinic!, independ
 /** Вымышленные врачи и суммы — как посчитал бы NetMonth.clinicProfit на сервере. */
 const NOVEMBER: Schemas['NetMonthClinic'] = {
   from: '2026-11-01', to: '2026-11-30', incomeSom: 53500, receivedSom: 30500, notReceivedSom: 23000, expensesSom: 21000, sharedSom: 3000,
-  materialsSom: 600, lossesSom: 200, profitSom: 31700, doctorsRevenueSom: 130000, doctorsExpensesSom: 11000,
+  materialsSom: 600, lossesSom: 200, profitSom: 31700, doctorsRevenueSom: 130000, doctorsExpensesSom: 11000, doctorsMaterialsSom: 700,
   doctors: [
     { doctorId: 1, doctor: 'Айгерим Садыкова', revenueSom: 60000, dueSom: 27500, receivedSom: 27500, rentWaiting: false, rentDay: 10 },
     { doctorId: 2, doctor: 'Дастан Т.', revenueSom: 40000, dueSom: 20000, receivedSom: 0, rentWaiting: false },
@@ -28,8 +28,22 @@ const DASTAN: Schemas['NetMonthRow'] = {
   doctorId: 2, doctor: 'Дастан Т.', selfEmployed: true, revenueSom: 40000, earnedSom: 40000, rentSom: 20000, materialsSom: 300,
   unpricedMaterials: 0, lossesSom: 100, expensesSom: 4000, sharedExpensesSom: 3000, doctorNetSom: 12600, clinicSom: 20000, rentTwice: false, labSom: 0,
 }
+const AIGERIM: Schemas['NetMonthRow'] = {
+  doctorId: 1, doctor: 'Айгерим Садыкова', selfEmployed: true, revenueSom: 60000, earnedSom: 54000, rentSom: 0, materialsSom: 600,
+  unpricedMaterials: 0, lossesSom: 0, expensesSom: 5000, sharedExpensesSom: 3000, doctorNetSom: 45400, clinicSom: 6000, sharedSom: 4000,
+  clinicAfterSharedSom: 2000, rentTwice: false, labSom: 0,
+}
+/** «Итого по врачам» — как собирает сервер: сумма строк. */
+const sum = (k: 'revenueSom' | 'earnedSom' | 'rentSom' | 'materialsSom' | 'lossesSom' | 'expensesSom' | 'sharedExpensesSom' | 'clinicSom') =>
+  AIGERIM[k] + DASTAN[k]
+const TOTAL: Schemas['NetMonthRow'] = {
+  doctor: 'Итого по врачам', selfEmployed: true, revenueSom: sum('revenueSom'), earnedSom: sum('earnedSom'), rentSom: sum('rentSom'),
+  materialsSom: sum('materialsSom'), unpricedMaterials: 0, lossesSom: sum('lossesSom'), expensesSom: sum('expensesSom'),
+  sharedExpensesSom: sum('sharedExpensesSom'), doctorNetSom: AIGERIM.doctorNetSom! + DASTAN.doctorNetSom!, clinicSom: sum('clinicSom'),
+  sharedSom: 6000, clinicAfterSharedSom: 20000, rentTwice: false, labSom: 0,
+}
 const NET: Schemas['NetMonthReport'] = {
-  month: '2026-11', rows: [DASTAN], total: { ...DASTAN, doctorId: undefined, doctor: 'Итого по врачам' }, generalExpensesSom: 21000,
+  month: '2026-11', rows: [AIGERIM, DASTAN], total: TOTAL, generalExpensesSom: 21000,
   purchasedSom: 1000, clinicMaterialsSom: 0, usedSom: 600, lossesSom: 200, supplySom: -800, selfEmployedExpensesSom: 0, accruedSom: 20000,
   paidSom: 0, rentReceivedSom: 0, payoutsSom: 0, otherSom: 0, profitSom: 31700, clinic: NOVEMBER,
 }
@@ -93,11 +107,14 @@ test('независимая клиника, руководитель: «Ден�
   const rent = within(card).getByRole('table', { name: 'Аренда от врачей' })
   expect(within(rent).getByRole('row', { name: /Айгерим/ })).toHaveTextContent('✓ получено')
   expect(within(rent).getByRole('row', { name: /Дастан/ })).toHaveTextContent(/ещё 20\s000 сом/)
-  // Деньги врачей — только справочно
-  expect(within(card).getByLabelText('У врачей, справочно')).toHaveTextContent(/выручка 130\s000 сом, их расходы и доли общих 11\s000 сом/)
+  // Деньги врачей — справочно: «Все врачи вместе» — сумма строк врачей, с материалами (склад клиники на их приёмы — их расход)
+  const all = await within(card).findByLabelText('Все врачи вместе')
+  expect(all).toHaveTextContent(/выручка 100\s000 сом · аренда −20\s000 сом · доля клиники −6\s000 сом · материалы ≈ −1\s000 сом · их расходы −9\s000 сом · доля общих −6\s000 сом/)
+  expect(all).toHaveTextContent(/Чистыми 58\s000 сом/)
+  expect(within(card).getByLabelText('Материалы врачей со склада клиники')).toHaveTextContent(/≈ 700 сом \(за счёт врачей\)/)
+  expect(within(card).getByLabelText('У врачей, справочно')).toHaveTextContent('Деньги врачей — справочно')
 
   // Старой «прибыли всех врачей вместе» больше нет
-  expect(screen.queryByText(/все врачи вместе/)).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Прибыль за месяц')).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Все записанные расходы за ноябрь 2026' })).toBeInTheDocument()
   expect(screen.getByLabelText('Чьи расходы')).toHaveTextContent(/расходы клиники без врача — 15\s000 сом/)
@@ -112,6 +129,36 @@ test('независимая клиника: выбран врач — его д
   expect(line).toHaveTextContent(/выручка 40\s000 сом · аренда −20\s000 сом · материалы ≈ −400 сом · его расходы −4\s000 сом · доля общих −3\s000 сом/)
   expect(line).toHaveTextContent(/Чистыми 12\s600 сом/)
   expect(screen.queryByRole('region', { name: 'Деньги клиники' })).not.toBeInTheDocument()
+})
+
+/** «12 600 сом» → 12600 */
+const somOf = (text: string) => Number((/Чистыми (−?[\d\s]+) сом/.exec(text)?.[1] ?? '').replace(/\s/g, ''))
+
+test('независимая клиника: строки врачей в сумме — ровно «Все врачи вместе»', async () => {
+  backend(head)
+  await openNovember()
+  const all = somOf((await screen.findByLabelText('Все врачи вместе')).textContent ?? '')
+  const picker = async (name: string) => {
+    await choose(await screen.findByRole('button', { name: /^Чья касса:/ }), name)
+    return somOf((await screen.findByLabelText('Деньги врача за месяц')).textContent ?? '')
+  }
+  const aigerim = await picker('Айгерим Садыкова')
+  expect(screen.getByLabelText('Деньги врача за месяц')).toHaveTextContent(/материалы ≈ −600 сом/)
+  const dastan = await picker('Дастан Т.')
+  expect(aigerim).toBe(45400)
+  expect(dastan).toBe(12600)
+  expect(aigerim + dastan).toBe(all)
+})
+
+test('независимая клиника: в «Итоге месяца по врачам» нет «С долей общих расходов», материалы врачей — справочно', async () => {
+  backend(head)
+  await openNovember()
+  const table = await screen.findByRole('table', { name: 'Итог месяца по врачам' })
+  expect(within(table).queryByRole('columnheader', { name: 'С долей общих расходов' })).not.toBeInTheDocument()
+  expect(within(table).getByRole('columnheader', { name: 'Врачу чистыми' })).toBeInTheDocument()
+  const check = screen.getByLabelText('Сверка с прибылью')
+  expect(within(check).getByLabelText('Материалы врачей со склада клиники')).toHaveTextContent(/≈ 700 сом \(за счёт врачей/)
+  expect(check).toHaveTextContent(/Склад клиники \(списано без врача/)
 })
 
 test('обычная клиника: прибыль «Расходов» как была, «Деньги клиники» не запрашиваем', async () => {

@@ -42232,6 +42232,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "doctorsMaterialsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "doctors" : {
             "type" : "array",
             "items" : {
@@ -42239,7 +42243,7 @@
             }
           }
         },
-        "required" : [ "doctorsExpensesSom", "doctorsRevenueSom", "expensesSom", "incomeSom", "lossesSom", "materialsSom", "notReceivedSom", "profitSom", "receivedSom", "sharedSom" ]
+        "required" : [ "doctorsExpensesSom", "doctorsMaterialsSom", "doctorsRevenueSom", "expensesSom", "incomeSom", "lossesSom", "materialsSom", "notReceivedSom", "profitSom", "receivedSom", "sharedSom" ]
       },
       "NetMonthOwed" : {
         "properties" : {
