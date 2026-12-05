@@ -12041,6 +12041,7 @@ export interface components {
             confirmation?: boolean;
             reminder?: boolean;
             soon?: boolean;
+            auto?: ("CONFIRMATION" | "REMINDER" | "SOON" | "REPLY" | "ANSWER" | "DEBT" | "DOCUMENTS" | "MEMO" | "PLAN" | "WAITLIST" | "REVIEW" | "RECALL" | "GROUP" | "BIRTHDAY")[];
         };
         WhatsAppAdminClinicView: {
             available: boolean;
@@ -12052,6 +12053,7 @@ export interface components {
             templates?: components["schemas"]["WhatsAppAdminTemplateView"][];
             recent?: components["schemas"]["WhatsAppAdminMessageView"][];
             bookingLink?: string;
+            auto?: ("CONFIRMATION" | "REMINDER" | "SOON" | "REPLY" | "ANSWER" | "DEBT" | "DOCUMENTS" | "MEMO" | "PLAN" | "WAITLIST" | "REVIEW" | "RECALL" | "GROUP" | "BIRTHDAY")[];
         };
         WhatsAppAdminMessageView: {
             /** Format: int64 */
@@ -12059,7 +12061,7 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             /** @enum {string} */
-            kind?: "CONFIRMATION" | "REMINDER" | "SOON" | "REPLY" | "ANSWER";
+            kind?: "CONFIRMATION" | "REMINDER" | "SOON" | "REPLY" | "ANSWER" | "DEBT" | "DOCUMENTS" | "MEMO" | "PLAN" | "WAITLIST" | "REVIEW" | "RECALL" | "GROUP" | "BIRTHDAY";
             status?: string;
             /** Format: int32 */
             errorCode?: number;
@@ -12069,7 +12071,7 @@ export interface components {
         WhatsAppAdminTemplateView: {
             name?: string;
             /** @enum {string} */
-            kind?: "CONFIRMATION" | "REMINDER" | "SOON" | "REPLY" | "ANSWER";
+            kind?: "CONFIRMATION" | "REMINDER" | "SOON" | "REPLY" | "ANSWER" | "DEBT" | "DOCUMENTS" | "MEMO" | "PLAN" | "WAITLIST" | "REVIEW" | "RECALL" | "GROUP" | "BIRTHDAY";
             lang?: string;
             status?: string;
             reason?: string;
@@ -13537,6 +13539,7 @@ export interface components {
             text?: string;
             /** Format: date-time */
             remindedAt?: string;
+            auto: boolean;
         };
         PatientContractsView: {
             signed: boolean;
@@ -14253,6 +14256,7 @@ export interface components {
             text?: string;
             /** @enum {string} */
             lang: "RU" | "KY";
+            auto: boolean;
         };
         AssistDraftRequest: {
             token: string;
@@ -14486,6 +14490,7 @@ export interface components {
         VisitBundlesSent: {
             results?: components["schemas"]["VisitBundlesResult"][];
             text?: string;
+            auto: boolean;
         };
         ReviewLinksSent: {
             text: string;
@@ -16515,6 +16520,7 @@ export interface components {
             /** Format: date-time */
             nextAt?: string;
             qr: boolean;
+            whatsappAuto: boolean;
         };
         CashbackAccount: {
             enabled: boolean;

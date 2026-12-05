@@ -30,9 +30,21 @@ export function canRemindViaWhatsApp(wa: ClinicWhatsApp | undefined): boolean {
   return Boolean(wa?.connected && wa.reminder && approved(wa, 'REMINDER'))
 }
 
+/** Виды этапа 3 (V323 бэкенда): Tish шлёт сам через WhatsApp клиники тем, кого нет в боте. */
+export type AutoKind = NonNullable<ClinicWhatsApp['auto']>[number]
+
+/**
+ * Этот вид уходит сам через WhatsApp клиники (подключён и вид включён в «Настройках → WhatsApp»): CRM пишет «Tish отправит
+ * сам», а не «откроется WhatsApp». Окно 24 ч и шаблоны проверяет сервер — его ответ `auto` окончательный.
+ */
+export function sendsItself(wa: ClinicWhatsApp | undefined, kind: AutoKind): boolean {
+  return Boolean(wa?.connected && wa.auto?.includes(kind))
+}
+
 /** Статус сообщения словами (то, что приходит от Meta). */
 export function statusText(status: string | undefined): string {
   switch (status) {
+    case 'HELD': return 'ждёт «Показать»'
     case 'QUEUED': case 'SENDING': return 'отправляется'
     case 'SENT': return 'отправлено'
     case 'DELIVERED': return 'доставлено'
@@ -57,6 +69,15 @@ export function kindText(kind: string | undefined): string {
     case 'SOON': return 'За 2 часа'
     case 'REPLY': return 'Ответ в чате'
     case 'ANSWER': return 'Ответ на вопрос'
+    case 'DEBT': return 'Напоминание о долге'
+    case 'DOCUMENTS': return 'Документы после приёма'
+    case 'MEMO': return 'Памятка, «Показать»'
+    case 'PLAN': return 'План лечения'
+    case 'WAITLIST': return 'Лист ожидания'
+    case 'REVIEW': return 'Просьба об оценке'
+    case 'RECALL': return 'Позвать снова'
+    case 'GROUP': return 'Сообщение группе'
+    case 'BIRTHDAY': return 'День рождения'
     default: return kind ?? ''
   }
 }

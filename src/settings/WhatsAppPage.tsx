@@ -7,10 +7,10 @@ import { copyText } from '../lib/clipboard'
 import { qrSvg, useQr } from '../lib/qr'
 import { QrSvg } from '../lib/QrSvg'
 import { shortDate } from '../lib/time'
-import { kindText, statusText, statusTone, templateStatusText, useClinicWhatsApp, WHATSAPP_KEY, type ClinicWhatsApp } from '../lib/whatsapp'
+import { kindText, statusText, statusTone, templateStatusText, useClinicWhatsApp, WHATSAPP_KEY, type AutoKind, type ClinicWhatsApp } from '../lib/whatsapp'
 import { SubHeader } from './SubHeader'
 
-type Kinds = { confirmation: boolean; reminder: boolean; soon: boolean }
+type Kinds = { confirmation: boolean; reminder: boolean; soon: boolean; auto?: AutoKind[] }
 
 const KINDS: [keyof Kinds, string, string][] = [
   ['confirmation', 'Вы записаны', 'Сразу после записи сотрудником или подтверждения заявки: дата, время, врач, адрес.'],
@@ -18,8 +18,26 @@ const KINDS: [keyof Kinds, string, string][] = [
   ['soon', 'За 2 часа', '«⏰ Ждём вас сегодня в …» с адресом и телефоном.'],
 ]
 
+/**
+ * Этап 3 (ADR 0013 бэкенда): что Tish шлёт сам тем, кого нет в боте, вместо «WhatsApp вручную» и очередей «WhatsApp по очереди».
+ * Третье — рекламное (Meta берёт дороже, пациент может ответить «Стоп»).
+ */
+const AUTO: [AutoKind, string, string, boolean][] = [
+  ['DEBT', 'Напоминание о долге', 'Кнопка «WhatsApp» в «Должниках» отправляет сама, QR для оплаты — картинкой.', false],
+  ['DOCUMENTS', 'Отправить пациенту', 'Квитанция, акт, памятка, сообщение врача и план из карточки приёма — одной кнопкой.', false],
+  ['PLAN', 'План лечения листом', '«📷 Отправить листом» — картинкой в WhatsApp.', false],
+  ['WAITLIST', 'Лист ожидания', 'Освободилось время — пациентам из листа уходит ссылка на запись.', false],
+  ['REVIEW', 'Оценка приёма', 'Через 2 часа после приёма — ссылка «Оцените приём» (не с 21:00 до 9:00).', false],
+  ['RECALL', 'Позвать снова', 'Приглашения вернуться — и вручную, и автоматические.', true],
+  ['GROUP', 'Сообщения группам', 'Без очереди «WhatsApp по очереди»: уходят сами, как в бот.', true],
+  ['BIRTHDAY', 'День рождения', 'Поздравление кнопкой и утром само (если включено в «Днях рождения»).', true],
+]
+
 const TEMPLATES: [string, string][] = [
   ['CONFIRMATION', 'Вы записаны'], ['REMINDER', 'Напоминание накануне'], ['SOON', 'За 2 часа'],
+  ['DEBT', 'Долг'], ['DOCUMENTS', 'Документ со ссылкой'], ['MEMO', '«Показать» (памятка и др.)'], ['PLAN', 'План лечения'],
+  ['WAITLIST', 'Лист ожидания'], ['REVIEW', 'Оценка'], ['RECALL', 'Позвать снова · реклама'], ['GROUP', 'Новости · реклама'],
+  ['BIRTHDAY', 'День рождения · реклама'],
 ]
 
 /**
@@ -67,6 +85,24 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
                 <span><strong>{title}</strong><span className="hint"> — {hint}</span></span>
               </label>
             ))}
+          </section>
+          <section className="card-block form" aria-label="Отправлять само">
+            <h3>Отправлять само вместо «WhatsApp вручную»</h3>
+            <p className="hint small">Пациентам без Telegram-бота Tish отправит сам. Если пациент писал клинике за последние сутки — обычным сообщением
+              с картинками; иначе — проверенным Meta шаблоном без медданных: ссылка на квитанцию, план или оплату, а памятка — после кнопки «📩 Показать».
+              Выключено — как раньше: откроется WhatsApp на вашем телефоне.</p>
+            {AUTO.map(([kind, title, hint, ad]) => (
+              <label key={kind} className="check">
+                <input type="checkbox" checked={Boolean(data.auto?.includes(kind))} disabled={save.isPending}
+                  onChange={(e) => save.mutate({
+                    confirmation: data.confirmation, reminder: data.reminder, soon: data.soon,
+                    auto: e.target.checked ? [...(data.auto ?? []), kind] : (data.auto ?? []).filter((k) => k !== kind),
+                  })} />
+                <span><strong>{title}</strong>{ad && <span className="hint small"> · реклама</span>}<span className="hint"> — {hint}</span></span>
+              </label>
+            ))}
+            <p className="hint small">Рекламные Meta берёт дороже. Пациент может ответить «Стоп» или нажать «Не присылать» — тогда рекламные
+              ему больше не придут, а напоминания и документы придут.</p>
           </section>
           <section className="card-block" aria-label="Шаблоны">
             <h3>Шаблоны сообщений</h3>

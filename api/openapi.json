@@ -27751,6 +27751,13 @@
           },
           "soon" : {
             "type" : "boolean"
+          },
+          "auto" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CONFIRMATION", "REMINDER", "SOON", "REPLY", "ANSWER", "DEBT", "DOCUMENTS", "MEMO", "PLAN", "WAITLIST", "REVIEW", "RECALL", "GROUP", "BIRTHDAY" ]
+            }
           }
         }
       },
@@ -27788,6 +27795,13 @@
           },
           "bookingLink" : {
             "type" : "string"
+          },
+          "auto" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CONFIRMATION", "REMINDER", "SOON", "REPLY", "ANSWER", "DEBT", "DOCUMENTS", "MEMO", "PLAN", "WAITLIST", "REVIEW", "RECALL", "GROUP", "BIRTHDAY" ]
+            }
           }
         },
         "required" : [ "available", "confirmation", "connected", "reminder", "soon" ]
@@ -27804,7 +27818,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "CONFIRMATION", "REMINDER", "SOON", "REPLY", "ANSWER" ]
+            "enum" : [ "CONFIRMATION", "REMINDER", "SOON", "REPLY", "ANSWER", "DEBT", "DOCUMENTS", "MEMO", "PLAN", "WAITLIST", "REVIEW", "RECALL", "GROUP", "BIRTHDAY" ]
           },
           "status" : {
             "type" : "string"
@@ -27827,7 +27841,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "CONFIRMATION", "REMINDER", "SOON", "REPLY", "ANSWER" ]
+            "enum" : [ "CONFIRMATION", "REMINDER", "SOON", "REPLY", "ANSWER", "DEBT", "DOCUMENTS", "MEMO", "PLAN", "WAITLIST", "REVIEW", "RECALL", "GROUP", "BIRTHDAY" ]
           },
           "lang" : {
             "type" : "string"
@@ -31449,8 +31463,12 @@
           "remindedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "auto" : {
+            "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "auto" ]
       },
       "PatientContractsView" : {
         "properties" : {
@@ -33179,9 +33197,12 @@
           "lang" : {
             "type" : "string",
             "enum" : [ "RU", "KY" ]
+          },
+          "auto" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "lang" ]
+        "required" : [ "auto", "lang" ]
       },
       "AssistDraftRequest" : {
         "properties" : {
@@ -33806,8 +33827,12 @@
           },
           "text" : {
             "type" : "string"
+          },
+          "auto" : {
+            "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "auto" ]
       },
       "ReviewLinksSent" : {
         "properties" : {
@@ -39080,9 +39105,12 @@
           },
           "qr" : {
             "type" : "boolean"
+          },
+          "whatsappAuto" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "debtSom", "qr", "telegram" ]
+        "required" : [ "debtSom", "qr", "telegram", "whatsappAuto" ]
       },
       "CashbackAccount" : {
         "properties" : {

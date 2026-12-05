@@ -34,7 +34,8 @@ function backend(view: View) {
     http.put('*/api/clinic/whatsapp', async ({ request }) => {
       const body = (await request.json()) as Schemas['WhatsAppControllerKinds']
       puts.push(body)
-      state = { ...state, confirmation: body.confirmation ?? true, reminder: body.reminder ?? true, soon: body.soon ?? true }
+      state = { ...state, confirmation: body.confirmation ?? true, reminder: body.reminder ?? true, soon: body.soon ?? true,
+        auto: (body.auto ?? state.auto) as View['auto'] }
       return HttpResponse.json(state)
     }),
     http.post('*/api/clinic/whatsapp/templates', () => {
@@ -46,6 +47,23 @@ function backend(view: View) {
 }
 
 afterEach(() => { window.location.hash = '' })
+
+test('«Отправлять само»: этап 3 — галочки видов, рекламные помечены, сохраняется список auto', async () => {
+  const { puts } = backend({ ...connected, auto: ['DEBT'] })
+  renderApp()
+  openItem('whatsapp')
+  const box = await screen.findByRole('region', { name: 'Отправлять само' })
+  expect(within(box).getByRole('checkbox', { name: /Напоминание о долге/ })).toBeChecked()
+  const groups = within(box).getByRole('checkbox', { name: /Сообщения группам/ })
+  expect(groups).not.toBeChecked()
+  expect(groups.closest('label')).toHaveTextContent('реклама')
+  expect(box).toHaveTextContent('«Стоп»')
+  await userEvent.click(groups)
+  await waitForSlow(() => expect(puts).toEqual([{ confirmation: true, reminder: true, soon: true, auto: ['DEBT', 'GROUP'] }]))
+  await waitForSlow(() => expect(within(box).getByRole('checkbox', { name: /Сообщения группам/ })).toBeChecked())
+  expect(statusText('HELD')).toBe('ждёт «Показать»')
+  expect(kindText('DOCUMENTS')).toBe('Документы после приёма')
+})
 
 test('«Настройки → Сообщения пациентам → WhatsApp» не подключён: что это и «Подключение — через владельца Tish»', async () => {
   backend({ available: false, connected: false, confirmation: true, reminder: true, soon: true, templates: [], recent: [] })

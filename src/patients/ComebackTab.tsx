@@ -490,7 +490,9 @@ function InviteForm({ candidate: c, onDone }: { candidate: Candidate; onDone: ()
     onSuccess: (message, channel) => {
       haptic('success')
       if (channel === 'WHATSAPP' && c.phone && message?.text) openLink(whatsappUrl(c.phone, message.text))
-      setSent(channel === 'TELEGRAM' ? 'Приглашение отправлено в Telegram — с кнопкой «Записаться»' : 'Открыли WhatsApp с текстом')
+      // WhatsApp без текста в ответе (204) — ушло само через WhatsApp клиники (этап 3)
+      setSent(channel === 'TELEGRAM' ? 'Приглашение отправлено в Telegram — с кнопкой «Записаться»'
+        : message?.text ? 'Открыли WhatsApp с текстом' : 'Отправлено в WhatsApp с номера клиники')
       void client.invalidateQueries({ queryKey: ['comebacks'] })
     },
     onError: () => haptic('error'),
