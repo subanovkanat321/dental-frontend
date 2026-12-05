@@ -26,7 +26,7 @@ function backend() {
     http.post('*/api/birthdays/:id/greet', async ({ params, request }) => {
       const body = await request.json() as { channel: string; lang: string }
       greets.push({ id: Number(params.id), body })
-      return HttpResponse.json({ lang: body.lang === 'KY' ? 'KY' : 'RU', text: body.channel === 'WHATSAPP' ? '🎂 Туулган күнүңүз менен! Саламатсызбы' : undefined } satisfies Schemas['BirthdaysGreeting'])
+      return HttpResponse.json({ lang: body.lang === 'KY' ? 'KY' : 'RU', text: body.channel === 'WHATSAPP' ? '🎂 Туулган күнүңүз менен! Саламатсызбы' : undefined, auto: false } satisfies Schemas['BirthdaysGreeting'])
     }),
   )
   return greets

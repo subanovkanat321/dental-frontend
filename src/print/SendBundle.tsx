@@ -6,6 +6,7 @@ import { contactPhone } from '../lib/guardian'
 import { seesMoneyOf } from '../lib/roles'
 import { haptic, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
+import { sendsItself, useClinicWhatsApp } from '../lib/whatsapp'
 import { Select } from '../layout/Select'
 import { Spinner } from '../layout/Loading'
 import { canMarkPlan, usePlanLeft } from '../schedule/planDoneStore'
@@ -38,8 +39,8 @@ const ORDER: Item[] = ['RECEIPT', 'ACT', 'MEMO', 'REPORT', 'PLAN']
  * в нём остались этапы; акт — по выбору.
  *
  * Пациент пишет боту — «Отправить в Telegram (N)»: сервер шлёт отмеченное по очереди (POST …/send-bundle) и отвечает
- * итогом по каждому пункту. Нет бота — браузер сам отправить не может: сервер собирает один текст (квитанция, акт и
- * план — ссылками на свои страницы), CRM открывает чат WhatsApp с ним. Просмотр и печать документов — тут же, без отправки.
+ * итогом по каждому пункту. Нет бота — сервер собирает один текст (квитанция, акт и план — ссылками на свои страницы):
+ * WhatsApp клиники подключён и вид включён (этап 3) — уходит сам (`auto`), иначе CRM открывает чат WhatsApp с ним. Просмотр и печать документов — тут же, без отправки.
  */
 export function SendBundle({ appointment: a, me }: { appointment: Appointment; me: Me }) {
   const client = useQueryClient()
@@ -76,6 +77,9 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   const ticked = (item: Item) => available[item] && (item !== 'REPORT' || report.draft != null) && (ticks[item] ?? defaults[item])
   const items = ORDER.filter(ticked)
   const telegram = memo.data?.telegram ?? a.patient.telegram
+  // WhatsApp клиники подключён и «Отправить пациенту» включено (этап 3) — Tish отправит сам, wa.me не нужен
+  const wa = useClinicWhatsApp()
+  const itself = sendsItself(wa.data, 'DOCUMENTS')
   // В WhatsApp документы и план — ссылками на свои страницы: подсказка называет отмеченные
   const links = items.filter((i) => i === 'RECEIPT' || i === 'ACT' || i === 'PLAN').map((i) => ITEM_TEXT[i])
 
@@ -91,7 +95,7 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
     onSuccess: (sent, { channel }) => {
       const results = sent.results ?? []
       haptic(results.every((r) => r.ok) ? 'success' : 'warning')
-      if (channel === 'WHATSAPP' && phone && sent.text) openLink(whatsappUrl(phone, sent.text))
+      if (channel === 'WHATSAPP' && phone && sent.text && !sent.auto) openLink(whatsappUrl(phone, sent.text))
       if (results.some((r) => r.item === 'REPORT' && r.ok)) report.clear(true)
       setResult({ channel, sent })
       void client.invalidateQueries({ queryKey: ['visit-report', id] })
@@ -126,12 +130,14 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
     const ok = results.filter((r) => r.ok).map((r) => ITEM_TEXT[r.item!])
     const failed = results.filter((r) => !r.ok)
     const whatsapp = result.channel === 'WHATSAPP'
+    const auto = whatsapp && result.sent.auto
     return (
       <section className="send-bundle" aria-label="Отправить пациенту">
         <h3>Отправить пациенту</h3>
         {ok.length > 0 && (
-          <p className="tone-ok" role="status">✓ {whatsapp ? `Открыли WhatsApp одним сообщением: ${ok.join(', ')} — нажмите там «Отправить»`
-            : `Отправлено в Telegram: ${ok.join(', ')}`}</p>
+          <p className="tone-ok" role="status">✓ {auto ? `Отправлено в WhatsApp с номера клиники: ${ok.join(', ')}`
+            : whatsapp ? `Открыли WhatsApp одним сообщением: ${ok.join(', ')} — нажмите там «Отправить»`
+              : `Отправлено в Telegram: ${ok.join(', ')}`}</p>
         )}
         {failed.map((r) => (
           <p key={r.item} className="error small" role="alert">Не ушло — {ITEM_TEXT[r.item!]}: {r.error ?? 'не получилось'}</p>
@@ -187,9 +193,12 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
         )}
       </div>
       {!telegram && !phone && <p className="hint small">Пациент не в Telegram и без телефона — отправить некуда, распечатайте.</p>}
-      {!telegram && phone && items.length > 0 && (
+      {!telegram && phone && items.length > 0 && (itself ? (
+        <p className="hint small">Tish отправит сам в WhatsApp с номера клиники{links.length ? `: ${links.join(', ')} — ${links.length > 1 ? 'ссылками' : 'ссылкой'}` : ''}.
+          Статус — «📲 WhatsApp» в карточке приёма.</p>
+      ) : (
         <p className="hint small">Откроется WhatsApp с одним текстом{links.length ? `: ${links.join(', ')} — ${links.length > 1 ? 'ссылками' : 'ссылкой'}` : ''}.</p>
-      )}
+      ))}
       {send.error && <p className="error" role="alert">{errorText(send.error)}</p>}
       {memoPrinting && m && <MemoSheet appointment={a} memo={m} onClose={() => setMemoPrinting(false)} />}
     </section>

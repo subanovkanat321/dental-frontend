@@ -22,7 +22,7 @@ const debt = (appointmentId: number, patientId: number, patient: string, extra: 
 const draft = (extra: Partial<Schemas['DebtRemindersDraft']> = {}): Schemas['DebtRemindersDraft'] => ({
   text: '💳 Напоминание об оплате\n\nЗдравствуйте, Айгуль Вымышленная!\nНапоминаем об оплате за лечение — Тест.\n'
     + 'Врач: Айгерим Садыкова\nК оплате: 5 000 сом.\nОплатить можно в клинике.',
-  debtSom: 5000, telegram: true, phone: '996555000111', lang: 'RU', qr: false, ...extra,
+  debtSom: 5000, telegram: true, phone: '996555000111', lang: 'RU', qr: false, whatsappAuto: false, ...extra,
 })
 
 test('«Должники» → «Напомнить»: текст с сервера, в Telegram — отметка «напомнили»', async () => {
@@ -35,7 +35,7 @@ test('«Должники» → «Напомнить»: текст с серве�
     http.post('*/api/patients/5/debt-reminder', async ({ request }) => {
       sent.push(await request.json())
       reminded = new Date().toISOString()
-      return HttpResponse.json({ channel: 'TELEGRAM', remindedAt: reminded } satisfies Schemas['DebtRemindersSent'])
+      return HttpResponse.json({ channel: 'TELEGRAM', remindedAt: reminded, auto: false } satisfies Schemas['DebtRemindersSent'])
     }),
   )
   window.location.hash = '/cash'
@@ -70,7 +70,7 @@ test('«Напомнить»: напоминали вчера — когда с�
     ])),
     http.get('*/api/patients/5/debt-reminder', () => HttpResponse.json(draft({ remindedAt: yesterday, nextAt: addDays(todayIn(), 2) + 'T04:00:00Z' }))),
     http.get('*/api/patients/6/debt-reminder', () => HttpResponse.json(draft({ telegram: false, debtSom: 1000, text: 'Здравствуйте! 1 000 сом.' }))),
-    http.post('*/api/patients/6/debt-reminder', () => HttpResponse.json({ channel: 'WHATSAPP', text: 'Здравствуйте! 1 000 сом.', remindedAt: new Date().toISOString() } satisfies Schemas['DebtRemindersSent'])),
+    http.post('*/api/patients/6/debt-reminder', () => HttpResponse.json({ channel: 'WHATSAPP', text: 'Здравствуйте! 1 000 сом.', remindedAt: new Date().toISOString(), auto: false } satisfies Schemas['DebtRemindersSent'])),
   )
   window.location.hash = '/cash'
   renderApp()

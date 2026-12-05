@@ -98,7 +98,7 @@ test('Telegram: одним нажатием всё отмеченное, пор�
   const calls = backend(a, {
     memo: { ...MEMO, telegram: true },
     sent: { results: [{ item: 'REPORT', ok: true }, { item: 'MEMO', ok: true }, { item: 'RECEIPT', ok: true },
-      { item: 'PLAN', ok: false, code: 'not-delivered', error: 'Не доставлено: пациент мог удалить чат с ботом' }] },
+      { item: 'PLAN', ok: false, code: 'not-delivered', error: 'Не доставлено: пациент мог удалить чат с ботом' }], auto: false },
   })
   renderApp()
   const b = await block()
@@ -134,6 +134,19 @@ test('WhatsApp: один текст с сервера — открываем ч�
   const url = decodeURIComponent(String(vi.mocked(window.open).mock.calls[0]?.[0]))
   expect(url).toContain('Общий текст для WhatsApp https://tish.kg/doc#x')
   expect(url).toContain('996555123456')
+})
+
+test('WhatsApp клиники подключён и «Отправить пациенту» включено: Tish отправляет сам, wa.me не открываем', async () => {
+  backend(done(), { sent: { results: [{ item: 'RECEIPT', ok: true }, { item: 'MEMO', ok: true }, { item: 'PLAN', ok: true }], auto: true } })
+  server.use(http.get('*/api/clinic/whatsapp', () => HttpResponse.json({
+    available: true, connected: true, confirmation: true, reminder: true, soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, auto: ['DOCUMENTS'],
+  } satisfies Schemas['WhatsAppAdminClinicView'])))
+  renderApp()
+  const b = await block()
+  await waitForSlow(() => expect(b).toHaveTextContent('Tish отправит сам в WhatsApp с номера клиники'))
+  await userEvent.click(within(b).getByRole('button', { name: 'Отправить в WhatsApp (3)' }))
+  expect(await within(b).findByRole('status')).toHaveTextContent('Отправлено в WhatsApp с номера клиники: квитанция, памятка, план лечения')
+  expect(window.open).not.toHaveBeenCalled()
 })
 
 test('памятку можно посмотреть и распечатать без отправки', async () => {

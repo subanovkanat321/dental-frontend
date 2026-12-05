@@ -32,8 +32,9 @@ export function DebtRemindForm({ patientId, name, onDone }: { patientId: number;
     onSuccess: (result, channel) => {
       haptic('success')
       const phone = draft.data?.phone
-      if (channel === 'WHATSAPP' && phone && result.text) openLink(whatsappUrl(phone, result.text))
-      setSent(channel === 'TELEGRAM' ? 'Напоминание отправлено в Telegram' : 'Открыли WhatsApp с текстом напоминания')
+      if (channel === 'WHATSAPP' && phone && result.text && !result.auto) openLink(whatsappUrl(phone, result.text))
+      setSent(channel === 'TELEGRAM' ? 'Напоминание отправлено в Telegram'
+        : result.auto ? 'Отправлено в WhatsApp с номера клиники' : 'Открыли WhatsApp с текстом напоминания')
       void client.invalidateQueries({ queryKey: ['debts'] })
     },
     onError: () => haptic('error'),
@@ -54,6 +55,7 @@ export function DebtRemindForm({ patientId, name, onDone }: { patientId: number;
       <p className="hint small">Так увидит пациент{d.lang === 'KY' ? ' (на кыргызском — выбрал в боте)' : ''}. Текст — в «Настройки → Сообщения пациентам → Напоминание о долге».</p>
       <p className="debt-bubble">{d.text}</p>
       {d.qr && d.telegram && <p className="hint small">📎 В Telegram следом уйдёт картинка QR для оплаты; в WhatsApp — ссылка на неё.</p>}
+      {d.whatsappAuto && d.phone && <p className="hint small">💬 «WhatsApp» — Tish отправит сам с номера клиники{d.qr ? ', QR — картинкой' : ''}.</p>}
       {early ? (
         <p className="tone-wait" role="status">Уже напоминали {dayMonth(d.remindedAt!)} — снова можно с {dayMonth(d.nextAt!)}.
           Часто о деньгах писать неловко 🙏</p>
