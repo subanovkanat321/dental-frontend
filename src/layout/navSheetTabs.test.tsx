@@ -49,10 +49,12 @@ test('«Пациенты → Позвать снова ⌄»: открытый �
   expect(expand).toHaveAttribute('aria-expanded', 'true')
   const group = tabsOf(sheet, 'Позвать снова')!
   const names = within(group).getAllByRole('menuitem').map((a) => a.textContent)
-  expect(names).toEqual(['Все', 'Бросили лечение', 'План отправлен', 'Отменили', 'Не пришли', 'Пора на осмотр', 'Не были 6+ месяцев', 'Долг✓', 'День рождения в этом месяце'])
+  expect(names).toEqual(['План есть, не записались', 'Все', 'Бросили лечение', 'План отправлен', 'Отменили', 'Не пришли', 'Пора на осмотр', 'Не были 6+ месяцев', 'Долг✓', 'День рождения в этом месяце'])
   expect(within(group).getByRole('menuitem', { name: 'Долг' })).toHaveAttribute('aria-current', 'page')
   expect(within(group).getByRole('menuitem', { name: 'Отменили' })).toHaveAttribute('href', '#/patients/comeback/cancelled')
-  expect(within(group).getByRole('menuitem', { name: 'Все' })).toHaveAttribute('href', '#/patients/comeback')
+  // У «Все» свой адрес (2026-12-05): без карточки открывается «План есть, не записались», когда там кто-то есть
+  expect(within(group).getByRole('menuitem', { name: 'Все' })).toHaveAttribute('href', '#/patients/comeback/all')
+  expect(within(group).getByRole('menuitem', { name: 'План есть, не записались' })).toHaveAttribute('href', '#/patients/comeback/plan')
   // У других подразделов вкладок нет — и «⌄» нет
   expect(within(sheet).getAllByRole('button', { name: /^Показать вкладки/ })).toHaveLength(1)
 
@@ -62,11 +64,11 @@ test('«Пациенты → Позвать снова ⌄»: открытый �
 })
 
 test('«⌄» сворачивает и раскрывает вкладки; выбор помнится на устройстве; строка подраздела по-прежнему открывает подраздел', async () => {
-  window.location.hash = '/patients/comeback'
+  window.location.hash = '/patients/comeback/all'
   renderApp()
   let sheet = await openSheet('Пациенты')
   const expand = within(sheet).getByRole('button', { name: 'Показать вкладки: Позвать снова' })
-  // Без куска после подраздела — карточка по умолчанию «Все»
+  // Открытая карточка «Все» подсвечена
   expect(within(tabsOf(sheet, 'Позвать снова')!).getByRole('menuitem', { name: 'Все' })).toHaveAttribute('aria-current', 'page')
   await userEvent.click(expand)
   expect(expand).toHaveAttribute('aria-expanded', 'false')
@@ -120,7 +122,7 @@ test('вкладки — по тем же правам, что на страни
   const assistant: typeof me = { ...me, admin: false, doctorId: undefined, assistantOf: [1] }
   expect(titles('settings', 'attract', assistant)).toEqual([])
   expect(titles('patients', 'comeback', assistant)).toEqual([])
-  expect(titles('patients', 'comeback', me)).toHaveLength(9)
+  expect(titles('patients', 'comeback', me)).toHaveLength(10)
   // Частная практика: без «Скидок» и «Правки приёмов»; открытая по ссылке — на месте
   expect(titles('settings', 'patients', me, { lean: 'solo' })).toEqual([])
   expect(titles('settings', 'patients', me, { lean: 'solo', active: 'discounts' })).toEqual(['tags', 'discounts'])

@@ -5,6 +5,7 @@ import { seesRatings } from '../lib/roles'
 import { useRequestCount } from '../patients/requestCount'
 import { useReviewAsks } from '../schedule/reviewLinks'
 import { useFreeWindows } from '../schedule/windowsModel'
+import { usePlanTotals } from '../patients/planWaiting'
 import type { Counts } from './nav'
 import { useWaitlistNewIds } from './waitlistSeen'
 
@@ -25,6 +26,8 @@ type Me = Schemas['BookingViewsMe']
  *   бота и с сайта ждут «Подтвердить» (только к врачам, чьё расписание человек меняет, — считает сервер). Красное.
  * - В «Лист ожидания» с того же дня — и заявки «Подберите мне время» (бот, сайт), пока клиника не предложила окно и не
  *   записала: тоже «кого позвать», красным.
+ * - «Позвать снова» (2026-12-05) — сколько пациентов с планом лечения не записались 30+ дней (/api/comebacks/plans, итоги):
+ *   серое и в сумму раздела не идёт (nav.ts, QUIET_TOTALS) — «сколько всего», а не «срочно»; ассистенту нет (суммы).
  * Сумма у «Пациентов» в меню (компьютер и нижнее меню телефона) — sumOf из nav.ts по этим числам и вопросам, задачам,
  * запросам. Ассистенту списки (и числа) сервер отдаёт только по пациентам его врачей.
  */
@@ -39,12 +42,14 @@ export function usePatientsCounts(me: Me, waitlistOpen: boolean): { counts: Coun
   const windows = useFreeWindows(staff).data
   const action = waitlistAction(list, windows, fresh, waitlistOpen)
   const requests = useRequestCount(staff).data?.count ?? 0
+  const plans = usePlanTotals(me).data?.allPatients ?? 0
   return {
     counts: {
       'patients/booked': requests,
       'patients/birthdays': greets ? birthdays : 0,
       'patients/ratings': ratings ? reviewAsks : 0,
       'patients/waitlist': action || (list?.length ?? 0),
+      'patients/comeback': plans,
     },
     loud: [...(greets && birthdays > 0 ? ['patients/birthdays'] : []), ...(action > 0 ? ['patients/waitlist'] : [])],
   }
