@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { seesOwnEarnings } from '../lib/roles'
 import { MoneyTermsHint } from '../help/MoneyTermsHint'
 import { somText } from '../lib/time'
-import { materialsWord, monthName, positions, signedSom, useMySalary } from './earnings'
+import { materialsWord, monthName, positions, seesEarningsOf, signedSom, useMySalary } from './earnings'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -12,17 +11,20 @@ type Me = Schemas['BookingViewsMe']
  * «Чистыми за месяц» в «Мой заработок» — только у частного врача (аренда кресла или «врачи работают
  * независимо»): выручка за приёмы − аренда − материалы по списанию − потери − мои расходы по статьям −
  * доля общих расходов. Врачу за клинику сервер отдаёт row: null — блока нет, маржа клиники не его деньги.
- * Считает сервер (GET /api/me/net-month); «Мои закупки» — справочно.
+ * Считает сервер (GET /api/me/net-month); «Мои закупки» — справочно. doctorId — руководитель смотрит врача
+ * («Заработок врачей»): тот же ответ сервера (?doctorId=), что видит сам врач.
  */
-export function NetMonthBlock({ me }: { me: Me }) {
+export function NetMonthBlock({ me, doctorId }: { me: Me; doctorId?: number | null }) {
+  const whose = doctorId ?? me.doctorId
+  const other = whose != null && whose !== me.doctorId
   const q = useQuery({
-    queryKey: ['net-month', 'me'],
-    queryFn: () => unwrap(api.GET('/api/me/net-month')),
-    enabled: seesOwnEarnings(me),
+    queryKey: other ? ['net-month', 'doctor', whose] : ['net-month', 'me'],
+    queryFn: () => unwrap(api.GET('/api/me/net-month', { params: { query: other ? { doctorId: whose } : {} } })),
+    enabled: seesEarningsOf(me, whose),
     staleTime: 60_000,
   })
   // Аренда суммой с днём оплаты, а день ещё впереди: в «Чистыми» её пока нет — строкой «будет с 10 декабря»
-  const salary = useMySalary(me, q.data?.month ?? '', Boolean(q.data?.row))
+  const salary = useMySalary(me, q.data?.month ?? '', Boolean(q.data?.row), whose)
   const r = q.data?.row
   if (!r) return null
   const minus = (som: number) => (som > 0 ? `−${somText(som)}` : somText(0))

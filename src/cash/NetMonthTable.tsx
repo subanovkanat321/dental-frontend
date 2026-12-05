@@ -6,6 +6,7 @@ import { somText } from '../lib/time'
 import { materialsWord, signedSom } from '../earnings/earnings'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
+import { AsDoctorLink } from '../earnings/AsDoctorLink'
 
 type Row = Schemas['NetMonthRow']
 
@@ -90,7 +91,8 @@ export function NetMonthTable({ month }: { month: string }) {
                 const total = r.doctorId == null
                 return (
                   <tr key={r.doctorId ?? 'total'} className={total ? 'strong' : undefined}>
-                    <td>{r.doctor}{!total && <div className="hint small">{modeText(r)}{r.rentTwice && <span className="tone-bad"> · аренда учтена дважды</span>}</div>}</td>
+                    <td>{r.doctor}{!total && <div className="hint small">{modeText(r)}{r.rentTwice && <span className="tone-bad"> · аренда учтена дважды</span>}</div>}
+                      {!total && r.doctorId != null && <AsDoctorLink doctorId={r.doctorId} />}</td>
                     <td className="r nowrap num">{somText(r.revenueSom)}</td>
                     <td className="r nowrap num">{total ? '' : `${r.selfEmployed ? 'аренда' : 'зарплата'} `}{somText(pay(r))}</td>
                     <td className="r nowrap num">

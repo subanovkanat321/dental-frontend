@@ -1,16 +1,23 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { somText, todayIn } from '../lib/time'
-import { monthName, todayOf, useEarnings, useMySalary, type Earnings } from './earnings'
+import { monthName, signedSom, todayOf, useEarnings, useMySalary, type Earnings } from './earnings'
 import { DoctorExpenses } from '../cash/DoctorExpenses'
 import { GoalBar } from './EarningsWidgets'
 import { NetMonthBlock } from './NetMonthBlock'
 import { MoneyTermsHint } from '../help/MoneyTermsHint'
 import { Loading } from '../layout/Loading'
+import { EmptyState } from '../layout/EmptyState'
+import { HeadTools } from '../layout/PageHead'
+import { DoctorFilter } from '../layout/DoctorFilter'
+import { doctorOptions } from '../layout/doctorOptions'
+import { earningsDoctorInHash, setEarningsDoctorInHash } from '../lib/route'
+import { seesAllMoney, seesOwnEarnings } from '../lib/roles'
 
 type Me = Schemas['BookingViewsMe']
+type Salary = Schemas['SalaryControllerSalaryRow']
 
 const percentText = (p?: number) => `${String(Number(p ?? 0)).replace('.', ',')}%`
 
@@ -33,28 +40,158 @@ function workDays(n: number): string {
  * с прошлым месяцем на ту же дату и личная цель на месяц. Аренда кресла (частный врач) — только в
  * месячной сумме, «на руки после аренды»; «сегодня» её не делим по дням. Цель и галочку «итог дня» видит и меняет
  * только сам врач. Все суммы считает сервер (GET /api/me/earnings).
+ *
+ * Руководитель, который видит деньги всех врачей (2026-12-05, «Заработок врачей»): «Все врачи» — строка на врача и
+ * итог, и экран любого врача так, как его видит сам врач (только просмотр). Руководителю-врачу — переключатель
+ * «Мой | Все врачи». Чей экран открыт — в адресе номером врача (#/cash/earnings/12, lib/route), без имени.
  */
 export function EarningsTab({ me }: { me: Me }) {
-  const q = useEarnings(me)
+  if (seesAllMoney(me)) return <HeadEarnings me={me} />
+  if (me.doctorId == null) return null
+  return <DoctorEarnings me={me} doctorId={me.doctorId} />
+}
+
+/** Руководитель: «Все врачи» или экран одного врача; выбор — в шапке «Кассы» («Чей заработок»). */
+function HeadEarnings({ me }: { me: Me }) {
+  const ownId = seesOwnEarnings(me) ? me.doctorId ?? null : null
+  const [who, setWho] = useState<number | 'all'>(() => earningsDoctorInHash() ?? ownId ?? 'all')
+  // «Как видит врач» из «Зарплаты» при уже открытой «Кассе» — адрес сменился, вкладка та же
+  useEffect(() => {
+    const onHash = () => {
+      const h = earningsDoctorInHash()
+      if (h != null) setWho(h)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const choose = (v: number | 'all') => {
+    setWho(v)
+    setEarningsDoctorInHash(v)
+  }
+  const doctors = (me.doctors ?? []).filter((d) => d.active !== false || d.id === who)
+  return (
+    <>
+      <HeadTools>
+        {ownId != null && (
+          <div className="segments" role="group" aria-label="Мой или все врачи">
+            <button type="button" aria-pressed={who === ownId} onClick={() => choose(ownId)}>Мой</button>
+            <button type="button" aria-pressed={who === 'all'} onClick={() => choose('all')}>Все врачи</button>
+          </div>
+        )}
+        <DoctorFilter label="Чей заработок" value={who === 'all' ? null : who} onChange={(v) => choose(v ?? 'all')}
+          options={doctorOptions(doctors, { me })} all={{ label: 'Все врачи', icon: '👥' }} />
+      </HeadTools>
+      {who === 'all'
+        ? <AllDoctorsEarnings me={me} onOpen={choose} />
+        : <DoctorEarnings key={who} me={me} doctorId={who} onAll={() => choose('all')} />}
+    </>
+  )
+}
+
+/**
+ * «Мой заработок» врача doctorId. Свой — как всегда (цель меняет сам); чужой (руководитель) — тот же экран и те же
+ * ответы сервера (?doctorId=), только просмотр: без формы цели и галочки «итог дня».
+ */
+function DoctorEarnings({ me, doctorId, onAll }: { me: Me; doctorId: number; onAll?: () => void }) {
+  const own = doctorId === me.doctorId
+  const q = useEarnings(me, true, doctorId)
+  const name = (me.doctors ?? []).find((d) => d.id === doctorId)?.fullName ?? (own ? me.fullName ?? '' : '')
   if (q.isPending) return <Loading />
   if (q.error) return <p className="error">{q.error.message}</p>
   const independent = Boolean(me.clinic?.independentDoctors)
   const month = todayIn().slice(0, 7)
   return (
     <>
-      <EarningsView e={q.data} independent={independent} />
-      <RentDue me={me} independent={independent} />
-      {me.doctorId != null && (
-        <section className="card-block" aria-label="Мои расходы за месяц">
-          <h2>Мои расходы за {monthName(month)}</h2>
-          <DoctorExpenses me={me} doctorId={me.doctorId} doctorName={me.fullName ?? ''} month={month}
-            effect={q.data.rentSom > 0 || independent ? 'Техник, материалы, лаборатория — всё, что вы платите сами: вычитается из «Чистыми за месяц».'
-              : 'Расходы на вас: техник, лаборатория. Вычитаются ли они из «К выплате», задаёт руководитель («Техник и расходы врача» в «Зарплате»).'} />
-        </section>
+      {!own && (
+        <p className="earn-as-doctor" role="note" aria-label="Как видит врач">
+          <span>👁 Так свой заработок видит <b>{name || 'врач'}</b>. Только просмотр: цель и «итог дня» врач меняет сам.</span>
+          {onAll && <button type="button" className="link" onClick={onAll}>‹ Все врачи</button>}
+        </p>
       )}
-      <NetMonthBlock me={me} />
-      <GoalBlock e={q.data} />
+      <EarningsView e={q.data} independent={independent} title={own ? 'Мой заработок' : `Заработок: ${name || 'врач'}`} />
+      <RentDue me={me} independent={independent} doctorId={doctorId} />
+      <section className="card-block" aria-label={own ? 'Мои расходы за месяц' : 'Расходы врача за месяц'}>
+        <h2>{own ? 'Мои расходы' : 'Расходы врача'} за {monthName(month)}</h2>
+        <DoctorExpenses me={me} doctorId={doctorId} doctorName={name} month={month}
+          effect={q.data.rentSom > 0 || independent ? 'Техник, материалы, лаборатория — всё, что вы платите сами: вычитается из «Чистыми за месяц».'
+            : 'Расходы на вас: техник, лаборатория. Вычитаются ли они из «К выплате», задаёт руководитель («Техник и расходы врача» в «Зарплате»).'} />
+      </section>
+      <NetMonthBlock me={me} doctorId={doctorId} />
+      <GoalBlock e={q.data} readOnly={!own} />
     </>
+  )
+}
+
+/**
+ * «Все врачи» за этот месяц: строка на врача — выручка, к выплате или «должен клинике» (его строка «Зарплаты») и
+ * «Чистыми» (его строка «Итога месяца по врачам») — и итог. Те же ответы сервера, что у «Зарплаты» и «Расходов», и те
+ * же суммы, что врач видит в «Что платить клинике» и «Чистыми за месяц». Нажать — экран врача.
+ */
+function AllDoctorsEarnings({ me, onOpen }: { me: Me; onOpen: (doctorId: number) => void }) {
+  const month = todayIn().slice(0, 7)
+  const salaries = useQuery({
+    queryKey: ['salaries', month],
+    queryFn: () => unwrap(api.GET('/api/salaries', { params: { query: { month } } })),
+    staleTime: 60_000,
+    retry: false,
+  })
+  const net = useQuery({
+    queryKey: ['net-month', 'clinic', month],
+    queryFn: () => unwrap(api.GET('/api/finance/net-month', { params: { query: { month } } })),
+  })
+  if (salaries.isPending) return <Loading />
+  if (salaries.error) return <p className="error">{salaries.error.message}</p>
+  const independent = Boolean(me.clinic?.independentDoctors)
+  const rows = salaries.data.filter((r) => r.doctorId != null && !r.former)
+  const netOf = new Map((net.data?.rows ?? []).filter((r) => r.doctorId != null).map((r) => [r.doctorId!, r.doctorNetSom ?? null]))
+  // Как карточка «Зарплаты»: должен клинике (аренда больше заработка; «независимо» — аренда и доля клиники) или к выплате
+  const owesMode = (r: Salary) => r.owesSom > 0 || (independent && r.dueSom === 0 && r.paidSom === 0)
+  const nets = rows.map((r) => netOf.get(r.doctorId!)).filter((v): v is number => v != null)
+  const due = rows.filter((r) => !owesMode(r)).reduce((s, r) => s + r.dueSom, 0)
+  const owes = rows.filter(owesMode).reduce((s, r) => s + r.owesSom, 0)
+  const netText = (v: number | null | undefined) => (v == null ? (net.isPending ? '…' : '—') : signedSom(v))
+  return (
+    <section className="card-block earn-all" aria-label="Все врачи">
+      <h2>Все врачи за {monthName(month)} <MoneyTermsHint only={['Выручка', 'К выплате', 'Должен клинике', 'Чистыми']} /></h2>
+      {rows.length === 0 ? <EmptyState compact title="Врачей в этом месяце нет" /> : (
+        <ul className="earn-all-list">
+          {rows.map((r) => {
+            const owing = owesMode(r)
+            const left = Math.max(0, r.owesSom - r.rentReceivedSom)
+            const n = netOf.get(r.doctorId!)
+            return (
+              <li key={r.doctorId}>
+                <button type="button" className="earn-all-row" onClick={() => onOpen(r.doctorId!)}>
+                  <span className="earn-all-name">{r.doctor}{r.doctorId === me.doctorId && ' (я)'}</span>
+                  <span className="earn-all-cell"><span className="hint small">{independent ? 'Выручка — у врача' : 'Выручка'}</span>
+                    <b className="num">{somText(r.revenueSom)}</b></span>
+                  <span className="earn-all-cell"><span className="hint small">{owing ? 'Должен клинике' : 'К выплате'}</span>
+                    <b className={`num${owing && left > 0 ? ' tone-bad' : ''}`}>{somText(owing ? r.owesSom : r.dueSom)}</b></span>
+                  <span className="earn-all-cell"><span className="hint small">Чистыми</span>
+                    <b className={`num${(n ?? 0) < 0 ? ' tone-bad' : ''}`}>{netText(n)}</b></span>
+                  <span className="earn-all-go" aria-hidden="true">›</span>
+                </button>
+              </li>
+            )
+          })}
+          <li className="earn-all-row earn-all-total" aria-label="Итого по врачам">
+            <span className="earn-all-name">Итого</span>
+            <span className="earn-all-cell"><span className="hint small">Выручка</span><b className="num">{somText(rows.reduce((s, r) => s + r.revenueSom, 0))}</b></span>
+            <span className="earn-all-cell"><span className="hint small">{owes > 0 && due === 0 ? 'Должны клинике' : 'К выплате'}</span>
+              <b className="num">{somText(owes > 0 && due === 0 ? owes : due)}</b>
+              {owes > 0 && due > 0 && <span className="hint small">должны клинике {somText(owes)}</span>}</span>
+            <span className="earn-all-cell"><span className="hint small">Чистыми</span><b className="num">{nets.length ? signedSom(nets.reduce((s, v) => s + v, 0)) : netText(null)}</b></span>
+            <span className="earn-all-go" />
+          </li>
+        </ul>
+      )}
+      <p className="hint small">
+        С 1-го числа по сегодня. {independent
+          ? 'Оплаты пациентов врачи получают сами: «Должен клинике» — аренда кресла и доля клиники по проценту, «Чистыми» — что остаётся врачу после аренды и своих расходов.'
+          : '«К выплате» — как в «Зарплате»; аренда больше заработка — «Должен клинике». «Чистыми» — только у врачей, которые работают сами (аренда кресла); врачу за клинику — «—».'}
+        {' '}Нажмите на врача — откроется его «Мой заработок», как его видит сам врач.
+      </p>
+    </section>
   )
 }
 
@@ -72,11 +209,11 @@ function previousOf(month: string): string {
  * (оплаты пациентов у него) или когда аренда больше заработка («должен клинике»). Этот месяц — сумма и день оплаты,
  * отдал или нет; прошлый — только если там ещё долг. Всё — из своей строки «Зарплаты» (считает сервер).
  */
-function RentDue({ me, independent }: { me: Me; independent: boolean }) {
+function RentDue({ me, independent, doctorId }: { me: Me; independent: boolean; doctorId: number }) {
   const month = todayIn().slice(0, 7)
   const previous = previousOf(month)
-  const now = useMySalary(me, month)
-  const before = useMySalary(me, previous)
+  const now = useMySalary(me, month, true, doctorId)
+  const before = useMySalary(me, previous, true, doctorId)
   const rentOf = (r: typeof now) => !!r && (!!r.rentFixedSom || Number(r.rentPercent ?? 0) > 0)
   const shown = (r: typeof now) => rentOf(r) && (independent || (r?.owesSom ?? 0) > 0)
   const beforeLeft = before ? Math.max(0, before.owesSom - before.rentReceivedSom) : 0
@@ -109,15 +246,15 @@ function RentDue({ me, independent }: { me: Me; independent: boolean }) {
   )
 }
 
-function EarningsView({ e, independent }: { e: Earnings; independent: boolean }) {
+function EarningsView({ e, independent, title }: { e: Earnings; independent: boolean; title: string }) {
   const percent = Number(e.percent ?? 0)
   const month = monthName(e.month)
   const rent = e.rentSom
   const monthSom = e.monthSom
   return (
     <>
-      <section className="card-block earnings" aria-label="Мой заработок">
-        <h2>Мой заработок <MoneyTermsHint /></h2>
+      <section className="card-block earnings" aria-label={title}>
+        <h2>{title} <MoneyTermsHint /></h2>
         <dl className="salary-sums">
           <div>
             <dt>{percent > 0 || !e.hasTerms ? 'Сегодня' : 'Сегодня принято'}</dt>
@@ -161,8 +298,8 @@ function EarningsView({ e, independent }: { e: Earnings; independent: boolean })
   )
 }
 
-/** Цель на месяц: прогресс, «осталось», «в день нужно ≈» и форма. */
-function GoalBlock({ e }: { e: Earnings }) {
+/** Цель на месяц: прогресс, «осталось», «в день нужно ≈» и форма. readOnly — руководитель смотрит врача: без формы. */
+function GoalBlock({ e, readOnly = false }: { e: Earnings; readOnly?: boolean }) {
   const client = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(e.goalSom ? String(e.goalSom) : '')
@@ -200,10 +337,12 @@ function GoalBlock({ e }: { e: Earnings }) {
                 : <span className="hint"> · рабочих дней в этом месяце больше нет</span>}
             </p>
           ) : <p className="tone-ok" aria-label="До цели">Цель месяца достигнута</p>}
-          <p className="hint small">Цель видите только вы.</p>
+          {/* С 2026-12-05 цель видит и руководитель («Заработок врачей»); меняет — только врач */}
+          <p className="hint small">{readOnly ? 'Цель врач ставит себе сам.' : 'Цель видите вы и руководитель клиники; меняете — только вы.'}</p>
         </>
-      ) : <p className="hint">Поставьте себе цель — покажем, сколько осталось и сколько нужно в день. Её видите только вы.</p>}
-      {showForm ? (
+      ) : <p className="hint">{readOnly ? 'Врач не поставил себе цель на этот месяц.'
+        : 'Поставьте себе цель — покажем, сколько осталось и сколько нужно в день. Её видите вы и руководитель клиники.'}</p>}
+      {readOnly ? null : showForm ? (
         <form className="row" onSubmit={submit}>
           <label className="field"><span>Цель, сом</span>
             <input inputMode="numeric" value={value} placeholder="например, 250000" onChange={(ev) => setValue(ev.target.value.replace(/\D/g, ''))} />
@@ -218,10 +357,12 @@ function GoalBlock({ e }: { e: Earnings }) {
         </div>
       )}
       {goal.error && <p className="error">{goal.error.fieldErrors.goalSom ?? goal.error.message}</p>}
-      <label className="check">
-        <input type="checkbox" checked={e.eveningSummary !== false} disabled={evening.isPending}
-          onChange={(ev) => evening.mutate(ev.target.checked)} /> Присылать итог дня в вечерней сводке
-      </label>
+      {!readOnly && (
+        <label className="check">
+          <input type="checkbox" checked={e.eveningSummary !== false} disabled={evening.isPending}
+            onChange={(ev) => evening.mutate(ev.target.checked)} /> Присылать итог дня в вечерней сводке
+        </label>
+      )}
       {evening.error && <p className="error">{evening.error.message}</p>}
     </section>
   )

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { seesOwnEarnings } from '../lib/roles'
+import { seesAllMoney, seesOwnEarnings } from '../lib/roles'
 import { somText } from '../lib/time'
 
 type Me = Schemas['BookingViewsMe']
@@ -25,29 +25,40 @@ export function number(som: number): string {
  * «Мой заработок» врача — один запрос на всё приложение (ключ ['earnings']): виджет в «Расписании»,
  * вкладка «Кассы» и «+1 200 сом к вашему дню» в карточке приёма читают один кэш. После оплаты
  * приёма его перечитывает refreshAppointmentData. Считает сервер — здесь только показываем.
+ * doctorId — чужой врач («Касса → Заработок врачей», руководитель): тот же ответ сервера, что видит сам врач,
+ * ключ ['earnings', 'doctor', id] — перечитывается вместе с ['earnings'].
  */
-export function useEarnings(me: Me, enabled = true) {
+export function useEarnings(me: Me, enabled = true, doctorId?: number | null) {
+  const other = doctorId != null && doctorId !== me.doctorId
   return useQuery({
-    queryKey: ['earnings'],
-    queryFn: () => unwrap(api.GET('/api/me/earnings')),
-    enabled: enabled && seesOwnEarnings(me),
+    queryKey: other ? ['earnings', 'doctor', doctorId] : ['earnings'],
+    queryFn: () => unwrap(api.GET('/api/me/earnings', { params: { query: other ? { doctorId } : {} } })),
+    enabled: enabled && (other ? seesAllMoney(me) : seesOwnEarnings(me)),
     staleTime: 60_000,
   })
 }
 
+/** Видит ли «Мой заработок» этого врача: свой — врач с креслом, чужой — руководитель, который видит деньги всех. */
+export function seesEarningsOf(me: Me, doctorId: number | null | undefined): boolean {
+  if (doctorId == null) return false
+  return doctorId === me.doctorId ? seesOwnEarnings(me) : seesAllMoney(me)
+}
+
 /**
  * Своя строка «Зарплаты» врача за месяц (тот же запрос и ключ, что у вкладки «Зарплата»): аренда кресла, день оплаты,
- * сколько должен клинике и сколько уже отдал. Сервер врачу отдаёт только его строку.
+ * сколько должен клинике и сколько уже отдал. Сервер врачу отдаёт только его строку; руководителю — все, и doctorId
+ * выбирает строку врача, на которого он смотрит.
  */
-export function useMySalary(me: Me, month: string, enabled = true) {
+export function useMySalary(me: Me, month: string, enabled = true, doctorId?: number | null) {
+  const whose = doctorId ?? me.doctorId
   const q = useQuery({
     queryKey: ['salaries', month],
     queryFn: () => unwrap(api.GET('/api/salaries', { params: { query: { month } } })),
-    enabled: enabled && seesOwnEarnings(me),
+    enabled: enabled && month !== '' && seesEarningsOf(me, whose),
     staleTime: 60_000,
     retry: false,
   })
-  return q.data?.find((r) => r.doctorId != null && r.doctorId === me.doctorId)
+  return q.data?.find((r) => r.doctorId != null && r.doctorId === whose)
 }
 
 /** Главная сумма дня: с процентом — заработок, без условий — принятое от пациентов. */

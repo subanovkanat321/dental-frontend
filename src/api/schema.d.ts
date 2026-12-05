@@ -35550,7 +35550,9 @@ export interface operations {
     };
     mine_3: {
         parameters: {
-            query?: never;
+            query?: {
+                doctorId?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -35570,7 +35572,9 @@ export interface operations {
     };
     get_18: {
         parameters: {
-            query?: never;
+            query?: {
+                doctorId?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

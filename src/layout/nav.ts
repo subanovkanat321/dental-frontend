@@ -113,9 +113,12 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       const subs: Sub[] = [{ key: 'money', title: 'Деньги' }, { key: 'day', title: 'Касса дня' }, { key: 'earnings', title: 'Мой заработок' }, { key: 'analytics', title: 'Аналитика' },
         { key: 'expenses', title: 'Расходы' }, { key: 'debtors', title: 'Должники' }, { key: 'salary', title: 'Зарплата' },
         { key: 'report', title: 'Приёмы за месяц' }, { key: 'month', title: 'Отчёт за месяц' }]
-      // «Мой заработок» — только у врача со своим креслом; «Касса дня» и «Отчёт за месяц» (2026-12-05) — деньги всей клиники,
-      // руководителю и платформе (сервер: Staff.seesAllDoctors)
-      return subs.filter((s) => (s.key !== 'earnings' || seesOwnEarnings(me)) && ((s.key !== 'day' && s.key !== 'month') || seesAllMoney(me)))
+      // «Мой заработок» — у врача со своим креслом; руководителю, который видит деньги всех (2026-12-05), — заработок
+      // любого врача: без своего кресла пункт зовётся «Заработок врачей». «Касса дня» и «Отчёт за месяц» (2026-12-05) —
+      // деньги всей клиники, руководителю и платформе (сервер: Staff.seesAllDoctors)
+      return subs
+        .filter((s) => (s.key !== 'earnings' || seesOwnEarnings(me) || seesAllMoney(me)) && ((s.key !== 'day' && s.key !== 'month') || seesAllMoney(me)))
+        .map((s) => (s.key === 'earnings' && !seesOwnEarnings(me) ? { ...s, title: 'Заработок врачей' } : s))
     }
     case 'stock':
       // «Расходы на склад» (покупки по месяцам) — тому, кто видит деньги всех врачей (сервер: seesAllDoctors):
