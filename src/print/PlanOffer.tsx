@@ -38,13 +38,15 @@ function offerStatus(o: Offer): string {
  * кнопками «Согласен» / «Есть вопрос» / «Записаться на 1-й этап»), в WhatsApp (текст со ссылкой на
  * страницу плана) или печать. Отправляет сервер; здесь — только то, что увидит пациент.
  */
-export function PlanOffer({ patient, steps, variants, onSheet }: {
+export function PlanOffer({ patient, steps, variants, onSheet, sendable = true }: {
   patient: Patient
   steps: Step[]
   /** Несколько вариантов, пациент ещё не выбрал (V254): уйдут все, пациент выберет */
   variants?: Variant[]
   /** «📄 Листом A4» — открыть лист плана и отправить его картинкой */
   onSheet?: () => void
+  /** false — только статус последнего отправленного: в карточке приёма план уходит блоком «Отправить пациенту» */
+  sendable?: boolean
 }) {
   const patientId = patient.id
   const offers = useQuery({
@@ -58,7 +60,7 @@ export function PlanOffer({ patient, steps, variants, onSheet }: {
     <div className="plan-offer">
       {last && <p className={last.agreedAt ? 'tone-ok small' : 'hint small'} aria-label="Статус плана">{offerStatus(last)}</p>}
       {open ? <OfferPanel patient={patient} steps={todo} variants={variants} onSheet={onSheet} onClose={() => setOpen(false)} />
-        : todo.length > 0 && <button type="button" className="btn" onClick={() => setOpen(true)}>Отправить план пациенту</button>}
+        : sendable && todo.length > 0 && <button type="button" className="btn" onClick={() => setOpen(true)}>Отправить план пациенту</button>}
     </div>
   )
 }

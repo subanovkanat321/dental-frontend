@@ -25,7 +25,7 @@ const METHODS: Record<string, string> = { CASH: 'наличные', TRANSFER: '�
  * Документы приёма, который состоялся: памятка после процедуры и квитанция об оплате (ей — кто
  * видит деньги этого приёма). На карточке приёма и в истории визитов пациента.
  *
- * @param memo показывать памятку; на карточке приёма она — в «Сообщении после приёма» (AfterVisit)
+ * В истории визитов пациента; на карточке приёма — общий блок «Отправить пациенту» (SendBundle).
  */
 export function VisitDocs({ appointment: a, me, memo = true }: { appointment: Appointment; me: Me; memo?: boolean }) {
   if (a.status !== 'DONE') return null
@@ -98,7 +98,7 @@ export function MemoDocs({ appointment: a }: { appointment: Appointment }) {
 }
 
 /** «Русский / Кыргызский» у памятки с кыргызским текстом; язык пациента — подсказкой. */
-function MemoLangSwitch({ value, patientLang, onChange }: { value: MemoLang; patientLang?: MemoLang; onChange: (lang: MemoLang) => void }) {
+export function MemoLangSwitch({ value, patientLang, onChange }: { value: MemoLang; patientLang?: MemoLang; onChange: (lang: MemoLang) => void }) {
   return (
     <div className="segments" role="group" aria-label="Язык памятки">
       {(['RU', 'KY'] as const).map((l) => (
@@ -160,8 +160,10 @@ export function MemoPaper({ appointment: a, memo: m }: { appointment: Appointmen
  * оплатить» (реквизиты и QR клиники или врача, который берёт оплату сам — выбирает сервер, как в напоминании о долге).
  * Долг есть, а реквизитов нигде нет — подсказка, где их добавить. Номер документа («№ 000123», свой у клиники) сервер
  * выдаёт при первом «🔍 Просмотре» или «📤 Отправить» и дальше не меняет.
+ *
+ * @param sendable false — карточка приёма: только «🔍 Просмотр» и печать, отправляет общий блок «Отправить пациенту»
  */
-function ReceiptDocs({ appointment: a, me }: { appointment: Appointment; me: Me }) {
+export function ReceiptDocs({ appointment: a, me, sendable = true }: { appointment: Appointment; me: Me; sendable?: boolean }) {
   const id = a.id
   const qc = useQueryClient()
   const [kind, setKind] = useState<DocKind>('RECEIPT')
@@ -193,7 +195,7 @@ function ReceiptDocs({ appointment: a, me }: { appointment: Appointment; me: Me 
       <DocActions key={kind} label={act ? 'акт выполненных работ' : 'квитанция'} phone={contactPhone(a.patient)} message={r} onOpen={issue}
         note={(channel) => !act && channel === 'TELEGRAM' && r.pay?.qrToken
           ? <p className="hint small">📎 Следом бот пришлёт картинку QR для оплаты.</p> : null}
-        send={() => unwrap(api.POST('/api/appointments/{id}/receipt/send', { params: { path: { id }, query: { kind } } }))}
+        send={sendable ? () => unwrap(api.POST('/api/appointments/{id}/receipt/send', { params: { path: { id }, query: { kind } } })) : undefined}
         paper={act
           ? { render: () => <ActSheet r={r} />, image: { fileName: 'akt.png' } }
           : { formats: true, render: (format) => <ReceiptSheet r={r} narrow={format === 'receipt'} />, image: { fileName: 'kvitanciya.png' } }}

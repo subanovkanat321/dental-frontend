@@ -56,11 +56,10 @@ import { colleagueMarkText, colleagueTimeOf } from './chairTime'
 import { refreshAppointmentData, useAppointmentAction } from './useAppointmentAction'
 import { RatingTools } from '../platform/RatingEdit'
 import { showsPlatform } from '../platform/platformAccess'
-import { VisitDocs } from '../print/VisitDocs'
+import { SendBundle } from '../print/SendBundle'
 import { BraveDocs } from '../print/BraveCertificate'
 import { LessonPicker } from '../learn/LessonButton'
 import { Fold } from '../layout/Fold'
-import { AfterVisit } from '../print/VisitReport'
 import { canEditDoctor, editableDoctors, isAssistant, seesMoneyOf, seesAllMoney } from '../lib/roles'
 import { cancelledWhen } from './cancelled'
 import { HelpHint } from '../help/HelpHint'
@@ -79,10 +78,10 @@ type Status = NonNullable<Schemas['AppointmentRequestsChangeStatus']['status']>
  * номер «Связаться ▾», метка словом, ⚠ аллергия, чипы ❗ / 🧾 долг / ⭐, история одной строкой) → статус пилюлей
  * «🟢 Пришёл ▾» (все статусы одним списком; с 2026-11-20 — под пациентом, по просьбе владельца) и рядом главное
  * действие состояния (mainAction.ts) → блок момента: до прихода — ответ пациента, после — оплата → услуга
- * и комментарий («О записи» свёрнуто после визита) →
+ * и комментарий («О записи» свёрнуто после визита); после приёма под оплатой — «Отправить пациенту» (SendBundle) →
  * «Приём» для врача по приоритету: продолжение лечения → заметка и диктовка → «Зубы» → «План лечения» →
  * «Материалы» → «Расход (техник, лаборатория)» → лаборатория на этот приём (если есть работа) → «Снимки»
- * (раскрывашками) → «Сообщение после приёма» → перенести → «＋ Предоплата · ＋ В лист ожидания» (строкой ссылок, с
+ * (раскрывашками) → перенести → «＋ Предоплата · ＋ В лист ожидания» (строкой ссылок, с
  * 2026-11-20 вместо свёрнутого «Ещё»). «⋯» в шапке — удалить запись (владелец Tish).
  * Приём коллеги — только посмотреть и позвонить. Esc — закрыть.
  *
@@ -467,8 +466,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
                 quiet={!payMain} />
             </div>
           )}
-          {/* Квитанция — строкой сразу под оплатой: «Печать» и «Отправить пациенту» (раньше — под «Ещё») */}
-          {a.status === 'DONE' && canEdit && <VisitDocs appointment={a} me={me} memo={false} />}
+          {/* «Отправить пациенту» сразу под оплатой (2026-12-05): квитанция, акт, памятка, сообщение врача и план — галочками
+              и одной кнопкой; просмотр и печать документов — тут же */}
+          {a.status === 'DONE' && canEdit && <SendBundle appointment={a} me={me} />}
           {/* «Смелый пациент» (V310 бэкенда): ребёнку младше 12 — печать и «Отправить родителю»; сервер решает, кому */}
           {a.status === 'DONE' && canEdit && <BraveDocs appointment={a} />}
           {/* «Записать на следующий визит»: главная — внизу (телефон) или здесь залитой (компьютер); при оплате или
@@ -690,8 +690,6 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {doctorView && !payFirst && visitSection}
       {workBlock}
       {(!doctorView || payFirst) && visitSection}
-      {/* «Сообщение после приёма» — отчёт пациенту: личная часть и уход дома из памятки */}
-      {canEdit && a.status === 'DONE' && <AfterVisit appointment={a} me={me} />}
 
       {/* Врачу на приёме — запись и связь ниже клинического, свёрнуто: услуга, комментарий, промокод, откуда узнал, задачи */}
       {doctorView && (

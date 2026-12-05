@@ -19,7 +19,8 @@ type Message = Pick<Schemas['PatientMessage'], 'text' | 'telegram'> & { telegram
  * на сервер телефон не уходит. Бот не доставил — кнопка WhatsApp. Само ничего не отправляется — только по нажатию.
  *
  * @param message текст документа с сервера (для WhatsApp и просмотра) и можно ли писать в бот; нет — ещё грузится
- * @param send отправить в бот (POST …/send)
+ * @param send отправить в бот (POST …/send); нет — только «🔍 Просмотр» и печать (карточка приёма: отправляет общий блок
+ *        «Отправить пациенту», SendBundle)
  * @param paper лист печати для вкладки «📄 Лист»; нет — «🖨 Печать» сразу открывает окно печати
  * @param onPrint открыть окно печати (в выбранном в просмотре формате)
  * @param note подсказка под сообщением для канала (квитанция: «следом — картинка QR»)
@@ -30,7 +31,7 @@ export function DocActions({ label, phone, message, send, onPrint, paper, note, 
   label: string
   phone?: string | null
   message?: Message
-  send: () => Promise<unknown>
+  send?: () => Promise<unknown>
   onPrint: (format: PaperFormat) => void
   paper?: Paper
   note?: (channel: Channel) => ReactNode
@@ -60,7 +61,7 @@ export function DocActions({ label, phone, message, send, onPrint, paper, note, 
   const [preset, setPreset] = useState<{ format: PaperFormat } | null>(null)
   const [sent, setSent] = useState('')
   const bot = useMutation<unknown, ApiError>({
-    mutationFn: send,
+    mutationFn: () => send ? send() : Promise.resolve(),
     onSuccess: () => {
       setSent('Отправлено в Telegram')
       haptic('success')
@@ -81,8 +82,10 @@ export function DocActions({ label, phone, message, send, onPrint, paper, note, 
         <div className="actions">
           <button type="button" className="btn" disabled={message == null || opening} aria-label={`Просмотр: ${label}`}
             onClick={() => { setSent(''); bot.reset(); setPreset(null); void ready(() => setOpen(true)) }}>🔍 Просмотр</button>
-          <button type="button" className="btn" disabled={message == null || opening} aria-label={`Отправить: ${label}`}
-            onClick={() => { setSent(''); bot.reset(); void ready(() => setChoosing(true)) }}>📤 Отправить</button>
+          {send && (
+            <button type="button" className="btn" disabled={message == null || opening} aria-label={`Отправить: ${label}`}
+              onClick={() => { setSent(''); bot.reset(); void ready(() => setChoosing(true)) }}>📤 Отправить</button>
+          )}
         </div>
       )}
       {sent && !open && <p className="tone-ok small" role="status">{sent}</p>}
@@ -121,7 +124,7 @@ export function DocActions({ label, phone, message, send, onPrint, paper, note, 
       {open && message && (
         <DocPreview label={label} text={message.text ?? ''} telegramText={message.telegramText} note={note} telegram={Boolean(message.telegram)} phone={phone} paper={paper}
           initialTab={preset || paper?.formats ? 'paper' : undefined} initialFormat={preset?.format} autoImage={Boolean(preset)}
-          busy={bot.isPending} onClose={() => setOpen(false)} onPrint={onPrint}
+          busy={bot.isPending} onClose={() => setOpen(false)} onPrint={onPrint} sendable={Boolean(send)}
           sendLabel={(c) => `Отправить пациенту в ${c === 'TELEGRAM' ? 'Telegram' : 'WhatsApp'}: ${label}`}
           onTelegram={() => { setSent(''); bot.mutate() }} onWhatsapp={whatsapp}>
           {sent && <p className="tone-ok small" role="status">{sent}</p>}

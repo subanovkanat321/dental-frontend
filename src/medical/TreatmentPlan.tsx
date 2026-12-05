@@ -48,9 +48,10 @@ type Step = Schemas['TreatmentStepView']
  *
  * @param prefill зуб из карты зубов («В план лечения») — сразу открыть «Что сделать» с этим зубом
  * @param heading заголовок «План лечения» — в медкарте; в строке карточки приёма заголовок уже есть
+ * @param sendable false — без «Отправить план пациенту»: в карточке приёма план уходит общим блоком «Отправить пациенту»
  */
-export function TreatmentPlan({ patient, prefill = null, readOnly, heading = true }: {
-  patient: Patient; prefill?: { tooth: number; n: number } | null; readOnly: boolean; heading?: boolean
+export function TreatmentPlan({ patient, prefill = null, readOnly, heading = true, sendable = true }: {
+  patient: Patient; prefill?: { tooth: number; n: number } | null; readOnly: boolean; heading?: boolean; sendable?: boolean
 }) {
   const patientId = patient.id
   const client = useQueryClient()
@@ -272,7 +273,7 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
       )}
       {tool === 'prices' && <PlanRepriceSheet patientId={patientId} onClose={() => setTool(null)} onSaved={(fresh) => { saved(fresh); setTool(null) }} />}
       {/* Печать и отправка — и ассистенту (без цен): он отдаёт план пациенту. Варианты не выбраны — на листе все */}
-      <PlanDocs patient={patient} steps={plan.data ?? []} variants={multi && !list.some((v) => v.chosenAt) ? list : undefined} />
+      <PlanDocs patient={patient} steps={plan.data ?? []} variants={multi && !list.some((v) => v.chosenAt) ? list : undefined} sendable={sendable} />
       {loaded && steps.length === 0 && (
         <EmptyState compact title={multi ? 'В этом варианте пока нет этапов' : 'Плана лечения пока нет'}>
           {readOnly ? null : 'Нажмите зубы на формуле выше — или «＋ Без зуба».'}
