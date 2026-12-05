@@ -99,6 +99,11 @@ export function WhatsAppHealth() {
                   <td>{v.tokenClinicId != null ? `токен клиники №${v.tokenClinicId}` : 'токена нет'}
                     {v.webhookReady ? ` · общий адрес ${v.webhookPath} принимает` : ''}</td></tr>
               )}
+              <tr><th scope="row">Кнопка «Подключить»</th>
+                <td className={v.signupReady ? 'tone-ok' : 'tone-wait'}>{v.signupReady
+                  ? <>готова (Embedded Signup) · webhook приложения <code className="wa-url">{`${window.location.origin}${v.appWebhookPath ?? ''}`}</code>
+                    {v.appWebhookReady ? '' : ' — не принимает: нет WHATSAPP_ES_APP_SECRET или WHATSAPP_ES_VERIFY_TOKEN'}</>
+                  : 'скрыта — нет WHATSAPP_ES_* (подключение вручную, как раньше)'}</td></tr>
               <tr><th scope="row">За сутки</th>
                 <td>{total === 0 ? 'сообщений не было' : Object.entries(v.last24h ?? {}).map(([s, n]) => `${statusText(s)} ${n}`).join(' · ')}</td></tr>
               {(v.failures?.length ?? 0) > 0 && (
@@ -117,19 +122,22 @@ export function WhatsAppHealth() {
                     <span className="strong">{c.clinicName}</span> <span className="hint">№{c.clinicId}</span>
                     <span className={c.enabled && c.tokenOnServer && c.webhookReady ? 'tone-ok' : 'tone-wait'}>
                       {' · '}{c.enabled ? 'включено' : 'выключено'}{c.tokenOnServer ? '' : ' · токена нет'}</span>
+                    {c.embedded && <span className="hint"> · кнопкой{c.coexistence ? ' + приложение WhatsApp Business' : ''}</span>}
+                    {c.aiAnswers && <span className="hint"> · ИИ</span>}
+                    {c.flowPublished && <span className="hint"> · форма записи</span>}
                   </div>
                   <div className="num">{c.displayPhone ?? '—'} <span className="hint small">ID {c.phoneNumberId ?? '—'} · WABA {c.wabaId ?? '—'}</span></div>
-                  <div className="small">
+                  {!c.embedded && <div className="small">
                     {SECRETS.map((s, i) => {
                       const st = secretState(c, s.field)
                       return <span key={s.field}>{i > 0 && ' · '}{s.label}: <span className={st.ok ? 'tone-ok' : 'tone-wait'}>{st.text}</span></span>
                     })}
-                  </div>
+                  </div>}
                   <div className="small">
                     Webhook: <code className="wa-url">{webhookUrl(c)}</code>{' '}
                     <button type="button" className="btn small" onClick={() => void copy(c)} aria-label={`Скопировать адрес webhook клиники №${c.clinicId}`}>
                       {copied === c.clinicId ? 'Скопировано' : 'Скопировать'}</button>
-                    <div className={c.webhookReady ? 'tone-ok' : 'tone-wait'}>{c.webhookReady ? 'принимает' : 'не принимает: нужны App Secret и verify token'}</div>
+                    <div className={c.webhookReady ? 'tone-ok' : 'tone-wait'}>{c.webhookReady ? 'принимает' : c.embedded ? 'не принимает: нужны App Secret и verify token приложения Tish' : 'не принимает: нужны App Secret и verify token'}</div>
                   </div>
                   <div className="small hint">
                     Последнее сообщение пациента: {when(c.lastInboundAt)}

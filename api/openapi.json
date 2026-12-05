@@ -4394,6 +4394,34 @@
         }
       }
     },
+    "/api/clinic/whatsapp/ai" : {
+      "put" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "ai",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppControllerAi"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminClinicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/visit-settings" : {
       "get" : {
         "tags" : [ "visit-settings-controller" ],
@@ -4441,7 +4469,7 @@
     "/api/clinic/visit-report-ai" : {
       "get" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "ai",
+        "operationId" : "ai_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -7304,6 +7332,117 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/whatsapp/webhook/app" : {
+      "get" : {
+        "tags" : [ "webhook-controller" ],
+        "operationId" : "verifyApp",
+        "parameters" : [ {
+          "name" : "hub.mode",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "hub.verify_token",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "hub.challenge",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "webhook-controller" ],
+        "operationId" : "receiveApp",
+        "parameters" : [ {
+          "name" : "X-Hub-Signature-256",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "byte"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/whatsapp/flow/{clinicId}" : {
+      "post" : {
+        "tags" : [ "flow-controller" ],
+        "operationId" : "exchange_1",
+        "parameters" : [ {
+          "name" : "clinicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "X-Hub-Signature-256",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "byte"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           }
         }
       }
@@ -13839,6 +13978,52 @@
       "post" : {
         "tags" : [ "whats-app-controller" ],
         "operationId" : "refresh",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminClinicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/whatsapp/signup" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "signup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppControllerSignup"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminClinicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/whatsapp/flow" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "flow",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24218,7 +24403,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "TOKEN", "APP_SECRET", "VERIFY_TOKEN" ]
+              "enum" : [ "TOKEN", "APP_SECRET", "VERIFY_TOKEN", "PIN", "FLOW_KEY" ]
             }
           }
         },
@@ -24283,9 +24468,25 @@
           "lastWebhookErrorAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "embedded" : {
+            "type" : "boolean"
+          },
+          "coexistence" : {
+            "type" : "boolean"
+          },
+          "signedUpAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "aiAnswers" : {
+            "type" : "boolean"
+          },
+          "flowPublished" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "appSecretSet", "clinicId", "enabled", "envClinic", "tokenOnServer", "tokenSet", "verifyTokenSet", "webhookErrors", "webhookReady" ]
+        "required" : [ "aiAnswers", "appSecretSet", "clinicId", "coexistence", "embedded", "enabled", "envClinic", "flowPublished", "tokenOnServer", "tokenSet", "verifyTokenSet", "webhookErrors", "webhookReady" ]
       },
       "WhatsAppAdminFailureView" : {
         "properties" : {
@@ -24343,9 +24544,18 @@
             "items" : {
               "$ref" : "#/components/schemas/WhatsAppAdminFailureView"
             }
+          },
+          "signupReady" : {
+            "type" : "boolean"
+          },
+          "appWebhookPath" : {
+            "type" : "string"
+          },
+          "appWebhookReady" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "enabled", "secretsKey", "webhookReady" ]
+        "required" : [ "appWebhookReady", "enabled", "secretsKey", "signupReady", "webhookReady" ]
       },
       "WhatsAppControllerConnection" : {
         "properties" : {
@@ -27788,9 +27998,45 @@
           },
           "bookingLink" : {
             "type" : "string"
+          },
+          "aiAnswers" : {
+            "type" : "boolean"
+          },
+          "aiReady" : {
+            "type" : "boolean"
+          },
+          "flow" : {
+            "$ref" : "#/components/schemas/WhatsAppAdminFlowView"
+          },
+          "signup" : {
+            "$ref" : "#/components/schemas/WhatsAppSignupConfig"
+          },
+          "embedded" : {
+            "type" : "boolean"
+          },
+          "coexistence" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "available", "confirmation", "connected", "reminder", "soon" ]
+        "required" : [ "aiAnswers", "aiReady", "available", "coexistence", "confirmation", "connected", "embedded", "reminder", "soon" ]
+      },
+      "WhatsAppAdminFlowView" : {
+        "properties" : {
+          "published" : {
+            "type" : "boolean"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "blocker" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "published" ]
       },
       "WhatsAppAdminMessageView" : {
         "properties" : {
@@ -27837,6 +28083,26 @@
           },
           "reason" : {
             "type" : "string"
+          }
+        }
+      },
+      "WhatsAppSignupConfig" : {
+        "properties" : {
+          "appId" : {
+            "type" : "string"
+          },
+          "configId" : {
+            "type" : "string"
+          },
+          "graphVersion" : {
+            "type" : "string"
+          }
+        }
+      },
+      "WhatsAppControllerAi" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
           }
         }
       },
@@ -32658,6 +32924,22 @@
           }
         },
         "required" : [ "ai", "telegram" ]
+      },
+      "WhatsAppControllerSignup" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "wabaId" : {
+            "type" : "string"
+          },
+          "phoneNumberId" : {
+            "type" : "string"
+          },
+          "coexistence" : {
+            "type" : "boolean"
+          }
+        }
       },
       "PlatformControllerGrant" : {
         "properties" : {

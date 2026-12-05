@@ -12,6 +12,7 @@ type View = Schemas['WhatsAppAdminClinicView']
 
 const connected: View = {
   available: true, connected: true, displayPhone: '+996 555 900 900', confirmation: true, reminder: true, soon: true,
+  aiAnswers: false, aiReady: true, embedded: false, coexistence: false,
   templates: [
     { name: 'appointment_confirmation', kind: 'CONFIRMATION', lang: 'ru', status: 'APPROVED' },
     { name: 'appointment_reminder', kind: 'REMINDER', lang: 'ru', status: 'APPROVED' },
@@ -22,6 +23,11 @@ const connected: View = {
     { id: 3, createdAt: '2026-11-24T12:00:00Z', kind: 'REMINDER', status: 'READ', appointmentId: 10 },
     { id: 2, createdAt: '2026-11-24T11:00:00Z', kind: 'CONFIRMATION', status: 'FAILED', errorCode: 131026, appointmentId: 11 },
   ],
+}
+
+const notConnected: View = {
+  available: false, connected: false, confirmation: true, reminder: true, soon: true, templates: [], recent: [],
+  aiAnswers: false, aiReady: false, embedded: false, coexistence: false,
 }
 
 function backend(view: View) {
@@ -48,7 +54,7 @@ function backend(view: View) {
 afterEach(() => { window.location.hash = '' })
 
 test('«Настройки → Сообщения пациентам → WhatsApp» не подключён: что это и «Подключение — через владельца Tish»', async () => {
-  backend({ available: false, connected: false, confirmation: true, reminder: true, soon: true, templates: [], recent: [] })
+  backend(notConnected)
   renderApp()
   openItem('whatsapp')
   const box = await screen.findByRole('region', { name: 'Не подключён' })
@@ -116,4 +122,96 @@ test('«Запись через WhatsApp» не показывается без 
   openItem('whatsapp')
   await screen.findByRole('region', { name: 'Что отправлять' })
   expect(screen.queryByRole('region', { name: 'Запись через WhatsApp' })).not.toBeInTheDocument()
+})
+
+test('«ИИ-администратор в WhatsApp»: галочка уходит на сервер; без «ИИ отвечает пациентам» — подсказка про «Настройки → ИИ»', async () => {
+  const puts: unknown[] = []
+  backend({ ...connected, aiReady: false })
+  server.use(http.put('*/api/clinic/whatsapp/ai', async ({ request }) => {
+    const body = (await request.json()) as Schemas['WhatsAppControllerAi']
+    puts.push(body)
+    return HttpResponse.json({ ...connected, aiReady: false, aiAnswers: Boolean(body.on) } satisfies View)
+  }))
+  renderApp()
+  openItem('whatsapp')
+  const box = await screen.findByRole('region', { name: 'ИИ-администратор' })
+  const check = within(box).getByRole('checkbox', { name: /ИИ отвечает на вопросы в WhatsApp/ })
+  expect(check).not.toBeChecked()
+  await userEvent.click(check)
+  await waitForSlow(() => expect(puts).toEqual([{ on: true }]))
+  expect(await within(box).findByRole('status')).toHaveTextContent('«Настройки → ИИ»')
+})
+
+test('«Форма записи в WhatsApp»: опубликовать, ошибка Meta и что мешает', async () => {
+  let posts = 0
+  backend({ ...connected, flow: { published: false, error: 'INVALID_PROPERTY' } })
+  server.use(http.post('*/api/clinic/whatsapp/flow', () => {
+    posts++
+    return HttpResponse.json({ ...connected, flow: { published: true, publishedAt: '2026-12-05T06:00:00Z' } } satisfies View)
+  }))
+  renderApp()
+  openItem('whatsapp')
+  const box = await screen.findByRole('region', { name: 'Форма записи в WhatsApp' })
+  expect(box).toHaveTextContent('Не опубликована')
+  expect(within(box).getByRole('alert')).toHaveTextContent('Meta не приняла форму: INVALID_PROPERTY')
+  await userEvent.click(within(box).getByRole('button', { name: 'Опубликовать форму записи' }))
+  await waitForSlow(() => expect(posts).toBe(1))
+  expect(await within(box).findByText(/Опубликована/)).toBeInTheDocument()
+  expect(within(box).getByRole('button', { name: 'Опубликовать заново' })).toBeInTheDocument()
+})
+
+test('«Форма записи в WhatsApp»: нет https-адреса — кнопки нет, причина словами', async () => {
+  backend({ ...connected, flow: { published: false, blocker: 'У Tish нет https-адреса (PUBLIC_URL) — Meta не примет адрес формы' } })
+  renderApp()
+  openItem('whatsapp')
+  const box = await screen.findByRole('region', { name: 'Форма записи в WhatsApp' })
+  expect(box).toHaveTextContent('PUBLIC_URL')
+  expect(within(box).queryByRole('button')).not.toBeInTheDocument()
+})
+
+describe('«Подключить WhatsApp» (Embedded Signup)', () => {
+  const signup = { appId: '1000200030004000', configId: '5000600070008000', graphVersion: 'v23.0' }
+  afterEach(() => { delete window.FB })
+
+  test('окно Meta → код и аккаунт на сервер → подключён', async () => {
+    const bodies: unknown[] = []
+    const login = vi.fn((callback: (r: { authResponse?: { code?: string } }) => void, options: Record<string, unknown>) => {
+      expect(options).toMatchObject({ config_id: signup.configId, response_type: 'code', extras: { featureType: 'whatsapp_business_app_onboarding' } })
+      // Окно Meta сообщает выбранный аккаунт и номер (вымышленные), затем отдаёт код
+      window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com',
+        data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { waba_id: '880011223344', phone_number_id: '990011223344' } }) }))
+      callback({ authResponse: { code: 'test-code' } })
+    })
+    window.FB = { init: vi.fn(), login }
+    backend({ ...notConnected, available: true, signup })
+    server.use(http.post('*/api/clinic/whatsapp/signup', async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json({ ...connected, embedded: true, coexistence: true } satisfies View)
+    }))
+    renderApp()
+    openItem('whatsapp')
+    const box = await screen.findByRole('region', { name: 'Не подключён' })
+    expect(box).not.toHaveTextContent('Подключение — через владельца Tish')
+    await userEvent.click(within(box).getByRole('checkbox', { name: /Номер уже в приложении WhatsApp Business/ }))
+    await userEvent.click(within(box).getByRole('button', { name: 'Подключить WhatsApp' }))
+    expect(await screen.findByRole('region', { name: 'Подключение' })).toHaveTextContent('Подключён кнопкой «Подключить WhatsApp»')
+    expect(bodies).toEqual([{ code: 'test-code', wabaId: '880011223344', phoneNumberId: '990011223344', coexistence: true }])
+  })
+
+  test('закрыл окно — ничего не отправляем; сообщения не с facebook.com не учитываем', async () => {
+    let posts = 0
+    window.FB = { init: vi.fn(), login: (callback) => {
+      window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example',
+        data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { waba_id: '1' } }) }))
+      callback({ authResponse: null })
+    } }
+    backend({ ...notConnected, signup })
+    server.use(http.post('*/api/clinic/whatsapp/signup', () => { posts++; return HttpResponse.json(connected) }))
+    renderApp()
+    openItem('whatsapp')
+    const box = await screen.findByRole('region', { name: 'Не подключён' })
+    await userEvent.click(within(box).getByRole('button', { name: 'Подключить WhatsApp' }))
+    expect(await within(box).findByRole('status')).toHaveTextContent('Окно Meta закрыто')
+    expect(posts).toBe(0)
+  })
 })

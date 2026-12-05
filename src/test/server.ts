@@ -43,9 +43,10 @@ export const server = setupServer(
   http.get('*/api/service-types/supply-costs', () => HttpResponse.json([] satisfies Schemas['ServiceSuppliesCost'][])),
   // WhatsApp через Tish (V256): по умолчанию не подключён — напоминания как раньше (бот или WhatsApp вручную)
   http.get('*/api/clinic/whatsapp', () => HttpResponse.json({ available: false, connected: false, confirmation: true, reminder: true, soon: true,
-    templates: [], recent: [] } satisfies Schemas['WhatsAppAdminClinicView'])),
+    templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false } satisfies Schemas['WhatsAppAdminClinicView'])),
   http.get('*/api/platform/whatsapp', () => HttpResponse.json({ enabled: false, webhookReady: false, graphVersion: 'v23.0',
-    webhookPath: '/api/whatsapp/webhook', secretsKey: false, connections: [], last24h: {}, failures: [] } satisfies Schemas['WhatsAppAdminPlatformView'])),
+    webhookPath: '/api/whatsapp/webhook', secretsKey: false, connections: [], last24h: {}, failures: [],
+    signupReady: false, appWebhookReady: false } satisfies Schemas['WhatsAppAdminPlatformView'])),
   // «Кто может давать скидку» (форма оплаты): по умолчанию — только руководитель, и он же вошёл (fixtures.me — админ)
   http.get('*/api/clinic/discounts', () => HttpResponse.json(
     { who: 'ADMIN', maxPercent: 10, canGive: true, myMaxPercent: 100 } satisfies Schemas['DiscountPoliciesPolicy'])),

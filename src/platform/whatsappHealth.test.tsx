@@ -15,12 +15,12 @@ const clinicB: Connection = {
   clinicId: 7, clinicName: 'Клиника Б', wabaId: '900900900', phoneNumberId: '800800800', displayPhone: '+996 555 000 007',
   enabled: true, tokenOnServer: false, envClinic: false, tokenSet: false, appSecretSet: true, verifyTokenSet: false,
   unreadable: [], webhookReady: false, webhookPath: '/api/whatsapp/webhook/7', webhookErrors: 2,
-  lastWebhookErrorAt: '2026-11-25T08:00:00Z',
+  lastWebhookErrorAt: '2026-11-25T08:00:00Z', embedded: false, coexistence: false, aiAnswers: false, flowPublished: false,
 }
 
 const view = (connections: Connection[], secretsKey = true): View => ({
   enabled: true, webhookReady: false, graphVersion: 'v23.0', webhookPath: '/api/whatsapp/webhook', secretsKey,
-  connections, last24h: {}, failures: [],
+  connections, last24h: {}, failures: [], signupReady: false, appWebhookReady: false,
 })
 
 function renderHealth() {

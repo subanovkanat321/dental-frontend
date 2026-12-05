@@ -1540,6 +1540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/whatsapp/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ai"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/visit-settings": {
         parameters: {
             query?: never;
@@ -1563,7 +1579,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["ai"];
+        get: operations["ai_1"];
         put: operations["setAi"];
         post?: never;
         delete?: never;
@@ -2718,6 +2734,38 @@ export interface paths {
         get: operations["verifyClinic"];
         put?: never;
         post: operations["receiveClinic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/webhook/app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["verifyApp"];
+        put?: never;
+        post: operations["receiveApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/flow/{clinicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exchange_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5438,6 +5486,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/whatsapp/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["signup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/whatsapp/flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["flow"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10630,7 +10710,7 @@ export interface components {
             token?: string;
             appSecret?: string;
             verifyToken?: string;
-            clear?: ("TOKEN" | "APP_SECRET" | "VERIFY_TOKEN")[];
+            clear?: ("TOKEN" | "APP_SECRET" | "VERIFY_TOKEN" | "PIN" | "FLOW_KEY")[];
         };
         WhatsAppAdminConnectionView: {
             /** Format: int64 */
@@ -10654,6 +10734,12 @@ export interface components {
             webhookErrors: number;
             /** Format: date-time */
             lastWebhookErrorAt?: string;
+            embedded: boolean;
+            coexistence: boolean;
+            /** Format: date-time */
+            signedUpAt?: string;
+            aiAnswers: boolean;
+            flowPublished: boolean;
         };
         WhatsAppAdminFailureView: {
             /** Format: int64 */
@@ -10676,6 +10762,9 @@ export interface components {
                 [key: string]: number;
             };
             failures?: components["schemas"]["WhatsAppAdminFailureView"][];
+            signupReady: boolean;
+            appWebhookPath?: string;
+            appWebhookReady: boolean;
         };
         WhatsAppControllerConnection: {
             /** Format: int64 */
@@ -12052,6 +12141,19 @@ export interface components {
             templates?: components["schemas"]["WhatsAppAdminTemplateView"][];
             recent?: components["schemas"]["WhatsAppAdminMessageView"][];
             bookingLink?: string;
+            aiAnswers: boolean;
+            aiReady: boolean;
+            flow?: components["schemas"]["WhatsAppAdminFlowView"];
+            signup?: components["schemas"]["WhatsAppSignupConfig"];
+            embedded: boolean;
+            coexistence: boolean;
+        };
+        WhatsAppAdminFlowView: {
+            published: boolean;
+            /** Format: date-time */
+            publishedAt?: string;
+            error?: string;
+            blocker?: string;
         };
         WhatsAppAdminMessageView: {
             /** Format: int64 */
@@ -12073,6 +12175,14 @@ export interface components {
             lang?: string;
             status?: string;
             reason?: string;
+        };
+        WhatsAppSignupConfig: {
+            appId?: string;
+            configId?: string;
+            graphVersion?: string;
+        };
+        WhatsAppControllerAi: {
+            on?: boolean;
         };
         VisitSettingsControllerVisitSettingsView: {
             markArrival?: boolean;
@@ -14040,6 +14150,12 @@ export interface components {
             /** @enum {string} */
             lang?: "RU" | "KY";
             telegram: boolean;
+        };
+        WhatsAppControllerSignup: {
+            code?: string;
+            wabaId?: string;
+            phoneNumberId?: string;
+            coexistence?: boolean;
         };
         PlatformControllerGrant: {
             /** Format: int32 */
@@ -21460,6 +21576,30 @@ export interface operations {
             };
         };
     };
+    ai: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppControllerAi"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppAdminClinicView"];
+                };
+            };
+        };
+    };
     visitSettings: {
         parameters: {
             query?: never;
@@ -21504,7 +21644,7 @@ export interface operations {
             };
         };
     };
-    ai: {
+    ai_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -23944,6 +24084,82 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    verifyApp: {
+        parameters: {
+            query?: {
+                "hub.mode"?: string;
+                "hub.verify_token"?: string;
+                "hub.challenge"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    receiveApp: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Hub-Signature-256"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exchange_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Hub-Signature-256"?: string;
+            };
+            path: {
+                clinicId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
             };
         };
     };
@@ -29203,6 +29419,50 @@ export interface operations {
         };
     };
     refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppAdminClinicView"];
+                };
+            };
+        };
+    };
+    signup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppControllerSignup"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppAdminClinicView"];
+                };
+            };
+        };
+    };
+    flow: {
         parameters: {
             query?: never;
             header?: never;

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, ApiError, unwrap } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
 import { copyText } from '../lib/clipboard'
+import { embeddedSignup, type SignupConfig } from '../lib/embeddedSignup'
 import { qrSvg, useQr } from '../lib/qr'
 import { QrSvg } from '../lib/QrSvg'
 import { shortDate } from '../lib/time'
@@ -42,21 +43,43 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
     mutationFn: () => unwrap(api.POST('/api/clinic/whatsapp/templates/refresh')),
     onSuccess: (now) => client.setQueryData(WHATSAPP_KEY, now),
   })
+  const ai = useMutation<ClinicWhatsApp, ApiError, boolean>({
+    mutationFn: (on) => unwrap(api.PUT('/api/clinic/whatsapp/ai', { body: { on } })),
+    onSuccess: (now) => client.setQueryData(WHATSAPP_KEY, now),
+  })
+  const flow = useMutation<ClinicWhatsApp, ApiError>({
+    mutationFn: () => unwrap(api.POST('/api/clinic/whatsapp/flow')),
+    onSuccess: (now) => client.setQueryData(WHATSAPP_KEY, now),
+  })
   const data = wa.data
-  const error = save.error ?? submit.error ?? refresh.error
+  const error = save.error ?? submit.error ?? refresh.error ?? ai.error ?? flow.error
   return (
     <section className="schedule-main">
       <SubHeader title="WhatsApp" onBack={onBack} />
       {wa.isPending && <Loading />}
       {wa.error && <p className="error">{wa.error.message}</p>}
-      {data && !data.connected && <NotConnected data={data} />}
+      {data && !data.connected && <NotConnected data={data} onConnected={(now) => client.setQueryData(WHATSAPP_KEY, now)} />}
       {data?.connected && (
         <>
           <section className="card-block" aria-label="Подключение">
             <p><strong>Подключён</strong>{data.displayPhone && <> · <span className="num">{data.displayPhone}</span></>}</p>
             <p className="hint small">Пациентам, кого нет в Telegram-боте, Tish пишет сам с этого номера. Кто в боте — получает в Telegram, как раньше.
               В сообщениях нет имени пациента и услуг: только «приём у стоматолога», время, врач, адрес и телефон.</p>
+            {data.embedded && <p className="hint small">Подключён кнопкой «Подключить WhatsApp»{data.coexistence
+              ? ' · номер остаётся и в приложении WhatsApp Business на телефоне клиники: ответы из приложения пациент тоже видит' : ''}.</p>}
           </section>
+          <section className="card-block form" aria-label="ИИ-администратор">
+            <h3>ИИ-администратор в WhatsApp</h3>
+            <label className="check">
+              <input type="checkbox" checked={data.aiAnswers} disabled={ai.isPending} onChange={(e) => ai.mutate(e.target.checked)} />
+              <span><strong>ИИ отвечает на вопросы в WhatsApp</strong><span className="hint"> — цены, часы, адрес, как записаться; только по данным
+                клиники, без советов о лечении. Под ответом — «📅 Записаться», «🗓 Моя запись», «👤 Администратор». Острые симптомы, жалобы
+                и «позовите человека» — сразу в «Пациенты → Вопросы».</span></span>
+            </label>
+            {data.aiAnswers && !data.aiReady && <p className="tone-wait small" role="status">Пока не отвечает: включите «ИИ отвечает пациентам» в «Настройки → ИИ».
+              До тех пор вопросы идут сотрудникам, как раньше.</p>}
+          </section>
+          {data.flow && <FlowBlock flow={data.flow} busy={flow.isPending} onPublish={() => flow.mutate()} />}
           {data.bookingLink && <BookingLink link={data.bookingLink} />}
           <section className="card-block form" aria-label="Что отправлять">
             <h3>Что отправлять</h3>
@@ -117,7 +140,36 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
   )
 }
 
-function NotConnected({ data }: { data: ClinicWhatsApp }) {
+type Flow = NonNullable<ClinicWhatsApp['flow']>
+
+/**
+ * «Форма записи в WhatsApp» (WhatsApp Flows, ADR 0015 бэкенда): «📅 Записаться» открывает форму прямо в чате — врач, услуга,
+ * день, время, имя; номер подтверждён WhatsApp. Не опубликована — пациент получает ссылку на запись, как раньше.
+ */
+function FlowBlock({ flow, busy, onPublish }: { flow: Flow; busy: boolean; onPublish: () => void }) {
+  return (
+    <section className="card-block" aria-label="Форма записи в WhatsApp">
+      <h3>Форма записи в WhatsApp</h3>
+      <p className="hint small">Пациент жмёт «📅 Записаться» — форма открывается прямо в WhatsApp: врач, услуга, день, свободное время и имя.
+        Заявка приходит в расписание с пометкой «из WhatsApp», как по ссылке. Пока форма не опубликована — пациенту уходит ссылка на запись.
+        Форма на русском; кыргызоязычным — ссылка.</p>
+      <p>{flow.published
+        ? <span className="tone-ok">Опубликована{flow.publishedAt && <> · <span className="num">{shortDate(flow.publishedAt, true)}</span></>}</span>
+        : <span className="hint">Не опубликована</span>}</p>
+      {flow.error && <p className="tone-bad small" role="alert">Meta не приняла форму: {flow.error}</p>}
+      {flow.blocker
+        ? <p className="tone-wait small">{flow.blocker}</p>
+        : (
+          <div className="actions">
+            <button type="button" className="btn" disabled={busy} onClick={onPublish}>
+              {busy ? <><Spinner />Публикуем…</> : flow.published ? 'Опубликовать заново' : 'Опубликовать форму записи'}</button>
+          </div>
+        )}
+    </section>
+  )
+}
+
+function NotConnected({ data, onConnected }: { data: ClinicWhatsApp; onConnected: (now: ClinicWhatsApp) => void }) {
   return (
     <section className="card-block" aria-label="Не подключён">
       <p><strong>Не подключён</strong></p>
@@ -125,8 +177,57 @@ function NotConnected({ data }: { data: ClinicWhatsApp }) {
         напоминание накануне с кнопками «Приду / Перенести / Отменить» (ответ сразу меняет запись в расписании) и «Ждём вас» за 2 часа.
         Видно, доставлено ли и прочитано ли сообщение. Пациенты в Telegram-боте получают сообщения там, как сейчас.</p>
       <p className="hint">Нужны: номер для WhatsApp (новая SIM-карта), аккаунт Meta на клинику и карта для оплаты Meta (около $5–10 в месяц) — это плата Meta за сообщения, сам Tish бесплатный.</p>
-      <p><strong>Подключение — через владельца Tish.</strong> {data.available ? '' : 'Пока подключение готовится, напоминайте как раньше: «Напомнить в WhatsApp» в карточке приёма.'}</p>
+      {data.signup
+        ? <ConnectButton config={data.signup} onConnected={onConnected} />
+        : <p><strong>Подключение — через владельца Tish.</strong> {data.available ? '' : 'Пока подключение готовится, напоминайте как раньше: «Напомнить в WhatsApp» в карточке приёма.'}</p>}
     </section>
+  )
+}
+
+/**
+ * «Подключить WhatsApp» (Embedded Signup, ADR 0016 бэкенда): окно Meta — клиника входит в Facebook, выбирает портфель, номер и
+ * оплату; Tish получает одноразовый код и сам подключает номер. Кнопки нет, пока владелец Tish не задал приложение (WHATSAPP_ES_*).
+ */
+function ConnectButton({ config, onConnected }: { config: SignupConfig; onConnected: (now: ClinicWhatsApp) => void }) {
+  const [coexistence, setCoexistence] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const connect = useMutation<ClinicWhatsApp | null, ApiError | Error>({
+    mutationFn: async () => {
+      setNote(null)
+      let result
+      try {
+        result = await embeddedSignup(config, coexistence)
+      }
+      catch {
+        throw new Error('Окно Meta не открылось — обновите страницу или попробуйте с компьютера.')
+      }
+      if (!result) {
+        setNote('Окно Meta закрыто — WhatsApp не подключён. Можно попробовать ещё раз.')
+        return null
+      }
+      if (!result.wabaId) throw new Error('Meta не прислала аккаунт WhatsApp — пройдите окно до конца и нажмите «Готово».')
+      return unwrap(api.POST('/api/clinic/whatsapp/signup', {
+        body: { code: result.code, wabaId: result.wabaId, phoneNumberId: result.phoneNumberId, coexistence },
+      }))
+    },
+    onSuccess: (now) => { if (now) onConnected(now) },
+  })
+  return (
+    <div className="form">
+      <label className="check">
+        <input type="checkbox" checked={coexistence} disabled={connect.isPending} onChange={(e) => setCoexistence(e.target.checked)} />
+        <span><strong>Номер уже в приложении WhatsApp Business</strong><span className="hint"> — оставить его там: администратор отвечает
+          с телефона, а Tish пишет напоминания с того же номера</span></span>
+      </label>
+      <div className="actions">
+        <button type="button" className="btn primary" disabled={connect.isPending} onClick={() => connect.mutate()}>
+          {connect.isPending ? <><Spinner />Подключаем…</> : 'Подключить WhatsApp'}</button>
+      </div>
+      <p className="hint small">Откроется окно Meta: войдите в Facebook, выберите или создайте бизнес-аккаунт, номер и карту оплаты Meta.
+        Остальное Tish сделает сам.</p>
+      {note && <p className="hint small" role="status">{note}</p>}
+      {connect.error && <p className="error" role="alert">{connect.error.message}</p>}
+    </div>
   )
 }
 
