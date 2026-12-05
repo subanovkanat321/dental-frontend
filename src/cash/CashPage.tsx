@@ -29,7 +29,6 @@ import { HelpHint } from '../help/HelpHint'
 import { SectionTitle } from '../layout/section'
 import { useSection } from '../layout/useSection'
 import { rowOpen } from '../lib/rowClick'
-import { splitToPay } from '../lib/debt'
 
 type Me = Schemas['BookingViewsMe']
 type Debt = Schemas['PaymentQueryDebt']
@@ -108,14 +107,18 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
     queryFn: () => unwrap(api.GET('/api/appointments/to-pay')),
     enabled: toPayShown,
   })
-  // «К оплате на кассе» — только сегодняшние (пациент у стойки); переданные на кассу в прошлые дни — уже долг: они в
-  // «Долгах» и «Должниках» (lib/debt.ts → splitToPay). Ни одна строка не попадает в оба списка, итоги не задваиваются
-  const { atDesk, missed: missedAll } = splitToPay(toPay.data)
-  const missed = missedAll.filter((d) => doctorId == null || d.doctorId === doctorId)
-  const debtIds = new Set((debts.data ?? []).map((d) => d.appointmentId))
-  const debtRows = debts.data ? [...debts.data, ...missed.filter((d) => !debtIds.has(d.appointmentId))] : undefined
-  const missedIds = new Set(missed.map((d) => d.appointmentId))
-  const debtsPending = debts.isPending || (toPayShown && toPay.isPending)
+  // Сервер делит сам (DebtRule бэкенда): «к оплате» — приёмы сегодня, пациент у стойки; переданные на кассу в прошлые дни
+  // без оплаты — уже долг («Долги», «Должники», пометка unpaidAtDesk). Списки не пересекаются, итоги не задваиваются
+  const atDesk = toPay.data ?? []
+  const debtRows = debts.data
+  const missedCount = (debtRows ?? []).filter((d) => d.unpaidAtDesk).length
+  // Регистратура «Должников» не видит — «Не оплатили в день приёма» ей отдельным списком (те же строки долгов)
+  const unpaidAtDesk = useQuery({
+    queryKey: ['debts', 'unpaid-at-desk'],
+    queryFn: () => unwrap(api.GET('/api/appointments/unpaid-at-desk')),
+    enabled: !money && toPayShown,
+  })
+  const missed = unpaidAtDesk.data ?? []
 
   // Приёмы с оплатой за период — новые сверху. Отчёт сервер отдаёт по месяцам: берём месяцы периода
   const months = monthsOf(range.from, range.to)
@@ -175,7 +178,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
         {tab === 'earnings' && <EarningsTab me={me} />}
         {tab === 'analytics' && <AnalyticsTab me={me} doctorId={doctorId} seesAll={seesAll} />}
         {tab === 'expenses' && <ExpensesTab me={me} doctorId={doctorId} seesAll={seesAll} />}
-        {tab === 'debtors' && <DebtorsTab rows={debts.data} missed={missed} pending={debtsPending} error={debts.error?.message} onOpen={setOpened}
+        {tab === 'debtors' && <DebtorsTab rows={debts.data} pending={debts.isPending} error={debts.error?.message} onOpen={setOpened}
           onOpenPatient={onOpenPatient} />}
         {tab === 'salary' && <SalaryTab seesAll={seesAll} independent={Boolean(me.clinic?.independentDoctors)} me={me} />}
         {tab === 'month' && seesAll && <MonthReportTab initialMonth={initialMonth} />}
@@ -314,23 +317,23 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
             {debtRows?.length ? (
               <p className="hint">
                 Пациентов: {new Set(debtRows.map((d) => d.patientId ?? d.patient)).size}
-                {missed.length > 0 && <span> · не оплатили на кассе: {missed.length}</span>}
+                {missedCount > 0 && <span> · не оплатили на кассе: {missedCount}</span>}
                 {debtRows.some((d) => d.dueOn && d.dueOn < todayIn()) && (
                   <span className="tone-bad"> · просрочено: {debtRows.filter((d) => d.dueOn && d.dueOn < todayIn()).length}</span>
                 )}
               </p>
             ) : null}
-            <DebtTable rows={debtRows} pending={debtsPending} error={debts.error?.message} empty="Долгов нет"
-              money="debtSom" onOpen={setOpened} active={opened} label="Долги пациентов" missed={missedIds} />
+            <DebtTable rows={debtRows} pending={debts.isPending} error={debts.error?.message} empty="Долгов нет"
+              money="debtSom" onOpen={setOpened} active={opened} label="Долги пациентов" />
           </section>
         )}
 
         {/* Регистратура долгов не видит — прошлые «на кассу» без оплаты ей показываем отдельно, чтобы не потерялись */}
         {!money && toPayShown && missed.length > 0 && (
           <section className="card-block">
-            <h2>Не оплатили в день приёма · {somText(missed.reduce((s, d) => s + d.chargeSom, 0))}</h2>
+            <h2>Не оплатили в день приёма · {somText(missed.reduce((s, d) => s + d.debtSom, 0))}</h2>
             <p className="hint small cash-list-hint">Передали на кассу в прошлые дни, оплаты нет — пациент уже ушёл. Придёт — примите оплату в карточке приёма.</p>
-            <DebtTable rows={missed} pending={false} empty="" money="chargeSom" onOpen={setOpened} active={opened} label="Не оплатили в день приёма" />
+            <DebtTable rows={missed} pending={false} empty="" money="debtSom" onOpen={setOpened} active={opened} label="Не оплатили в день приёма" />
           </section>
         )}
 
@@ -351,7 +354,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
 type DebtKey = 'patient' | 'when' | 'doctor' | 'service' | 'sum' | 'due'
 
 /** Долги и «К оплате» таблицей: новые сверху, сортировка по любой колонке, поиск по пациенту. */
-function DebtTable({ rows, pending, error, empty, money, onOpen, active, label, missed }: {
+function DebtTable({ rows, pending, error, empty, money, onOpen, active, label }: {
   rows?: Debt[]
   pending: boolean
   error?: string
@@ -360,8 +363,6 @@ function DebtTable({ rows, pending, error, empty, money, onOpen, active, label, 
   onOpen: (id: number) => void
   active: number | null
   label: string
-  /** Строки «передали на кассу в прошлые дни, оплаты нет» — в долгах с пометкой */
-  missed?: Set<number>
 }) {
   const [query, setQuery] = useState('')
   const value = useCallback((d: Debt, key: DebtKey) => ({
@@ -396,7 +397,7 @@ function DebtTable({ rows, pending, error, empty, money, onOpen, active, label, 
           {sorted.map((d) => (
             <tr key={d.appointmentId} {...rowOpen(() => onOpen(d.appointmentId), d.appointmentId === active && 'active')}>
               <td><button type="button" className="row-link" onClick={() => onOpen(d.appointmentId)}>{d.patient}</button>
-                {missed?.has(d.appointmentId) && <span className="chip small s-cashier missed-chip">не оплатил на кассе</span>}</td>
+                {money === 'debtSom' && d.unpaidAtDesk && <span className="chip small s-cashier missed-chip">не оплатил на кассе</span>}</td>
               <td className="nowrap">{d.startAt ? shortDate(d.startAt, true) : ''}</td>
               <td>{d.doctor}</td>
               <td className="hint">{d.service ?? '—'}</td>

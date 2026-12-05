@@ -187,7 +187,7 @@ describe('шапка карточки пациента', () => {
     ]
     backend({ id: 9, fullName: 'Вымышленный Талант', phone: '996700223003', telegram: false }, {
       paidSom: 52000, past,
-      debts: [{ appointmentId: 31, patientId: 9, doctorId: 2, chargeSom: 6000, paidSom: 2000, debtSom: 4000, startAt: '2026-10-01T04:00:00Z' }],
+      debts: [{ appointmentId: 31, patientId: 9, doctorId: 2, chargeSom: 6000, paidSom: 2000, debtSom: 4000, unpaidAtDesk: false, startAt: '2026-10-01T04:00:00Z' }],
     })
     const card = await openCard('Вымышленный Талант')
     const debt = await within(card).findByRole('button', { name: /Долг 4\s000 сом — открыть «Деньги»/ })

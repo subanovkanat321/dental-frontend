@@ -3,7 +3,6 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useTaskSummary } from '../tasks/api'
 import { openSub } from '../lib/sub'
-import { splitToPay } from '../lib/debt'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { openClinic, type Page } from '../lib/route'
@@ -367,8 +366,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
     queryFn: () => unwrap(api.GET('/api/appointments/to-pay')),
     enabled: seesToPay(me),
   })
-  // «К оплате» — только сегодняшние (пациент у стойки), как в «Касса → Деньги»; прошлые дни — уже долг (lib/debt.ts)
-  const atDesk = splitToPay(toPay.data).atDesk.length
+  // «К оплате» — сервер отдаёт только сегодняшние (пациент у стойки); прошлые дни без оплаты — уже долг (DebtRule бэкенда)
+  const atDesk = toPay.data?.length ?? 0
   const supplies = useQuery({
     queryKey: ['supplies', null],
     queryFn: () => unwrap(api.GET('/api/supplies')),

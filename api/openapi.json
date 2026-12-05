@@ -22372,6 +22372,27 @@
         }
       }
     },
+    "/api/appointments/unpaid-at-desk" : {
+      "get" : {
+        "tags" : [ "appointment-controller" ],
+        "operationId" : "unpaidAtDesk",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaymentQueryDebt"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/to-pay" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
@@ -26990,9 +27011,12 @@
           "remindedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "unpaidAtDesk" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "appointmentId", "chargeSom", "debtSom", "doctorId", "paidSom", "patientId" ]
+        "required" : [ "appointmentId", "chargeSom", "debtSom", "doctorId", "paidSom", "patientId", "unpaidAtDesk" ]
       },
       "AnamnesisAnswer" : {
         "properties" : {

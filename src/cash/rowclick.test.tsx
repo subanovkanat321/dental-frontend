@@ -27,7 +27,7 @@ test('«Касса»: строка долга и строка оплаты от�
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/appointments/debts', () => HttpResponse.json([
-      { appointmentId: 7, patientId: 7, patient: 'Бакыт М.', doctorId: 1, doctor: 'Айгерим Садыкова', service: 'Пломба', startAt: `${today}T04:00:00Z`, chargeSom: 5000, paidSom: 0, debtSom: 5000 },
+      { appointmentId: 7, patientId: 7, patient: 'Бакыт М.', doctorId: 1, doctor: 'Айгерим Садыкова', service: 'Пломба', startAt: `${today}T04:00:00Z`, chargeSom: 5000, paidSom: 0, debtSom: 5000, unpaidAtDesk: false },
     ] satisfies Schemas['PaymentQueryDebt'][])),
     http.get('*/api/appointments/report', () => HttpResponse.json([
       { id: 8, patient: 'Айгуль Т.', doctor: 'Айгерим Садыкова', service: 'Чистка', startAt: slotInstant(today, 600), status: 'Состоялся', paidSom: 3000, method: 'CASH' },
@@ -59,8 +59,8 @@ test('«Должники»: строка открывает пациента; «
   render(
     <QueryClientProvider client={createQueryClient({ queries: { retry: false } })}>
       <DebtorsTab pending={false} onOpen={onOpen} onOpenPatient={onOpenPatient} rows={[
-        { appointmentId: 2, startAt: '2026-10-20T04:00:00Z', patientId: 5, patient: 'Айгуль С.', doctor: 'Нурболот', service: 'Чистка', chargeSom: 2000, paidSom: 0, debtSom: 2000, doctorId: 2 },
-        { appointmentId: 1, startAt: '2026-10-01T04:00:00Z', patientId: 5, patient: 'Айгуль С.', doctor: 'Айгерим', service: 'Пломба', chargeSom: 5000, paidSom: 2000, debtSom: 3000, doctorId: 1 },
+        { appointmentId: 2, startAt: '2026-10-20T04:00:00Z', patientId: 5, patient: 'Айгуль С.', doctor: 'Нурболот', service: 'Чистка', chargeSom: 2000, paidSom: 0, debtSom: 2000, unpaidAtDesk: false, doctorId: 2 },
+        { appointmentId: 1, startAt: '2026-10-01T04:00:00Z', patientId: 5, patient: 'Айгуль С.', doctor: 'Айгерим', service: 'Пломба', chargeSom: 5000, paidSom: 2000, debtSom: 3000, unpaidAtDesk: false, doctorId: 1 },
       ]} />
     </QueryClientProvider>,
   )

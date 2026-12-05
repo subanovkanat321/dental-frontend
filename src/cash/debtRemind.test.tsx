@@ -16,7 +16,7 @@ afterEach(() => {
 })
 
 const debt = (appointmentId: number, patientId: number, patient: string, extra: Partial<Debt> = {}): Debt => ({
-  appointmentId, patientId, patient, doctorId: 1, doctor: 'Айгерим', startAt: '2026-10-01T04:00:00Z', chargeSom: 5000, paidSom: 0, debtSom: 5000, ...extra,
+  appointmentId, patientId, patient, doctorId: 1, doctor: 'Айгерим', startAt: '2026-10-01T04:00:00Z', chargeSom: 5000, paidSom: 0, debtSom: 5000, unpaidAtDesk: false, ...extra,
 })
 
 const draft = (extra: Partial<Schemas['DebtRemindersDraft']> = {}): Schemas['DebtRemindersDraft'] => ({

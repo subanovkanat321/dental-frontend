@@ -157,7 +157,7 @@ describe('компьютер', () => {
 
 describe('по моменту', () => {
   test('регистратура видит долг пациента в карточке записи (запрос по пациенту) и подсказку у оплаты', async () => {
-    const asked = backend([{ appointmentId: 7, patientId: 30, doctorId: 1, chargeSom: 6000, paidSom: 2000, debtSom: 4000 }])
+    const asked = backend([{ appointmentId: 7, patientId: 30, doctorId: 1, chargeSom: 6000, paidSom: 2000, debtSom: 4000, unpaidAtDesk: false }])
     const { panel } = renderPanel(base, reception)
     expect(await within(panel).findByText('Долг 4 000 сом')).toBeInTheDocument()
     expect(asked).toContain('?patientId=30')

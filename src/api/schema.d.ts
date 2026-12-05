@@ -9812,6 +9812,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/unpaid-at-desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unpaidAtDesk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/to-pay": {
         parameters: {
             query?: never;
@@ -11780,6 +11796,7 @@ export interface components {
             dueOn?: string;
             /** Format: date-time */
             remindedAt?: string;
+            unpaidAtDesk: boolean;
         };
         AnamnesisAnswer: {
             /** Format: int64 */
@@ -36691,6 +36708,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BraveCertificatesCertificate"];
+                };
+            };
+        };
+    };
+    unpaidAtDesk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentQueryDebt"][];
                 };
             };
         };

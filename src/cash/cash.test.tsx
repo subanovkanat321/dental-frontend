@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 const debt = (id: number, patient: string, extra: Partial<Schemas['PaymentQueryDebt']> = {}) => ({
-  appointmentId: id, patientId: id, patient, doctorId: 1, doctor: 'Айгерим Садыкова', startAt: `${todayIn()}T04:00:00Z`, chargeSom: 0, paidSom: 0, debtSom: 0, ...extra,
+  appointmentId: id, patientId: id, patient, doctorId: 1, doctor: 'Айгерим Садыкова', startAt: `${todayIn()}T04:00:00Z`, chargeSom: 0, paidSom: 0, debtSom: 0, unpaidAtDesk: false, ...extra,
 }) satisfies Schemas['PaymentQueryDebt']
 
 test('периоды: неделя — с понедельника, месяц — с 1-го', () => {
@@ -166,15 +166,16 @@ test('регистратура: «К оплате на кассе» — нажа
   expect(paid).toEqual({ amountSom: 4000, method: 'CASH' })
 })
 
-test('«К оплате на кассе» и «Долги» не пересекаются: сегодня — у кассы, прошлые дни без оплаты — в долгах; итоги без задвоения', async () => {
+test('«К оплате на кассе» и «Долги» с сервера: сегодня — у кассы, прошлые дни без оплаты — долг с пометкой и кнопками', async () => {
   const today = todayIn()
   const earlier = addDays(today, -3)
-  // Вымышленные пациенты: «на кассу» сегодня и три дня назад, частичная оплата — долг
-  const toPay = [
-    debt(41, 'Тестова Айпери', { chargeSom: 4000, debtSom: 4000 }),
-    debt(42, 'Примеров Бакыт', { chargeSom: 3000, debtSom: 3000, startAt: `${earlier}T05:00:00Z` }),
+  // Вымышленные пациенты. Делит сервер (DebtRule): «к оплате» — только сегодняшний; «на кассу» три дня назад без оплаты —
+  // уже в долгах (unpaidAtDesk), рядом с частичной оплатой
+  const toPay = [debt(41, 'Тестова Айпери', { chargeSom: 4000, debtSom: 4000, unpaidAtDesk: true })]
+  const debts = [
+    debt(43, 'Образцова Жылдыз', { chargeSom: 5000, paidSom: 3000, debtSom: 2000, startAt: `${addDays(today, -10)}T05:00:00Z` }),
+    debt(42, 'Примеров Бакыт', { chargeSom: 3000, debtSom: 3000, startAt: `${earlier}T05:00:00Z`, unpaidAtDesk: true }),
   ]
-  const debts = [debt(43, 'Образцова Жылдыз', { chargeSom: 5000, paidSom: 3000, debtSom: 2000, startAt: `${addDays(today, -10)}T05:00:00Z` })]
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json({ ...me, hasReception: true })),
     http.get('*/api/appointments/to-pay', () => HttpResponse.json(toPay)),
@@ -182,46 +183,51 @@ test('«К оплате на кассе» и «Долги» не пересек�
   )
   renderApp()
   const atDesk = await screen.findByRole('table', { name: 'К оплате на кассе' })
-  // У кассы — только сегодняшний приём
   expect(within(atDesk).getAllByRole('row')).toHaveLength(2)
   expect(atDesk).toHaveTextContent('Тестова Айпери')
-  expect(atDesk).not.toHaveTextContent('Примеров Бакыт')
+  expect(within(atDesk).queryByText('не оплатил на кассе')).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: /^К оплате на кассе · 4\s000 сом$/ })).toBeInTheDocument()
   expect(screen.getByText(/Приём сегодня, пациент ещё у стойки/)).toBeInTheDocument()
 
-  // Долги — частичная оплата и «на кассу» три дня назад (с пометкой); сегодняшнего нет; итог 2 000 + 3 000
+  // Долги — как прислал сервер, без склейки на фронте; «не оплатил на кассе» — пометкой; итог 2 000 + 3 000
   const owed = await screen.findByRole('table', { name: 'Долги пациентов' })
-  await waitFor(() => expect(owed).toHaveTextContent('Примеров Бакыт'))
   expect(owed).toHaveTextContent('Образцова Жылдыз')
   expect(owed).not.toHaveTextContent('Тестова Айпери')
   expect(within(owed).getByText('не оплатил на кассе').closest('tr')).toHaveTextContent('Примеров Бакыт')
+  expect(within(owed).getAllByText('не оплатил на кассе')).toHaveLength(1)
   expect(screen.getByRole('heading', { name: /^Долги пациентов · 5\s000 сом$/ })).toBeInTheDocument()
-  expect(screen.getByText(/Всё неоплаченное, кроме сегодняшних «К оплате»/)).toBeInTheDocument()
+  expect(screen.getByText(/не оплатили на кассе: 1/)).toBeInTheDocument()
 
-  // «Должники» — те же долги: итог тот же, прошлые «на кассу» — своим блоком; сегодняшнего нет
+  // «Должники» — те же долги одним списком: пометка у имени и обычные «Напомнить» / «Принять оплату»; итог не задвоен
   await userEvent.click(await findSub('Должники'))
   const tiles = await screen.findByRole('list', { name: 'Итог' })
   expect(tiles).toHaveTextContent(/Должны всего5\s000 сом/)
   expect(tiles).toHaveTextContent(/Пациентов2/)
-  expect(tiles).toHaveTextContent(/Не оплатили на кассе1 · 3\s000 сом/)
-  const missed = screen.getByRole('region', { name: 'Не оплатили на кассе в день приёма' })
-  expect(missed).toHaveTextContent('Примеров Бакыт')
+  expect(tiles).toHaveTextContent(/Из них не оплатили на кассе1 · 3\s000 сом/)
+  expect(screen.queryByRole('region', { name: 'Не оплатили на кассе в день приёма' })).not.toBeInTheDocument()
+  const list = screen.getByRole('list', { name: 'Должники по приёмам' })
+  const row = within(list).getByText('не оплатил на кассе').closest('li')!
+  expect(row).toHaveTextContent('Примеров Бакыт')
+  expect(within(row).getByRole('button', { name: 'Напомнить' })).toBeInTheDocument()
+  expect(within(row).getByRole('button', { name: 'Принять оплату' })).toBeInTheDocument()
   expect(screen.queryByText('Тестова Айпери')).not.toBeInTheDocument()
 })
 
-test('регистратура: прошлые «на кассу» без оплаты — не в «К оплате», а отдельной карточкой (долгов она не видит)', async () => {
+test('регистратура: «Не оплатили в день приёма» — с сервера (/unpaid-at-desk), отдельной карточкой; долгов она не видит', async () => {
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined, hasReception: true })),
-    http.get('*/api/appointments/to-pay', () => HttpResponse.json([
-      debt(51, 'Пробная Асель', { chargeSom: 2500, debtSom: 2500 }),
-      debt(52, 'Вымышленный Эрлан', { chargeSom: 1500, debtSom: 1500, startAt: `${addDays(todayIn(), -1)}T05:00:00Z` }),
+    http.get('*/api/appointments/to-pay', () => HttpResponse.json([debt(51, 'Пробная Асель', { chargeSom: 2500, debtSom: 2500, unpaidAtDesk: true })])),
+    http.get('*/api/appointments/unpaid-at-desk', () => HttpResponse.json([
+      debt(52, 'Вымышленный Эрлан', { chargeSom: 1500, debtSom: 1500, startAt: `${addDays(todayIn(), -1)}T05:00:00Z`, unpaidAtDesk: true }),
     ])),
   )
   renderApp()
   const atDesk = await screen.findByRole('table', { name: 'К оплате на кассе' })
   expect(atDesk).toHaveTextContent('Пробная Асель')
   expect(atDesk).not.toHaveTextContent('Вымышленный Эрлан')
-  expect(screen.getByRole('table', { name: 'Не оплатили в день приёма' })).toHaveTextContent('Вымышленный Эрлан')
+  const missed = await screen.findByRole('table', { name: 'Не оплатили в день приёма' })
+  expect(missed).toHaveTextContent('Вымышленный Эрлан')
+  expect(screen.getByRole('heading', { name: /^Не оплатили в день приёма · 1\s500 сом$/ })).toBeInTheDocument()
   expect(screen.queryByRole('table', { name: 'Долги пациентов' })).not.toBeInTheDocument()
 })
 
@@ -239,9 +245,9 @@ test('«Должники»: по пациентам — кто сколько д
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/appointments/debts', () => HttpResponse.json([
-      { appointmentId: 1, startAt: '2026-10-01T04:00:00Z', patientId: 5, patient: 'Айгуль С.', doctor: 'Айгерим', service: 'Пломба', chargeSom: 5000, paidSom: 2000, debtSom: 3000, dueOn: '2026-10-10', doctorId: 0 },
-      { appointmentId: 2, startAt: '2026-10-20T04:00:00Z', patientId: 5, patient: 'Айгуль С.', doctor: 'Айгерим', chargeSom: 2000, paidSom: 0, debtSom: 2000, doctorId: 0 },
-      { appointmentId: 3, startAt: '2026-10-25T04:00:00Z', patientId: 6, patient: 'Бакыт М.', doctor: 'Айгерим', chargeSom: 8000, paidSom: 0, debtSom: 8000, dueOn: '2099-01-01', doctorId: 0 },
+      { appointmentId: 1, startAt: '2026-10-01T04:00:00Z', patientId: 5, patient: 'Айгуль С.', doctor: 'Айгерим', service: 'Пломба', chargeSom: 5000, paidSom: 2000, debtSom: 3000, unpaidAtDesk: false, dueOn: '2026-10-10', doctorId: 0 },
+      { appointmentId: 2, startAt: '2026-10-20T04:00:00Z', patientId: 5, patient: 'Айгуль С.', doctor: 'Айгерим', chargeSom: 2000, paidSom: 0, debtSom: 2000, unpaidAtDesk: false, doctorId: 0 },
+      { appointmentId: 3, startAt: '2026-10-25T04:00:00Z', patientId: 6, patient: 'Бакыт М.', doctor: 'Айгерим', chargeSom: 8000, paidSom: 0, debtSom: 8000, unpaidAtDesk: false, dueOn: '2099-01-01', doctorId: 0 },
     ] satisfies Schemas['PaymentQueryDebt'][])),
   )
   renderApp()
@@ -330,8 +336,8 @@ test('«Должники»: семья — одной строкой, «Семь
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/families', () => HttpResponse.json([{ id: 9, name: 'Семья Садыкова', members: [{ id: 5, fullName: 'Айгуль С.' }, { id: 6, fullName: 'Эрлан С.' }] }])),
     http.get('*/api/appointments/debts', () => HttpResponse.json([
-      { appointmentId: 1, startAt: '2026-10-01T04:00:00Z', patientId: 5, patient: 'Айгуль С.', debtSom: 3000, doctorId: 0, chargeSom: 0, paidSom: 0 },
-      { appointmentId: 2, startAt: '2026-10-02T04:00:00Z', patientId: 6, patient: 'Эрлан С.', debtSom: 2000, doctorId: 0, chargeSom: 0, paidSom: 0 },
+      { appointmentId: 1, startAt: '2026-10-01T04:00:00Z', patientId: 5, patient: 'Айгуль С.', debtSom: 3000, unpaidAtDesk: false, doctorId: 0, chargeSom: 0, paidSom: 0 },
+      { appointmentId: 2, startAt: '2026-10-02T04:00:00Z', patientId: 6, patient: 'Эрлан С.', debtSom: 2000, unpaidAtDesk: false, doctorId: 0, chargeSom: 0, paidSom: 0 },
     ] satisfies Schemas['PaymentQueryDebt'][])),
   )
   renderApp()

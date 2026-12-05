@@ -140,6 +140,7 @@ export const server = setupServer(
   } satisfies Schemas['TishReportControllerTishReport'])),
   http.get('*/api/appointments/revenue', () => HttpResponse.json({ totalSom: 0, paidCount: 0, unpaidCount: 0, byMethod: {}, days: [] })),
   http.get('*/api/appointments/to-pay', () => HttpResponse.json([])),
+  http.get('*/api/appointments/unpaid-at-desk', () => HttpResponse.json([])),
   // «⭐ Попросить оценку» (V222): по умолчанию просить некого и в карточке кнопки нет — тесты оценки задают своё
   http.get('*/api/appointments/review-asks', () => HttpResponse.json([] satisfies Schemas['ReviewLinksCandidate'][])),
   http.get('*/api/appointments/:id/review-link', () => HttpResponse.json({ available: false, reason: 'rated' } satisfies Schemas['ReviewLinksDraft'])),

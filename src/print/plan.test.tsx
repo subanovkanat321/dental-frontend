@@ -88,7 +88,7 @@ test('«🖨 План лечения»: этапы с итогом за этап
       { id: 3, tooth: 36, title: 'Коронка', priceSom: 15000, stage: 2 },
     ] satisfies Schemas['TreatmentStepView'][])),
     http.get('*/api/appointments/debts', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('patientId') === '2'
-      ? [{ appointmentId: 7, patientId: 2, chargeSom: 2500, paidSom: 1000, debtSom: 1500, doctorId: 0 }] satisfies Schemas['PaymentQueryDebt'][] : [])),
+      ? [{ appointmentId: 7, patientId: 2, chargeSom: 2500, paidSom: 1000, debtSom: 1500, unpaidAtDesk: false, doctorId: 0 }] satisfies Schemas['PaymentQueryDebt'][] : [])),
   )
   await openMedical()
   await userEvent.click(await screen.findByRole('button', { name: 'Печать: план лечения' }))

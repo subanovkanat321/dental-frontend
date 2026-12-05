@@ -3,25 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client'
 import { useMe } from '../api/me'
 import { isAssistant, seesAllMoney } from './roles'
-import { dateOf, shortDate, somText, todayIn } from './time'
+import { shortDate, somText, todayIn } from './time'
 
 type Me = Schemas['BookingViewsMe']
-type Debt = Schemas['PaymentQueryDebt']
 
-/**
- * «К оплате на кассе» и «Долги» — без пересечений (2026-12-05, владелец). Сервер отдаёт два непересекающихся списка:
- * «к оплате» (GET /api/appointments/to-pay) — состоялся, врач передал сумму на кассу, оплаты нет (paid_som пуст); долги
- * (GET /api/appointments/debts) — оплата отмечена, но меньше стоимости (частично или «в долг»). Только у «к оплате» нет
- * границы по дате: передали на кассу вчера и не оплатили — он висел в «К оплате» вечно, хотя пациент давно ушёл.
- * Правило экрана: atDesk — приём СЕГОДНЯ (по Бишкеку), пациент ещё у стойки; missed — прошлые дни: это уже долг, его
- * показываем в «Долгах» (и в «Должниках»), а в «К оплате» и в числе «к оплате» расписания — нет.
+/*
+ * «К оплате на кассе» и «Долги» делит сервер (DebtRule бэкенда, 2026-12-05): «к оплате» (GET /api/appointments/to-pay) —
+ * приём сегодня, сумма на кассе, оплаты нет; на следующий день такая строка — долг (GET /api/appointments/debts) с
+ * пометкой unpaidAtDesk («не оплатил на кассе»). Регистратуре — GET /api/appointments/unpaid-at-desk.
  */
-export function splitToPay(rows: Debt[] | undefined, today = todayIn()): { atDesk: Debt[]; missed: Debt[] } {
-  const atDesk: Debt[] = []
-  const missed: Debt[] = []
-  for (const d of rows ?? []) (d.startAt && dateOf(d.startAt) < today ? missed : atDesk).push(d)
-  return { atDesk, missed }
-}
 
 /** Строка долга: срок «доплатит до», просрочен — красным. */
 export function debtLine(a: { debtSom?: number; dueOn?: string }, today = todayIn()): { text: string; tone: 'wait' | 'bad' } | null {

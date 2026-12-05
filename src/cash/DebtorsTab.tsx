@@ -29,10 +29,9 @@ const SORTS: [DebtorSort, string][] = [['sum', 'По сумме'], ['age', 'По
  * Строка целиком открывает пациента (там телефон и WhatsApp). Долги из прежней программы — отдельным
  * блоком того же вида; их видит руководитель (другим сервер отвечает 403 — блока и плитки нет).
  */
-export function DebtorsTab({ rows, missed = [], pending, error, onOpen, onOpenPatient }: {
+export function DebtorsTab({ rows, pending, error, onOpen, onOpenPatient }: {
+  /** Долги с сервера (GET /api/appointments/debts): и «не оплатил на кассе» в прошлые дни — с пометкой unpaidAtDesk */
   rows: Debt[] | undefined
-  /** Передали на кассу в прошлые дни, оплаты нет (lib/debt.ts → splitToPay) — тоже долг: в итоге и отдельным блоком */
-  missed?: Debt[]
   pending: boolean
   error?: string
   onOpen: (appointmentId: number) => void
@@ -53,7 +52,8 @@ export function DebtorsTab({ rows, missed = [], pending, error, onOpen, onOpenPa
       Кто сколько должен за приёмы: сначала больший долг (или давний — «По давности»). «Напомнить» — вежливое сообщение
       от бота клиники или в WhatsApp, не чаще раза в 3 дня; «⋯ → Обещал оплатить до…» — в этот день придёт задача
       «Проверить оплату». «Принять оплату» открывает самый давний неоплаченный приём, нажатие на строку — карточку пациента.
-      «Не оплатили на кассе в день приёма» — врач передал на кассу, а оплату не приняли; сегодняшние — в «Деньги → К оплате на кассе». «Старые долги» —
+      Пометка «не оплатил на кассе» — врач передал приём на кассу, а пациент ушёл, не заплатив (сегодняшние — ещё в «Деньги → К
+      оплате на кассе», со следующего дня — здесь). «Старые долги» —
       суммы из прежней программы, без приёма и врача: в выручку приёмов их погашение не входит.
     </SubHelp>
   )
@@ -62,26 +62,22 @@ export function DebtorsTab({ rows, missed = [], pending, error, onOpen, onOpenPa
 
   const all = debtorsOf(rows ?? [], undefined, grouped ? familyOf : undefined)
   const oldRows = old.data ?? []
-  const debtIds = new Set((rows ?? []).map((d) => d.appointmentId))
-  const missedRows = missed.filter((d) => !debtIds.has(d.appointmentId))
-  if (!all.length && !oldRows.length && !missedRows.length) return <>{help}<EmptyState fill title="Должников нет 🎉" /></>
+  const missedRows = (rows ?? []).filter((d) => d.unpaidAtDesk)
+  if (!all.length && !oldRows.length) return <>{help}<EmptyState fill title="Должников нет 🎉" /></>
 
   const visitsSom = all.reduce((s, x) => s + x.total, 0)
   const oldSom = oldRows.reduce((s, d) => s + d.amountSom, 0)
   const missedSom = missedRows.reduce((s, d) => s + d.debtSom, 0)
-  const patients = new Set([...(rows ?? []).filter((d) => d.debtSom).map((d) => d.patientId), ...oldRows.map((d) => d.patientId),
-    ...missedRows.map((d) => d.patientId)]).size
+  const patients = new Set([...(rows ?? []).filter((d) => d.debtSom).map((d) => d.patientId), ...oldRows.map((d) => d.patientId)]).size
   const overdue = all.filter((x) => x.overdue)
   const filterOn = onlyOverdue && overdue.length > 0
   const list = sortDebtors(all.filter((x) => (!filterOn || x.overdue) && textMatches(x.patient, query)), sort)
   const oldList = filterOn ? [] : oldRows.filter((d) => textMatches(d.patient, query))
     .sort((a, b) => sort === 'age' ? (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || b.amountSom - a.amountSom : b.amountSom - a.amountSom)
 
-  const missedList = filterOn ? [] : missedRows.filter((d) => textMatches(d.patient ?? '', query))
-    .sort((a, b) => sort === 'age' ? (a.startAt ?? '').localeCompare(b.startAt ?? '') : b.debtSom - a.debtSom)
-
-  const tiles: [string, string, string?][] = [['Должны всего', somText(visitsSom + oldSom + missedSom)], ['Пациентов', String(patients)]]
-  if (missedSom) tiles.push(['Не оплатили на кассе', `${missedRows.length} · ${somText(missedSom)}`])
+  const tiles: [string, string, string?][] = [['Должны всего', somText(visitsSom + oldSom)], ['Пациентов', String(patients)]]
+  // Уже внутри «Должны всего» — плитка только показывает, сколько из них ушли с кассы без оплаты
+  if (missedSom) tiles.push(['Из них не оплатили на кассе', `${missedRows.length} · ${somText(missedSom)}`])
   if (oldSom) tiles.push(['Старые долги из прежней программы', somText(oldSom)])
   if (overdue.length) tiles.push(['Просрочили оплату', `${overdue.length} · ${somText(overdue.reduce((s, x) => s + x.total, 0))}`, 'tone-bad'])
 
@@ -123,23 +119,6 @@ export function DebtorsTab({ rows, missed = [], pending, error, onOpen, onOpenPa
               : <EmptyState compact title={query.trim() ? `Никого не нашли по «${query.trim()}»` : 'Никто не просрочил'} />}
           </section>
         )}
-        {missedRows.length > 0 && !filterOn && (
-          <section className="debtors-block" aria-label="Не оплатили на кассе в день приёма">
-            <h3>Не оплатили на кассе в день приёма <span className="hint num">· {somText(missedSom)}</span></h3>
-            <p className="hint small">Врач передал на кассу, оплату не приняли. «Напомнить» и «Обещал оплатить до…» — когда в карточке приёма отмечена оплата или «в долг».</p>
-            {missedList.length
-              ? <ul className="calm-list" aria-label="Не оплатили на кассе">
-                {missedList.map((d) => (
-                  <CalmRow key={d.appointmentId} name={d.patient ?? '—'}
-                    open={onOpenPatient ? () => onOpenPatient(d.patientId) : null}
-                    sub={[d.startAt && `приём ${shortDate(d.startAt)}`, d.doctor, d.service].filter(Boolean).join(' · ')}
-                    meta={<span className="debt-sum num">{somText(d.debtSom)}</span>}
-                    action={<button type="button" className="btn" onClick={() => onOpen(d.appointmentId)}>Принять оплату</button>} />
-                ))}
-              </ul>
-              : <EmptyState compact title={`Никого не нашли по «${query.trim()}»`} />}
-          </section>
-        )}
         {oldRows.length > 0 && !filterOn && (
           <section className="debtors-block" aria-label="Старые долги из прежней программы">
             <h3>Старые долги из прежней программы <span className="hint num">· {somText(oldSom)}</span></h3>
@@ -176,6 +155,8 @@ function DebtorRow({ x, onOpen, onOpenPatient }: {
     visitsText(x.visits.length),
   ].filter(Boolean).join(' · ')
   const single = !family && x.patientId != null
+  // Ушёл с кассы без оплаты (сервер: unpaidAtDesk) — пометка у имени; кнопки те же, что у любого долга
+  const atDesk = x.visits.some((v) => v.unpaidAtDesk)
   const items: MenuItem[] = [
     ...(single ? [{ label: x.due ? 'Обещал оплатить до… (изменить)' : 'Обещал оплатить до…', onSelect: () => setForm({ kind: 'promise', patientId: x.patientId!, name: x.patient }) }] : []),
     ...(family ? [...members].flatMap(([id, name]) => [
@@ -191,7 +172,12 @@ function DebtorRow({ x, onOpen, onOpenPatient }: {
   const formDue = form ? x.visits.find((v) => v.patientId === form.patientId && v.dueOn)?.dueOn : undefined
   return (
     <CalmRow open={open} name={x.patient}
-      flags={x.overdue && <span className="chip calm-flag s-bad">Просрочил</span>}
+      flags={(x.overdue || atDesk) && (
+        <>
+          {x.overdue && <span className="chip calm-flag s-bad">Просрочил</span>}
+          {atDesk && <span className="chip calm-flag s-cashier">не оплатил на кассе</span>}
+        </>
+      )}
       sub={due ? <>{due} · {sub}</> : sub}
       meta={(
         <>
