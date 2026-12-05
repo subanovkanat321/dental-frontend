@@ -18,6 +18,7 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   SECOND_OPINION: '💬 Второе мнение',
   WIDGET: '🧩 С вашего сайта',
   DOCTOR: '👩‍⚕️ По ссылке врача',
+  WA_CHAT: '💬 Чат WhatsApp',
 }
 
 /**

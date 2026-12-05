@@ -391,15 +391,16 @@ function doctorShort(name: string): string {
  * Плашка-итог прямо над «Записаться»: что выбрано и как подтвердят — «Болит зуб · пт 5 дек, 15:30 · Айгерим С. —
  * подтвердим в Telegram». Пациент видит всё одной строкой, не листая к «Вашей записи» наверху.
  *
- * @param via как клиника подтвердит: telegram — бот (Mini App), call — звонком (сайт без Telegram)
+ * @param via как клиника подтвердит: telegram — бот (Mini App), call — звонком (сайт без Telegram), whatsapp — сообщением в WhatsApp
+ * (пришёл по ссылке из чата WhatsApp клиники)
  */
-export function BookingPlate({ t, lang, chosen, via }: { t: T; lang: Lang; chosen: Chosen; via: 'telegram' | 'call' }) {
+export function BookingPlate({ t, lang, chosen, via }: { t: T; lang: Lang; chosen: Chosen; via: 'telegram' | 'call' | 'whatsapp' }) {
   const what = chosen.reason ? t(`reason_${chosen.reason}`) : chosen.service.name
   const who = chosen.doctorId == null ? t('anyDoctorShort') : doctorShort(chosen.doctor?.fullName ?? '')
   return (
     <p className="book-plate" role="note">
       <strong>{[what, `${dayShort(lang, chosen.date)}, ${chosen.time}`, who].filter(Boolean).join(' · ')}</strong>
-      {' — '}{t(via === 'telegram' ? 'plateTg' : 'plateWeb')}
+      {' — '}{t(via === 'telegram' ? 'plateTg' : via === 'whatsapp' ? 'plateWa' : 'plateWeb')}
     </p>
   )
 }

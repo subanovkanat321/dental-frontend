@@ -172,6 +172,8 @@ body.site {
 .web-book-doctor > div { display: grid; gap: 2px; min-width: 0; }
 .web-book-doctor-label { font-size: .85rem; color: var(--hint); }
 .web-book-doctor strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+.wa-phone { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); overflow-wrap: anywhere; }
+.wa-phone .num { font-weight: 600; }
 .web-book-summary { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
 .web-book-summary dt { color: var(--hint); }
 .web-book-summary dd { margin: 0; font-weight: 600; }

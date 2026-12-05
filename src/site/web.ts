@@ -24,6 +24,12 @@ export type WebBookingInfo = Schemas['WebBookingServiceInfo']
 /** Заявка принята: что показать на экране «Заявка отправлена» (whatsapp — готовый текст без имени и телефона). */
 export type WebBooked = Schemas['WebBookingServiceBooked']
 
+/** Ссылка «Записаться» из чата WhatsApp клиники: /c/<код>?wa=<секрет>#book (ADR 0012 бэкенда); секрет — 43 символа base64url. */
+export function waTokenFromUrl(search = window.location.search): string | null {
+  const token = new URLSearchParams(search).get('wa')
+  return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null
+}
+
 /** Ответ-ошибка открытого адреса (Problem Details): code — для своих слов, errors — под полями. */
 export type SiteProblem = { code?: string; detail?: string; errors?: { field: string; message: string }[] }
 

@@ -55,7 +55,7 @@ export function kindText(kind: string | undefined): string {
     case 'CONFIRMATION': return 'Вы записаны'
     case 'REMINDER': return 'Напоминание накануне'
     case 'SOON': return 'За 2 часа'
-    case 'REPLY': return 'Ответ на кнопку'
+    case 'REPLY': return 'Ответ в чате'
     case 'ANSWER': return 'Ответ на вопрос'
     default: return kind ?? ''
   }

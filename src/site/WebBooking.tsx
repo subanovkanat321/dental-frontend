@@ -12,13 +12,18 @@ import { BookingPlate, BookingWizard, type ContactsArgs } from '../patient/Wizar
 import { CommentField } from '../patient/TimeAsk'
 import '../patient/patient.css'
 import { doctorFromUrl, groupFromUrl, presetFromUrl } from './bookingPreset'
-import { channelSlug, getJson, postJson, referralCode, withChannel, type SiteProblem, type WebBooked, type WebBookingInfo } from './web'
+import { channelSlug, getJson, postJson, referralCode, waTokenFromUrl, withChannel, type SiteProblem, type WebBooked, type WebBookingInfo } from './web'
 import { Loading } from '../layout/Loading'
 import { TimeRequestSent, WebTimeRequest, type TimeRequested } from './TimeRequest'
 import { TelegramPerks } from './TelegramPerks'
 import { TISH_BOT } from '../lib/brand'
 
 type Slots = Schemas['BookingViewsSlots']
+type WaPass = Schemas['WebBookingControllerWaPass']
+
+
+/** Номер из ссылки WhatsApp: маска для показа (сам номер страница не получает) и секрет для заявки. */
+type WaNumber = { token: string; phone: string }
 
 /** Адрес открытого API записи с кодом клиники (/c/<код>); кода нет — клиника №1, как у страницы клиники. */
 function url(path: string, code: string | null, params: Record<string, string | number> = {}): string {
@@ -77,13 +82,23 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
   // «Записаться к врачу» со страницы врача: /c/<код>?doctor=<id>#book — врач уже выбран
   const [initialDoctor] = useState(() => doctorFromUrl())
   const [initialGroup] = useState(() => group ?? groupFromUrl())
+  // Пришёл по ссылке из WhatsApp: номер уже подтверждён — показываем маску, телефон не спрашиваем. Устарела — обычная форма
+  const [waToken] = useState(() => waTokenFromUrl())
+  const [wa, setWa] = useState<WaNumber | 'expired' | null>(null)
+  const [bookedViaWa, setBookedViaWa] = useState(false)
 
   useEffect(() => {
     const ref = referralCode()
     void getJson<WebBookingInfo>(url('/web/booking', code, ref ? { ref } : {})).then(({ data }) => setInfo(data ?? 'error'))
   }, [code])
 
-  if (info === null) return <Loading className="site-message" text={t('loading')} />
+  useEffect(() => {
+    if (!waToken) return
+    void getJson<WaPass>(url('/web/booking/wa', code, { token: waToken }))
+      .then(({ data }) => setWa(data ? { token: waToken, phone: data.phone } : 'expired'))
+  }, [code, waToken])
+
+  if (info === null || (waToken && wa === null)) return <Loading className="site-message" text={t('loading')} />
   if (info === 'error') return <p className="site-message">{t('noConnection')}</p>
 
   const back = onClose ? <button type="button" className="link web-book-back" onClick={onClose}>{t(lockDoctor != null ? 'lockedClose' : 'webClose')}</button> : null
@@ -108,7 +123,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
         <div className="success-head">
           <span className="success-mark" aria-hidden="true">✓</span>
           <h2>{t('webSentTitle')}</h2>
-          <p role="status">{t('webSentText')}</p>
+          <p role="status">{t(bookedViaWa ? 'waSentText' : 'webSentText')}</p>
         </div>
         <dl className="web-book-summary">
           <dt>{t('webWhen')}</dt><dd>{whenAt(lang, booked.startAt)}</dd>
@@ -164,7 +179,9 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
           {(lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) && (
             <p className="notice tone-ok" role="note">{t('webReferral', { bonus: (lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) ?? '' })}</p>
           )}
-          {info.whatsapp && <p className="hint">{t('webWaPrefer')} <a href={waLink(info.whatsapp, t('webWaAsk'))} target="_blank" rel="noopener noreferrer">{t('webWaPreferLink')}</a></p>}</div>}
+          {/* WhatsApp клиники подключён через Tish: «Записаться» в чате пришлёт ссылку с подтверждённым номером */}
+          {info.whatsappBookingUrl && !isWa(wa) ? <p className="hint"><a className="btn small wa-book-link" href={info.whatsappBookingUrl} target="_blank" rel="noopener noreferrer">💬 {t('webWaBook')}</a></p>
+            : info.whatsapp && !isWa(wa) && <p className="hint">{t('webWaPrefer')} <a href={waLink(info.whatsapp, t('webWaAsk'))} target="_blank" rel="noopener noreferrer">{t('webWaPreferLink')}</a></p>}</div>}
         loadShortDays={async (doctorId, serviceTypeId) => {
           const { data } = await getJson<Schemas['BookingServiceShortDay'][]>(url('/web/booking/short-days', code, query(doctorId, { serviceTypeId })))
           return data ?? []
@@ -175,7 +192,9 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
             onBooked?.()
             done()
           }} />}
-        contacts={(args) => <WebContacts {...args} t={t} lang={lang} code={code} info={info} onlyDoctorId={locked?.id ?? null} onBooked={(b) => {
+        contacts={(args) => <WebContacts {...args} t={t} lang={lang} code={code} info={info} onlyDoctorId={locked?.id ?? null}
+          wa={isWa(wa) ? wa : null} waExpired={wa === 'expired'} onWaExpired={() => setWa('expired')} onBooked={(b) => {
+          setBookedViaWa(isWa(wa))
           setBooked(b)
           onBooked?.()
           done()
@@ -184,15 +203,23 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
   )
 }
 
+const isWa = (wa: WaNumber | 'expired' | null): wa is WaNumber => wa != null && wa !== 'expired'
+
 /**
  * Шаг «Контакты» на сайте: имя, телефон с маской (+996 по умолчанию), комментарий, «откуда узнали»,
  * согласие. Имя и комментарий — без React-состояния (читаются при отправке): во встроенном браузере
  * Instagram клавиатура закрывалась от перерисовок во время набора (как в форме /join).
  */
-function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, onlyDoctorId = null }: ContactsArgs & {
+function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, onlyDoctorId = null, wa = null, waExpired = false, onWaExpired }: ContactsArgs & {
   t: T; lang: Lang; code: string | null; info: WebBookingInfo; onBooked: (b: WebBooked) => void
   /** запись по ссылке врача — сервер примет её только к нему */
   onlyDoctorId?: number | null
+  /** ссылка из чата WhatsApp: номер подтверждён (показываем маску), поле телефона не спрашиваем — заявка уходит с секретом */
+  wa?: WaNumber | null
+  /** пришёл по ссылке из WhatsApp, но она устарела — предупредить над полем телефона */
+  waExpired?: boolean
+  /** ссылку успели использовать или она истекла (409) — форма станет обычной, с телефоном */
+  onWaExpired?: () => void
 }) {
   const [phone, setPhone] = useState('')
   const [consent, setConsent] = useState(false)
@@ -223,6 +250,11 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
       onTaken()
       return
     }
+    if (problem.code === 'wa-link-expired') {
+      onWaExpired?.()
+      setErrors({ form: t('waLinkExpired') })
+      return
+    }
     if (problem.code === 'phone-booked') {
       setErrors({ form: `${t('webPhoneBooked')}${info.phones?.length ? `: ${info.phones.map((p) => `+${p}`).join(', ')}` : ''}.` })
       return
@@ -250,13 +282,14 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
     if (child && !ageText && !birth) return setErrors({ childAge: t('childAgeRequired') })
     if (child && !birth && !(Number(ageText) >= 0 && Number(ageText) <= 17)) return setErrors({ childAge: t('childAgeInvalid') })
     if (!name) return setErrors({ name: t('nameRequired') })
-    if (!phone.trim()) return setErrors({ phone: t('webPhoneRequired') })
+    if (!wa && !phone.trim()) return setErrors({ phone: t('webPhoneRequired') })
     if (!consent) return setErrors({ consent: t('consentRequired') })
     setErrors({})
     setSending(true)
     const { status, data, problem } = await postJson<WebBooked>(url('/web/booking', code), {
       ...(chosen.doctorId == null ? {} : { doctorId: chosen.doctorId }), serviceTypeId: chosen.service.id, startAt: chosen.startAt, fullName: name,
-      phone: phoneFromInput(phone), comment: commentRef.current?.value.trim() ?? '', consent: true, sourceId, website: websiteRef.current?.value ?? '',
+      // Ссылка из WhatsApp: номер возьмёт сервер из неё (подтверждён WhatsApp), свой не шлём
+      ...(wa ? { waToken: wa.token } : { phone: phoneFromInput(phone) }), comment: commentRef.current?.value.trim() ?? '', consent: true, sourceId, website: websiteRef.current?.value ?? '',
       // Ребёнок: дата рождения главнее возраста; имя и телефон выше — родителя
       ...(child ? { childName, ...(birth ? { childBirthDate: birth } : { childAge: Number(ageText) }) } : {}),
       // Метка канала из ссылки (?from=instagram): заявка попадёт в «Пациенты от Tish» с этим каналом (V232)
@@ -296,8 +329,15 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
       <label className="field"><span>{child ? t('parentName') : t('patientName')}</span>
         <input ref={nameRef} name="fullName" maxLength={200} autoComplete="off" /></label>
       {err('name')}
-      <label className="field"><span>{child ? t('parentPhone') : t('phone')}</span><PhoneInput label={child ? t('parentPhone') : t('phone')} value={phone} onChange={(v) => { setPhone(v); setErrors({}) }} />
-        <span className="hint">{t('webPhoneHint')}</span></label>
+      {waExpired && !errors.form && <p className="notice tone-wait" role="note">{t('waLinkExpired')}</p>}
+      {wa ? (
+        <div className="field"><span>{child ? t('parentPhone') : t('phone')}</span>
+          <p className="wa-phone" role="note" aria-label={child ? t('parentPhone') : t('phone')}><span className="num">{wa.phone}</span>
+            <span className="tone-ok"> ✓ {t('waPhoneVerified')}</span></p></div>
+      ) : (
+        <label className="field"><span>{child ? t('parentPhone') : t('phone')}</span><PhoneInput label={child ? t('parentPhone') : t('phone')} value={phone} onChange={(v) => { setPhone(v); setErrors({}) }} />
+          <span className="hint">{t('webPhoneHint')}</span></label>
+      )}
       {err('phone')}
       {/* Необязательное — свёрнуто: запись короче, кто хочет — раскроет */}
       <CommentField t={t} inputRef={commentRef} error={errors.comment} />
@@ -333,7 +373,7 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
       </details>
       {err('consent')}
       {err('form')}
-      {chosen && <BookingPlate t={t} lang={lang} chosen={chosen} via="call" />}
+      {chosen && <BookingPlate t={t} lang={lang} chosen={chosen} via={wa ? 'whatsapp' : 'call'} />}
       {active && <button type="submit" className="btn primary book-submit" disabled={sending}>{sending ? t('webSending') : t('webSubmit')}</button>}
       {info.telegramUrl && <p className="hint">{t('webTgHint')} <a href={withChannel(info.telegramUrl, channelSlug()) ?? info.telegramUrl} target="_blank" rel="noopener noreferrer">{t('webTgLink')}</a></p>}
     </form>

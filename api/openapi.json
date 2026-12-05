@@ -17189,6 +17189,39 @@
         }
       }
     },
+    "/web/booking/wa" : {
+      "get" : {
+        "tags" : [ "web-booking-controller" ],
+        "operationId" : "waPass",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "token",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebBookingControllerWaPass"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/booking/slots" : {
       "get" : {
         "tags" : [ "web-booking-controller" ],
@@ -22921,6 +22954,9 @@
           },
           "commentByPatient" : {
             "type" : "boolean"
+          },
+          "viaWhatsApp" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "chairManual", "debtSom", "doctorId", "endAt", "firstVisit", "id", "lockedForDoctors", "patient", "source", "startAt", "status", "version" ]
@@ -27686,6 +27722,9 @@
             "items" : {
               "$ref" : "#/components/schemas/WhatsAppAdminMessageView"
             }
+          },
+          "bookingLink" : {
+            "type" : "string"
           }
         },
         "required" : [ "available", "confirmation", "connected", "reminder", "soon" ]
@@ -29850,6 +29889,11 @@
           "onlyDoctorId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "waToken" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
           }
         },
         "required" : [ "consent", "serviceTypeId", "startAt" ]
@@ -35411,6 +35455,9 @@
           "audience" : {
             "type" : "string",
             "enum" : [ "MIXED", "KIDS", "ADULTS" ]
+          },
+          "whatsappBookingUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "available", "daysAhead", "doctors", "services" ]
@@ -35441,6 +35488,14 @@
           }
         },
         "required" : [ "durationMinutes", "id", "name" ]
+      },
+      "WebBookingControllerWaPass" : {
+        "properties" : {
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone" ]
       },
       "BookingViewsSlots" : {
         "properties" : {
@@ -37768,7 +37823,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT" ]
           },
           "newPatients" : {
             "type" : "integer",
@@ -42053,7 +42108,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT" ]
           },
           "newPatients" : {
             "type" : "integer",

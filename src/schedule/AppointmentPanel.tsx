@@ -334,6 +334,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const payFirst = doctorView && kind === 'pay'
   const nextVisitDay = () => addDays(date > todayIn() ? date : todayIn(), 7)
   const sourceHint = a.bookedBy ? bookedByText(a.bookedBy) : a.source === 'PATIENT' ? 'Запись через бота'
+    : a.source === 'WEB' && a.viaWhatsApp ? (a.status === 'REQUESTED' ? '💬 Заявка из WhatsApp, номер подтверждён — подтвердите, пациенту придёт «Вы записаны» в WhatsApp' : '💬 Записался через WhatsApp клиники')
     : a.source === 'WEB' ? (a.status === 'REQUESTED' ? '🌐 Заявка с сайта, без Telegram — подтвердите звонком' : '🌐 С сайта, без Telegram — бот не напомнит')
       : null
 

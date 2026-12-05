@@ -6964,6 +6964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/booking/wa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["waPass"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/booking/slots": {
         parameters: {
             query?: never;
@@ -10097,6 +10113,7 @@ export interface components {
             soonRemindedAt?: string;
             whatsapp?: components["schemas"]["MessengerMarksWhatsAppMark"];
             commentByPatient?: boolean;
+            viaWhatsApp?: boolean;
         };
         FamiliesBooker: {
             fullName?: string;
@@ -12002,6 +12019,7 @@ export interface components {
             soon: boolean;
             templates?: components["schemas"]["WhatsAppAdminTemplateView"][];
             recent?: components["schemas"]["WhatsAppAdminMessageView"][];
+            bookingLink?: string;
         };
         WhatsAppAdminMessageView: {
             /** Format: int64 */
@@ -12869,6 +12887,7 @@ export interface components {
             childAge?: number;
             /** Format: int64 */
             onlyDoctorId?: number;
+            waToken?: string;
         };
         WebBookingServiceBooked: {
             /** Format: date-time */
@@ -15057,6 +15076,7 @@ export interface components {
             referralBonusKy?: string;
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
+            whatsappBookingUrl?: string;
         };
         WebBookingServiceService: {
             /** Format: int64 */
@@ -15069,6 +15089,9 @@ export interface components {
             category?: string;
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+        };
+        WebBookingControllerWaPass: {
+            phone: string;
         };
         BookingViewsSlots: {
             workingDay: boolean;
@@ -15968,7 +15991,7 @@ export interface components {
         };
         ClinicCaseNumbersChannel: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */
@@ -17694,7 +17717,7 @@ export interface components {
         };
         TishReportControllerChannelRow: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */
@@ -31754,6 +31777,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    waPass: {
+        parameters: {
+            query: {
+                code?: string;
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebBookingControllerWaPass"];
                 };
             };
         };

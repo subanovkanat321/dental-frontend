@@ -93,3 +93,27 @@ test('подписи статусов WhatsApp', () => {
   expect(kindText('CONFIRMATION')).toBe('Вы записаны')
   expect(templateStatusText(undefined)).toBe('не отправлен')
 })
+
+test('«Запись через WhatsApp»: готовая ссылка wa.me с «Записаться» — скопировать и QR; не подключён — блока нет', async () => {
+  const link = 'https://wa.me/996555900900?text=%D0%97%D0%B0%D0%BF%D0%B8%D1%81%D0%B0%D1%82%D1%8C%D1%81%D1%8F'
+  backend({ ...connected, bookingLink: link })
+  const user = userEvent.setup()
+  renderApp()
+  openItem('whatsapp')
+  const box = await screen.findByRole('region', { name: 'Запись через WhatsApp' })
+  expect(within(box).getByRole('link', { name: 'wa.me/996555900900?text=Записаться' })).toHaveAttribute('href', link)
+  expect(box).toHaveTextContent('Чат WhatsApp')
+  await user.click(within(box).getByRole('button', { name: 'Скопировать' }))
+  expect(await navigator.clipboard.readText()).toBe(link)
+  expect(await within(box).findByText('Ссылка скопирована')).toBeInTheDocument()
+  expect(await within(box).findByRole('img', { name: 'QR-код записи через WhatsApp' })).toHaveAttribute('data-link', link)
+  expect(within(box).getByRole('button', { name: 'Скачать QR' })).toBeInTheDocument()
+})
+
+test('«Запись через WhatsApp» не показывается без ссылки (WhatsApp не подключён или выключен)', async () => {
+  backend(connected)
+  renderApp()
+  openItem('whatsapp')
+  await screen.findByRole('region', { name: 'Что отправлять' })
+  expect(screen.queryByRole('region', { name: 'Запись через WhatsApp' })).not.toBeInTheDocument()
+})

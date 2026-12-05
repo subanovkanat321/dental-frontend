@@ -24,9 +24,9 @@ function dayText(startAt: string): string {
   return day === today ? 'сегодня' : day === addDays(today, 1) ? 'завтра' : shortDay(day)
 }
 
-/** Откуда заявка: из бота клиники или с сайта (без Telegram — подтверждать звонком). */
+/** Откуда заявка: из бота клиники, из чата WhatsApp (номер подтверждён) или с сайта (без Telegram — подтверждать звонком). */
 function sourceText(a: Appointment): string | null {
-  return a.source === 'WEB' ? '🌐 с сайта' : a.source === 'PATIENT' ? '📲 из бота' : null
+  return a.source === 'WEB' ? (a.viaWhatsApp ? '💬 из WhatsApp' : '🌐 с сайта') : a.source === 'PATIENT' ? '📲 из бота' : null
 }
 
 /**

@@ -1,7 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { api, ApiError, unwrap } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
+import { copyText } from '../lib/clipboard'
+import { qrSvg, useQr } from '../lib/qr'
+import { QrSvg } from '../lib/QrSvg'
 import { shortDate } from '../lib/time'
 import { kindText, statusText, statusTone, templateStatusText, useClinicWhatsApp, WHATSAPP_KEY, type ClinicWhatsApp } from '../lib/whatsapp'
 import { SubHeader } from './SubHeader'
@@ -53,6 +57,7 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
             <p className="hint small">Пациентам, кого нет в Telegram-боте, Tish пишет сам с этого номера. Кто в боте — получает в Telegram, как раньше.
               В сообщениях нет имени пациента и услуг: только «приём у стоматолога», время, врач, адрес и телефон.</p>
           </section>
+          {data.bookingLink && <BookingLink link={data.bookingLink} />}
           <section className="card-block form" aria-label="Что отправлять">
             <h3>Что отправлять</h3>
             {KINDS.map(([key, title, hint]) => (
@@ -122,5 +127,65 @@ function NotConnected({ data }: { data: ClinicWhatsApp }) {
       <p className="hint">Нужны: номер для WhatsApp (новая SIM-карта), аккаунт Meta на клинику и карта для оплаты Meta (около $5–10 в месяц) — это плата Meta за сообщения, сам Tish бесплатный.</p>
       <p><strong>Подключение — через владельца Tish.</strong> {data.available ? '' : 'Пока подключение готовится, напоминайте как раньше: «Напомнить в WhatsApp» в карточке приёма.'}</p>
     </section>
+  )
+}
+
+/** Куда поставить ссылку «Записаться в WhatsApp». */
+const LINK_TIPS = [
+  'Instagram — «Изменить профиль» → «Ссылки»',
+  '2ГИС и Google Карты — кнопка «Написать» или поле «Сайт»',
+  'QR — на ресепшн, визитки, листовки',
+]
+
+/**
+ * «Запись через WhatsApp» (этап 2, ADR 0012 бэкенда): ссылка wa.me с готовым текстом «Записаться» — пациент жмёт «Отправить», Tish
+ * отвечает ссылкой на запись (номер подтверждён WhatsApp) и кнопками «Моя запись», «Вопрос». Копировать, QR и куда поставить.
+ * Номеров пациентов здесь нет — только номер клиники.
+ */
+function BookingLink({ link }: { link: string }) {
+  const [copied, setCopied] = useState<boolean | null>(null)
+  return (
+    <section className="card-block" aria-label="Запись через WhatsApp">
+      <h3>Запись через WhatsApp</h3>
+      <p className="hint small">Пациент открывает ссылку — в WhatsApp уже набрано «Записаться». Tish сразу отвечает личной ссылкой на запись:
+        номер подтверждён WhatsApp, звонить для проверки не нужно. Заявка придёт в расписание с пометкой «из WhatsApp». На любое сообщение
+        клиника отвечает кнопками «📅 Записаться», «🗓 Моя запись», «❓ Вопрос»; вопросы — в «Пациенты → Вопросы».</p>
+      <div className="doctor-link-row">
+        <div className="doctor-link-main">
+          <a className="doctor-link-url" href={link} target="_blank" rel="noopener noreferrer">{link.replace(/^https?:\/\//, '').replace(/\?.*$/, '?text=Записаться')}</a>
+          <div className="actions">
+            <button type="button" className="btn primary" onClick={() => void copyText(link).then(setCopied)}>Скопировать</button>
+            <a className="btn" href={link} target="_blank" rel="noopener noreferrer">Проверить</a>
+          </div>
+          {copied != null && (copied
+            ? <p className="tone-ok small" role="status">Ссылка скопирована</p>
+            : <p className="hint small" role="status">Скопировать не получилось — нажмите на ссылку и удерживайте, затем «Копировать»</p>)}
+          <ul className="doctor-link-tips">{LINK_TIPS.map((tip) => <li key={tip}>{tip}</li>)}</ul>
+        </div>
+        <LinkQr link={link} />
+      </div>
+      <p className="hint small">Сколько записей пришло — «Аналитика → Пациенты от Tish», строка «Чат WhatsApp».</p>
+    </section>
+  )
+}
+
+/** QR ссылки и «Скачать QR» (SVG — чётко печатается любого размера). */
+function LinkQr({ link }: { link: string }) {
+  const qr = useQr(link)
+  if (qr === 'error') return <p className="hint small">QR не открылся — обновите страницу.</p>
+  if (!qr) return <Spinner />
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([qrSvg(qr)], { type: 'image/svg+xml' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'tish-qr-whatsapp.svg'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  return (
+    <div className="doctor-link-qr">
+      <div className="login-qr-plate"><QrSvg qr={qr} label="QR-код записи через WhatsApp" /></div>
+      <button type="button" className="btn small ghost" onClick={download}>Скачать QR</button>
+    </div>
   )
 }
