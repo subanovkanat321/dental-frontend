@@ -1,0 +1,23 @@
+/* Вход в поиск (src/search/entry.tsx): компьютер — строка-поле под названием клиники в меню; свёрнутое меню — иконка;
+   телефон — лупа в шапке (PhoneSearchButton): в полосе меню внизу места нет, там пять кнопок. */
+.search-open { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; margin: 0 0 10px; padding: 0 10px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--hint); font: inherit; font-size: .9rem;
+  cursor: pointer; text-align: left; }
+.search-open:hover { border-color: var(--accent); color: var(--text); }
+.search-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search-open .icon { flex: none; width: 18px; height: 18px; }
+.search-open-label { flex: 1; }
+.search-open kbd { padding: 0 5px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--sunken); font: inherit; font-size: .72rem; }
+.shell.narrow .search-open { justify-content: center; width: 40px; height: 40px; margin: 0 auto 10px; padding: 0; border-color: transparent; background: none; }
+.shell.narrow .search-open-label, .shell.narrow .search-open kbd { display: none; }
+.shell.narrow .search-open .icon { width: 22px; height: 22px; }
+@media (max-width: 760px) {
+  .sidebar .search-open { display: none; }
+}
+/* Телефон: лупа рядом с 🔔 на главном экране (как «📅»: круглая, schedule/PhoneBell) и справа в строке «Раздел · Подраздел ▾» */
+.phone-search { flex: none; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+.phone-search .icon { width: 22px; height: 22px; }
+.phone-switch-row > .phone-search + .phone-bell { margin-left: 0; }
+.sub-bar-search { width: 40px; height: 40px; margin-left: 2px; border-radius: 50%; color: var(--hint); }
+.sub-bar-search:active { background: var(--sunken); }
+.phone-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

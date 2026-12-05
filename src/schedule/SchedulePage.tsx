@@ -59,6 +59,8 @@ import { useChairs } from '../team/chairs'
 import { MonthGrid } from './month/MonthGrid'
 import { addMonths, monthTitle } from './month/monthModel'
 import { useMonthData } from './month/useMonth'
+import { useSearchIntent } from '../search/intent'
+import { PhoneSearchButton } from '../search/PhoneSearchButton'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -414,6 +416,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
     // На «Все врачи» врач — по умолчанию: выберут пациента — подставим лечащего
     if (first) setSide({ kind: 'new', slot: { doctorId: first.id, date, minutes: null, soft: view === 'all' } })
   }
+  // «Новая запись» из поиска по приложению (src/search)
+  useSearchIntent('new-appointment', newHere)
   // «Записать» из списка «📞 Перезвонить»: «Новая запись» на карточку обращения (или имя и номер); после записи сервер
   // отметит обращение «Записан» (fromLeadId)
   const bookLead = (l: Lead) => {
@@ -620,7 +624,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
               </div>
             )}
             {/* Телефон: врачи и 🔔 уведомлений одной строкой (владелец 2026-11-30: «пуши — на главной, колокольчик») */}
-            <div className="phone-switch-row">{doctorSwitch}<PhoneBell /></div>
+            <div className="phone-switch-row">{doctorSwitch}<PhoneSearchButton className="bell-btn phone-bell" /><PhoneBell /></div>
           </>
         ) : (
           // Компьютер: врачи, полоса «Сегодня» и «Отменено: N» — одной строкой над сеткой (врачи слева,

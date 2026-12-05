@@ -1,0 +1,45 @@
+/* Поиск по приложению (src/search/AppSearch.tsx): компьютер — окно по центру сверху, телефон — во весь экран. DESIGN.md: поверхность
+   `card`, рамка `separator`, тень второго уровня, выбранная строка — `accent-soft` и текст `accent-ink`. */
+.app-search-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; align-items: flex-start;
+  padding: 12vh 16px 16px; background: rgba(10, 25, 30, .38); animation: sheet-fade .12s ease-out; }
+.app-search { display: flex; flex-direction: column; width: min(640px, 100%); max-height: min(560px, 76vh); overflow: hidden;
+  border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); color: var(--text);
+  box-shadow: var(--v2-shadow-float, 0 12px 40px rgba(15, 42, 48, .22)); }
+.app-search-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--separator); }
+.app-search-head > .icon { flex: none; width: 20px; height: 20px; color: var(--hint); }
+.app-search-input { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 1.05rem; }
+.app-search-input::-webkit-search-cancel-button { display: none; }
+.app-search-esc, .app-search-foot kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--sunken);
+  color: var(--hint); font: inherit; font-size: .75rem; line-height: 1.5; }
+.app-search-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+.app-search-list:empty { display: none; }
+.app-search-group + .app-search-group { margin-top: 4px; }
+.app-search-group-title { margin: 6px 10px 4px; color: var(--hint); font-size: .8rem; font-weight: 600; }
+.app-search-option { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 10px; border-radius: var(--r-md); cursor: pointer; }
+.app-search-option.active { background: var(--accent-soft); }
+.app-search-option.active .app-search-title strong { color: var(--accent-ink); }
+.app-search-ico { flex: none; display: grid; place-items: center; width: 22px; color: var(--hint); }
+.app-search-ico .icon { width: 20px; height: 20px; }
+.app-search-ico .sub-ico { color: var(--sub-ico, var(--hint)); }
+.app-search-text { display: grid; min-width: 0; }
+.app-search-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.app-search-title strong { font-weight: 600; }
+.app-search-crumb { color: var(--hint); }
+.app-search-hint { overflow: hidden; color: var(--faint); font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.app-search-note { margin: 6px 10px; font-size: .85rem; }
+.app-search-empty { display: grid; gap: 4px; justify-items: center; padding: 24px 16px 28px; text-align: center; }
+.app-search-empty p { margin: 0; }
+.app-search-empty-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.app-search-foot { display: flex; gap: 16px; margin: 0; padding: 8px 14px; border-top: 1px solid var(--separator); font-size: .78rem; }
+.app-search-foot kbd + kbd { margin-left: 2px; }
+.app-search-foot span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Телефон: во весь экран над нижним меню (как лист «Уведомлений»: вкладка внизу закрывает поиск и делает своё), поле сверху,
+   «Отмена» справа (как поиск в iOS) */
+.app-search-backdrop.phone { z-index: 31; bottom: calc(60px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); padding: 0; background: var(--card); animation: none; }
+.app-search-backdrop.phone .app-search { width: 100%; max-height: none; height: 100%; border: 0; border-radius: 0; box-shadow: none;
+  padding-top: env(safe-area-inset-top); }
+.app-search-backdrop.phone .app-search-head { padding: 8px 8px 8px 16px; }
+.app-search-backdrop.phone .app-search-input { font-size: 1rem; height: 44px; }
+.app-search-backdrop.phone .app-search-option { min-height: 52px; }
+.app-search-cancel { flex: none; }

@@ -12,6 +12,7 @@ import { StaffTab, type Opened } from './StaffTab'
 import { TimeOffTab } from './TimeOffTab'
 import { HeadSlotProvider } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
+import { useSearchIntent } from '../search/intent'
 
 type Me = Schemas['BookingViewsMe']
 /** doctors — «Персонал» (врачи и сотрудники вместе; адрес прежний, закладки работают). */
@@ -34,6 +35,8 @@ export function TeamPage({ me, only, title, onBack, initialOpened = null, tabs: 
   initialOpened?: number | null
 }) {
   const [opened, setOpened] = useState<Opened | null>(initialOpened == null ? null : { kind: 'doctor', id: initialOpened })
+  // «Добавить сотрудника» из поиска по приложению (src/search) — руководителю, как кнопка
+  useSearchIntent('new-staff', () => { if (me.admin) setOpened({ kind: 'new' }) })
   const [slot, setSlot] = useHeadSlot()
   const close = useCallback(() => setOpened(null), [setOpened])
   const admin = useQuery({

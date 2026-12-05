@@ -10,6 +10,7 @@ import { countLabel, countOf, isLoud, sumOf, type Sub } from './nav'
 import { NavCount } from './NavCount'
 import { Icon } from './Icon'
 import { NavContext, type NavApi } from './useSection'
+import { PhoneSearchButton } from '../search/PhoneSearchButton'
 
 /** Подсказку «здесь переключаются разделы» показали и закрыли (или про вкладки рассказал тур — tour/Tour.tsx) — только флаг, без данных. */
 export const SUB_HINT_KEY = 'crm.subSwitchHint'
@@ -160,6 +161,8 @@ function SubTitleBar({ nav, page, title, subTitle, hint }: { nav: NavApi; page: 
         {hint && !subHelp && <span className="sub-tabs-help">{hint}</span>}
         <span ref={setHelpSlot} className="sub-tabs-help sub-help" />
       </span>
+      {/* Лупа — поиск по приложению (только телефон: на компьютере поиск в меню) */}
+      {phone && <PhoneSearchButton className="sub-bar-search" />}
       {tip && (
         <div className="sect-tip" role="note" onClick={closeTip}>
           <span>Здесь — подразделы «{title}»: {tipNames(nav, page, others)} Нажмите сюда или на «{title}» в нижнем меню.</span>
