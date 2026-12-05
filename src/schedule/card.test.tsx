@@ -407,18 +407,6 @@ test('отмена «Другое» с парой слов — текст ухо
   expect(sent).toEqual([{ status: 'CANCELLED', reason: 'OTHER', note: 'уехал в Ош' }])
 })
 
-test('«Неявка» по ошибке — пациент предупредил: «Отменён» прямо из неявки, с причиной', async () => {
-  const sent = backend(appointment(10, 1, '00:05', 'Бакыт М.', { version: 1, status: 'NO_SHOW' }))
-  renderApp()
-  const panel = await open(/Бакыт М\./)
-  await pickStatus(panel, 'Отменён')
-  const sheet = screen.getByRole('dialog', { name: 'Причина отмены' })
-  await userEvent.click(within(sheet).getByRole('radio', { name: 'Другое' }))
-  await userEvent.type(within(sheet).getByRole('textbox', { name: 'Причина — пара слов' }), 'предупредил утром')
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Отменить запись' }))
-  await waitFor(() => expect(sent).toEqual([{ status: 'CANCELLED', reason: 'OTHER', note: 'предупредил утром' }]))
-})
-
 test('«Подтвердил (придёт)» в списке — ответ пациента; «Записан» снимает его', async () => {
   const sent = backend(appointment(10, 1, '23:00', 'Бакыт М.', { version: 1 }))
   renderApp()

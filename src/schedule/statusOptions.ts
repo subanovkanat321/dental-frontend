@@ -77,9 +77,7 @@ export function statusOptions(a: Appointment, { started, paid, arrivals }: { sta
     done: planned ? onDay(act.done) : now === 'noshow' ? { onSelect: act.done, hint: 'исправить неявку' } : null,
     noshow: planned ? { ...onDay(act.noShow)!, danger: true } : now === 'done' ? { onSelect: act.noShow, danger: true, hint: 'исправить: пациент не пришёл' } : null,
     cancelled: now === 'request' ? { onSelect: act.cancel, danger: true, hint: 'отклонить заявку — пациенту придёт сообщение' }
-      : planned ? { onSelect: act.cancel, danger: true, hint: 'время освободится' }
-        // «Неявка» по ошибке — пациент предупредил: сразу «Отменён» (сервер разрешает NO_SHOW → CANCELLED с 2026-12-05)
-        : now === 'noshow' ? { onSelect: act.cancel, danger: true, hint: 'исправить: пациент предупредил об отмене' } : null,
+      : planned ? { onSelect: act.cancel, danger: true, hint: 'время освободится' } : null,
   }
 }
 
