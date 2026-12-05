@@ -63,6 +63,8 @@ export function hashParts(): [string, string | undefined] {
   else if (name === 'patients' && item === 'leads') to = 'schedule/calls'
   // «Склад → Лаборатория» стала своим разделом (2026-12-03, аудит: под «Складом» её не находили): закладки, руководство
   else if (name === 'stock' && item === 'lab') to = 'lab'
+  // «Касса → Статистика» убрали (2026-12-05): неявки — в «Аналитике», оценки — «Пациенты → Оценки»
+  else if (name === 'cash' && item === 'stats') to = 'cash/analytics'
   if (!to) return [name, item]
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/${to}`)
   const [n = '', i] = to.split('/')

@@ -118,22 +118,22 @@ test('расходы: пустой месяц — без диаграммы', as
   expect(screen.queryByRole('list', { name: 'Расходы по статьям' })).not.toBeInTheDocument()
 })
 
-test('статистика: неявки по неделям, среднее без текущей недели, оценки', async () => {
+test('«Статистики» больше нет: старая ссылка ведёт в «Аналитику», таблица неявок — под графиком', async () => {
   server.use(
     http.get('*/api/appointments/stats', () => HttpResponse.json([
       { weekStart: '2026-10-26', booked: 10, done: 3, noShow: 0, cancelled: 0, reminded: 5, unmarked: 0 },
       { weekStart: '2026-10-19', booked: 20, done: 17, noShow: 2, cancelled: 1, reminded: 15, unmarked: 0 },
       { weekStart: '2026-10-12', booked: 18, done: 14, noShow: 1, cancelled: 2, reminded: 12, unmarked: 1 },
     ] satisfies Schemas['WeekStats'][])),
-    http.get('*/api/appointments/ratings', () => HttpResponse.json({ average: 4.5, count: 4, byStars: [0, 0, 0, 2, 2], fromPage: 1 } satisfies Schemas['RatingSummary'])),
   )
+  window.location.hash = '/cash/stats'
   const user = userEvent.setup()
   renderApp()
-  await user.click(await findSub('Статистика'))
-  expect(await screen.findByLabelText('Неявок в неделю')).toHaveTextContent('1,5')
-  expect(screen.getByText(/Не отмечено «явка \/ неявка»: 1/)).toBeInTheDocument()
-  expect(within(screen.getByRole('table', { name: 'Неявки по неделям' })).getAllByRole('row')).toHaveLength(4)
-  expect(await screen.findByLabelText('Средняя оценка')).toHaveTextContent('4,5')
+  expect(await findSub('Аналитика')).toHaveAttribute('aria-current', 'page')
+  expect(screen.queryByRole('link', { name: 'Статистика' })).not.toBeInTheDocument()
+  expect(await screen.findByText(/Не отмечено «явка \/ неявка»: 1/)).toBeInTheDocument()
+  await user.click(screen.getByText('Таблица по неделям'))
+  expect(within(screen.getByRole('table', { name: 'Неявки по неделям, таблица' })).getAllByRole('row')).toHaveLength(4)
 })
 
 test('отчёт: строки месяца, итоги и отправка в бот', async () => {

@@ -124,6 +124,23 @@ test('телефон: число на «Ещё», в «Ещё» — «Уведо
   expect(await within(panel).findByText('Перезвонить по плану лечения')).toBeInTheDocument()
 })
 
+test('телефон: открытые «Уведомления» закрывает вкладка внизу и «Ещё»', async () => {
+  width(390)
+  withNotices()
+  renderApp()
+  const openBell = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Уведомления: непрочитанных 2' }))
+    return screen.findByRole('dialog', { name: 'Уведомления' })
+  }
+  await openBell()
+  await userEvent.click(screen.getByRole('button', { name: /^Ещё/ }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Уведомления' })).not.toBeInTheDocument())
+  expect(screen.queryByRole('dialog', { name: 'Ещё разделы' })).not.toBeInTheDocument()
+  await openBell()
+  await userEvent.click(screen.getByRole('button', { name: /^Расписание/ }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Уведомления' })).not.toBeInTheDocument())
+})
+
 test('каждое уведомление куда-то ведёт: своя ссылка, без ссылки — раздел по виду (старые, сводки), не знаем — главный экран', async () => {
   const { noticeTarget } = await import('./target')
   const { readDeepLink, linkHash } = await import('../lib/deepLink')

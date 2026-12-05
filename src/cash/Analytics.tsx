@@ -44,7 +44,7 @@ function short(som: number): string {
 
 /**
  * «Аналитика» — четыре вопроса владельца клиники, по одной диаграмме на вопрос (dataviz: одна ось,
- * один цвет на ряд, подписи текстом, значение — по нажатию; таблицы — в «Отчёте» и «Статистике»):
+ * один цвет на ряд, подписи текстом, значение — по нажатию; таблицы — в «Отчёте» и под графиком неявок):
  * растём ли (выручка 6 месяцев), ровно ли идут деньги (по дням периода), кто сколько приносит (врачи), что приносит деньги (услуги),
  * откуда приходят новые пациенты (и сколько возвращается), сколько теряем на неявках (недели). Считает сервер — здесь только рисуем.
  */
@@ -596,6 +596,7 @@ function NoShowChart({ scope }: { scope: { doctorId?: number } }) {
   const done = weeks.reduce((s, w) => s + w.done, 0)
   const noShow = weeks.reduce((s, w) => s + w.noShow, 0)
   const share = done + noShow ? Math.round((noShow / (done + noShow)) * 100) : null
+  const unmarked = weeks.reduce((s, w) => s + w.unmarked, 0)
   const max = Math.max(1, ...weeks.map((w) => w.done + w.noShow))
   return (
     <section className="card-block chart" aria-label="Неявки по неделям">
@@ -616,6 +617,28 @@ function NoShowChart({ scope }: { scope: { doctorId?: number } }) {
             ))}
           </div>
           <p className="hint small">Подписи — число, с которого начинается неделя. Неявок много — напоминайте накануне (кнопка в «Дне») и просите предоплату у новых пациентов.</p>
+          {unmarked > 0 && <p className="tone-wait">Не отмечено «явка / неявка»: {unmarked} — без отметок неявки не посчитать.</p>}
+          {/* Таблица по неделям — бывшая вкладка «Статистика» (2026-12-05): раскрывается под графиком */}
+          <details className="noshow-weeks">
+            <summary>Таблица по неделям</summary>
+            <div className="table-scroll">
+              <table className="table" aria-label="Неявки по неделям, таблица">
+                <thead><tr><th>Неделя</th><th className="r">Приёмов</th><th className="r">Состоялось</th><th className="r">Неявки</th><th className="r">Отменено</th><th className="r">Напомнили</th></tr></thead>
+                <tbody>
+                  {(stats.data ?? []).map((w, i) => (
+                    <tr key={w.weekStart}>
+                      <td className="nowrap">{w.weekStart ? weekLabel(w.weekStart) : ''}{i === 0 && <span className="hint"> · эта неделя</span>}</td>
+                      <td className="r num">{w.booked}</td>
+                      <td className="r num">{w.done}</td>
+                      <td className={`r num${w.noShow ? ' tone-bad strong' : ''}`}>{w.noShow}</td>
+                      <td className="r num">{w.cancelled}</td>
+                      <td className="r num">{w.reminded}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         </>
       )}
     </section>
