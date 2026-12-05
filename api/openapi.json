@@ -4735,6 +4735,50 @@
         }
       }
     },
+    "/api/clinic/results-sharing" : {
+      "get" : {
+        "tags" : [ "results-sharing-controller" ],
+        "operationId" : "resultsSharing",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResultsSharingControllerSharing"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "results-sharing-controller" ],
+        "operationId" : "setResultsSharing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResultsSharingControllerSharing"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResultsSharingControllerSharing"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/reminder-template" : {
       "put" : {
         "tags" : [ "clinic-controller" ],
@@ -17159,6 +17203,24 @@
         }
       }
     },
+    "/web/results" : {
+      "get" : {
+        "tags" : [ "public-results-controller" ],
+        "operationId" : "publicResults",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicResultsControllerResults"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/referral" : {
       "get" : {
         "tags" : [ "referral-controller" ],
@@ -17960,6 +18022,33 @@
                   "items" : {
                     "$ref" : "#/components/schemas/WaitlistWindowsMatch"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tish-effect" : {
+      "get" : {
+        "tags" : [ "tish-effect-controller" ],
+        "operationId" : "tishEffect",
+        "parameters" : [ {
+          "name" : "period",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "QUARTER"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TishEffectControllerView"
                 }
               }
             }
@@ -20990,6 +21079,41 @@
         }
       }
     },
+    "/api/finance/clinic-profit" : {
+      "get" : {
+        "tags" : [ "net-month-controller" ],
+        "operationId" : "clinicProfit",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NetMonthClinic"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/families" : {
       "get" : {
         "tags" : [ "family-controller" ],
@@ -21378,6 +21502,78 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ComebacksResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comebacks/plans" : {
+      "get" : {
+        "tags" : [ "comeback-controller" ],
+        "operationId" : "plans_1",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        }, {
+          "name" : "invited",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ANY",
+            "enum" : [ "ANY", "NOT_INVITED", "INVITED" ]
+          }
+        }, {
+          "name" : "minSom",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComebacksPlanBoard"
                 }
               }
             }
@@ -28736,6 +28932,14 @@
           }
         }
       },
+      "ResultsSharingControllerSharing" : {
+        "properties" : {
+          "shown" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "shown" ]
+      },
       "ClinicControllerReminderRequest" : {
         "properties" : {
           "reminderTemplate" : {
@@ -35377,6 +35581,68 @@
         },
         "required" : [ "secondsLeft", "state" ]
       },
+      "PublicResultsControllerClinicResult" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "returnedPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "selfBookedPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noShowReductionPoints" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "PublicResultsControllerResults" : {
+        "properties" : {
+          "clinics" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "returnedPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "returnedRevenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "noShowReductionPoints" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "selfBookedPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shown" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicResultsControllerClinicResult"
+            }
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at", "days", "shown" ]
+      },
       "ClinicReferralsInvite" : {
         "properties" : {
           "clinicName" : {
@@ -36848,6 +37114,198 @@
           }
         },
         "required" : [ "declined", "durationMinutes", "entryId", "patient", "startAt" ]
+      },
+      "ClinicCaseNumbersChannel" : {
+        "properties" : {
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT" ]
+          },
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "came" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "came", "channel", "newPatients", "revenueSom" ]
+      },
+      "PlanResultsStages" : {
+        "properties" : {
+          "stages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "patients", "som", "stages" ]
+      },
+      "TishEffectControllerView" : {
+        "properties" : {
+          "period" : {
+            "type" : "string",
+            "enum" : [ "MONTH", "QUARTER", "ALL" ]
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "effect" : {
+            "$ref" : "#/components/schemas/TishEffectsEffect"
+          }
+        },
+        "required" : [ "effect", "from", "period", "to" ]
+      },
+      "TishEffectsDebts" : {
+        "properties" : {
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "collectedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "collectedSom", "patients" ]
+      },
+      "TishEffectsEffect" : {
+        "properties" : {
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "newPatients" : {
+            "$ref" : "#/components/schemas/TishEffectsNewPatients"
+          },
+          "returned" : {
+            "$ref" : "#/components/schemas/TishEffectsReturned"
+          },
+          "debts" : {
+            "$ref" : "#/components/schemas/TishEffectsDebts"
+          },
+          "planStages" : {
+            "$ref" : "#/components/schemas/PlanResultsStages"
+          },
+          "noShows" : {
+            "$ref" : "#/components/schemas/TishEffectsNoShows"
+          },
+          "selfBooking" : {
+            "$ref" : "#/components/schemas/TishEffectsSelfBooking"
+          }
+        },
+        "required" : [ "debts", "newPatients", "noShows", "planStages", "returned", "selfBooking", "totalSom" ]
+      },
+      "TishEffectsNewPatients" : {
+        "properties" : {
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "came" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "channels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClinicCaseNumbersChannel"
+            }
+          }
+        },
+        "required" : [ "came", "channels", "patients", "revenueSom" ]
+      },
+      "TishEffectsNoShows" : {
+        "properties" : {
+          "reminded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remindedNoShow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notReminded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notRemindedNoShow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remindedPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notRemindedPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reductionPoints" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "notReminded", "notRemindedNoShow", "reminded", "remindedNoShow" ]
+      },
+      "TishEffectsReturned" : {
+        "properties" : {
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "invited" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "autoInvited" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "autoInvited", "invited", "patients", "revenueSom" ]
+      },
+      "TishEffectsSelfBooking" : {
+        "properties" : {
+          "appointments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "selfBooked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "appointments", "selfBooked" ]
       },
       "TaskControllerSummary" : {
         "properties" : {
@@ -38944,27 +39402,6 @@
           }
         },
         "required" : [ "movements", "serviceNorms", "supplies" ]
-      },
-      "ClinicCaseNumbersChannel" : {
-        "properties" : {
-          "channel" : {
-            "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT" ]
-          },
-          "newPatients" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "came" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "revenueSom" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        },
-        "required" : [ "came", "channel", "newPatients", "revenueSom" ]
       },
       "ClinicCaseNumbersFromTish" : {
         "properties" : {
@@ -41727,6 +42164,96 @@
         },
         "required" : [ "labs", "totalSom" ]
       },
+      "NetMonthClinic" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "incomeSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notReceivedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expensesSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sharedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "materialsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lossesSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "profitSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorsRevenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorsExpensesSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NetMonthOwed"
+            }
+          }
+        },
+        "required" : [ "doctorsExpensesSom", "doctorsRevenueSom", "expensesSom", "incomeSom", "lossesSom", "materialsSom", "notReceivedSom", "profitSom", "receivedSom", "sharedSom" ]
+      },
+      "NetMonthOwed" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rentWaiting" : {
+            "type" : "boolean"
+          },
+          "rentDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "doctorId", "dueSom", "receivedSom", "rentWaiting", "revenueSom" ]
+      },
       "NetMonthReport" : {
         "properties" : {
           "month" : {
@@ -41800,6 +42327,9 @@
           "profitSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "clinic" : {
+            "$ref" : "#/components/schemas/NetMonthClinic"
           }
         },
         "required" : [ "accruedSom", "clinicMaterialsSom", "generalExpensesSom", "lossesSom", "otherSom", "paidSom", "payoutsSom", "profitSom", "purchasedSom", "rentReceivedSom", "selfEmployedExpensesSom", "supplySom", "usedSom" ]
@@ -41871,6 +42401,14 @@
           "loadPercent" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivedSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "doctorId", "name", "previousRevenueSom", "revenueSom" ]
@@ -41939,9 +42477,24 @@
           "chairsLoadPercent" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "independent" : {
+            "type" : "boolean"
+          },
+          "incomeSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "incomeNotReceivedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rentUnpaidDoctors" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "booked", "cancelled", "debtSom", "done", "month", "newPatients", "noShow", "rentReceivedSom", "returningPatients", "revenueSom" ]
+        "required" : [ "booked", "cancelled", "debtSom", "done", "independent", "month", "newPatients", "noShow", "rentReceivedSom", "rentUnpaidDoctors", "returningPatients", "revenueSom" ]
       },
       "MonthReportView" : {
         "properties" : {
@@ -41989,6 +42542,9 @@
           },
           "empty" : {
             "type" : "boolean"
+          },
+          "tish" : {
+            "$ref" : "#/components/schemas/TishEffectsEffect"
           }
         },
         "required" : [ "autoSend", "chairs", "conclusions", "current", "doctors", "empty", "month", "sources", "topServices" ]
@@ -42428,6 +42984,60 @@
           }
         },
         "required" : [ "invited", "paidSom", "returned", "returnedPlanSom" ]
+      },
+      "ComebacksPlanBoard" : {
+        "properties" : {
+          "patients" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ComebacksCandidate"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "allPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "allSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ComebacksPlanDoctor"
+            }
+          }
+        },
+        "required" : [ "allPatients", "allSom", "days", "total", "totalSom" ]
+      },
+      "ComebacksPlanDoctor" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "doctorId", "patients", "som" ]
       },
       "ClinicStarterPreview" : {
         "properties" : {

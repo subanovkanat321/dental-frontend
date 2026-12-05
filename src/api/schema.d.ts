@@ -1684,6 +1684,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/results-sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["resultsSharing"];
+        put: operations["setResultsSharing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/reminder-template": {
         parameters: {
             query?: never;
@@ -6868,6 +6884,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["publicResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/referral": {
         parameters: {
             query?: never;
@@ -7324,6 +7356,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["fits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tish-effect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tishEffect"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9060,6 +9108,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/clinic-profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinicProfit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/families": {
         parameters: {
             query?: never;
@@ -9260,6 +9324,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["result"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comebacks/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["plans_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12463,6 +12543,9 @@ export interface components {
             /** Format: int32 */
             days?: number;
         };
+        ResultsSharingControllerSharing: {
+            shown: boolean;
+        };
         ClinicControllerReminderRequest: {
             reminderTemplate?: string;
             reminderTemplateKy?: string;
@@ -15144,6 +15227,33 @@ export interface components {
             link?: string;
             error?: string;
         };
+        PublicResultsControllerClinicResult: {
+            name: string;
+            city?: string;
+            /** Format: int32 */
+            returnedPatients?: number;
+            /** Format: int32 */
+            selfBookedPercent?: number;
+            /** Format: int32 */
+            noShowReductionPoints?: number;
+        };
+        PublicResultsControllerResults: {
+            /** Format: int32 */
+            clinics?: number;
+            /** Format: int32 */
+            returnedPatients?: number;
+            /** Format: int64 */
+            returnedRevenueSom?: number;
+            /** Format: int32 */
+            noShowReductionPoints?: number;
+            /** Format: int32 */
+            selfBookedPercent?: number;
+            /** Format: int32 */
+            days: number;
+            shown: components["schemas"]["PublicResultsControllerClinicResult"][];
+            /** Format: date-time */
+            at: string;
+        };
         ClinicReferralsInvite: {
             clinicName: string;
             /** Format: int32 */
@@ -15654,6 +15764,92 @@ export interface components {
             offeredAt?: string;
             offeredVia?: string;
             declined: boolean;
+        };
+        ClinicCaseNumbersChannel: {
+            /** @enum {string} */
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT";
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int32 */
+            came: number;
+            /** Format: int64 */
+            revenueSom: number;
+        };
+        PlanResultsStages: {
+            /** Format: int32 */
+            stages: number;
+            /** Format: int32 */
+            patients: number;
+            /** Format: int64 */
+            som: number;
+        };
+        TishEffectControllerView: {
+            /** @enum {string} */
+            period: "MONTH" | "QUARTER" | "ALL";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            effect: components["schemas"]["TishEffectsEffect"];
+        };
+        TishEffectsDebts: {
+            /** Format: int32 */
+            patients: number;
+            /** Format: int64 */
+            collectedSom: number;
+        };
+        TishEffectsEffect: {
+            /** Format: int64 */
+            totalSom: number;
+            newPatients: components["schemas"]["TishEffectsNewPatients"];
+            returned: components["schemas"]["TishEffectsReturned"];
+            debts: components["schemas"]["TishEffectsDebts"];
+            planStages: components["schemas"]["PlanResultsStages"];
+            noShows: components["schemas"]["TishEffectsNoShows"];
+            selfBooking: components["schemas"]["TishEffectsSelfBooking"];
+        };
+        TishEffectsNewPatients: {
+            /** Format: int32 */
+            patients: number;
+            /** Format: int32 */
+            came: number;
+            /** Format: int64 */
+            revenueSom: number;
+            channels: components["schemas"]["ClinicCaseNumbersChannel"][];
+        };
+        TishEffectsNoShows: {
+            /** Format: int32 */
+            reminded: number;
+            /** Format: int32 */
+            remindedNoShow: number;
+            /** Format: int32 */
+            notReminded: number;
+            /** Format: int32 */
+            notRemindedNoShow: number;
+            /** Format: int32 */
+            remindedPercent?: number;
+            /** Format: int32 */
+            notRemindedPercent?: number;
+            /** Format: int32 */
+            reductionPoints?: number;
+        };
+        TishEffectsReturned: {
+            /** Format: int32 */
+            patients: number;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int32 */
+            invited: number;
+            /** Format: int32 */
+            autoInvited: number;
+        };
+        TishEffectsSelfBooking: {
+            /** Format: int32 */
+            appointments: number;
+            /** Format: int32 */
+            selfBooked: number;
+            /** Format: int32 */
+            percent?: number;
         };
         TaskControllerSummary: {
             /** Format: int32 */
@@ -16471,16 +16667,6 @@ export interface components {
             movements: number;
             /** Format: int64 */
             serviceNorms: number;
-        };
-        ClinicCaseNumbersChannel: {
-            /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT";
-            /** Format: int32 */
-            newPatients: number;
-            /** Format: int32 */
-            came: number;
-            /** Format: int64 */
-            revenueSom: number;
         };
         ClinicCaseNumbersFromTish: {
             /** Format: int32 */
@@ -17576,6 +17762,47 @@ export interface components {
             totalSom: number;
             labs: components["schemas"]["LabControllerDebt"][];
         };
+        NetMonthClinic: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: int64 */
+            incomeSom: number;
+            /** Format: int64 */
+            receivedSom: number;
+            /** Format: int64 */
+            notReceivedSom: number;
+            /** Format: int64 */
+            expensesSom: number;
+            /** Format: int64 */
+            sharedSom: number;
+            /** Format: int64 */
+            materialsSom: number;
+            /** Format: int64 */
+            lossesSom: number;
+            /** Format: int64 */
+            profitSom: number;
+            /** Format: int64 */
+            doctorsRevenueSom: number;
+            /** Format: int64 */
+            doctorsExpensesSom: number;
+            doctors?: components["schemas"]["NetMonthOwed"][];
+        };
+        NetMonthOwed: {
+            /** Format: int64 */
+            doctorId: number;
+            doctor?: string;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int64 */
+            dueSom: number;
+            /** Format: int64 */
+            receivedSom: number;
+            rentWaiting: boolean;
+            /** Format: int32 */
+            rentDay?: number;
+        };
         NetMonthReport: {
             month?: string;
             /** Format: date */
@@ -17610,6 +17837,7 @@ export interface components {
             otherSom: number;
             /** Format: int64 */
             profitSom: number;
+            clinic?: components["schemas"]["NetMonthClinic"];
         };
         MonthFactsService: {
             name: string;
@@ -17641,6 +17869,10 @@ export interface components {
             previousRevenueSom: number;
             /** Format: int32 */
             loadPercent?: number;
+            /** Format: int64 */
+            dueSom?: number;
+            /** Format: int64 */
+            receivedSom?: number;
         };
         MonthReportNumbers: {
             month: string;
@@ -17674,6 +17906,13 @@ export interface components {
             doctorsLoadPercent?: number;
             /** Format: int32 */
             chairsLoadPercent?: number;
+            independent: boolean;
+            /** Format: int64 */
+            incomeSom?: number;
+            /** Format: int64 */
+            incomeNotReceivedSom?: number;
+            /** Format: int32 */
+            rentUnpaidDoctors: number;
         };
         MonthReportView: {
             month: string;
@@ -17686,6 +17925,7 @@ export interface components {
             conclusions: string[];
             autoSend: boolean;
             empty: boolean;
+            tish?: components["schemas"]["TishEffectsEffect"];
         };
         FamilyOverviewsRow: {
             /** Format: int64 */
@@ -17863,6 +18103,28 @@ export interface components {
             returnedPlanSom: number;
             /** Format: int32 */
             paidSom: number;
+        };
+        ComebacksPlanBoard: {
+            patients?: components["schemas"]["ComebacksCandidate"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int64 */
+            totalSom: number;
+            /** Format: int32 */
+            allPatients: number;
+            /** Format: int64 */
+            allSom: number;
+            /** Format: int32 */
+            days: number;
+            doctors?: components["schemas"]["ComebacksPlanDoctor"][];
+        };
+        ComebacksPlanDoctor: {
+            /** Format: int64 */
+            doctorId: number;
+            /** Format: int32 */
+            patients: number;
+            /** Format: int64 */
+            som: number;
         };
         ClinicStarterPreview: {
             services?: components["schemas"]["ServiceTypeServiceStarterService"][];
@@ -22273,6 +22535,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewSettingsControllerReviewChangeView"];
+                };
+            };
+        };
+    };
+    resultsSharing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultsSharingControllerSharing"];
+                };
+            };
+        };
+    };
+    setResultsSharing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultsSharingControllerSharing"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultsSharingControllerSharing"];
                 };
             };
         };
@@ -32279,6 +32585,26 @@ export interface operations {
             };
         };
     };
+    publicResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicResultsControllerResults"];
+                };
+            };
+        };
+    };
     invite_4: {
         parameters: {
             query?: {
@@ -32924,6 +33250,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaitlistWindowsMatch"][];
+                };
+            };
+        };
+    };
+    tishEffect: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TishEffectControllerView"];
                 };
             };
         };
@@ -35369,6 +35717,29 @@ export interface operations {
             };
         };
     };
+    clinicProfit: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetMonthClinic"];
+                };
+            };
+        };
+    };
     all_10: {
         parameters: {
             query?: never;
@@ -35649,6 +36020,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComebacksResult"];
+                };
+            };
+        };
+    };
+    plans_1: {
+        parameters: {
+            query?: {
+                doctorId?: number;
+                days?: number;
+                invited?: "ANY" | "NOT_INVITED" | "INVITED";
+                minSom?: number;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComebacksPlanBoard"];
                 };
             };
         };

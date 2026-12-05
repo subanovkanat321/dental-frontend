@@ -11,7 +11,6 @@ import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { PrintSheet } from '../print/PrintSheet'
 import { HBars } from './HBars'
-import { useMe } from '../api/me'
 import './monthReport.css'
 
 type View = Schemas['MonthReportView']
@@ -36,6 +35,8 @@ function previousMonth(month: string): string {
  * «Касса → Отчёт за месяц» — руководителю (и платформе): выбранный закончившийся месяц рядом с прошлым. Сверху — плитки
  * главных чисел с ▲/▼, ниже выводы и разделы. Всё считает сервер (те же запросы, что «Аналитика» и «Чистыми за месяц»);
  * разделы без данных не показываем. «Печать / PDF» — лист A4 (PrintSheet), «Отправить себе» — сводка в бот.
+ * Клиника «врачи работают независимо» (current.independent, 2026-12-06): плитки и «Деньги» — доход и прибыль клиники, выручка
+ * — в разделе врачей «у врачей» рядом с арендой (должен / получено).
  */
 export function MonthReportTab({ initialMonth }: { initialMonth?: string }) {
   const last = previousMonth(todayIn().slice(0, 7))
@@ -111,8 +112,20 @@ const datMonth = (m: string) => DATIVE[index(m)] ?? ''
 type Tile = { label: string; value: string; now: number; was?: number | null; invert?: boolean; note?: string; hero?: boolean; points?: boolean }
 
 function tilesOf(cur: Numbers, prev: Numbers | undefined): Tile[] {
-  const tiles: Tile[] = [{ label: 'Выручка', value: somText(cur.revenueSom), now: cur.revenueSom, was: prev?.revenueSom, hero: true }]
-  if (cur.profitSom != null) {
+  const tiles: Tile[] = []
+  if (cur.independent) {
+    // «Врачи работают независимо»: главное — деньги клиники; выручка — у врачей, в разделе врачей
+    const income = cur.incomeSom ?? 0
+    tiles.push({ label: 'Доход клиники', value: somText(income), now: income, was: prev?.incomeSom ?? null, hero: true,
+      note: `получено ${somText(cur.rentReceivedSom)}` })
+    if (cur.profitSom != null) {
+      tiles.push({ label: cur.profitSom < 0 ? 'Убыток клиники' : 'Прибыль клиники', value: somText(cur.profitSom), now: cur.profitSom, was: prev?.profitSom ?? null })
+    }
+  }
+  else {
+    tiles.push({ label: 'Выручка', value: somText(cur.revenueSom), now: cur.revenueSom, was: prev?.revenueSom, hero: true })
+  }
+  if (!cur.independent && cur.profitSom != null) {
     tiles.push({ label: cur.profitSom < 0 ? 'Убыток' : 'Прибыль', value: somText(cur.profitSom), now: cur.profitSom, was: prev?.profitSom ?? null })
   }
   if (cur.booked > 0) tiles.push({ label: 'Приёмов', value: String(cur.booked), now: cur.booked, was: prev?.booked, note: `состоялось ${cur.done}` })
@@ -123,7 +136,7 @@ function tilesOf(cur: Numbers, prev: Numbers | undefined): Tile[] {
   if (cur.newPatients + cur.returningPatients > 0) {
     tiles.push({ label: 'Новых пациентов', value: String(cur.newPatients), now: cur.newPatients, was: prev?.newPatients, note: `повторных ${cur.returningPatients}` })
   }
-  if (cur.avgCheckSom != null) tiles.push({ label: 'Средний чек', value: somText(cur.avgCheckSom), now: cur.avgCheckSom, was: prev?.avgCheckSom ?? null })
+  if (cur.avgCheckSom != null && !cur.independent) tiles.push({ label: 'Средний чек', value: somText(cur.avgCheckSom), now: cur.avgCheckSom, was: prev?.avgCheckSom ?? null })
   if (cur.doctorsLoadPercent != null && cur.booked > 0) {
     tiles.push({ label: 'Загрузка врачей', value: `${cur.doctorsLoadPercent}%`, now: cur.doctorsLoadPercent, was: prev?.doctorsLoadPercent ?? null, points: true })
   }
@@ -174,17 +187,30 @@ function ReportBody({ view }: { view: View }) {
   const cur = view.current
   const prev = view.previous ?? undefined
   const prevMonth = prev?.month
-  const independent = Boolean(useMe().data?.clinic?.independentDoctors)
-  const money: Row[] = [{ label: 'Выручка', now: cur.revenueSom, was: prev?.revenueSom, format: somText }]
-  if (cur.costsSom != null && cur.profitSom != null) {
-    money.push({ label: 'Расходы и материалы', now: cur.costsSom, was: prev?.costsSom ?? null, format: somText, invert: true })
-    if (cur.rentReceivedSom > 0) money.push({ label: 'Аренда кресел от врачей', now: cur.rentReceivedSom, was: prev?.rentReceivedSom, format: somText })
-    money.push({ label: 'Прибыль', now: cur.profitSom, was: prev?.profitSom ?? null, format: somText })
+  const independent = cur.independent
+  const money: Row[] = []
+  if (independent) {
+    // Деньги клиники: доход от врачей, сколько получено, её расходы и склад, прибыль — сервер (NetMonth.Clinic)
+    money.push({ label: 'Доход клиники', now: cur.incomeSom ?? 0, was: prev?.incomeSom ?? null, format: somText })
+    money.push({ label: 'Получено от врачей', now: cur.rentReceivedSom, was: prev?.rentReceivedSom, format: somText })
+    if ((cur.incomeNotReceivedSom ?? 0) > 0 || (prev?.incomeNotReceivedSom ?? 0) > 0) {
+      money.push({ label: 'Ещё не получено', now: cur.incomeNotReceivedSom ?? 0, was: prev?.incomeNotReceivedSom ?? null, format: somText, invert: true })
+    }
+    money.push({ label: 'Расходы и склад клиники', now: cur.costsSom ?? 0, was: prev?.costsSom ?? null, format: somText, invert: true })
+    money.push({ label: 'Прибыль клиники', now: cur.profitSom ?? 0, was: prev?.profitSom ?? null, format: somText })
   }
-  if (cur.debtSom > 0 || (prev?.debtSom ?? 0) > 0) {
-    money.push({ label: 'Не доплачено за приёмы месяца', now: cur.debtSom, was: prev?.debtSom, format: somText, invert: true })
+  else {
+    money.push({ label: 'Выручка', now: cur.revenueSom, was: prev?.revenueSom, format: somText })
+    if (cur.costsSom != null && cur.profitSom != null) {
+      money.push({ label: 'Расходы и материалы', now: cur.costsSom, was: prev?.costsSom ?? null, format: somText, invert: true })
+      if (cur.rentReceivedSom > 0) money.push({ label: 'Аренда кресел от врачей', now: cur.rentReceivedSom, was: prev?.rentReceivedSom, format: somText })
+      money.push({ label: 'Прибыль', now: cur.profitSom, was: prev?.profitSom ?? null, format: somText })
+    }
+    if (cur.debtSom > 0 || (prev?.debtSom ?? 0) > 0) {
+      money.push({ label: 'Не доплачено за приёмы месяца', now: cur.debtSom, was: prev?.debtSom, format: somText, invert: true })
+    }
+    if (cur.avgCheckSom != null) money.push({ label: 'Средний чек', now: cur.avgCheckSom, was: prev?.avgCheckSom ?? null, format: somText })
   }
-  if (cur.avgCheckSom != null) money.push({ label: 'Средний чек', now: cur.avgCheckSom, was: prev?.avgCheckSom ?? null, format: somText })
   const visits: Row[] = [
     { label: 'Записано', now: cur.booked, was: prev?.booked, format: count },
     { label: 'Состоялось', now: cur.done, was: prev?.done, format: count },
@@ -194,7 +220,7 @@ function ReportBody({ view }: { view: View }) {
     { label: 'Повторные пациенты', now: cur.returningPatients, was: prev?.returningPatients, format: count },
   ]
   if (cur.noShowPercent != null) visits.splice(3, 0, { label: 'Доля неявок', now: cur.noShowPercent, was: prev?.noShowPercent ?? null, format: pct, invert: true, points: true })
-  const doctors = view.doctors.filter((d) => d.revenueSom > 0 || d.previousRevenueSom > 0)
+  const doctors = view.doctors.filter((d) => d.revenueSom > 0 || d.previousRevenueSom > 0 || (d.dueSom ?? 0) !== 0)
   const loads = [...view.doctors.filter((d) => d.loadPercent != null).map((d) => ({ name: d.name, value: d.loadPercent! })),
     ...view.chairs.filter((c) => c.loadPercent != null).map((c) => ({ name: `Кресло «${c.name}»`, value: c.loadPercent! }))]
   return (
@@ -220,12 +246,18 @@ function ReportBody({ view }: { view: View }) {
       <section className="card-block" aria-label="Деньги">
         <h2>Деньги</h2>
         <CompareTable label="Деньги" rows={money} view={view} />
-        {cur.costsSom == null && <p className="hint small">Расходов за месяц не записано — прибыль не считаем. Расходы — «Касса → Расходы».</p>}
-        {cur.costsSom != null && (
+        {!independent && cur.costsSom == null && <p className="hint small">Расходов за месяц не записано — прибыль не считаем. Расходы — «Касса → Расходы».</p>}
+        {independent && (
+          <p className="hint small" aria-label="Как считаем прибыль клиники">
+            Врачи работают независимо: оплаты пациентов — деньги врачей. Доход клиники — аренда и доли, которые врачи должны ей за месяц по
+            условиям «Зарплаты» (получили — отметьте «Касса → Зарплата → Получено от врача»). Прибыль клиники = доход − расходы клиники
+            (без врача) − материалы и потери склада клиники. Расходы врачей и их доли общих расходов — их. Выручка врачей — ниже, «у врачей».
+          </p>
+        )}
+        {!independent && cur.costsSom != null && (
           <p className="hint small" aria-label="Как считаем прибыль">
             Выручка — оплачено за приёмы месяца (по дню приёма). Прибыль = выручка + аренда от врачей − материалы − расходы месяца.
             Зарплата — расход в месяце выплаты: выплатили зарплату за этот месяц в следующем — она уменьшит прибыль следующего.
-            {independent && ' Клиника «врачи работают независимо»: выручка — деньги, которые врачи получили от пациентов сами; доход клиники — аренда от врачей («Касса → Зарплата → Получено от врача»), по врачам — «Касса → Расходы → Итог месяца по врачам», «Клинике остаётся».'}
           </p>
         )}
       </section>
@@ -243,24 +275,44 @@ function ReportBody({ view }: { view: View }) {
       )}
       {doctors.length > 0 && (
         <section className="card-block" aria-label="Выручка по врачам">
-          <h2>Выручка по врачам</h2>
-          <table className="month-table" aria-label="Выручка по врачам">
+          <h2>{independent ? 'Врачи: выручка (у врачей) и аренда клинике' : 'Выручка по врачам'}</h2>
+          <div className="table-scroll">
+          <table className={independent ? 'month-table month-doctors' : 'month-table'} aria-label="Выручка по врачам">
             <thead><tr><th scope="col">Врач</th><th scope="col" className="r">{shortMonth(view.month)}</th>
-              {prevMonth && <><th scope="col" className="r">{shortMonth(prevMonth)}</th><th scope="col" className="r">±</th></>}</tr></thead>
+              {prevMonth && <><th scope="col" className="r m-prev">{shortMonth(prevMonth)}</th><th scope="col" className="r m-prev">±</th></>}
+              {independent && <><th scope="col" className="r">должен клинике</th><th scope="col" className="r">получено</th></>}</tr></thead>
             <tbody>
               {doctors.map((d) => {
                 const c = prevMonth ? changeOf(d.revenueSom, d.previousRevenueSom) : null
+                const unpaid = (d.dueSom ?? 0) > (d.receivedSom ?? 0)
                 return (
                   <tr key={d.doctorId}>
                     <th scope="row">{d.name}</th>
                     <td className="r num">{somText(d.revenueSom)}</td>
-                    {prevMonth && <><td className="r num hint">{somText(d.previousRevenueSom)}</td>
-                      <td className={`r num tone-${c?.tone ?? 'hint'}`}>{c?.text}</td></>}
+                    {prevMonth && <><td className="r num hint m-prev">{somText(d.previousRevenueSom)}</td>
+                      <td className={`r num m-prev tone-${c?.tone ?? 'hint'}`}>{c?.text}</td></>}
+                    {independent && <><td className="r num">{somText(d.dueSom ?? 0)}</td>
+                      <td className={`r num ${unpaid ? 'tone-wait' : 'tone-ok'}`}>{somText(d.receivedSom ?? 0)}</td></>}
                   </tr>
                 )
               })}
+              {independent && (
+                <tr className="month-total">
+                  <th scope="row">Итого у врачей</th>
+                  <td className="r num">{somText(cur.revenueSom)}</td>
+                  {prevMonth && <><td className="r num hint m-prev">{prev?.revenueSom != null ? somText(prev.revenueSom) : '—'}</td>
+                    <td className={`r num m-prev tone-${prev ? changeOf(cur.revenueSom, prev.revenueSom).tone : 'hint'}`}>{prev ? changeOf(cur.revenueSom, prev.revenueSom).text : ''}</td></>}
+                  <td className="r num">{somText(cur.incomeSom ?? 0)}</td>
+                  <td className="r num">{somText(cur.rentReceivedSom)}</td>
+                </tr>
+              )}
             </tbody>
           </table>
+          </div>
+          {independent && (
+            <p className="hint small">Выручка — деньги врачей: пациенты платят им, в доход клиники не входит
+              {cur.avgCheckSom != null ? `; средний чек ${somText(cur.avgCheckSom)}` : ''}{cur.debtSom > 0 ? `; пациенты не доплатили врачам ${somText(cur.debtSom)}` : ''}.</p>
+          )}
         </section>
       )}
       {view.topServices.length > 0 && (
@@ -276,7 +328,7 @@ function ReportBody({ view }: { view: View }) {
           {view.sources.some((s) => !s.title) && <p className="hint small">«Не указано» — в карточке пациента не выбрано «Откуда узнал о клинике».</p>}
         </section>
       )}
-      <p className="hint small month-foot">Месяц — по Бишкеку. Выручка — оплачено за состоявшиеся приёмы в {PREPOSITIONAL[index(view.month)]}; прибыль — как
+      <p className="hint small month-foot">Месяц — по Бишкеку. Выручка — оплачено за состоявшиеся приёмы в {PREPOSITIONAL[index(view.month)]}; прибыль{independent ? ' клиники' : ''} — как
         в «Касса → Расходы». Поправили оплаты или расходы задним числом — отчёт пересчитается.</p>
     </>
   )

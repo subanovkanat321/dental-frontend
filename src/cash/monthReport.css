@@ -22,6 +22,7 @@
 .month-table thead th { font-size: .8rem; font-weight: 600; color: var(--hint); }
 .month-table tbody th { font-weight: 400; }
 .month-table .r { text-align: right; white-space: nowrap; }
+.month-table tr.month-total :is(th, td) { font-weight: 600; border-bottom: 0; }
 .month-table tr:last-child :is(th, td) { border-bottom: 0; }
 
 .month-auto .check { font-weight: 500; }
@@ -33,6 +34,8 @@
   .month-tile b { font-size: 1.25rem; }
   .month-table { font-size: .85rem; }
   .month-table :is(th, td) { padding: 6px 4px; }
+  /* Независимая клиника: на телефоне у врачей — выручка, должен и получено; сравнение с прошлым месяцем — на компьютере */
+  .month-doctors .m-prev { display: none; }
 }
 
 /* Лист A4 (PrintSheet): чёрное на белом, без карточек; плитки — рамкой, по четыре в ряд */

@@ -17,10 +17,11 @@ const NOVEMBER: View = {
   current: {
     month: '2026-11', revenueSom: 30000, debtSom: 2000, costsSom: 7000, profitSom: 23000, rentReceivedSom: 0, booked: 5, done: 3, cancelled: 1,
     noShow: 1, noShowPercent: 25, newPatients: 2, returningPatients: 1, avgCheckSom: 10000, doctorsLoadPercent: 42, chairsLoadPercent: 38,
+    independent: false, rentUnpaidDoctors: 0,
   },
   previous: {
     month: '2026-10', revenueSom: 15000, debtSom: 0, rentReceivedSom: 0, booked: 3, done: 2, cancelled: 1, noShow: 0, noShowPercent: 0,
-    newPatients: 2, returningPatients: 0, avgCheckSom: 7500, doctorsLoadPercent: 30,
+    newPatients: 2, returningPatients: 0, avgCheckSom: 7500, doctorsLoadPercent: 30, independent: false, rentUnpaidDoctors: 0,
   },
   doctors: [
     { doctorId: 1, name: 'Айгерим Садыкова', revenueSom: 24000, previousRevenueSom: 10000, loadPercent: 55 },

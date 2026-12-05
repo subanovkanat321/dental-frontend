@@ -13,6 +13,8 @@ import { MonthPicker } from '../layout/MonthPicker'
 import { HeadTools } from '../layout/PageHead'
 import { Select } from '../layout/Select'
 import { NetMonthTable } from './NetMonthTable'
+import { ClinicProfitCard } from './ClinicProfit'
+import { DoctorNetLine } from './DoctorNetLine'
 import { rentHint } from './rentHint'
 import { ExpenseForm } from './ExpenseForm'
 import { SharedExpenses } from './SharedExpenses'
@@ -51,6 +53,10 @@ const profitOf = (s: Schemas['SpendingView']) => (s.revenueSom ?? 0) + (s.rentSo
  * Админу (видит всю клинику) — «прибыль»: выручка за приёмы плюс аренда кресла от врачей минус материалы
  * по списанию, потери и расходы; закупки склада — справочно. Аренда частного врача обычно уже вычтена из его выплаты («Зарплата» меньше);
  * отдельно она приходит, только когда врач должен клинике и принёс разницу.
+ * <p>
+ * Клиника «врачи работают независимо» (2026-12-06): оплаты пациентов — деньги врачей, поэтому руководителю первой картой —
+ * «Деньги клиники» (ClinicProfitCard: доход от врачей, расходы и склад клиники, прибыль клиники), а «Итого» ниже — просто
+ * все записанные расходы, клиники и врачей. Выбран один врач — взгляд с его стороны: его «Чистыми» (DoctorNetLine).
  */
 export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: number | null; seesAll: boolean }) {
   const client = useQueryClient()
@@ -70,6 +76,9 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
     retry: false,
   })
   const rent = salaryVisible ? rentHint(salaries.data?.find((r) => r.doctorId === doctorId), Boolean(me.clinic?.independentDoctors), !seesAll && doctorId === me.doctorId) : null
+  const independent = Boolean(me.clinic?.independentDoctors)
+  // Руководитель независимой клиники смотрит на всю клинику — деньги самой клиники вместо «прибыли всех врачей вместе»
+  const clinicView = independent && seesAll && doctorId == null
   const spending = useQuery({
     queryKey: ['spending', month],
     queryFn: () => unwrap(api.GET('/api/supplies/spending', { params: { query: range } })),
@@ -81,7 +90,7 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
   const spendingBefore = useQuery({
     queryKey: ['spending', 'before', before.from, before.to],
     queryFn: () => unwrap(api.GET('/api/supplies/spending', { params: { query: { from: before.from, to: before.to } } })),
-    enabled: seesAll && doctorId == null,
+    enabled: seesAll && doctorId == null && !independent,
   })
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['expenses'] })
@@ -104,17 +113,24 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
   const byCategory = Object.entries((list.data ?? []).reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.category ?? '—']: (acc[x.category ?? '—'] ?? 0) + x.amountSom }), {}))
     .sort((a, b) => b[1] - a[1])
   const sp = spending.data
-  const profit = sp ? profitOf(sp) : null
+  const profit = sp && !independent ? profitOf(sp) : null
+  const clinicTotal = (list.data ?? []).filter((x) => x.doctorId == null && !x.splitKey).reduce((s, x) => s + x.amountSom, 0)
 
   return (
     <>
       <HeadTools>
         <MonthPicker label="Месяц" value={month} max={todayIn().slice(0, 7)} onChange={setMonth} />
       </HeadTools>
+      {clinicView && <ClinicProfitCard month={month} title={monthTitle(month)} purchasedSom={sp?.purchasedSom} />}
       <section className="card-block" aria-label={`Расходы · ${monthTitle(month)}`}>
-        <h2>Итого за {monthTitle(month)}</h2>
+        <h2>{clinicView ? `Все записанные расходы за ${monthTitle(month)}` : `Итого за ${monthTitle(month)}`}</h2>
         <p className="total" aria-label="Расходы за месяц">{somText(total)}</p>
+        {clinicView && (
+          <p className="hint small" aria-label="Чьи расходы">Клиники и врачей вместе: расходы клиники без врача — {somText(clinicTotal)}, остальное — врачей и
+            общие с долями. В прибыль клиники выше входят только её.</p>
+        )}
         {rent && <p className="hint small" role="note" aria-label="Аренда кресла">{rent}</p>}
+        {independent && seesAll && doctorId != null && <DoctorNetLine month={month} doctorId={doctorId} />}
         {/* Структура расходов месяца — бублик: целое (итог месяца) на статьи с одного взгляда. До 6
             статей — каждая своим цветом, больше — мелкие в «Другое» (их список — в подсказке строки
             и в фильтре «Статья расходов» ниже). Нажатие на статью — фильтр списка, ещё раз — все. */}
@@ -133,14 +149,8 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
               <div>Материалы по списанию<b>≈ {somText(sp.usedSom)}</b></div>
               {(sp.lossesSom ?? 0) > 0 && <div>Потери и пересчёт<b>≈ {somText(sp.lossesSom)}</b></div>}
               <div>Расходы<b>{somText(sp.expensesSom ?? 0)}</b></div>
-              <div className={profit < 0 ? 'tone-bad' : 'tone-ok'}>{me.clinic?.independentDoctors ? 'Прибыль (все врачи вместе)' : 'Прибыль'}<b>{somText(profit)}</b></div>
+              <div className={profit < 0 ? 'tone-bad' : 'tone-ok'}>Прибыль<b>{somText(profit)}</b></div>
             </div>
-            {me.clinic?.independentDoctors && (
-              <p className="hint small" role="note" aria-label="Прибыль в независимой клинике">
-                Врачи работают независимо: выручка и расходы здесь — всех врачей вместе (оплаты пациентов у врачей). Доход самой
-                клиники — аренда от врачей («Зарплата» → «Получено от врача»); по каждому врачу — «Клинике остаётся» в «Итоге месяца по врачам» ниже.
-              </p>
-            )}
             <p className="hint small" aria-label="Закуплено на склад">
               Закуплено на склад за месяц: {somText(sp.purchasedSom)} — справочно, в прибыль не входит: материалы считаем по
               списанию (по средней цене покупки). Выручка — оплаты за приёмы этого месяца, а не касса.
@@ -159,6 +169,7 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
             </p>
           )
         })()}
+        {clinicView && (sp?.unpricedUsed ?? 0) > 0 && <p className="tone-wait small">Без цены: {sp!.unpricedUsed} {positions(sp!.unpricedUsed)} — их не посчитали, укажите сумму поставки на «Складе».</p>}
         {(sp?.unpricedDeliveries ?? 0) > 0 && <p className="tone-wait small">Поставок без суммы: {sp!.unpricedDeliveries} — средняя цена материалов может быть неточной.</p>}
       </section>
 

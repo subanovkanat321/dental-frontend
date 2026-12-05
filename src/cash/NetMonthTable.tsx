@@ -24,7 +24,8 @@ const dash = (v?: number | null) => (v == null ? '—' : signedSom(v))
  * «Итог месяца по врачам» в «Касса → Расходы» — только тому, кто видит деньги всей клиники (сервер
  * отвечает 403 остальным). Каждый врач — по своим условиям: частному — «врачу чистыми», клинике от него
  * аренда; врачу за клинику — «клинике остаётся» после зарплаты, материалов и техника. Ниже —
- * сверка с «Прибылью»: итог по врачам − общие расходы ± склад ± выплаты = прибыль. Считает сервер
+ * сверка с «Прибылью»: итог по врачам − общие расходы ± склад ± выплаты = прибыль; в клинике «врачи работают независимо» —
+ * с «Прибылью клиники»: клинике от врачей − расходы клиники − склад клиники. Считает сервер
  * (GET /api/finance/net-month).
  */
 export function NetMonthTable({ month }: { month: string }) {
@@ -56,6 +57,8 @@ export function NetMonthTable({ month }: { month: string }) {
   // Аренда кресла в условиях «Зарплаты» и доля общего расхода «Аренда» — одна аренда дважды (сервер, rentTwice)
   const twice = rows.filter((r) => r.rentTwice)
   const supply = d.supplySom
+  // «Врачи работают независимо»: сверка — в деньгах клиники (сервер): клинике от врачей − её расходы − её склад
+  const own = d.clinic != null
   const payouts = d.payoutsSom
   return (
     <section className="card-block net-month" aria-label="Итог месяца по врачам">
@@ -108,11 +111,11 @@ export function NetMonthTable({ month }: { month: string }) {
       )}
       <dl className="net-lines" aria-label="Сверка с прибылью">
         <div><dt>Клинике от врачей</dt><dd className="num">{signedSom(d.total?.clinicSom ?? 0)}</dd></div>
-        <div><dt>Общие расходы клиники (без врача)</dt><dd className="num">−{somText(d.generalExpensesSom)}</dd></div>
+        <div><dt>{own ? 'Расходы клиники (без врача; доли врачей в общих — их)' : 'Общие расходы клиники (без врача)'}</dt><dd className="num">−{somText(d.generalExpensesSom)}</dd></div>
         {supply !== 0 && (
-          <div><dt>Склад вне строк врачей за клинику
-            <span className="hint small"> (списано всего ≈ {somText(d.usedSom)}{d.lossesSom > 0 ? `, потери ≈ ${somText(d.lossesSom)}` : ''}, из них в строках
-              врачей за клинику ≈ {somText(d.clinicMaterialsSom)})</span></dt>
+          <div><dt>{own ? 'Склад клиники' : 'Склад вне строк врачей за клинику'}
+            <span className="hint small">{own ? ` (списано ≈ ${somText(d.usedSom)}${d.lossesSom > 0 ? `, потери ≈ ${somText(d.lossesSom)}` : ''}; личные склады врачей — их)`
+              : ` (списано всего ≈ ${somText(d.usedSom)}${d.lossesSom > 0 ? `, потери ≈ ${somText(d.lossesSom)}` : ''}, из них в строках врачей за клинику ≈ ${somText(d.clinicMaterialsSom)})`}</span></dt>
           <dd className="num">{signedSom(supply)}</dd></div>
         )}
         {d.selfEmployedExpensesSom > 0 && (
