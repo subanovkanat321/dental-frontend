@@ -26,7 +26,23 @@ jobs:
           fi
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
       # Время клиник — Бишкек при любой зоне компьютера: тесты времени ещё раз с TZ Москвы, Нью-Йорка и UTC (~40 с)
       - run: npm run test:tz
       - run: npm run build
+
+  # Vitest — тремя параллельными частями: одним прогоном 370+ файлов тестов уже не влезают в 10 минут
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.shard }}/3
