@@ -262,7 +262,9 @@ test('«Аналитика»: один переключатель периода
   renderApp()
   await user.click(await findSub('Аналитика'))
   // Переключатель периода — один (раньше над загрузкой был второй: «Эта неделя / Этот месяц / Свои даты»)
-  expect(await screen.findAllByRole('group', { name: /Период/ })).toHaveLength(1)
+  // «Tish принёс» — своя карточка со своим окном (месяц / 3 месяца / с начала, считает сервер) — её группа отдельно
+  expect(await screen.findAllByRole('group', { name: 'Период аналитики' })).toHaveLength(1)
+  expect(screen.queryByRole('group', { name: 'Период загрузки и конверсии' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Эта неделя' })).not.toBeInTheDocument()
   const last30 = `${addDays(today, -29)}..${today}`
   await waitFor(() => expect(asked.load).toContain(last30))
