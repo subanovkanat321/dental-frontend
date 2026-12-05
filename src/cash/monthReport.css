@@ -36,6 +36,7 @@
   .month-table :is(th, td) { padding: 6px 4px; }
   /* Независимая клиника: на телефоне у врачей — выручка, должен и получено; сравнение с прошлым месяцем — на компьютере */
   .month-doctors .m-prev { display: none; }
+  .month-doctors .r { white-space: normal; }
 }
 
 /* Лист A4 (PrintSheet): чёрное на белом, без карточек; плитки — рамкой, по четыре в ряд */

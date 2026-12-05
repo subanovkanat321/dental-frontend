@@ -281,7 +281,7 @@ function ReportBody({ view }: { view: View }) {
           <table className={independent ? 'month-table month-doctors' : 'month-table'} aria-label="Выручка по врачам">
             <thead><tr><th scope="col">Врач</th><th scope="col" className="r">{shortMonth(view.month)}</th>
               {prevMonth && <><th scope="col" className="r m-prev">{shortMonth(prevMonth)}</th><th scope="col" className="r m-prev">±</th></>}
-              {independent && <><th scope="col" className="r">должен клинике</th><th scope="col" className="r">получено</th></>}</tr></thead>
+              {independent && <><th scope="col" className="r">должен</th><th scope="col" className="r">получено</th></>}</tr></thead>
             <tbody>
               {doctors.map((d) => {
                 const c = prevMonth ? changeOf(d.revenueSom, d.previousRevenueSom) : null
