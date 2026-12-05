@@ -159,7 +159,7 @@ test('оплата приёма «С аванса»: полностью — сп
   await userEvent.type(within(form).getByLabelText(/С аванса, сом/), '4000')
   await userEvent.type(within(form).getByLabelText('Наличными, сом'), '1000')
   await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату · 5\s000 сом/ }))
-  expect(await within(panel).findByText(/5\s000 сом/)).toBeInTheDocument()
+  expect(await within(panel).findByText(/^5\s000 сом · /)).toBeInTheDocument()
   expect(sent).toEqual([{ amountSom: 5000, method: 'CASH', parts: [{ amountSom: 1000, method: 'CASH' }, { amountSom: 4000, method: 'ADVANCE' }] }])
 })
 
