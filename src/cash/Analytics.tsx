@@ -10,6 +10,7 @@ import { Donut, type DonutPart } from '../lib/Donut'
 import { percents } from '../lib/parts'
 import { HBars } from './HBars'
 import { TishChart } from './TishChart'
+import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
 import { BotTile } from './BotTile'
 import { GroupsTile } from './GroupsTile'
@@ -129,6 +130,8 @@ export function AnalyticsTab({ me, doctorId, seesAll }: { me: Me; doctorId: numb
         {valid && <span className="head-note" aria-label="Даты периода">{periodNote(period, today)}</span>}
       </HeadTools>
       {!valid && <p className="error">Период — до года, «с» не позже «по».</p>}
+      {/* «Tish принёс» (2026-12-05) — первым: сколько денег дала программа и как считали; руководителю (выручка клиники) */}
+      {seesAll && doctorId == null && <TishEffect />}
       {/* «Пациенты от Tish» — одна цифра для руководителя: выручка клиники, только тому, кто видит всех врачей; помесячно —
           выбранный месяц, иначе текущий (месяц — в заголовке карточки) */}
       {seesAll && doctorId == null && <TishChart month={kind === 'month' ? month : null} />}

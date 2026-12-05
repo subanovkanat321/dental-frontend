@@ -217,6 +217,7 @@ function ReportBody({ view }: { view: View }) {
           {!prevMonth && <p className="hint small">В прошлом месяце приёмов не было — сравнения ▲/▼ нет.</p>}
         </section>
       )}
+      {view.tish && <TishLine tish={view.tish} />}
       <section className="card-block" aria-label="Деньги">
         <h2>Деньги</h2>
         <CompareTable label="Деньги" rows={money} view={view} />
@@ -279,5 +280,24 @@ function ReportBody({ view }: { view: View }) {
       <p className="hint small month-foot">Месяц — по Бишкеку. Выручка — оплачено за состоявшиеся приёмы в {PREPOSITIONAL[index(view.month)]}; прибыль — как
         в «Касса → Расходы». Поправили оплаты или расходы задним числом — отчёт пересчитается.</p>
     </>
+  )
+}
+
+/**
+ * «✨ Tish принёс» (2026-12-05, бэкенд TishEffects): та же строка, что в сводке 1-го числа, — итог месяца без двойного счёта и
+ * из чего он; подробно и за другие периоды — «Касса → Аналитика → Tish принёс». Ничего не принёс — блока нет.
+ */
+function TishLine({ tish }: { tish: Schemas['TishEffectsEffect'] }) {
+  const parts = [
+    tish.newPatients.revenueSom > 0 ? `новые через Tish — ${tish.newPatients.patients} (${somText(tish.newPatients.revenueSom)})` : null,
+    tish.returned.revenueSom > 0 ? `вернули «Позвать снова» — ${tish.returned.patients} (${somText(tish.returned.revenueSom)})` : null,
+    tish.debts.collectedSom > 0 ? `долги после напоминания — ${somText(tish.debts.collectedSom)}` : null,
+  ].filter(Boolean)
+  return (
+    <section className="card-block month-tish" aria-label="Tish принёс">
+      <h2>Tish принёс: ~{somText(tish.totalSom)}</h2>
+      {parts.length > 0 && <p>{parts.join(' · ')}</p>}
+      <p className="hint small">Каждый пациент — в одной категории. Как считаем — <a href="#/cash/analytics">Касса → Аналитика → Tish принёс</a>.</p>
+    </section>
   )
 }

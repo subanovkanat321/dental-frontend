@@ -192,6 +192,12 @@ test('«На весь экран»: крупная карта без имени 
   expect(within(full).getByRole('button', { name: 'Закрыть «На весь экран»' })).toHaveFocus()
   await userEvent.click(within(full).getByRole('button', { name: 'Зуб 16 — кариес (МО)' }))
   expect(within(full).getByText('Зуб 16 — кариес (МО)', { selector: '.fs-caption' })).toBeInTheDocument()
+  // «Ряды / Дуга» и на весь экран: те же 32 зуба в обоих видах
+  await userEvent.click(within(full).getByRole('button', { name: 'Ряды' }))
+  expect(within(full).getAllByRole('button', { name: /^Зуб \d\d/ })).toHaveLength(32)
+  await userEvent.click(within(full).getByRole('button', { name: 'Дуга' }))
+  expect(within(full).getByRole('button', { name: 'Дуга' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(full).getAllByRole('button', { name: /^Зуб \d\d/ }).length).toBeGreaterThanOrEqual(16)
   await userEvent.click(within(full).getByRole('checkbox', { name: 'Имя пациента' }))
   expect(full).toHaveTextContent('Вымышленная Пациентка')
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 
 import { localPhone, OFFER, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
+import { ClinicResults } from './ClinicResults'
 import { useDemoEnabled, type Links } from './web'
 import './homeClinics.css'
 
@@ -241,6 +242,8 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
           </div>
         </div>
       </section>
+
+      <ClinicResults lang={lang} />
 
       <section className="home-wrap hc-section reveal" aria-labelledby="hc-trust">
         <div className="hc-head">

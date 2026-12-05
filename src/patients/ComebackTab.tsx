@@ -31,6 +31,8 @@ import {
   GROUPS, READY_HINT, filterText, patientsText, useGroups, useMembers, type GroupItem, type Members,
 } from './groupsModel'
 import { COMEBACK_CARDS, keyOfSlug, refOfCard, slugOf, sourceOf, type BoardFilter, type CardKey, type FixedCard } from './comebackCards'
+import { PLAN_DAYS, PLAN_SIZES, approxSom, daysSince, planPatients, seesPlans, usePlanBoard, usePlanTotals,
+  type PlanDays, type PlanInvited, type PlanSize } from './planWaiting'
 import './comeback.css'
 import './groups.css'
 import { whenHistorySettled } from '../lib/back'
@@ -110,8 +112,18 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
 }) {
   const client = useQueryClient()
   const phone = useMedia(PHONE)
-  // Карточка — из адреса (#/patients/comeback/dropped: старые ссылки «Бросили лечение», закладки), иначе «Все»
-  const [filter, choose] = useState<CardKey>(() => keyOfSlug(comebackCardInHash()) ?? 'ALL')
+  // Карточка — из адреса (#/patients/comeback/dropped: старые ссылки «Бросили лечение», закладки); без неё — «💎 План есть,
+  // не записались», если там кто-то есть (2026-12-05, владелец: «их — первыми»), иначе «Все»
+  const [picked, choose] = useState<CardKey | null>(() => keyOfSlug(comebackCardInHash()))
+  const totals = usePlanTotals(me)
+  const planned = totals.data?.allPatients ?? 0
+  const filter: CardKey = picked ?? (planned > 0 ? 'PLAN' : 'ALL')
+  // Отборы карточки «План есть»: врач (кто видит всю клинику), давно ли был, звали ли, остаток плана
+  const [planDays, setPlanDays] = useState<PlanDays>('30')
+  const [planInvited, setPlanInvited] = useState<PlanInvited>('ANY')
+  const [planSize, setPlanSize] = useState<PlanSize>('0')
+  // Врач у «План есть» — по умолчанию вся клиника (руководитель видит, сколько стоит вернуть всем; врачу сервер и так даёт своих)
+  const [planDoctor, setPlanDoctor] = useState<number | null>(null)
   const [limit, setLimit] = useState(PAGE)
   // Врач в своих группах — по умолчанию свой (руководитель-врач), «Все врачи» — выбором
   const myDoctor = me.admin || me.reception ? myDoctorDefault(me) : null
@@ -133,15 +145,15 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     const onHash = () => {
       const [name, item] = window.location.hash.replace(/^#\/?/, '').split('/')
       if (name !== 'patients' || item !== 'comeback') return
-      const next = keyOfSlug(comebackCardInHash()) ?? 'ALL'
-      if (next === filter) return
+      const next = keyOfSlug(comebackCardInHash())
+      if (next === picked) return
       choose(next)
       setLimit(PAGE)
       setDoctorId(myDoctor)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [filter, myDoctor])
+  }, [picked, myDoctor])
   const source = sourceOf(filter)
   const ref = refOfCard(filter)
 
@@ -162,6 +174,8 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     // Сменили отбор или «Показать ещё» — прежний список на экране, пока грузится новый
     placeholderData: keepPreviousData,
   })
+  const plans = usePlanBoard({ doctorId: planDoctor, days: planDays, invited: planInvited, minSom: planSize, limit },
+    source === 'plans' && seesPlans(me))
   const groups = useGroups()
   // Группа карточки: у «Не были 6+», «Долга», «Дня рождения» и своих — сам список; у остальных — число и тексты для «Позвать всех»
   const members = useMembers(ref, doctorId, source === 'group' ? limit : 0)
@@ -177,7 +191,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     onError: () => haptic('error'),
   })
 
-  if (board.isPending) return <Loading />
+  if (board.isPending || (picked == null && totals.isPending && seesPlans(me))) return <Loading />
   if (board.error) return <p className="error">{board.error.message}</p>
   const b = board.data
   const everyone = b.planPatients + b.noShows + b.recalls + b.cancelled
@@ -190,6 +204,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const num = (n: number | undefined) => (n == null ? {} : { n, count: String(n) })
   // Значки и названия — COMEBACK_CARDS (их же показывает лист подразделов); здесь — пояснения и числа
   const extra: Record<FixedCard, Pick<Card, 'hint' | 'count' | 'n' | 'keep'>> = {
+    PLAN: { hint: 'Были на осмотре, получили план лечения — и не записались. Дороже остаток — выше', ...num(planned || undefined) },
     ALL: { hint: b.planSom > 0 ? `Все, кого стоит позвать · в планах ${somText(b.planSom)}` : 'Все, кого стоит позвать', ...num(everyone), keep: true },
     DROPPED: { hint: READY_HINT.DROPPED, ...num(ready('DROPPED')) },
     SENT: { hint: READY_HINT.PLAN_SENT, ...num(b.sent) },
@@ -223,13 +238,26 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const history = m?.history ?? []
   const doctors = (me.doctors ?? []).filter((d) => d.active !== false)
   // «Врач: …» — у списков групп тем, кто видит всю клинику (врачу сервер и так отдаёт только его пациентов)
-  const pickDoctor = source === 'group' && doctors.length > 1 && (me.admin || me.reception)
+  const pickDoctor = (source === 'group' || source === 'plans') && doctors.length > 1 && (me.admin || me.reception)
+  const p = plans.data
 
   return (
     <div className="comeback calm-stack">
       <SubHelp title="Позвать снова">Кого стоит позвать — карточками: бросили лечение, отменили или не пришли и не перезаписались, кому
         пора на осмотр, давно не были, долг, день рождения и ваши группы. «Пригласить» — готовый текст в Telegram или WhatsApp; записать,
         задача и «Не звать» — в «⋯». «Позвать всех» — задачи на обзвон или сообщение сразу всем (одному пациенту — не чаще раза в неделю).</SubHelp>
+      {/* Плашка «сколько можно вернуть» — на любой карточке, пока есть пациенты с планом без записи (не реклама: число из
+          списка, нажали — сам список) */}
+      {planned > 0 && totals.data && (
+        <section className="cb-plan-banner" aria-label="Можно вернуть">
+          <span className="cb-plan-banner-icon" aria-hidden="true">💎</span>
+          <p className="cb-plan-banner-text">
+            <b>Вернуть можно {approxSom(totals.data.allSom)}:</b>
+            <span className="cb-plan-banner-sub"> {planPatients(planned)} с планом лечения не {planned === 1 ? 'записался' : 'записались'}</span>
+          </p>
+          {filter !== 'PLAN' && <button type="button" className="btn small" onClick={() => setFilter('PLAN')}>Показать</button>}
+        </section>
+      )}
       {phone ? (
         <HeadTools>
           {/* Телефон: одна строка с выбранной карточкой, нажали — лист со всеми (layout/Segments → ChoicePick) */}
@@ -270,6 +298,39 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
           {noServiceTerms && b.recalls > 0 && (filter === 'ALL' || filter === 'RECALL') && (
             <p className="calm-note">Пора на осмотр — по сроку клиники. Сроки по услугам — в{' '}
               <a href="#/clinic/services">Клиника → Услуги и цены</a>.</p>
+          )}
+        </>
+      )}
+
+      {source === 'plans' && (
+        <>
+          <div className="cb-tools cb-plan-tools">
+            {pickDoctor && (
+              <DoctorFilter label="Врач" value={planDoctor} onChange={(id) => { setPlanDoctor(id); setLimit(PAGE) }} options={doctorOptions(doctors, { me })} />
+            )}
+            <Segments label="Не был" value={planDays} onChange={(d) => { setPlanDays(d); setLimit(PAGE) }}
+              options={PLAN_DAYS.map((d) => ({ value: d, label: `${d}+ дней`, text: `Не был ${d}+ дней` }))} />
+            <Segments label="Звали ли" value={planInvited} onChange={(v) => { setPlanInvited(v); setLimit(PAGE) }}
+              options={[{ value: 'ANY', label: 'Все' }, { value: 'NOT_INVITED', label: 'Ещё не звали' },
+                { value: 'INVITED', label: 'Звали — не записались' }]} />
+            <Segments label="Остаток плана" value={planSize} onChange={(v) => { setPlanSize(v); setLimit(PAGE) }}
+              options={PLAN_SIZES.map((v) => ({ value: v, label: v === '0' ? 'Любой остаток' : `от ${somText(Number(v))}` }))} />
+            {p && p.total > 0 && (
+              <span className="head-note" aria-label="В отборе">
+                <b className="num">{planPatients(p.total)}</b> · в планах <b className="num">{somText(p.totalSom)}</b>
+              </span>
+            )}
+          </div>
+          {plans.isPending && <Loading />}
+          {plans.error && <p className="error">{plans.error.message}</p>}
+          {p && p.total === 0 && (
+            <EmptyState fill title={p.allPatients === 0 ? 'Все с планом записаны' : 'По этому отбору никого'}>
+              {p.allPatients === 0 ? 'Здесь появятся те, кто получил план лечения и не записался больше 30 дней.' : 'Попробуйте другой отбор.'}
+            </EmptyState>
+          )}
+          {p && (p.patients ?? []).length > 0 && <BoardRows rows={p.patients ?? []} onOpen={onOpen} onBook={book} skip={skip} plan />}
+          {p && (p.patients ?? []).length < p.total && (
+            <MoreButton shown={(p.patients ?? []).length} total={p.total} busy={plans.isFetching} onMore={() => setLimit(limit + PAGE)} />
           )}
         </>
       )}
@@ -366,11 +427,13 @@ function MoreButton({ shown, total, busy, onMore }: { shown: number; total: numb
 }
 
 /** Список «Позвать снова»: «Пригласить» / «Напомнить» в строке; «Записать» и «Не звать» (у отменивших) — в «⋯». */
-function BoardRows({ rows, onOpen, onBook, skip }: {
+function BoardRows({ rows, onOpen, onBook, skip, plan = false }: {
   rows: Candidate[]
   onOpen: (patientId: number) => void
   onBook: (c: Candidate) => void
   skip: ReturnType<typeof useMutation<unknown, ApiError, number>>
+  /** «💎 План есть, не записались»: справа — остаток плана, сколько дней не был и звали ли после визита; кнопка — «Позвать» */
+  plan?: boolean
 }) {
   const [inviting, setInviting] = useState<number | null>(null)
   return (
@@ -385,7 +448,7 @@ function BoardRows({ rows, onOpen, onBook, skip }: {
             </>
           )}
           sub={reasonLine(c)}
-          meta={(c.planSom > 0 || c.invitedAt) && (
+          meta={plan ? <PlanMeta c={c} /> : (c.planSom > 0 || c.invitedAt) && (
             <>
               {c.planSom > 0 && <span className="num calm-meta-strong">{somText(c.planSom)}</span>}
               {c.invitedAt && <span>{invitedVerb(c)} {agoText(c.invitedAt)}</span>}
@@ -393,7 +456,7 @@ function BoardRows({ rows, onOpen, onBook, skip }: {
           )}
           action={inviting !== c.patientId && (
             <button type="button" className="btn" onClick={() => void again(c).then((ok) => ok && setInviting(c.patientId))}>
-              {c.reason === 'CANCELLED' ? 'Напомнить' : 'Пригласить'}</button>
+              {plan ? 'Позвать' : c.reason === 'CANCELLED' ? 'Напомнить' : 'Пригласить'}</button>
           )}
           menu={inviting !== c.patientId && (
             <RowMenu label={`Ещё: ${c.fullName ?? 'пациент'}`} items={[
@@ -405,6 +468,23 @@ function BoardRows({ rows, onOpen, onBook, skip }: {
         </CalmRow>
       ))}
     </ul>
+  )
+}
+
+/** Звали после последнего визита — то же правило, что у отбора «Звали — не записались» на сервере. */
+function invitedSinceVisit(c: Candidate): boolean {
+  return Boolean(c.invitedAt && (!c.lastVisit || new Date(c.invitedAt).getTime() > new Date(c.lastVisit).getTime()))
+}
+
+/** Справа в строке «План есть»: остаток плана (главное), сколько дней не был, звали ли после визита. */
+function PlanMeta({ c }: { c: Candidate }) {
+  const invited = invitedSinceVisit(c) && c.invitedAt
+  return (
+    <>
+      <span className="num calm-meta-strong">{somText(c.planSom)}</span>
+      <span>{c.lastVisit ? `не был ${daysSince(c.lastVisit)} дн.` : 'визитов не было'}</span>
+      <span className={invited ? undefined : 'cb-not-invited'}>{invited ? `${invitedVerb(c)} ${agoText(invited)}` : 'ещё не звали'}</span>
+    </>
   )
 }
 
