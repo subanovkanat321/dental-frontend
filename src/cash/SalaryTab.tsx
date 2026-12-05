@@ -34,20 +34,34 @@ function revenueOf(r: Row): string {
   return !isEmployee(r) ? 'выручки' : isAssistantRow(r) ? 'выручки его врачей' : 'выручки клиники'
 }
 
-/** Аренда кресла из условий: «30 000 сом в месяц» / «10% от выручки»; нет — ''. */
+/** Аренда кресла из условий: «30 000 сом в месяц» / «27 500 сом 10-го числа» / «10% от выручки»; нет — ''. */
 function rentText(r: Row): string {
-  if (r.rentFixedSom) return `${somText(r.rentFixedSom)} в месяц`
+  if (r.rentFixedSom) return r.rentDay ? `${somText(r.rentFixedSom)} ${r.rentDay}-го числа` : `${somText(r.rentFixedSom)} в месяц`
   const p = Number(r.rentPercent ?? 0)
   return p ? `${String(p).replace('.', ',')}% от выручки` : ''
 }
 
 const hasRent = (r: Row) => !!r.rentFixedSom || Number(r.rentPercent ?? 0) > 0
 
+/** «Техник и расходы врача»: кто платит — доля его расходов за месяц, которую вычитают из «К выплате». */
+const LAB_OPTIONS = [
+  { value: 100, label: 'Платит врач' },
+  { value: 50, label: 'Пополам' },
+  { value: 0, label: 'Платит клиника' },
+] as const
+const LAB_TEXT: Record<number, string> = { 100: 'платит врач', 50: 'пополам' }
+const LAB_HINT = 'Расходы на врача в «Касса → Расходы» за месяц: техник, лаборатория (заказы, оплаченные с расходом) и другие его статьи, кроме «Зарплаты»'
+
+const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' })
+/** «10 декабря» — день оплаты аренды в этом месяце. */
+const dayOfMonth = (month: string, day: number) => DAY_MONTH.format(new Date(`${month}-${String(day).padStart(2, '0')}T00:00:00Z`))
+
 function termsText(r: Row): string {
   const percent = Number(r.percent ?? 0)
   const of = `от ${revenueOf(r)}`
   const rent = rentText(r)
-  const minusRent = rent ? `, минус аренда кресла ${rent}` : ''
+  const lab = LAB_TEXT[r.labPercent] ? `, техник и расходы — ${LAB_TEXT[r.labPercent]}` : ''
+  const minusRent = (rent ? `, минус аренда кресла ${rent}` : '') + lab
   if (!isEmployee(r) && percent === 100 && !r.baseSom) return `вся выручка — врачу (100%)${minusRent}`
   const parts = [percent ? `${String(percent).replace('.', ',')}% ${of}` : '', r.baseSom ? `оклад ${somText(r.baseSom)}${r.byTimesheet ? ' по табелю' : ''}` : '']
   return (parts.filter(Boolean).join(' + ') || 'Условия не заданы') + minusRent
@@ -59,7 +73,8 @@ function errorText(e: ApiError | null): string | null {
 
 /**
  * «Касса → Зарплата»: к выплате врачу за месяц = оклад + процент от его выручки − аренда кресла (у
- * частного врача; больше заработка — «врач должен клинике», без отрицательной выплаты); регистратуре и админу
+ * частного врача; с днём оплаты — в текущем месяце с этого дня) − доля «Техник и расходы врача» (не в клинике
+ * «врачи работают независимо»); больше заработка — «врач должен клинике», без отрицательной выплаты; регистратуре и админу
  * без кресла — от выручки клиники; ассистенту — от выручки его врачей. Админ задаёт
  * условия и отмечает выплату (она же расход «Зарплата» — прибыль её учтёт); врач видит свою строку.
  * Считает сервер — здесь только показываем и отправляем.
@@ -85,8 +100,8 @@ export function SalaryTab({ seesAll, independent = false }: { seesAll: boolean; 
           </div>
         </div>
       </HeadTools>
-      <SalaryHowTo seesAll={seesAll} noTerms={rows.some((r) => !r.former && !Number(r.percent ?? 0) && !r.baseSom)} />
-      <SalaryCalc rows={rows.filter((r) => !r.former)} />
+      <SalaryHowTo seesAll={seesAll} independent={independent} noTerms={rows.some((r) => !r.former && !Number(r.percent ?? 0) && !r.baseSom)} />
+      <SalaryCalc rows={rows.filter((r) => !r.former)} independent={independent} />
       {list.isPending ? <Loading />
         : list.error ? <p className="error">{list.error.message}</p>
           : rows.length === 0 ? <EmptyState fill title="Врачей пока нет">Добавьте врачей в «Клиника → Персонал» — здесь появится их зарплата.</EmptyState> : (
@@ -110,7 +125,7 @@ function SalaryCard({ row: r, month, seesAll, independent }: { row: Row; month: 
   const [termsSaved, setTermsSaved] = useState(false)
   const left = Math.max(0, r.dueSom - r.paidSom)
   const noTerms = !Number(r.percent ?? 0) && !r.baseSom && !hasRent(r)
-  // Аренда больше заработка: врач должен клинике; сколько ещё не принёс
+  // Аренда (и техник) больше заработка: врач должен клинике; сколько ещё не принёс
   const owes = r.owesSom
   const owesLeft = Math.max(0, owes - r.rentReceivedSom)
   const cancelRent = useMutation<Row, ApiError>({
@@ -133,6 +148,7 @@ function SalaryCard({ row: r, month, seesAll, independent }: { row: Row; month: 
       <dl className="salary-sums">
         <div><dt>{!isEmployee(r) ? 'Выручка' : isAssistantRow(r) ? 'Выручка врачей' : 'Выручка клиники'}</dt><dd className="num">{somText(r.revenueSom)}</dd></div>
         {r.rentSom > 0 && <div><dt>Аренда кресла</dt><dd className="num">−{somText(r.rentSom)}</dd></div>}
+        {r.labSom > 0 && <div><dt>Техник и расходы</dt><dd className="num" aria-label="Техник и расходы врача">−{somText(r.labSom)}</dd></div>}
         {owes > 0
           ? <div><dt>Врач должен клинике</dt><dd className="num strong tone-bad" aria-label="Врач должен клинике">{somText(owes)}</dd></div>
           : <div><dt>К выплате</dt><dd className="num strong">{somText(r.dueSom)}</dd></div>}
@@ -140,9 +156,19 @@ function SalaryCard({ row: r, month, seesAll, independent }: { row: Row; month: 
           ? <div><dt>Получено от врача</dt><dd className="num">{somText(r.rentReceivedSom)}</dd></div>
           : <div><dt>Выплачено</dt><dd className="num">{somText(r.paidSom)}</dd></div>}
       </dl>
+      {/* День оплаты аренды ещё впереди: аренду пока не вычитаем — тихая строка, а не «−27 500» */}
+      {r.rentWaiting && !!r.rentFixedSom && !!r.rentDay && (
+        <p className="hint" aria-label="Аренда позже">Аренда {somText(r.rentFixedSom)} — с {dayOfMonth(month, r.rentDay)}: до этого дня в «К выплате» не вычитается.</p>
+      )}
+      {r.labPercent > 0 && r.labNoExpenseSom > 0 && (
+        <p className="hint small">
+          Ещё {somText(r.labNoExpenseSom)} оплачено технику в «Лаборатории» без расхода — не вычтено: если расход записали вручную на врача, он уже среди его расходов.
+        </p>
+      )}
       {owes > 0 && (
         <p className="tone-wait" role="note">
-          Аренда кресла ({somText(r.rentSom)}) больше заработка врача за месяц ({somText(r.earnedSom)}) — выплаты нет,
+          {r.labSom > 0 ? `Аренда кресла и техник (${somText(r.rentSom + r.labSom)})` : `Аренда кресла (${somText(r.rentSom)})`} больше заработка
+          врача за месяц ({somText(r.earnedSom)}) — выплаты нет,
           врач должен клинике {somText(owes)}.{r.rentReceivedSom > 0 && owesLeft > 0 && ` Осталось получить ${somText(owesLeft)}.`}
         </p>
       )}
@@ -192,21 +218,35 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
   // Аренда кресла — только у врача: нет, сумма в месяц или процент от его выручки
   const [rentKind, setRentKind] = useState<RentKind>(r.rentFixedSom ? 'fixed' : Number(r.rentPercent ?? 0) ? 'percent' : 'none')
   const [rent, setRent] = useState(r.rentFixedSom ? String(r.rentFixedSom) : Number(r.rentPercent ?? 0) ? String(Number(r.rentPercent)) : '')
-  const { dirty } = useDirty({ percent, base, rentKind, rent, byTimesheet })
+  // День оплаты аренды суммой: пусто — с 1-го
+  const [rentDay, setRentDay] = useState(r.rentDay ? String(r.rentDay) : '')
+  // «Техник и расходы врача» — только у врача и не в клинике «врачи работают независимо» (там врач платит технику сам)
+  const [lab, setLab] = useState<number>(r.labPercent ?? 0)
+  const withLab = !isEmployee(r) && !independent
+  const { dirty } = useDirty({ percent, base, rentKind, rent, byTimesheet, rentDay, lab })
   // Пример на выручке этого месяца — подсказка; настоящую сумму считает сервер после «Сохранить»
   const p = Number(percent.replace(',', '.') || 0)
   const revenue = r.revenueSom
   const earned = Number(base || 0) + Math.round(revenue * p / 100)
   const rentValue = Number(rent.replace(',', '.') || 0)
-  const rentSom = rentKind === 'fixed' ? rentValue : rentKind === 'percent' ? Math.round(revenue * rentValue / 100) : 0
-  const preview = earned - rentSom
+  const day = Number(rentDay || 0)
+  // Текущий месяц, а день оплаты ещё впереди — аренду пока не вычитаем (как сервер)
+  const today = todayIn()
+  const rentLater = rentKind === 'fixed' && day > 0 && month === today.slice(0, 7) && Number(today.slice(8, 10)) < day
+  const rentSom = rentLater ? 0 : rentKind === 'fixed' ? rentValue : rentKind === 'percent' ? Math.round(revenue * rentValue / 100) : 0
+  const labSom = withLab ? Math.round(r.expensesSom * lab / 100) : 0
+  const preview = earned - rentSom - labSom
   const of = revenueOf(r)
   const privatePreset = p === 100 && !Number(base || 0) && rentKind !== 'none'
   const save = useMutation<Row, ApiError>({
     mutationFn: () => {
       const body = {
         percent: Number(percent.replace(',', '.') || 0), baseSom: Number(base || 0), byTimesheet: byTimesheet && Number(base || 0) > 0,
-        ...(isEmployee(r) ? {} : { rentSom: rentKind === 'fixed' ? rentValue : 0, rentPercent: rentKind === 'percent' ? rentValue : 0 }),
+        ...(isEmployee(r) ? {} : {
+          rentSom: rentKind === 'fixed' ? rentValue : 0, rentPercent: rentKind === 'percent' ? rentValue : 0,
+          ...(rentKind === 'fixed' && day > 0 ? { rentDay: day } : {}),
+          labPercent: withLab ? lab : 0,
+        }),
       }
       return unwrap(r.assistantId != null
         ? api.PUT('/api/salaries/assistants/{telegramId}', { params: { path: { telegramId: r.assistantId }, query: { month } }, body })
@@ -262,7 +302,26 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
           )}
         </div>
       )}
+      {rentKind === 'fixed' && (
+        <label className="field rent-day"><span>Платит аренду: каждое</span>
+          <span className="rent-day-input">
+            <input inputMode="numeric" aria-label="День оплаты аренды" value={rentDay} placeholder="1" maxLength={2}
+              onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 2); setRentDay(v && Number(v) > 28 ? '28' : v === '0' ? '' : v) }} />
+            <span>число</span>
+          </span>
+          <span className="hint small">До этого дня аренда в «К выплате» не вычитается. Пусто — с 1-го.</span>
+        </label>
+      )}
       {rentKind !== 'none' && <p className="hint small">Аренду врач платит клинике: она вычитается из «К выплате». Сумма — за весь месяц, по дням не делится; процент — от той же выручки врача.</p>}
+      {withLab && (
+        <div className="field">
+          <span>Техник и расходы врача</span>
+          <div className="segments lab-share" role="group" aria-label="Техник и расходы врача">
+            {LAB_OPTIONS.map((o) => <button key={o.value} type="button" aria-pressed={lab === o.value} onClick={() => setLab(o.value)}>{o.label}</button>)}
+          </div>
+          <span className="hint small">{LAB_HINT}. Платит врач — вычитается вся сумма, пополам — половина.</span>
+        </div>
+      )}
       {/* Аренда кабинета, поделённая общим расходом, и аренда кресла здесь — одно и то же дважды */}
       {independent && !isEmployee(r) && (
         <p className="hint small" role="note">
@@ -277,7 +336,7 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
       </div>
       <p className="salary-preview" aria-label="Пример расчёта">
         За {monthTitle(month)}: {Number(base || 0) ? `${somText(Number(base))}${byTimesheet ? ' (по табелю — за отработанные дни)' : ''} + ` : ''}{String(p).replace('.', ',')}% от {somText(revenue)}
-        {rentSom > 0 && ` − аренда ${somText(rentSom)}`} = <b className="num">{preview < 0 ? `врач должен клинике ${somText(-preview)}` : somText(preview)}</b>
+        {rentSom > 0 && ` − аренда ${somText(rentSom)}`}{labSom > 0 && ` − техник и расходы ${somText(labSom)}`} = <b className="num">{preview < 0 ? `врач должен клинике ${somText(-preview)}` : somText(preview)}</b>
       </p>
       <div className="actions">
         <button type="button" className="btn ghost" onClick={onCancel}>Отмена</button>
@@ -345,7 +404,7 @@ function RentForm({ row: r, month, left, onDone, onCancel }: { row: Row; month: 
 }
 
 /** «Как это работает»: три шага — условия, расчёт, выплата. Пока условий нет — открыто само. */
-function SalaryHowTo({ seesAll, noTerms }: { seesAll: boolean; noTerms: boolean }) {
+function SalaryHowTo({ seesAll, independent, noTerms }: { seesAll: boolean; independent: boolean; noTerms: boolean }) {
   return (
     <details className="card-block salary-howto" open={seesAll && noTerms}>
       <summary>Как работает зарплата</summary>
@@ -353,7 +412,8 @@ function SalaryHowTo({ seesAll, noTerms }: { seesAll: boolean; noTerms: boolean 
         {seesAll && <li><b>Условия</b> — у каждого врача и сотрудника (ассистента, регистратуры, руководителя) своя кнопка «⚙️ Задать процент и оклад»: процент от выручки, оклад в месяц или оба. Задаются один раз; настраивает и выплачивает только руководитель.</li>}
         <li><b>Расчёт сам</b> — «К выплате» = оклад + процент от выручки за месяц. Выручка врача — оплаты пациентов за его приёмы; ассистента — оплаты за приёмы врачей, которым он помогает; регистратуры и руководителя — всей клиники (им обычно ставят только оклад).</li>
         <li><b>Оклад по табелю</b> — галочка в условиях: оклад начисляется за отработанные дни, «Табель» в карточке — сетка дней месяца. Рабочие дни берутся из графика (часы врача, смены сотрудника), отпуск и выходные — из «Перерывов и выходных»; больничный и прогул отмечает руководитель. Пример: оклад 30 000, отработано 20 из 22 дней → 27 273 сом.</li>
-        <li><b>Аренда кресла</b> — частный врач забирает выручку своих пациентов, но платит клинике аренду: сумму в месяц или процент от своей выручки. Она вычитается из «К выплате»; если аренда больше заработка — выплаты нет, а карточка покажет, сколько врач должен клинике.</li>
+        <li><b>Аренда кресла</b> — частный врач забирает выручку своих пациентов, но платит клинике аренду: сумму в месяц или процент от своей выручки. Она вычитается из «К выплате»; если аренда больше заработка — выплаты нет, а карточка покажет, сколько врач должен клинике. Сумме в месяц можно задать день оплаты («каждое 10 число»): в текущем месяце до этого дня аренда не вычитается, за прошлые месяцы — всегда целиком.</li>
+        {!independent && <li><b>Техник и расходы врача</b> — кто платит технику: врач, пополам или клиника (по умолчанию). Это расходы на врача в «Касса → Расходы» за месяц — техник, лаборатория (заказы, оплаченные с расходом) и другие его статьи, кроме «Зарплаты». Доля врача вычитается из «К выплате» — плитка «Техник и расходы».</li>}
         {seesAll && <li><b>Выплата</b> — в начале месяца выберите прошлый месяц и нажмите «Выплатить». Выплата сама запишется в «Расходы» как «Зарплата», прибыль её учтёт.</li>}
       </ol>
       <p className="hint">Пример: 30% + оклад 10 000 сом, выручка за месяц 200 000 сом → к выплате 10 000 + 60 000 = 70 000 сом.</p>
@@ -371,12 +431,15 @@ const percentText = (p: number) => `${String(p).replace('.', ',')}%`
  * об этом — подсказка под итогом. Выручку и условия можно взять из строки сотрудника: только
  * те строки, что этот человек уже видит на вкладке (врач — свою), доступ не шире.
  */
-function SalaryCalc({ rows }: { rows: Row[] }) {
+function SalaryCalc({ rows, independent }: { rows: Row[]; independent: boolean }) {
   const [from, setFrom] = useState('')
   const [revenue, setRevenue] = useState('')
   const [percent, setPercent] = useState('')
   const [base, setBase] = useState('')
   const [materials, setMaterials] = useState('')
+  // «Техник и расходы врача»: сумма его расходов и кто платит — как в условиях карточки
+  const [tech, setTech] = useState('')
+  const [techShare, setTechShare] = useState(0)
   const keyOf = (r: Row) => (r.doctorId != null ? `d${r.doctorId}` : `a${r.assistantId}`)
   const pick = (key: string) => {
     setFrom(key)
@@ -385,13 +448,16 @@ function SalaryCalc({ rows }: { rows: Row[] }) {
     setRevenue(r.revenueSom ? String(r.revenueSom) : '')
     setPercent(Number(r.percent ?? 0) ? String(Number(r.percent)) : '')
     setBase(r.baseSom ? String(r.baseSom) : '')
+    setTech(r.expensesSom ? String(r.expensesSom) : '')
+    setTechShare(r.labPercent ?? 0)
   }
   const rev = Number(revenue || 0)
   const p = Number(percent.replace(',', '.') || 0)
   const b = Number(base || 0)
   const m = Number(materials || 0)
   const net = Math.max(0, rev - m)
-  const result = b + Math.round((net * p) / 100)
+  const techSom = independent ? 0 : Math.round((Number(tech || 0) * techShare) / 100)
+  const result = b + Math.round((net * p) / 100) - techSom
   const of = m ? `(${somText(rev)} − ${somText(m)})` : somText(rev)
   return (
     <details className="card-block salary-calc">
@@ -414,12 +480,24 @@ function SalaryCalc({ rows }: { rows: Row[] }) {
           <input inputMode="numeric" value={base} placeholder="0 — без оклада" onChange={(e) => setBase(digits(e.target.value))} /></label>
         <label className="field"><span>Вычесть материалы/техника, сом</span>
           <input inputMode="numeric" value={materials} placeholder="необязательно" onChange={(e) => setMaterials(digits(e.target.value))} /></label>
+        {!independent && (
+          <label className="field"><span>Техник и расходы врача, сом</span>
+            <input inputMode="numeric" value={tech} placeholder="необязательно" onChange={(e) => setTech(digits(e.target.value))} /></label>
+        )}
       </div>
+      {!independent && Number(tech || 0) > 0 && (
+        <div className="segments lab-share" role="group" aria-label="Калькулятор: кто платит технику">
+          {LAB_OPTIONS.map((o) => <button key={o.value} type="button" aria-pressed={techShare === o.value} onClick={() => setTechShare(o.value)}>{o.label}</button>)}
+        </div>
+      )}
       <p className="salary-preview" aria-label="Результат калькулятора">
-        {b ? `${somText(b)} + ` : ''}{percentText(p)} × {of} = <b className="num">{somText(result)}</b>
+        {b ? `${somText(b)} + ` : ''}{percentText(p)} × {of}{techSom > 0 && ` − техник ${somText(techSom)}`} = <b className="num">{result < 0 ? `врач должен клинике ${somText(-result)}` : somText(result)}</b>
       </p>
       {m > rev && <p className="tone-wait small">Материалы больше выручки — процент считается от 0.</p>}
-      <p className="hint small">Это подсказка, а не начисление. «К выплате» в карточках считает сервер: оклад + процент от всей выручки, материалы и техника он не вычитает.</p>
+      <p className="hint small">
+        Это подсказка, а не начисление. «К выплате» в карточках считает сервер: оклад + процент от всей выручки (материалы до процента
+        он не вычитает) − аренда{independent ? '' : ' − доля «Техник и расходы врача», если она задана в условиях'}.
+      </p>
     </details>
   )
 }

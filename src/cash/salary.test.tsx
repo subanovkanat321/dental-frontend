@@ -18,10 +18,10 @@ afterEach(() => {
 
 test('зарплата: условия 30% + оклад, к выплате, выплатить — расход', async () => {
   // Вымышленные врачи; сервер считает сам, тест только отвечает тем, что сервер бы вернул
-  let dastan: Row = { doctorId: 2, doctor: 'Дастан Т.', percent: 0, baseSom: 0, revenueSom: 50000, dueSom: 0, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
-  const aigerim: Row = { doctorId: 1, doctor: 'Айгерим Садыкова', percent: 40, baseSom: 0, revenueSom: 20000, dueSom: 8000, paidSom: 8000, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
-  const asel: Row = { assistantId: 7201, doctor: 'Асель', position: 'ассистент', percent: 10, baseSom: 5000, revenueSom: 70000, dueSom: 12000, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
-  const zhamila: Row = { assistantId: 7203, doctor: 'Жамиля', position: 'регистратура', percent: 0, baseSom: 20000, revenueSom: 90000, dueSom: 20000, paidSom: 20000, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
+  let dastan: Row = { doctorId: 2, doctor: 'Дастан Т.', percent: 0, baseSom: 0, revenueSom: 50000, dueSom: 0, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
+  const aigerim: Row = { doctorId: 1, doctor: 'Айгерим Садыкова', percent: 40, baseSom: 0, revenueSom: 20000, dueSom: 8000, paidSom: 8000, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
+  const asel: Row = { assistantId: 7201, doctor: 'Асель', position: 'ассистент', percent: 10, baseSom: 5000, revenueSom: 70000, dueSom: 12000, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
+  const zhamila: Row = { assistantId: 7203, doctor: 'Жамиля', position: 'регистратура', percent: 0, baseSom: 20000, revenueSom: 90000, dueSom: 20000, paidSom: 20000, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
   const sent: unknown[] = []
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -73,11 +73,11 @@ test('зарплата: условия 30% + оклад, к выплате, вы
   expect(within(card).getByLabelText('Сумма выплаты, сом')).toHaveValue('25000')
   await user.click(within(card).getByRole('button', { name: 'Выплачено' }))
   expect(await within(card).findByText('✅ Выплачено')).toBeInTheDocument()
-  expect(sent).toEqual([{ percent: 30, baseSom: 10000, rentSom: 0, rentPercent: 0, byTimesheet: false }, { month: expect.stringMatching(/^\d{4}-\d{2}$/), amountSom: 25000 }])
+  expect(sent).toEqual([{ percent: 30, baseSom: 10000, rentSom: 0, rentPercent: 0, byTimesheet: false, labPercent: 0 }, { month: expect.stringMatching(/^\d{4}-\d{2}$/), amountSom: 25000 }])
 })
 
 test('бывший сотрудник: выплата месяца осталась в истории, без «Условий» и «Выплатить»', async () => {
-  const former: Row = { assistantId: 7202, doctor: 'Бермет (больше не работает)', percent: 0, baseSom: 0, revenueSom: 0, dueSom: 0, paidSom: 8000, former: true, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
+  const former: Row = { assistantId: 7202, doctor: 'Бермет (больше не работает)', percent: 0, baseSom: 0, revenueSom: 0, dueSom: 0, paidSom: 8000, former: true, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/appointments/debts', () => HttpResponse.json([])),
@@ -96,7 +96,7 @@ test('бывший сотрудник: выплата месяца остала�
 })
 
 test('калькулятор зарплаты: свои цифры, минус материалы, выручка из строки — ничего не отправляет', async () => {
-  const aigerim: Row = { doctorId: 1, doctor: 'Айгерим Садыкова', percent: 40, baseSom: 5000, revenueSom: 20000, dueSom: 13000, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
+  const aigerim: Row = { doctorId: 1, doctor: 'Айгерим Садыкова', percent: 40, baseSom: 5000, revenueSom: 20000, dueSom: 13000, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
   const sent: unknown[] = []
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -120,7 +120,7 @@ test('калькулятор зарплаты: свои цифры, минус �
   await user.type(c.getByLabelText('Вычесть материалы/техника, сом'), '20000')
   expect(c.getByLabelText('Результат калькулятора')).toHaveTextContent(/10\s000 сом \+ 30% × \(200\s000 сом − 20\s000 сом\) = 64\s000 сом/)
   // Честная подсказка: сервер материалы не вычитает
-  expect(c.getByText(/материалы и техника он не вычитает/)).toBeInTheDocument()
+  expect(c.getByText(/материалы до процента/)).toBeInTheDocument()
 
   // Выручка и условия — из строки сотрудника (материалы остаются)
   await choose(c.getByRole('combobox', { name: 'Взять выручку и условия' }), 'Айгерим Садыкова')
@@ -132,7 +132,7 @@ test('калькулятор зарплаты: свои цифры, минус �
 })
 
 test('условия у каждого свои: «Вся выручка — врачу (100%)» и «Только оклад» одной кнопкой', async () => {
-  let dastan: Row = { doctorId: 2, doctor: 'Дастан Т.', percent: 0, baseSom: 0, revenueSom: 50000, dueSom: 0, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
+  let dastan: Row = { doctorId: 2, doctor: 'Дастан Т.', percent: 0, baseSom: 0, revenueSom: 50000, dueSom: 0, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
   const sent: unknown[] = []
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -154,11 +154,11 @@ test('условия у каждого свои: «Вся выручка — в�
   expect(within(card).getByLabelText('Пример расчёта')).toHaveTextContent(/= 50\s000 сом/)
   await user.click(within(card).getByRole('button', { name: 'Сохранить' }))
   expect(await within(card).findByText('Условия: вся выручка — врачу (100%)')).toBeInTheDocument()
-  expect(sent).toEqual([{ percent: 100, baseSom: 0, rentSom: 0, rentPercent: 0, byTimesheet: false }])
+  expect(sent).toEqual([{ percent: 100, baseSom: 0, rentSom: 0, rentPercent: 0, byTimesheet: false, labPercent: 0 }])
 })
 
 test('аренда кресла: пресет «частный врач», сумма в месяц — «к выплате» за вычетом аренды', async () => {
-  let dastan: Row = { doctorId: 2, doctor: 'Дастан Т.', percent: 0, baseSom: 0, revenueSom: 50000, dueSom: 0, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
+  let dastan: Row = { doctorId: 2, doctor: 'Дастан Т.', percent: 0, baseSom: 0, revenueSom: 50000, dueSom: 0, paidSom: 0, former: false, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
   const sent: unknown[] = []
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -185,13 +185,13 @@ test('аренда кресла: пресет «частный врач», су�
   expect(await within(card).findByText('Условия: вся выручка — врачу (100%), минус аренда кресла 20 000 сом в месяц')).toBeInTheDocument()
   expect(card).toHaveTextContent(/Аренда кресла−20\s000 сом/)
   expect(card).toHaveTextContent(/К выплате30\s000 сом/)
-  expect(sent).toEqual([{ percent: 100, baseSom: 0, rentSom: 20000, rentPercent: 0, byTimesheet: false }])
+  expect(sent).toEqual([{ percent: 100, baseSom: 0, rentSom: 20000, rentPercent: 0, byTimesheet: false, labPercent: 0 }])
   // Обычная клиника — подсказки про общий расход нет
   expect(screen.queryByText(/записывайте общим расходом/)).toBeNull()
 })
 
 test('«врачи работают независимо»: у аренды кресла — подсказка про общий расход, чтобы не посчитать аренду дважды', async () => {
-  const dastan: Row = { doctorId: 2, doctor: 'Дастан Т.', percent: 100, baseSom: 0, revenueSom: 50000, dueSom: 30000, paidSom: 0, former: false, earnedSom: 50000, rentFixedSom: 20000, rentPercent: 0, rentSom: 20000, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0 }
+  const dastan: Row = { doctorId: 2, doctor: 'Дастан Т.', percent: 100, baseSom: 0, revenueSom: 50000, dueSom: 30000, paidSom: 0, former: false, earnedSom: 50000, rentFixedSom: 20000, rentPercent: 0, rentSom: 20000, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json({ ...me, doctorId: undefined, clinic: { ...me.clinic!, independentDoctors: true } })),
     http.get('*/api/appointments/debts', () => HttpResponse.json([])),
@@ -209,7 +209,7 @@ test('«врачи работают независимо»: у аренды кр
 test('аренда процентом в форме; аренда больше заработка — «врач должен клинике», получено от врача', async () => {
   let dastan: Row = {
     doctorId: 2, doctor: 'Дастан Т.', percent: 50, baseSom: 0, revenueSom: 50000, earnedSom: 25000,
-    rentFixedSom: 40000, rentPercent: 0, rentSom: 40000, dueSom: 0, owesSom: 15000, rentReceivedSom: 0, paidSom: 0, former: false, byTimesheet: false, baseAccruedSom: 0
+    rentFixedSom: 40000, rentPercent: 0, rentSom: 40000, dueSom: 0, owesSom: 15000, rentReceivedSom: 0, paidSom: 0, former: false, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false
   }
   const sent: unknown[] = []
   server.use(

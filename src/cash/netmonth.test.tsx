@@ -15,15 +15,15 @@ type Row = Schemas['NetMonthRow']
 /** Вымышленные врачи и суммы — как посчитал бы NetMonth на сервере. */
 const DASTAN: Row = {
   doctorId: 2, doctor: 'Дастан Т.', selfEmployed: true, revenueSom: 50000, earnedSom: 50000, rentSom: 20000, materialsSom: 300,
-  unpricedMaterials: 1, lossesSom: 0, expensesSom: 4000, sharedExpensesSom: 0, doctorNetSom: 25700, clinicSom: 20000, sharedSom: 10000, clinicAfterSharedSom: 10000, rentTwice: false,
+  unpricedMaterials: 1, lossesSom: 0, expensesSom: 4000, sharedExpensesSom: 0, doctorNetSom: 25700, clinicSom: 20000, sharedSom: 10000, clinicAfterSharedSom: 10000, rentTwice: false, labSom: 0,
 }
 const BERMET: Row = {
   doctorId: 3, doctor: 'Бермет К.', selfEmployed: false, revenueSom: 40000, earnedSom: 22000, rentSom: 0, materialsSom: 200,
-  unpricedMaterials: 0, lossesSom: 0, expensesSom: 3000, sharedExpensesSom: 0, clinicSom: 14800, sharedSom: 8000, clinicAfterSharedSom: 6800, rentTwice: false,
+  unpricedMaterials: 0, lossesSom: 0, expensesSom: 3000, sharedExpensesSom: 0, clinicSom: 14800, sharedSom: 8000, clinicAfterSharedSom: 6800, rentTwice: false, labSom: 0,
 }
 const TOTAL: Row = {
   doctor: 'Итого по врачам', selfEmployed: true, revenueSom: 90000, earnedSom: 72000, rentSom: 20000, materialsSom: 500,
-  unpricedMaterials: 1, lossesSom: 0, expensesSom: 7000, sharedExpensesSom: 0, doctorNetSom: 25700, clinicSom: 34800, sharedSom: 18000, clinicAfterSharedSom: 16800, rentTwice: false,
+  unpricedMaterials: 1, lossesSom: 0, expensesSom: 7000, sharedExpensesSom: 0, doctorNetSom: 25700, clinicSom: 34800, sharedSom: 18000, clinicAfterSharedSom: 16800, rentTwice: false, labSom: 0,
 }
 const REPORT: Schemas['NetMonthReport'] = {
   month: '2026-10', rows: [DASTAN, BERMET], total: TOTAL, generalExpensesSom: 18000, purchasedSom: 1000, clinicMaterialsSom: 200, usedSom: 500, lossesSom: 0,
@@ -39,7 +39,7 @@ function backend(who: Me, mine: Schemas['NetMonthMine']) {
     http.get('*/api/appointments/debts', () => HttpResponse.json([])),
     http.get('*/api/me/earnings', () => HttpResponse.json({
       date: '2026-11-18', month: '2026-11', hasTerms: true, percent: 100, baseSom: 0, todaySom: 0, todayRevenueSom: 0, monthSom: 30000,
-      monthRevenueSom: 50000, previousMonthSom: 0, workDaysLeft: 9, eveningSummary: true, rentSom: 20000,
+      monthRevenueSom: 50000, previousMonthSom: 0, workDaysLeft: 9, eveningSummary: true, rentSom: 20000, labSom: 0,
     } satisfies Schemas['EarningsView'])),
     http.get('*/api/me/net-month', () => HttpResponse.json(mine)),
     http.get('*/api/expenses', () => HttpResponse.json([])),

@@ -72,7 +72,7 @@ function EarningsView({ e }: { e: Earnings }) {
           <p className="hint">
             {percent > 0 ? `Сегодня — ${percentText(e.percent)} от принятых ${somText(e.todayRevenueSom)}. ` : 'Оклад — в итоге месяца, по дням его не делим. '}
             За {month} — {[e.baseSom ? `оклад ${somText(e.baseSom)}` : '', percent > 0 ? `${percentText(e.percent)} от ${somText(e.monthRevenueSom)}` : '']
-              .filter(Boolean).join(' + ')}{rent > 0 ? ` − аренда кресла ${somText(rent)}` : ''}, как «к выплате» в «Зарплате».
+              .filter(Boolean).join(' + ')}{rent > 0 ? ` − аренда кресла ${somText(rent)}` : ''}{e.labSom > 0 ? ` − техник и расходы ${somText(e.labSom)}` : ''}, как «к выплате» в «Зарплате».
           </p>
         )}
         {rent > 0 && (

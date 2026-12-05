@@ -1133,6 +1133,11 @@ button.timesheet-day:hover { border-color: var(--accent); }
 .timesheet-norm .field { flex: 0 1 220px; }
 .salary-sums dd { margin: 2px 0 0; font-size: .95rem; white-space: nowrap; }
 .salary-sums dd.strong { font-weight: 700; color: var(--link); }
+/* «Платит аренду: каждое [10] число» — короткое поле дня в строке с текстом */
+.rent-day-input { display: flex; align-items: center; gap: 8px; }
+.rent-day-input input { width: 4.5em; text-align: center; }
+/* «Техник и расходы врача»: три пункта поровну, на 390px текст переносится внутри пункта */
+.segments.lab-share button { min-width: 0; white-space: normal; line-height: 1.2; }
 .badge-ok { padding: 2px 10px; border-radius: 999px; background: var(--ok-bg); color: var(--ok-ink); font-size: .85rem; font-weight: 600; white-space: nowrap; }
 .total-line { margin: 4px 0; font-size: 1.05rem; }
 

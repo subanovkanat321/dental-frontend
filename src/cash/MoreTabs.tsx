@@ -13,6 +13,7 @@ import { MonthPicker } from '../layout/MonthPicker'
 import { HeadTools } from '../layout/PageHead'
 import { Select } from '../layout/Select'
 import { NetMonthTable } from './NetMonthTable'
+import { rentHint } from './rentHint'
 import { ExpenseForm } from './ExpenseForm'
 import { SharedExpenses } from './SharedExpenses'
 import { canShareExpenses } from '../lib/roles'
@@ -40,6 +41,7 @@ function errorText(e: ApiError | null): string | null {
 
 const scope = (doctorId: number | null) => (doctorId == null ? {} : { doctorId })
 
+
 /**
  * Прибыль клиники: выручка + аренда кресла, полученная от врачей, − материалы по списанию (по средней цене
  * покупки) − потери и пересчёт − расходы. Закупки склада — справочно: деньги ушли, а материал ещё на полке.
@@ -61,6 +63,16 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
     queryKey: ['expenses', month, doctorId],
     queryFn: () => unwrap(api.GET('/api/expenses', { params: { query: { ...range, ...scope(doctorId) } } })),
   })
+  // Аренда кресла выбранного врача — из его строки «Зарплаты» (тот же запрос, что у вкладки): руководителю — любой
+  // врач, врачу — только он сам; остальным сервер отвечает 403, и подсказки просто нет
+  const salaryVisible = doctorId != null && (seesAll || doctorId === me.doctorId)
+  const salaries = useQuery({
+    queryKey: ['salaries', month],
+    queryFn: () => unwrap(api.GET('/api/salaries', { params: { query: { month } } })),
+    enabled: salaryVisible,
+    retry: false,
+  })
+  const rent = salaryVisible ? rentHint(salaries.data?.find((r) => r.doctorId === doctorId), Boolean(me.clinic?.independentDoctors)) : null
   const spending = useQuery({
     queryKey: ['spending', month],
     queryFn: () => unwrap(api.GET('/api/supplies/spending', { params: { query: range } })),
@@ -105,6 +117,7 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
       <section className="card-block" aria-label={`Расходы · ${monthTitle(month)}`}>
         <h2>Итого за {monthTitle(month)}</h2>
         <p className="total" aria-label="Расходы за месяц">{somText(total)}</p>
+        {rent && <p className="hint small" role="note" aria-label="Аренда кресла">{rent}</p>}
         {/* Структура расходов месяца — бублик: целое (итог месяца) на статьи с одного взгляда. До 6
             статей — каждая своим цветом, больше — мелкие в «Другое» (их список — в подсказке строки
             и в фильтре «Статья расходов» ниже). Нажатие на статью — фильтр списка, ещё раз — все. */}

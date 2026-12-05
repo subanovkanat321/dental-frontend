@@ -24277,6 +24277,14 @@
           },
           "byTimesheet" : {
             "type" : "boolean"
+          },
+          "labPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rentDay" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -24355,9 +24363,32 @@
           "baseAccruedSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "labPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expensesSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "labSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "labNoExpenseSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rentDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rentWaiting" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "baseAccruedSom", "baseSom", "byTimesheet", "dueSom", "earnedSom", "former", "owesSom", "paidSom", "rentFixedSom", "rentReceivedSom", "rentSom", "revenueSom" ]
+        "required" : [ "baseAccruedSom", "baseSom", "byTimesheet", "dueSom", "earnedSom", "expensesSom", "former", "labNoExpenseSom", "labPercent", "labSom", "owesSom", "paidSom", "rentFixedSom", "rentReceivedSom", "rentSom", "rentWaiting", "revenueSom" ]
       },
       "TimesheetControllerNormRequest" : {
         "properties" : {
@@ -27155,9 +27186,13 @@
           "rentSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "labSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "baseSom", "eveningSummary", "hasTerms", "monthRevenueSom", "monthSom", "previousMonthSom", "rentSom", "todayRevenueSom", "todaySom", "workDaysLeft" ]
+        "required" : [ "baseSom", "eveningSummary", "hasTerms", "labSom", "monthRevenueSom", "monthSom", "previousMonthSom", "rentSom", "todayRevenueSom", "todaySom", "workDaysLeft" ]
       },
       "EarningsControllerEvening" : {
         "properties" : {
@@ -41202,9 +41237,13 @@
           },
           "rentTwice" : {
             "type" : "boolean"
+          },
+          "labSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "clinicSom", "earnedSom", "expensesSom", "lossesSom", "materialsSom", "rentSom", "rentTwice", "revenueSom", "selfEmployed", "sharedExpensesSom", "unpricedMaterials" ]
+        "required" : [ "clinicSom", "earnedSom", "expensesSom", "labSom", "lossesSom", "materialsSom", "rentSom", "rentTwice", "revenueSom", "selfEmployed", "sharedExpensesSom", "unpricedMaterials" ]
       },
       "AccountDeletionPreview" : {
         "properties" : {

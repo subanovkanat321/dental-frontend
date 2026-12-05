@@ -10690,6 +10690,10 @@ export interface components {
             rentSom?: number;
             rentPercent?: number;
             byTimesheet?: boolean;
+            /** Format: int32 */
+            labPercent?: number;
+            /** Format: int32 */
+            rentDay?: number;
         };
         SalaryControllerSalaryRow: {
             /** Format: int64 */
@@ -10726,6 +10730,17 @@ export interface components {
             normDays?: number;
             /** Format: int64 */
             baseAccruedSom: number;
+            /** Format: int32 */
+            labPercent: number;
+            /** Format: int64 */
+            expensesSom: number;
+            /** Format: int64 */
+            labSom: number;
+            /** Format: int64 */
+            labNoExpenseSom: number;
+            /** Format: int32 */
+            rentDay?: number;
+            rentWaiting: boolean;
         };
         TimesheetControllerNormRequest: {
             /** Format: int64 */
@@ -11855,6 +11870,8 @@ export interface components {
             eveningSummary: boolean;
             /** Format: int64 */
             rentSom: number;
+            /** Format: int64 */
+            labSom: number;
         };
         EarningsControllerEvening: {
             eveningSummary?: boolean;
@@ -17369,6 +17386,8 @@ export interface components {
             /** Format: int64 */
             clinicAfterSharedSom?: number;
             rentTwice: boolean;
+            /** Format: int64 */
+            labSom: number;
         };
         AccountDeletionPreview: {
             allowed: boolean;
