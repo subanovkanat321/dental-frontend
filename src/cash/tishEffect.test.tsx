@@ -90,7 +90,7 @@ test('врач не видит «Tish принёс» и не запрашива�
 test('отчёт за месяц: строка «Tish принёс» со ссылкой на правила; нет эффекта — строки нет', async () => {
   const view = (tish?: Effect): Schemas['MonthReportView'] => ({
     month: '2026-11',
-    current: { month: '2026-11', revenueSom: 30000, debtSom: 0, rentReceivedSom: 0, booked: 5, done: 3, cancelled: 1, noShow: 1, noShowPercent: 25, newPatients: 2, returningPatients: 1, avgCheckSom: 10000, doctorsLoadPercent: 42 },
+    current: { month: '2026-11', revenueSom: 30000, debtSom: 0, rentReceivedSom: 0, booked: 5, done: 3, cancelled: 1, noShow: 1, noShowPercent: 25, newPatients: 2, returningPatients: 1, avgCheckSom: 10000, doctorsLoadPercent: 42, independent: false, rentUnpaidDoctors: 0 },
     doctors: [], chairs: [], topServices: [], sources: [], conclusions: [], autoSend: false, empty: false, tish,
   })
   let tish: Effect | undefined = EFFECT
