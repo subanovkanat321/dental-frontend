@@ -228,7 +228,8 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
       {!telegram && !phone && <p className="hint small">Пациент не в Telegram и без телефона — отправить некуда, распечатайте.</p>}
       {!telegram && phone && items.length > 0 && (itself ? (
         <p className="hint small">Tish отправит сам в WhatsApp с номера клиники{docs.length ? `: ${docs.join(', ')} — картинкой` : ''}
-          {plan ? `${docs.length ? ', ' : ': '}план лечения — ссылкой` : ''}. Статус — «📲 WhatsApp» в карточке приёма.</p>
+          {plan ? `${docs.length ? ', ' : ': '}план лечения — ссылкой` : ''}
+          {items.includes('RECEIPT') && a.debtSom > 0 ? '; остался долг — следом QR для оплаты картинкой, если он задан' : ''}. Статус — «📲 WhatsApp» в карточке приёма.</p>
       ) : (
         <p className="hint small">Откроется WhatsApp с одним текстом{links.length ? `: ${links.join(', ')} — ${links.length > 1 ? 'ссылками' : 'ссылкой'}` : ''}.</p>
       ))}

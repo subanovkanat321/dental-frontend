@@ -270,10 +270,11 @@ test('вопросы из WhatsApp: пометка в списке; окно 24 
   expect(answers).toHaveLength(1)
 })
 
-test('фото и голосовое из WhatsApp — вложения в вопросе: картинка и плеер, файл — по запросу с входом, не по прямой ссылке', async () => {
+test('фото и голосовое из WhatsApp — вложения в вопросе: картинка и плеер с расшифровкой, файл — по запросу с входом, не по прямой ссылке', async () => {
   window.location.hash = '/patients'
   const q: Question = {
-    id: 31, channel: 'WHATSAPP', files: [{ id: 5, kind: 'IMAGE' }, { id: 6, kind: 'AUDIO' }], waWindowOpen: true, waPhone: '996555700002',
+    id: 31, channel: 'WHATSAPP', files: [{ id: 5, kind: 'IMAGE' }, { id: 6, kind: 'AUDIO', transcript: 'Вымышленная расшифровка: можно завтра в десять?' }],
+    waWindowOpen: true, waPhone: '996555700002',
     patientId: 4, patientName: 'Тест Нурай', status: 'NEW', text: '📷 Фото: вымышленная подпись', createdAt: '2026-11-03T04:10:00Z',
   }
   const asked: string[] = []
@@ -299,5 +300,8 @@ test('фото и голосовое из WhatsApp — вложения в во�
   const files = await within(panel).findByRole('list', { name: 'Вложения пациента' })
   expect(await within(files).findByRole('img', { name: 'Фото пациента 1' })).toHaveAttribute('src', 'blob:file')
   await waitForSlow(() => expect(files.querySelector('audio')).not.toBeNull())
+  // Распознанное голосовое (V326 бэкенда) — расшифровка под плеером
+  expect(within(files).getByText('Вымышленная расшифровка: можно завтра в десять?')).toBeInTheDocument()
+  expect(within(files).getByText('Расшифровка:')).toBeInTheDocument()
   expect(asked.sort()).toEqual(['5', '6'])
 })

@@ -1540,6 +1540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/whatsapp/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["voice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/whatsapp/ai": {
         parameters: {
             query?: never;
@@ -12197,6 +12213,8 @@ export interface components {
             signup?: components["schemas"]["WhatsAppSignupConfig"];
             embedded: boolean;
             coexistence: boolean;
+            voiceText: boolean;
+            voiceAvailable: boolean;
         };
         WhatsAppAdminFlowView: {
             published: boolean;
@@ -12230,6 +12248,9 @@ export interface components {
             appId?: string;
             configId?: string;
             graphVersion?: string;
+        };
+        WhatsAppControllerVoice: {
+            on?: boolean;
         };
         WhatsAppControllerAi: {
             on?: boolean;
@@ -14004,6 +14025,7 @@ export interface components {
             id: number;
             /** @enum {string} */
             kind?: "IMAGE" | "AUDIO";
+            transcript?: string;
         };
         QuestionControllerAnswer: {
             text?: string;
@@ -16558,7 +16580,7 @@ export interface components {
         };
         AiUsageStoreKindRow: {
             /** @enum {string} */
-            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "STAFF_ASSIST" | "CONCERN" | "SUPPORT" | "OTHER";
+            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "STAFF_ASSIST" | "CONCERN" | "VOICE_TEXT" | "SUPPORT" | "OTHER";
             label?: string;
             /** Format: int64 */
             actions: number;
@@ -21644,6 +21666,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WhatsAppControllerKinds"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppAdminClinicView"];
+                };
+            };
+        };
+    };
+    voice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppControllerVoice"];
             };
         };
         responses: {

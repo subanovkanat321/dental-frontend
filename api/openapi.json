@@ -4394,6 +4394,34 @@
         }
       }
     },
+    "/api/clinic/whatsapp/voice" : {
+      "put" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "voice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppControllerVoice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminClinicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/whatsapp/ai" : {
       "put" : {
         "tags" : [ "whats-app-controller" ],
@@ -28119,9 +28147,15 @@
           },
           "coexistence" : {
             "type" : "boolean"
+          },
+          "voiceText" : {
+            "type" : "boolean"
+          },
+          "voiceAvailable" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "aiAnswers", "aiReady", "available", "coexistence", "confirmation", "connected", "embedded", "reminder", "soon" ]
+        "required" : [ "aiAnswers", "aiReady", "available", "coexistence", "confirmation", "connected", "embedded", "reminder", "soon", "voiceAvailable", "voiceText" ]
       },
       "WhatsAppAdminFlowView" : {
         "properties" : {
@@ -28199,6 +28233,13 @@
           },
           "graphVersion" : {
             "type" : "string"
+          }
+        }
+      },
+      "WhatsAppControllerVoice" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
           }
         }
       },
@@ -32554,6 +32595,9 @@
           "kind" : {
             "type" : "string",
             "enum" : [ "IMAGE", "AUDIO" ]
+          },
+          "transcript" : {
+            "type" : "string"
           }
         },
         "required" : [ "id" ]
@@ -39164,7 +39208,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "STAFF_ASSIST", "CONCERN", "SUPPORT", "OTHER" ]
+            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "STAFF_ASSIST", "CONCERN", "VOICE_TEXT", "SUPPORT", "OTHER" ]
           },
           "label" : {
             "type" : "string"

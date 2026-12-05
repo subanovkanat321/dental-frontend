@@ -68,6 +68,10 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
     mutationFn: (on) => unwrap(api.PUT('/api/clinic/whatsapp/ai', { body: { on } })),
     onSuccess: (now) => client.setQueryData(WHATSAPP_KEY, now),
   })
+  const voice = useMutation<ClinicWhatsApp, ApiError, boolean>({
+    mutationFn: (on) => unwrap(api.PUT('/api/clinic/whatsapp/voice', { body: { on } })),
+    onSuccess: (now) => client.setQueryData(WHATSAPP_KEY, now),
+  })
   const flow = useMutation<ClinicWhatsApp, ApiError>({
     mutationFn: () => unwrap(api.POST('/api/clinic/whatsapp/flow')),
     onSuccess: (now) => client.setQueryData(WHATSAPP_KEY, now),
@@ -82,7 +86,7 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
     },
   })
   const data = wa.data
-  const error = save.error ?? submit.error ?? refresh.error ?? ai.error ?? flow.error ?? disconnect.error
+  const error = save.error ?? submit.error ?? refresh.error ?? ai.error ?? voice.error ?? flow.error ?? disconnect.error
   return (
     <section className="schedule-main">
       <SubHeader title="WhatsApp" onBack={onBack} />
@@ -124,6 +128,19 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
             {data.aiAnswers && !data.aiReady && <p className="tone-wait small" role="status">Пока не отвечает: включите «ИИ отвечает пациентам» в «Настройки → ИИ».
               До тех пор вопросы идут сотрудникам, как раньше.</p>}
           </section>
+          {data.voiceAvailable && (
+            <section className="card-block form" aria-label="Голосовые сообщения">
+              <h3>Голосовые сообщения</h3>
+              <label className="check">
+                <input type="checkbox" checked={data.voiceText} disabled={voice.isPending} onChange={(e) => voice.mutate(e.target.checked)} />
+                <span><strong>Распознавать голосовые</strong><span className="hint"> — голосовое пациента превращается в текст: в «Пациенты →
+                  Вопросы» под плеером видна расшифровка, а Tish отвечает на него как на текст («записаться» голосом — ссылка на запись,
+                  ИИ-администратор — если включён). Не распознал — голосовое придёт вам, как сейчас.</span></span>
+              </label>
+              <p className="hint small">Звук уходит во внешний сервис распознавания речи — это передача персональных данных: включайте, если
+                в согласии пациента на обработку данных это есть (ГАЗПД). Русский распознаётся хорошо, кыргызский — хуже.</p>
+            </section>
+          )}
           {data.flow && <FlowBlock flow={data.flow} busy={flow.isPending} onPublish={() => flow.mutate()} />}
           {data.bookingLink && <BookingLink link={data.bookingLink} />}
           <section className="card-block form" aria-label="Что отправлять">

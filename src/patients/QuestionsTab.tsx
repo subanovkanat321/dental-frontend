@@ -268,6 +268,8 @@ type FileRef = Question['files'][number]
 /**
  * Фото и голосовые пациента из WhatsApp (V325 бэкенда): файл грузится с заголовком сайта (fetchBlob) и показывается тут же —
  * фото картинкой (нажать — открыть целиком), голосовое — плеером. По фото ИИ не судит: смотрит администратор или врач.
+ * Клиника включила «Распознавать голосовые» (V326 бэкенда) — под плеером «Расшифровка: …» (сервис распознавания может ошибиться:
+ * сомневаетесь — прослушайте).
  */
 function QuestionFiles({ questionId, files }: { questionId: number; files: FileRef[] }) {
   return (
@@ -295,14 +297,16 @@ function QuestionFile({ questionId, file, n }: { questionId: number; file: FileR
   }, [questionId, file.id])
   const image = file.kind === 'IMAGE'
   const label = image ? `Фото пациента ${n}` : `Голосовое сообщение ${n}`
-  if (failed) return <li className="hint small">{image ? '📷' : '🎤'} Не открылось — посмотрите в WhatsApp</li>
+  if (failed) return <li className="hint small">{image ? '📷' : '🎤'} Не открылось — посмотрите в WhatsApp
+    {!image && file.transcript && <p className="question-transcript small">Расшифровка: {file.transcript}</p>}</li>
   if (!url) return <li aria-label={label}><Spinner /></li>
   return (
-    <li>
+    <li className={!image && file.transcript ? 'question-voice' : undefined}>
       {image
         ? <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${label} — открыть целиком`}>
           <img className="question-photo" src={url} alt={label} /></a>
         : <audio className="question-audio" controls preload="metadata" src={url} aria-label={label} />}
+      {!image && file.transcript && <p className="question-transcript small"><span className="hint">Расшифровка:</span> {file.transcript}</p>}
     </li>
   )
 }

@@ -12,7 +12,7 @@ type View = Schemas['WhatsAppAdminClinicView']
 
 const connected: View = {
   available: true, connected: true, displayPhone: '+996 555 900 900', confirmation: true, reminder: true, soon: true,
-  aiAnswers: false, aiReady: true, embedded: false, coexistence: false,
+  aiAnswers: false, aiReady: true, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false,
   templates: [
     { name: 'appointment_confirmation', kind: 'CONFIRMATION', lang: 'ru', status: 'APPROVED' },
     { name: 'appointment_reminder', kind: 'REMINDER', lang: 'ru', status: 'APPROVED' },
@@ -27,7 +27,7 @@ const connected: View = {
 
 const notConnected: View = {
   available: false, connected: false, confirmation: true, reminder: true, soon: true, templates: [], recent: [],
-  aiAnswers: false, aiReady: false, embedded: false, coexistence: false,
+  aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false,
 }
 
 function backend(view: View) {
@@ -158,6 +158,34 @@ test('«ИИ-администратор в WhatsApp»: галочка уходи
   await userEvent.click(check)
   await waitForSlow(() => expect(puts).toEqual([{ on: true }]))
   expect(await within(box).findByRole('status')).toHaveTextContent('«Настройки → ИИ»')
+})
+
+test('«Распознавать голосовые»: только если настроено на сервере; галочка уходит на сервер, рядом — про внешний сервис и ГАЗПД', async () => {
+  const puts: unknown[] = []
+  backend({ ...connected, voiceAvailable: true })
+  server.use(http.put('*/api/clinic/whatsapp/voice', async ({ request }) => {
+    const body = (await request.json()) as Schemas['WhatsAppControllerVoice']
+    puts.push(body)
+    return HttpResponse.json({ ...connected, voiceAvailable: true, voiceText: Boolean(body.on) } satisfies View)
+  }))
+  renderApp()
+  openItem('whatsapp')
+  const box = await screen.findByRole('region', { name: 'Голосовые сообщения' })
+  expect(box).toHaveTextContent('внешний сервис распознавания')
+  expect(box).toHaveTextContent('ГАЗПД')
+  const check = within(box).getByRole('checkbox', { name: /Распознавать голосовые/ })
+  expect(check).not.toBeChecked()
+  await userEvent.click(check)
+  await waitForSlow(() => expect(puts).toEqual([{ on: true }]))
+  await waitForSlow(() => expect(check).toBeChecked())
+})
+
+test('«Распознавать голосовые» не показываем, пока на сервере не настроено', async () => {
+  backend(connected)
+  renderApp()
+  openItem('whatsapp')
+  await screen.findByRole('region', { name: 'ИИ-администратор' })
+  expect(screen.queryByRole('region', { name: 'Голосовые сообщения' })).not.toBeInTheDocument()
 })
 
 test('«Форма записи в WhatsApp»: опубликовать, ошибка Meta и что мешает', async () => {
