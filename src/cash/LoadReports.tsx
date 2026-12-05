@@ -1,15 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { datesText } from '../lib/compare'
 import { percents } from '../lib/parts'
-import { addDays, monthRange, somText, todayIn, weekStart } from '../lib/time'
+import { somText } from '../lib/time'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { CHANNEL_TITLE } from '../patients/leadsApi'
 
-type Kind = 'week' | 'month' | 'custom'
 type Range = { from: string; to: string }
 
 /** Загрузка ниже — «есть свободные окна» (подсвечиваем). */
@@ -22,57 +19,28 @@ function hoursText(minutes: number): string {
   return `${String(h).replace('.', ',')} ч`
 }
 
-/** Неделя и месяц — целиком (с днями впереди: загрузка — это и уже записанное), свои даты — до года. */
-function rangeOf(kind: Kind, custom: Range, today = todayIn()): Range {
-  if (kind === 'week') {
-    const from = weekStart(today)
-    return { from, to: addDays(from, 6) }
-  }
-  if (kind === 'month') return monthRange(today.slice(0, 7))
-  return custom
-}
-
 /**
  * «Загрузка врачей и кресел» и «Конверсия пациентов» (шаг 5Б, опыт Dentist Plus) — два вопроса руководителя за
- * неделю, месяц или свои даты: хватает ли записей на рабочие часы и доходят ли пациенты до лечения. Всё считает
- * сервер (часы, перерывы, выходные, кто что видит); здесь — только рисуем. doctorId — врач из шапки «Кассы».
+ * период: хватает ли записей на рабочие часы и доходят ли пациенты до лечения. Период — общий переключатель
+ * «Аналитики» (с 2026-12-05 один на экран); неделя и месяц — целиком, с днями впереди: загрузка — это и уже
+ * записанное. Всё считает сервер (часы, перерывы, выходные, кто что видит); здесь — только рисуем.
+ * doctorId — врач из шапки «Кассы».
  */
-export function LoadReports({ doctorId, leads = false }: {
+export function LoadReports({ range, label, doctorId, leads = false }: {
+  range: Range
+  /** Подпись периода к заголовкам: «за эту неделю», «· декабрь 2026» */
+  label: string
   doctorId: number | null
   /** «Обращения → записаны» (шаг 8Б) — руководителю и регистратуре, по всей клинике (обращения ещё ничьи — без врача) */
   leads?: boolean
 }) {
-  const [kind, setKind] = useState<Kind>('week')
-  const today = todayIn()
-  const [custom, setCustom] = useState<Range>({ from: addDays(today, -29), to: today })
-  const range = rangeOf(kind, custom, today)
-  const valid = range.from <= range.to && range.from >= addDays(range.to, -366)
   const scope = doctorId == null ? {} : { doctorId }
   return (
-    <>
-      <div className="analytics-filter load-filter" role="group" aria-label="Период загрузки и конверсии">
-        <div className="segments">
-          <button type="button" aria-pressed={kind === 'week'} onClick={() => setKind('week')}>Эта неделя</button>
-          <button type="button" aria-pressed={kind === 'month'} onClick={() => setKind('month')}>Этот месяц</button>
-          <button type="button" aria-pressed={kind === 'custom'} onClick={() => setKind('custom')}>Свои даты</button>
-        </div>
-        {kind === 'custom' ? (
-          <span className="load-dates">
-            <label>с <input type="date" aria-label="С какого дня" value={custom.from} max={custom.to}
-              onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} /></label>
-            <label>по <input type="date" aria-label="По какой день" value={custom.to} min={custom.from}
-              onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} /></label>
-          </span>
-        ) : <span className="head-note">{datesText(range)} — вместе с уже записанным впереди</span>}
-      </div>
-      {!valid ? <p className="error">Период — до года, «с» не позже «по».</p> : (
-        <div className="chart-pair">
-          <LoadChart range={range} scope={scope} />
-          <ConversionChart range={range} scope={scope} />
-          {leads && doctorId == null && <LeadConversionChart range={range} />}
-        </div>
-      )}
-    </>
+    <div className="chart-pair">
+      <LoadChart range={range} label={label} scope={scope} />
+      <ConversionChart range={range} label={label} scope={scope} />
+      {leads && doctorId == null && <LeadConversionChart range={range} label={label} />}
+    </div>
   )
 }
 
@@ -102,7 +70,7 @@ function LoadBars({ rows, label }: { rows: LoadRow[]; label: string }) {
  * Загрузка: рабочие часы врача (часы работы минус перерывы, выходные, отпуск), сколько занято записями и сколько
  * состоялось; самые свободные — сверху. Кресла — когда клиника открыта или работает врач кресла.
  */
-function LoadChart({ range, scope }: { range: Range; scope: { doctorId?: number } }) {
+function LoadChart({ range, label, scope }: { range: Range; label: string; scope: { doctorId?: number } }) {
   const data = useQuery({
     queryKey: ['load-report', range.from, range.to, scope.doctorId ?? null],
     queryFn: () => unwrap(api.GET('/api/appointments/load', { params: { query: { ...range, ...scope } } })),
@@ -117,7 +85,7 @@ function LoadChart({ range, scope }: { range: Range; scope: { doctorId?: number 
   }))
   return (
     <section className="card-block chart" aria-label="Загрузка врачей и кресел">
-      <h2>Загрузка врачей{chairs.length ? ' и кресел' : ''}</h2>
+      <h2>Загрузка врачей{chairs.length ? ' и кресел' : ''} {label}</h2>
       {data.isPending ? <Loading />
         : data.error ? <p className="error">{data.error.message}</p>
           : !doctors.length || !r ? <EmptyState compact title="Врачей с часами работы за этот период нет" />
@@ -142,7 +110,7 @@ function LoadChart({ range, scope }: { range: Range; scope: { doctorId?: number 
 }
 
 /** Конверсия: записались → пришли → отменили / не пришли → продолжили лечение; новые и постоянные; средний чек. */
-function ConversionChart({ range, scope }: { range: Range; scope: { doctorId?: number } }) {
+function ConversionChart({ range, label, scope }: { range: Range; label: string; scope: { doctorId?: number } }) {
   const data = useQuery({
     queryKey: ['conversion-report', range.from, range.to, scope.doctorId ?? null],
     queryFn: () => unwrap(api.GET('/api/appointments/conversion', { params: { query: { ...range, ...scope } } })),
@@ -150,7 +118,7 @@ function ConversionChart({ range, scope }: { range: Range; scope: { doctorId?: n
   const c = data.data
   return (
     <section className="card-block chart" aria-label="Конверсия пациентов">
-      <h2>Конверсия пациентов</h2>
+      <h2>Конверсия пациентов {label}</h2>
       {data.isPending ? <Loading />
         : data.error ? <p className="error">{data.error.message}</p>
           : !c || c.booked === 0 ? <EmptyState compact title="Записей за этот период нет" />
@@ -208,7 +176,7 @@ function ConversionBody({ c }: { c: Schemas['OwnerReportsConversionView'] }) {
  * «Обращения → записаны» (шаг 8Б): обращения за период (по дню обращения) по каналу — сколько всего и сколько дошли до
  * записи. Только числа; больше обращений — выше.
  */
-function LeadConversionChart({ range }: { range: Range }) {
+function LeadConversionChart({ range, label }: { range: Range; label: string }) {
   const data = useQuery({
     queryKey: ['leads', 'conversion', range.from, range.to],
     queryFn: () => unwrap(api.GET('/api/leads/conversion', { params: { query: range } })),
@@ -216,7 +184,7 @@ function LeadConversionChart({ range }: { range: Range }) {
   const c = data.data
   return (
     <section className="card-block chart" aria-label="Обращения → записаны">
-      <h2>Обращения → записаны</h2>
+      <h2>Обращения → записаны {label}</h2>
       {data.isPending ? <Loading />
         : data.error ? <p className="error">{data.error.message}</p>
           : !c || c.total === 0 ? <EmptyState compact title="Обращений за этот период нет">Добавляют в «Пациенты» → «Обращения».</EmptyState>

@@ -1026,6 +1026,7 @@ svg.photo-empty { overflow: hidden; }
 .analytics-filter .segments { min-width: 200px; }
 .analytics-filter .segments button { padding-inline: 12px; white-space: nowrap; }
 .chart h2 { margin-bottom: 4px; }
+.chart h2 .chart-window { font-weight: 500; white-space: nowrap; }
 .chart-headline { margin: 0 0 10px; font-size: 1.05rem; }
 .chart-headline b { font-size: 1.5rem; }
 .vbars { display: flex; align-items: stretch; gap: 2px; height: 180px; padding-top: 18px; }
@@ -1260,6 +1261,9 @@ button.timesheet-day:hover { border-color: var(--accent); }
 .setup-hint .setup-steps { margin-bottom: 6px; }
 .setup-hint p { margin: 4px 0; }
 
+/* «К оплате на кассе» и «Долги» (2026-12-05): строка под заголовком — чем списки отличаются; прошлые «на кассу» в долгах — пометкой */
+.cash-list-hint { margin: -2px 0 8px; max-width: 75ch; }
+.missed-chip { margin-left: 6px; white-space: nowrap; vertical-align: middle; }
 /* «Касса» и «По приёмам» рядом: две суммы периода, на телефоне — одна под другой */
 .money-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .money-cell { display: grid; gap: 2px; align-content: start; }
