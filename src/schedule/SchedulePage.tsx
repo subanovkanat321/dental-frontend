@@ -33,6 +33,7 @@ import { colorOf as doctorColor, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, NoteToast } from './BookedToast'
 import { RequestsBanner } from './RequestsBanner'
+import { PlanTile } from '../patients/PlanTile'
 import { CallbacksDialog } from './Callbacks'
 import { useLeads, type Lead } from '../patients/leadsApi'
 import { itemOf } from '../lib/route'
@@ -526,6 +527,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
       <section className="schedule-main">
         {/* «🆕 N заявок на запись» — заявки пациентов на любой день, во всех видах; «Открыть» — карточка на дне приёма */}
         <RequestsBanner me={me} onOpen={(a) => { setDate(dateOf(a.startAt)); setSide({ kind: 'appointment', id: a.id, fallback: a }) }} />
+        {/* «💎 N пациентов с планом ждут звонка» — пока такие есть; ✕ — до завтра (patients/PlanTile) */}
+        <PlanTile me={me} />
         {/* Телефон: без заголовка дня — день выбирают в ленте (там же месяц и «📅 другой день») */}
         {(!dayList || listMode) && (
           <header ref={toolbar} className="toolbar schedule-toolbar">

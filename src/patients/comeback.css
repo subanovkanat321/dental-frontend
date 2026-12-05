@@ -38,3 +38,21 @@
   .cb-tools > .head-note { flex: 0 1 auto; flex-basis: auto; }
   .cb-tools .group-call-btn { order: 2; flex: 1 1 100%; margin-left: 0; }
 }
+
+/* «💎 Вернуть можно ~N сом» над карточками (2026-12-05): спокойная плашка цвета программы — возможность, а не тревога
+   (красный `count-new` — у заявок); кнопка «Показать» — обычная, главная на экране — в строках. */
+.cb-plan-banner {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 10px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-left: 4px solid var(--accent);
+  border-radius: var(--r-md); background: var(--accent-soft); color: var(--text);
+}
+.cb-plan-banner-icon { flex: none; font-size: 1.15rem; line-height: 1; }
+.cb-plan-banner-text { flex: 1; min-width: 0; margin: 0; line-height: 1.35; }
+.cb-plan-banner-text b { font-weight: 600; color: var(--accent-ink); }
+.cb-plan-banner-sub { color: var(--hint); }
+.cb-plan-banner .btn { flex: none; }
+.cb-not-invited { color: var(--accent-ink); font-weight: 500; }
+@media (max-width: 640px) {
+  .cb-plan-banner-sub { display: block; font-size: .85rem; }
+  .cb-plan-tools > .segments { flex: 1 1 100%; }
+}
