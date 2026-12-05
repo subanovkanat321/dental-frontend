@@ -552,7 +552,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
               <span className="chev" aria-hidden="true">›</span>
             </button>
             <button type="button" className="more-item" data-section="search" onClick={() => { setMore(false); whenHistorySettled(openSearch) }}>
-              <span className="icon" aria-hidden="true"><SearchIcon /></span> <span>Поиск</span>
+              {/* SearchIcon сам — svg.icon: в обёртке span.icon плитка рисовалась дважды */}
+              <SearchIcon /> <span>Поиск</span>
             </button>
             {me.doctor && (
               <button type="button" className="more-item" data-section="bell" onClick={() => { setMore(false); whenHistorySettled(() => setBell(true)) }}>

@@ -16,8 +16,7 @@ const rows: Schemas['ComebacksCandidate'][] = [
 
 const board = (q: URLSearchParams): Schemas['ComebacksPlanBoard'] => {
   const limit = Number(q.get('limit') ?? 50)
-  const invited = q.get('invited') ?? 'ANY'
-  const shown = rows.filter((r) => invited === 'ANY' || (invited === 'INVITED') === Boolean(r.invitedAt))
+  const shown = rows
   return { patients: shown.slice(0, limit), total: shown.length, totalSom: shown.reduce((a, r) => a + r.planSom, 0), allPatients: 2,
     allSom: 70000, days: Number(q.get('days') ?? 30), doctors: [{ doctorId: 1, patients: 1, som: 52000 }, { doctorId: 2, patients: 1, som: 18000 }] }
 }
@@ -32,7 +31,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('«💎 План есть, не записались» — первая карточка по умолчанию: плашка «Вернуть можно», дороже — выше, «Позвать» и отборы', async () => {
+test('«💎 План есть, не записались» — первая карточка по умолчанию: дороже — выше, «Позвать»; ни плашки, ни отборов', async () => {
   const asked: URLSearchParams[] = []
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -49,10 +48,6 @@ test('«💎 План есть, не записались» — первая к�
   const link = await findSub(/^Позвать снова/)
   await waitFor(() => expect(link).toHaveTextContent('2'))
   await userEvent.click(link)
-  const banner = await screen.findByRole('region', { name: 'Можно вернуть' })
-  expect(banner).toHaveTextContent('Вернуть можно ~70 000 сом: 2 пациента с планом лечения не записались')
-  // Карточка по умолчанию — «План есть»: кнопки «Показать» на плашке нет
-  expect(within(banner).queryByRole('button', { name: 'Показать' })).not.toBeInTheDocument()
   const list = await screen.findByRole('list', { name: 'Кого вернуть' })
   const items = within(list).getAllByRole('listitem')
   expect(items[0]).toHaveTextContent('Вымышленная Асель')
@@ -61,16 +56,12 @@ test('«💎 План есть, не записались» — первая к�
   expect(items[0]).toHaveTextContent('ещё не звали')
   expect(items[1]).toHaveTextContent('Вымышленный Бек')
   expect(items[1]).toHaveTextContent(/звали .*назад/)
-  // В отборе — вся клиника, без врача
+  expect(screen.getByLabelText('В отборе')).toHaveTextContent('2 пациента · в планах 70 000 сом')
+  // Вся клиника, без врача; без плашки «Вернуть можно» и без отборов «Не был / Звали ли / Остаток»
   expect(asked.some((q) => q.get('limit') === '50' && !q.has('doctorId'))).toBe(true)
-
-  // Отбор «Звали — не записались» уходит на сервер
-  await userEvent.click(screen.getByRole('button', { name: 'Звали — не записались' }))
-  await waitFor(() => expect(within(screen.getByRole('list', { name: 'Кого вернуть' })).getAllByRole('listitem')).toHaveLength(1))
-  expect(asked.at(-1)!.get('invited')).toBe('INVITED')
-  await userEvent.click(screen.getByRole('button', { name: 'Все' }))
-  await userEvent.click(screen.getByRole('button', { name: '90+ дней' }))
-  await waitFor(() => expect(asked.at(-1)!.get('days')).toBe('90'))
+  expect(screen.queryByRole('region', { name: 'Можно вернуть' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '90+ дней' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Звали — не записались' })).not.toBeInTheDocument()
 
   // «Позвать» — тот же поток приглашения: готовый текст, Telegram
   await userEvent.click(within(screen.getAllByRole('listitem')[0]!).getByRole('button', { name: 'Позвать' }))
@@ -94,7 +85,19 @@ test('никого с планом — ни плашки, ни карточки 
   expect(screen.queryByRole('region', { name: 'Можно вернуть' })).not.toBeInTheDocument()
 })
 
-test('ассистенту — ни запроса, ни плитки: суммы плана он не видит', async () => {
+test('над расписанием плитки «с планом ждут звонка» нет', async () => {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/comebacks/plans', ({ request }) => HttpResponse.json(board(new URL(request.url).searchParams))),
+  )
+  window.location.hash = '/schedule'
+  renderApp()
+  await screen.findByRole('navigation', { name: 'Разделы' })
+  await new Promise((r) => setTimeout(r, 50))
+  expect(screen.queryByText(/ждут звонка ·|с планом ждёт звонка|с планом ждут звонка/)).not.toBeInTheDocument()
+})
+
+test('ассистенту — ни запроса: суммы плана он не видит', async () => {
   let asked = 0
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, doctorId: undefined, assistantOf: [1] })),
@@ -107,22 +110,5 @@ test('ассистенту — ни запроса, ни плитки: сумм�
   renderApp()
   await screen.findByRole('navigation', { name: 'Разделы' })
   await new Promise((r) => setTimeout(r, 50))
-  expect(screen.queryByRole('region', { name: 'Пациенты с планом ждут звонка' })).not.toBeInTheDocument()
   expect(asked).toBe(0)
-})
-
-test('плитка над расписанием: «💎 2 пациента с планом ждут звонка», «Позвать» ведёт в карточку, ✕ — до завтра', async () => {
-  server.use(
-    http.get('*/api/patient/me', () => HttpResponse.json(me)),
-    http.get('*/api/comebacks/plans', ({ request }) => HttpResponse.json(board(new URL(request.url).searchParams))),
-  )
-  window.location.hash = '/schedule'
-  renderApp()
-  const tile = await screen.findByRole('region', { name: 'Пациенты с планом ждут звонка' })
-  expect(tile).toHaveTextContent('2 пациента с планом ждут звонка · ~70 000 сом в планах')
-  expect(within(tile).getByRole('link', { name: 'Позвать' })).toHaveAttribute('href', '#/patients/comeback/plan')
-  await userEvent.click(within(tile).getByRole('button', { name: 'Скрыть до завтра' }))
-  expect(screen.queryByRole('region', { name: 'Пациенты с планом ждут звонка' })).not.toBeInTheDocument()
-  // В памяти — только дата
-  expect(localStorage.getItem('dental.planTile.hiddenOn')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 })

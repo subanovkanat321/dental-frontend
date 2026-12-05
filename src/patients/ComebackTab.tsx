@@ -31,8 +31,7 @@ import {
   GROUPS, READY_HINT, filterText, patientsText, useGroups, useMembers, type GroupItem, type Members,
 } from './groupsModel'
 import { COMEBACK_CARDS, keyOfSlug, refOfCard, slugOf, sourceOf, type BoardFilter, type CardKey, type FixedCard } from './comebackCards'
-import { PLAN_DAYS, PLAN_SIZES, approxSom, daysSince, planPatients, seesPlans, usePlanBoard, usePlanTotals,
-  type PlanDays, type PlanInvited, type PlanSize } from './planWaiting'
+import { daysSince, planPatients, seesPlans, usePlanBoard, usePlanTotals } from './planWaiting'
 import './comeback.css'
 import './groups.css'
 import { whenHistorySettled } from '../lib/back'
@@ -119,9 +118,6 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const planned = totals.data?.allPatients ?? 0
   const filter: CardKey = picked ?? (planned > 0 ? 'PLAN' : 'ALL')
   // Отборы карточки «План есть»: врач (кто видит всю клинику), давно ли был, звали ли, остаток плана
-  const [planDays, setPlanDays] = useState<PlanDays>('30')
-  const [planInvited, setPlanInvited] = useState<PlanInvited>('ANY')
-  const [planSize, setPlanSize] = useState<PlanSize>('0')
   // Врач у «План есть» — по умолчанию вся клиника (руководитель видит, сколько стоит вернуть всем; врачу сервер и так даёт своих)
   const [planDoctor, setPlanDoctor] = useState<number | null>(null)
   const [limit, setLimit] = useState(PAGE)
@@ -174,7 +170,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     // Сменили отбор или «Показать ещё» — прежний список на экране, пока грузится новый
     placeholderData: keepPreviousData,
   })
-  const plans = usePlanBoard({ doctorId: planDoctor, days: planDays, invited: planInvited, minSom: planSize, limit },
+  const plans = usePlanBoard({ doctorId: planDoctor, limit },
     source === 'plans' && seesPlans(me))
   const groups = useGroups()
   // Группа карточки: у «Не были 6+», «Долга», «Дня рождения» и своих — сам список; у остальных — число и тексты для «Позвать всех»
@@ -213,7 +209,6 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     RECALL: { hint: READY_HINT.RECALL, ...num(b.recalls) },
     LAPSED_6: { hint: READY_HINT.LAPSED_6, ...num(ready('LAPSED_6')) },
     DEBT: { hint: READY_HINT.DEBT, ...num(ready('DEBT')) },
-    BIRTHDAY_MONTH: { hint: READY_HINT.BIRTHDAY_MONTH, ...num(ready('BIRTHDAY_MONTH')) },
   }
   const cards: Card[] = [
     ...COMEBACK_CARDS.map((c): Card => ({ ...c, ...extra[c.key] })),
@@ -244,20 +239,8 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   return (
     <div className="comeback calm-stack">
       <SubHelp title="Позвать снова">Кого стоит позвать — карточками: бросили лечение, отменили или не пришли и не перезаписались, кому
-        пора на осмотр, давно не были, долг, день рождения и ваши группы. «Пригласить» — готовый текст в Telegram или WhatsApp; записать,
+        пора на осмотр, давно не были, долг и ваши группы. «Пригласить» — готовый текст в Telegram или WhatsApp; записать,
         задача и «Не звать» — в «⋯». «Позвать всех» — задачи на обзвон или сообщение сразу всем (одному пациенту — не чаще раза в неделю).</SubHelp>
-      {/* Плашка «сколько можно вернуть» — на любой карточке, пока есть пациенты с планом без записи (не реклама: число из
-          списка, нажали — сам список) */}
-      {planned > 0 && totals.data && (
-        <section className="cb-plan-banner" aria-label="Можно вернуть">
-          <span className="cb-plan-banner-icon" aria-hidden="true">💎</span>
-          <p className="cb-plan-banner-text">
-            <b>Вернуть можно {approxSom(totals.data.allSom)}:</b>
-            <span className="cb-plan-banner-sub"> {planPatients(planned)} с планом лечения не {planned === 1 ? 'записался' : 'записались'}</span>
-          </p>
-          {filter !== 'PLAN' && <button type="button" className="btn small" onClick={() => setFilter('PLAN')}>Показать</button>}
-        </section>
-      )}
       {phone ? (
         <HeadTools>
           {/* Телефон: одна строка с выбранной карточкой, нажали — лист со всеми (layout/Segments → ChoicePick) */}
@@ -308,13 +291,6 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
             {pickDoctor && (
               <DoctorFilter label="Врач" value={planDoctor} onChange={(id) => { setPlanDoctor(id); setLimit(PAGE) }} options={doctorOptions(doctors, { me })} />
             )}
-            <Segments label="Не был" value={planDays} onChange={(d) => { setPlanDays(d); setLimit(PAGE) }}
-              options={PLAN_DAYS.map((d) => ({ value: d, label: `${d}+ дней`, text: `Не был ${d}+ дней` }))} />
-            <Segments label="Звали ли" value={planInvited} onChange={(v) => { setPlanInvited(v); setLimit(PAGE) }}
-              options={[{ value: 'ANY', label: 'Все' }, { value: 'NOT_INVITED', label: 'Ещё не звали' },
-                { value: 'INVITED', label: 'Звали — не записались' }]} />
-            <Segments label="Остаток плана" value={planSize} onChange={(v) => { setPlanSize(v); setLimit(PAGE) }}
-              options={PLAN_SIZES.map((v) => ({ value: v, label: v === '0' ? 'Любой остаток' : `от ${somText(Number(v))}` }))} />
             {p && p.total > 0 && (
               <span className="head-note" aria-label="В отборе">
                 <b className="num">{planPatients(p.total)}</b> · в планах <b className="num">{somText(p.totalSom)}</b>
@@ -324,8 +300,8 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
           {plans.isPending && <Loading />}
           {plans.error && <p className="error">{plans.error.message}</p>}
           {p && p.total === 0 && (
-            <EmptyState fill title={p.allPatients === 0 ? 'Все с планом записаны' : 'По этому отбору никого'}>
-              {p.allPatients === 0 ? 'Здесь появятся те, кто получил план лечения и не записался больше 30 дней.' : 'Попробуйте другой отбор.'}
+            <EmptyState fill title={p.allPatients === 0 ? 'Все с планом записаны' : 'Никого'}>
+              {p.allPatients === 0 ? 'Здесь появятся те, кто получил план лечения и не записался больше 30 дней.' : 'У этого врача таких нет.'}
             </EmptyState>
           )}
           {p && (p.patients ?? []).length > 0 && <BoardRows rows={p.patients ?? []} onOpen={onOpen} onBook={book} skip={skip} plan />}
@@ -482,7 +458,7 @@ function PlanMeta({ c }: { c: Candidate }) {
   return (
     <>
       <span className="num calm-meta-strong">{somText(c.planSom)}</span>
-      <span>{c.lastVisit ? `не был ${daysSince(c.lastVisit)} дн.` : 'визитов не было'}</span>
+      {c.lastVisit && <span>не был {daysSince(c.lastVisit)} дн.</span>}
       <span className={invited ? undefined : 'cb-not-invited'}>{invited ? `${invitedVerb(c)} ${agoText(invited)}` : 'ещё не звали'}</span>
     </>
   )
