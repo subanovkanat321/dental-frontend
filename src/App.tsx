@@ -199,7 +199,7 @@ function Screens() {
     const l = linkOf(p)
     switch (p) {
       case 'patients': return <PatientsPage me={me.data} onBookLead={(id) => linkTo({ page: 'schedule', bookLeadId: id })} initialPatient={l?.patientId} initialQuestion={l?.questionId} initialTask={l?.taskId} initialTaskDraft={l?.taskDraft} initialBooked={l?.tab === 'booked' ? { date: l.date, unconfirmed: l.unconfirmed, unmarked: l.unmarked, doctorId: l.doctorId } : undefined} onOpenAppointment={openAppointment} onBook={(x, preset) => linkTo({ page: 'schedule', bookPatientId: x.id, ...(preset && { bookDoctorId: preset.doctorId, bookServiceId: preset.serviceId, bookDuration: preset.duration, bookDate: preset.date, bookMinutes: preset.minutes }) })} />
-      case 'cash': return <CashPage me={me.data} onOpenPatient={openPatient} />
+      case 'cash': return <CashPage me={me.data} onOpenPatient={openPatient} initialMonth={l?.tab === 'month' ? l.month : undefined} />
       case 'stock': return <StockPage me={me.data} initialSupply={l?.supplyId} />
       case 'lab': return <LabPage me={me.data} initialOrder={l?.labOrderId} onOpenPatient={openPatient}
         onBook={(patientId, doctorId) => linkTo({ page: 'schedule', bookPatientId: patientId, bookDoctorId: doctorId })} />

@@ -44,9 +44,9 @@ test('кто без команды: один врач-руководитель �
 
 test('что прячем: «Касса дня», «Зарплата», у частной практики и «Мой заработок»; «Кресла»; «Задачи» — пока их нет; порядок прежний', () => {
   const cash = subsOf('cash', solo)
-  expect(titles(visibleSubs('cash', cash, { lean: 'solo' }))).toEqual(['Деньги', 'Аналитика', 'Расходы', 'Должники', 'Статистика', 'Отчёт'])
+  expect(titles(visibleSubs('cash', cash, { lean: 'solo' }))).toEqual(['Деньги', 'Аналитика', 'Расходы', 'Должники', 'Статистика', 'Отчёт', 'Отчёт за месяц'])
   // Открыли по адресу — вкладка на своём месте
-  expect(titles(visibleSubs('cash', cash, { lean: 'solo', active: 'salary' }))).toEqual(['Деньги', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт'])
+  expect(titles(visibleSubs('cash', cash, { lean: 'solo', active: 'salary' }))).toEqual(['Деньги', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт', 'Отчёт за месяц'])
   // Врач «независимой» клиники: свои деньги — «Мой заработок» остаётся, видимость денег та же (Касса дня — только руководителю)
   expect(titles(visibleSubs('cash', subsOf('cash', independent), { lean: 'independent' }))).toEqual(['Деньги', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Статистика', 'Отчёт'])
   const patients = subsOf('patients', solo)
@@ -74,7 +74,7 @@ test('частная практика: в «Кассе» нет «Касса д�
   const first = renderApp()
   const tabs = () => screen.findByRole('navigation', { name: 'Подразделы: Касса' })
   const names = async () => within(await tabs()).getAllByRole('link').map((a) => a.textContent)
-  await waitFor(async () => expect(await names()).toEqual(['Деньги', 'Аналитика', 'Расходы', 'Должники', 'Статистика', 'Отчёт']))
+  await waitFor(async () => expect(await names()).toEqual(['Деньги', 'Аналитика', 'Расходы', 'Должники', 'Статистика', 'Отчёт', 'Отчёт за месяц']))
   // «Задачи» у «Пациентов» — тоже нет (задач нет)
   await userEvent.click(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /^Пациенты/ }))
   const patients = await screen.findByRole('navigation', { name: 'Подразделы: Пациенты' })
@@ -91,7 +91,7 @@ test('частная практика: в «Кассе» нет «Касса д�
   server.use(http.get('*/api/tasks/assignees', () => HttpResponse.json([person(1, 'руководитель'), person(7, 'ассистент')])))
   window.location.hash = '/cash'
   renderApp()
-  await waitFor(async () => expect(await names()).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт']))
+  await waitFor(async () => expect(await names()).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт', 'Отчёт за месяц']))
 })
 
 test('врач «независимой» клиники: без «Зарплаты»; «Задачи» — когда они есть', async () => {

@@ -1,0 +1,50 @@
+/*
+ * «Касса → Отчёт за месяц» (MonthReport.tsx). Плитки главных чисел — как «итоги в сомах» DESIGN.md: подпись мелко
+ * (hint), число Tish Display, ▲/▼ — tone-ok / tone-bad; первая плитка (выручка) — заливка primary-soft. Делят ширину
+ * поровну (auto-fit), на телефоне — по две в ряд. Таблицы «месяц / прошлый / ±» — числа справа, без прокрутки на 390px.
+ * На листе печати (.paper внутри .print-sheet) — без карточек и заливок: бумага.
+ */
+.month-report { display: grid; gap: 16px; }
+
+.month-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.month-tile { display: grid; gap: 2px; align-content: start; padding: 12px 14px; border: 1px solid var(--separator); border-radius: var(--r-md); background: var(--card); min-width: 0; }
+.month-tile.hero { background: var(--accent-soft); border-color: transparent; }
+.month-tile > .hint:first-child { font-size: .82rem; }
+.month-tile b { font-family: 'Tish Display', 'Golos Text', system-ui, sans-serif; font-size: 1.5rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.month-change { font-size: .85rem; font-weight: 500; }
+.month-change .hint { font-weight: 400; }
+
+.month-conclusions ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 75ch; }
+.month-conclusions li { line-height: 1.45; }
+
+.month-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.month-table :is(th, td) { padding: 7px 6px; border-bottom: 1px solid var(--separator); text-align: left; vertical-align: baseline; }
+.month-table thead th { font-size: .8rem; font-weight: 600; color: var(--hint); }
+.month-table tbody th { font-weight: 400; }
+.month-table .r { text-align: right; white-space: nowrap; }
+.month-table tr:last-child :is(th, td) { border-bottom: 0; }
+
+.month-auto .check { font-weight: 500; }
+.month-foot { max-width: 75ch; }
+
+@media (max-width: 640px) {
+  .month-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .month-tile { padding: 10px 12px; }
+  .month-tile b { font-size: 1.25rem; }
+  .month-table { font-size: .85rem; }
+  .month-table :is(th, td) { padding: 6px 4px; }
+}
+
+/* Лист A4 (PrintSheet): чёрное на белом, без карточек; плитки — рамкой, по четыре в ряд */
+.print-sheet .month-report.paper { gap: 10px; color: #111; }
+.print-sheet .month-report.paper .doc-title { margin: 0 0 4px; font-size: 15pt; }
+.print-sheet .month-report.paper .card-block { padding: 0; border: 0; background: none; box-shadow: none; break-inside: avoid; }
+.print-sheet .month-report.paper h2 { margin: 6px 0 4px; font-size: 11.5pt; }
+.print-sheet .month-report.paper .month-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.print-sheet .month-report.paper .month-tile { padding: 6px 8px; border-color: #999; background: #fff; }
+.print-sheet .month-report.paper .month-tile b { font-size: 13pt; }
+.print-sheet .month-report.paper :is(.hint, .month-table thead th) { color: #444; }
+.print-sheet .month-report.paper .month-table :is(th, td) { border-color: #bbb; padding: 3px 4px; }
+.print-sheet .month-report.paper .tone-ok { color: #11683a; }
+.print-sheet .month-report.paper .tone-bad { color: #a11f1f; }
+.print-sheet .month-report.paper .hbar-fill { background: #555; print-color-adjust: exact; -webkit-print-color-adjust: exact; }

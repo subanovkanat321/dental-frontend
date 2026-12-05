@@ -6,6 +6,7 @@ import type { Schemas } from '../api/client'
  * Куда открыть CRM по кнопке бота. Бот шлёт адреса Mini App с параметрами (AssetVersion.miniApp
  * бэкенда): ?appointment=ID — карточка приёма, ?day=tomorrow — завтра, ?patient=ID — новая запись
  * на этого пациента, ?patientCard=ID — карточка пациента, ?question=ID — вопрос пациента, ?supply=ID — материал на складе,
+ * ?screen=month-report&month=2026-11 — «Касса → Отчёт за месяц» за этот месяц;
  * ?screen=cash|stats|earnings|support|support-tickets|pay-requests|survey|shifts|learn|agreement — раздел;
  * ?screen=tasks&task=ID — «Пациенты → Задачи» (напоминание о задаче); ?screen=waitlist — «Пациенты → Лист ожидания»; ?screen=birthdays — «Пациенты → Дни рождения» (🔔 «Сегодня день рождения у N»); ?screen=leads — расписание со списком «📞 Перезвонить» (раньше «Пациенты → Обращения»); ?screen=lab&order=ID — «Склад → Лаборатория»,
  * этот заказ (предупреждение «завтра примерка»); ?doctor=ID — «День»
@@ -71,6 +72,8 @@ export type DeepLink = {
   unconfirmed?: boolean
   /** «Записаны»: только прошедшие без отметки «явка / неявка» */
   unmarked?: boolean
+  /** «Касса → Отчёт за месяц»: месяц 'YYYY-MM' */
+  month?: string
 }
 
 export function readDeepLink(search: string, today = todayIn()): DeepLink | null {
@@ -94,6 +97,11 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'cash') return { page: 'cash', tab: 'money' }
   if (screen === 'stats') return { page: 'cash', tab: 'stats' }
   if (screen === 'earnings') return { page: 'cash', tab: 'earnings' }
+  // «📊 Открыть отчёт» под сводкой 1-го числа и «Отправить себе» (бэкенд MonthReportSender)
+  if (screen === 'month-report') {
+    const month = p.get('month')
+    return { page: 'cash', tab: 'month', month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined }
+  }
   if (screen === 'support') return { page: 'help', tab: 'support', ticketId: num('ticket') }
   if (screen === 'survey') return { page: 'help', tab: 'survey' }
   // Напоминание «подпишите договор» (бот или push админу)

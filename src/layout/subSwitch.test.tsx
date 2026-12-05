@@ -114,7 +114,7 @@ test('телефон: нажатие на «Касса» внизу — лист
   expect(window.location.hash).toBe('#/schedule')
   const sheet = sheetOf('Касса')
   // Ещё не выбирали — первым подраздел по умолчанию, без отметки «в прошлый раз»
-  expect(rows(sheet)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт'])
+  expect(rows(sheet)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт', 'Отчёт за месяц'])
   expect(within(sheet).getAllByRole('menuitem')[0]).toHaveAccessibleName('Деньги')
   // У каждой строки своя иконка (украшение) и подсказка
   const items = within(sheet).getAllByRole('menuitem')
@@ -136,7 +136,7 @@ test('телефон: нажатие на «Касса» внизу — лист
   noSheet()
   await userEvent.click(await navButton('Касса'))
   const again = sheetOf('Касса')
-  expect(rows(again)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт'])
+  expect(rows(again)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт', 'Отчёт за месяц'])
   const lit = within(again).getByRole('menuitem', { name: 'Должники · в прошлый раз' })
   expect(lit).toHaveClass('first')
   expect(lit).toHaveFocus()
@@ -218,12 +218,12 @@ test('телефон: «Настройки» — строка «Настройк
   expect(await screen.findByRole('tab', { name: 'Коллеги' })).toHaveAttribute('aria-selected', 'true')
 })
 
-test('компьютер: Касса — все 9 вкладок; Платформа — 8 вкладок владельца, старый адрес «Рассылки» — новая вкладка', async () => {
+test('компьютер: Касса — все 10 вкладок; Платформа — 8 вкладок владельца, старый адрес «Рассылки» — новая вкладка', async () => {
   vi.unstubAllGlobals()
   window.location.hash = '/cash'
   const first = renderApp()
   const row = await tabs('Касса')
-  expect(names(row)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт'])
+  expect(names(row)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Статистика', 'Отчёт', 'Отчёт за месяц'])
   expect(within(row).getByRole('link', { name: 'Деньги' })).toHaveAttribute('aria-current', 'page')
   // «?» раздела — в конце строки вкладок; иконок во вкладках нет
   expect(within(row).getByRole('button', { name: /^Подсказка:/ })).toBeInTheDocument()
@@ -261,7 +261,7 @@ test('компьютер: вкладки над страницей; открыт
   renderApp()
   const row = await tabs('Касса')
   const order = names(row)
-  expect(order).toHaveLength(9)
+  expect(order).toHaveLength(10)
   expect(screen.queryByRole('note')).not.toBeInTheDocument()
   await userEvent.click(within(row).getByRole('link', { name: 'Отчёт' }))
   expect(window.location.hash).toBe('#/cash/report')

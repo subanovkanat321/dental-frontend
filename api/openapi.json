@@ -3748,6 +3748,34 @@
         }
       }
     },
+    "/api/finance/month-report/settings" : {
+      "put" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "settings_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MonthReportControllerSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthReportControllerSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/families/{id}" : {
       "put" : {
         "tags" : [ "family-controller" ],
@@ -4729,7 +4757,7 @@
     "/api/clinic/referral-settings" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "settings_2",
+        "operationId" : "settings_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5016,7 +5044,7 @@
     "/api/clinic/opinion-settings" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "settings_3",
+        "operationId" : "settings_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5192,7 +5220,7 @@
     "/api/clinic/deposit" : {
       "get" : {
         "tags" : [ "deposit-controller" ],
-        "operationId" : "settings_4",
+        "operationId" : "settings_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5352,7 +5380,7 @@
     "/api/clinic/cashback" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "settings_5",
+        "operationId" : "settings_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5440,7 +5468,7 @@
     "/api/clinic/birthday-settings" : {
       "get" : {
         "tags" : [ "birthday-controller" ],
-        "operationId" : "settings_6",
+        "operationId" : "settings_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5572,7 +5600,7 @@
     "/api/clinic/audit/settings" : {
       "get" : {
         "tags" : [ "audit-controller" ],
-        "operationId" : "settings_7",
+        "operationId" : "settings_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -13465,6 +13493,27 @@
         }
       }
     },
+    "/api/finance/month-report/send" : {
+      "post" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "send_6",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MonthReportControllerSendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/families/{id}/pay" : {
       "post" : {
         "tags" : [ "family-money-controller" ],
@@ -15383,7 +15432,7 @@
     "/api/appointments/{id}/visit-report/send" : {
       "post" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "send_6",
+        "operationId" : "send_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15828,7 +15877,7 @@
     "/api/appointments/{id}/send-bundle" : {
       "post" : {
         "tags" : [ "visit-bundle-controller" ],
-        "operationId" : "send_7",
+        "operationId" : "send_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15890,7 +15939,7 @@
       },
       "post" : {
         "tags" : [ "review-link-controller" ],
-        "operationId" : "send_8",
+        "operationId" : "send_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16083,7 +16132,7 @@
     "/api/appointments/{id}/receipt/send" : {
       "post" : {
         "tags" : [ "receipt-controller" ],
-        "operationId" : "send_9",
+        "operationId" : "send_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16484,7 +16533,7 @@
     "/api/appointments/{id}/care-memo/send" : {
       "post" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "send_10",
+        "operationId" : "send_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16514,7 +16563,7 @@
     "/api/appointments/{id}/brave/send" : {
       "post" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "send_11",
+        "operationId" : "send_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18046,7 +18095,7 @@
     "/api/settings" : {
       "get" : {
         "tags" : [ "settings-controller" ],
-        "operationId" : "settings_8",
+        "operationId" : "settings_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20795,6 +20844,32 @@
         }
       }
     },
+    "/api/finance/month-report" : {
+      "get" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "view_8",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthReportView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/families" : {
       "get" : {
         "tags" : [ "family-controller" ],
@@ -21220,7 +21295,7 @@
     "/api/clinic/pay" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "view_8",
+        "operationId" : "view_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -27420,6 +27495,14 @@
         },
         "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "labId", "labName", "overdue", "patientId", "patientName", "reworkCount", "sentOn", "status", "work" ]
       },
+      "MonthReportControllerSettings" : {
+        "properties" : {
+          "autoSend" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "autoSend" ]
+      },
       "FamilyControllerRename" : {
         "properties" : {
           "name" : {
@@ -33010,6 +33093,13 @@
         "properties" : {
           "expense" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "MonthReportControllerSendRequest" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
           }
         }
       },
@@ -41328,6 +41418,195 @@
           }
         },
         "required" : [ "accruedSom", "clinicMaterialsSom", "generalExpensesSom", "lossesSom", "otherSom", "paidSom", "payoutsSom", "profitSom", "purchasedSom", "rentReceivedSom", "selfEmployedExpensesSom", "supplySom", "usedSom" ]
+      },
+      "MonthFactsService" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "revenueSom", "visits" ]
+      },
+      "MonthFactsSource" : {
+        "properties" : {
+          "emoji" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "patients" ]
+      },
+      "MonthReportChairLine" : {
+        "properties" : {
+          "chairId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "loadPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "chairId", "name" ]
+      },
+      "MonthReportDoctorLine" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "previousRevenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "loadPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "doctorId", "name", "previousRevenueSom", "revenueSom" ]
+      },
+      "MonthReportNumbers" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "costsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "profitSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rentReceivedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "booked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cancelled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noShow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noShowPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "returningPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "avgCheckSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctorsLoadPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "chairsLoadPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "booked", "cancelled", "debtSom", "done", "month", "newPatients", "noShow", "rentReceivedSom", "returningPatients", "revenueSom" ]
+      },
+      "MonthReportView" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "current" : {
+            "$ref" : "#/components/schemas/MonthReportNumbers"
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/MonthReportNumbers"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthReportDoctorLine"
+            }
+          },
+          "chairs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthReportChairLine"
+            }
+          },
+          "topServices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthFactsService"
+            }
+          },
+          "sources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthFactsSource"
+            }
+          },
+          "conclusions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "autoSend" : {
+            "type" : "boolean"
+          },
+          "empty" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "autoSend", "chairs", "conclusions", "current", "doctors", "empty", "month", "sources", "topServices" ]
       },
       "FamilyOverviewsRow" : {
         "properties" : {

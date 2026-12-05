@@ -9,6 +9,7 @@ import { changeOf, datesText, periodText, previousRange } from '../lib/compare'
 import { addDays, dateOf, periodOf, shortDate, somText, todayIn } from '../lib/time'
 import { AppointmentPanel } from '../schedule/AppointmentPanel'
 import { AnalyticsTab } from './Analytics'
+import { MonthReportTab } from './MonthReport'
 import { SalaryTab } from './SalaryTab'
 import { ExpensesTab, ReportTab, StatsTab } from './MoreTabs'
 import { PaymentsTable } from './PaymentsTable'
@@ -47,7 +48,7 @@ function monthsOf(from: string, to: string): string[] {
 const METHODS: Record<string, string> = { CASH: 'Наличные', TRANSFER: 'Перевод', CARD: 'Карта', ADVANCE: 'С аванса' }
 
 type Period = 'day' | 'week' | 'month' | 'custom'
-type Tab = 'money' | 'day' | 'earnings' | 'analytics' | 'expenses' | 'debtors' | 'salary' | 'stats' | 'report'
+type Tab = 'money' | 'day' | 'earnings' | 'analytics' | 'expenses' | 'debtors' | 'salary' | 'stats' | 'report' | 'month'
 
 
 /**
@@ -57,7 +58,12 @@ type Tab = 'money' | 'day' | 'earnings' | 'analytics' | 'expenses' | 'debtors' |
  * сервере: всю клинику видит админ (если врачи не независимы), врач — свою; «К оплате» —
  * регистратура и клиники с регистратурой.
  */
-export function CashPage({ me, onOpenPatient }: { me: Me; onOpenPatient?: (patientId: number) => void }) {
+export function CashPage({ me, onOpenPatient, initialMonth }: {
+  me: Me
+  onOpenPatient?: (patientId: number) => void
+  /** «📊 Открыть отчёт» из бота (?screen=month-report&month=2026-11) — месяц «Отчёта за месяц» */
+  initialMonth?: string
+}) {
   const seesAll = seesAllMoney(me)
   const doctors = (me.doctors ?? []).filter((d) => d.active !== false)
   // Чья касса: админ выбирает (пусто — вся клиника), врач — всегда своя
@@ -147,7 +153,7 @@ export function CashPage({ me, onOpenPatient }: { me: Me; onOpenPatient?: (patie
       <section className="schedule-main cash">
         <PageHead slotRef={setSlot} title={<SectionTitle page="cash" title="Касса" subTitle={subTitle} hint={<HelpHint hint="cash" />} />}>
           {/* «Мой заработок» и «Зарплата» от выбора врача не зависят — там выбора нет, а не пустой список в шапке */}
-          {seesAll && doctors.length > 1 && tab !== 'earnings' && tab !== 'salary' && tab !== 'day' && (
+          {seesAll && doctors.length > 1 && tab !== 'earnings' && tab !== 'salary' && tab !== 'day' && tab !== 'month' && (
             <DoctorFilter label="Чья касса" value={doctorId} onChange={setDoctorId} options={doctorOptions(doctors, { me })}
               all={{ label: 'Вся клиника', icon: '🏥' }} />
           )}
@@ -164,6 +170,7 @@ export function CashPage({ me, onOpenPatient }: { me: Me; onOpenPatient?: (patie
           onOpenPatient={onOpenPatient} />}
         {tab === 'salary' && <SalaryTab seesAll={seesAll} independent={Boolean(me.clinic?.independentDoctors)} />}
         {tab === 'stats' && <StatsTab doctorId={doctorId} />}
+        {tab === 'month' && seesAll && <MonthReportTab initialMonth={initialMonth} />}
         {tab === 'report' && <ReportTab doctorId={doctorId} doctors={me.doctors} onOpen={setOpened} active={opened} />}
         {tab === 'money' && <>
 

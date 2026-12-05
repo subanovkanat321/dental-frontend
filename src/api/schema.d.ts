@@ -1316,6 +1316,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/month-report/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["settings_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/families/{id}": {
         parameters: {
             query?: never;
@@ -1691,7 +1707,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_2"];
+        get: operations["settings_3"];
         put: operations["update_24"];
         post?: never;
         delete?: never;
@@ -1803,7 +1819,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_3"];
+        get: operations["settings_4"];
         put: operations["update_26"];
         post?: never;
         delete?: never;
@@ -1867,7 +1883,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_4"];
+        get: operations["settings_5"];
         put: operations["setSettings_1"];
         post?: never;
         delete?: never;
@@ -1931,7 +1947,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_5"];
+        get: operations["settings_6"];
         put: operations["save_1"];
         post?: never;
         delete?: never;
@@ -1963,7 +1979,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_6"];
+        get: operations["settings_7"];
         put: operations["update_28"];
         post?: never;
         delete?: never;
@@ -2011,7 +2027,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_7"];
+        get: operations["settings_8"];
         put: operations["saveSettings"];
         post?: never;
         delete?: never;
@@ -5268,6 +5284,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/month-report/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/families/{id}/pay": {
         parameters: {
             query?: never;
@@ -6045,7 +6077,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_6"];
+        post: operations["send_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6221,7 +6253,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_7"];
+        post: operations["send_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6237,7 +6269,7 @@ export interface paths {
         };
         get: operations["draft_5"];
         put?: never;
-        post: operations["send_8"];
+        post: operations["send_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6333,7 +6365,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_9"];
+        post: operations["send_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6509,7 +6541,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_10"];
+        post: operations["send_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6525,7 +6557,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_11"];
+        post: operations["send_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7387,7 +7419,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_8"];
+        get: operations["settings_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8964,6 +8996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/month-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/families": {
         parameters: {
             query?: never;
@@ -9211,7 +9259,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_8"];
+        get: operations["view_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11951,6 +11999,9 @@ export interface components {
             createdAt: string;
             shade?: string;
         };
+        MonthReportControllerSettings: {
+            autoSend: boolean;
+        };
         FamilyControllerRename: {
             name?: string;
         };
@@ -14197,6 +14248,9 @@ export interface components {
         };
         LabControllerPay: {
             expense?: boolean;
+        };
+        MonthReportControllerSendRequest: {
+            month?: string;
         };
         FamilyMoneyControllerPay: {
             /** Format: int32 */
@@ -17407,6 +17461,82 @@ export interface components {
             otherSom: number;
             /** Format: int64 */
             profitSom: number;
+        };
+        MonthFactsService: {
+            name: string;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int32 */
+            visits: number;
+        };
+        MonthFactsSource: {
+            emoji?: string;
+            title?: string;
+            /** Format: int32 */
+            patients: number;
+        };
+        MonthReportChairLine: {
+            /** Format: int64 */
+            chairId: number;
+            name: string;
+            /** Format: int32 */
+            loadPercent?: number;
+        };
+        MonthReportDoctorLine: {
+            /** Format: int64 */
+            doctorId: number;
+            name: string;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int64 */
+            previousRevenueSom: number;
+            /** Format: int32 */
+            loadPercent?: number;
+        };
+        MonthReportNumbers: {
+            month: string;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int64 */
+            debtSom: number;
+            /** Format: int64 */
+            costsSom?: number;
+            /** Format: int64 */
+            profitSom?: number;
+            /** Format: int64 */
+            rentReceivedSom: number;
+            /** Format: int32 */
+            booked: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            cancelled: number;
+            /** Format: int32 */
+            noShow: number;
+            /** Format: int32 */
+            noShowPercent?: number;
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int32 */
+            returningPatients: number;
+            /** Format: int32 */
+            avgCheckSom?: number;
+            /** Format: int32 */
+            doctorsLoadPercent?: number;
+            /** Format: int32 */
+            chairsLoadPercent?: number;
+        };
+        MonthReportView: {
+            month: string;
+            current: components["schemas"]["MonthReportNumbers"];
+            previous?: components["schemas"]["MonthReportNumbers"];
+            doctors: components["schemas"]["MonthReportDoctorLine"][];
+            chairs: components["schemas"]["MonthReportChairLine"][];
+            topServices: components["schemas"]["MonthFactsService"][];
+            sources: components["schemas"]["MonthFactsSource"][];
+            conclusions: string[];
+            autoSend: boolean;
+            empty: boolean;
         };
         FamilyOverviewsRow: {
             /** Format: int64 */
@@ -21174,6 +21304,30 @@ export interface operations {
             };
         };
     };
+    settings_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthReportControllerSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReportControllerSettings"];
+                };
+            };
+        };
+    };
     rename_2: {
         parameters: {
             query?: never;
@@ -21996,7 +22150,7 @@ export interface operations {
             };
         };
     };
-    settings_2: {
+    settings_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -22248,7 +22402,7 @@ export interface operations {
             };
         };
     };
-    settings_3: {
+    settings_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -22424,7 +22578,7 @@ export interface operations {
             };
         };
     };
-    settings_4: {
+    settings_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -22580,7 +22734,7 @@ export interface operations {
             };
         };
     };
-    settings_5: {
+    settings_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -22668,7 +22822,7 @@ export interface operations {
             };
         };
     };
-    settings_6: {
+    settings_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -22800,7 +22954,7 @@ export interface operations {
             };
         };
     };
-    settings_7: {
+    settings_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -29108,6 +29262,28 @@ export interface operations {
             };
         };
     };
+    send_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthReportControllerSendRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     pay_3: {
         parameters: {
             query?: never;
@@ -30627,7 +30803,7 @@ export interface operations {
             };
         };
     };
-    send_6: {
+    send_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -30931,7 +31107,7 @@ export interface operations {
             };
         };
     };
-    send_7: {
+    send_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -30979,7 +31155,7 @@ export interface operations {
             };
         };
     };
-    send_8: {
+    send_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -31137,7 +31313,7 @@ export interface operations {
             };
         };
     };
-    send_9: {
+    send_10: {
         parameters: {
             query?: {
                 kind?: "RECEIPT" | "ACT";
@@ -31417,7 +31593,7 @@ export interface operations {
             };
         };
     };
-    send_10: {
+    send_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -31441,7 +31617,7 @@ export interface operations {
             };
         };
     };
-    send_11: {
+    send_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -32683,7 +32859,7 @@ export interface operations {
             };
         };
     };
-    settings_8: {
+    settings_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -34926,6 +35102,28 @@ export interface operations {
             };
         };
     };
+    view_8: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReportView"];
+                };
+            };
+        };
+    };
     all_10: {
         parameters: {
             query?: never;
@@ -35248,7 +35446,7 @@ export interface operations {
             };
         };
     };
-    view_8: {
+    view_9: {
         parameters: {
             query?: never;
             header?: never;

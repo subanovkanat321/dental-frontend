@@ -7,14 +7,18 @@ export type HBarRow = { name: string; value: number; note?: string }
  * (dataviz: ранжированные полосы одного цвета — части целого сравниваются точнее, чем в пироге).
  * С `onPick` строка — кнопка: нажатие выбирает её (например, фильтр списка), повторное — снимает.
  */
-export function HBars({ rows, label, format = somText, picked, onPick }: {
+export function HBars({ rows, label, format = somText, picked, onPick, share: withShare = true, scale }: {
   rows: HBarRow[]
   label: string
   format?: (v: number) => string
   picked?: string
   onPick?: (name: string) => void
+  /** Доля от суммы рядом со значением; false — для процентов (загрузка), где сумма смысла не имеет */
+  share?: boolean
+  /** Шкала полос — 100 для процентов; нет — от самого большого значения */
+  scale?: number
 }) {
-  const max = Math.max(1, ...rows.map((r) => r.value))
+  const max = scale ?? Math.max(1, ...rows.map((r) => r.value))
   const total = rows.reduce((s, r) => s + r.value, 0)
   return (
     <ul className={onPick ? 'hbars pickable' : 'hbars'} aria-label={label}>
@@ -24,8 +28,8 @@ export function HBars({ rows, label, format = somText, picked, onPick }: {
         const body = (
           <>
             <span className="hbar-name">{r.name}</span>
-            <span className="hbar-track" aria-hidden="true"><span className="hbar-fill" style={{ width: `${(r.value / max) * 100}%` }} /></span>
-            <span className="hbar-value num">{format(r.value)}<span className="hint"> · {share}%</span></span>
+            <span className="hbar-track" aria-hidden="true"><span className="hbar-fill" style={{ width: `${Math.min(100, (r.value / max) * 100)}%` }} /></span>
+            <span className="hbar-value num">{format(r.value)}{withShare && <span className="hint"> · {share}%</span>}</span>
           </>
         )
         return (
