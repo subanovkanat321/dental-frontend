@@ -259,7 +259,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // Статус — пилюлей со списком; выбор делает то же, что раньше отдельные кнопки: вопросы, «Вернуть», «Что сделали сегодня?»
   // Клиника отмечает приход («Пришёл», «В кресле» — V245); по умолчанию нет: сразу «Приём состоялся» или «Неявка»
   const arrivals = marksArrival(me)
-  const statusMenu = canEdit ? statusOptions(a, { started, arrivals, paid: a.status === 'DONE' && seesMoney && (a.paidSom != null || a.chargeSom != null) }, {
+  const statusMenu = canEdit ? statusOptions(a, { started, begun: a.startAt ? new Date(a.startAt) <= new Date() : started, arrivals, paid: a.status === 'DONE' && seesMoney && (a.paidSom != null || a.chargeSom != null) }, {
     schedule: () => void setStatus('SCHEDULED'),
     reopen: () => void reopen(a),
     reply,

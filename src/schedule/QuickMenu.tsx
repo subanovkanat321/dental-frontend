@@ -59,7 +59,9 @@ function useQuickItems(a: Appointment, me: Me, h: QuickHandlers, act: {
   items.push({ label: 'Открыть запись', icon: 'record', group: 'Запись', onSelect: () => h.onOpen(a) })
   if (canEdit && active) {
     const planned = a.status === 'SCHEDULED'
-    if (planned && started) items.push({ label: 'Неявка', icon: 'noshow', danger: true, group: 'Запись', onSelect: () => act.reason('NO_SHOW') })
+    // «Неявка» — только когда время приёма наступило: до начала пациент ещё может прийти (владелец 2026-12-05)
+    const begun = a.startAt ? new Date(a.startAt) <= new Date() : started
+    if (planned && begun) items.push({ label: 'Неявка', icon: 'noshow', danger: true, group: 'Запись', onSelect: () => act.reason('NO_SHOW') })
     items.push({ label: a.status === 'REQUESTED' ? 'Отклонить заявку' : 'Отменить запись', icon: 'cancel', danger: true, group: 'Запись', onSelect: () => act.reason('CANCELLED') })
   }
   return items

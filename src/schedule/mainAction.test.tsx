@@ -173,7 +173,7 @@ describe('по моменту', () => {
     expect(within(panel).getByRole('button', { name: '＋ Предоплата' })).toBeInTheDocument()
     await userEvent.click(statusMenu(panel)!)
     const items = screen.getAllByRole('menuitemradio').map((i) => i.querySelector('.menu-text')?.firstChild?.textContent)
-    expect(items).toEqual(['Записан', 'Подтвердил (придёт)', 'Просит перенести', 'Нет ответа', 'Приём состоялся', 'Неявка', 'Отменён'])
+    expect(items).toEqual(['Записан', 'Подтвердил (придёт)', 'Просит перенести', 'Нет ответа', 'Приём состоялся', 'Отменён'])
     cleanup()
     const arrived = renderPanel({ ...base, arrivedAt: now() }, reception).panel
     expect(within(arrived).queryByRole('button', { name: '＋ Предоплата' })).not.toBeInTheDocument()

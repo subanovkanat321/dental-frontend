@@ -41,11 +41,12 @@ export type Option = Omit<ActionItem, 'label' | 'icon' | 'checked'> | null
  *
  * @param started день приёма наступил: «Пришёл», «В кресле», «Состоялся» и «Неявка» — с дня приёма (как на сервере)
  * @param paid оплата или счёт у приёма (видит тот, кому видны деньги): вернуть «Состоялся» нельзя — сначала снять оплату
+ * @param begun время приёма наступило (startAt в прошлом): «Неявка» — только с начала приёма, до него пункта нет (владелец 2026-12-05)
  * @param arrivals клиника отмечает приход (marksArrival); нет — «Пришёл» и «В кресле» не предлагаем: в списке
  * Записан · Подтвердил · Просит перенести · Нет ответа · Приём состоялся · Неявка · Отменён (старая отметка — только
  * текущим пунктом ✓)
  */
-export function statusOptions(a: Appointment, { started, paid, arrivals }: { started: boolean; paid: boolean; arrivals: boolean },
+export function statusOptions(a: Appointment, { started, begun = started, paid, arrivals }: { started: boolean; begun?: boolean; paid: boolean; arrivals: boolean },
   act: StatusActions): Record<CardStatus, Option> {
   const now = cardStatusOf(a)
   // До прихода — «Записан» или ответ пациента; его меняют пункты списка (reply), как раньше ряд «Подтвердил / Перенос / Нет ответа»
@@ -75,7 +76,7 @@ export function statusOptions(a: Appointment, { started, paid, arrivals }: { sta
     // «В кресле» — приём начался; «Пришёл» сервер поставит сам, если его не отмечали
     chair: arrivals && (waiting || now === 'arrived') ? onDay(() => act.seat(true)) : null,
     done: planned ? onDay(act.done) : now === 'noshow' ? { onSelect: act.done, hint: 'исправить неявку' } : null,
-    noshow: planned ? { ...onDay(act.noShow)!, danger: true } : now === 'done' ? { onSelect: act.noShow, danger: true, hint: 'исправить: пациент не пришёл' } : null,
+    noshow: planned ? (begun ? { onSelect: act.noShow, danger: true } : null) : now === 'done' ? { onSelect: act.noShow, danger: true, hint: 'исправить: пациент не пришёл' } : null,
     cancelled: now === 'request' ? { onSelect: act.cancel, danger: true, hint: 'отклонить заявку — пациенту придёт сообщение' }
       : planned ? { onSelect: act.cancel, danger: true, hint: 'время освободится' } : null,
   }

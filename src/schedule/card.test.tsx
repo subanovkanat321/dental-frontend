@@ -282,7 +282,7 @@ test('пилюля статуса: текущий с ✓, допустимые �
   expect(pill).toHaveFocus()
 })
 
-test('приём на завтра — «Пришёл», «В кресле», «Состоялся» и «Неявка» серые «с дня приёма»; отмена — с причиной', async () => {
+test('приём на завтра — «Пришёл», «В кресле», «Состоялся» серые «с дня приёма», «Неявки» до начала приёма нет; отмена — с причиной', async () => {
   const today = appointment(10, 1, '10:00', 'Бакыт М.', { version: 1 })
   const day = 24 * 3600_000
   const tomorrow = { ...today, startAt: new Date(Date.parse(today.startAt) + day).toISOString(), endAt: new Date(Date.parse(today.endAt) + day).toISOString() }
@@ -295,7 +295,8 @@ test('приём на завтра — «Пришёл», «В кресле», «
   // Следующего шага до дня приёма нет
   expect(within(panel).queryByRole('button', { name: 'Пришёл' })).toBeNull()
   await userEvent.click(await waitForSlow(() => statusMenu(panel)!))
-  for (const name of ['Пришёл', 'В кресле', 'Приём состоялся', 'Неявка']) {
+  expect(screen.queryByRole('menuitemradio', { name: /^Неявка/ })).toBeNull()
+  for (const name of ['Пришёл', 'В кресле', 'Приём состоялся']) {
     const item = screen.getByRole('menuitemradio', { name: new RegExp(`^${name}`) })
     expect(item).toBeDisabled()
     expect(item).toHaveTextContent('с дня приёма')

@@ -59,14 +59,14 @@ const labels = (menu: HTMLElement) => within(menu).getAllByRole('menuitem').map(
 })
 
 describe('компьютер: сетка «Дня»', () => {
-  test('«⋯» у записи сегодня (по умолчанию приход не отмечают): следующий шаг «Приём состоялся», «Неявка» — в меню', async () => {
+  test('«⋯» у записи сегодня (по умолчанию приход не отмечают): следующий шаг «Приём состоялся»; «Неявки» до начала приёма нет', async () => {
     const sent = backend([appointment(10, 1, '23:30', 'Бакыт М.')])
     renderApp()
     const { more } = await moreOf('Бакыт М.')
     await userEvent.click(more)
     const menu = screen.getByRole('menu', { name: 'Действия: Бакыт М.' })
     expect(labels(menu)).toEqual(['Приём состоялся', 'Позвонить', 'Написать в WhatsApp', 'Напомнить о приёме в WhatsApp', 'Перенести', 'Записать повторно',
-      'Открыть карточку пациента', 'Открыть запись', 'Неявка', 'Отменить запись'])
+      'Открыть карточку пациента', 'Открыть запись', 'Отменить запись'])
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Приём состоялся' }))
     await waitForSlow(() => expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'DONE' } }]))
   })
@@ -78,7 +78,7 @@ describe('компьютер: сетка «Дня»', () => {
     await userEvent.click(more)
     const menu = screen.getByRole('menu', { name: 'Действия: Бакыт М.' })
     expect(labels(menu)).toEqual(['Пришёл', 'Позвонить', 'Написать в WhatsApp', 'Напомнить о приёме в WhatsApp', 'Перенести', 'Записать повторно',
-      'Открыть карточку пациента', 'Открыть запись', 'Неявка', 'Отменить запись'])
+      'Открыть карточку пациента', 'Открыть запись', 'Отменить запись'])
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Пришёл' }))
     await waitForSlow(() => expect(sent).toEqual([{ path: 'arrived', body: { version: 0, arrived: true } }]))
     expect(screen.queryByRole('menu', { name: /Действия:/ })).not.toBeInTheDocument()
