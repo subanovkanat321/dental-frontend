@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import { useBack } from '../lib/back'
 import { telegram } from '../lib/telegram'
 import { ToothFormula } from './ToothFormula'
+import { TeethViewSwitch, ToothArch, type ArchInfo } from './ToothArch'
+import { useTeethView } from './teethView'
 import type { Dentition } from './dentition'
 import { ToothFigure, ToothLegendItem } from './ToothGlyph'
 import { TOOTH_STATES, endoText, hasCanals, hasSurfaces, surfacesText, type Surface, type ToothEndo, type ToothState } from './toothStates'
@@ -33,6 +35,8 @@ export function ToothFullscreen({ teeth, highlight, patientName, onClose, dentit
   const closeBtn = useRef<HTMLButtonElement>(null)
   const [lit, setLit] = useState<number | null>(null)
   const [showName, setShowName] = useState(false)
+  // «Ряды / Дуга» — тот же выбор, что в медкарте и приёме (владелец 2026-12-05: «на весь экран только ряды»)
+  const [view] = useTeethView()
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
@@ -87,6 +91,11 @@ export function ToothFullscreen({ teeth, highlight, patientName, onClose, dentit
     return `Зуб ${n} — ${TOOTH_STATES[state][0].toLowerCase()}${parts ? ` (${parts})` : ''}${canals ? `, ${canals}` : ''}`
   }
 
+  const archInfo = (n: number): ArchInfo => {
+    const t = byNumber.get(n)
+    return { state: t?.state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, label: caption(n) }
+  }
+
   const tooth = (n: number) => {
     const t = byNumber.get(n)
     const state = t?.state ?? 'HEALTHY'
@@ -107,9 +116,17 @@ export function ToothFullscreen({ teeth, highlight, patientName, onClose, dentit
             <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} /> Имя пациента
           </label>
         )}
+        <TeethViewSwitch className="fs-view" />
         <button ref={closeBtn} type="button" className="btn fs-close" aria-label="Закрыть «На весь экран»" onClick={onClose}>✕</button>
       </header>
-      <ToothFormula className="fs-chart" render={tooth} dentition={dentition} teeth={teeth} />
+      {view === 'arch' ? (
+        <div className="fs-chart fs-arch">
+          <ToothArch dentition={dentition} teeth={teeth} info={archInfo} picked={[...visit]} active={lit} multi={false}
+            onTap={(n) => setLit(lit === n ? null : n)} />
+        </div>
+      ) : (
+        <ToothFormula className="fs-chart" render={tooth} dentition={dentition} teeth={teeth} />
+      )}
       <footer className="fs-foot">
         <p className="fs-caption" aria-live="polite">
           {lit != null ? caption(lit) : visit.size ? `Отмечены в этом приёме: ${[...visit].sort((a, b) => a - b).join(', ')}` : ''}
