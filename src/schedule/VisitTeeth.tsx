@@ -119,7 +119,9 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   }
 
   return (
-    <Fold title="Зубы" label="Зубы этого приёма" meta={marked.length ? marked.map((t) => t.number).join(', ') : 'не отмечены'}>
+    // Зубов ещё нет — нажали «Зубы · не отмечены» затем, чтобы отметить: сразу формула (как «＋ Отметить зуб»), без второго нажатия
+    <Fold title="Зубы" label="Зубы этого приёма" meta={marked.length ? marked.map((t) => t.number).join(', ') : 'не отмечены'}
+      onToggle={(opened) => { if (opened && !readOnly && marked.length === 0 && open == null) setPicking(true) }}>
     <div className="visit-teeth">
       {patientId != null && (
         <div className="chart-head">

@@ -151,7 +151,7 @@ test('«Из прошлого визита»: галочки по раздела
   expect(within(form).getByRole('button', { name: 'Сохранить заметку' })).toBeInTheDocument()
 })
 
-test('«Прошлые визиты» — не под заметкой (они в «Продолжении лечения»); «🎤 Надиктовать» — в строке подписи', async () => {
+test('«Прошлые визиты» — не под заметкой (они в «Продолжении лечения»); «🎤 Надиктовать» — крупной кнопкой под подписью', async () => {
   backend({ note: 'Сегодня', editable: true, sectionsOn: false })
   renderNote()
   const form = await screen.findByRole('form', { name: 'Заметка о приёме' })

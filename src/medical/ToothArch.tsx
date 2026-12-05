@@ -84,9 +84,10 @@ function wide(): boolean {
  * @param initialJaw с какой челюсти начать (план пациента — там, где зубы плана); нет — на телефоне верхняя, на компьютере обе
  * @param texts подписи (план пациента — ru/ky); нет — по-русски
  * @param swipe можно ли выбирать проведением пальца (план лечения: включается кнопкой, иначе палец листает страницу — как в медкарте)
+ * @param quickExtra свой чип последним в строке «Быстро:» (план лечения — «☐ Провести по нескольким»)
  */
 export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active, multi, onTap, onSweep, schematic = false,
-  jawLabels = ['Верхняя челюсть', 'Нижняя челюсть'], initialJaw, texts = RU_TEXTS, swipe = true }: {
+  jawLabels = ['Верхняя челюсть', 'Нижняя челюсть'], initialJaw, texts = RU_TEXTS, swipe = true, quickExtra }: {
   dentition?: Dentition
   teeth?: readonly Charted[]
   info: (n: number) => ArchInfo
@@ -100,6 +101,7 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
   initialJaw?: ArchJawView
   texts?: ArchTexts
   swipe?: boolean
+  quickExtra?: ReactNode
 }) {
   const dragOn = Boolean(onSweep && multi && swipe)
   const [jaw, setJaw] = useState<Jaw>(() => initialJaw ?? (wide() ? 'both' : 'upper'))
@@ -267,6 +269,7 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
             <button key={title} type="button" className="source-chip" aria-pressed={all} disabled={set.length === 0}
               onClick={() => onSweep(set, !all)}>{title}</button>
           ))}
+          {quickExtra}
         </div>
       )}
       {onSweep && <p className="arch-count" aria-live="polite">Отмечено · <b className="num">{pickedCount}</b></p>}

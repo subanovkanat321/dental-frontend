@@ -3,26 +3,40 @@ import { useEffect, useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { contactPhone } from '../lib/guardian'
-import { shortDate } from '../lib/time'
 import { docDate } from './paper'
 import { PrintSheet } from './PrintSheet'
 import { DocPreview } from './DocPreview'
 import { Spinner } from '../layout/Loading'
 import { ActionMenu, type ActionItem } from '../layout/ActionMenu'
-import { errorText, VIA_TEXT, type ReportDraft } from './reportDraft'
+import { errorText, type ReportDraft } from './reportDraft'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
 type Preview = Schemas['VisitReportsPreview']
 
 /**
- * Строка «💬 Сообщение от врача» в блоке «Отправить пациенту»: черновика нет — «Написать ▾» (самому, с ИИ / по шаблону,
- * прежний вариант ИИ); есть — текст для правки, «Указать мой номер», «🔍 Просмотр» точного текста с сервера и печать.
- * Отправляет общий блок — здесь кнопок отправки нет.
+ * «✍️ Написать ▾» в строке «💬 Сообщение от врача» блока «Отправить пациенту»: самому, с ИИ / по шаблону, прежний вариант ИИ.
  */
-export function ReportEditor({ appointment: a, me, report, last }: {
-  appointment: Appointment; me: Me; report: ReportDraft; last: Schemas['VisitReportsSent'] | null
-}) {
+export function ReportWriteMenu({ report, again }: { report: ReportDraft; again: boolean }) {
+  const { make, saved, aiOn } = report
+  const write = aiOn ? 'AI' : 'TEMPLATE'
+  const items: ActionItem[] = [
+    { label: 'Написать самому', icon: 'edit', hint: 'без ИИ: приветствие и план уже вставлены', onSelect: () => make.mutate('SELF') },
+    ...(saved ? [{ label: 'Прежний вариант ИИ', icon: 'ai' as const, hint: 'тот, что ИИ уже написал', onSelect: () => report.open(saved.current, 'AI') }] : []),
+    { label: aiOn ? (saved ? 'С ИИ ✨ заново' : 'С ИИ ✨') : 'По шаблону', icon: aiOn ? 'ai' : 'doc',
+      hint: aiOn ? 'без имени и телефона пациента — вы проверите' : 'из данных приёма — вы дополните', onSelect: () => make.mutate(write) },
+  ]
+  return (
+    <ActionMenu label={again ? 'Написать новое' : 'Написать'} content={again ? '✍️ Написать новое' : '✍️ Написать'}
+      className="btn small send-act-btn" align="right" items={items} disabled={make.isPending} />
+  )
+}
+
+/**
+ * Текст «💬 Сообщения от врача» в блоке «Отправить пациенту» (черновик есть): правка, «Указать мой номер», «🔍 Просмотр»
+ * точного текста с сервера и печать. Отправляет общий блок — здесь кнопок отправки нет.
+ */
+export function ReportEditor({ appointment: a, me, report }: { appointment: Appointment; me: Me; report: ReportDraft }) {
   const id = a.id
   const { draft, mode, text, setText, make, saved, aiOn } = report
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -42,26 +56,10 @@ export function ReportEditor({ appointment: a, me, report, last }: {
     })),
     onSuccess: setPreview,
   })
-  const write = aiOn ? 'AI' : 'TEMPLATE'
-  if (!draft) {
-    const items: ActionItem[] = [
-      { label: 'Написать самому', icon: 'edit', hint: 'без ИИ: приветствие и план уже вставлены', onSelect: () => make.mutate('SELF') },
-      ...(saved ? [{ label: 'Прежний вариант ИИ', icon: 'ai' as const, hint: 'тот, что ИИ уже написал', onSelect: () => report.open(saved.current, 'AI') }] : []),
-      { label: aiOn ? (saved ? 'С ИИ ✨ заново' : 'С ИИ ✨') : 'По шаблону', icon: aiOn ? 'ai' : 'doc',
-        hint: aiOn ? 'без имени и телефона пациента — вы проверите' : 'из данных приёма — вы дополните', onSelect: () => make.mutate(write) },
-    ]
-    return (
-      <div className="send-row-more">
-        <ActionMenu label={last ? 'Написать новое' : 'Написать'} className="link" items={items} disabled={make.isPending} />
-        {last && <span className="hint small">отправлено {shortDate(last.sentAt!)} {VIA_TEXT[last.via!]}</span>}
-        {make.isPending && <span className="hint small"><Spinner />{make.variables === 'AI' ? 'ИИ пишет…' : 'Составляем…'}</span>}
-        {make.error && <p className="error small" role="alert">{errorText(make.error)}</p>}
-      </div>
-    )
-  }
+  if (!draft) return null
   const own = a.doctorId != null && a.doctorId === me.doctorId
   return (
-    <div className="send-row-more send-report">
+    <div className="send-more send-report">
       {preview ? (
         <DocPreview label="сообщение от врача" messageLabel="Предпросмотр сообщения" text={preview.text ?? ''}
           telegram={preview.telegram} phone={contactPhone(a.patient)} parts={preview.parts} sendable={false}

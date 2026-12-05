@@ -155,7 +155,8 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
       )}
       {installments && <p className="hint small">Есть доплаты — сумму меняют доплатой; ошиблись в платеже — напишите в техподдержку.</p>}
       {debt ? <p className={`tone-${debt.tone} payment-debt`}>{debt.text}</p>
-        : a.chargeSom != null && !fullyPaid ? <p className="tone-ok">✅ Оплачено полностью</p> : null}
+        // «Бесплатно» и «Оплачено заранее» (стоимость 0) — уже сказано строкой выше, второе «Оплачено полностью» путало
+        : (a.chargeSom ?? 0) > 0 && !fullyPaid ? <p className="tone-ok">✅ Оплачено полностью</p> : null}
       {shown.length > 1 && (
         <p className="hint payment-history">
           {split ? shown.map((e) => `${methodName(e.method)} ${somText(e.amountSom)}`).join(' + ')

@@ -27,8 +27,10 @@ type Message = Pick<Schemas['PatientMessage'], 'text' | 'telegram'> & { telegram
  * @param onOpen перед «🔍 Просмотром» и «📤 Отправить» (квитанция и акт: выдать номер документа, V271) — окно откроется,
  *        когда он закончит, чтобы лист и текст уже были с номером
  */
-export function DocActions({ label, phone, message, send, onPrint, paper, note, onOpen }: {
+export function DocActions({ label, phone, message, send, onPrint, paper, note, onOpen, compact = false }: {
   label: string
+  /** Маленькая кнопка «👁 Просмотр» справа в строке (блок «Отправить пациенту»), а не обычная */
+  compact?: boolean
   phone?: string | null
   message?: Message
   send?: () => Promise<unknown>
@@ -80,8 +82,8 @@ export function DocActions({ label, phone, message, send, onPrint, paper, note, 
     <div className="doc-actions">
       {!open && (
         <div className="actions">
-          <button type="button" className="btn" disabled={message == null || opening} aria-label={`Просмотр: ${label}`}
-            onClick={() => { setSent(''); bot.reset(); setPreset(null); void ready(() => setOpen(true)) }}>🔍 Просмотр</button>
+          <button type="button" className={compact ? 'btn small send-peek' : 'btn'} disabled={message == null || opening} aria-label={`Просмотр: ${label}`}
+            onClick={() => { setSent(''); bot.reset(); setPreset(null); void ready(() => setOpen(true)) }}>{compact ? '👁 Просмотр' : '🔍 Просмотр'}</button>
           {send && (
             <button type="button" className="btn" disabled={message == null || opening} aria-label={`Отправить: ${label}`}
               onClick={() => { setSent(''); bot.reset(); void ready(() => setChoosing(true)) }}>📤 Отправить</button>

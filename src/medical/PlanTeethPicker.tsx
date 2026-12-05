@@ -87,26 +87,27 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
 
   return (
     <div className="plan-teeth" aria-label="Зубы плана">
-      {dentitionMatters && (
-        <button type="button" className="link small dentition-toggle" aria-expanded={switching} onClick={() => setSwitching(!switching)}>
-          Зубы: {DENTITION_SHORT[dentition]} <span aria-hidden="true">{switching ? '▴' : '▾'}</span>
-        </button>
-      )}
+      {/* Панель над зубами (2026-12-05, владелец: «разбросано» — четыре рваных строки): слева прикус, справа «Ряды | Дуга»,
+          одной строкой; ниже — челюсти во всю ширину (ToothArch); «Провести по нескольким» — маленьким чипом в «Быстро:» */}
+      <div className="plan-teeth-head">
+        {dentitionMatters && (
+          <button type="button" className="link small dentition-toggle" aria-expanded={switching} onClick={() => setSwitching(!switching)}>
+            Зубы: {DENTITION_SHORT[dentition]} <span aria-hidden="true">{switching ? '▴' : '▾'}</span>
+          </button>
+        )}
+        <TeethViewSwitch />
+      </div>
       {dentitionMatters && switching && (
         <DentitionSwitch value={dentition} saved={shown ?? patient.dentition ?? null} birthDate={patient.birthDate}
           onChange={(d) => { setShown(d); setSwitching(false) }} />
       )}
-      <div className="plan-teeth-head">
-        {view === 'arch' && !readOnly && (
-          <button type="button" className="btn small" aria-pressed={swipe} onClick={() => setSwipe(!swipe)}
-            title="Отмечать зубы, проводя пальцем по нескольким">{swipe ? '☑' : '☐'} Провести по нескольким</button>
-        )}
-        <TeethViewSwitch />
-      </div>
       {view === 'arch' ? (
         // Схемой, как и «Ряды» плана: в плане зубы нарочно схематичные (владелец 2026-12-02)
         <ToothArch dentition={dentition} teeth={teeth.data} info={archInfo} picked={picked} multi onTap={toggle}
-          onSweep={readOnly ? undefined : sweep} swipe={swipe} />
+          onSweep={readOnly ? undefined : sweep} swipe={swipe} quickExtra={!readOnly && (
+            <button type="button" className="source-chip swipe-chip" aria-pressed={swipe} onClick={() => setSwipe(!swipe)}
+              title="Отмечать зубы, проводя пальцем по нескольким">{swipe ? '☑' : '☐'} Провести по нескольким</button>
+          )} />
       ) : (
         <ToothFormula render={tooth} dentition={dentition} teeth={teeth.data} />
       )}

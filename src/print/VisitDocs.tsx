@@ -163,10 +163,15 @@ export function MemoPaper({ appointment: a, memo: m }: { appointment: Appointmen
  *
  * @param sendable false — карточка приёма: только «🔍 Просмотр» и печать, отправляет общий блок «Отправить пациенту»
  */
-export function ReceiptDocs({ appointment: a, me, sendable = true }: { appointment: Appointment; me: Me; sendable?: boolean }) {
+export function ReceiptDocs({ appointment: a, me, sendable = true, only }: {
+  appointment: Appointment; me: Me; sendable?: boolean
+  /** Один документ без переключателя — строка «Квитанция» или «Акт» блока «Отправить пациенту»: там только «👁 Просмотр» */
+  only?: DocKind
+}) {
   const id = a.id
   const qc = useQueryClient()
-  const [kind, setKind] = useState<DocKind>('RECEIPT')
+  const [picked, setKind] = useState<DocKind>('RECEIPT')
+  const kind = only ?? picked
   const [printing, setPrinting] = useState<PaperFormat | null>(null)
   // Ключ — по деньгам приёма: доплатили — квитанция перечитается
   const key = ['receipt', id, kind, a.paidSom, a.chargeSom, a.debtSom, a.discount?.som, a.paymentMethod, a.servicesTotalSom, a.services?.length]
@@ -187,12 +192,14 @@ export function ReceiptDocs({ appointment: a, me, sendable = true }: { appointme
   const title = act ? 'Акт выполненных работ' : 'Квитанция об оплате'
   return (
     <div className="doc-box">
-      <div className="segments doc-kind" role="group" aria-label="Документ">
-        <button type="button" aria-pressed={!act} onClick={() => setKind('RECEIPT')}>🧾 Квитанция</button>
-        <button type="button" aria-pressed={act} onClick={() => setKind('ACT')}>📄 Акт выполненных работ</button>
-      </div>
+      {!only && (
+        <div className="segments doc-kind" role="group" aria-label="Документ">
+          <button type="button" aria-pressed={!act} onClick={() => setKind('RECEIPT')}>🧾 Квитанция</button>
+          <button type="button" aria-pressed={act} onClick={() => setKind('ACT')}>📄 Акт выполненных работ</button>
+        </div>
+      )}
       {!act && r.debtSom > 0 && !r.pay && <NoPayHint admin={Boolean(me.admin)} />}
-      <DocActions key={kind} label={act ? 'акт выполненных работ' : 'квитанция'} phone={contactPhone(a.patient)} message={r} onOpen={issue}
+      <DocActions key={kind} compact={only != null} label={act ? 'акт выполненных работ' : 'квитанция'} phone={contactPhone(a.patient)} message={r} onOpen={issue}
         note={(channel) => !act && channel === 'TELEGRAM' && r.pay?.qrToken
           ? <p className="hint small">📎 Следом бот пришлёт картинку QR для оплаты.</p> : null}
         send={sendable ? () => unwrap(api.POST('/api/appointments/{id}/receipt/send', { params: { path: { id }, query: { kind } } })) : undefined}

@@ -39,7 +39,7 @@ function usePreviousNotes(a: Appointment, enabled: boolean) {
  *
  * Шаг 2 (опыт Dentist Plus): разделы заметки (Жалобы · Объективно · Диагноз · Лечение · Рекомендации) — если клиника
  * их включила или заметка уже с разделами; пустые разделы не занимают места — «＋ Жалобы» чипом. Рядом с подписью —
- * «🎤» (надиктовать), «📄 Шаблон» и «↩ Прошлый» (из прошлого визита), под полем — «Сохранить как шаблон». Прошлые визиты — в
+ * «📄 Шаблон» и «↩ Прошлый» (из прошлого визита), под полем — «Сохранить как шаблон». Прошлые визиты — в
  * «Продолжении лечения» (UX-аудит 2026-11-20: одно место вместо трёх); поле — на всю ширину сразу под подписью.
  */
 export function VisitNote({ appointment: a, me }: { appointment: Appointment; me?: Me }) {
@@ -127,11 +127,8 @@ export function VisitNote({ appointment: a, me }: { appointment: Appointment; me
         <span className="note-head-title" id={`note-${a.id}`}>Заметка о приёме</span>
         {canTemplate && (
           <span className="note-tools">
-            {/* Одной строкой с подписью и на телефоне 390px: микрофон — значком, «из прошлого визита» — коротко; полные
-                названия — для скринридера (aria-label) и подсказкой при наведении */}
-            <button type="button" className="btn small ghost note-mic" aria-label="Надиктовать"
-              title="Надиктовать: скажите по шагам — зуб → что сделали → следующий визит. Шпаргалка будет на экране."
-              onClick={() => dictation.current?.start()}><span aria-hidden="true">🎤</span></button>
+            {/* Одной строкой с подписью и на телефоне 390px: «из прошлого визита» — коротко; полные названия — для скринридера
+                (aria-label) и подсказкой при наведении. Микрофон — своей строкой ниже, крупно */}
             <button type="button" className="btn small ghost" aria-label="Шаблон" title="Вставить шаблон приёма" onClick={() => setSheet('template')}>
               <span aria-hidden="true">📄 </span>Шаблон</button>
             {previous.length > 0 && (
@@ -141,6 +138,15 @@ export function VisitNote({ appointment: a, me }: { appointment: Appointment; me
           </span>
         )}
       </div>
+      {/* «🎤 Надиктовать» (2026-12-05, владелец: «микрофон сделай больше») — крупной кнопкой с подписью своей строкой: голосом
+          отмечают зубы, план и заметку; раньше — значок 36px в строке подписи, его не замечали */}
+      {canTemplate && (
+        <div className="note-voice">
+          <button type="button" className="btn voice-btn" title="Скажите по шагам — зуб → что сделали → следующий визит. Шпаргалка будет на экране."
+            onClick={() => dictation.current?.start()}><span aria-hidden="true" className="voice-ico">🎤</span>Надиктовать</button>
+          <span className="hint small">зубы, план и заметка — голосом</span>
+        </div>
+      )}
       {sectionsMode ? (
         <div className="note-sections">
           {shownKeys.map((k) => k === 'diagnosis' ? (

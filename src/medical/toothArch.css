@@ -88,7 +88,10 @@
 /* Шапка карты: переключатель «Ряды / Дуга» */
 .segments.teeth-view { flex: none; min-width: 0; }
 .segments.teeth-view button { flex: none; padding-inline: 14px; }
-.plan-teeth-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+/* План лечения: одна строка над зубами — прикус слева, «Ряды | Дуга» справа (один переключатель — слева, без «сироты» справа) */
+.plan-teeth-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.plan-teeth-head > .dentition-toggle { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+/* «☐ Провести по нескольким» — обычным чипом последним в строке «Быстро:» (ToothArch quickExtra), а не большой кнопкой */
 
 /* Дуга не шире своего блока: в карточке приёма на телефоне она вылезала за край (2026-12-03) */
 .tooth-arch { width: 100%; max-width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); }

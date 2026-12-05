@@ -51,10 +51,10 @@ test('врач отмечает зуб приёма: формула → сост
   const calls = backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const panel = await card()
   const block = await within(panel).findByRole('region', { name: 'Зубы этого приёма' })
-  // Свёрнутая строка «Зубы · не отмечены»; раскрыли — «＋ Отметить зуб»
+  // Свёрнутая строка «Зубы · не отмечены»; зубов ещё нет — нажатие сразу открывает формулу (без «＋ Отметить зуб»)
   expect(within(block).getByRole('button', { name: /^Зубы/ })).toHaveTextContent('не отмечены')
   await expand(block)
-  await userEvent.click(within(block).getByRole('button', { name: '＋ Отметить зуб' }))
+  expect(within(block).queryByRole('button', { name: '＋ Отметить зуб' })).not.toBeInTheDocument()
   // Та же раскладка FDI, что карта зубов: 32 зуба, 18…11 сверху справа
   expect(within(block).getAllByRole('button', { name: /^Зуб \d\d:/ })).toHaveLength(32)
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 36: не отмечен' }))
@@ -79,6 +79,9 @@ test('«изменить»: в редакторе — то, что уже отм
   const calls = backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }), me,
     [{ number: 46, state: 'TREATING', note: 'каналы' }])
   const block = await expand(await within(await card()).findByRole('region', { name: 'Зубы этого приёма' }))
+  // Зубы уже отмечены — раскрытие показывает список, формула — только по «＋ Ещё зуб»
+  expect(await within(block).findByRole('button', { name: '＋ Ещё зуб' })).toBeInTheDocument()
+  expect(within(block).queryByRole('button', { name: /^Зуб \d\d:/ })).not.toBeInTheDocument()
   await userEvent.click(await within(block).findByRole('button', { name: 'Изменить зуб 46' }))
   const editor = within(block).getByRole('form', { name: 'Зуб 46' })
   expect(within(editor).getByRole('button', { name: /Лечится/ })).toHaveAttribute('aria-pressed', 'true')
@@ -150,7 +153,6 @@ test('«Несколько» в приёме: галочки → «Пломба 
     http.get('*/api/patients/:id/teeth', () => HttpResponse.json([])),
   )
   const block = await expand(await within(await card()).findByRole('region', { name: 'Зубы этого приёма' }))
-  await userEvent.click(within(block).getByRole('button', { name: /Отметить зуб/ }))
   await userEvent.click(within(block).getByRole('button', { name: /Несколько/ }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 36: не отмечен' }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 37: не отмечен' }))
@@ -180,7 +182,6 @@ test('«Несколько» в приёме: «Коронка» и «Канал
     http.get('*/api/patients/:id/teeth', () => HttpResponse.json([])),
   )
   const block = await expand(await within(await card()).findByRole('region', { name: 'Зубы этого приёма' }))
-  await userEvent.click(within(block).getByRole('button', { name: /Отметить зуб/ }))
   await userEvent.click(within(block).getByRole('button', { name: /Несколько/ }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 11: не отмечен' }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 21: не отмечен' }))
@@ -225,7 +226,6 @@ test('зубы приёма «Дугой»: переключатель запо�
   const panel = await card()
   const block = await within(panel).findByRole('region', { name: 'Зубы этого приёма' })
   await expand(block)
-  await userEvent.click(within(block).getByRole('button', { name: '＋ Отметить зуб' }))
   await userEvent.click(within(block).getByRole('button', { name: 'Дуга' }))
   expect(localStorage.getItem('tish.teethView')).toBe('arch')
   const t = (n: number) => within(block).getByRole('button', { name: new RegExp(`^Зуб ${n}:`) })

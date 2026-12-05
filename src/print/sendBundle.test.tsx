@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { appointment, me, renderApp } from '../test/fixtures'
+import { appointment, me, openPay, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 
@@ -74,17 +74,61 @@ test('галочки по умолчанию: квитанция (была оп�
   expect(box(b, '🧾 Квитанция')).toBeChecked()
   expect(box(b, '📄 Акт выполненных работ')).not.toBeChecked()
   expect(box(b, '📋 Памятка «После пломбы»')).toBeChecked()
-  // Сообщения ещё нет — галочка недоступна, рядом «Написать ▾»
+  // Подпись строки — что именно уйдёт: сумма квитанции, название памятки
+  expect(box(b, '🧾 Квитанция')).toHaveAccessibleDescription(/^на 3\s000 сом$/)
+  expect(box(b, '📋 Памятка «После пломбы»')).toHaveAccessibleDescription(/После пломбы/)
+  // Сообщения ещё нет — галочка недоступна, в той же строке кнопка «✍️ Написать ▾»
   expect(box(b, '💬 Сообщение от врача')).toBeDisabled()
+  expect(box(b, '💬 Сообщение от врача')).toHaveAccessibleDescription('не написано')
+  expect(within(b).getByRole('button', { name: /✍️ Написать/ })).toBeInTheDocument()
+  // Отдельного переключателя «Квитанция | Акт» под строками больше нет — «Просмотр» у каждой строки свой
+  expect(within(b).queryByRole('group', { name: 'Документ' })).not.toBeInTheDocument()
+  expect(await within(b).findByRole('button', { name: 'Просмотр: квитанция' })).toBeInTheDocument()
+  expect(within(b).getByRole('button', { name: 'Просмотр: акт выполненных работ' })).toBeInTheDocument()
   // Пациент не в боте — WhatsApp, счётчик — сколько отмечено
-  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp (3)' })).toBeEnabled()
+  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 3' })).toBeEnabled()
   // Прежних отдельных «📤 Отправить» в карточке нет — только просмотр и печать
   expect(screen.queryByRole('button', { name: /^Отправить: / })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Отправить план пациенту' })).not.toBeInTheDocument()
 
   await userEvent.click(box(b, '📄 Акт выполненных работ'))
   await userEvent.click(box(b, '🧾 Квитанция'))
-  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp (3)' })).toBeInTheDocument()
+  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 3' })).toBeInTheDocument()
+  // Ничего не отмечено — кнопка выключена и говорит, что сделать
+  for (const name of ['📄 Акт выполненных работ', '📋 Памятка «После пломбы»', /План лечения/]) await userEvent.click(box(b, name))
+  expect(within(b).getByRole('button', { name: 'Отметьте, что отправить' })).toBeDisabled()
+})
+
+test('«Оплачено заранее» (0 сом сегодня) — квитанция тоже отмечена; бесплатно — нет', async () => {
+  backend(done({ paidSom: 0, chargeSom: 0, freeReason: 'PREPAID' }))
+  renderApp()
+  const b = await block()
+  await waitForSlow(() => expect(box(b, '🧾 Квитанция')).toBeChecked())
+  expect(box(b, '🧾 Квитанция')).toHaveAccessibleDescription('оплачено заранее')
+})
+
+test('приняли оплату в открытой карточке — квитанция отмечается сама', async () => {
+  let current = done({ paidSom: undefined, chargeSom: undefined })
+  backend(current)
+  server.use(
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(
+      Number(new URL(request.url).searchParams.get('doctorId')) === current.doctorId ? [current] : [])),
+    http.get('*/api/appointments/:id/payments', () => HttpResponse.json([])),
+    http.post('*/api/appointments/:id/payment', async ({ request }) => {
+      const body = await request.json() as { amountSom: number }
+      current = { ...current, paidSom: body.amountSom, paymentMethod: 'CASH' }
+      return HttpResponse.json(current)
+    }),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  const form = await openPay(panel)
+  await userEvent.type(within(form).getByLabelText('Сумма, сом'), '4000')
+  await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату/ }))
+  const b = await screen.findByRole('region', { name: 'Отправить пациенту' })
+  await waitForSlow(() => expect(box(b, '🧾 Квитанция')).toBeChecked())
+  expect(box(b, '🧾 Квитанция')).toHaveAccessibleDescription(/^на 4\s000 сом$/)
 })
 
 test('строк нет, если нечего или нельзя: без памятки, без плана, без оплаты; регистратуре — без сообщения врача', async () => {
@@ -92,9 +136,11 @@ test('строк нет, если нечего или нельзя: без па�
   backend(done({ paidSom: undefined, chargeSom: undefined }), { who: reception, memo: { telegram: false, ky: false }, steps: [] })
   renderApp()
   const b = await block()
-  await waitForSlow(() => expect(within(b).getByRole('button', { name: '＋ Памятка после процедуры' })).toBeInTheDocument())
-  expect(within(b).queryByRole('checkbox')).not.toBeInTheDocument()
-  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp (0)' })).toBeDisabled()
+  // Памятки у услуги нет — строка всё равно есть, с кнопкой «Выбрать»; отметить нечего
+  await waitForSlow(() => expect(within(b).getByRole('button', { name: 'Выбрать' })).toBeInTheDocument())
+  expect(box(b, '📋 Памятка после процедуры')).toBeDisabled()
+  expect(within(b).getAllByRole('checkbox')).toHaveLength(1)
+  expect(within(b).getByRole('button', { name: 'Отметьте, что отправить' })).toBeDisabled()
 })
 
 test('Telegram: одним нажатием всё отмеченное, порядок — с сервера; итог по каждому пункту и «Отправить ещё»', async () => {
@@ -107,12 +153,19 @@ test('Telegram: одним нажатием всё отмеченное, пор�
   renderApp()
   const b = await block()
   await waitForSlow(() => expect(box(b, /План лечения/)).toBeChecked())
-  await userEvent.click(within(b).getByRole('button', { name: /^Написать/ }))
+  await userEvent.click(within(b).getByRole('button', { name: /✍️ Написать/ }))
   await userEvent.click(await screen.findByRole('menuitem', { name: /^Написать самому/ }))
   expect(await within(b).findByRole('textbox', { name: 'Текст сообщения' })).toHaveValue(DRAFT.text)
   expect(box(b, '💬 Сообщение от врача')).toBeChecked()
+  // Черновик есть — в подписи первая строка после приветствия, текст сворачивается и раскрывается «Изменить»
+  expect(box(b, '💬 Сообщение от врача')).toHaveAccessibleDescription('Сегодня поставили пломбу.')
+  await userEvent.click(within(b).getByRole('button', { name: 'Свернуть' }))
+  expect(within(b).queryByRole('textbox', { name: 'Текст сообщения' })).not.toBeInTheDocument()
+  await userEvent.click(within(b).getByRole('button', { name: /Изменить/ }))
+  expect(within(b).getByRole('textbox', { name: 'Текст сообщения' })).toHaveValue(DRAFT.text)
+  expect(b).toHaveTextContent('бот пришлёт в Telegram')
 
-  await userEvent.click(within(b).getByRole('button', { name: 'Отправить в Telegram (4)' }))
+  await userEvent.click(within(b).getByRole('button', { name: 'Отправить в Telegram · 4' }))
   expect(await within(b).findByRole('status')).toHaveTextContent('Отправлено в Telegram: сообщение врача, памятка, квитанция')
   expect(calls).toEqual([{ channel: 'TELEGRAM', items: ['RECEIPT', 'MEMO', 'REPORT', 'PLAN'], memoId: 3,
     report: { text: DRAFT.text, ai: false, doctorPhone: false } }])
@@ -131,7 +184,7 @@ test('WhatsApp: один текст с сервера — открываем ч�
   const b = await block()
   await waitForSlow(() => expect(box(b, /План лечения/)).toBeChecked())
   expect(b).toHaveTextContent('квитанция, план лечения — ссылками')
-  await userEvent.click(within(b).getByRole('button', { name: 'Отправить в WhatsApp (3)' }))
+  await userEvent.click(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 3' }))
   expect(await within(b).findByRole('status')).toHaveTextContent('Открыли WhatsApp одним сообщением: квитанция, памятка, план лечения')
   expect(calls[0]).toMatchObject({ channel: 'WHATSAPP', items: ['RECEIPT', 'MEMO', 'PLAN'], memoId: 3 })
   expect(calls[0]?.report).toBeUndefined()
@@ -156,7 +209,7 @@ test('WhatsApp клиники подключён и «Отправить пац�
   renderApp()
   const b = await block()
   await waitForSlow(() => expect(b).toHaveTextContent('Tish отправит сам в WhatsApp с номера клиники: квитанция — картинкой, план лечения — ссылкой'))
-  await userEvent.click(within(b).getByRole('button', { name: 'Отправить в WhatsApp (3)' }))
+  await userEvent.click(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 3' }))
   expect(await within(b).findByRole('status')).toHaveTextContent('Отправлено в WhatsApp с номера клиники: квитанция, памятка, план лечения')
   expect(window.open).not.toHaveBeenCalled()
   // Номер выдан, лист нарисован и ушёл в запросе base64 — сервер сам решит: картинкой в окне 24 ч или ссылкой
@@ -172,4 +225,27 @@ test('памятку можно посмотреть и распечатать �
   await userEvent.click(await within(b).findByRole('button', { name: 'Просмотр: памятка «После пломбы»' }))
   expect(within(b).getByRole('document', { name: 'Предпросмотр: памятка «После пломбы»' }).textContent).toBe(MEMO.text)
   expect(within(b).queryByRole('button', { name: /Отправить пациенту в/ })).not.toBeInTheDocument()
+})
+
+test('квитанция и акт: «Просмотр» в своей строке открывает свой документ, печать — в просмотре', async () => {
+  const asked: string[] = []
+  backend(done())
+  server.use(http.get('*/api/appointments/:id/receipt', ({ request }) => {
+    const kind = (new URL(request.url).searchParams.get('kind') ?? 'RECEIPT') as 'RECEIPT' | 'ACT'
+    asked.push(kind)
+    return HttpResponse.json({ payments: [], text: kind === 'ACT' ? 'Акт текст' : 'Квитанция текст', telegram: false, appointmentId: 10,
+      paidSom: 3000, debtSom: 0, kind, startAt: '2026-12-05T04:00:00Z' } satisfies Schemas['ReceiptsReceiptView'])
+  }), http.post('*/api/appointments/:id/receipt/number', ({ request }) => {
+    const kind = (new URL(request.url).searchParams.get('kind') ?? 'RECEIPT') as 'RECEIPT' | 'ACT'
+    return HttpResponse.json({ payments: [], text: kind === 'ACT' ? 'Акт текст' : 'Квитанция текст', telegram: false, appointmentId: 10,
+      paidSom: 3000, debtSom: 0, kind, number: 5, startAt: '2026-12-05T04:00:00Z' } satisfies Schemas['ReceiptsReceiptView'])
+  }))
+  renderApp()
+  const b = await block()
+  await userEvent.click(await within(b).findByRole('button', { name: 'Просмотр: акт выполненных работ' }))
+  const act = await within(b).findByRole('region', { name: 'Просмотр: акт выполненных работ' })
+  expect(within(act).getByRole('button', { name: 'Печать: акт выполненных работ' })).toBeInTheDocument()
+  // Квитанция в своей строке не тронута — её «Просмотр» на месте
+  expect(within(b).getByRole('button', { name: 'Просмотр: квитанция' })).toBeInTheDocument()
+  expect(asked).toEqual(expect.arrayContaining(['RECEIPT', 'ACT']))
 })

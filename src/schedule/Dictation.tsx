@@ -238,7 +238,7 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
   }
 
   if (step === 'idle') {
-    // Кнопка «🎤 Надиктовать» — в строке подписи заметки; здесь только «Сохранено» после разбора
+    // Кнопка «🎤 Надиктовать» — крупной строкой под подписью заметки; здесь только «Сохранено» после разбора
     return saved ? <p className="tone-ok small" role="status">{saved}</p> : null
   }
 
@@ -263,7 +263,7 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
             {busy ? <><Spinner />Разбираем…</> : listening ? 'Готово' : 'Разобрать'}</button>
           {canSpeak && (listening
             ? <button type="button" className="btn" disabled={busy} onClick={stop}>Пауза</button>
-            : <button type="button" className="btn" disabled={busy} onClick={listen}>🎤 Продолжить</button>)}
+            : <button type="button" className="btn voice-btn" disabled={busy} onClick={listen}>🎤 Продолжить</button>)}
           <button type="button" className="btn ghost" onClick={cancel}>Отмена</button>
         </div>
         <p className="hint small">Звук не сохраняется. Разбор — только по «{listening ? 'Готово' : 'Разобрать'}».</p>

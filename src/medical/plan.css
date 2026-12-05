@@ -89,8 +89,8 @@
 .plan-teeth-actions .btn { white-space: normal; }
 .plan-teeth .tooth { position: relative; }
 /* «Зубы: постоянные ▾» — прикус свёрнут в одну строку над формулой; нужен редко (дети) */
-.plan-teeth > .dentition-toggle { justify-self: start; min-height: 32px; color: var(--hint); font-size: .875rem; }
-.plan-teeth > .dentition-toggle:hover, .plan-teeth > .dentition-toggle[aria-expanded=true] { color: var(--link); }
+.plan-teeth .dentition-toggle { min-height: 36px; padding: 0; color: var(--hint); font-size: .875rem; }
+.plan-teeth .dentition-toggle:hover, .plan-teeth .dentition-toggle[aria-expanded=true] { color: var(--link); }
 .plan-teeth > .dentition-switch { margin: 0; }
 .plan-teeth .tooth.planned { border: 1.5px dashed var(--accent); background: var(--accent-soft); }
 .plan-teeth .tooth.planned.picked { border-style: solid; }

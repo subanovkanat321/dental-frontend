@@ -178,7 +178,8 @@ test('у услуги нет памятки — выбрать из списка
   backend(done(), reception, { telegram: false, ky: false })
   renderApp()
   const panel = await card(/Бакыт М\./)
-  await userEvent.click(await within(panel).findByRole('button', { name: '＋ Памятка после процедуры' }))
+  // Строка памятки есть всегда: у услуги нет своей — «Выбрать»
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Выбрать' }))
   await choose(await within(panel).findByRole('combobox', { name: 'Выбрать памятку' }), 'После чистки')
   expect(await within(panel).findByRole('checkbox', { name: '📋 Памятка «После чистки»' })).toBeChecked()
 })
@@ -195,7 +196,10 @@ test('памятка по-кыргызски: язык пациента по у�
     HttpResponse.json(new URL(request.url).searchParams.get('lang') === 'RU' ? RU : KY)))
   renderApp()
   const panel = await card(/Бакыт М\./)
-  expect(await within(panel).findByRole('checkbox', { name: '📋 Памятка «Тиш жулдургандан кийин»' })).toBeInTheDocument()
+  expect(await within(panel).findByRole('checkbox', { name: '📋 Памятка «Тиш жулдургандан кийин»' })).toHaveAccessibleDescription(/на кыргызском/)
+  // Язык — в выборе памятки («другая ▾»), не отдельной строкой
+  expect(within(panel).queryByRole('group', { name: 'Язык памятки' })).not.toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: 'другая' }))
   const langs = within(panel).getByRole('group', { name: 'Язык памятки' })
   expect(within(langs).getByRole('button', { name: 'Кыргызский · язык пациента' })).toHaveAttribute('aria-pressed', 'true')
 
@@ -380,9 +384,9 @@ test('«Акт выполненных работ»: переключатель, 
   )
   renderApp()
   const panel = await card(/Бакыт М\./)
-  const kinds = await within(panel).findByRole('group', { name: 'Документ' })
-  expect(within(kinds).getByRole('button', { name: '🧾 Квитанция' })).toHaveAttribute('aria-pressed', 'true')
-  await userEvent.click(within(kinds).getByRole('button', { name: '📄 Акт выполненных работ' }))
+  // В карточке приёма у квитанции и акта — свои строки со своим «Просмотром», переключателя нет
+  expect(await within(panel).findByRole('checkbox', { name: '📄 Акт выполненных работ' })).toBeInTheDocument()
+  expect(within(panel).queryByRole('group', { name: 'Документ' })).not.toBeInTheDocument()
   await userEvent.click(await within(panel).findByRole('button', { name: 'Просмотр: акт выполненных работ' }))
   expect(asked).toContain('ACT')
   expect(issued).toEqual(['ACT'])

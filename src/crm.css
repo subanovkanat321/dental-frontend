@@ -3380,7 +3380,10 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 /* Заметка о приёме (шаг 2): подпись и инструменты одной строкой, разделы — только с текстом, пустые — чипами */
 .visit-note { gap: 8px; }
 .note-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
-.note-tools .btn.small.note-mic { min-width: 36px; padding: 0 8px; }
+/* «🎤 Надиктовать» и «🎤 Продолжить» диктовки — одна крупная кнопка: 44px, значок и подпись, рамка цвета действия */
+.note-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.btn.voice-btn { min-height: 44px; padding: 0 16px; gap: 8px; border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.voice-btn .voice-ico { font-size: 1.25rem; line-height: 1; }
 /* Подпись и инструменты — одной строкой и на 390px: инструменты не сжимаются, подпись — с многоточием, если тесно */
 .visit-note .note-head { flex-wrap: nowrap; }
 .visit-note .note-head-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
