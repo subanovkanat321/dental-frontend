@@ -6,6 +6,8 @@ import { isAssistant } from '../../lib/roles'
 import { openLink } from '../../lib/telegram'
 import { whatsappUrl } from '../../lib/texts'
 import { formatPhone, somText } from '../../lib/time'
+import { CITY_BUTTON } from '../../citydir/api'
+import { CityDirectory } from '../../citydir/CityDirectory'
 import { EmptyState } from '../../layout/EmptyState'
 import { Fold } from '../../layout/Fold'
 import { HeadTools } from '../../layout/PageHead'
@@ -32,7 +34,8 @@ type Me = Schemas['BookingViewsMe']
 export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['SupplyView'][] }) {
   const list = usePurchases()
   const suppliers = useSuppliers()
-  const [directory, setDirectory] = useState(false)
+  const [directory, setDirectory] = useState<false | 'list' | 'new'>(false)
+  const [city, setCity] = useState(false)
   const [receiving, setReceiving] = useState<Order | null>(null)
   const [adding, setAdding] = useState(false)
   const cancel = useCancelOrder()
@@ -47,7 +50,8 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
     <div className="calm-stack purchase">
       <HeadTools>
         {data && data.count > 0 && <span className="hint">К заказу: {data.count}</span>}
-        <button type="button" className="btn" onClick={() => setDirectory(true)}>Поставщики</button>
+        <button type="button" className="btn" onClick={() => setDirectory('list')}>Поставщики</button>
+        <button type="button" className="btn" onClick={() => setCity(true)}>{CITY_BUTTON}</button>
         <button type="button" className="btn head-end" onClick={() => setAdding(true)} disabled={addable.length === 0}>＋ В заказ</button>
       </HeadTools>
 
@@ -59,8 +63,11 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
           Материал опустится до минимума — он сам появится здесь, с количеством на месяц. Нужно что-то ещё — «＋ В заказ».
         </EmptyState>
       )}
-      {(suppliers.data?.length ?? 0) === 0 && (data?.groups.length ?? 0) > 0 && (
-        <p className="hint">Добавьте поставщиков — «Поставщики»: тогда заказ уйдёт в WhatsApp готовым текстом.</p>
+      {suppliers.data?.length === 0 && (
+        <p className="city-hint">
+          {(data?.groups.length ?? 0) > 0 ? 'Добавьте поставщиков — тогда заказ уйдёт в WhatsApp готовым текстом. ' : 'Поставщиков в списке пока нет. '}
+          <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника Бишкека</button>
+        </p>
       )}
 
       {data?.groups.map((g) => (
@@ -104,7 +111,9 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
         </Fold>
       )}
 
-      {directory && <SuppliersDialog me={me} onClose={() => setDirectory(false)} />}
+      {directory && <SuppliersDialog me={me} onClose={() => setDirectory(false)} startNew={directory === 'new'}
+        onCity={() => { setDirectory(false); setCity(true) }} />}
+      {city && <CityDirectory context="SUPPLIER" onClose={() => setCity(false)} onManual={() => { setCity(false); setDirectory('new') }} />}
       {receiving && <ReceiveSheet order={receiving} money={!isAssistant(me)} onClose={() => setReceiving(null)} />}
     </div>
   )

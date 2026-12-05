@@ -1,0 +1,36 @@
+/* «🏙 Справочник Бишкека» (CityDirectory): лист пошире обычного, карточки складов и лабораторий. */
+.lab-sheet.city-dir { width: min(720px, calc(100vw - 32px)); }
+.city-dir-tools { display: grid; gap: 8px; }
+.city-dir-tools .chips-pick { margin: 0; }
+.city-dir-search { width: 100%; min-width: 0; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md, 8px); background: var(--card); color: var(--text); font: inherit; }
+.city-dir-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.city-card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--separator); border-radius: var(--r-lg, 10px); background: var(--card); min-width: 0; }
+.city-card p { margin: 0; font-size: inherit; }
+.city-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.city-card-head strong { font-size: 1.02rem; }
+.city-rating { color: var(--hint); font-size: .85rem; white-space: nowrap; }
+.city-what { color: var(--text); }
+.city-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.city-tags .chip { background: var(--sunken); color: var(--hint); }
+.city-branches { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.city-card a { overflow-wrap: anywhere; }
+.city-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.city-actions .city-add { margin-left: auto; }
+.city-mine { margin-left: auto; color: var(--ok-ink); font-size: .85rem; font-weight: 600; }
+.city-dir-manual { margin: 0; color: var(--hint); }
+.city-link { padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.city-link:hover { color: var(--accent-hover, var(--link)); }
+.city-hint { margin: 0; color: var(--hint); }
+
+@media (max-width: 640px) {
+  .city-actions .btn { flex: 1 1 auto; }
+  .city-actions .city-add, .city-mine { margin-left: 0; flex-basis: 100%; text-align: center; }
+}
+
+/* «Платформа → Настройки → Справочник Бишкека» */
+.city-entry-form { display: grid; gap: 10px; }
+.city-entry-form .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; }
+.city-entry-form .row > .field { flex: 1 1 160px; min-width: 0; }
+.city-branch-form { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--separator); border-radius: var(--r-md, 8px); }
+.city-branch-form legend { padding: 0 4px; font-weight: 600; }
+.city-admin .fold { border: 0; }
