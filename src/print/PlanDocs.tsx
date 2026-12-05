@@ -29,17 +29,19 @@ type Variant = Schemas['PlanVariantsVariantView']
  * «Согласен» (PlanOffer, V140). Ассистенту денег не показываем: у него прежние «🖨 Печать» и
  * «📤 Отправить пациенту» — план без цен.
  */
-export function PlanDocs({ patient, steps, variants }: {
+export function PlanDocs({ patient, steps, variants, sendable = true }: {
   patient: Patient
   steps: Step[]
   /** Несколько вариантов, пациент ещё не выбрал (V254) — на листе все варианты с итогами */
   variants?: Variant[]
+  /** false — только печать и статус: в карточке приёма план уходит общим блоком «Отправить пациенту» */
+  sendable?: boolean
 }) {
   const me = useMe().data
   // 'image' — открыть лист сразу с «Отправить листом» («📄 Листом A4» в «Отправить план пациенту»)
   const [printing, setPrinting] = useState<false | 'print' | 'image'>(false)
   if (!me || !steps.length) return null
-  if (isAssistant(me)) return <PlainPlanDocs patient={patient} steps={steps} variants={variants} />
+  if (isAssistant(me)) return <PlainPlanDocs patient={patient} steps={steps} variants={variants} sendable={sendable} />
   // Печать всего плана (со сделанным) — как была; отправка — предложение с ценами и сроком
   return (
     <>
@@ -48,13 +50,13 @@ export function PlanDocs({ patient, steps, variants }: {
           ? <button type="button" className="btn" onClick={() => setPrinting('print')} aria-label="Печать: план лечения">🖨 План лечения</button>
           : <button type="button" className="btn" onClick={() => setPrinting('print')} aria-label="Лист: план лечения">📄 План лечения листом</button>}
       </div>
-      <PlanOffer patient={patient} steps={steps} variants={variants} onSheet={() => setPrinting('image')} />
-      {printing && <PlanPrint patient={patient} steps={steps} variants={variants} image={printing === 'image'} onClose={() => setPrinting(false)} />}
+      <PlanOffer patient={patient} steps={steps} variants={variants} onSheet={() => setPrinting('image')} sendable={sendable} />
+      {printing && <PlanPrint patient={patient} steps={steps} variants={variants} image={printing === 'image'} sendable={sendable} onClose={() => setPrinting(false)} />}
     </>
   )
 }
 
-function PlainPlanDocs({ patient, steps, variants }: { patient: Patient; steps: Step[]; variants?: Variant[] }) {
+function PlainPlanDocs({ patient, steps, variants, sendable }: { patient: Patient; steps: Step[]; variants?: Variant[]; sendable: boolean }) {
   const patientId = patient.id
   const [printing, setPrinting] = useState(false)
   // Текст для WhatsApp — заранее: окно WhatsApp браузер откроет только сразу по нажатию
@@ -69,7 +71,7 @@ function PlainPlanDocs({ patient, steps, variants }: { patient: Patient; steps: 
   return (
     <>
       <DocActions label="план лечения" phone={contactPhone(patient)} message={message.data}
-        send={() => unwrap(api.POST('/api/patients/{patientId}/plan/send', { params: { path: { patientId } } }))}
+        send={sendable ? () => unwrap(api.POST('/api/patients/{patientId}/plan/send', { params: { path: { patientId } } })) : undefined}
         paper={{ render: () => <PlanPaper patient={patient} steps={steps} variants={variants} />, image: planImage(patientId) }}
         onPrint={() => setPrinting(true)} />
       {printing && <PlanPrint patient={patient} steps={steps} variants={variants} onClose={() => setPrinting(false)} />}
@@ -89,8 +91,8 @@ function PlainPlanDocs({ patient, steps, variants }: { patient: Patient; steps: 
  */
 type View = 'stages' | 'teeth' | 'priority'
 
-function PlanPrint({ patient, steps, variants, image = false, onClose }: {
-  patient: Patient; steps: Step[]; variants?: Variant[]; image?: boolean; onClose: () => void
+function PlanPrint({ patient, steps, variants, image = false, sendable = true, onClose }: {
+  patient: Patient; steps: Step[]; variants?: Variant[]; image?: boolean; sendable?: boolean; onClose: () => void
 }) {
   const me = useMe().data
   const [note, setNote] = useState('')
@@ -114,7 +116,7 @@ function PlanPrint({ patient, steps, variants, image = false, onClose }: {
           {money && steps.some((s) => s.priceSom != null) && (
             <label className="check"><input type="checkbox" checked={withPrices} onChange={(e) => setWithPrices(e.target.checked)} /> С ценами</label>
           )}
-          {money && steps.some((s) => !s.doneAt) && <button type="button" className="btn" onClick={() => setSending(true)}>📤 Пациенту</button>}
+          {money && sendable && steps.some((s) => !s.doneAt) && <button type="button" className="btn" onClick={() => setSending(true)}>📤 Пациенту</button>}
           <button type="button" className="btn" onClick={() => setImaging(true)} aria-label="Отправить листом: план лечения">📷 Отправить листом</button>
           <textarea aria-label="Примечание на листе" rows={2} maxLength={1000} placeholder="Примечание — напечатается под планом"
             value={note} onChange={(e) => setNote(e.target.value)} />

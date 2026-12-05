@@ -6084,6 +6084,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/send-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/review-link": {
         parameters: {
             query?: never;
@@ -6093,7 +6109,7 @@ export interface paths {
         };
         get: operations["draft_5"];
         put?: never;
-        post: operations["send_7"];
+        post: operations["send_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6189,7 +6205,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_8"];
+        post: operations["send_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6365,7 +6381,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_9"];
+        post: operations["send_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6381,7 +6397,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_10"];
+        post: operations["send_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6868,6 +6884,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/doc/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["page_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/demo": {
         parameters: {
             query?: never;
@@ -7051,7 +7083,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_5"];
+        get: operations["page_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14429,6 +14461,32 @@ export interface components {
             qty?: number;
             teeth?: number[];
         };
+        VisitBundlesReport: {
+            text?: string;
+            ai?: boolean;
+            doctorPhone?: boolean;
+        };
+        VisitBundlesRequest: {
+            /** @enum {string} */
+            channel?: "TELEGRAM" | "WHATSAPP";
+            items?: ("REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN")[];
+            /** Format: int64 */
+            memoId?: number;
+            /** @enum {string} */
+            lang?: "RU" | "KY";
+            report?: components["schemas"]["VisitBundlesReport"];
+        };
+        VisitBundlesResult: {
+            /** @enum {string} */
+            item?: "REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN";
+            ok: boolean;
+            code?: string;
+            error?: string;
+        };
+        VisitBundlesSent: {
+            results?: components["schemas"]["VisitBundlesResult"][];
+            text?: string;
+        };
         ReviewLinksSent: {
             text: string;
             url: string;
@@ -14900,6 +14958,11 @@ export interface components {
             reply?: string;
             /** Format: date */
             repliedOn?: string;
+        };
+        ReceiptsPage: {
+            /** @enum {string} */
+            kind?: "RECEIPT" | "ACT";
+            text?: string;
         };
         DemoControllerInfo: {
             enabled: boolean;
@@ -30434,6 +30497,32 @@ export interface operations {
             };
         };
     };
+    send_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitBundlesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitBundlesSent"];
+                };
+            };
+        };
+    };
     draft_5: {
         parameters: {
             query?: never;
@@ -30456,7 +30545,7 @@ export interface operations {
             };
         };
     };
-    send_7: {
+    send_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -30614,7 +30703,7 @@ export interface operations {
             };
         };
     };
-    send_8: {
+    send_9: {
         parameters: {
             query?: {
                 kind?: "RECEIPT" | "ACT";
@@ -30894,7 +30983,7 @@ export interface operations {
             };
         };
     };
-    send_9: {
+    send_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -30918,7 +31007,7 @@ export interface operations {
             };
         };
     };
-    send_10: {
+    send_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -31655,6 +31744,28 @@ export interface operations {
             };
         };
     };
+    page_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptsPage"];
+                };
+            };
+        };
+    };
     info_2: {
         parameters: {
             query?: never;
@@ -31897,7 +32008,7 @@ export interface operations {
             };
         };
     };
-    page_5: {
+    page_6: {
         parameters: {
             query?: never;
             header?: never;

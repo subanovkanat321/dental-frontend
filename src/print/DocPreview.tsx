@@ -34,9 +34,11 @@ export type Paper = {
  * @param note подсказка под сообщением, свой текст для канала (оценка приёма)
  * @param messageLabel имя пузыря сообщения для диктора; нет — «Предпросмотр: <label>»
  * @param sendLabel подпись кнопки отправки для диктора; нет — видимый текст
+ * @param sendable false — без «Отправить в Telegram / WhatsApp»: только посмотреть и распечатать (отправляет общий блок
+ *        «Отправить пациенту» карточки приёма)
  */
 export function DocPreview({ label, text, telegramText, telegram, phone, parts, paper, initialTab = 'message', initialFormat, autoImage = false, busy = false, note, sendLabel, messageLabel,
-  onTelegram, onWhatsapp, onPrint, onClose, closeText = 'Закрыть', hint, children }: {
+  onTelegram, onWhatsapp, onPrint, onClose, closeText = 'Закрыть', hint, children, sendable = true }: {
   label: string
   text: string
   telegramText?: string | null
@@ -60,6 +62,7 @@ export function DocPreview({ label, text, telegramText, telegram, phone, parts, 
   closeText?: string
   hint?: ReactNode
   children?: ReactNode
+  sendable?: boolean
 }) {
   const [tab, setTab] = useState<Tab>(paper ? initialTab : 'message')
   const [channel, setChannel] = useState<Channel>(telegram ? 'TELEGRAM' : 'WHATSAPP')
@@ -101,11 +104,11 @@ export function DocPreview({ label, text, telegramText, telegram, phone, parts, 
         </>
       )}
       <div className="actions">
-        {toTelegram && (
+        {sendable && toTelegram && (
           <button type="button" className={tab === 'message' ? 'btn primary' : 'btn'} disabled={busy} aria-label={sendLabel?.('TELEGRAM')}
             onClick={onTelegram}>Отправить в Telegram</button>
         )}
-        {!toTelegram && phone && (
+        {sendable && !toTelegram && phone && (
           <button type="button" className={tab === 'message' ? 'btn primary' : 'btn'} disabled={busy} aria-label={sendLabel?.('WHATSAPP')}
             onClick={onWhatsapp}>Отправить в WhatsApp</button>
         )}
@@ -115,7 +118,7 @@ export function DocPreview({ label, text, telegramText, telegram, phone, parts, 
             onClick={() => { setTab('paper'); setImaging(true) }}>📷 Отправить листом</button>
         )}
         {canPrint() ? (
-          <button type="button" className={tab === 'paper' || nowhere ? 'btn primary' : 'btn'} disabled={busy} aria-label={`Печать: ${label}`}
+          <button type="button" className={tab === 'paper' || nowhere || !sendable ? 'btn primary' : 'btn'} disabled={busy} aria-label={`Печать: ${label}`}
             onClick={() => onPrint(format)}>🖨 Печать</button>
         ) : <span className="hint small">🖨 Печать — с компьютера</span>}
         {onClose && <button type="button" className="btn ghost" disabled={busy} onClick={onClose}>{closeText}</button>}

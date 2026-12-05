@@ -1,353 +1,113 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { contactPhone } from '../lib/guardian'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { Select } from '../layout/Select'
-import { isAssistant, seesAllMoney } from '../lib/roles'
-import { haptic, openLink } from '../lib/telegram'
-import { whatsappUrl } from '../lib/texts'
+import { contactPhone } from '../lib/guardian'
 import { shortDate } from '../lib/time'
-import { canPrint, docDate } from './paper'
+import { docDate } from './paper'
 import { PrintSheet } from './PrintSheet'
-import { MemoDocs, MemoPaper, MemoSheet } from './VisitDocs'
 import { DocPreview } from './DocPreview'
 import { Spinner } from '../layout/Loading'
 import { ActionMenu, type ActionItem } from '../layout/ActionMenu'
+import { errorText, VIA_TEXT, type ReportDraft } from './reportDraft'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
-type Draft = Schemas['VisitReportsDraft']
 type Preview = Schemas['VisitReportsPreview']
-type CareMemo = Schemas['CareMemosAppointmentMemo']
-type Via = NonNullable<Schemas['VisitReportControllerSend']['via']>
-
-const VIA_TEXT: Record<Via, string> = { TELEGRAM: 'в Telegram', WHATSAPP: 'в WhatsApp', PRINT: 'на печать' }
-
-function errorText(e: ApiError | null): string | null {
-  return e ? Object.values(e.fieldErrors)[0] ?? e.message : null
-}
 
 /**
- * «Сообщение после приёма» у состоявшегося приёма — одно вместо отчёта и памятки. Личная часть (что
- * сделали, что дальше, следующий визит, когда звонить) — ИИ или шаблон, врач правит. «Уход дома» —
- * памятка клиники к услуге дословно: ИИ её не пишет; поправить можно только в этом сообщении.
- * Начать — «Написать самому» (без ИИ) или «Составить с ИИ» (по шаблону, если ИИ у клиники выключен); перед
- * отправкой — предпросмотр точного текста с сервера (заголовок, текст, уход, подпись «Врач… / Клиника…»).
- * Врач приёма и админ (сервер). Регистратуре и ассистенту — памятка отдельно, как раньше.
+ * Строка «💬 Сообщение от врача» в блоке «Отправить пациенту»: черновика нет — «Написать ▾» (самому, с ИИ / по шаблону,
+ * прежний вариант ИИ); есть — текст для правки, «Указать мой номер», «🔍 Просмотр» точного текста с сервера и печать.
+ * Отправляет общий блок — здесь кнопок отправки нет.
  */
-export function AfterVisit({ appointment: a, me }: { appointment: Appointment; me: Me }) {
-  // Регистратура на чужом приёме — заранее только памятка: раньше спрашивали сообщение и ловили 403 (ошибка в консоли)
-  const memoOnly = isAssistant(me) || (Boolean(me.reception) && !seesAllMoney(me) && a.doctorId !== me.doctorId)
-  const last = useQuery<Schemas['VisitReportsSent'] | null, ApiError>({
-    queryKey: ['visit-report', a.id],
-    queryFn: async () => (await unwrap(api.GET('/api/appointments/{id}/visit-report', { params: { path: { id: a.id } } }))) ?? null,
-    retry: false,
-    enabled: !memoOnly,
-  })
-  // Не врач приёма и не админ (403) — только памятка: отправлять её регистратура может, как раньше
-  if (memoOnly || last.error?.status === 403) {
-    return (
-      <section className="visit-docs" aria-label="Памятка пациенту">
-        <MemoDocs appointment={a} />
-      </section>
-    )
-  }
-  if (last.isPending) return null
-  return <AfterVisitMessage appointment={a} me={me} last={last.data ?? null} />
-}
-
-type Mode = 'SELF' | 'AI' | 'TEMPLATE'
-
-/**
- * Последний черновик ИИ по приёму и один прежний (после «Написать заново») — только в памяти страницы, в кэше
- * react-query: в тексте имя пациента, поэтому не localStorage. Закрыли черновик или панель и открыли снова —
- * удачный вариант не потерян; перезагрузка страницы или отправка — забыт.
- */
-type AiDrafts = { current: Draft; previous: Draft | null }
-
-const aiDraftsKey = (id: number) => ['visit-report-ai-draft', id] as const
-
-/** «Указать мой номер» в подписи — выбор врача на этом устройстве: только флаг, сам номер не храним. */
-const PHONE_FLAG = 'visit-report-doctor-phone'
-
-function phoneFlag(): boolean {
-  try {
-    return localStorage.getItem(PHONE_FLAG) !== '0'
-  }
-  catch {
-    return true
-  }
-}
-
-function savePhoneFlag(on: boolean) {
-  try {
-    localStorage.setItem(PHONE_FLAG, on ? '1' : '0')
-  }
-  catch {
-    // приватный режим — просто не запомним
-  }
-}
-
-/**
- * Три шага: «с чего начать» (написать самому / составить с ИИ или по шаблону) → редактор → «Так увидит
- * пациент» (точный текст с сервера) → «Отправить». Памятку можно отправить и одну, без сообщения;
- * печать — второстепенно, ссылкой.
- */
-function AfterVisitMessage({ appointment: a, me, last }: { appointment: Appointment; me: Me; last: Schemas['VisitReportsSent'] | null }) {
-  const client = useQueryClient()
+export function ReportEditor({ appointment: a, me, report, last }: {
+  appointment: Appointment; me: Me; report: ReportDraft; last: Schemas['VisitReportsSent'] | null
+}) {
   const id = a.id
-  const phone = contactPhone(a.patient)
-  // Памятка услуги — до черновика: показать, что уйдёт в «Уход дома», и отправить её одну
-  const memo = useQuery({
-    queryKey: ['care-memo', id, null],
-    queryFn: () => unwrap(api.GET('/api/appointments/{id}/care-memo', { params: { path: { id } } })),
-    retry: false,
-  })
-  const ai = useQuery({ queryKey: ['visit-report-ai'], queryFn: () => unwrap(api.GET('/api/clinic/visit-report-ai')), retry: false })
-  const aiOn = Boolean(ai.data?.on)
-  const [draft, setDraft] = useState<Draft | null>(null)
-  const [mode, setMode] = useState<Mode>('TEMPLATE')
-  const [text, setText] = useState('')
-  const [care, setCare] = useState('')
-  const [careTitle, setCareTitle] = useState<string | null>(null)
-  const [withPhone, setWithPhone] = useState(phoneFlag)
+  const { draft, mode, text, setText, make, saved, aiOn } = report
   const [preview, setPreview] = useState<Preview | null>(null)
   const [printing, setPrinting] = useState(false)
-  const [memoPrinting, setMemoPrinting] = useState(false)
-  // «Только памятка» — просмотр на вкладке сообщения, «Распечатать памятку» — сразу на вкладке листа
-  const [memoSending, setMemoSending] = useState<'message' | 'paper' | null>(null)
-  const [memoNotice, setMemoNotice] = useState('')
-  const [done, setDone] = useState('')
-  const textArea = useRef<HTMLTextAreaElement>(null)
-  // Наблюдатель держит черновики ИИ в кэше, пока панель открыта, и ещё 30 минут после; сам ничего не запрашивает
-  const saved = useQuery<AiDrafts | null>({
-    queryKey: aiDraftsKey(id),
-    queryFn: () => client.getQueryData<AiDrafts>(aiDraftsKey(id)) ?? null,
-    enabled: false,
-    staleTime: Infinity,
-    gcTime: 30 * 60_000,
-  }).data ?? null
-  const open = (d: Draft, m: Mode) => {
-    setMode(m)
-    setDraft(d)
-    setText(d.text ?? '')
-    setCare(d.care?.text ?? '')
-    setCareTitle(d.care?.title ?? null)
-    setPreview(null)
-    setDone('')
-  }
-  const make = useMutation<Draft, ApiError, Mode>({
-    mutationFn: (m) => unwrap(api.POST('/api/appointments/{id}/visit-report/draft', { params: { path: { id }, query: { mode: m } } })),
-    onSuccess: (d, m) => {
-      // Новый вариант ИИ — последний, прежний остаётся на одну ступень назад; шаблон (ИИ не ответил) их не трогает
-      if (d.ai) {
-        const before = client.getQueryData<AiDrafts>(aiDraftsKey(id))?.current ?? null
-        client.setQueryData<AiDrafts>(aiDraftsKey(id), { current: d, previous: before })
-      }
-      open(d, m)
-    },
-  })
-  // «↩ Вернуть прежний вариант»: прежний снова последний, ступень назад — одна
-  const restore = () => {
-    if (!saved?.previous) return
-    client.setQueryData<AiDrafts>(aiDraftsKey(id), { current: saved.previous, previous: null })
-    open(saved.previous, 'AI')
-  }
+  const area = useRef<HTMLTextAreaElement>(null)
   // «Написать самому» — курсор сразу под приветствием: там пустая строка для своих слов
   useEffect(() => {
-    if (draft && mode === 'SELF' && textArea.current) {
+    if (draft && mode === 'SELF' && area.current) {
       const at = (draft.text ?? '').indexOf('\n\n')
-      textArea.current.focus()
-      if (at >= 0) textArea.current.setSelectionRange(at + 2, at + 2)
+      area.current.focus()
+      if (at >= 0) area.current.setSelectionRange(at + 2, at + 2)
     }
   }, [draft, mode])
-  const body = { text, care: care.trim() ? care : undefined, doctorPhone: draft?.doctorPhone ? withPhone : false }
   const check = useMutation<Preview, ApiError>({
-    mutationFn: () => unwrap(api.POST('/api/appointments/{id}/visit-report/preview', { params: { path: { id } }, body })),
+    mutationFn: () => unwrap(api.POST('/api/appointments/{id}/visit-report/preview', {
+      params: { path: { id } }, body: { text, doctorPhone: report.withPhone },
+    })),
     onSuccess: setPreview,
   })
-  const send = useMutation<Schemas['PatientMessage'] | undefined, ApiError, Via>({
-    mutationFn: (via) => unwrap(api.POST('/api/appointments/{id}/visit-report/send', {
-      params: { path: { id } }, body: { ...body, ai: draft?.ai ?? false, via },
-    })),
-    onSuccess: (message, via) => {
-      haptic('success')
-      setDone(`Сообщение отправлено ${VIA_TEXT[via]}`)
-      if (via === 'WHATSAPP' && phone && message?.text) openLink(whatsappUrl(phone, message.text))
-      if (via === 'PRINT') setPrinting(true)
-      else {
-        setDraft(null)
-        setPreview(null)
-        // Отправили — черновики ИИ больше не нужны (и имя пациента не держим в памяти)
-        client.removeQueries({ queryKey: aiDraftsKey(id) })
-      }
-      void client.invalidateQueries({ queryKey: ['visit-report', id] })
-    },
-    onError: () => haptic('error'),
-  })
-  const m = memo.data
-  const careHeading = draft?.lang === 'KY' ? 'Үйдө кам көрүү' : 'Уход дома'
-  const own = a.doctorId != null && a.doctorId === me.doctorId
-  const busy = send.isPending || check.isPending
-  const fallback = send.error?.code === 'not-delivered' && phone
-
-  // Пока черновика нет — блок свёрнут в одну строку (2026-11-19, экономия места): не отправлено — кнопка
-  // «📝 Сообщение после приёма ▾», отправлено — «✓ Сообщение отправлено … · Отправить ещё раз ▾». Пункты меню одни и те же;
-  // выбрали — открывается черновик или отправка памятки
   const write = aiOn ? 'AI' : 'TEMPLATE'
   if (!draft) {
-    const memoTo = !m?.telegram && !phone ? 'пациент не в Telegram и без телефона' : null
     const items: ActionItem[] = [
-      { label: 'Написать самому', icon: 'edit', hint: 'без ИИ: приветствие и план уже вставлены', onSelect: () => make.mutate('SELF'),
-        group: m?.memoId != null ? `Сообщение + памятка «${m.title}»` : 'Сообщение: что сделали и что дальше' },
-      ...(saved ? [{ label: 'Прежний вариант ИИ', icon: 'ai' as const, hint: 'тот, что ИИ уже написал', onSelect: () => open(saved.current, 'AI') }] : []),
+      { label: 'Написать самому', icon: 'edit', hint: 'без ИИ: приветствие и план уже вставлены', onSelect: () => make.mutate('SELF') },
+      ...(saved ? [{ label: 'Прежний вариант ИИ', icon: 'ai' as const, hint: 'тот, что ИИ уже написал', onSelect: () => report.open(saved.current, 'AI') }] : []),
       { label: aiOn ? (saved ? 'С ИИ ✨ заново' : 'С ИИ ✨') : 'По шаблону', icon: aiOn ? 'ai' : 'doc',
         hint: aiOn ? 'без имени и телефона пациента — вы проверите' : 'из данных приёма — вы дополните', onSelect: () => make.mutate(write) },
-      ...(m?.memoId != null ? [{ label: 'Только памятка', icon: 'memo' as const, hint: memoTo ?? 'без сообщения', disabled: memoTo != null,
-        group: 'Памятка', onSelect: () => { setMemoNotice(''); setMemoSending('message') } }] : []),
-      ...(m?.memoId != null && canPrint() ? [{ label: 'Распечатать памятку', icon: 'print' as const, hint: 'сначала просмотр листа', onSelect: () => { setMemoNotice(''); setMemoSending('paper') } }] : []),
     ]
     return (
-      <section className="visit-report visit-report-sent" aria-label="Сообщение после приёма">
-        {memoSending && m?.memoId != null ? (
-          <MemoOnly appointment={a} memo={m} tab={memoSending} onPrint={() => setMemoPrinting(true)}
-            onDone={(t) => { setMemoSending(null); setMemoNotice(t) }} />
-        ) : (
-          <p className="visit-report-line">
-            {last ? (
-              <>
-                <span className="tone-ok">✓ Сообщение отправлено {shortDate(last.sentAt!)} {VIA_TEXT[last.via!]}</span>
-                <ActionMenu label="Отправить ещё раз" className="link" items={items} disabled={make.isPending} />
-              </>
-            ) : (
-              <>
-                <ActionMenu label="📝 Сообщение после приёма" items={items} disabled={make.isPending} />
-                <span className="hint small">не отправлен</span>
-              </>
-            )}
-            {make.isPending && <span className="hint small"><Spinner />{make.variables === 'AI' ? 'ИИ пишет…' : 'Составляем…'}</span>}
-          </p>
-        )}
-        {memoNotice && <p className="tone-ok small" role="status">{memoNotice}</p>}
-        {done && <p className="tone-ok small" role="status">{done}</p>}
-        {make.error && <p className="error" role="alert">{errorText(make.error)}</p>}
-        {memoPrinting && m?.memoId != null && <MemoSheet appointment={a} memo={m} onClose={() => setMemoPrinting(false)} />}
-      </section>
+      <div className="send-row-more">
+        <ActionMenu label={last ? 'Написать новое' : 'Написать'} className="link" items={items} disabled={make.isPending} />
+        {last && <span className="hint small">отправлено {shortDate(last.sentAt!)} {VIA_TEXT[last.via!]}</span>}
+        {make.isPending && <span className="hint small"><Spinner />{make.variables === 'AI' ? 'ИИ пишет…' : 'Составляем…'}</span>}
+        {make.error && <p className="error small" role="alert">{errorText(make.error)}</p>}
+      </div>
     )
   }
-
+  const own = a.doctorId != null && a.doctorId === me.doctorId
   return (
-    <section className="visit-report" aria-label="Сообщение после приёма">
-      <div className="block-head">
-        <h3>Сообщение после приёма</h3>
-      </div>
+    <div className="send-row-more send-report">
       {preview ? (
-        <DocPreview label="сообщение после приёма" messageLabel="Предпросмотр сообщения" text={preview.text ?? ''}
-          telegram={preview.telegram} phone={phone} parts={preview.parts} busy={busy}
-          hint={<p className="hint small">Так увидит пациент{preview.lang === 'KY' ? ' · на кыргызском, как у него в боте' : ''}. Проверьте и отправьте или распечатайте.</p>}
-          paper={{ render: () => <ReportPaper appointment={a} text={text} care={care} careHeading={careHeading} /> }}
+        <DocPreview label="сообщение от врача" messageLabel="Предпросмотр сообщения" text={preview.text ?? ''}
+          telegram={preview.telegram} phone={contactPhone(a.patient)} parts={preview.parts} sendable={false}
+          hint={<p className="hint small">Так увидит пациент{preview.lang === 'KY' ? ' · на кыргызском, как у него в боте' : ''}.</p>}
+          paper={{ render: () => <ReportPaper appointment={a} text={text} /> }}
           note={(c) => preview.review && (
             <p className="hint small" role="note" aria-label="Оценка приёма">
               ⭐ В конце спросим «Как прошёл приём?»{c === 'TELEGRAM' ? ' — кнопки ⭐1–5 под сообщением' : ' — ссылка на оценку'}.
-              Отдельно бот спрашивать уже не будет.
             </p>
           )}
-          onTelegram={() => send.mutate('TELEGRAM')} onWhatsapp={() => send.mutate('WHATSAPP')} onPrint={() => send.mutate('PRINT')}
-          onClose={() => setPreview(null)} closeText="Изменить">
-          {fallback && <button type="button" className="btn small" onClick={() => send.mutate('WHATSAPP')}>Отправить в WhatsApp</button>}
-        </DocPreview>
+          onTelegram={() => {}} onWhatsapp={() => {}} onPrint={() => setPrinting(true)}
+          onClose={() => setPreview(null)} closeText="Изменить" />
       ) : (
         <>
           <p className="hint small">{mode === 'SELF' ? 'Своими словами — приветствие и план лечения уже вставлены'
             : draft.ai ? '✨ Написал ИИ по данным приёма — проверьте' : 'По шаблону из данных приёма — дополните своими словами'}
             {draft.lang === 'KY' ? ' · пациент читает на кыргызском' : ''}</p>
-          <textarea ref={textArea} className="visit-report-text" aria-label="Текст сообщения" rows={10} maxLength={4000} value={text}
+          <textarea ref={area} className="visit-report-text" aria-label="Текст сообщения" rows={8} maxLength={4000} value={text}
             placeholder="Что сделали сегодня, что дальше, когда позвонить…" onChange={(e) => setText(e.target.value)} />
-          {draft.care ? (
-            <div className="after-visit-care">
-              <p className="line-edit">
-                <span><b>{careHeading}</b> — памятка «{careTitle}»</span>
-                {care !== draft.care.text && careTitle === draft.care.title && (
-                  <button type="button" className="link" onClick={() => setCare(draft.care?.text ?? '')}>вернуть текст памятки</button>
-                )}
-              </p>
-              <textarea className="visit-report-text" aria-label="Уход дома" rows={8} maxLength={4000} value={care}
-                onChange={(e) => setCare(e.target.value)} />
-              <p className="hint small">Правка — только в этом сообщении; текст памятки клиники не меняется.</p>
-            </div>
-          ) : (
-            <OtherMemo appointment={a} onPick={(memoId, title, text) => { setCareTitle(title); setCare(text); setDraft({ ...draft, care: { memoId, title, text } }) }} />
-          )}
           {draft.doctorPhone && (
             <label className="check">
-              <input type="checkbox" checked={withPhone} onChange={(e) => { setWithPhone(e.target.checked); savePhoneFlag(e.target.checked) }} />
+              <input type="checkbox" checked={report.withPhone} onChange={(e) => report.setWithPhone(e.target.checked)} />
               <span>{own ? 'Указать мой номер' : 'Указать номер врача'} в подписи · <span className="num">{draft.doctorPhone}</span></span>
             </label>
           )}
           <div className="actions">
-            <button type="button" className="btn primary" disabled={busy || !text.trim()} onClick={() => check.mutate()}>
+            <button type="button" className="btn small" disabled={check.isPending || !text.trim()} onClick={() => check.mutate()}>
               {check.isPending && <Spinner />}🔍 Просмотр</button>
-            <button type="button" className="btn ghost" onClick={() => setDraft(null)}>Отмена</button>
-            {draft.ai && saved?.previous && (
-              <button type="button" className="link" onClick={restore}>↩ Вернуть прежний вариант</button>
-            )}
+            <button type="button" className="link" onClick={() => report.clear(false)}>Убрать текст</button>
+            {draft.ai && saved?.previous && <button type="button" className="link" onClick={report.restore}>↩ Вернуть прежний вариант</button>}
           </div>
           {!draft.ai && mode !== 'SELF' && draft.aiAvailable && !aiOn && <AiSwitch me={me} onOn={() => make.mutate('AI')} />}
         </>
       )}
-      {done && <p className="tone-ok" role="status">{done}</p>}
-      {(make.error ?? check.error ?? send.error) && <p className="error" role="alert">{errorText(make.error ?? check.error ?? send.error)}</p>}
+      {check.error && <p className="error small" role="alert">{errorText(check.error)}</p>}
       {printing && (
         <PrintSheet title="После приёма" onClose={() => setPrinting(false)}>
-          {() => <ReportPaper appointment={a} text={text} care={care} careHeading={careHeading} />}
+          {() => <ReportPaper appointment={a} text={text} />}
         </PrintSheet>
       )}
-      {memoPrinting && m?.memoId != null && (
-        <MemoSheet appointment={a} memo={m} onClose={() => setMemoPrinting(false)} />
-      )}
-    </section>
-  )
-}
-
-/**
- * Только памятка, без сообщения (пункт «Только памятка» в меню отчёта): сначала — как она придёт (Telegram, если
- * пациент пишет боту, иначе WhatsApp; язык пациента), потом «Отправить». Тот же отправитель памяток, что у
- * регистратуры (POST …/care-memo/send). Готово или «Отмена» — onDone с текстом итога (пустой — отменили).
- */
-function MemoOnly({ appointment: a, memo: m, tab, onPrint, onDone }: {
-  appointment: Appointment; memo: CareMemo; tab: 'message' | 'paper'; onPrint: () => void; onDone: (notice: string) => void
-}) {
-  const phone = contactPhone(a.patient)
-  const bot = useMutation<unknown, ApiError>({
-    mutationFn: () => unwrap(api.POST('/api/appointments/{id}/care-memo/send', { params: { path: { id: a.id } }, body: { memoId: m.memoId, lang: m.lang } })),
-    onSuccess: () => {
-      haptic('success')
-      onDone('Памятка отправлена в Telegram')
-    },
-    onError: () => haptic('error'),
-  })
-  const whatsapp = () => {
-    if (phone && m.text) {
-      openLink(whatsappUrl(phone, m.text))
-      onDone('Памятка открыта в WhatsApp — отправьте там')
-    }
-  }
-  return (
-    <div className="after-visit-memo open">
-      <DocPreview label={`памятка «${m.title}»`} messageLabel="Предпросмотр памятки" text={m.text ?? ''} telegram={Boolean(m.telegram)}
-        phone={phone} initialTab={tab} busy={bot.isPending} hint={<p className="hint small">Только памятка «{m.title}», без сообщения</p>}
-        paper={{ render: () => <MemoPaper appointment={a} memo={m} /> }}
-        onTelegram={() => bot.mutate()} onWhatsapp={whatsapp} onPrint={onPrint} onClose={() => onDone('')} closeText="Отмена">
-        {bot.error && <p className="error small" role="alert">{bot.error.message}</p>}
-        {bot.error?.code === 'not-delivered' && phone && <button type="button" className="btn small" onClick={whatsapp}>Отправить в WhatsApp</button>}
-      </DocPreview>
     </div>
   )
 }
 
-/** Лист «После приёма»: пациент, дата, текст сообщения и «Уход дома» — в окне печати и в «🔍 Просмотре» одно и то же. */
-function ReportPaper({ appointment: a, text, care, careHeading }: { appointment: Appointment; text: string; care: string; careHeading: string }) {
+/** Лист «После приёма»: пациент, дата и текст сообщения — в окне печати и в «🔍 Просмотре» одно и то же. */
+function ReportPaper({ appointment: a, text }: { appointment: Appointment; text: string }) {
   return (
     <>
       <h1>После приёма</h1>
@@ -356,49 +116,7 @@ function ReportPaper({ appointment: a, text, care, careHeading }: { appointment:
         <dt>Приём</dt><dd>{docDate(a.startAt)}</dd>
       </dl>
       <div className="memo-body">{text}</div>
-      {care.trim() && (
-        <>
-          <h2>{careHeading}</h2>
-          <div className="memo-body">{care}</div>
-        </>
-      )}
     </>
-  )
-}
-
-/** У услуги нет памятки — блока «Уход дома» нет; где её поставить. */
-function NoMemo() {
-  return (
-    <p className="hint small">У услуги нет памятки — <a href="#/clinic/services">выбрать в «Услугах и ценах»</a>.</p>
-  )
-}
-
-/** Нет памятки у услуги — можно взять другую для этого сообщения. */
-function OtherMemo({ appointment: a, onPick }: { appointment: Appointment; onPick: (memoId: number, title: string, body: string) => void }) {
-  const all = useQuery({ queryKey: ['care-memos'], queryFn: () => unwrap(api.GET('/api/care-memos')) })
-  const [error, setError] = useState<string | null>(null)
-  const pick = async (memoId: number) => {
-    try {
-      // Текст — с сервера: в нём телефон клиники вместо {телефон}
-      const m = await unwrap(api.GET('/api/appointments/{id}/care-memo', { params: { path: { id: a.id }, query: { memoId } } }))
-      if (m.memoId != null) onPick(m.memoId, m.title!, m.body!)
-    }
-    catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Не получилось')
-    }
-  }
-  const options = (all.data ?? []).filter((x) => x.active !== false)
-  return (
-    <div className="after-visit-care">
-      <NoMemo />
-      {options.length > 0 && (
-        <Select aria-label="Уход дома из памятки" value="" onChange={(e) => { if (e.target.value) void pick(Number(e.target.value)) }}>
-          <option value="">Взять уход из памятки…</option>
-          {options.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-        </Select>
-      )}
-      {error && <p className="error small" role="alert">{error}</p>}
-    </div>
   )
 }
 

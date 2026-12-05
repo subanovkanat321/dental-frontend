@@ -1,0 +1,30 @@
+/*
+ * «Отправить пациенту» в карточке приёма: карточка как у «Сообщения после приёма» (.visit-report) — строки-галочки,
+ * под строкой её мелкие действия (другая памятка, язык, просмотр), внизу одна главная кнопка. Цвета — токены темы.
+ */
+.send-bundle { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--separator); border-radius: var(--r-md); background: var(--card); }
+.send-bundle h3 { margin: 0; }
+.send-bundle p { margin: 0; }
+.send-rows { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.send-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 4px; padding: 4px 0; border-bottom: 1px solid var(--separator); }
+.send-row:last-child { border-bottom: 0; }
+.send-row > .check { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 500; cursor: pointer; }
+.send-row > .check > input { width: 20px; height: 20px; flex: none; }
+.send-row > .check:has(input:disabled) { cursor: default; }
+.send-row-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex-basis: 100%; padding-left: 30px; }
+.send-rows > .send-row-more { padding: 4px 0 8px 30px; }
+.send-report { display: grid; gap: 8px; }
+.send-report .visit-report-text { min-height: 160px; }
+.send-row-more .doc-actions .actions { margin: 0; }
+.send-bundle > .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+@media (max-width: 640px) {
+  .send-row-more, .send-rows > .send-row-more { padding-left: 0; }
+  .send-bundle > .actions .send-go { flex: 1 1 100%; }
+}
+/* Не залитая: главная кнопка карточки одна (оплата или «Записать на следующий визит») — эта выделена рамкой цвета действия */
+.send-bundle .send-go { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+/* Просмотр и печать квитанции и акта — одной строкой под ними, без своей серой карточки */
+.send-docs .doc-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; border: 0; background: none; }
+.send-row-more .segments { width: auto; }
+.send-row-more .segments button { min-height: 36px; padding: 4px 12px; font-size: .875rem; }
+.send-row-more .doc-actions .btn { min-height: 36px; padding: 0 12px; }

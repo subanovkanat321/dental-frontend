@@ -15559,6 +15559,43 @@
         }
       }
     },
+    "/api/appointments/{id}/send-bundle" : {
+      "post" : {
+        "tags" : [ "visit-bundle-controller" ],
+        "operationId" : "send_7",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitBundlesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitBundlesSent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/review-link" : {
       "get" : {
         "tags" : [ "review-link-controller" ],
@@ -15587,7 +15624,7 @@
       },
       "post" : {
         "tags" : [ "review-link-controller" ],
-        "operationId" : "send_7",
+        "operationId" : "send_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15780,7 +15817,7 @@
     "/api/appointments/{id}/receipt/send" : {
       "post" : {
         "tags" : [ "receipt-controller" ],
-        "operationId" : "send_8",
+        "operationId" : "send_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16181,7 +16218,7 @@
     "/api/appointments/{id}/care-memo/send" : {
       "post" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "send_9",
+        "operationId" : "send_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16211,7 +16248,7 @@
     "/api/appointments/{id}/brave/send" : {
       "post" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "send_10",
+        "operationId" : "send_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17052,6 +17089,32 @@
         }
       }
     },
+    "/web/doc/{token}" : {
+      "get" : {
+        "tags" : [ "doc-page-controller" ],
+        "operationId" : "page_5",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReceiptsPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/demo" : {
       "get" : {
         "tags" : [ "demo-controller" ],
@@ -17387,7 +17450,7 @@
     "/web/articles/{slug}" : {
       "get" : {
         "tags" : [ "article-controller" ],
-        "operationId" : "page_5",
+        "operationId" : "page_6",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -33676,6 +33739,76 @@
         },
         "required" : [ "serviceTypeId" ]
       },
+      "VisitBundlesReport" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "ai" : {
+            "type" : "boolean"
+          },
+          "doctorPhone" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "VisitBundlesRequest" : {
+        "properties" : {
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "TELEGRAM", "WHATSAPP" ]
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+            }
+          },
+          "memoId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          },
+          "report" : {
+            "$ref" : "#/components/schemas/VisitBundlesReport"
+          }
+        }
+      },
+      "VisitBundlesResult" : {
+        "properties" : {
+          "item" : {
+            "type" : "string",
+            "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+          },
+          "ok" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "error" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "ok" ]
+      },
+      "VisitBundlesSent" : {
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitBundlesResult"
+            }
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
       "ReviewLinksSent" : {
         "properties" : {
           "text" : {
@@ -34916,6 +35049,17 @@
           }
         },
         "required" : [ "author", "rating", "text", "visitedOn" ]
+      },
+      "ReceiptsPage" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "RECEIPT", "ACT" ]
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
       },
       "DemoControllerInfo" : {
         "properties" : {

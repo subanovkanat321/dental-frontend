@@ -73,27 +73,23 @@ afterEach(() => {
   delete window.Telegram
 })
 
-test('регистратура: памятка по услуге — «📤 Отправить пациенту» шлёт бот только по нажатию, личного сообщения нет', async () => {
+test('регистратура: памятка по услуге — строкой «Отправить пациенту», просмотр без отправки, личного сообщения нет', async () => {
   const sent = backend(done(), reception)
   renderApp()
   const panel = await card(/Бакыт М\./)
-  expect(await within(panel).findByText('После удаления зуба')).toBeInTheDocument()
+  const row = await within(panel).findByRole('checkbox', { name: '📋 Памятка «После удаления зуба»' })
+  expect(row).toBeChecked()
   expect(sent.filter((s) => s.startsWith('memo'))).toEqual([])
-  // Сразу отправить нельзя — сначала «🔍 Просмотр»: ровно тот текст, что придёт
-  expect(within(panel).queryByRole('button', { name: /Отправить пациенту/ })).not.toBeInTheDocument()
+  // «🔍 Просмотр» — ровно тот текст, что придёт; отправляет общая кнопка блока, в просмотре своей нет
   await userEvent.click(within(panel).getByRole('button', { name: 'Просмотр: памятка «После удаления зуба»' }))
   expect(within(panel).getByRole('document', { name: 'Предпросмотр: памятка «После удаления зуба»' }).textContent).toBe(MEMO.text)
-  expect(sent.filter((s) => s.startsWith('memo'))).toEqual([])
-
-  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить пациенту в Telegram: памятка «После удаления зуба»' }))
-  expect(await within(panel).findByText('Отправлено в Telegram')).toBeInTheDocument()
-  expect(sent).toContain('memo:{"memoId":3}')
-  expect(within(panel).queryByRole('region', { name: 'Сообщение после приёма' })).not.toBeInTheDocument()
+  expect(within(panel).queryByRole('button', { name: /Отправить пациенту в Telegram/ })).not.toBeInTheDocument()
+  expect(within(panel).queryByRole('checkbox', { name: /Сообщение от врача/ })).not.toBeInTheDocument()
 
   // Другая памятка — выбрать из списка
   await userEvent.click(within(panel).getByRole('button', { name: 'другая' }))
   await choose(within(panel).getByRole('combobox', { name: 'Выбрать памятку' }), 'После чистки')
-  expect(await within(panel).findByText('После чистки', { selector: 'b' })).toBeInTheDocument()
+  expect(await within(panel).findByRole('checkbox', { name: '📋 Памятка «После чистки»' })).toBeInTheDocument()
 })
 
 test('печать памятки: лист с клиникой, текстом и пациентом, окно печати браузера', async () => {
@@ -151,31 +147,10 @@ test('квитанция: платежи, кто принял, долг, «Не 
   expect(sheet.querySelector('style')?.textContent).toContain('80mm')
   await userEvent.click(within(sheet).getByRole('button', { name: 'Закрыть' }))
 
+  // Отправка — общей кнопкой блока «Отправить пациенту», у просмотра своей нет
   await userEvent.click(within(panel).getByRole('button', { name: '💬 Сообщение' }))
-  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить пациенту в WhatsApp: квитанция' }))
-  expect(open).toHaveBeenCalledWith(`https://api.whatsapp.com/send/?phone=996555123456&text=${encodeURIComponent(RECEIPT.text)}`, '_blank', 'noopener')
-})
-
-test('квитанция «📤 Отправить»: выбор — текстом в WhatsApp, чек или A4 картинкой', async () => {
-  const open = vi.spyOn(window, 'open').mockReturnValue(null)
-  backend(done())
-  renderApp()
-  const panel = await card(/Бакыт М\./)
-  await userEvent.click(await within(panel).findByRole('button', { name: 'Отправить: квитанция' }))
-  let sheet = screen.getByRole('dialog', { name: 'Отправить: квитанция' })
-  // Пациент без Telegram — текстом только WhatsApp
-  expect(within(sheet).queryByRole('button', { name: /Текстом в Telegram/ })).not.toBeInTheDocument()
-  await userEvent.click(within(sheet).getByRole('button', { name: /Текстом в WhatsApp/ }))
-  expect(open).toHaveBeenCalledWith(`https://api.whatsapp.com/send/?phone=996555123456&text=${encodeURIComponent(RECEIPT.text)}`, '_blank', 'noopener')
-  expect(screen.queryByRole('dialog', { name: 'Отправить: квитанция' })).not.toBeInTheDocument()
-
-  // «Чек картинкой» — просмотр сразу на листе-чеке и окно «Отправить листом»
-  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить: квитанция' }))
-  sheet = screen.getByRole('dialog', { name: 'Отправить: квитанция' })
-  await userEvent.click(within(sheet).getByRole('button', { name: /Чек картинкой/ }))
-  expect(within(panel).getByRole('document', { name: 'Лист: квитанция' }).querySelector('.print-sheet')).toHaveClass('narrow')
-  expect(await screen.findByRole('dialog', { name: 'Отправить листом: квитанция' })).toBeInTheDocument()
-  open.mockRestore()
+  expect(within(panel).queryByRole('button', { name: 'Отправить пациенту в WhatsApp: квитанция' })).not.toBeInTheDocument()
+  expect(open).not.toHaveBeenCalled()
 })
 
 test('ассистент: памятка есть, квитанции нет — денег ему не показываем', async () => {
@@ -183,7 +158,8 @@ test('ассистент: памятка есть, квитанции нет —
   const sent = backend(done({ paidSom: undefined, chargeSom: undefined, debtSom: 0 }), assistant)
   renderApp()
   const panel = await card(/Бакыт М\./)
-  expect(await within(panel).findByText('После удаления зуба')).toBeInTheDocument()
+  expect(await within(panel).findByRole('checkbox', { name: '📋 Памятка «После удаления зуба»' })).toBeInTheDocument()
+  expect(within(panel).queryByRole('checkbox', { name: '🧾 Квитанция' })).not.toBeInTheDocument()
   expect(within(panel).queryByRole('group', { name: 'Документ' })).not.toBeInTheDocument()
   expect(sent).not.toContain('receipt')
 })
@@ -193,33 +169,18 @@ test('в Telegram печати нет — подсказка «печать — 
   backend(done(), reception)
   renderApp()
   const panel = await card(/Бакыт М\./)
-  expect(await within(panel).findByText('После удаления зуба')).toBeInTheDocument()
-  await userEvent.click(within(panel).getByRole('button', { name: 'Просмотр: памятка «После удаления зуба»' }))
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Просмотр: памятка «После удаления зуба»' }))
   expect(within(panel).queryByRole('button', { name: /^Печать/ })).not.toBeInTheDocument()
   expect(within(panel).getAllByText('🖨 Печать — с компьютера').length).toBeGreaterThan(0)
-})
-
-test('бот не доставил — ошибка и «Отправить в WhatsApp»', async () => {
-  const open = vi.spyOn(window, 'open').mockReturnValue(null)
-  backend(done(), reception)
-  server.use(http.post('*/api/appointments/:id/care-memo/send', () => HttpResponse.json(
-    { status: 409, code: 'not-delivered', detail: 'Не доставлено: пациент мог удалить чат с ботом. Отправьте в WhatsApp' }, { status: 409 })))
-  renderApp()
-  const panel = await card(/Бакыт М\./)
-  await userEvent.click(await within(panel).findByRole('button', { name: /Просмотр: памятка/ }))
-  await userEvent.click(within(panel).getByRole('button', { name: /Отправить пациенту в Telegram: памятка/ }))
-  expect(await within(panel).findByRole('alert')).toHaveTextContent('Не доставлено')
-  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить в WhatsApp' }))
-  expect(open).toHaveBeenCalledWith(`https://api.whatsapp.com/send/?phone=996555123456&text=${encodeURIComponent(MEMO.text)}`, '_blank', 'noopener')
 })
 
 test('у услуги нет памятки — выбрать из списка', async () => {
   backend(done(), reception, { telegram: false, ky: false })
   renderApp()
   const panel = await card(/Бакыт М\./)
-  expect(await within(panel).findByText(/У услуги нет памятки/)).toBeInTheDocument()
+  await userEvent.click(await within(panel).findByRole('button', { name: '＋ Памятка после процедуры' }))
   await choose(await within(panel).findByRole('combobox', { name: 'Выбрать памятку' }), 'После чистки')
-  expect(await within(panel).findByText('После чистки', { selector: 'b' })).toBeInTheDocument()
+  expect(await within(panel).findByRole('checkbox', { name: '📋 Памятка «После чистки»' })).toBeChecked()
 })
 
 test('памятка по-кыргызски: язык пациента по умолчанию, выбор языка для WhatsApp, бота и печати', async () => {
@@ -234,7 +195,7 @@ test('памятка по-кыргызски: язык пациента по у�
     HttpResponse.json(new URL(request.url).searchParams.get('lang') === 'RU' ? RU : KY)))
   renderApp()
   const panel = await card(/Бакыт М\./)
-  expect(await within(panel).findByText('Тиш жулдургандан кийин')).toBeInTheDocument()
+  expect(await within(panel).findByRole('checkbox', { name: '📋 Памятка «Тиш жулдургандан кийин»' })).toBeInTheDocument()
   const langs = within(panel).getByRole('group', { name: 'Язык памятки' })
   expect(within(langs).getByRole('button', { name: 'Кыргызский · язык пациента' })).toHaveAttribute('aria-pressed', 'true')
 
@@ -249,11 +210,10 @@ test('памятка по-кыргызски: язык пациента по у�
   expect(sheet).toHaveTextContent('Держите тампон 20–30 минут.')
   await userEvent.click(within(sheet).getByRole('button', { name: 'Закрыть' }))
 
-  // WhatsApp — на выбранном языке
+  // Выбранный язык уйдёт пациенту — строка памятки на нём
   await userEvent.click(within(langs).getByRole('button', { name: 'Русский' }))
-  expect(await within(panel).findByText('После удаления зуба', { selector: 'b' })).toBeInTheDocument()
-  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить пациенту в WhatsApp: памятка «После удаления зуба»' }))
-  expect(open).toHaveBeenCalledWith(`https://api.whatsapp.com/send/?phone=996555123456&text=${encodeURIComponent(MEMO.text)}`, '_blank', 'noopener')
+  expect(await within(panel).findByRole('checkbox', { name: '📋 Памятка «После удаления зуба»' })).toBeInTheDocument()
+  expect(open).not.toHaveBeenCalled()
 })
 
 test('квитанция с аванса: строка «с аванса», «Оплачено с аванса» и остаток аванса', async () => {
@@ -324,7 +284,7 @@ test('квитанция с долгом: «Как оплатить» с рек�
   expect(bubble.textContent).not.toContain('/pay/')
   expect(within(panel).getByText('📎 Следом бот пришлёт картинку QR для оплаты.')).toBeInTheDocument()
   // WhatsApp — со ссылкой на страницу QR
-  await userEvent.click(within(panel).getByRole('button', { name: /WhatsApp/ }))
+  await userEvent.click(within(within(panel).getByRole('region', { name: 'Просмотр: квитанция' })).getByRole('button', { name: /WhatsApp/ }))
   expect(within(panel).getByRole('document', { name: 'Предпросмотр: квитанция' })).toHaveTextContent(`QR для оплаты: https://tish.kg/pay/${TOKEN}`)
 
   // Лист: блок «Как оплатить» с реквизитами и QR

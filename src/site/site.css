@@ -409,3 +409,7 @@ a.site-doctor-link:hover strong { color: var(--link); }
 a.catalog-doctor { margin: -4px; padding: 4px; border-radius: 12px; }
 a.catalog-doctor:hover { background: var(--accent-soft); }
 a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+/* Квитанция или акт по ссылке (/doc#…): текст документа как прислал сервер — переносы строк сохраняем */
+.doc-page-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; border: 1px solid #DCE4E5; border-radius: 10px; background: #FFFFFF; line-height: 1.5; }
+.doc-page-print { justify-self: start; }
+@media print { .doc-page-print { display: none; } }
