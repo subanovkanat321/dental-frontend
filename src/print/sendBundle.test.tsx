@@ -11,6 +11,10 @@ type Appointment = Schemas['AppointmentView']
 type Me = Schemas['BookingViewsMe']
 type Request = Schemas['VisitBundlesRequest']
 
+// Рисование листа (html-to-image + canvas) в jsdom не работает — подменяем готовой «картинкой» PNG
+const draw = vi.hoisted(() => vi.fn(async () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' })))
+vi.mock('./sheetImage', () => ({ sheetPng: draw }))
+
 /** Вымышленный пациент; памятка и черновик — как их отдаёт сервер. */
 const MEMO = {
   memoId: 3, title: 'После пломбы', body: 'Не ешьте 2 часа.', text: '📋 Памятка после приёма\n\nПосле пломбы\n\nНе ешьте 2 часа.',
@@ -136,17 +140,29 @@ test('WhatsApp: один текст с сервера — открываем ч�
   expect(url).toContain('996555123456')
 })
 
-test('WhatsApp клиники подключён и «Отправить пациенту» включено: Tish отправляет сам, wa.me не открываем', async () => {
-  backend(done(), { sent: { results: [{ item: 'RECEIPT', ok: true }, { item: 'MEMO', ok: true }, { item: 'PLAN', ok: true }], auto: true } })
+test('WhatsApp клиники подключён и «Отправить пациенту» включено: Tish отправляет сам, квитанция — картинкой листа', async () => {
+  const numbered: string[] = []
+  server.use(http.post('*/api/appointments/:id/receipt/number', ({ request }) => {
+    const kind = new URL(request.url).searchParams.get('kind') as 'RECEIPT' | 'ACT'
+    numbered.push(kind)
+    return HttpResponse.json({ payments: [], text: 'Квитанция', telegram: false, appointmentId: 10, paidSom: 3000, debtSom: 0, kind, number: 7,
+      startAt: '2026-12-05T04:00:00Z', numberedAt: '2026-12-05T05:00:00Z' } satisfies
+      Schemas['ReceiptsReceiptView'])
+  }))
+  const calls = backend(done(), { sent: { results: [{ item: 'RECEIPT', ok: true }, { item: 'MEMO', ok: true }, { item: 'PLAN', ok: true }], auto: true } })
   server.use(http.get('*/api/clinic/whatsapp', () => HttpResponse.json({
     available: true, connected: true, confirmation: true, reminder: true, soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, auto: ['DOCUMENTS'],
   } satisfies Schemas['WhatsAppAdminClinicView'])))
   renderApp()
   const b = await block()
-  await waitForSlow(() => expect(b).toHaveTextContent('Tish отправит сам в WhatsApp с номера клиники'))
+  await waitForSlow(() => expect(b).toHaveTextContent('Tish отправит сам в WhatsApp с номера клиники: квитанция — картинкой, план лечения — ссылкой'))
   await userEvent.click(within(b).getByRole('button', { name: 'Отправить в WhatsApp (3)' }))
   expect(await within(b).findByRole('status')).toHaveTextContent('Отправлено в WhatsApp с номера клиники: квитанция, памятка, план лечения')
   expect(window.open).not.toHaveBeenCalled()
+  // Номер выдан, лист нарисован и ушёл в запросе base64 — сервер сам решит: картинкой в окне 24 ч или ссылкой
+  expect(numbered).toEqual(['RECEIPT'])
+  expect(draw).toHaveBeenCalledOnce()
+  expect(calls[0]?.images).toEqual([{ item: 'RECEIPT', png: 'iVBORw==' }])
 })
 
 test('памятку можно посмотреть и распечатать без отправки', async () => {

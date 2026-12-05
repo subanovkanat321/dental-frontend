@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ask } from '../lib/confirm'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
 import { haptic, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { formatPhone, shortDate } from '../lib/time'
@@ -185,6 +185,7 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
             ? 'Этого номера нет в базе клиники (или он общий у нескольких карточек).'
             : 'Человек написал боту впервые — его ещё нет в базе клиники.'}</p>}
           <p className="question-text">{q.text}</p>
+          {(q.files?.length ?? 0) > 0 && <QuestionFiles questionId={q.id} files={q.files!} />}
           {q.aiOutcome === 'TEMPLATE' && (
             <section aria-label="Автоответ по шаблону">
               <h3>🤖 Автоответ по шаблону · {shortDate(q.answeredAt!, true)}</h3>
@@ -259,5 +260,49 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
         </>
       )}
     </aside>
+  )
+}
+
+type FileRef = Question['files'][number]
+
+/**
+ * Фото и голосовые пациента из WhatsApp (V325 бэкенда): файл грузится с заголовком сайта (fetchBlob) и показывается тут же —
+ * фото картинкой (нажать — открыть целиком), голосовое — плеером. По фото ИИ не судит: смотрит администратор или врач.
+ */
+function QuestionFiles({ questionId, files }: { questionId: number; files: FileRef[] }) {
+  return (
+    <ul className="question-files" aria-label="Вложения пациента">
+      {files.map((f, i) => <QuestionFile key={f.id} questionId={questionId} file={f} n={i + 1} />)}
+    </ul>
+  )
+}
+
+function QuestionFile({ questionId, file, n }: { questionId: number; file: FileRef; n: number }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let alive = true
+    let made: string | null = null
+    fetchBlob(`/api/patient-questions/${questionId}/files/${file.id}`).then((blob) => {
+      if (!alive) return
+      made = URL.createObjectURL(blob)
+      setUrl(made)
+    }, () => alive && setFailed(true))
+    return () => {
+      alive = false
+      if (made) URL.revokeObjectURL(made)
+    }
+  }, [questionId, file.id])
+  const image = file.kind === 'IMAGE'
+  const label = image ? `Фото пациента ${n}` : `Голосовое сообщение ${n}`
+  if (failed) return <li className="hint small">{image ? '📷' : '🎤'} Не открылось — посмотрите в WhatsApp</li>
+  if (!url) return <li aria-label={label}><Spinner /></li>
+  return (
+    <li>
+      {image
+        ? <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${label} — открыть целиком`}>
+          <img className="question-photo" src={url} alt={label} /></a>
+        : <audio className="question-audio" controls preload="metadata" src={url} aria-label={label} />}
+    </li>
   )
 }

@@ -233,3 +233,35 @@ describe('«Подключить WhatsApp» (Embedded Signup)', () => {
     expect(posts).toBe(0)
   })
 })
+
+test('«Отключить WhatsApp» (подключён кнопкой): переспрашиваем, после — «Не подключён»; Meta не ответила — предупреждение', async () => {
+  backend({ ...connected, embedded: true, coexistence: true })
+  let posts = 0
+  server.use(http.post('*/api/clinic/whatsapp/disconnect', () => {
+    posts++
+    return HttpResponse.json({ view: { ...notConnected, available: true }, warning: 'Meta не ответила на отписку — проверьте приложение в кабинете Meta.' } satisfies
+      Schemas['WhatsAppAdminDisconnected'])
+  }))
+  const user = userEvent.setup()
+  renderApp()
+  openItem('whatsapp')
+  const box = await screen.findByRole('region', { name: 'Подключение' })
+  expect(box).toHaveTextContent('ИИ и меню 3 часа этому пациенту не отвечают')
+  await user.click(within(box).getByRole('button', { name: 'Отключить WhatsApp' }))
+  const dialog = await screen.findByRole('alertdialog')
+  expect(dialog).toHaveTextContent('Номер останется в приложении WhatsApp Business')
+  await user.click(within(dialog).getByRole('button', { name: 'Отключить' }))
+  expect(await screen.findByRole('status')).toHaveTextContent('WhatsApp отключён')
+  expect(screen.getByRole('alert')).toHaveTextContent('Meta не ответила на отписку')
+  expect(await screen.findByRole('region', { name: 'Не подключён' })).toBeInTheDocument()
+  expect(posts).toBe(1)
+})
+
+test('подключён через владельца Tish — кнопки «Отключить» нет, подсказка про поддержку', async () => {
+  backend(connected)
+  renderApp()
+  openItem('whatsapp')
+  const box = await screen.findByRole('region', { name: 'Подключение' })
+  expect(box).toHaveTextContent('отключить: напишите в поддержку Tish')
+  expect(within(box).queryByRole('button', { name: 'Отключить WhatsApp' })).not.toBeInTheDocument()
+})

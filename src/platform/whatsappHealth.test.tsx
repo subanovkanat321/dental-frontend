@@ -107,3 +107,24 @@ test('секреты: нет ключа на сервере — предупре
   await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
   expect(await within(form).findByText('От 8 до 256 символов, без пробелов')).toBeInTheDocument()
 })
+
+test('«Отключить» клинику: переспросить, отправить id клиники, карточка уходит из списка', async () => {
+  const bodies: unknown[] = []
+  server.use(
+    http.get('*/api/platform/whatsapp', () => HttpResponse.json(view([clinicB]))),
+    http.post('*/api/platform/whatsapp/disconnect', async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json(view([]))
+    }),
+  )
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const user = userEvent.setup()
+  renderHealth()
+
+  const card = await screen.findByRole('listitem', { name: 'Клиника Б №7' })
+  await user.click(within(card).getByRole('button', { name: 'Отключить' }))
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Секреты и ID будут стёрты'))
+  await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Клиника Б №7' })).not.toBeInTheDocument())
+  expect(bodies).toEqual([{ clinicId: 7 }])
+  confirm.mockRestore()
+})

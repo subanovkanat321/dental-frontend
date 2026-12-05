@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { contactPhone } from '../lib/guardian'
@@ -11,7 +12,8 @@ import { Select } from '../layout/Select'
 import { Spinner } from '../layout/Loading'
 import { canMarkPlan, usePlanLeft } from '../schedule/planDoneStore'
 import { DocActions } from './SendToPatient'
-import { MemoLangSwitch, MemoPaper, MemoSheet, ReceiptDocs } from './VisitDocs'
+import { PaperSheet } from './PrintSheet'
+import { ActSheet, MemoLangSwitch, MemoPaper, MemoSheet, ReceiptDocs, ReceiptSheet } from './VisitDocs'
 import { ReportEditor } from './VisitReport'
 import { errorText, useReportAccess, useReportDraft } from './reportDraft'
 import './sendBundle.css'
@@ -22,6 +24,8 @@ type Item = NonNullable<Schemas['VisitBundlesResult']['item']>
 type Channel = NonNullable<Schemas['VisitBundlesRequest']['channel']>
 type Sent = Schemas['VisitBundlesSent']
 type MemoLang = 'RU' | 'KY'
+type Receipt = Schemas['ReceiptsReceiptView']
+type SheetImage = NonNullable<Schemas['VisitBundlesRequest']['images']>[number]
 
 /** Как пункт называется в итоге «Отправлено в Telegram: квитанция, памятка, план лечения». */
 const ITEM_TEXT: Record<Item, string> = {
@@ -82,14 +86,43 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   const itself = sendsItself(wa.data, 'DOCUMENTS')
   // В WhatsApp документы и план — ссылками на свои страницы: подсказка называет отмеченные
   const links = items.filter((i) => i === 'RECEIPT' || i === 'ACT' || i === 'PLAN').map((i) => ITEM_TEXT[i])
+  // Tish шлёт сам — квитанция и акт уходят картинкой листа (со ссылкой в подписи), план — ссылкой
+  const docs = items.filter((i) => i === 'RECEIPT' || i === 'ACT').map((i) => ITEM_TEXT[i])
+  const plan = items.includes('PLAN')
+
+  // Квитанция и акт картинкой (дополнение ADR 0014): Tish шлёт в WhatsApp сам — рисуем тот же лист, что «📷 Отправить листом»,
+  // за краем экрана и кладём PNG в запрос; сервер отправит его в окне 24 ч с подписью-ссылкой, вне окна — ссылкой
+  const [capture, setCapture] = useState<Receipt[]>([])
+  const sheets = useRef(new Map<string, HTMLElement>())
+  const images = async (docs: Item[]): Promise<SheetImage[] | undefined> => {
+    if (!docs.length) return undefined
+    try {
+      const receipts = await Promise.all(docs.map((kind) => unwrap(api.POST('/api/appointments/{id}/receipt/number', {
+        params: { path: { id }, query: { kind: kind as 'RECEIPT' | 'ACT' } },
+      }))))
+      flushSync(() => setCapture(receipts))
+      const { sheetPng } = await import('./sheetImage')
+      const out: SheetImage[] = []
+      for (const item of docs) {
+        const el = sheets.current.get(item)
+        if (el) out.push({ item, png: await base64(await sheetPng(el)) })
+      }
+      return out
+    } catch {
+      return undefined // не нарисовалось — уйдёт ссылкой, как раньше
+    } finally {
+      setCapture([])
+    }
+  }
 
   const [result, setResult] = useState<{ channel: Channel; sent: Sent } | null>(null)
   const send = useMutation<Sent, ApiError, { channel: Channel; items: Item[] }>({
-    mutationFn: ({ channel, items }) => unwrap(api.POST('/api/appointments/{id}/send-bundle', {
+    mutationFn: async ({ channel, items }) => unwrap(api.POST('/api/appointments/{id}/send-bundle', {
       params: { path: { id } },
       body: {
         channel, items, memoId: m?.memoId ?? undefined, lang: m?.lang ?? undefined,
         report: items.includes('REPORT') ? { text: report.text, ai: report.draft?.ai ?? false, doctorPhone: report.withPhone } : undefined,
+        images: channel === 'WHATSAPP' && itself ? await images(items.filter((i) => i === 'RECEIPT' || i === 'ACT')) : undefined,
       },
     })),
     onSuccess: (sent, { channel }) => {
@@ -194,13 +227,32 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
       </div>
       {!telegram && !phone && <p className="hint small">Пациент не в Telegram и без телефона — отправить некуда, распечатайте.</p>}
       {!telegram && phone && items.length > 0 && (itself ? (
-        <p className="hint small">Tish отправит сам в WhatsApp с номера клиники{links.length ? `: ${links.join(', ')} — ${links.length > 1 ? 'ссылками' : 'ссылкой'}` : ''}.
-          Статус — «📲 WhatsApp» в карточке приёма.</p>
+        <p className="hint small">Tish отправит сам в WhatsApp с номера клиники{docs.length ? `: ${docs.join(', ')} — картинкой` : ''}
+          {plan ? `${docs.length ? ', ' : ': '}план лечения — ссылкой` : ''}. Статус — «📲 WhatsApp» в карточке приёма.</p>
       ) : (
         <p className="hint small">Откроется WhatsApp с одним текстом{links.length ? `: ${links.join(', ')} — ${links.length > 1 ? 'ссылками' : 'ссылкой'}` : ''}.</p>
       ))}
       {send.error && <p className="error" role="alert">{errorText(send.error)}</p>}
       {memoPrinting && m && <MemoSheet appointment={a} memo={m} onClose={() => setMemoPrinting(false)} />}
+      {capture.length > 0 && (
+        <div className="sheet-capture" aria-hidden="true">
+          {capture.map((r) => (
+            <PaperSheet key={r.kind} format="a4" sheetRef={(el) => { if (el) sheets.current.set(r.kind!, el); else sheets.current.delete(r.kind!) }}>
+              {r.kind === 'ACT' ? <ActSheet r={r} /> : <ReceiptSheet r={r} narrow={false} />}
+            </PaperSheet>
+          ))}
+        </div>
+      )}
     </section>
   )
+}
+
+/** PNG → base64 без префикса data: — так его ждёт сервер (VisitBundlesImage.png). */
+function base64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''))
+    reader.onerror = () => reject(reader.error ?? new Error('Не прочиталось'))
+    reader.readAsDataURL(blob)
+  })
 }

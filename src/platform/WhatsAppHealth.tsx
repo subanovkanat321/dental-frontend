@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
+import { ask } from '../lib/confirm'
 import { shortDate } from '../lib/time'
 import { statusText } from '../lib/whatsapp'
 
@@ -64,6 +65,15 @@ export function WhatsAppHealth() {
     })),
     onSuccess: (now) => {
       client.setQueryData(KEY, now)
+      setEditing(null)
+    },
+  })
+  // «Отключить» — одинаково для обоих способов: кнопкой — ещё и отписка у Meta, вручную — стереть секреты и ID (ADR 0016, дополнение)
+  const disconnect = useMutation<View, ApiError, Connection>({
+    mutationFn: (c) => unwrap(api.POST('/api/platform/whatsapp/disconnect', { body: { clinicId: c.clinicId } })),
+    onSuccess: (now) => {
+      client.setQueryData(KEY, now)
+      setSecretsFor(null)
       setEditing(null)
     },
   })
@@ -145,12 +155,20 @@ export function WhatsAppHealth() {
                   </div>
                   <div className="actions">
                     <button type="button" className="link" onClick={() => { setSecretsFor(null); setEditing(c) }}>Изменить</button>
-                    <button type="button" className="link" onClick={() => { setEditing(null); setSecretsFor(c) }}>Секреты</button>
+                    {!c.embedded && <button type="button" className="link" onClick={() => { setEditing(null); setSecretsFor(c) }}>Секреты</button>}
+                    {(c.phoneNumberId || c.tokenSet || c.enabled) && (
+                      <button type="button" className="link tone-bad" disabled={disconnect.isPending}
+                        onClick={() => void ask(`Отключить WhatsApp клиники «${c.clinicName ?? c.clinicId}»? ${c.embedded
+                          ? 'Tish отпишется от её аккаунта у Meta, снимет номер с Cloud API (кроме приложения WhatsApp Business) и сотрёт токен.'
+                          : 'Секреты и ID будут стёрты — своё приложение Meta клиника настраивает сама.'}`, { ok: 'Отключить', danger: true })
+                          .then((ok) => ok && disconnect.mutate(c))}>Отключить</button>
+                    )}
                   </div>
                 </li>
               ))}
             </ul>
           )}
+          {disconnect.error && <p className="error" role="alert">{disconnect.error.message}</p>}
           {secretsFor && (
             <SecretsForm key={secretsFor.clinicId} connection={secretsFor} keyPresent={v.secretsKey}
               onDone={(now) => { client.setQueryData(KEY, now); setSecretsFor(null) }} onCancel={() => setSecretsFor(null)} />

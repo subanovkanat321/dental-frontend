@@ -3348,6 +3348,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/whatsapp/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["disconnectClinic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/surveys": {
         parameters: {
             query?: never;
@@ -5518,6 +5534,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["flow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/whatsapp/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["disconnect"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8588,6 +8620,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_16"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patient-questions/{id}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13094,6 +13142,11 @@ export interface components {
             /** @enum {string} */
             channel: "TELEGRAM" | "WHATSAPP";
         };
+        WaitlistOffersOffered: {
+            /** @enum {string} */
+            channel?: "TELEGRAM" | "WHATSAPP";
+            whatsappAuto: boolean;
+        };
         WaitlistControllerBook: {
             /** Format: int64 */
             doctorId: number;
@@ -13375,6 +13428,10 @@ export interface components {
             received: number;
             /** Format: int32 */
             costSom?: number;
+        };
+        WhatsAppControllerDisconnect: {
+            /** Format: int64 */
+            clinicId: number;
         };
         PublicReviewControllerReset: {
             reason?: string;
@@ -13940,6 +13997,13 @@ export interface components {
             channel: "TELEGRAM" | "WHATSAPP";
             waWindowOpen?: boolean;
             waPhone?: string;
+            files: components["schemas"]["QuestionFilesFileRef"][];
+        };
+        QuestionFilesFileRef: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind?: "IMAGE" | "AUDIO";
         };
         QuestionControllerAnswer: {
             text?: string;
@@ -13999,6 +14063,8 @@ export interface components {
             /** Format: int32 */
             booked: number;
             auditText: string;
+            /** Format: int32 */
+            whatsappAuto: number;
         };
         SegmentServiceQueueItem: {
             /** Format: int64 */
@@ -14159,6 +14225,10 @@ export interface components {
             wabaId?: string;
             phoneNumberId?: string;
             coexistence?: boolean;
+        };
+        WhatsAppAdminDisconnected: {
+            view?: components["schemas"]["WhatsAppAdminClinicView"];
+            warning?: string;
         };
         PlatformControllerGrant: {
             /** Format: int32 */
@@ -14581,6 +14651,11 @@ export interface components {
             qty?: number;
             teeth?: number[];
         };
+        VisitBundlesImage: {
+            /** @enum {string} */
+            item?: "REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN";
+            png?: string;
+        };
         VisitBundlesReport: {
             text?: string;
             ai?: boolean;
@@ -14595,6 +14670,7 @@ export interface components {
             /** @enum {string} */
             lang?: "RU" | "KY";
             report?: components["schemas"]["VisitBundlesReport"];
+            images?: components["schemas"]["VisitBundlesImage"][];
         };
         VisitBundlesResult: {
             /** @enum {string} */
@@ -24228,12 +24304,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WaitlistOffersOffered"];
+                };
             };
         };
     };
@@ -25394,6 +25472,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromoCodesCode"][];
+                };
+            };
+        };
+    };
+    disconnectClinic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppControllerDisconnect"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppAdminPlatformView"];
                 };
             };
         };
@@ -29484,6 +29586,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WhatsAppAdminClinicView"];
+                };
+            };
+        };
+    };
+    disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppAdminDisconnected"];
                 };
             };
         };
@@ -34311,6 +34433,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientQuestionsQuestionView"];
+                };
+            };
+        };
+    };
+    file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                fileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };

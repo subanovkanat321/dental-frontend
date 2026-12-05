@@ -17,10 +17,10 @@ afterEach(() => {
 
 /** Вымышленные пациенты: один из базы, другой написал боту впервые. */
 const fromCard: Question = {
-  id: 5, channel: 'TELEGRAM', patientId: 2, patientName: 'Айгуль Т.', patientPhone: '996700333444', status: 'NEW',
+  id: 5, channel: 'TELEGRAM', files: [], patientId: 2, patientName: 'Айгуль Т.', patientPhone: '996700333444', status: 'NEW',
   text: 'Здравствуйте\nСколько стоит чистка?', createdAt: '2026-11-03T04:10:00Z', updatedAt: '2026-11-03T04:11:00Z',
 }
-const stranger: Question = { id: 6, channel: 'TELEGRAM', status: 'NEW', text: 'Вы работаете в субботу?', createdAt: '2026-11-03T05:00:00Z' }
+const stranger: Question = { id: 6, channel: 'TELEGRAM', files: [], status: 'NEW', text: 'Вы работаете в субботу?', createdAt: '2026-11-03T05:00:00Z' }
 
 function backend({ ai }: { ai: boolean }) {
   let questions = [fromCard, stranger]
@@ -118,11 +118,11 @@ test('кнопка уведомления «Открыть вопрос» (?ques
 test('ИИ-администратор бота: «🤖 Ответил ИИ» с текстом в «Отвеченных», «Передано сотрудникам» — в «Ждут ответа»', async () => {
   window.location.hash = '/patients'
   const byAi: Question = {
-    id: 7, channel: 'TELEGRAM', status: 'ANSWERED', text: 'Где вы находитесь?', createdAt: '2026-11-03T04:00:00Z', answeredAt: '2026-11-03T04:00:05Z',
+    id: 7, channel: 'TELEGRAM', files: [], status: 'ANSWERED', text: 'Где вы находитесь?', createdAt: '2026-11-03T04:00:00Z', answeredAt: '2026-11-03T04:00:05Z',
     answer: 'Мы на Киевской, 1.', aiOutcome: 'ANSWERED', aiAnswer: 'Мы на Киевской, 1.',
   }
   const passed: Question = {
-    id: 8, channel: 'TELEGRAM', status: 'NEW', text: 'Почему болит зуб?', createdAt: '2026-11-03T05:00:00Z', aiOutcome: 'ESCALATED',
+    id: 8, channel: 'TELEGRAM', files: [], status: 'NEW', text: 'Почему болит зуб?', createdAt: '2026-11-03T05:00:00Z', aiOutcome: 'ESCALATED',
     aiAnswer: 'Это лучше обсудить с врачом на приёме.\n\nПередал администратору — ответим здесь в рабочее время 🙏',
   }
   const questions = [byAi, passed]
@@ -166,7 +166,7 @@ test('ИИ-администратор бота: «🤖 Ответил ИИ» с 
 test('ИИ недоступен — бот ответил по шаблону: «🤖 Автоответ по шаблону» в «Отвеченных»', async () => {
   window.location.hash = '/patients'
   const byTemplate: Question = {
-    id: 9, channel: 'TELEGRAM', status: 'ANSWERED', text: 'Где вы находитесь?', createdAt: '2026-11-03T04:00:00Z', answeredAt: '2026-11-03T04:00:01Z',
+    id: 9, channel: 'TELEGRAM', files: [], status: 'ANSWERED', text: 'Где вы находитесь?', createdAt: '2026-11-03T04:00:00Z', answeredAt: '2026-11-03T04:00:01Z',
     answer: 'Наш адрес: ул. Киевская, 1.', aiOutcome: 'TEMPLATE', aiAnswer: 'Наш адрес: ул. Киевская, 1.',
   }
   server.use(
@@ -195,7 +195,7 @@ test('ИИ недоступен — бот ответил по шаблону: �
 test('ИИ записал по «Да» пациента — пометка в списке и в вопросе', async () => {
   window.location.hash = '/patients'
   const booked: Question = {
-    id: 9, channel: 'TELEGRAM', status: 'ANSWERED', text: 'Запишите на чистку', createdAt: '2026-11-03T04:00:00Z', answeredAt: '2026-11-03T04:00:05Z',
+    id: 9, channel: 'TELEGRAM', files: [], status: 'ANSWERED', text: 'Запишите на чистку', createdAt: '2026-11-03T04:00:00Z', answeredAt: '2026-11-03T04:00:05Z',
     answer: 'Могу записать вас 👍', aiOutcome: 'ANSWERED', aiAnswer: 'Могу записать вас 👍\n\nЗаписать вас: суббота, 9 ноября, в 10:00 · Профчистка · врач Айгерим?',
     aiAction: 'BOOKED', patientId: 3, patientName: 'Айпери Вымышленная',
   }
@@ -224,11 +224,11 @@ test('ИИ записал по «Да» пациента — пометка в �
 test('вопросы из WhatsApp: пометка в списке; окно 24 ч открыто — ответ из Tish, закрыто — «Ответить в WhatsApp» вручную', async () => {
   window.location.hash = '/patients'
   const open: Question = {
-    id: 21, channel: 'WHATSAPP', waWindowOpen: true, waPhone: '996555700001', patientId: 3, patientName: 'Асель В.',
+    id: 21, channel: 'WHATSAPP', files: [], waWindowOpen: true, waPhone: '996555700001', patientId: 3, patientName: 'Асель В.',
     patientPhone: '996555700001', status: 'NEW', text: 'Можно на пятницу?', createdAt: '2026-11-03T04:10:00Z',
   }
   const closed: Question = {
-    id: 22, channel: 'WHATSAPP', waWindowOpen: false, waPhone: '996555700050', status: 'NEW', text: 'Сколько стоит чистка?',
+    id: 22, channel: 'WHATSAPP', files: [], waWindowOpen: false, waPhone: '996555700050', status: 'NEW', text: 'Сколько стоит чистка?',
     createdAt: '2026-11-02T04:10:00Z',
   }
   const answers: unknown[] = []
@@ -268,4 +268,36 @@ test('вопросы из WhatsApp: пометка в списке; окно 24 
   await userEvent.click(within(panel).getByRole('button', { name: 'Ответить в WhatsApp' }))
   expect(opened).toHaveBeenCalledWith(expect.stringContaining('996555700050'), '_blank', 'noopener')
   expect(answers).toHaveLength(1)
+})
+
+test('фото и голосовое из WhatsApp — вложения в вопросе: картинка и плеер, файл — по запросу с входом, не по прямой ссылке', async () => {
+  window.location.hash = '/patients'
+  const q: Question = {
+    id: 31, channel: 'WHATSAPP', files: [{ id: 5, kind: 'IMAGE' }, { id: 6, kind: 'AUDIO' }], waWindowOpen: true, waPhone: '996555700002',
+    patientId: 4, patientName: 'Тест Нурай', status: 'NEW', text: '📷 Фото: вымышленная подпись', createdAt: '2026-11-03T04:10:00Z',
+  }
+  const asked: string[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+    http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 1 })),
+    http.get('*/api/patient-questions', () => HttpResponse.json(
+      { questions: [q], ai: false, aiAvailable: false, botAi: false } satisfies Schemas['QuestionControllerQuestionList'])),
+    http.get('*/api/patient-questions/:id/files/:fileId', ({ params }) => {
+      asked.push(String(params.fileId))
+      return new HttpResponse(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': params.fileId === '5' ? 'image/jpeg' : 'audio/ogg' } })
+    }),
+    http.get('*/api/patient-questions/:id', () => HttpResponse.json(q)),
+  )
+  URL.createObjectURL = vi.fn(() => 'blob:file')
+  URL.revokeObjectURL = vi.fn()
+  renderApp()
+  await userEvent.click(await findSub(/Вопросы/))
+  const list = await screen.findByRole('list', { name: 'Вопросы пациентов' })
+  await userEvent.click(within(list).getByRole('button', { name: 'Тест Нурай' }))
+  const panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
+  const files = await within(panel).findByRole('list', { name: 'Вложения пациента' })
+  expect(await within(files).findByRole('img', { name: 'Фото пациента 1' })).toHaveAttribute('src', 'blob:file')
+  await waitForSlow(() => expect(files.querySelector('audio')).not.toBeNull())
+  expect(asked.sort()).toEqual(['5', '6'])
 })

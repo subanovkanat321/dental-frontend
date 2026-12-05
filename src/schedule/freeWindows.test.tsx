@@ -20,7 +20,7 @@ const windows: Window[] = [{
   ],
 }]
 
-function backend(list: Window[] = windows) {
+function backend(list: Window[] = windows, whatsappAuto = false) {
   const offers: { id: number; body: unknown }[] = []
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -30,8 +30,9 @@ function backend(list: Window[] = windows) {
     http.get('*/api/waitlist', () => HttpResponse.json(list.flatMap((w) => w.matches).filter((m, i, all) => all.findIndex((x) => x.entryId === m.entryId) === i)
       .map((m) => ({ id: m.entryId, doctorId: 1, patient: m.patient, durationMinutes: m.durationMinutes, createdAt: '2026-11-01T04:00:00Z' })) satisfies Schemas['WaitlistView'][])),
     http.post('*/api/waitlist/:id/offer', async ({ params, request }) => {
-      offers.push({ id: Number(params.id), body: await request.json() })
-      return new HttpResponse(null, { status: 204 })
+      const body = await request.json() as { channel: 'TELEGRAM' | 'WHATSAPP' }
+      offers.push({ id: Number(params.id), body })
+      return HttpResponse.json({ channel: body.channel, whatsappAuto: whatsappAuto && body.channel === 'WHATSAPP' } satisfies Schemas['WaitlistOffersOffered'])
     }),
   )
   return offers
@@ -64,6 +65,22 @@ test('«Лист ожидания» → «🔔 Свободные окна»: «
   const url = decodeURIComponent(String(vi.mocked(window.open).mock.calls[0]?.[0]))
   expect(url).toContain('996555000080')
   expect(url).toContain('Освободилось время у стоматолога')
+})
+
+test('WhatsApp клиники с «Листом ожидания» — Tish предлагает сам: «Отправлено в WhatsApp с номера клиники», wa.me не открывается', async () => {
+  const offers = backend(windows, true)
+  server.use(http.get('*/api/clinic/whatsapp', () => HttpResponse.json({ available: true, connected: true, confirmation: true, reminder: true,
+    soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: true, coexistence: false, auto: ['WAITLIST'],
+    displayPhone: '+996 555 900 900' } satisfies Schemas['WhatsAppAdminClinicView'])))
+  const user = userEvent.setup()
+  window.location.hash = '/patients/waitlist'
+  renderApp()
+  const section = await screen.findByRole('region', { name: 'Свободные окна для листа ожидания' })
+  const card = within(section).getByRole('region', { name: 'Освободилось 15:00–16:00' })
+  await user.click(within(card).getByRole('button', { name: 'Предложить в WhatsApp: Тест Айгуль' }))
+  expect(await within(card).findByText('✓ Отправлено в WhatsApp с номера клиники')).toBeInTheDocument()
+  expect(offers[0]).toEqual({ id: 8, body: { doctorId: 1, startAt: at('15:00'), channel: 'WHATSAPP' } })
+  expect(window.open).not.toHaveBeenCalled()
 })
 
 test('плашки «🔔 Окна» в «Расписании» нет (окна — в «Листе ожидания» и «🔔» у свободного времени)', async () => {

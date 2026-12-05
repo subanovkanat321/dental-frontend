@@ -1924,6 +1924,9 @@ section.dictation { padding: 12px; border: 1px solid var(--separator); border-ra
   .nav .nav-badge { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; }
 }
 .question-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.question-files { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.question-photo { display: block; max-width: min(240px, 100%); max-height: 240px; border-radius: var(--radius); border: 1px solid var(--separator); object-fit: cover; }
+.question-audio { max-width: 100%; }
 .question-answer { width: 100%; font: inherit; line-height: 1.5; padding: 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); resize: vertical;
   display: block; box-sizing: border-box; min-height: calc(7 * 1.5em + 22px); flex: none; }
 .question-reply { display: grid; gap: 6px; }

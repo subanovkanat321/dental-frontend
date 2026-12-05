@@ -249,7 +249,7 @@ function PayBlock({ pay }: { pay: NonNullable<Receipt['pay']> }) {
   )
 }
 
-function ReceiptSheet({ r, narrow }: { r: Receipt; narrow: boolean }) {
+export function ReceiptSheet({ r, narrow }: { r: Receipt; narrow: boolean }) {
   return (
     <>
       <h1>Квитанция об оплате</h1>

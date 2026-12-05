@@ -6,11 +6,13 @@ import { useSettings } from '../api/settings'
 import { contactPhone } from '../lib/guardian'
 import { freeSlotText, whatsappUrl } from '../lib/texts'
 import { openLink } from '../lib/telegram'
+import { sendsItself, useClinicWhatsApp } from '../lib/whatsapp'
 import { plural } from '../lib/plural'
 import { shortDate, timeOf } from '../lib/time'
 import { fitsText, useFreeWindows, waitingCount, windowTitle, WINDOWS_KEY, type FreeWindow } from './windowsModel'
 
 type Match = Schemas['WaitlistWindowsMatch']
+type Offered = Schemas['WaitlistOffersOffered']
 
 /** Одно окно: заголовок и пациенты с «Предложить: В бот / WhatsApp». Тоже — в карточке отменённого приёма. */
 export function WindowCard({ w, doctorName, onBook, collapsed = false, onToggle }: {
@@ -56,21 +58,30 @@ export function WindowCard({ w, doctorName, onBook, collapsed = false, onToggle 
 function MatchRow({ m, doctorId }: { m: Match; doctorId: number }) {
   const client = useQueryClient()
   const settings = useSettings()
-  const [done, setDone] = useState<'TELEGRAM' | 'WHATSAPP' | null>(null)
-  const offer = useMutation<unknown, ApiError, 'TELEGRAM' | 'WHATSAPP'>({
+  // WhatsApp клиники подключён и «Лист ожидания» включён — Tish предложит сам с номера клиники (ADR 0013 бэкенда, дополнение)
+  const wa = useClinicWhatsApp()
+  const itself = sendsItself(wa.data, 'WAITLIST')
+  const [done, setDone] = useState<'TELEGRAM' | 'WHATSAPP' | 'WHATSAPP_AUTO' | null>(null)
+  const manualText = () => freeSlotText(m.patient.fullName, m.startAt, settings.data?.clinicSignature)
+  const offer = useMutation<Offered, ApiError, 'TELEGRAM' | 'WHATSAPP'>({
     mutationFn: (channel) => unwrap(api.POST('/api/waitlist/{id}/offer', { params: { path: { id: m.entryId } }, body: { doctorId, startAt: m.startAt, channel } })),
-    onSuccess: (_r, channel) => {
-      setDone(channel)
+    onSuccess: (r, channel) => {
+      if (channel === 'WHATSAPP' && itself && !r?.whatsappAuto) {
+        // Сам не смог (нет номера, окно и шаблон) — как раньше, WhatsApp сотрудника
+        openLink(whatsappUrl(contactPhone(m.patient) ?? '', manualText()))
+      }
+      setDone(channel === 'WHATSAPP' && r?.whatsappAuto ? 'WHATSAPP_AUTO' : channel)
       void client.invalidateQueries({ queryKey: WINDOWS_KEY })
       void client.invalidateQueries({ queryKey: ['waitlist'] })
     },
   })
   const whatsapp = () => {
-    // Отметка «предложили» — не ждём ответа: WhatsApp открывается сразу
     offer.mutate('WHATSAPP')
-    openLink(whatsappUrl(contactPhone(m.patient) ?? '', freeSlotText(m.patient.fullName, m.startAt, settings.data?.clinicSignature)))
+    // Вручную — не ждём ответа: WhatsApp открывается сразу (иначе браузер может не дать открыть окно)
+    if (!itself) openLink(whatsappUrl(contactPhone(m.patient) ?? '', manualText()))
   }
-  const state = m.declined ? 'отказался' : done ? (done === 'TELEGRAM' ? '✓ отправили в бот' : '✓ WhatsApp открыт')
+  const state = m.declined ? 'отказался' : done ? (done === 'TELEGRAM' ? '✓ отправили в бот'
+    : done === 'WHATSAPP_AUTO' ? '✓ Отправлено в WhatsApp с номера клиники' : '✓ WhatsApp открыт')
     : m.offeredAt ? `предложили ${timeOf(m.offeredAt)}${m.offeredVia === 'WHATSAPP' ? ' · WhatsApp' : ' · в бот'}` : null
   return (
     <li>

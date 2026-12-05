@@ -7518,8 +7518,15 @@
           "required" : true
         },
         "responses" : {
-          "204" : {
-            "description" : "No Content"
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaitlistOffersOffered"
+                }
+              }
+            }
           }
         }
       }
@@ -8931,6 +8938,34 @@
                   "items" : {
                     "$ref" : "#/components/schemas/PromoCodesCode"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/whatsapp/disconnect" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "disconnectClinic",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppControllerDisconnect"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminPlatformView"
                 }
               }
             }
@@ -14031,6 +14066,24 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WhatsAppAdminClinicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/whatsapp/disconnect" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "disconnect",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminDisconnected"
                 }
               }
             }
@@ -20186,6 +20239,42 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PatientQuestionsQuestionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient-questions/{id}/files/{fileId}" : {
+      "get" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "file",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
                 }
               }
             }
@@ -30405,6 +30494,18 @@
         },
         "required" : [ "channel", "doctorId", "startAt" ]
       },
+      "WaitlistOffersOffered" : {
+        "properties" : {
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "TELEGRAM", "WHATSAPP" ]
+          },
+          "whatsappAuto" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "whatsappAuto" ]
+      },
       "WaitlistControllerBook" : {
         "properties" : {
           "doctorId" : {
@@ -31077,6 +31178,15 @@
           }
         },
         "required" : [ "itemId", "received" ]
+      },
+      "WhatsAppControllerDisconnect" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clinicId" ]
       },
       "PublicReviewControllerReset" : {
         "properties" : {
@@ -32425,9 +32535,28 @@
           },
           "waPhone" : {
             "type" : "string"
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionFilesFileRef"
+            }
           }
         },
-        "required" : [ "channel", "id" ]
+        "required" : [ "channel", "files", "id" ]
+      },
+      "QuestionFilesFileRef" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "IMAGE", "AUDIO" ]
+          }
+        },
+        "required" : [ "id" ]
       },
       "QuestionControllerAnswer" : {
         "properties" : {
@@ -32564,9 +32693,13 @@
           },
           "auditText" : {
             "type" : "string"
+          },
+          "whatsappAuto" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "at", "auditText", "booked", "bot", "failed", "id", "name", "queue", "running", "sent", "skipped", "whatsapp", "written" ]
+        "required" : [ "at", "auditText", "booked", "bot", "failed", "id", "name", "queue", "running", "sent", "skipped", "whatsapp", "whatsappAuto", "written" ]
       },
       "SegmentServiceQueueItem" : {
         "properties" : {
@@ -32956,6 +33089,16 @@
           },
           "coexistence" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "WhatsAppAdminDisconnected" : {
+        "properties" : {
+          "view" : {
+            "$ref" : "#/components/schemas/WhatsAppAdminClinicView"
+          },
+          "warning" : {
+            "type" : "string"
           }
         }
       },
@@ -34042,6 +34185,17 @@
         },
         "required" : [ "serviceTypeId" ]
       },
+      "VisitBundlesImage" : {
+        "properties" : {
+          "item" : {
+            "type" : "string",
+            "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+          },
+          "png" : {
+            "type" : "string"
+          }
+        }
+      },
       "VisitBundlesReport" : {
         "properties" : {
           "text" : {
@@ -34078,6 +34232,12 @@
           },
           "report" : {
             "$ref" : "#/components/schemas/VisitBundlesReport"
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitBundlesImage"
+            }
           }
         }
       },

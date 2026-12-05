@@ -34,7 +34,7 @@ const message = (extra: Partial<Schemas['SegmentServiceMessageView']> = {}): Sch
   id: 41, name: 'Не были 6+ месяцев', at: '2026-11-23T04:00:00Z', bot: 1, sent: 0, failed: 0, whatsapp: 1, written: 0,
   skipped: [{ patientId: 23, fullName: 'Тест Гулина', reason: 'RECENT' }],
   queue: [{ patientId: 21, fullName: 'Тест Бермет', phone: '996555009002', text: '🦷 Сообщение от клиники\n\nЗдравствуйте, Тест Бермет!', written: false }],
-  running: true, booked: 0, auditText: 'в бот 1, WhatsApp 1, пропущено 1', ...extra,
+  running: true, booked: 0, auditText: 'в бот 1, WhatsApp 1, пропущено 1', whatsappAuto: 0, ...extra,
 })
 
 beforeEach(() => {
@@ -192,7 +192,8 @@ test('карточка группы: пациенты, «⋯» строки, «�
 test('«Сообщение»: подстановка, предпросмотр, отправка, ход в бот и WhatsApp по очереди', async () => {
   base()
   let sent: Schemas['SegmentServiceMessageRequest'] | null = null
-  let view = message()
+  // Один из «в бот» без бота — уходит через WhatsApp клиники сам (этап 3): счётчик отдельно
+  let view = message({ bot: 2, whatsappAuto: 1 })
   server.use(
     http.post('*/api/patient-groups/preview', async ({ request }) => {
       const body = await request.json() as Schemas['SegmentServiceMessageRequest']
@@ -204,7 +205,7 @@ test('«Сообщение»: подстановка, предпросмотр, 
     }),
     http.get('*/api/patient-groups/messages/41', () => HttpResponse.json(view)),
     http.post('*/api/patient-groups/messages/41/written/21', () => {
-      view = message({ written: 1, running: false, sent: 1, queue: [{ ...view.queue[0]!, written: true }] })
+      view = message({ bot: 2, whatsappAuto: 1, written: 1, running: false, sent: 2, queue: [{ ...view.queue[0]!, written: true }] })
       return HttpResponse.json(view)
     }),
   )
@@ -227,7 +228,8 @@ test('«Сообщение»: подстановка, предпросмотр, 
 
   const progress = await screen.findByRole('dialog', { name: 'Сообщение группе' })
   expect(sent).toMatchObject({ group: { ready: 'LAPSED_6' }, text: 'Здравствуйте, {имя}! Запишитесь на осмотр.{врач}' })
-  expect(within(progress).getByLabelText('В бот')).toHaveTextContent('В бот: отправлено 0 из 1')
+  expect(within(progress).getByLabelText('В бот')).toHaveTextContent('В бот и WhatsApp: отправлено 0 из 2')
+  expect(within(progress).getByLabelText('В бот')).toHaveTextContent('из них через WhatsApp с номера клиники: 1')
   expect(within(progress).getByText('Пропущено: 1')).toBeInTheDocument()
   const queue = within(progress).getByLabelText('WhatsApp по очереди')
   expect(queue).toHaveTextContent('Тест Бермет')
@@ -238,7 +240,7 @@ test('«Сообщение»: подстановка, предпросмотр, 
   await user.click(within(queue).getByRole('button', { name: '✓ Написали' }))
   expect(await within(progress).findByText('Всем написали ✓')).toBeInTheDocument()
   expect(within(progress).getByLabelText('WhatsApp по очереди')).toHaveTextContent('написали 1 из 1')
-  expect(within(progress).getByLabelText('В бот')).toHaveTextContent('отправлено 1 из 1')
+  expect(within(progress).getByLabelText('В бот')).toHaveTextContent('отправлено 2 из 2')
 })
 
 test('ошибка сервера под текстом — неизвестная подстановка', async () => {

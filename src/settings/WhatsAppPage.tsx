@@ -1,15 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { api, ApiError, unwrap } from '../api/client'
+import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
 import { copyText } from '../lib/clipboard'
+import { ask } from '../lib/confirm'
 import { embeddedSignup, type SignupConfig } from '../lib/embeddedSignup'
 import { qrSvg, useQr } from '../lib/qr'
 import { QrSvg } from '../lib/QrSvg'
 import { shortDate } from '../lib/time'
 import { kindText, statusText, statusTone, templateStatusText, useClinicWhatsApp, WHATSAPP_KEY, type AutoKind, type ClinicWhatsApp } from '../lib/whatsapp'
 import { SubHeader } from './SubHeader'
+
+type Disconnected = Schemas['WhatsAppAdminDisconnected']
 
 type Kinds = { confirmation: boolean; reminder: boolean; soon: boolean; auto?: AutoKind[] }
 
@@ -69,14 +72,27 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
     mutationFn: () => unwrap(api.POST('/api/clinic/whatsapp/flow')),
     onSuccess: (now) => client.setQueryData(WHATSAPP_KEY, now),
   })
+  // «Отключить WhatsApp» (ADR 0016 бэкенда, дополнение): отписка у Meta и стёртые секреты; Meta не ответила — предупреждение
+  const [warning, setWarning] = useState<string | null>(null)
+  const disconnect = useMutation<Disconnected, ApiError>({
+    mutationFn: () => unwrap(api.POST('/api/clinic/whatsapp/disconnect')),
+    onSuccess: (done) => {
+      client.setQueryData(WHATSAPP_KEY, done.view)
+      setWarning(done.warning ?? null)
+    },
+  })
   const data = wa.data
-  const error = save.error ?? submit.error ?? refresh.error ?? ai.error ?? flow.error
+  const error = save.error ?? submit.error ?? refresh.error ?? ai.error ?? flow.error ?? disconnect.error
   return (
     <section className="schedule-main">
       <SubHeader title="WhatsApp" onBack={onBack} />
       {wa.isPending && <Loading />}
       {wa.error && <p className="error">{wa.error.message}</p>}
-      {data && !data.connected && <NotConnected data={data} onConnected={(now) => client.setQueryData(WHATSAPP_KEY, now)} />}
+      {disconnect.isSuccess && data && !data.connected && (
+        <p className="tone-ok" role="status">WhatsApp отключён: Tish больше не пишет с номера клиники, ключи доступа стёрты.</p>
+      )}
+      {warning && <p className="tone-wait small" role="alert">{warning}</p>}
+      {data && !data.connected && <NotConnected data={data} onConnected={(now) => { setWarning(null); disconnect.reset(); client.setQueryData(WHATSAPP_KEY, now) }} />}
       {data?.connected && (
         <>
           <section className="card-block" aria-label="Подключение">
@@ -85,6 +101,17 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
               В сообщениях нет имени пациента и услуг: только «приём у стоматолога», время, врач, адрес и телефон.</p>
             {data.embedded && <p className="hint small">Подключён кнопкой «Подключить WhatsApp»{data.coexistence
               ? ' · номер остаётся и в приложении WhatsApp Business на телефоне клиники: ответы из приложения пациент тоже видит' : ''}.</p>}
+            {data.coexistence && <p className="hint small">Ответили пациенту из приложения на телефоне — вопрос в «Пациенты → Вопросы» станет
+              отвеченным, а ИИ и меню 3 часа этому пациенту не отвечают: разговор ведёт человек.</p>}
+            <div className="actions">
+              {data.embedded ? (
+                <button type="button" className="btn danger ghost" disabled={disconnect.isPending}
+                  onClick={() => void ask(`Отключить WhatsApp ${data.displayPhone ?? ''}? Tish перестанет писать пациентам с этого номера и стерёт ключи доступа. ${data.coexistence
+                    ? 'Номер останется в приложении WhatsApp Business.' : 'Номер снимем с WhatsApp Cloud API — его можно будет снова подключить кнопкой.'}`,
+                  { ok: 'Отключить', danger: true }).then((ok) => ok && disconnect.mutate())}>
+                  {disconnect.isPending ? <><Spinner />Отключаем…</> : 'Отключить WhatsApp'}</button>
+              ) : <p className="hint small">Подключён через владельца Tish — отключить: напишите в поддержку Tish.</p>}
+            </div>
           </section>
           <section className="card-block form" aria-label="ИИ-администратор">
             <h3>ИИ-администратор в WhatsApp</h3>
@@ -188,7 +215,7 @@ function FlowBlock({ flow, busy, onPublish }: { flow: Flow; busy: boolean; onPub
       <h3>Форма записи в WhatsApp</h3>
       <p className="hint small">Пациент жмёт «📅 Записаться» — форма открывается прямо в WhatsApp: врач, услуга, день, свободное время и имя.
         Заявка приходит в расписание с пометкой «из WhatsApp», как по ссылке. Пока форма не опубликована — пациенту уходит ссылка на запись.
-        Форма на русском; кыргызоязычным — ссылка.</p>
+        Форма говорит на языке чата: по-русски или по-кыргызски. Публиковали раньше — нажмите «Опубликовать заново», чтобы появился кыргызский.</p>
       <p>{flow.published
         ? <span className="tone-ok">Опубликована{flow.publishedAt && <> · <span className="num">{shortDate(flow.publishedAt, true)}</span></>}</span>
         : <span className="hint">Не опубликована</span>}</p>
