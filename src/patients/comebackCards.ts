@@ -7,16 +7,17 @@ import type { GroupRef, Ready } from './groupsModel'
  *   дороже остаток плана выше; первая карточка и карточка по умолчанию, когда в ней кто-то есть;
  * - `board` — список «Позвать снова» (/api/comebacks): «Все», «План отправлен», «Отменили», «Не пришли», «Пора на осмотр»;
  * - `dropped` — «Бросили лечение» (/api/dropped): статус плана, остаток, «Не напоминать», «Отказался»;
- * - `group` — группа пациентов (/api/patient-groups/members): «Не были 6+ месяцев», «Долг», «День рождения», свои группы.
+ * - `group` — группа пациентов (/api/patient-groups/members): «Не были 6+ месяцев», «Долг», свои группы.
  * «Позвать всех» у любой карточки, кроме «Все», — группа пациентов с тем же правилом ({@link refOfCard}): для карточек
  * списка «Позвать снова» сервер берёт пациентов из того же списка (segment READY CANCELLED, NO_SHOW, RECALL, PLAN_SENT).
  */
 export type BoardFilter = 'ALL' | 'SENT' | 'CANCELLED' | 'NO_SHOW' | 'RECALL'
-export type CardKey = BoardFilter | 'PLAN' | 'DROPPED' | 'LAPSED_6' | 'DEBT' | 'BIRTHDAY_MONTH' | `group-${number}`
+export type CardKey = BoardFilter | 'PLAN' | 'DROPPED' | 'LAPSED_6' | 'DEBT' | `group-${number}`
 export type CardSource = 'board' | 'plans' | 'dropped' | 'group'
 
 const BOARD: readonly CardKey[] = ['ALL', 'SENT', 'CANCELLED', 'NO_SHOW', 'RECALL']
-const READY_CARDS: readonly CardKey[] = ['LAPSED_6', 'DEBT', 'BIRTHDAY_MONTH']
+// «День рождения» — не карточка: у него своя вкладка «Пациенты → Дни рождения» (2026-12-06, владелец: дублировалось)
+const READY_CARDS: readonly CardKey[] = ['LAPSED_6', 'DEBT']
 
 export function sourceOf(key: CardKey): CardSource {
   if ((BOARD as readonly string[]).includes(key)) return 'board'
@@ -35,7 +36,7 @@ export function refOfCard(key: CardKey): GroupRef | null {
 /** Ключ в адресе: #/patients/comeback/<slug> — коротко и без заглавных. */
 const SLUGS: Record<string, CardKey> = {
   all: 'ALL', plan: 'PLAN', sent: 'SENT', cancelled: 'CANCELLED', noshow: 'NO_SHOW', recall: 'RECALL', dropped: 'DROPPED',
-  lapsed: 'LAPSED_6', debt: 'DEBT', birthday: 'BIRTHDAY_MONTH',
+  lapsed: 'LAPSED_6', debt: 'DEBT',
 }
 
 /** У «Все» свой адрес (…/all) с 2026-12-05: без карточки в адресе открывается «План есть», если в нём кто-то есть. */
@@ -70,5 +71,4 @@ export const COMEBACK_CARDS: readonly { key: FixedCard; icon: string; name: stri
   { key: 'RECALL', icon: '🗓', name: 'Пора на осмотр' },
   { key: 'LAPSED_6', icon: '😴', name: 'Не были 6+ месяцев' },
   { key: 'DEBT', icon: '💰', name: 'Долг' },
-  { key: 'BIRTHDAY_MONTH', icon: '🎂', name: 'День рождения в этом месяце' },
 ]

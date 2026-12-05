@@ -209,7 +209,6 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     RECALL: { hint: READY_HINT.RECALL, ...num(b.recalls) },
     LAPSED_6: { hint: READY_HINT.LAPSED_6, ...num(ready('LAPSED_6')) },
     DEBT: { hint: READY_HINT.DEBT, ...num(ready('DEBT')) },
-    BIRTHDAY_MONTH: { hint: READY_HINT.BIRTHDAY_MONTH, ...num(ready('BIRTHDAY_MONTH')) },
   }
   const cards: Card[] = [
     ...COMEBACK_CARDS.map((c): Card => ({ ...c, ...extra[c.key] })),
@@ -240,7 +239,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   return (
     <div className="comeback calm-stack">
       <SubHelp title="Позвать снова">Кого стоит позвать — карточками: бросили лечение, отменили или не пришли и не перезаписались, кому
-        пора на осмотр, давно не были, долг, день рождения и ваши группы. «Пригласить» — готовый текст в Telegram или WhatsApp; записать,
+        пора на осмотр, давно не были, долг и ваши группы. «Пригласить» — готовый текст в Telegram или WhatsApp; записать,
         задача и «Не звать» — в «⋯». «Позвать всех» — задачи на обзвон или сообщение сразу всем (одному пациенту — не чаще раза в неделю).</SubHelp>
       {phone ? (
         <HeadTools>
