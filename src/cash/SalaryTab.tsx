@@ -13,6 +13,7 @@ import { EmptyState } from '../layout/EmptyState'
 import { Timesheet } from './Timesheet'
 import { daysText } from './daysText'
 import { DoctorExpenses } from './DoctorExpenses'
+import { AsDoctorLink } from '../earnings/AsDoctorLink'
 import { MoneyTermsHint } from '../help/MoneyTermsHint'
 
 type Row = Schemas['SalaryControllerSalaryRow']
@@ -168,6 +169,7 @@ function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; mon
           {!seesAll && <> <MoneyTermsHint only={['Выручка', 'Заработок', 'К выплате', 'Должен клинике', 'Чистыми']} /></>}</h2>
         {left === 0 && r.dueSom > 0 && <span className="badge-ok">✅ Выплачено</span>}
         {owes > 0 && owesLeft === 0 && <span className="badge-ok">✅ Аренда получена</span>}
+        {seesAll && r.doctorId != null && !r.former && <AsDoctorLink doctorId={r.doctorId} />}
       </div>
       <dl className="salary-sums">
         <div><dt>{indep ? (you ? 'Выручка — у вас' : 'Выручка — у врача') : !isEmployee(r) ? 'Выручка' : isAssistantRow(r) ? 'Выручка врачей' : 'Выручка клиники'}</dt><dd className="num">{somText(r.revenueSom)}</dd></div>

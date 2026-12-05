@@ -20894,6 +20894,15 @@
       "get" : {
         "tags" : [ "net-month-controller" ],
         "operationId" : "mine_3",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20912,6 +20921,15 @@
       "get" : {
         "tags" : [ "earnings-controller" ],
         "operationId" : "get_18",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -42238,6 +42256,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "doctorsMaterialsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "doctors" : {
             "type" : "array",
             "items" : {
@@ -42245,7 +42267,7 @@
             }
           }
         },
-        "required" : [ "doctorsExpensesSom", "doctorsRevenueSom", "expensesSom", "incomeSom", "lossesSom", "materialsSom", "notReceivedSom", "profitSom", "receivedSom", "sharedSom" ]
+        "required" : [ "doctorsExpensesSom", "doctorsMaterialsSom", "doctorsRevenueSom", "expensesSom", "incomeSom", "lossesSom", "materialsSom", "notReceivedSom", "profitSom", "receivedSom", "sharedSom" ]
       },
       "NetMonthOwed" : {
         "properties" : {

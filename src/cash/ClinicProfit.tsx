@@ -5,6 +5,7 @@ import { changeOf, previousRange } from '../lib/compare'
 import { monthRange, somText, todayIn } from '../lib/time'
 import { signedSom } from '../earnings/earnings'
 import { Loading } from '../layout/Loading'
+import { AllDoctorsNetLine } from './DoctorNetLine'
 
 type Owed = Schemas['NetMonthOwed']
 
@@ -19,8 +20,9 @@ function owedText(d: Owed): { text: string; tone: string } {
 /**
  * «Деньги клиники» в «Касса → Расходы» — руководителю клиники, где врачи работают независимо (2026-12-06). Оплаты пациентов
  * — деньги врачей, поэтому главные числа — деньги самой клиники: доход (аренда и доли от врачей по условиям «Зарплаты»,
- * сколько получено), её расходы (без врача и не поделённое между врачами), её склад и прибыль клиники. Выручка и расходы
- * врачей — одной строкой «справочно»: они видны, но не спорят с прибылью. Всё считает сервер (GET /api/finance/clinic-profit),
+ * сколько получено), её расходы (без врача и не поделённое между врачами), её склад (списанное без врача и потери) и прибыль
+ * клиники. Материалы со склада клиники на приёмы врачей — расход врачей (в их «Чистыми»), здесь — справочной строкой. Деньги
+ * врачей — строкой «Все врачи вместе» (сумма строк «Итога месяца по врачам», как у одного врача): видны, но не спорят с прибылью. Всё считает сервер (GET /api/finance/clinic-profit),
  * то же определение — в «Отчёте за месяц» и сводке в бот.
  */
 export function ClinicProfitCard({ month, title, purchasedSom }: { month: string; title: string; purchasedSom?: number }) {
@@ -50,7 +52,7 @@ export function ClinicProfitCard({ month, title, purchasedSom }: { month: string
         <div>Расходы клиники<b>−{somText(c.expensesSom)}</b>
           <span className="hint small">без врача{c.sharedSom > 0 ? `, в т.ч. не поделено между врачами ${somText(c.sharedSom)}` : ''}</span></div>
         <div>Склад клиники<b>≈ −{somText(stock)}</b>
-          <span className="hint small">списано{c.lossesSom > 0 ? ` и потери ${somText(c.lossesSom)}` : ''}</span></div>
+          <span className="hint small">списано без врача{c.lossesSom > 0 ? ` и потери ${somText(c.lossesSom)}` : ''}</span></div>
         <div className={c.profitSom < 0 ? 'tone-bad' : 'tone-ok'}>Прибыль клиники<b>{signedSom(c.profitSom)}</b></div>
       </div>
       {change && was.data && (
@@ -77,9 +79,15 @@ export function ClinicProfitCard({ month, title, purchasedSom }: { month: string
           </tbody>
         </table>
       )}
+      <AllDoctorsNetLine month={month} />
+      {c.doctorsMaterialsSom > 0 && (
+        <p className="hint small" aria-label="Материалы врачей со склада клиники">
+          Материалы врачей со склада клиники: ≈ {somText(c.doctorsMaterialsSom)} (за счёт врачей) — уже в их «Чистыми», в прибыль
+          клиники не входят.
+        </p>
+      )}
       <p className="hint small" aria-label="У врачей, справочно">
-        У врачей, справочно — это не деньги клиники: выручка {somText(c.doctorsRevenueSom)}, их расходы и доли общих {somText(c.doctorsExpensesSom)}.
-        Получили аренду — отметьте «Касса → Зарплата → Получено от врача».
+        Деньги врачей — справочно, это не деньги клиники. Получили аренду — отметьте «Касса → Зарплата → Получено от врача».
         {purchasedSom != null && ` Закуплено на склад клиники: ${somText(purchasedSom)} — справочно, склад считаем по списанию.`}
       </p>
     </section>

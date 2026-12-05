@@ -68,7 +68,7 @@ test('«Касса → Мой заработок»: сегодня, за мес�
   const goal = screen.getByRole('region', { name: 'Цель на месяц' })
   expect(within(goal).getByLabelText('До цели')).toHaveTextContent(/До цели осталось 64\s000 сом · в день нужно ≈ 4\s267 сом на 15 рабочих дней/)
   expect(within(goal).getByRole('progressbar', { name: 'Путь к цели на месяц' })).toHaveAttribute('aria-valuenow', '74')
-  expect(goal).toHaveTextContent('Цель видите только вы.')
+  expect(goal).toHaveTextContent('Цель видите вы и руководитель клиники; меняете — только вы.')
 
   await user.click(within(goal).getByRole('button', { name: 'Изменить цель' }))
   const input = within(goal).getByLabelText('Цель, сом')
@@ -102,12 +102,13 @@ test('условия зарплаты не заданы — выручка вр�
   expect(within(goal).getByRole('button', { name: 'Сохранить цель' })).toBeDisabled()
 })
 
-test('админ без кресла и ассистент «Мой заработок» не видят', async () => {
+test('админ без кресла — «Заработок врачей» вместо «Мой заработок»; ассистент не видит ничего', async () => {
   window.location.hash = '/cash'
   backend({ ...me, doctorId: undefined }, null)
   const { unmount } = renderApp()
   expect(await findSub('Деньги')).toBeInTheDocument()
   expect(querySub('Мой заработок')).not.toBeInTheDocument()
+  expect(await findSub('Заработок врачей')).toBeInTheDocument()
   unmount()
 
   // Ассистент: денег нет вовсе — и запроса за заработком нет

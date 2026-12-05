@@ -17804,6 +17804,8 @@ export interface components {
             doctorsRevenueSom: number;
             /** Format: int64 */
             doctorsExpensesSom: number;
+            /** Format: int64 */
+            doctorsMaterialsSom: number;
             doctors?: components["schemas"]["NetMonthOwed"][];
         };
         NetMonthOwed: {
@@ -35567,7 +35569,9 @@ export interface operations {
     };
     mine_3: {
         parameters: {
-            query?: never;
+            query?: {
+                doctorId?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -35587,7 +35591,9 @@ export interface operations {
     };
     get_18: {
         parameters: {
-            query?: never;
+            query?: {
+                doctorId?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

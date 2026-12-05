@@ -182,6 +182,31 @@ export function setComebackCardInHash(card: string | null): void {
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/patients/comeback${card ? `/${card}` : ''}`)
 }
 
+/**
+ * Чей заработок открыт в «Касса → Заработок врачей» (руководитель): #/cash/earnings/all — «Все врачи»,
+ * #/cash/earnings/12 — врач 12 (только номер врача, без имени); иначе null — по умолчанию.
+ */
+export function earningsDoctorInHash(): number | 'all' | null {
+  hashParts()
+  const [name, item, who] = window.location.hash.replace(/^#\/?/, '').split('/')
+  if (name !== 'cash' || item !== 'earnings' || !who) return null
+  if (who === 'all') return 'all'
+  return /^\d{1,12}$/.test(who) ? Number(who) : null
+}
+
+/** Выбрали врача или «Все врачи» внутри вкладки — адрес заменой (как переключатель, без лишних шагов «назад»). */
+export function setEarningsDoctorInHash(who: number | 'all' | null): void {
+  const [name, item] = window.location.hash.replace(/^#\/?/, '').split('/')
+  if (name !== 'cash' || item !== 'earnings') return
+  window.history.replaceState(window.history.state, '',
+    `${window.location.pathname}${window.location.search}#/cash/earnings${who == null ? '' : `/${who}`}`)
+}
+
+/** «Как видит врач» из «Зарплаты» и «Итога месяца по врачам» — новой записью: «Назад» вернёт в таблицу. */
+export function openDoctorEarnings(doctorId: number): void {
+  window.location.hash = `/cash/earnings/${doctorId}`
+}
+
 /** Сменили режим вкладки — адрес заменой (переключатель, как вкладки, не копит шаги «назад»). */
 export function setPlatformModeInHash(sub: string, mode: string): void {
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/platform/${sub}/${mode}`)
