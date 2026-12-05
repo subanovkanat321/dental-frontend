@@ -11,7 +11,7 @@ import { AppointmentPanel } from '../schedule/AppointmentPanel'
 import { AnalyticsTab } from './Analytics'
 import { MonthReportTab } from './MonthReport'
 import { SalaryTab } from './SalaryTab'
-import { ExpensesTab, ReportTab, StatsTab } from './MoreTabs'
+import { ExpensesTab, ReportTab } from './MoreTabs'
 import { PaymentsTable } from './PaymentsTable'
 import { CashEntries } from './CashEntries'
 import { CashDayTab } from './CashDayTab'
@@ -48,7 +48,7 @@ function monthsOf(from: string, to: string): string[] {
 const METHODS: Record<string, string> = { CASH: 'Наличные', TRANSFER: 'Перевод', CARD: 'Карта', ADVANCE: 'С аванса' }
 
 type Period = 'day' | 'week' | 'month' | 'custom'
-type Tab = 'money' | 'day' | 'earnings' | 'analytics' | 'expenses' | 'debtors' | 'salary' | 'stats' | 'report' | 'month'
+type Tab = 'money' | 'day' | 'earnings' | 'analytics' | 'expenses' | 'debtors' | 'salary' | 'report' | 'month'
 
 
 /**
@@ -169,7 +169,6 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
         {tab === 'debtors' && <DebtorsTab rows={debts.data} pending={debts.isPending} error={debts.error?.message} onOpen={setOpened}
           onOpenPatient={onOpenPatient} />}
         {tab === 'salary' && <SalaryTab seesAll={seesAll} independent={Boolean(me.clinic?.independentDoctors)} />}
-        {tab === 'stats' && <StatsTab doctorId={doctorId} />}
         {tab === 'month' && seesAll && <MonthReportTab initialMonth={initialMonth} />}
         {tab === 'report' && <ReportTab doctorId={doctorId} doctors={me.doctors} onOpen={setOpened} active={opened} />}
         {tab === 'money' && <>

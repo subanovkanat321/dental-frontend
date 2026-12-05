@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { subsOf } from '../layout/nav'
-import { appointment, findSub, me, renderApp } from '../test/fixtures'
+import { appointment, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { choose } from '../test/select'
 import { LONG_COMPLAINT } from './ratings'
@@ -126,16 +126,6 @@ test('пусто — «Оценок пока нет» и как просить �
   await userEvent.click(screen.getByRole('button', { name: '30 дней' }))
   expect(await screen.findByText('Оценок пока нет')).toBeInTheDocument()
   expect(screen.getByText(/Попросить оценку/)).toBeInTheDocument()
-})
-
-test('«Касса → Статистика»: ссылка «Все оценки →» ведёт во вкладку', async () => {
-  backend()
-  window.location.hash = '/cash/stats'
-  renderApp()
-  const link = await screen.findByRole('link', { name: 'Все оценки →' })
-  expect(link).toHaveAttribute('href', '#/patients/ratings')
-  await userEvent.click(link)
-  expect(await findSub('Оценки')).toHaveAttribute('aria-current', 'page')
 })
 
 test('отзыв словами: где виден (на сайте / только клинике), ответ клиники уходит на сервер', async () => {

@@ -8,7 +8,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { SortTh } from '../layout/SortTh'
 import { useSort } from '../lib/useSort'
 import { PaymentsTable } from './PaymentsTable'
-import { monthRange, shortDate, somText, todayIn, weekLabel } from '../lib/time'
+import { monthRange, shortDate, somText, todayIn } from '../lib/time'
 import { MonthPicker } from '../layout/MonthPicker'
 import { HeadTools } from '../layout/PageHead'
 import { Select } from '../layout/Select'
@@ -21,9 +21,6 @@ import { Donut } from '../lib/Donut'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { rowOpen } from '../lib/rowClick'
-import { subHref } from '../lib/sub'
-import { AskForRatings } from '../patients/RatingsTab'
-import { averageText } from '../patients/ratings'
 import { usePatientSearch } from '../patients/patientSearch'
 
 type Me = Schemas['BookingViewsMe']
@@ -202,76 +199,6 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
         {remove.error && <p className="error">{errorText(remove.error)}</p>}
       </section>
       )}
-    </>
-  )
-}
-
-/**
- * «Статистика»: неявки по неделям (ради этого проект: стало ли их меньше) и оценки пациентов за 90 дней.
- */
-export function StatsTab({ doctorId }: { doctorId: number | null }) {
-  const stats = useQuery({
-    queryKey: ['stats', doctorId],
-    queryFn: () => unwrap(api.GET('/api/appointments/stats', { params: { query: { weeks: 8, ...scope(doctorId) } } })),
-  })
-  const ratings = useQuery({
-    queryKey: ['ratings', doctorId],
-    queryFn: () => unwrap(api.GET('/api/appointments/ratings', { params: { query: { days: 90, ...scope(doctorId) } } })),
-  })
-  const weeks = stats.data ?? []
-  // Среднее неявок — по прошедшим неделям, где были приёмы (текущая ещё идёт)
-  const past = weeks.slice(1).filter((w) => w.booked > 0)
-  const average = past.length ? past.reduce((s, w) => s + w.noShow, 0) / past.length : null
-  const unmarked = weeks.reduce((s, w) => s + w.unmarked, 0)
-  const r = ratings.data
-  const max = Math.max(1, ...(r?.byStars ?? []))
-
-  return (
-    <>
-      <section className="card-block">
-        <h2>Неявки по неделям</h2>
-        {stats.error && <p className="error">{stats.error.message}</p>}
-        <p className="total" aria-label="Неявок в неделю">{average == null ? '—' : String(Math.round(average * 10) / 10).replace('.', ',')}
-          <span className="hint small"> неявок в неделю в среднем</span></p>
-        {unmarked > 0 && <p className="tone-wait">Не отмечено «явка / неявка»: {unmarked} — без отметок неявки не посчитать.</p>}
-        {weeks.length > 0 && (
-          <table className="table" aria-label="Неявки по неделям">
-            <thead><tr><th>Неделя</th><th className="r">Приёмов</th><th className="r">Состоялось</th><th className="r">Неявки</th><th className="r">Отменено</th><th className="r">Напомнили</th></tr></thead>
-            <tbody>
-              {weeks.map((w, i) => (
-                <tr key={w.weekStart}>
-                  <td className="nowrap">{w.weekStart ? weekLabel(w.weekStart) : ''}{i === 0 && <span className="hint"> · эта неделя</span>}</td>
-                  <td className="r num">{w.booked}</td>
-                  <td className="r num">{w.done}</td>
-                  <td className={`r num${w.noShow ? ' tone-bad strong' : ''}`}>{w.noShow}</td>
-                  <td className="r num">{w.cancelled}</td>
-                  <td className="r num">{w.reminded}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-      <section className="card-block">
-        <div className="block-head">
-          <h2>Оценки пациентов · 90 дней</h2>
-          <a className="link" href={subHref('patients', 'ratings')}>Все оценки →</a>
-        </div>
-        {r && r.count ? (
-          <>
-            <p className="total" aria-label="Средняя оценка">{averageText(r)}<span className="hint small"> из 5 · оценок: {r.count}{r.fromPage ? ` · по ссылке из WhatsApp: ${r.fromPage}` : ''}</span></p>
-            <div className="stars" aria-label="Оценки по звёздам">
-              {[5, 4, 3, 2, 1].map((stars) => (
-                <div key={stars} className="stars-row">
-                  <span className="num">{stars} ★</span>
-                  <span className="stars-bar"><span style={{ width: `${((r.byStars?.[stars - 1] ?? 0) / max) * 100}%` }} /></span>
-                  <span className="num hint">{r.byStars?.[stars - 1] ?? 0}</span>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : <EmptyState title="Оценок пока нет"><AskForRatings /></EmptyState>}
-      </section>
     </>
   )
 }

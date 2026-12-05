@@ -95,7 +95,7 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (num('question')) return { page: 'patients', questionId: num('question') }
   if (num('supply')) return { page: 'stock', supplyId: num('supply') }
   if (screen === 'cash') return { page: 'cash', tab: 'money' }
-  if (screen === 'stats') return { page: 'cash', tab: 'stats' }
+  if (screen === 'stats') return { page: 'cash', tab: 'analytics' }
   if (screen === 'earnings') return { page: 'cash', tab: 'earnings' }
   // «📊 Открыть отчёт» под сводкой 1-го числа и «Отправить себе» (бэкенд MonthReportSender)
   if (screen === 'month-report') {
