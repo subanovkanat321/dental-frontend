@@ -26594,6 +26594,29 @@
           "endo" : {
             "type" : "string",
             "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          },
+          "canals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothCanal"
+            }
+          }
+        }
+      },
+      "ToothCanal" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "lengthMm" : {
+            "type" : "number"
+          },
+          "fileSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
           }
         }
       },
@@ -26627,6 +26650,12 @@
           "endo" : {
             "type" : "string",
             "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          },
+          "canals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothCanal"
+            }
           }
         },
         "required" : [ "number" ]
@@ -29959,6 +29988,12 @@
           "endo" : {
             "type" : "string",
             "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          },
+          "canals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothCanal"
+            }
           }
         }
       },
@@ -29992,6 +30027,12 @@
           "endo" : {
             "type" : "string",
             "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          },
+          "canals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothCanal"
+            }
           }
         },
         "required" : [ "number" ]

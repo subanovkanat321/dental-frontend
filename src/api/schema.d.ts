@@ -11605,6 +11605,14 @@ export interface components {
             note?: string;
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+            canals?: components["schemas"]["ToothCanal"][];
+        };
+        ToothCanal: {
+            name?: string;
+            lengthMm?: number;
+            /** Format: int32 */
+            fileSize?: number;
+            reference?: string;
         };
         ToothView: {
             /** Format: int32 */
@@ -11618,6 +11626,7 @@ export interface components {
             doctorName?: string;
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+            canals?: components["schemas"]["ToothCanal"][];
         };
         PublicationConsentsRequest: {
             /** @enum {string} */
@@ -12959,6 +12968,7 @@ export interface components {
             note?: string;
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+            canals?: components["schemas"]["ToothCanal"][];
         };
         VisitToothView: {
             /** Format: int32 */
@@ -12972,6 +12982,7 @@ export interface components {
             doctorName?: string;
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+            canals?: components["schemas"]["ToothCanal"][];
         };
         AppointmentLinesLineDiscount: {
             /** Format: int32 */
