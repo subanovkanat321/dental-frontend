@@ -35285,7 +35285,7 @@
         "properties" : {
           "item" : {
             "type" : "string",
-            "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+            "enum" : [ "REPORT", "ACT", "MEMO", "RECEIPT", "PLAN" ]
           },
           "png" : {
             "type" : "string"
@@ -35315,7 +35315,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+              "enum" : [ "REPORT", "ACT", "MEMO", "RECEIPT", "PLAN" ]
             }
           },
           "memoId" : {
@@ -35334,6 +35334,13 @@
             "items" : {
               "$ref" : "#/components/schemas/VisitBundlesImage"
             }
+          },
+          "whatDone" : {
+            "type" : "string",
+            "enum" : [ "DOCTOR", "ACT", "BOTH" ]
+          },
+          "receipt" : {
+            "type" : "boolean"
           }
         }
       },
@@ -35341,7 +35348,7 @@
         "properties" : {
           "item" : {
             "type" : "string",
-            "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+            "enum" : [ "REPORT", "ACT", "MEMO", "RECEIPT", "PLAN" ]
           },
           "ok" : {
             "type" : "boolean"
@@ -35392,7 +35399,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+              "enum" : [ "REPORT", "ACT", "MEMO", "RECEIPT", "PLAN" ]
             }
           },
           "results" : {

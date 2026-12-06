@@ -29,15 +29,19 @@ type MemoLang = 'RU' | 'KY'
 type Receipt = Schemas['ReceiptsReceiptView']
 type SheetImage = NonNullable<Schemas['VisitBundlesRequest']['images']>[number]
 type Preview = Schemas['VisitBundlesPreview']
-type Doc = 'RECEIPT' | 'ACT'
+type WhatDone = NonNullable<Schemas['VisitBundlesRequest']['whatDone']>
+/** Строка блока: «Что сделали» (сообщение врача и/или акт), памятка, квитанция, план */
+type Row = 'WHAT' | 'MEMO' | 'RECEIPT' | 'PLAN'
 
 /** Как пункт называется в итоге «Отправлено в Telegram: квитанция, памятка, план лечения». */
 const ITEM_TEXT: Record<Item, string> = {
   RECEIPT: 'квитанция', ACT: 'акт', MEMO: 'памятка', REPORT: 'сообщение врача', PLAN: 'план лечения',
 }
 
-/** Порядок строк — как в макете владельца; порядок сообщений пациенту задаёт сервер (сначала сообщение врача). */
-const ORDER: Item[] = ['RECEIPT', 'ACT', 'MEMO', 'REPORT', 'PLAN']
+/** Порядок — как в сообщении пациенту: «что сделали» (сообщение врача, акт), памятка, квитанция, план. */
+const ORDER: Item[] = ['REPORT', 'ACT', 'MEMO', 'RECEIPT', 'PLAN']
+
+const WHAT_TEXT: Record<WhatDone, string> = { DOCTOR: 'Сообщение врача', ACT: 'Акт', BOTH: 'Оба' }
 
 /**
  * «Отправить пациенту» в карточке состоявшегося приёма (2026-12-05, владелец): квитанция, акт, памятка, сообщение от врача
@@ -51,11 +55,12 @@ const ORDER: Item[] = ['RECEIPT', 'ACT', 'MEMO', 'REPORT', 'PLAN']
  * и памятки, «✍️ Написать» / «Изменить» у сообщения, «Выбрать» у памятки. Печать — в просмотре. Памятка — всегда строкой:
  * нет у услуги — «Выбрать».
  *
- * Сообщение после приёма (2026-12-06, владелец): документ пациенту — один: строка «Документ» с переключателем
- * «Квитанция / Акт» (по умолчанию квитанция), а не две галочки. Сообщение врача и памятка уходят ОДНИМ сообщением
- * в порядке владельца (шапка, что сделали, «Что делать дальше», один «Позвоните, если», документ, телефоны, «Приведите
- * друга»); «🔍 Как увидит пациент» показывает ровно его — текст собирает сервер (POST …/send-bundle/preview с тем же
- * телом, что отправка). Под строками — будет ли в конце «Приведите друга» (не чаще раза в 30 дней).
+ * Сообщение после приёма (2026-12-06, владелец: «сообщение врача и акт — по смыслу одно и то же»): строка «Что сделали» —
+ * выбор из трёх «Сообщение врача / Акт / Оба» (по умолчанию сообщение врача; не написано — акт), галочкой её можно
+ * выключить. Квитанция — своя галочка (по умолчанию — если приём оплачен), её ссылка — в конце. Всё уходит ОДНИМ
+ * сообщением в порядке владельца (шапка, что сделали и акт, «Что делать дальше», один «Позвоните, если», квитанция,
+ * телефоны, «Приведите друга»); «🔍 Как увидит пациент» показывает ровно его — текст собирает сервер (POST
+ * …/send-bundle/preview с тем же телом, что отправка). Под строками — будет ли в конце «Приведите друга».
  *
  * Пациент пишет боту — «Отправить в Telegram (N)»: сервер шлёт отмеченное по очереди (POST …/send-bundle) и отвечает
  * итогом по каждому пункту. Нет бота — сервер собирает один текст (квитанция, акт и план — ссылками на свои страницы):
@@ -94,20 +99,27 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   const planAllowed = canMarkPlan(me, a)
   const planLeft = usePlanLeft(a, planAllowed)
 
-  // Документ один — квитанция или акт (переключатель в строке); галочка у них общая — под ключом RECEIPT
-  const [doc, setDoc] = useState<Doc>('RECEIPT')
-  const available: Record<Item, boolean> = {
-    RECEIPT: money && doc === 'RECEIPT', ACT: money && doc === 'ACT', MEMO: m != null, REPORT: access.allowed, PLAN: planAllowed && planLeft.length > 0,
+  // «Что сделали»: сообщение врача, акт или оба. Выбор из трёх — когда можно и то и другое; по умолчанию сообщение врача,
+  // а пока его нет (и ИИ не пишет) — акт. Написали сообщение — по умолчанию снова оно, если сотрудник сам не выбрал
+  const reportOk = access.allowed
+  const actOk = money
+  const [choice, setChoice] = useState<WhatDone | null>(null)
+  const what: WhatDone = !actOk ? 'DOCTOR' : !reportOk ? 'ACT'
+    : choice ?? (report.draft != null || report.make.isPending ? 'DOCTOR' : 'ACT')
+  const wantsDoctor = what !== 'ACT'
+  const wantsAct = what !== 'DOCTOR'
+  // Что из «Что сделали» уйдёт: сообщение — только написанное
+  const whatItems: Item[] = [...(wantsDoctor && report.draft != null ? ['REPORT' as const] : []), ...(wantsAct ? ['ACT' as const] : [])]
+  const available: Record<Row, boolean> = {
+    WHAT: reportOk || actOk, MEMO: m != null, RECEIPT: money, PLAN: planAllowed && planLeft.length > 0,
   }
   // «Оплачено заранее» — 0 сом сегодня, но приём оплачен: квитанция тоже нужна (раньше галочка не стояла)
-  const docDefault = (a.paidSom ?? 0) > 0 || a.freeReason === 'PREPAID'
-  const defaults: Record<Item, boolean> = {
-    RECEIPT: docDefault, ACT: docDefault, MEMO: m != null, REPORT: report.draft != null, PLAN: planLeft.length > 0,
-  }
-  const [ticks, setTicks] = useState<Partial<Record<Item, boolean>>>({})
-  const tickKey = (item: Item): Item => item === 'ACT' ? 'RECEIPT' : item
-  const ticked = (item: Item) => available[item] && (item !== 'REPORT' || report.draft != null) && (ticks[tickKey(item)] ?? defaults[item])
-  const items = ORDER.filter(ticked)
+  const receiptDefault = (a.paidSom ?? 0) > 0 || a.freeReason === 'PREPAID'
+  const defaults: Record<Row, boolean> = { WHAT: true, MEMO: true, RECEIPT: receiptDefault, PLAN: true }
+  const [ticks, setTicks] = useState<Partial<Record<Row, boolean>>>({})
+  const ticked = (row: Row) => available[row] && (row !== 'WHAT' || whatItems.length > 0) && (ticks[row] ?? defaults[row])
+  const rowOf = (item: Item): Row => item === 'REPORT' || item === 'ACT' ? 'WHAT' : item
+  const items = ORDER.filter((i) => ticked(rowOf(i)) && (rowOf(i) !== 'WHAT' || whatItems.includes(i)))
   const telegram = memo.data?.telegram ?? a.patient.telegram
   // WhatsApp клиники подключён и «Отправить пациенту» включено (этап 3) — Tish отправит сам, wa.me не нужен
   const wa = useClinicWhatsApp()
@@ -143,14 +155,20 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
     }
   }
 
-  // Тело запроса — одно для отправки и просмотра: просмотр показывает ровно то, что уйдёт
-  const body = (channel: Channel, items: Item[]) => ({
-    channel, items, memoId: m?.memoId ?? undefined, lang: m?.lang ?? undefined,
-    report: items.includes('REPORT') ? { text: report.text, ai: report.draft?.ai ?? false, doctorPhone: report.withPhone } : undefined,
-  })
+  // Тело запроса — одно для отправки и просмотра: просмотр показывает ровно то, что уйдёт. «Что сделали» — whatDone,
+  // квитанция — receipt; в items — только памятка и план
+  const body = (channel: Channel, items: Item[]): Schemas['VisitBundlesRequest'] => {
+    const doctor = items.includes('REPORT')
+    const act = items.includes('ACT')
+    return {
+      channel, items: items.filter((i) => i === 'MEMO' || i === 'PLAN'), memoId: m?.memoId ?? undefined, lang: m?.lang ?? undefined,
+      whatDone: doctor && act ? 'BOTH' : doctor ? 'DOCTOR' : act ? 'ACT' : undefined, receipt: items.includes('RECEIPT'),
+      report: doctor ? { text: report.text, ai: report.draft?.ai ?? false, doctorPhone: report.withPhone } : undefined,
+    }
+  }
   const channel: Channel = telegram ? 'TELEGRAM' : 'WHATSAPP'
-  // Одно сообщение после приёма — когда отмечены сообщение врача или памятка; иначе документы и план уходят как раньше
-  const combined = items.includes('REPORT') || items.includes('MEMO')
+  // Одно сообщение после приёма — когда отмечены «что сделали» или памятка; только квитанция и план уходят как раньше
+  const combined = items.includes('REPORT') || items.includes('ACT') || items.includes('MEMO')
   const reachable = Boolean(telegram || phone)
   // «Приведите друга» в конце — будет ли (не чаще раза в 30 дней). Спрашиваем просмотр с одним планом: сервер тогда текст
   // не собирает и ничего не проверяет, только отвечает про приглашение
@@ -196,7 +214,7 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
     onError: () => haptic('error'),
   })
 
-  const shown = ORDER.filter((i) => available[i])
+  const shown = (['WHAT', 'MEMO', 'RECEIPT', 'PLAN'] as Row[]).filter((r) => available[r])
   const telegramMain = channel === 'TELEGRAM'
   if (!shown.length && !memo.isSuccess) return null
   /**
@@ -204,17 +222,17 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
    * строкой — раскрытое (выбор памятки, текст сообщения, просмотр).
    */
   const row = ({ item, icon, title, name, sub, act, more, disabled = false, off = false }: {
-    item: Item | 'MEMO_NONE'; icon: string; title: string; name: string; sub?: ReactNode; act?: ReactNode; more?: ReactNode
+    item: Row | 'MEMO_NONE'; icon: string; title: string; name: string; sub?: ReactNode; act?: ReactNode; more?: ReactNode
     disabled?: boolean; off?: boolean
   }) => {
     const subId = `${uid}-${item}`
     const real = item !== 'MEMO_NONE'
     return (
-      <li key={item === 'ACT' ? 'RECEIPT' : item} className={`send-row${off ? ' off' : ''}`}>
+      <li key={item} className={`send-row${off ? ' off' : ''}`}>
         <label className="check send-check">
           <input type="checkbox" aria-label={name} aria-describedby={sub ? subId : undefined}
             checked={real ? ticked(item) : false} disabled={!real || disabled || send.isPending}
-            onChange={(e) => real && setTicks({ ...ticks, [tickKey(item)]: e.target.checked })} />
+            onChange={(e) => real && setTicks({ ...ticks, [item]: e.target.checked })} />
           <span className="send-ico" aria-hidden="true">{icon}</span>
           <span className="send-text">
             <span className="send-title">{title}</span>
@@ -243,6 +261,15 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   const receiptSub = a.debtSom > 0 ? (paidSom > 0 ? `оплачено ${somNumber(paidSom)} из ${somText(cost)}` : `всё в долг · ${somText(cost)}`)
       : paidSom > 0 ? `на ${somText(paidSom)}` : a.freeReason === 'PREPAID' ? 'оплачено заранее' : 'без оплаты'
   const actSub = cost > 0 ? `работы на ${somText(cost)}` : 'выполненные работы'
+  // Сообщение врача в строке «Что сделали»: подпись и действие «Написать» / «Изменить»
+  const reportSub: ReactNode = report.draft ? `${report.draft.ai ? 'ИИ · ' : ''}${firstLine(report.text) || 'черновик готов'}`
+    : report.make.isPending ? <><Spinner />{report.make.variables === 'AI' ? 'ИИ пишет…' : 'Составляем…'}</>
+      : access.last ? `сообщение отправлено ${shortDate(access.last.sentAt!)} ${VIA_TEXT[access.last.via!]}` : 'сообщение не написано'
+  const reportAct = report.draft
+    ? <button type="button" className="btn small send-act-btn" aria-expanded={writing} onClick={() => setWriting(!writing)}>
+      {writing ? 'Свернуть' : '✏️ Изменить'}</button>
+    : <ReportWriteMenu report={report} again={access.last != null} />
+  const actDocs = <div className="send-doc"><ReceiptDocs key="ACT" appointment={a} me={me} sendable={false} only="ACT" /></div>
 
   if (result) {
     const results = result.sent.results ?? []
@@ -280,19 +307,28 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
         ? 'Отметьте, что отправить пациенту, — бот пришлёт в Telegram'
         : 'Отметьте, что отправить пациенту, — уйдёт одним сообщением в WhatsApp'}</p>}
       <ul className="send-rows">
-        {money && row({
-          // Документ пациенту — один: квитанция или акт (владелец 2026-12-06: «вместо двух галочек»)
-          item: doc, icon: doc === 'ACT' ? '📄' : '🧾', title: doc === 'ACT' ? 'Акт выполненных работ' : 'Квитанция',
-          name: doc === 'ACT' ? '📄 Акт выполненных работ' : '🧾 Квитанция', sub: doc === 'ACT' ? actSub : receiptSub,
-          act: <div className="send-doc"><ReceiptDocs key={doc} appointment={a} me={me} sendable={false} only={doc} /></div>,
-          more: (
-            <div className="send-more">
-              <div className="segments send-doc-kind" role="group" aria-label="Документ">
-                <button type="button" aria-pressed={doc === 'RECEIPT'} disabled={send.isPending} onClick={() => setDoc('RECEIPT')}>Квитанция</button>
-                <button type="button" aria-pressed={doc === 'ACT'} disabled={send.isPending} onClick={() => setDoc('ACT')}>Акт</button>
+        {available.WHAT && row({
+          // «Что сделали»: сообщение врача и акт — об одном (владелец 2026-12-06), поэтому один выбор из трёх
+          item: 'WHAT', icon: what === 'ACT' ? '📄' : '💬', title: 'Что сделали', name: 'Что сделали',
+          disabled: whatItems.length === 0, off: whatItems.length === 0,
+          sub: what === 'ACT' ? `акт · ${actSub}` : what === 'BOTH' ? <>{reportSub} + акт</> : reportSub,
+          act: what === 'ACT' ? actDocs : what === 'DOCTOR' ? reportAct : undefined,
+          more: <>
+            {reportOk && actOk && (
+              <div className="send-more">
+                <div className="segments send-what" role="group" aria-label="Что сделали: что отправить">
+                  {(['DOCTOR', 'ACT', 'BOTH'] as WhatDone[]).map((w) => (
+                    <button key={w} type="button" aria-pressed={what === w} disabled={send.isPending} onClick={() => setChoice(w)}>{WHAT_TEXT[w]}</button>
+                  ))}
+                </div>
+                {what === 'BOTH' && reportAct}
               </div>
-            </div>
-          ),
+            )}
+            {what === 'BOTH' && <div className="send-what-act"><span className="send-sub">📄 и ссылка на акт · {actSub}</span>{actDocs}</div>}
+            {wantsDoctor && report.make.error && <p className="send-more error small" role="alert">{errorText(report.make.error)}</p>}
+            {wantsDoctor && writing && <ReportEditor appointment={a} me={me} report={report} previewing={look.isPending}
+              onPreview={() => look.mutate(channel)} />}
+          </>,
         })}
         {m ? row({
           item: 'MEMO', icon: '📋', title: 'Памятка', name: `📋 Памятка «${m.title}»`,
@@ -313,21 +349,10 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
           act: !picking && <button type="button" className="btn small send-act-btn" onClick={() => setPicking(true)}>Выбрать</button>,
           more: picking ? memoPicker : undefined,
         })}
-        {available.REPORT && row({
-          item: 'REPORT', icon: '💬', title: `Сообщение от врача${report.draft?.ai ? ' (ИИ)' : ''}`, name: '💬 Сообщение от врача',
-          disabled: report.draft == null, off: report.draft == null,
-          sub: report.draft ? firstLine(report.text) || 'черновик готов'
-            : report.make.isPending ? <><Spinner />{report.make.variables === 'AI' ? 'ИИ пишет…' : 'Составляем…'}</>
-              : access.last ? `отправлено ${shortDate(access.last.sentAt!)} ${VIA_TEXT[access.last.via!]}` : 'не написано',
-          act: report.draft
-            ? <button type="button" className="btn small send-act-btn" aria-expanded={writing} onClick={() => setWriting(!writing)}>
-              {writing ? 'Свернуть' : '✏️ Изменить'}</button>
-            : <ReportWriteMenu report={report} again={access.last != null} />,
-          more: <>
-            {report.make.error && <p className="send-more error small" role="alert">{errorText(report.make.error)}</p>}
-            {writing && <ReportEditor appointment={a} me={me} report={report} previewing={look.isPending}
-              onPreview={() => look.mutate(channel)} />}
-          </>,
+        {money && row({
+          // Квитанция — своя галочка; её ссылка — в конце сообщения, перед телефонами
+          item: 'RECEIPT', icon: '🧾', title: 'Квитанция', name: '🧾 Квитанция', sub: receiptSub,
+          act: <div className="send-doc"><ReceiptDocs key="RECEIPT" appointment={a} me={me} sendable={false} only="RECEIPT" /></div>,
         })}
         {available.PLAN && row({
           item: 'PLAN', icon: '🦷', title: 'План лечения', name: '🦷 План лечения', sub: `осталось этапов: ${planLeft.length}`,

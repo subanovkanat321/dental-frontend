@@ -15111,7 +15111,7 @@ export interface components {
         };
         VisitBundlesImage: {
             /** @enum {string} */
-            item?: "REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN";
+            item?: "REPORT" | "ACT" | "MEMO" | "RECEIPT" | "PLAN";
             png?: string;
         };
         VisitBundlesReport: {
@@ -15122,17 +15122,20 @@ export interface components {
         VisitBundlesRequest: {
             /** @enum {string} */
             channel?: "TELEGRAM" | "WHATSAPP";
-            items?: ("REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN")[];
+            items?: ("REPORT" | "ACT" | "MEMO" | "RECEIPT" | "PLAN")[];
             /** Format: int64 */
             memoId?: number;
             /** @enum {string} */
             lang?: "RU" | "KY";
             report?: components["schemas"]["VisitBundlesReport"];
             images?: components["schemas"]["VisitBundlesImage"][];
+            /** @enum {string} */
+            whatDone?: "DOCTOR" | "ACT" | "BOTH";
+            receipt?: boolean;
         };
         VisitBundlesResult: {
             /** @enum {string} */
-            item?: "REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN";
+            item?: "REPORT" | "ACT" | "MEMO" | "RECEIPT" | "PLAN";
             ok: boolean;
             code?: string;
             error?: string;
@@ -15149,7 +15152,7 @@ export interface components {
             /** @enum {string} */
             lang?: "RU" | "KY";
             stars: boolean;
-            separate?: ("REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN")[];
+            separate?: ("REPORT" | "ACT" | "MEMO" | "RECEIPT" | "PLAN")[];
             results?: components["schemas"]["VisitBundlesResult"][];
             referral?: components["schemas"]["VisitBundlesReferral"];
         };
