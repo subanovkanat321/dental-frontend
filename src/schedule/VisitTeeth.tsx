@@ -106,9 +106,12 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   }
 
   const tooth = (n: number) => {
-    const t = byNumber.get(n)
+    // Отметка этого приёма главнее; не отмечен в приёме — как на карте пациента (пломбы, коронки прошлых визитов), как «На весь экран»
+    const own = byNumber.get(n)
+    const t = own ?? chart.data?.find((c) => c.number === n)
     const state = t?.state
-    const label = state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : 'не отмечен'
+    const text = state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : null
+    const label = own ? text : text ? `на карте: ${text}` : 'не отмечен'
     const isPicked = picked.includes(n)
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state ?? 'HEALTHY'}

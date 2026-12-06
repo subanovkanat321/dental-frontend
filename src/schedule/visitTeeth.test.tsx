@@ -213,6 +213,22 @@ test('«На весь экран» из карточки приёма: Esc за�
   expect(screen.getByRole('complementary', { name: 'Карточка приёма' })).toBeInTheDocument()
 })
 
+test('выбор зуба в приёме: зубы прошлых визитов — как на карте; отметка приёма главнее', async () => {
+  backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }), me, [{ number: 36, state: 'CARIES', surfaces: ['O'] }])
+  server.use(http.get('*/api/patients/:id/teeth', () => HttpResponse.json([
+    { number: 36, state: 'FILLING' }, { number: 45, state: 'FILLING', surfaces: ['O'] }, { number: 11, state: 'CROWN' },
+  ] satisfies Schemas['ToothView'][])))
+  const panel = await card()
+  const block = await expand(await within(panel).findByRole('region', { name: 'Зубы этого приёма' }))
+  await userEvent.click(within(block).getByRole('button', { name: '＋ Ещё зуб' }))
+  const crown = await within(block).findByRole('button', { name: /^Зуб 11: на карте: .*оронка/ })
+  expect(crown).toHaveAttribute('data-state', 'CROWN')
+  expect(within(block).getByRole('button', { name: /^Зуб 45: на карте:/ })).toHaveAttribute('data-state', 'FILLING')
+  // 36 отмечен в этом приёме — показываем отметку приёма, а не карту
+  expect(within(block).getByRole('button', { name: /^Зуб 36: (?!на карте)/ })).toHaveAttribute('data-state', 'CARIES')
+  expect(within(block).getByRole('button', { name: 'Зуб 21: не отмечен' })).toHaveAttribute('data-state', 'HEALTHY')
+})
+
 test('история по визитам и «Продолжение лечения» — с поверхностями', async () => {
   server.use(http.get('*/api/patients/:id/teeth/history', () => HttpResponse.json([
     { appointmentId: 9, startAt: '2026-10-27T04:00:00Z', doctorName: 'Айгерим', teeth: [{ number: 46, state: 'FILLING', surfaces: ['M', 'O', 'D'] }] },
