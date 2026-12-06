@@ -5,6 +5,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { somText, todayIn } from '../lib/time'
 import { monthName, todayOf, useEarnings, useMySalary, type Earnings } from './earnings'
 import { DoctorExpenses } from '../cash/DoctorExpenses'
+import { afterCostsLine } from '../cash/afterCosts'
 import { GoalBar } from './EarningsWidgets'
 import { NetMonthBlock } from './NetMonthBlock'
 import { MoneyTermsHint } from '../help/MoneyTermsHint'
@@ -67,7 +68,8 @@ export function DoctorEarnings({ me, doctorId, onAll }: { me: Me; doctorId: numb
       <section className="card-block" aria-label={own ? 'Мои расходы за месяц' : 'Расходы врача за месяц'}>
         <h2>{own ? 'Мои расходы' : 'Расходы врача'} за {monthName(month)}</h2>
         <DoctorExpenses me={me} doctorId={doctorId} doctorName={name} month={month}
-          effect={q.data.rentSom > 0 || independent ? 'Техник, материалы, лаборатория — всё, что вы платите сами: вычитается из «Чистыми за месяц».'
+          effect={q.data.percentAfterCosts && !independent ? 'Расходы на вас и материалы со склада на ваши приёмы вычитаются из выручки до процента («Процент от выручки после расходов»).'
+            : q.data.rentSom > 0 || independent ? 'Техник, материалы, лаборатория — всё, что вы платите сами: вычитается из «Чистыми за месяц».'
             : 'Расходы на вас: техник, лаборатория. Вычитаются ли они из «К выплате», задаёт руководитель («Техник и расходы врача» в «Зарплате»).'} />
       </section>
       <NetMonthBlock me={me} doctorId={doctorId} />
@@ -153,11 +155,17 @@ function EarningsView({ e, independent, title }: { e: Earnings; independent: boo
           </>
         ) : (
           <p className="hint">
-            {percent > 0 ? `Сегодня — ${percentText(e.percent)} от принятых ${somText(e.todayRevenueSom)}. ` : 'Оклад — в итоге месяца, по дням его не делим. '}
-            За {month} — {[e.baseSom ? `оклад ${somText(e.baseSom)}` : '', percent > 0 ? `${percentText(e.percent)} от ${somText(e.monthRevenueSom)}` : '']
+            {percent > 0 ? `Сегодня — ${percentText(e.percent)} от принятых ${somText(e.todayRevenueSom)}${e.percentAfterCosts ? ' после сегодняшних расходов и материалов' : ''}. ` : 'Оклад — в итоге месяца, по дням его не делим. '}
+            За {month} — {[e.baseSom ? `оклад ${somText(e.baseSom)}` : '', percent > 0 ? `${percentText(e.percent)} от ${e.percentAfterCosts ? `выручки после расходов ${somText(e.percentBaseSom)}` : somText(e.monthRevenueSom)}` : '']
               .filter(Boolean).join(' + ')}{rent > 0 ? ` − аренда кресла ${somText(rent)}` : ''}{e.labSom > 0 ? ` − техник и расходы ${somText(e.labSom)}` : ''}{independent
               ? '. Оплаты пациентов у вас на руках — это ваш заработок до своих расходов; что останется после них — «Чистыми за месяц» ниже.'
               : ', как «К выплате» в «Зарплате».'}
+          </p>
+        )}
+        {/* «Процент от выручки после расходов» — та же расшифровка, что видит руководитель в «Зарплате» */}
+        {e.hasTerms && e.percentAfterCosts && percent > 0 && (
+          <p className="salary-preview" aria-label="Процент после расходов">
+            {afterCostsLine({ revenueSom: e.monthRevenueSom, expensesSom: e.expensesSom, materialsSom: e.materialsSom, percentBaseSom: e.percentBaseSom, percent })}
           </p>
         )}
         {rent > 0 && (

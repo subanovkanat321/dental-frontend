@@ -15,13 +15,13 @@ type Expense = Schemas['ExpensesExpense']
 const ROW: Row = {
   doctorId: 1, doctor: 'Айгерим Садыкова', percent: 100, baseSom: 0, revenueSom: 120000, earnedSom: 120000, rentFixedSom: 27500, rentPercent: 0,
   rentSom: 27500, rentDay: 10, dueSom: 0, owesSom: 27500, rentReceivedSom: 0, paidSom: 0, former: false, byTimesheet: false, baseAccruedSom: 0,
-  labPercent: 0, expensesSom: 6000, labSom: 0, labNoExpenseSom: 0, rentWaiting: false,
+  labPercent: 0, expensesSom: 6000, labSom: 0, labNoExpenseSom: 0, rentWaiting: false, percentAfterCosts: false, materialsSom: 0, percentBaseSom: 0,
 }
 const independent = (who: Partial<Me>): Me => ({ ...me, ...who, clinic: { ...me.clinic!, independentDoctors: true } })
 
 const EARNINGS: Schemas['EarningsView'] = {
   date: todayIn(), month: todayIn().slice(0, 7), hasTerms: true, percent: 100, baseSom: 0, todaySom: 0, todayRevenueSom: 0,
-  monthSom: 44500, monthRevenueSom: 44500, previousMonthSom: 37500, changePercent: 19, workDaysLeft: 10, eveningSummary: true, rentSom: 0, labSom: 0,
+  monthSom: 44500, monthRevenueSom: 44500, previousMonthSom: 37500, changePercent: 19, workDaysLeft: 10, eveningSummary: true, percentAfterCosts: false, expensesSom: 0, materialsSom: 0, percentBaseSom: 0, rentSom: 0, labSom: 0,
 }
 
 function backend(who: Me, rows: Row[], expenses: Expense[] = []) {

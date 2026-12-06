@@ -13,7 +13,7 @@ type Me = Schemas['BookingViewsMe']
 const base: Row = {
   doctorId: 2, doctor: 'Тестов Т.', percent: 40, baseSom: 0, revenueSom: 100000, dueSom: 40000, paidSom: 0, former: false, earnedSom: 40000,
   rentFixedSom: 0, rentPercent: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0,
-  labPercent: 0, expensesSom: 10000, labSom: 0, labNoExpenseSom: 0, rentWaiting: false,
+  labPercent: 0, expensesSom: 10000, labSom: 0, labNoExpenseSom: 0, rentWaiting: false, percentAfterCosts: false, materialsSom: 0, percentBaseSom: 0,
 }
 
 function backend(who: Me, rows: Row[], sent: unknown[] = [], reply?: (body: Record<string, unknown>) => Row) {
@@ -55,7 +55,7 @@ test('«Техник и расходы врача»: плитка −N, стро
   await user.click(within(card).getByRole('button', { name: '⚙️ Изменить условия' }))
   const form = within(card).getByRole('form', { name: 'Условия: Тестов Т.' })
   const share = within(form).getByRole('group', { name: 'Техник и расходы врача' })
-  expect(share).toHaveTextContent('Платит врачПополамПлатит клиника')
+  expect(share).toHaveTextContent('Платит врачПополамПлатит клиникаПроцент от выручки после расходов')
   expect(within(form).getByText(/Расходы на врача в «Касса → Расходы» за месяц/)).toBeInTheDocument()
   await user.click(within(share).getByRole('button', { name: 'Пополам' }))
   // Пример расчёта: 40% от 100 000 − половина от 10 000
@@ -70,7 +70,31 @@ test('«Техник и расходы врача»: плитка −N, стро
 
   expect(await within(card).findByLabelText('Техник и расходы врача')).toHaveTextContent(/−5\s000 сом/)
   expect(card).toHaveTextContent('Условия: 40% от выручки, минус аренда кресла 27 500 сом 10-го числа, техник и расходы — пополам')
-  expect(sent).toEqual([{ percent: 40, baseSom: 0, byTimesheet: false, rentSom: 27500, rentPercent: 0, rentDay: 10, labPercent: 50 }])
+  expect(sent).toEqual([{ percent: 40, baseSom: 0, byTimesheet: false, rentSom: 27500, rentPercent: 0, rentDay: 10, labPercent: 50, percentAfterCosts: false }])
+})
+
+test('«Процент от выручки после расходов»: подсказка-пример, на сервер — percentAfterCosts, в карточке — расшифровка', async () => {
+  const sent: unknown[] = []
+  // Сервер посчитал: 100 000 − техник 20 000 − материалы 5 000 = 75 000 × 40% = 30 000
+  const after: Row = { ...base, expensesSom: 20000, percentAfterCosts: true, materialsSom: 5000, percentBaseSom: 75000, earnedSom: 30000, dueSom: 30000 }
+  backend(me, [{ ...base, expensesSom: 20000 }], sent, () => after)
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Зарплата'))
+  const card = await screen.findByRole('region', { name: 'Зарплата: Тестов Т.' })
+  await user.click(within(card).getByRole('button', { name: '⚙️ Изменить условия' }))
+  const form = within(card).getByRole('form', { name: 'Условия: Тестов Т.' })
+  await user.click(within(form).getByRole('button', { name: 'Процент от выручки после расходов' }))
+  expect(within(form).getByText(/Пример: выручка 100 000 − техник 20 000 − материалы 5 000 = 75 000 × 40% = 30 000/)).toBeInTheDocument()
+  // Пример до сохранения — без материалов (их сервер ещё не считал), и без вычета техника из выплаты
+  expect(within(form).getByLabelText('Пример расчёта')).toHaveTextContent(/40% от \(100\s000 сом − техник и расходы 20\s000 сом = 80\s000 сом\) = 32\s000 сом/)
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+
+  expect(await within(card).findByLabelText('Процент после расходов')).toHaveTextContent(
+    /^Выручка 100\s000 сом − техник и расходы 20\s000 сом − материалы 5\s000 сом = 75\s000 сом × 40% = 30\s000 сом$/)
+  expect(within(card).queryByLabelText('Техник и расходы врача')).toBeNull()
+  expect(card).toHaveTextContent('процент — от выручки после расходов')
+  expect(sent).toEqual([{ percent: 40, baseSom: 0, byTimesheet: false, rentSom: 0, rentPercent: 0, labPercent: 0, percentAfterCosts: true }])
 })
 
 test('день оплаты аренды ещё впереди: тихая строка «с 10 …», а не −27 500', async () => {

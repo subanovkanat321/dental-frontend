@@ -14,7 +14,7 @@ type Me = Schemas['BookingViewsMe']
 const NOVEMBER: Earnings = {
   date: '2026-11-18', month: '2026-11', hasTerms: true, percent: 30, baseSom: 10000, todaySom: 12400, todayRevenueSom: 41333,
   monthSom: 186000, monthRevenueSom: 586667, previousMonthSom: 170000, changePercent: 12, goalSom: 250000, goalLeftSom: 64000,
-  workDaysLeft: 15, perDayNeededSom: 4267, eveningSummary: true, rentSom: 0, labSom: 0
+  workDaysLeft: 15, perDayNeededSom: 4267, eveningSummary: true, percentAfterCosts: false, expensesSom: 0, materialsSom: 0, percentBaseSom: 0, rentSom: 0, labSom: 0
 }
 
 const doctorOnly: Me = { ...me, admin: false }
@@ -196,4 +196,22 @@ test('«Мой заработок»: аренда больше заработк�
   const block = await screen.findByRole('region', { name: 'Мой заработок' })
   expect(within(block).getByLabelText('За месяц')).toHaveTextContent(/−12\s000 сом/)
   expect(within(block).getByLabelText('Аренда')).toHaveTextContent(/вы должны клинике 12\s000 сом/)
+})
+
+test('«Мой заработок» с процентом после расходов: та же расшифровка, что в «Зарплате»', async () => {
+  window.location.hash = '/cash'
+  // Сервер: 100 000 − техник 20 000 − материалы 5 000 = 75 000 × 40% = 30 000
+  backend(doctorOnly, {
+    ...NOVEMBER, percent: 40, baseSom: 0, todaySom: 0, todayRevenueSom: 0, monthRevenueSom: 100000, monthSom: 30000,
+    percentAfterCosts: true, expensesSom: 20000, materialsSom: 5000, percentBaseSom: 75000, goalSom: undefined, goalLeftSom: undefined,
+    perDayNeededSom: undefined,
+  })
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Мой заработок'))
+  const block = await screen.findByRole('region', { name: 'Мой заработок' })
+  expect(within(block).getByLabelText('За месяц')).toHaveTextContent(/30\s000 сом/)
+  expect(within(block).getByLabelText('Процент после расходов')).toHaveTextContent(
+    /^Выручка 100\s000 сом − техник и расходы 20\s000 сом − материалы 5\s000 сом = 75\s000 сом × 40% = 30\s000 сом$/)
+  expect(block).toHaveTextContent(/40% от выручки после расходов 75\s000 сом/)
 })

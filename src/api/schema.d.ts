@@ -10854,6 +10854,7 @@ export interface components {
             labPercent?: number;
             /** Format: int32 */
             rentDay?: number;
+            percentAfterCosts?: boolean;
         };
         SalaryControllerSalaryRow: {
             /** Format: int64 */
@@ -10901,6 +10902,11 @@ export interface components {
             /** Format: int32 */
             rentDay?: number;
             rentWaiting: boolean;
+            percentAfterCosts: boolean;
+            /** Format: int64 */
+            materialsSom: number;
+            /** Format: int64 */
+            percentBaseSom: number;
         };
         TimesheetControllerNormRequest: {
             /** Format: int64 */
@@ -12087,6 +12093,13 @@ export interface components {
             rentSom: number;
             /** Format: int64 */
             labSom: number;
+            percentAfterCosts: boolean;
+            /** Format: int64 */
+            expensesSom: number;
+            /** Format: int64 */
+            materialsSom: number;
+            /** Format: int64 */
+            percentBaseSom: number;
         };
         EarningsControllerEvening: {
             eveningSummary?: boolean;

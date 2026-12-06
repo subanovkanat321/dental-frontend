@@ -1149,8 +1149,14 @@ button.timesheet-day:hover { border-color: var(--accent); }
 /* «Платит аренду: каждое [10] число» — короткое поле дня в строке с текстом */
 .rent-day-input { display: flex; align-items: center; gap: 8px; }
 .rent-day-input input { width: 4.5em; text-align: center; }
-/* «Техник и расходы врача»: три пункта поровну, на 390px текст переносится внутри пункта */
+/* «Техник и расходы врача»: пункты поровну, текст переносится внутри пункта; четвёртый («Процент от выручки после
+   расходов») длинный — на телефоне отдельной строкой во всю ширину под тремя */
 .segments.lab-share button { min-width: 0; white-space: normal; line-height: 1.2; }
+@media (max-width: 760px) {
+  .segments.lab-share { flex-wrap: wrap; }
+  .segments.lab-share button { flex: 1 1 0; }
+  .segments.lab-share button:nth-child(4) { flex-basis: 100%; }
+}
 .badge-ok { padding: 2px 10px; border-radius: 999px; background: var(--ok-bg); color: var(--ok-ink); font-size: .85rem; font-weight: 600; white-space: nowrap; }
 .total-line { margin: 4px 0; font-size: 1.05rem; }
 

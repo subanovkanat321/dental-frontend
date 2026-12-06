@@ -110,7 +110,7 @@ test('«Чистыми за месяц» независимого врача: п
   server.use(
     http.get('*/api/me/earnings', () => HttpResponse.json({
       date: todayIn(), month: todayIn().slice(0, 7), hasTerms: false, percent: 0, baseSom: 0, todaySom: 0, todayRevenueSom: 0, monthSom: 0,
-      monthRevenueSom: 50000, previousMonthSom: 0, workDaysLeft: 9, eveningSummary: true, rentSom: 0, labSom: 0,
+      monthRevenueSom: 50000, previousMonthSom: 0, workDaysLeft: 9, eveningSummary: true, percentAfterCosts: false, expensesSom: 0, materialsSom: 0, percentBaseSom: 0, rentSom: 0, labSom: 0,
     } satisfies Schemas['EarningsView'])),
     http.get('*/api/me/net-month', () => HttpResponse.json({
       month: '2026-11', purchasedSom: 1800, expenses: [{ category: 'Зарплата', amountSom: 15000 }, { category: 'Зуботехническая лаборатория', amountSom: 2000 }],

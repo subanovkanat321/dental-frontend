@@ -39,7 +39,7 @@ function backend(who: Me, mine: Schemas['NetMonthMine']) {
     http.get('*/api/appointments/debts', () => HttpResponse.json([])),
     http.get('*/api/me/earnings', () => HttpResponse.json({
       date: '2026-11-18', month: '2026-11', hasTerms: true, percent: 100, baseSom: 0, todaySom: 0, todayRevenueSom: 0, monthSom: 30000,
-      monthRevenueSom: 50000, previousMonthSom: 0, workDaysLeft: 9, eveningSummary: true, rentSom: 20000, labSom: 0,
+      monthRevenueSom: 50000, previousMonthSom: 0, workDaysLeft: 9, eveningSummary: true, percentAfterCosts: false, expensesSom: 0, materialsSom: 0, percentBaseSom: 0, rentSom: 20000, labSom: 0,
     } satisfies Schemas['EarningsView'])),
     http.get('*/api/me/net-month', () => HttpResponse.json(mine)),
     http.get('*/api/expenses', () => HttpResponse.json([])),

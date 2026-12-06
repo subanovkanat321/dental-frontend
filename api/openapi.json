@@ -24670,6 +24670,9 @@
           "rentDay" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "percentAfterCosts" : {
+            "type" : "boolean"
           }
         }
       },
@@ -24771,9 +24774,20 @@
           },
           "rentWaiting" : {
             "type" : "boolean"
+          },
+          "percentAfterCosts" : {
+            "type" : "boolean"
+          },
+          "materialsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "percentBaseSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "baseAccruedSom", "baseSom", "byTimesheet", "dueSom", "earnedSom", "expensesSom", "former", "labNoExpenseSom", "labPercent", "labSom", "owesSom", "paidSom", "rentFixedSom", "rentReceivedSom", "rentSom", "rentWaiting", "revenueSom" ]
+        "required" : [ "baseAccruedSom", "baseSom", "byTimesheet", "dueSom", "earnedSom", "expensesSom", "former", "labNoExpenseSom", "labPercent", "labSom", "materialsSom", "owesSom", "paidSom", "percentAfterCosts", "percentBaseSom", "rentFixedSom", "rentReceivedSom", "rentSom", "rentWaiting", "revenueSom" ]
       },
       "TimesheetControllerNormRequest" : {
         "properties" : {
@@ -27747,9 +27761,24 @@
           "labSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "percentAfterCosts" : {
+            "type" : "boolean"
+          },
+          "expensesSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "materialsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "percentBaseSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "baseSom", "eveningSummary", "hasTerms", "labSom", "monthRevenueSom", "monthSom", "previousMonthSom", "rentSom", "todayRevenueSom", "todaySom", "workDaysLeft" ]
+        "required" : [ "baseSom", "eveningSummary", "expensesSom", "hasTerms", "labSom", "materialsSom", "monthRevenueSom", "monthSom", "percentAfterCosts", "percentBaseSom", "previousMonthSom", "rentSom", "todayRevenueSom", "todaySom", "workDaysLeft" ]
       },
       "EarningsControllerEvening" : {
         "properties" : {

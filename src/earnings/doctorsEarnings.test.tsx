@@ -15,7 +15,7 @@ type Earnings = Schemas['EarningsView']
 const base: Salary = {
   doctorId: 1, doctor: 'Айгерим Садыкова', percent: 40, baseSom: 0, revenueSom: 100000, dueSom: 40000, paidSom: 0, former: false, earnedSom: 40000,
   rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0,
-  labNoExpenseSom: 0, rentWaiting: false,
+  labNoExpenseSom: 0, rentWaiting: false, percentAfterCosts: false, materialsSom: 0, percentBaseSom: 0,
 }
 const AIGERIM: Salary = base
 const DASTAN: Salary = { ...base, doctorId: 2, doctor: 'Дастан Т.', percent: 100, revenueSom: 60000, dueSom: 30000, earnedSom: 60000, rentFixedSom: 30000, rentSom: 30000 }
@@ -34,7 +34,7 @@ const REPORT: Schemas['NetMonthReport'] = {
 const earningsOf = (doctorId: number): Earnings => ({
   date: '2026-12-05', month: '2026-12', hasTerms: true, percent: doctorId === 2 ? 100 : 40, baseSom: 0, todaySom: doctorId === 2 ? 7000 : 3000,
   todayRevenueSom: doctorId === 2 ? 7000 : 7500, monthSom: doctorId === 2 ? 30000 : 40000, monthRevenueSom: doctorId === 2 ? 60000 : 100000,
-  previousMonthSom: 0, workDaysLeft: 18, eveningSummary: true, rentSom: doctorId === 2 ? 30000 : 0, labSom: 0,
+  previousMonthSom: 0, workDaysLeft: 18, eveningSummary: true, percentAfterCosts: false, expensesSom: 0, materialsSom: 0, percentBaseSom: 0, rentSom: doctorId === 2 ? 30000 : 0, labSom: 0,
   goalSom: doctorId === 2 ? 50000 : undefined, goalLeftSom: doctorId === 2 ? 20000 : undefined, perDayNeededSom: doctorId === 2 ? 1112 : undefined,
 })
 
