@@ -286,6 +286,7 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .table.sheet :is(th, td):nth-child(1) { width: 40px; min-width: 40px; max-width: 40px; }
 .table.sheet :is(th, td):nth-child(2) { left: 40px; }
 }
+.dx { display: grid; gap: 6px; }
 :root {
   --tag-red: #D64545; --tag-orange: #E07B2E; --tag-yellow: #D9A21B; --tag-green: #2E9E5B;
   --tag-blue: #3A72D6; --tag-violet: #8857C9; --tag-brown: #96643A; --tag-gray: #8A9AA0; }

@@ -7,11 +7,12 @@ import { ToothFormula } from './ToothFormula'
 import { TeethViewSwitch, ToothArch, type ArchInfo } from './ToothArch'
 import { useTeethView } from './teethView'
 import type { Dentition } from './dentition'
+import type { Canal } from './canals'
 import { ToothFigure, ToothLegendItem } from './ToothGlyph'
-import { TOOTH_STATES, endoText, hasCanals, hasSurfaces, surfacesText, type Surface, type ToothEndo, type ToothState } from './toothStates'
+import { TOOTH_STATES, endoText, hasCanals, hasSurfaces, surfacesText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import './toothChart.css'
 
-export type ChartTooth = { number?: number; state?: ToothState; surfaces?: Surface[]; endo?: ToothEndo }
+export type ChartTooth = { number?: number; state?: ToothState; surfaces?: Surface[]; endo?: ToothEndo; canals?: Canal[] }
 
 /**
  * «На весь экран»: карта зубов крупно — показать пациенту на ТВ, мониторе или планшете. Только зубы,
@@ -88,7 +89,7 @@ export function ToothFullscreen({ teeth, highlight, patientName, onClose, dentit
     const state = t?.state ?? 'HEALTHY'
     const parts = hasSurfaces(state) ? surfacesText(n, t?.surfaces) : ''
     const canals = hasCanals(state) ? endoText(t?.endo) : ''
-    return `Зуб ${n} — ${TOOTH_STATES[state][0].toLowerCase()}${parts ? ` (${parts})` : ''}${canals ? `, ${canals}` : ''}`
+    return withCanals(`Зуб ${n} — ${TOOTH_STATES[state][0].toLowerCase()}${parts ? ` (${parts})` : ''}${canals ? `, ${canals}` : ''}`, state, t?.canals)
   }
 
   const archInfo = (n: number): ArchInfo => {
@@ -102,7 +103,7 @@ export function ToothFullscreen({ teeth, highlight, patientName, onClose, dentit
     return (
       <button key={n} type="button" className={`tooth${lit === n ? ' lit' : ''}${visit.has(n) ? ' visit' : ''}`} data-state={state}
         aria-pressed={lit === n} aria-label={caption(n)} onClick={() => setLit(lit === n ? null : n)}>
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} ring />
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring />
       </button>
     )
   }

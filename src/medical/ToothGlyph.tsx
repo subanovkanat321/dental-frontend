@@ -1,5 +1,6 @@
 import { memo, useId, type ReactNode } from 'react'
 
+import { canalDepth, formatMm, layoutCanals, type Canal, type RootRole } from './canals'
 import { isPrimaryTooth } from './dentition'
 import { SurfaceDiagram } from './SurfaceDiagram'
 import { ToothSchematic } from './ToothSchematic'
@@ -107,17 +108,129 @@ function Canals({ shape, endo }: { shape: keyof typeof SPRITE_CANALS; endo: Toot
   )
 }
 
-export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', surfaces, endo, className }: {
+type Pt = readonly [number, number]
+
+/** Какой корень какой на картинке (порядок — как в SPRITE_CANALS): верхний зуб — 1-я четверть, мезиальная сторона справа; нижний — 3-я, мезиальная слева. */
+const SPRITE_ROOTS: Record<keyof typeof SPRITE_CANALS, readonly RootRole[]> = {
+  incisorUpperCentral: ['c'], incisorUpperLateral: ['c'], canineUpper: ['c'], premolarUpper: ['b', 'l'], molarUpper: ['p', 'db', 'mb'],
+  incisorLower: ['c'], canineLower: ['c'], premolarLower: ['c'], molarLower: ['m', 'd'],
+}
+
+/** Ось «между корнями» — для «К» у рисунка с несколькими корнями: средняя по точкам. */
+function middlePath(paths: readonly (readonly Pt[])[]): Pt[] {
+  const len = Math.min(...paths.map((p) => p.length))
+  return Array.from({ length: len }, (_, i) => [
+    paths.reduce((a, p) => a + p[i]![0], 0) / paths.length, paths.reduce((a, p) => a + p[i]![1], 0) / paths.length,
+  ] as const)
+}
+
+/**
+ * Сдвиг линии вбок (несколько каналов в одном корне): у камеры пульпы сходятся, в устье расходятся на `dx`,
+ * к верхушке снова сближаются вдвое — корень там уже, а линии не должны выйти за его силуэт.
+ */
+function shiftPath(points: readonly Pt[], dx: number): Pt[] {
+  if (!dx) return [...points]
+  const dist = [0]
+  for (let i = 1; i < points.length; i++) dist.push(dist[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]))
+  const total = dist[dist.length - 1] || 1
+  return points.map((p, i) => [p[0] + dx * Math.min(1, dist[i]! / 8) * (1 - 0.5 * (dist[i]! / total)), p[1]] as const)
+}
+
+/** Линия канала до уровня `y` (вдоль оси зуба): дальше — обрезаем с точной точкой на пересечении. */
+function cutPath(points: readonly Pt[], y: number): Pt[] {
+  const first = points[0]!, last = points[points.length - 1]!
+  const dir = Math.sign(last[1] - first[1]) || 1
+  const out: Pt[] = [first]
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i]!, prev = points[i - 1]!
+    if ((p[1] - y) * dir <= 0) {
+      out.push(p)
+      continue
+    }
+    const t = (y - prev[1]) / (p[1] - prev[1] || 1)
+    out.push([prev[0] + (p[0] - prev[0]) * t, y])
+    break
+  }
+  return out
+}
+
+/** Сколько рисовать в длину (без РДЗ — до ~60 % корня от шейки): общая часть для рисунка и подписей. */
+type CanalLine = { canal: Canal; d: string; end: Pt; measured: boolean; shared: boolean }
+
+function canalLines(number: number, shape: keyof typeof SPRITE_CANALS, canals: readonly Canal[]): CanalLine[] {
+  const m = SPRITE_META[shape]
+  const roots = SPRITE_CANALS[shape]
+  const place = layoutCanals(number, canals, SPRITE_ROOTS[shape])
+  return canals.map((canal, i) => {
+    const { root, slot, of } = place[i]!
+    const base = root < 0 ? middlePath(roots) : roots[root]!
+    const apex = base[base.length - 1]![1]
+    const depth = canalDepth(number, canal.lengthMm)
+    const y = depth != null ? m.tip + (apex - m.tip) * depth : m.neck + (apex - m.neck) * 0.6
+    const points = cutPath(shiftPath(base, (slot - (of - 1) / 2) * 3.6), y)
+    return { canal, d: canalPath(points), end: points[points.length - 1]!, measured: depth != null, shared: of > 1 }
+  })
+}
+
+/**
+ * Каналы с названиями и РДЗ (V332) — вместо общих каналов картинки: каждый в своём корне (по названию: МВ — мезиальный
+ * щёчный и т. п.), длина — по РДЗ к типичной длине зуба (не дальше верхушки); РДЗ не измерена — пунктир до середины
+ * корня. «Каналы запломбированы» — сплошной толстой линией, иначе (пульпа удалена) — пустой канал: контур.
+ */
+function NamedCanals({ lines, endo }: { lines: readonly CanalLine[]; endo: ToothEndo | null }) {
+  const filled = endo === 'CANALS_FILLED'
+  return (
+    <g className="tg-canals" data-part="canal-lines" data-endo={filled ? 'CANALS_FILLED' : 'OPEN'}>
+      {lines.map((l, i) => (
+        <g key={i} data-canal={l.canal.name} data-measured={l.measured} className={l.shared ? 'shared' : undefined}>
+          <path className="tg-cl" d={l.d} />
+          {/* Пустой канал контуром — только когда линия в корне одна: рядом две контурные сливаются */}
+          {!filled && l.measured && !l.shared && <path className="tg-cl-in" d={l.d} />}
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/** Подписи «МВ / 20,5» над верхушками (крупный зуб в окне): в два ряда, если соседние близко. */
+function CanalLabels({ lines, upper, at }: { lines: readonly CanalLine[]; upper: boolean; at: (p: Pt) => Pt }) {
+  const placed = lines.map((l) => ({ l, end: at(l.end) })).sort((a, b) => a.end[0] - b.end[0])
+  const lastX = [-99, -99]
+  return (
+    <g className="tg-canal-labels" data-part="canal-labels">
+      {placed.map(({ l, end }, i) => {
+        const x = Math.min(46, Math.max(-6, end[0]))
+        const row = x - lastX[0]! >= 13 ? 0 : 1
+        lastX[row] = x
+        const y = upper ? -20 + row * 11.5 : H + 7 + row * 11.5
+        const mm = l.canal.lengthMm != null ? formatMm(l.canal.lengthMm) : '—'
+        return (
+          <g key={i}>
+            <path className="tg-canal-lead" d={`M${x} ${upper ? y + 7 : y - 5.5}L${end[0]} ${end[1]}`} />
+            <text x={x} y={y} textAnchor="middle"><tspan className="tg-canal-name">{l.canal.name}</tspan><tspan className="tg-canal-mm" x={x} dy="5.4">{mm}</tspan></text>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', surfaces, endo, canals: named, labels = false, className }: {
   number: number
   state?: ToothState
   surfaces?: readonly Surface[]
   /** Каналы (V296): пульпа удалена / каналы запломбированы — рисуются в корнях */
   endo?: ToothEndo | null
+  /** Каналы с названиями и РДЗ (V332): есть — рисуем их (каждый в своём корне, длина по РДЗ) вместо общих каналов картинки */
+  canals?: readonly Canal[] | null
+  /** Подписи каналов «МВ 20,5» — у крупного зуба в окне зуба */
+  labels?: boolean
   className?: string
 }) {
   const ok = useSpritesOk()
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const canals = endo && endo !== 'NONE' && hasCanals(state) ? endo : null
+  const lines = named?.length && hasCanals(state) && ok ? canalLines(number, spriteShape(number), named) : null
   if (!ok) return <ToothSchematic number={number} state={state} surfaces={surfaces} endo={canals} className={className} />
 
   const shape = spriteShape(number)
@@ -148,10 +261,15 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', 
   if (state === 'CROWN') {
     marks.push(<rect key="k" className="tg-crown-tint" data-part="crown-cap" x="0" y={crownTop} width={W} height={crownH} />)
   }
-  const masked = marks.length > 0 || canals != null
+  const masked = marks.length > 0 || canals != null || lines != null
+  const withLabels = labels && lines != null
+  // Точка картинки → точка рисунка (то же зеркало и масштаб, что у группы): подписи не зеркалим
+  const at = (p: Pt): Pt => [W / 2 + sx * (p[0] - W / 2), H / 2 + scale * (p[1] - H / 2)]
 
   return (
-    <svg className={`tooth-glyph real${className ? ` ${className}` : ''}`} viewBox={`0 0 ${W} ${H}`} data-state={state} data-endo={canals ?? undefined}
+    <svg className={`tooth-glyph real${withLabels ? ' labeled' : ''}${className ? ` ${className}` : ''}`}
+      viewBox={withLabels ? `-10 ${upper ? -27 : 0} ${W + 20} ${H + 27}` : `0 0 ${W} ${H}`} data-state={state} data-endo={canals ?? undefined}
+      data-canals={lines?.length || undefined}
       data-shape={shape} data-primary={isPrimaryTooth(number) || undefined} aria-hidden="true" focusable="false">
       <defs>
         {masked && (
@@ -177,12 +295,14 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', 
         </g>
         {marks.length > 0 && <g className="rt-marks" mask={`url(#m${uid})`} clipPath={`url(#k${uid})`}>{marks}</g>}
         {/* Каналы — поверх пломбы и коронки: под ними они и есть */}
-        {canals && <g mask={`url(#m${uid})`}><Canals shape={shape} endo={canals} /></g>}
+        {lines ? <g mask={`url(#m${uid})`}><NamedCanals lines={lines} endo={canals} /></g>
+          : canals && <g mask={`url(#m${uid})`}><Canals shape={shape} endo={canals} /></g>}
         {state === 'CROWN' && (
           <path className="tg-crown-margin" d={`M${m.cx - m.hw * 1.05} ${m.neck}Q${m.cx} ${m.neck + (upper ? 2.4 : -2.4)} ${m.cx + m.hw * 1.05} ${m.neck}`} />
         )}
         {state === 'TREATING' && !parts && <circle className="tg-mark" data-part="treating" cx={m.cx} cy={along(m, 0.55)} r="3.4" />}
       </g>
+      {withLabels && <CanalLabels lines={lines} upper={upper} at={at} />}
     </svg>
   )
 })
@@ -194,14 +314,16 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', 
  * @param ring кружок поверхностей под рисунком (медкарта, «На весь экран»): у каждого зуба, чтобы ряды
  *   стояли ровно; закрашен — где отмечены поверхности
  */
-export function ToothFigure({ number, state, surfaces, endo, ring = false, schematic = false }: {
+export function ToothFigure({ number, state, surfaces, endo, canals, ring = false, schematic = false }: {
   number: number; state?: ToothState; surfaces?: readonly Surface[]; endo?: ToothEndo | null; ring?: boolean
+  /** Каналы с РДЗ (V332) — линиями в корнях */
+  canals?: readonly Canal[] | null
   /** Прежний схематичный рисунок вместо «живого» — в плане лечения (владелец 2026-12-02: «в плане зубы были нормальные — верни») */
   schematic?: boolean
 }) {
   const glyph = schematic
     ? <ToothSchematic number={number} state={state} surfaces={surfaces} endo={endo} />
-    : <ToothGlyph number={number} state={state} surfaces={surfaces} endo={endo} />
+    : <ToothGlyph number={number} state={state} surfaces={surfaces} endo={endo} canals={canals} />
   const label = <span className="tooth-number">{number}</span>
   const circle = ring && (
     <SurfaceDiagram className="tooth-ring" number={number} value={hasSurfaces(state) ? (surfaces ?? []) : []} state={state} />
@@ -224,14 +346,17 @@ export function ToothLegendItem({ state, endo, label, schematic = false }: { sta
  * Легенда как на референсе: значки, а не рисунки — «Есть записи · Пломба · Пульпа удалена · Каналы запломбированы ·
  * По плану · В процессе». Те же цвета и формы, что в клетке зуба.
  */
-export function ToothKeyItem({ kind, label }: { kind: 'records' | 'filling' | 'pulp' | 'canals' | 'planned' | 'progress'; label: string }) {
+export function ToothKeyItem({ kind, label, title }: {
+  kind: 'records' | 'filling' | 'pulp' | 'canals' | 'rdz' | 'planned' | 'progress'; label: string; title?: string
+}) {
   return (
-    <span className="tooth-legend-item tooth-key">
+    <span className="tooth-legend-item tooth-key" title={title}>
       <svg className={`tooth-key-icon ${kind}`} viewBox="0 0 16 10" aria-hidden="true" focusable="false">
         {kind === 'records' && <circle cx="8" cy="5" r="3" />}
         {kind === 'filling' && <rect x="5" y="2" width="6" height="6" rx="1.5" />}
         {kind === 'pulp' && <path d="M2 5H14" />}
         {kind === 'canals' && <path d="M3 5H13" />}
+        {kind === 'rdz' && <><path d="M1 5H7" /><path className="dash" d="M10 5H16" /></>}
         {(kind === 'planned' || kind === 'progress') && <rect x="4.5" y="1.5" width="7" height="7" rx="1" />}
       </svg>
       {label}
@@ -256,13 +381,16 @@ export function ToothCorners({ plan, records }: { plan?: 'planned' | 'progress' 
  * «Схема зуба» в редакторе зуба: тот же рисунок крупно — сразу видно, что отмечено (состояние и поверхности меняются
  * вместе с кнопками, до сохранения).
  */
-export function ToothPreview({ number, state, surfaces, endo }: {
+export function ToothPreview({ number, state, surfaces, endo, canals }: {
   number: number; state?: ToothState; surfaces?: readonly Surface[]; endo?: ToothEndo | null
+  /** Каналы с РДЗ (V332) — крупно, с подписями «МВ 20,5» */
+  canals?: readonly Canal[] | null
 }) {
+  const named = canals?.some((c) => c.name) && hasCanals(state) ? canals.filter((c) => c.name) : null
   return (
     // Для диктора — лишнее: состояние и поверхности он уже слышит на кнопках редактора
-    <figure className="tooth-preview" aria-hidden="true">
-      <ToothGlyph number={number} state={state} surfaces={hasSurfaces(state) ? surfaces : undefined} endo={endo} />
+    <figure className={`tooth-preview${named ? ' with-canals' : ''}`} aria-hidden="true">
+      <ToothGlyph number={number} state={state} surfaces={hasSurfaces(state) ? surfaces : undefined} endo={endo} canals={named} labels />
       <figcaption>Схема зуба</figcaption>
     </figure>
   )

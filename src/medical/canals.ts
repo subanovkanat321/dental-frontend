@@ -105,3 +105,83 @@ export function canalsDetail(canals?: readonly Canal[] | null): string {
   return `${canalCount(canals.length)}: ${canals.map((c) => [c.name, c.lengthMm != null ? `${formatMm(c.lengthMm)}\u00a0мм` : '',
     c.fileSize != null ? `#${c.fileSize}` : '', c.reference ? `(${c.reference})` : ''].filter(Boolean).join(' ')).join(' · ')}`
 }
+
+/**
+ * Корень на рисунке зуба: mb/db — мезиальный и дистальный щёчные верхнего моляра, p — нёбный, m/d — мезиальный и
+ * дистальный нижнего моляра, b/l — щёчный и нёбный (язычный) премоляра, c — единственный (центральный) корень.
+ */
+export type RootRole = 'mb' | 'db' | 'p' | 'm' | 'd' | 'b' | 'l' | 'c'
+
+/** В какой корень по названию канала: «МВ2» → мезиальный щёчный и т. п.; своё название — null (по порядку). */
+export function canalRoot(n: number, name?: string | null): RootRole | null {
+  const key = (name ?? '').trim().toUpperCase().replace(/\s+/g, '').replace(/[0-9]+$/, '')
+  const up = upper(n)
+  switch (key) {
+    case 'МВ': case 'MB': return up ? 'mb' : 'm'
+    case 'МЛ': case 'ML': case 'М': case 'M': return up ? 'mb' : 'm'
+    case 'ДВ': case 'DB': return up ? 'db' : 'd'
+    case 'Д': case 'D': case 'ДЛ': case 'DL': return up ? 'db' : 'd'
+    case 'Н': case 'П': case 'P': return up ? 'p' : 'l'
+    case 'Я': case 'Л': case 'L': return up ? 'p' : 'l'
+    case 'Щ': case 'В': case 'B': return 'b'
+    case 'К': case 'C': return 'c'
+    default: return null
+  }
+}
+
+/** Куда ещё можно, если такого корня на рисунке нет (у премоляра «Щ» — щёчный, у моляра — мезиальный щёчный и т. п.). */
+const FALLBACK: Record<RootRole, RootRole[]> = {
+  mb: ['m', 'b', 'c'], db: ['d', 'b', 'c'], p: ['l', 'c'], m: ['mb', 'b', 'c'], d: ['db', 'b', 'c'],
+  b: ['mb', 'm', 'c'], l: ['p', 'c'], c: [],
+}
+
+/**
+ * Каналы по корням рисунка: для каждого канала — номер корня (индекс в `roots`, -1 — посередине между корнями: «К» у
+ * двухкорневого рисунка премоляра), место среди каналов того же корня (`slot` из `of`) — несколько линий в одном
+ * корне рядом. Названия со своим корнем — в него; неизвестные — по порядку в наименее занятый корень.
+ */
+export function layoutCanals(n: number, canals: readonly Canal[], roots: readonly RootRole[]): { root: number; slot: number; of: number }[] {
+  const picked = canals.map((c) => {
+    const role = canalRoot(n, c.name)
+    if (role == null || roots.length === 0) return null
+    for (const r of [role, ...FALLBACK[role]]) {
+      const i = roots.indexOf(r)
+      if (i >= 0) return i
+    }
+    return role === 'c' && roots.length > 1 ? -1 : 0
+  })
+  const load = new Map<number, number>()
+  for (const r of picked) if (r != null) load.set(r, (load.get(r) ?? 0) + 1)
+  const rootOf = picked.map((r) => {
+    if (r != null) return r
+    let best = 0
+    for (let i = 1; i < roots.length; i++) if ((load.get(i) ?? 0) < (load.get(best) ?? 0)) best = i
+    load.set(best, (load.get(best) ?? 0) + 1)
+    return best
+  })
+  const seen = new Map<number, number>()
+  return rootOf.map((root) => {
+    const slot = seen.get(root) ?? 0
+    seen.set(root, slot + 1)
+    return { root, slot, of: load.get(root) ?? 1 }
+  })
+}
+
+/** Типичная длина зуба, мм (от режущего края или бугра до верхушки) — к ней относим РДЗ, рисуя канал. */
+export function typicalLength(n: number): number {
+  const pos = n % 10
+  const up = upper(n)
+  const permanent = up ? [23.5, 22, 27, 21.5, 21.5, 21, 20, 18] : [21, 21.5, 26, 22, 22, 21, 20, 19]
+  const len = permanent[Math.min(Math.max(pos, 1), 8) - 1]!
+  return Math.floor(n / 10) >= 5 ? Math.round(len * 0.7 * 2) / 2 : len
+}
+
+/**
+ * Насколько глубоко рисовать канал: доля от «кончик коронки → верхушка корня». С РДЗ — РДЗ / типичная длина
+ * (не дальше верхушки и не короче половины — рисунок общий, зуб пациента может быть длиннее или короче);
+ * без РДЗ — null («длина не измерена»: рисуем пунктир до середины корня).
+ */
+export function canalDepth(n: number, mm?: number | null): number | null {
+  if (mm == null || !Number.isFinite(mm)) return null
+  return Math.min(1, Math.max(0.5, mm / typicalLength(n)))
+}
