@@ -13,6 +13,8 @@ import { ToothFullscreen } from '../medical/ToothFullscreen'
 import { ToothFigure, ToothPreview } from '../medical/ToothGlyph'
 import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, type Surface, type ToothEndo, type ToothState } from '../medical/toothStates'
 import { EndoPicker } from '../medical/EndoPicker'
+import { CanalsEditor } from '../medical/CanalsEditor'
+import { draftError, fromDrafts, sameCanals, toDrafts, type Canal } from '../medical/canals'
 import { EditButton } from '../layout/EditButton'
 import { revealOnMount } from '../lib/reveal'
 
@@ -174,6 +176,7 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
         <VisitToothEditor key={open} appointmentId={a.id} number={open} marked={byNumber.get(open)}
           onChart={chart.data?.find((t) => t.number === open)?.state}
           onChartEndo={chart.data?.find((t) => t.number === open)?.endo}
+          onChartCanals={chart.data?.find((t) => t.number === open)?.canals}
           onSaved={saved} onCancel={() => { setOpen(null); setPicking(false) }} />
       )}
       {onMedical && <button type="button" className="link" onClick={onMedical}>Карта зубов и план лечения ›</button>}
@@ -186,13 +189,15 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   )
 }
 
-function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo, onSaved, onCancel }: {
+function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo, onChartCanals, onSaved, onCancel }: {
   appointmentId: number
   number: number
   marked?: VisitTooth
   onChart?: ToothState
   /** Каналы на карте сейчас — с них начинаем: отметка приёма их не стирает */
   onChartEndo?: ToothEndo
+  /** Каналы с РДЗ на карте (V332): записаны в этом приёме — с них, иначе с карты; не меняли — не отправляем */
+  onChartCanals?: Canal[]
   onSaved: (teeth: VisitTooth[]) => void
   onCancel: () => void
 }) {
@@ -201,10 +206,14 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
   const [surfaces, setSurfaces] = useState<Surface[]>(marked?.surfaces ?? [])
   const [endo, setEndo] = useState<ToothEndo>(marked?.endo ?? onChartEndo ?? 'NONE')
   const sentEndo: ToothEndo = hasCanals(state) ? endo : 'NONE'
+  const [startCanals] = useState(() => toDrafts(marked?.canals?.length ? marked.canals : onChartCanals))
+  const [canals, setCanals] = useState(startCanals)
+  const canalsError = hasCanals(state) ? canals.map(draftError).find(Boolean) : undefined
+  const sentCanals = hasCanals(state) && !sameCanals(canals, startCanals) ? fromDrafts(canals) : undefined
   const path = { params: { path: { id: appointmentId, number } } }
   const save = useMutation<VisitTooth[], ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/appointments/{id}/teeth/{number}', {
-      ...path, body: { state: state!, surfaces: hasSurfaces(state) ? surfaces : [], endo: sentEndo, note: note.trim() || undefined },
+      ...path, body: { state: state!, surfaces: hasSurfaces(state) ? surfaces : [], endo: sentEndo, canals: sentCanals, note: note.trim() || undefined },
     })),
     onSuccess: onSaved,
   })
@@ -215,7 +224,7 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
   const error = save.error ?? remove.error
   const busy = save.isPending || remove.isPending
   return (
-    <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state) save.mutate() }}>
+    <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state && !canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
         <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} endo={state ? sentEndo : undefined} />
         <div>
@@ -229,12 +238,13 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       {state && hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
+      {state && hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
       <label className="field"><span>Заметка — необязательно</span>
         <input maxLength={500} value={note} placeholder="Материал" onChange={(e) => setNote(e.target.value)} />
       </label>
       {error && <p className="error" role="alert">{Object.values(error.fieldErrors)[0] ?? error.message}</p>}
       <div className="actions">
-        <button type="submit" className="btn primary" disabled={busy || !state}>Сохранить</button>
+        <button type="submit" className="btn primary" disabled={busy || !state || Boolean(canalsError)}>Сохранить</button>
         {/* Отметили по ошибке: на карте вернётся, как было до приёма (если её с тех пор не меняли) */}
         {marked && <button type="button" className="btn" disabled={busy} onClick={() => remove.mutate()}>Убрать</button>}
         <button type="button" className="btn ghost" onClick={onCancel}>Отмена</button>

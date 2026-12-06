@@ -18,6 +18,8 @@ import { TeethHistory } from './TeethHistory'
 import { SurfacePicker } from './SurfaceDiagram'
 import { MultiToothPanel } from './MultiTeeth'
 import { EndoPicker } from './EndoPicker'
+import { CanalsEditor } from './CanalsEditor'
+import { canalsDetail, draftError, fromDrafts, sameCanals, toDrafts } from './canals'
 import { planMarks, type Step } from './planMarks'
 import { ToothFullscreen } from './ToothFullscreen'
 import { TeethViewSwitch, ToothArch, type ArchInfo } from './ToothArch'
@@ -162,7 +164,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   const withRecords = new Set((history.data ?? []).flatMap((v) => (v.teeth ?? []).map((t) => t.number)))
   const marks = planMarks(plan, teeth)
   // Отмеченные зубы списком — заметки видно сразу, без нажатия на каждый (на телефоне подсказки нет)
-  const marked = (teeth ?? []).filter((t) => t.state !== 'HEALTHY' || t.note || (t.endo && t.endo !== 'NONE')).sort((x, y) => x.number - y.number)
+  const marked = (teeth ?? []).filter((t) => t.state !== 'HEALTHY' || t.note || (t.endo && t.endo !== 'NONE') || t.canals?.length).sort((x, y) => x.number - y.number)
   const counts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.state!]: (acc[t.state!] ?? 0) + 1 }), {})
   const endoCounts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => (t.endo && t.endo !== 'NONE' ? { ...acc, [t.endo]: (acc[t.endo] ?? 0) + 1 } : acc), {})
   const many = useMutation<Tooth[], ApiError, { state: State; surfaces: Surface[]; endo?: ToothEndo }>({
@@ -289,6 +291,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
                 {readOnly ? <span>{text}</span> : (
                   <button type="button" className="row-link" onClick={() => { setMulti(false); setPicked([]); setOpen(t.number) }}>{text}</button>
                 )}
+                {t.canals?.length ? <span className="hint canals-line"> · {canalsDetail(t.canals)}</span> : null}
                 {t.note && <span className="hint"> — {t.note}</span>}
               </li>
             )
@@ -316,17 +319,22 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
   const sent = hasSurfaces(state) ? surfaces : []
   // Каналы — у всех, кроме удалённого и импланта (сервер их там очистит)
   const sentEndo: ToothEndo = hasCanals(state) ? endo : 'NONE'
+  // Каналы с РДЗ (V332): не меняли — не отправляем, сервер оставит как были
+  const [startCanals] = useState(() => toDrafts(tooth?.canals))
+  const [canals, setCanals] = useState(startCanals)
+  const canalsError = hasCanals(state) ? canals.map(draftError).find(Boolean) : undefined
+  const sentCanals = hasCanals(state) && !sameCanals(canals, startCanals) ? fromDrafts(canals) : undefined
   const changed = state !== (tooth?.state ?? 'HEALTHY') || note.trim() !== (tooth?.note ?? '')
     || sent.join('') !== (hasSurfaces(tooth?.state) ? (tooth?.surfaces ?? []).join('') : '')
-    || sentEndo !== (tooth?.endo ?? 'NONE')
+    || sentEndo !== (tooth?.endo ?? 'NONE') || sentCanals != null
   const save = useMutation<Tooth[], ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/patients/{patientId}/teeth/{number}', {
-      params: { path: { patientId, number } }, body: { state, surfaces: sent, endo: sentEndo, note: note.trim() || undefined },
+      params: { path: { patientId, number } }, body: { state, surfaces: sent, endo: sentEndo, canals: sentCanals, note: note.trim() || undefined },
     })),
     onSuccess: onSaved,
   })
   return (
-    <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+    <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (!canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
         <ToothPreview number={number} state={state} surfaces={surfaces} endo={sentEndo} />
         <div>
@@ -340,12 +348,13 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       {hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
+      {hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
       <label className="field"><span>Заметка</span>
         <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       {save.error && <p className="error" role="alert">{Object.values(save.error.fieldErrors)[0] ?? save.error.message}</p>}
       <div className="actions">
-        <button type="submit" className="btn primary" disabled={save.isPending}>Сохранить</button>
+        <button type="submit" className="btn primary" disabled={save.isPending || Boolean(canalsError)}>Сохранить</button>
         {/* Изменили зуб — сначала сохраняем, потом в план: правка не теряется */}
         <button type="button" className="btn" disabled={save.isPending}
           onClick={() => (changed ? save.mutate(undefined, { onSuccess: (fresh) => { onSaved(fresh); onPlan() } }) : onPlan())}>В план лечения</button>

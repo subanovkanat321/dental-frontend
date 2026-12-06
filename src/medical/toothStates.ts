@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { canalsText } from './canals'
 
 export type ToothState = NonNullable<Schemas['ToothView']['state']>
 
@@ -93,10 +94,13 @@ export function stateText(n: number, state: ToothState, surfaces?: readonly Surf
   return `${TOOTH_STATES[state][0]}${parts ? ` (${parts})` : ''}${canals ? `, ${canals}` : ''}`
 }
 
-/** Что сделали с зубом на приёме: «36 · Пломба (МО) · светоотверждаемая» — в карточке приёма, истории и «Продолжении лечения». */
+/**
+ * Что сделали с зубом на приёме: «36 · Пломба (МО) · светоотверждаемая» — в карточке приёма, истории и «Продолжении лечения»;
+ * с каналами этого приёма (V332) — «26 · Лечится, пульпа удалена · 3 канала · МВ 20,5 · ДВ 20 · Н 22 мм».
+ */
 export function visitToothText(t: Schemas['VisitToothView'], withNote = true): string {
   const n = t.number
-  return [t.number, stateText(n, t.state ?? 'HEALTHY', t.surfaces, t.endo), withNote ? t.note : null].filter(Boolean).join(' · ')
+  return [t.number, stateText(n, t.state ?? 'HEALTHY', t.surfaces, t.endo), canalsText(t.canals), withNote ? t.note : null].filter(Boolean).join(' · ')
 }
 
 export type Side = 'top' | 'right' | 'bottom' | 'left'
