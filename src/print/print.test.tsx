@@ -384,9 +384,9 @@ test('«Акт выполненных работ»: переключатель, 
   )
   renderApp()
   const panel = await card(/Бакыт М\./)
-  // В карточке приёма у квитанции и акта — свои строки со своим «Просмотром», переключателя нет
+  // В карточке приёма документ один — строка с переключателем «Квитанция / Акт» (2026-12-06), «Просмотр» — выбранного
+  await userEvent.click(within(await within(panel).findByRole('group', { name: 'Документ' })).getByRole('button', { name: 'Акт' }))
   expect(await within(panel).findByRole('checkbox', { name: '📄 Акт выполненных работ' })).toBeInTheDocument()
-  expect(within(panel).queryByRole('group', { name: 'Документ' })).not.toBeInTheDocument()
   await userEvent.click(await within(panel).findByRole('button', { name: 'Просмотр: акт выполненных работ' }))
   expect(asked).toContain('ACT')
   expect(issued).toEqual(['ACT'])

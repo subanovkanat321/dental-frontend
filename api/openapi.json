@@ -16075,6 +16075,43 @@
         }
       }
     },
+    "/api/appointments/{id}/send-bundle/preview" : {
+      "post" : {
+        "tags" : [ "visit-bundle-controller" ],
+        "operationId" : "preview_9",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitBundlesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitBundlesPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/review-link" : {
       "get" : {
         "tags" : [ "review-link-controller" ],
@@ -35125,6 +35162,59 @@
           }
         },
         "required" : [ "auto" ]
+      },
+      "VisitBundlesPreview" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "parts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          },
+          "stars" : {
+            "type" : "boolean"
+          },
+          "separate" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+            }
+          },
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitBundlesResult"
+            }
+          },
+          "referral" : {
+            "$ref" : "#/components/schemas/VisitBundlesReferral"
+          }
+        },
+        "required" : [ "parts", "stars" ]
+      },
+      "VisitBundlesReferral" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          },
+          "added" : {
+            "type" : "boolean"
+          },
+          "daysAgo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bot" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "added", "bot", "on" ]
       },
       "ReviewLinksSent" : {
         "properties" : {

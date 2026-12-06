@@ -53,3 +53,10 @@
 @media (max-width: 640px) {
   .send-bundle > .actions .send-go { flex: 1 1 100%; }
 }
+
+/* Документ один (2026-12-06): «Квитанция / Акт» — под строкой, слева, во всю ширину на телефоне */
+.send-doc-kind { min-width: min(100%, 240px); }
+/* «🔍 Как увидит пациент» и «Приведите друга» — над кнопкой отправки */
+.send-preview { display: grid; gap: 8px; padding-top: 4px; }
+.send-preview > .link { justify-self: start; }
+.send-bundle .send-referral { margin-top: -2px; }

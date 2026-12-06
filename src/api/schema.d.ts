@@ -6324,6 +6324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/send-bundle/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_9"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/review-link": {
         parameters: {
             query?: never;
@@ -15037,6 +15053,24 @@ export interface components {
             results?: components["schemas"]["VisitBundlesResult"][];
             text?: string;
             auto: boolean;
+        };
+        VisitBundlesPreview: {
+            text?: string;
+            /** Format: int32 */
+            parts: number;
+            /** @enum {string} */
+            lang?: "RU" | "KY";
+            stars: boolean;
+            separate?: ("REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN")[];
+            results?: components["schemas"]["VisitBundlesResult"][];
+            referral?: components["schemas"]["VisitBundlesReferral"];
+        };
+        VisitBundlesReferral: {
+            on: boolean;
+            added: boolean;
+            /** Format: int32 */
+            daysAgo?: number;
+            bot: boolean;
         };
         ReviewLinksSent: {
             text: string;
@@ -31731,6 +31765,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VisitBundlesSent"];
+                };
+            };
+        };
+    };
+    preview_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitBundlesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitBundlesPreview"];
                 };
             };
         };
