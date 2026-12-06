@@ -11,7 +11,7 @@ import { useTeethView } from '../medical/teethView'
 import { dentitionOf } from '../medical/dentition'
 import { ToothFullscreen } from '../medical/ToothFullscreen'
 import { ToothFigure, ToothPreview } from '../medical/ToothGlyph'
-import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, type Surface, type ToothEndo, type ToothState } from '../medical/toothStates'
+import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from '../medical/toothStates'
 import { EndoPicker } from '../medical/EndoPicker'
 import { CanalsEditor } from '../medical/CanalsEditor'
 import { draftError, fromDrafts, sameCanals, toDrafts, type Canal } from '../medical/canals'
@@ -95,7 +95,7 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   const archInfo = (n: number): ArchInfo => {
     const t = byNumber.get(n)
     const state = t?.state
-    return { state: state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${state ? stateText(n, state, t?.surfaces, t?.endo) : 'не отмечен'}` }
+    return { state: state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : 'не отмечен'}` }
   }
   // Провели пальцем по зубам или «Быстро: …» — режим «Несколько зубов» с этими зубами
   const sweep = (numbers: number[], add: boolean) => {
@@ -108,14 +108,14 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   const tooth = (n: number) => {
     const t = byNumber.get(n)
     const state = t?.state
-    const label = state ? stateText(n, state, t?.surfaces, t?.endo) : 'не отмечен'
+    const label = state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : 'не отмечен'
     const isPicked = picked.includes(n)
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state ?? 'HEALTHY'}
         aria-label={`Зуб ${n}: ${label}`} aria-pressed={multi ? isPicked : open === n}
         onClick={() => tapTooth(n)}>
         {isPicked && <span aria-hidden="true" className="tooth-check">✓</span>}
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} />
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} />
       </button>
     )
   }
@@ -226,7 +226,8 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state && !canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} endo={state ? sentEndo : undefined} />
+        <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} endo={state ? sentEndo : undefined}
+          canals={canalsError ? undefined : fromDrafts(canals)} />
         <div>
           <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>
         </div>

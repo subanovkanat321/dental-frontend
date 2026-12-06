@@ -8,7 +8,7 @@ import { shortDate } from '../lib/time'
 import { AnamnesisBlock, MedAlerts } from './Anamnesis'
 import { useAnamnesis } from '../api/anamnesis'
 import { TreatmentPlan } from './TreatmentPlan'
-import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, type Surface, type ToothEndo, type ToothState } from './toothStates'
+import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import { PatientFiles } from './PatientFiles'
 import { ToothFormula } from './ToothFormula'
 import { DentitionSwitch } from './DentitionSwitch'
@@ -166,6 +166,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   // Отмеченные зубы списком — заметки видно сразу, без нажатия на каждый (на телефоне подсказки нет)
   const marked = (teeth ?? []).filter((t) => t.state !== 'HEALTHY' || t.note || (t.endo && t.endo !== 'NONE') || t.canals?.length).sort((x, y) => x.number - y.number)
   const counts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.state!]: (acc[t.state!] ?? 0) + 1 }), {})
+  const canalTeeth = (teeth ?? []).filter((t) => t.canals?.length && hasCanals(t.state)).length
   const endoCounts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => (t.endo && t.endo !== 'NONE' ? { ...acc, [t.endo]: (acc[t.endo] ?? 0) + 1 } : acc), {})
   const many = useMutation<Tooth[], ApiError, { state: State; surfaces: Surface[]; endo?: ToothEndo }>({
     mutationFn: ({ state, surfaces, endo }) => unwrap(api.POST('/api/patients/{patientId}/teeth/batch', {
@@ -188,7 +189,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   const describe = (n: number) => {
     const t = byNumber.get(n)
     const state = t?.state ?? 'HEALTHY'
-    const label = stateText(n, state, t?.surfaces, t?.endo)
+    const label = withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals)
     const mark = marks.get(n)
     const records = withRecords.has(n)
     const extra = [mark === 'planned' ? 'по плану' : mark === 'progress' ? 'в процессе' : '', records ? 'есть записи' : '',
@@ -221,7 +222,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
         aria-pressed={multi ? isPicked : undefined}
         onClick={() => tapTooth(n)}>
         {isPicked ? <span aria-hidden="true" className="tooth-check">✓</span> : <ToothCorners plan={mark} records={records} />}
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} ring />
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring />
         {t?.note && <span aria-hidden="true" className="tooth-dot">•</span>}
       </button>
     )
@@ -269,6 +270,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
         <ToothKeyItem kind="filling" label="Пломба" />
         <ToothKeyItem kind="pulp" label={`Пульпа удалена${endoCounts.PULP_REMOVED ? ` · ${endoCounts.PULP_REMOVED}` : ''}`} />
         <ToothKeyItem kind="canals" label={`Каналы запломбированы${endoCounts.CANALS_FILLED ? ` · ${endoCounts.CANALS_FILLED}` : ''}`} />
+        <ToothKeyItem kind="rdz" label={`Каналы по РДЗ${canalTeeth ? ` · ${canalTeeth}` : ''}`}
+          title="Каналы с рабочей длиной: линия в своём корне, длина — по РДЗ; пунктир — РДЗ не измерена" />
         <ToothKeyItem kind="planned" label="По плану" />
         <ToothKeyItem kind="progress" label="В процессе" />
       </p>
@@ -336,7 +339,7 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (!canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <ToothPreview number={number} state={state} surfaces={surfaces} endo={sentEndo} />
+        <ToothPreview number={number} state={state} surfaces={surfaces} endo={sentEndo} canals={canalsError ? tooth?.canals : fromDrafts(canals)} />
         <div>
           <h3>Зуб {number}{tooth?.updatedAt ? <span className="hint"> · {tooth.doctorName ? `${tooth.doctorName}, ` : ''}{shortDate(tooth.updatedAt)}</span> : null}</h3>
         </div>

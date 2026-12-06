@@ -1,5 +1,5 @@
 import type { Schemas } from '../api/client'
-import { canalsText } from './canals'
+import { canalCount, canalsText, type Canal } from './canals'
 
 export type ToothState = NonNullable<Schemas['ToothView']['state']>
 
@@ -92,6 +92,11 @@ export function stateText(n: number, state: ToothState, surfaces?: readonly Surf
   // Здоровый зуб с удалённой пульпой — главное каналы, «Здоров» лишнее
   if (state === 'HEALTHY' && canals) return canals[0]!.toUpperCase() + canals.slice(1)
   return `${TOOTH_STATES[state][0]}${parts ? ` (${parts})` : ''}${canals ? `, ${canals}` : ''}`
+}
+
+/** Подпись зуба для диктора и подсказки с числом каналов (V332): «Пломба, каналы запломбированы, 3 канала». */
+export function withCanals(text: string, state: ToothState | null | undefined, canals?: readonly Canal[] | null): string {
+  return canals?.length && hasCanals(state) ? `${text}, ${canalCount(canals.length)}` : text
 }
 
 /**

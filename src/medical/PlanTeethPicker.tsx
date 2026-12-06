@@ -9,7 +9,7 @@ import { ToothFigure } from './ToothGlyph'
 import { ToothFormula } from './ToothFormula'
 import { TeethViewSwitch, ToothArch, type ArchInfo } from './ToothArch'
 import { useTeethView } from './teethView'
-import { stateText } from './toothStates'
+import { stateText, withCanals } from './toothStates'
 
 type Patient = Schemas['PatientView']
 
@@ -61,7 +61,7 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
     const t = byNumber.get(n)
     const state = t?.state ?? 'HEALTHY'
     const count = planned.get(n) ?? 0
-    const label = `Зуб ${n}: ${stateText(n, state, t?.surfaces, t?.endo)}${count ? `, в плане: ${count}` : ''}`
+    const label = `Зуб ${n}: ${withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals)}${count ? `, в плане: ${count}` : ''}`
     return { state, surfaces: t?.surfaces, endo: t?.endo, label, title: label, count, disabled: readOnly && !count }
   }
   // Провели пальцем по зубам или «Быстро: …» — добавить к выбору (или снять, если начали с выбранного)
@@ -74,12 +74,12 @@ export function PlanTeethPicker({ patient, steps, picked, onPick, onWhat, onGene
     const state = t?.state ?? 'HEALTHY'
     const count = planned.get(n) ?? 0
     const isPicked = picked.includes(n)
-    const label = `Зуб ${n}: ${stateText(n, state, t?.surfaces, t?.endo)}${count ? `, в плане: ${count}` : ''}`
+    const label = `Зуб ${n}: ${withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals)}${count ? `, в плане: ${count}` : ''}`
     return (
       <button key={n} type="button" className={`tooth${count ? ' planned' : ''}${isPicked ? ' picked' : ''}`} data-state={state}
         aria-label={label} aria-pressed={isPicked} title={label} disabled={readOnly && !count} onClick={() => toggle(n)}>
         {isPicked && <span aria-hidden="true" className="tooth-check">✓</span>}
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} ring />
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring />
         {count > 0 && <span aria-hidden="true" className="tooth-plan-count">{count}</span>}
       </button>
     )
