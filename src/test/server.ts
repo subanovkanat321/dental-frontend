@@ -297,6 +297,8 @@ export const server = setupServer(
   http.get('*/api/settings', () => HttpResponse.json({ clinicSignature: 'Стоматология «Тест»', reminderContact: 'CLINIC', doctorPhones: {} })),
   // Документы приёма и плана (src/print): по умолчанию у услуги памятки нет, квитанция пустая
   http.get('*/api/appointments/:id/care-memo', () => HttpResponse.json({ telegram: false, ky: false } satisfies Schemas['CareMemosAppointmentMemo'])),
+  // «Приведите друга» под строками «Отправить пациенту»: акции нет — подсказки нет
+  http.post('*/api/appointments/:id/send-bundle/preview', () => HttpResponse.json({ parts: 0, stars: false, referral: { on: false, added: false, bot: false } } satisfies Schemas['VisitBundlesPreview'])),
   http.get('*/api/care-memos', () => HttpResponse.json([] satisfies Schemas['CareMemosCareMemoView'][])),
   http.get('*/api/care-memos/links', () => HttpResponse.json([] satisfies Schemas['CareMemosLink'][])),
   http.get('*/api/appointments/:id/receipt', () => HttpResponse.json({ payments: [], text: '', telegram: false, appointmentId: 0, paidSom: 0, debtSom: 0 } satisfies Schemas['ReceiptsReceiptView'])),

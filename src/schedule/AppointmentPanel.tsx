@@ -467,11 +467,6 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
                 quiet={!payMain} />
             </div>
           )}
-          {/* «Отправить пациенту» сразу под оплатой (2026-12-05): квитанция, акт, памятка, сообщение врача и план — галочками
-              и одной кнопкой; просмотр и печать документов — тут же */}
-          {a.status === 'DONE' && canEdit && <SendBundle appointment={a} me={me} />}
-          {/* «Смелый пациент» (V310 бэкенда): ребёнку младше 12 — печать и «Отправить родителю»; сервер решает, кому */}
-          {a.status === 'DONE' && canEdit && <BraveDocs appointment={a} />}
           {/* «Записать на следующий визит»: главная — внизу (телефон) или здесь залитой (компьютер); при оплате или
               долге — обычной кнопкой, главная у них — оплата */}
           {a.status === 'DONE' && canBook && !(phone && kind === 'next-visit') && (
@@ -691,6 +686,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {doctorView && !payFirst && visitSection}
       {workBlock}
       {(!doctorView || payFirst) && visitSection}
+      {/* «Отправить пациенту» — после работы врача (зубы, план, заметка), а не над ними (владелец, 2026-12-06): в сообщение
+          уходит то, что отмечено на приёме. Квитанция, акт, памятка, сообщение врача и план — галочками и одной кнопкой */}
+      {a.status === 'DONE' && canEdit && <SendBundle appointment={a} me={me} />}
+      {/* «Смелый пациент» (V310 бэкенда): ребёнку младше 12 — печать и «Отправить родителю»; сервер решает, кому */}
+      {a.status === 'DONE' && canEdit && <BraveDocs appointment={a} />}
 
       {/* Врачу на приёме — запись и связь ниже клинического, свёрнуто: услуга, комментарий, промокод, откуда узнал, задачи */}
       {doctorView && (
