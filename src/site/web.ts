@@ -227,3 +227,19 @@ export function cameFromSite(): boolean {
     return false
   }
 }
+
+/**
+ * PATCH JSON на открытый адрес с заголовком сайта X-Dental-Web (защита от CSRF: чужая страница его не поставит без CORS) —
+ * отметки поставщика по ссылке (/web/o/…). Ответ или ошибка (Problem Details); status 0 — нет связи.
+ */
+export async function patchJson<T>(path: string, body: unknown): Promise<{ status: number; data: T | null; problem: SiteProblem | null }> {
+  try {
+    const response = await fetch(path, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Dental-Web': '1' }, body: JSON.stringify(body),
+    })
+    if (response.ok) return { status: response.status, data: (await response.json()) as T, problem: null }
+    return { status: response.status, data: null, problem: (await response.json().catch(() => ({}))) as SiteProblem }
+  } catch {
+    return { status: 0, data: null, problem: null }
+  }
+}

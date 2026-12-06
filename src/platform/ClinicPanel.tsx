@@ -57,8 +57,9 @@ export function ClinicPanel({ clinic: c, me, invite, onClose }: {
           <span className="hint">Врачей {c.doctors} · сотрудников {c.staff} · пациентов {c.patients} · приёмов за 30 дней {c.appointments}</span>
           <p className={c.settingUp ? 'tone-wait' : c.listed === false ? 'hint' : 'tone-ok'} aria-label="Видна пациентам">{listedText(c)}</p>
           {c.selfSignup && <p className="hint">🆕 Сама зарегистрировалась на сайте (tish.kg/start) — без заявки</p>}
-          {c.leadCheck === 'TRUSTED' && <p className="hint">📍 Выбрала себя в списке 2ГИС — номер руководителя совпал с номером клиники</p>}
+          {c.leadCheck === 'TRUSTED' && <p className="hint">📍 Выбрала себя в списке 2ГИС — подтверждено, что это их клиника</p>}
           {leadWarning(c.leadCheck) && <p className="tone-wait">⚠️ {leadWarning(c.leadCheck)} — проверьте, что это их клиника</p>}
+          {owner && leadWarning(c.leadCheck) && <LeadTrustBox id={c.id} />}
           {c.referredBy && <p className="hint">🎁 Пришла по приглашению от «{c.referredBy}»</p>}
         </div>
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
@@ -87,6 +88,33 @@ export function ClinicPanel({ clinic: c, me, invite, onClose }: {
       {owner && <HideBox clinic={c} />}
       {owner && c.id !== 1 && <DeleteBox clinic={c} onDeleted={onClose} />}
     </aside>
+  )
+}
+
+/**
+ * «Это их клиника — подтвердить» (владелец): клиника выбрала себя в списке 2ГИС, но номер не подтверждает, что
+ * регистрировал её руководитель. Владелец знает клинику сам — снимает пометку; сервер ставит «подтверждено» и пишет в журнал
+ * клиники. Ответ — новая строка клиники: кладём её в список сразу, затем перечитываем список.
+ */
+function LeadTrustBox({ id }: { id: number }) {
+  const client = useQueryClient()
+  const trust = useMutation<Row, ApiError>({
+    mutationFn: () => unwrap(api.POST('/api/platform/clinics/{id}/lead-trust', { params: { path: { id } } })),
+    onSuccess: (row) => {
+      client.setQueryData<Row[]>(['platform-clinics'], (list) => list?.map((r) => (r.id === row.id ? row : r)))
+      void client.invalidateQueries({ queryKey: ['platform-clinics'] })
+    },
+  })
+  const confirm = async () => {
+    if (await ask('Снять предупреждение? Вы проверили, что регистрировал руководитель этой клиники', { ok: 'Подтвердить', danger: false })) {
+      trust.mutate()
+    }
+  }
+  return (
+    <div className="actions">
+      {trust.error && <p className="error" role="alert">{trust.error.message}</p>}
+      <button type="button" className="btn" disabled={trust.isPending} onClick={() => void confirm()}>Это их клиника — подтвердить</button>
+    </div>
   )
 }
 
