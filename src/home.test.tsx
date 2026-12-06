@@ -27,7 +27,7 @@ test('tish.kg без входа — главная для пациентов: п
   const user = userEvent.setup()
   renderApp()
   expect(await screen.findByRole('heading', { level: 1, name: 'Запишитесь к стоматологу без звонков' })).toBeInTheDocument()
-  expect(document.title).toBe('Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке')
+  await waitFor(() => expect(document.title).toBe('Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке'))
   // Шапка: «Для клиник» (глава для клиник ниже на этой же странице) и «Вход для клиник» (тот же вход, что /login)
   const nav = screen.getByRole('navigation', { name: 'Главное меню' })
   expect(within(nav).getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '#for-clinics')
@@ -69,7 +69,7 @@ test('tish.kg без входа — главная для пациентов: п
   // По-кыргызски — тексты и заголовок вкладки
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByRole('heading', { level: 1, name: 'Тиш дарыгерине чалбай эле жазылыңыз' })).toBeInTheDocument()
-  expect(document.title).toBe('Tish — Бишкекте тиш дарыгерине онлайн жазылуу')
+  await waitFor(() => expect(document.title).toBe('Tish — Бишкекте тиш дарыгерине онлайн жазылуу'))
 })
 
 test('регистрация клиники видна сразу: «Подключить клинику» в шапке и «Вы клиника?» под поиском — /join', async () => {
@@ -172,7 +172,7 @@ test('сотрудник с входом на «/» — сразу CRM, без �
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)), http.get('*/api/appointments', () => HttpResponse.json([])))
   renderApp()
   expect(await screen.findByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
-  expect(document.title).toBe('Tish CRM')
+  await waitFor(() => expect(document.title).toBe('Tish CRM'))
   expect(screen.queryByRole('heading', { name: 'Запишитесь к стоматологу без звонков' })).not.toBeInTheDocument()
 })
 

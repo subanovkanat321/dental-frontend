@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -52,7 +52,7 @@ test('страница врача: специализация, опыт, язы�
   expect(screen.getAllByText('4,9')[0]).toBeInTheDocument()
   expect(within(screen.getByRole('region', { name: 'Отзывы пациентов' })).getByText('Спасибо!')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Записаться к врачу/ })).toHaveAttribute('href', '/c/abc123/d/7#book')
-  expect(document.title).toBe('Бермет Касымова — Ортодонт в «Улыбка» | Tish')
+  await waitFor(() => expect(document.title).toBe('Бермет Касымова — Ортодонт в «Улыбка» | Tish'))
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByRole('link', { name: /Дарыгерге жазылуу/ })).toBeInTheDocument()
 })

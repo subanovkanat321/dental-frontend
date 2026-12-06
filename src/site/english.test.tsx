@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -77,7 +77,7 @@ test('главная: кнопка «Eng» в шапке — английски�
   expect(screen.getByRole('heading', { level: 1, name: 'Book a dentist without calling' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'How to book' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'English' })).toHaveTextContent('Eng')
-  expect(document.title).toBe('Tish — book a dentist online in Bishkek')
+  await waitFor(() => expect(document.title).toBe('Tish — book a dentist online in Bishkek'))
   expect(localStorage.getItem('clinic.lang')).toBe('en')
 })
 
