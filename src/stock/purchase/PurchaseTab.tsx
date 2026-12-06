@@ -5,7 +5,6 @@ import { ask } from '../../lib/confirm'
 import { isAssistant } from '../../lib/roles'
 import { openLink } from '../../lib/telegram'
 import { whatsappUrl } from '../../lib/texts'
-import { formatPhone, somText } from '../../lib/time'
 import { CITY_BUTTON } from '../../citydir/api'
 import { CityDirectory } from '../../citydir/CityDirectory'
 import { EmptyState } from '../../layout/EmptyState'
@@ -14,10 +13,12 @@ import { HeadTools } from '../../layout/PageHead'
 import { Loading } from '../../layout/Loading'
 import { Select } from '../../layout/Select'
 import { CalmRow, RowMenu, type MenuItem } from '../../patients/CalmList'
+import { formatPhone, somText, timeOf } from '../../lib/time'
+import { OrderLinkSheet } from './OrderLinkSheet'
 import { ReceiveSheet } from './ReceiveSheet'
 import { SuppliersDialog } from './SuppliersDialog'
 import {
-  dayText, itemsText, useCancelOrder, usePurchases, useSendOrder, useSuppliers, useSupplyOrder,
+  dayText, itemsText, supplierLine, useCancelOrder, usePurchases, useSendOrder, useSuppliers, useSupplyOrder,
   type DraftGroup, type DraftItem, type Order,
 } from './api'
 import '../../lab/lab.css'
@@ -37,6 +38,7 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
   const [directory, setDirectory] = useState<false | 'list' | 'new'>(false)
   const [city, setCity] = useState(false)
   const [receiving, setReceiving] = useState<Order | null>(null)
+  const [linking, setLinking] = useState<Order | null>(null)
   const [adding, setAdding] = useState(false)
   const cancel = useCancelOrder()
   const data = list.data
@@ -79,17 +81,25 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
           <h3>Отправлено — ждём <span className="hint">{waiting.length}</span></h3>
           <ul className="calm-list">
             {waiting.map((o) => {
-              const items: MenuItem[] = [{
+              const items: MenuItem[] = [{ label: 'Ссылка для поставщика', onSelect: () => setLinking(o) }, {
                 label: 'Отменить заказ', tone: 'bad', onSelect: async () => {
-                  if (await ask(`Отменить заказ у «${o.supplierName}»? Материалы вернутся в список к заказу.`, { ok: 'Отменить заказ' })) cancel.mutate(o.id)
+                  if (await ask(`Отменить заказ у «${o.supplierName}»? Материалы вернутся в список к заказу, а по ссылке поставщик увидит «Заказ отменён клиникой».`, { ok: 'Отменить заказ' })) cancel.mutate(o.id)
                 },
               }]
+              const delivered = o.supplierStatus === 'DELIVERED'
+              const marks = supplierLine(o)
               return (
                 <CalmRow key={o.id} open={() => setReceiving(o)}
-                  name={`«${o.supplierName}»`}
+                  name={<>{`«${o.supplierName}»`}{o.number > 0 && <span className="hint"> · № {o.number}</span>}</>}
                   sub={[o.doctorName ? `склад: ${o.doctorName}` : null, itemsText(o.items)].filter(Boolean).join(' · ')}
-                  meta={<span>Отправлен {dayText(o.sentAt)}</span>}
-                  action={<button type="button" className="btn small" aria-label={`Пришло: ${o.supplierName}`} onClick={() => setReceiving(o)}>Пришло</button>}
+                  meta={marks
+                    ? <span className={delivered ? 'purchase-supplier is-delivered' : 'purchase-supplier'}>
+                      {marks}{o.supplierAt && <span className="hint"> · {dayText(o.supplierAt)}, {timeOf(o.supplierAt)}</span>}
+                    </span>
+                    : <span>Отправлен {dayText(o.sentAt)}</span>}
+                  action={delivered
+                    ? <button type="button" className="btn small primary" aria-label={`Принять на склад: ${o.supplierName}`} onClick={() => setReceiving(o)}>Принять на склад</button>
+                    : <button type="button" className="btn small" aria-label={`Пришло: ${o.supplierName}`} onClick={() => setReceiving(o)}>Пришло</button>}
                   menu={<RowMenu label={`Ещё: заказ у ${o.supplierName}`} items={items} />}
                 />
               )
@@ -115,6 +125,7 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
         onCity={() => { setDirectory(false); setCity(true) }} />}
       {city && <CityDirectory context="SUPPLIER" onClose={() => setCity(false)} onManual={() => { setCity(false); setDirectory('new') }} />}
       {receiving && <ReceiveSheet order={receiving} money={!isAssistant(me)} onClose={() => setReceiving(null)} />}
+      {linking && <OrderLinkSheet order={linking} onClose={() => setLinking(null)} />}
     </div>
   )
 }
@@ -123,12 +134,13 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
 function GroupBlock({ group: g, me, suppliers }: { group: DraftGroup; me: Me; suppliers: Schemas['PurchaseViewsSupplierView'][] }) {
   const send = useSendOrder()
   const order = useSupplyOrder()
+  const [note, setNote] = useState('')
   const lines = g.items.filter((i) => i.toOrder > 0)
   const title = g.supplierName ? `«${g.supplierName}»` : 'Поставщик не выбран'
   const label = g.supplierName ? `Заказ у ${g.supplierName}` : 'Без поставщика'
   const submit = () => {
     if (g.supplierId == null || lines.length === 0) return
-    send.mutate({ supplierId: g.supplierId, items: lines.map((i) => ({ supplyId: i.supplyId, quantity: i.toOrder })) }, {
+    send.mutate({ supplierId: g.supplierId, items: lines.map((i) => ({ supplyId: i.supplyId, quantity: i.toOrder })), note: note.trim() || undefined }, {
       // Письмо — в WhatsApp поставщика (сервер отдаёт его WhatsApp или телефон); номера нет — заказ просто отмечен
       onSuccess: (r) => { if (g.supplierWhatsapp) openLink(whatsappUrl(g.supplierWhatsapp, r.text)) },
     })
@@ -147,6 +159,12 @@ function GroupBlock({ group: g, me, suppliers }: { group: DraftGroup; me: Me; su
           <ItemRow key={`${i.supplyId}-${i.toOrder}`} item={i} group={g} me={me} suppliers={suppliers} saving={order} />
         ))}
       </ul>
+      {g.supplierId != null && lines.length > 0 && (
+        <label className="field purchase-note">
+          <span>Комментарий поставщику (необязательно)</span>
+          <input type="text" maxLength={500} value={note} placeholder="Например: привезти после 14:00" onChange={(e) => setNote(e.target.value)} />
+        </label>
+      )}
       {g.supplierId != null && (
         <div className="purchase-send">
           {g.supplierWhatsapp
@@ -165,7 +183,8 @@ function GroupBlock({ group: g, me, suppliers }: { group: DraftGroup; me: Me; su
       )}
       {g.message && (
         <Fold title="Текст заказа" label={`Текст заказа: ${g.supplierName}`}>
-          <pre className="purchase-text">{g.message}</pre>
+          <pre className="purchase-text">{note.trim() ? g.message.replace(/\n(Доставка: |Спасибо!)/, `\nКомментарий: ${note.trim()}\n$1`) : g.message}{'\n\n'}<span className="hint">Заказ № … — посмотреть и отметить: ссылка появится при отправке</span></pre>
+          <p className="hint small">По ссылке поставщик без регистрации отметит «Принял», «В пути», «Доставлено», цены и «нет в наличии» — вы увидите это здесь.</p>
         </Fold>
       )}
     </section>

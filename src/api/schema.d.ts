@@ -3396,6 +3396,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchases/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["link_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/promo-codes": {
         parameters: {
             query?: never;
@@ -4317,7 +4333,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_1"];
+        post: operations["link_2"];
         delete: operations["revoke"];
         options?: never;
         head?: never;
@@ -6340,6 +6356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/send-bundle/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_9"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/review-link": {
         parameters: {
             query?: never;
@@ -6740,7 +6772,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/web/x/{token}": {
+    "/web/o/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -6748,6 +6780,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["page_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["update_31"];
+        trace?: never;
+    };
+    "/web/x/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["page_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6955,7 +7003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_2"];
+        get: operations["page_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7003,7 +7051,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_3"];
+        get: operations["page_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7131,7 +7179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_4"];
+        get: operations["page_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7147,7 +7195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_5"];
+        get: operations["page_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7339,7 +7387,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_6"];
+        get: operations["page_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8395,7 +8443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["link_2"];
+        get: operations["link_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10835,6 +10883,8 @@ export interface components {
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
             priceUnit?: string;
+            perCanal?: boolean;
+            canalWork?: boolean;
         };
         ServiceSuppliesLine: {
             /** Format: int64 */
@@ -11610,6 +11660,8 @@ export interface components {
             /** Format: int32 */
             stage: number;
             perTooth: boolean;
+            canalWork?: boolean;
+            perCanal?: boolean;
         };
         PlanTemplatesView: {
             /** Format: int64 */
@@ -11679,6 +11731,8 @@ export interface components {
             discount?: components["schemas"]["TreatmentPlanStepDiscount"];
             /** @enum {string} */
             priority?: "URGENT" | "DESIRED" | "LATER";
+            /** Format: int32 */
+            canals?: number;
         };
         TreatmentPlanStepDiscount: {
             /** Format: int32 */
@@ -11716,6 +11770,10 @@ export interface components {
             netSom?: number;
             /** @enum {string} */
             priority?: "URGENT" | "DESIRED" | "LATER";
+            /** Format: int32 */
+            canals?: number;
+            /** Format: int32 */
+            canalPriceSom?: number;
         };
         PlanVariantsRename: {
             name?: string;
@@ -13197,6 +13255,8 @@ export interface components {
             discountSom?: number;
             /** @enum {string} */
             priority?: "URGENT" | "DESIRED" | "LATER";
+            /** Format: int32 */
+            canals?: number;
         };
         PlanOffersNext: {
             /** Format: int32 */
@@ -13726,6 +13786,7 @@ export interface components {
             /** Format: int64 */
             supplierId: number;
             items?: components["schemas"]["PurchaseViewsSendLine"][];
+            note?: string;
         };
         PurchaseViewsSendLine: {
             /** Format: int64 */
@@ -13748,6 +13809,9 @@ export interface components {
             costSom?: number;
             /** Format: int64 */
             lastPriceSom?: number;
+            /** Format: int64 */
+            supplierPriceSom?: number;
+            outOfStock: boolean;
         };
         PurchaseViewsOrderView: {
             /** Format: int64 */
@@ -13764,11 +13828,23 @@ export interface components {
             sentAt: string;
             /** Format: date-time */
             closedAt?: string;
+            /** Format: int32 */
+            number: number;
+            note?: string;
+            supplierStatus?: string;
+            /** Format: date */
+            supplierEta?: string;
+            supplierComment?: string;
+            /** Format: date-time */
+            supplierAt?: string;
+            /** Format: date-time */
+            linkExpiresAt?: string;
             items: components["schemas"]["PurchaseViewsOrderItemView"][];
         };
         PurchaseViewsSent: {
             order: components["schemas"]["PurchaseViewsOrderView"];
             text: string;
+            url?: string;
         };
         PurchaseViewsReceive: {
             items?: components["schemas"]["PurchaseViewsReceiveLine"][];
@@ -13782,6 +13858,12 @@ export interface components {
             received: number;
             /** Format: int32 */
             costSom?: number;
+        };
+        PurchaseViewsLink: {
+            url: string;
+            text: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         WhatsAppControllerDisconnect: {
             /** Format: int64 */
@@ -13990,6 +14072,9 @@ export interface components {
             teeth?: number[];
             /** Format: int32 */
             startStage?: number;
+            canals?: {
+                [key: string]: number;
+            };
         };
         PlanOffersSendRequest: {
             /** @enum {string} */
@@ -14043,6 +14128,9 @@ export interface components {
             discount?: components["schemas"]["TreatmentPlanStepDiscount"];
             /** @enum {string} */
             priority?: "URGENT" | "DESIRED" | "LATER";
+            canals?: {
+                [key: string]: number;
+            };
         };
         FileLinksLink: {
             url?: string;
@@ -15054,6 +15142,24 @@ export interface components {
             text?: string;
             auto: boolean;
         };
+        VisitBundlesPreview: {
+            text?: string;
+            /** Format: int32 */
+            parts: number;
+            /** @enum {string} */
+            lang?: "RU" | "KY";
+            stars: boolean;
+            separate?: ("REPORT" | "MEMO" | "RECEIPT" | "ACT" | "PLAN")[];
+            results?: components["schemas"]["VisitBundlesResult"][];
+            referral?: components["schemas"]["VisitBundlesReferral"];
+        };
+        VisitBundlesReferral: {
+            on: boolean;
+            added: boolean;
+            /** Format: int32 */
+            daysAgo?: number;
+            bot: boolean;
+        };
         ReviewLinksSent: {
             text: string;
             url: string;
@@ -15253,6 +15359,51 @@ export interface components {
             /** Format: int64 */
             patientId: number;
             text?: string;
+        };
+        SupplierOrderViewsItemMark: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            priceSom?: number;
+            outOfStock?: boolean;
+        };
+        SupplierOrderViewsUpdate: {
+            status?: string;
+            /** Format: date */
+            eta?: string;
+            comment?: string;
+            items?: components["schemas"]["SupplierOrderViewsItemMark"][];
+        };
+        SupplierOrderViewsItem: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            unit: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            priceSom?: number;
+            outOfStock: boolean;
+        };
+        SupplierOrderViewsPage: {
+            state: string;
+            clinicName: string;
+            clinicAddress?: string;
+            clinicPhone?: string;
+            /** Format: int32 */
+            number: number;
+            /** Format: date-time */
+            sentAt: string;
+            note?: string;
+            items: components["schemas"]["SupplierOrderViewsItem"][];
+            status?: string;
+            /** Format: date */
+            eta?: string;
+            comment?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         FileLinksPage: {
             clinic?: string;
@@ -26180,6 +26331,28 @@ export interface operations {
             };
         };
     };
+    link_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseViewsLink"];
+                };
+            };
+        };
+    };
     all_3: {
         parameters: {
             query?: never;
@@ -27902,7 +28075,7 @@ export interface operations {
             };
         };
     };
-    link_1: {
+    link_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -31773,6 +31946,32 @@ export interface operations {
             };
         };
     };
+    preview_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitBundlesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitBundlesPreview"];
+                };
+            };
+        };
+    };
     draft_5: {
         parameters: {
             query?: never;
@@ -32483,6 +32682,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["SupplierOrderViewsPage"];
+                };
+            };
+        };
+    };
+    update_31: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOrderViewsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOrderViewsPage"];
+                };
+            };
+        };
+    };
+    page_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["FileLinksPage"];
                 };
             };
@@ -32736,7 +32983,7 @@ export interface operations {
             };
         };
     };
-    page_2: {
+    page_3: {
         parameters: {
             query?: {
                 city?: string;
@@ -32804,7 +33051,7 @@ export interface operations {
             };
         };
     };
-    page_3: {
+    page_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -32991,7 +33238,7 @@ export interface operations {
             };
         };
     };
-    page_4: {
+    page_5: {
         parameters: {
             query: {
                 code: string;
@@ -33014,7 +33261,7 @@ export interface operations {
             };
         };
     };
-    page_5: {
+    page_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -33278,7 +33525,7 @@ export interface operations {
             };
         };
     };
-    page_6: {
+    page_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -34807,7 +35054,7 @@ export interface operations {
             };
         };
     };
-    link_2: {
+    link_3: {
         parameters: {
             query?: never;
             header?: never;

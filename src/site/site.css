@@ -413,3 +413,33 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .doc-page-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; border: 1px solid #DCE4E5; border-radius: 10px; background: #FFFFFF; line-height: 1.5; }
 .doc-page-print { justify-self: start; }
 @media print { .doc-page-print { display: none; } }
+
+/* Заказ клиники для поставщика (/o#…, SupplierOrderPage): с телефона — поля 44px и шрифт 16px (iOS не увеличивает при
+   вводе), кнопки статуса — в ряд под палец; выбранное — бирюзой (aria-pressed), «нет в наличии» — зачёркнуто серым */
+.supplier-order { display: grid; gap: 14px; max-width: 520px; }
+.supplier-head { display: grid; gap: 6px; }
+.supplier-head h1 { font-size: 1.4rem; }
+.supplier-head h1 .hint { font: 400 1rem var(--font, inherit); }
+.supplier-clinic { font-family: var(--display); font-weight: 600; font-size: 1.1rem; }
+.supplier-order .supplier-call { justify-self: start; min-height: 44px; padding-inline: 14px; font-size: 1rem; }
+.supplier-card { display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--separator); }
+.supplier-card h2 { font-size: 1rem; }
+.supplier-statuses, .supplier-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.supplier-order .supplier-statuses .btn, .supplier-order .supplier-days .btn, .supplier-order .supplier-out { min-height: 48px; padding: 6px 8px; font-size: 1rem; }
+.supplier-order .btn[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.supplier-order .field input, .supplier-order .field textarea { min-height: 44px; font-size: 16px; }
+.supplier-order .field > span { font-size: .9rem; }
+.supplier-items { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.supplier-items > li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--separator); }
+.supplier-items > li:first-child { padding-top: 0; }
+.supplier-items > li:last-child { border-bottom: none; padding-bottom: 0; }
+.supplier-item-name { overflow-wrap: anywhere; font-size: 1.02rem; }
+.supplier-items > li.is-out .supplier-item-name { color: var(--hint); text-decoration: line-through; }
+.supplier-item-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.supplier-date input { height: 48px; }
+.supplier-note p, .supplier-comment { white-space: pre-line; overflow-wrap: anywhere; }
+.supplier-saved { color: var(--ok-ink); }
+.supplier-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; }
+.supplier-done { color: var(--ok-ink); font-weight: 600; }
+.supplier-promo { margin-top: 12px; text-align: center; font-size: .88rem; }
+.supplier-promo a { color: var(--hint); }

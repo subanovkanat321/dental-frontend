@@ -20,3 +20,13 @@
 .supply-prices { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .supply-prices li { display: flex; justify-content: space-between; gap: 8px; }
 .supply-prices .cheapest { color: var(--ok-ink); font-weight: 600; }
+
+/* Отметки поставщика по ссылке (V337 бэкенда): строка под позициями заказа, «Доставлено» — зелёным; «нет в наличии» — тёплым */
+.purchase-supplier { color: var(--accent-ink); font-weight: 600; }
+.purchase-supplier .hint { font-weight: 400; }
+.purchase-supplier.is-delivered { color: var(--ok-ink); }
+.purchase-out { color: var(--warn-ink, #7A4600); font-weight: 600; }
+.purchase-marks { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); }
+.purchase-marks p { margin: 0; }
+.purchase-marks-comment { white-space: pre-line; overflow-wrap: anywhere; }
+.purchase-note { max-width: 420px; }
