@@ -10025,6 +10025,33 @@
         }
       }
     },
+    "/api/platform/clinics/{id}/lead-trust" : {
+      "post" : {
+        "tags" : [ "platform-controller" ],
+        "operationId" : "trustLead",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformServiceClinicRow"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/clinics/{id}/export" : {
       "post" : {
         "tags" : [ "export-controller" ],
