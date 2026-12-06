@@ -53,3 +53,14 @@
 .lab-fitting-visits .btn { justify-content: flex-start; text-align: left; }
 .lab-fitting-ask { font-weight: 600; }
 .lab-shade .chips-pick .chip { min-width: 44px; justify-content: center; }
+/* «От лаборатории» в карточке наряда (V338): отметки по ссылке — спокойной плашкой; «Записать расход» — под ними */
+.lab-marks { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); }
+.lab-marks p { margin: 0; }
+.lab-marks-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-weight: 600; }
+.lab-marks-head .link { font-weight: 400; }
+.lab-mark { color: var(--accent-ink); }
+.lab-marks-comment { white-space: pre-line; overflow-wrap: anywhere; }
+.lab-marks .btn { justify-self: start; }
+.lab-for-lab { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px dashed var(--separator); border-radius: 12px; }
+.lab-for-lab legend { padding: 0 4px; font-weight: 600; }
+.lab-for-lab-row > .field { flex: 1 1 180px; }

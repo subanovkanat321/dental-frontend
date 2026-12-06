@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import { addDays, somText, todayIn } from '../lib/time'
 import { DateInput } from '../layout/DateInput'
-import { draftOf, useOrderStatus, usePay, useSaveOrder, type LabOrder } from './api'
+import { useOrderStatus, usePay, type LabOrder } from './api'
 import { Sheet } from './LabOrderDialog'
 
 /** «Переделка»: причина и новый срок — работа снова у техника. */
@@ -34,38 +34,34 @@ export function ReworkDialog({ order, onClose }: { order: LabOrder; onClose: () 
 }
 
 /**
- * «Оплатить технику»: сумма — цена работы; галочка «Записать в расходы» (статья «Зуботехническая лаборатория», на врача).
- * Цену не вписали при заказе — сначала спрашиваем её: сохраняем в заказ (тот же PUT, что «Изменить»), потом оплата.
+ * «Оплатить технику» и «Записать расход» по сумме от лаборатории: галочка «Записать в расходы» (статья «Зуботехническая
+ * лаборатория», на врача). Сумма от лаборатории (fromLab) или цены нет — поле суммы: подставлено, можно поправить; сумма
+ * уходит вместе с оплатой и становится ценой работы (один запрос, сервер — LabOrders.pay). Цена есть — просто сумма.
+ * Второй раз не записать: оплаченную работу сервер не оплачивает (409), пункт пропадает.
  */
-export function PayDialog({ order, onClose }: { order: LabOrder; onClose: () => void }) {
+export function PayDialog({ order, onClose, fromLab = false }: { order: LabOrder; onClose: () => void; fromLab?: boolean }) {
   const [expense, setExpense] = useState(true)
   const noPrice = !((order.priceSom ?? 0) > 0)
-  const [price, setPrice] = useState('')
+  const ask = fromLab || noPrice
+  const [price, setPrice] = useState(fromLab && order.labPriceSom != null ? String(order.labPriceSom) : '')
   const pay = usePay()
-  const savePrice = useSaveOrder()
-  const doPay = () => pay.mutate({ id: order.id, paid: true, expense }, { onSuccess: onClose })
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!noPrice) {
-      doPay()
-      return
-    }
-    if (!(Number(price) > 0)) return
-    savePrice.mutate({
-      id: order.id,
-      body: draftOf(order, { priceSom: Number(price) }),
-    }, { onSuccess: doPay })
+    if (ask && !(Number(price) > 0)) return
+    pay.mutate({ id: order.id, paid: true, expense, priceSom: ask ? Number(price) : undefined }, { onSuccess: onClose })
   }
-  const error = savePrice.error?.fieldErrors.priceSom ?? savePrice.error?.message ?? pay.error?.message
+  const error = pay.error?.fieldErrors.priceSom ?? pay.error?.message
   return (
-    <Sheet title="Оплатить технику" onClose={onClose} onSubmit={submit} className="lab-pay">
-      {noPrice ? (
+    <Sheet title={fromLab ? 'Записать расход' : 'Оплатить технику'} onClose={onClose} onSubmit={submit} className="lab-pay">
+      {ask ? (
         <>
           <p>«{order.labName}» — {order.work}, {order.patientName}</p>
-          <label className="field"><span>Цена технику, сом</span>
+          <label className="field"><span>{fromLab ? 'Сумма за работу, сом' : 'Цена технику, сом'}</span>
             <input inputMode="numeric" value={price} required autoFocus placeholder="Сколько заплатили технику"
               onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} /></label>
-          <p className="hint small">Цену при заказе не вписали — она сохранится в заказе.</p>
+          <p className="hint small">{fromLab
+            ? `Сумму указала лаборатория${order.priceSom ? `; в заказе было ${somText(order.priceSom)}` : ''}. Проверьте — она сохранится ценой работы.`
+            : 'Цену при заказе не вписали — она сохранится в заказе.'}</p>
         </>
       ) : (
         <p>«{order.labName}» — {order.work}, {order.patientName}: <strong className="num">{somText(order.priceSom ?? 0)}</strong></p>
@@ -78,7 +74,7 @@ export function PayDialog({ order, onClose }: { order: LabOrder; onClose: () => 
       {error && <p className="error" role="alert">{error}</p>}
       <div className="confirm-actions">
         <button type="button" className="btn" onClick={onClose}>Отмена</button>
-        <button type="submit" className="btn primary" disabled={pay.isPending || savePrice.isPending || (noPrice && !(Number(price) > 0))}>Оплачено</button>
+        <button type="submit" className="btn primary" disabled={pay.isPending || (ask && !(Number(price) > 0))}>{fromLab ? 'Записать' : 'Оплачено'}</button>
       </div>
     </Sheet>
   )

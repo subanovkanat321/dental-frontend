@@ -1,0 +1,102 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import type { Schemas } from '../api/client'
+import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
+import { LabOrderPage } from './LabOrderPage'
+
+/** Наряд лаборатории по ссылке /l#<секрет> (V338 бэкенда). Клиника, врач и лаборатория вымышленные; пациента нет вовсе. */
+const TOKEN = 'l'.repeat(43)
+type Page = Schemas['LabLinkViewsPage']
+
+const page: Page = {
+  state: 'OPEN', clinicName: 'Стоматология «Тест»', clinicAddress: 'ул. Тестовая, 1', clinicPhone: '996312000111',
+  doctorName: 'Эрмек Лабов', number: 12, sentOn: '2026-12-06', patientCode: 'П-0012', work: 'Коронка', teeth: '36',
+  material: 'цирконий', shade: 'A2', dueOn: '2026-12-13', fittings: ['2026-12-12T04:00:00Z'], note: 'Прикус в воске',
+  expiresAt: '2027-02-04T04:00:00Z',
+}
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/')
+  localStorage.clear()
+})
+
+function backend(start: Page) {
+  const sent: { body: Schemas['LabLinkViewsUpdate']; web: string | null }[] = []
+  server.use(
+    http.get(`*/web/l/${TOKEN}`, () => HttpResponse.json(start)),
+    http.patch(`*/web/l/${TOKEN}`, async ({ request }) => {
+      const body = await request.json() as Schemas['LabLinkViewsUpdate']
+      sent.push({ body, web: request.headers.get('X-Dental-Web') })
+      return HttpResponse.json({
+        ...start, status: body.status ?? start.status, labDueOn: body.dueOn, priceSom: body.priceSom, comment: body.comment,
+        updatedAt: '2026-12-06T08:20:00Z',
+      } satisfies Page)
+    }),
+  )
+  return sent
+}
+
+test('/l#<секрет>: наряд без входа — клиника, врач, код наряда вместо пациента, работа, зубы, материал, цвет, срок, примерка', async () => {
+  window.history.replaceState(null, '', `/l#${TOKEN}`)
+  backend(page)
+  render(<LabOrderPage />)
+  expect(await screen.findByRole('heading', { name: /Наряд № 12/ })).toHaveTextContent('от 6 декабря')
+  expect(screen.getByText('Стоматология «Тест»')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Позвонить в клинику/ })).toHaveAttribute('href', 'tel:+996312000111')
+  // Телефон врача — только если клиника указала
+  expect(screen.queryByRole('link', { name: /Позвонить врачу/ })).toBeNull()
+  const work = screen.getByRole('region', { name: 'Работа: Коронка' })
+  expect(work).toHaveTextContent('Пациент: П-0012')
+  expect(work).toHaveTextContent('Зубы (FDI): 36')
+  expect(work).toHaveTextContent('Материал: цирконий')
+  expect(work).toHaveTextContent('Цвет (VITA): A2')
+  expect(work).toHaveTextContent('Срок клиники: 13 декабря')
+  expect(work).toHaveTextContent('Примерка: 12 декабря, 10:00')
+  expect(work).toHaveTextContent('Данных пациента здесь нет')
+  expect(screen.getByRole('region', { name: 'Комментарий клиники' })).toHaveTextContent('Прикус в воске')
+})
+
+test('«В работе» сохраняется сразу с заголовком сайта; срок, сумма и комментарий — «Сохранить»', async () => {
+  window.history.replaceState(null, '', `/l#${TOKEN}`)
+  const sent = backend({ ...page, doctorPhone: '996555123771', patientHint: 'Ж, 40–50' })
+  render(<LabOrderPage />)
+  expect(await screen.findByRole('link', { name: /Позвонить врачу/ })).toHaveAttribute('href', 'tel:+996555123771')
+  expect(screen.getByRole('region', { name: 'Работа: Коронка' })).toHaveTextContent('П-0012 · Ж, 40–50')
+  await userEvent.click(screen.getByRole('button', { name: 'В работе' }))
+  await waitForSlow(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toEqual({ web: '1', body: { status: 'IN_WORK', dueOn: null, priceSom: null, comment: null } })
+  expect(await screen.findByRole('button', { name: 'В работе' })).toHaveAttribute('aria-pressed', 'true')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Через 3 дня' }))
+  await userEvent.type(screen.getByLabelText('Сумма за работу, сом'), '4500')
+  await userEvent.type(screen.getByLabelText('Ваш комментарий клинике'), 'Нужен новый слепок')
+  await userEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(sent).toHaveLength(2))
+  expect(sent[1]!.body).toMatchObject({ status: null, priceSom: 4500, comment: 'Нужен новый слепок' })
+  expect(sent[1]!.body.dueOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  expect(await screen.findByRole('status')).toHaveTextContent('Сохранено — клиника видит.')
+})
+
+test('по-кыргызски; отменённый — «Заказ отменён клиникой»; устаревшая ссылка — «Ссылка устарела»', async () => {
+  window.history.replaceState(null, '', `/l#${TOKEN}`)
+  backend(page)
+  const first = render(<LabOrderPage />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Кыргызча' }))
+  expect(screen.getByRole('button', { name: 'Иштелүүдө' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Иш: Коронка' })).toHaveTextContent('Бейтап: П-0012')
+  first.unmount()
+  localStorage.clear()
+
+  backend({ state: 'CANCELLED', clinicName: 'Стоматология «Тест»', number: 12, fittings: [], expiresAt: page.expiresAt })
+  const second = render(<LabOrderPage />)
+  expect(await screen.findByRole('heading', { name: 'Заказ отменён клиникой' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Принят' })).toBeNull()
+  second.unmount()
+
+  server.use(http.get(`*/web/l/${TOKEN}`, () => HttpResponse.json({ status: 404 }, { status: 404 })))
+  render(<LabOrderPage />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Ссылка устарела')
+})

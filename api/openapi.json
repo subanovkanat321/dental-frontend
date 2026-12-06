@@ -13675,6 +13675,33 @@
         }
       }
     },
+    "/api/lab-orders/{id}/link" : {
+      "post" : {
+        "tags" : [ "lab-controller" ],
+        "operationId" : "link_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabControllerLabLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/finance/month-report/send" : {
       "post" : {
         "tags" : [ "month-report-controller" ],
@@ -17137,10 +17164,70 @@
         }
       }
     },
+    "/web/l/{token}" : {
+      "get" : {
+        "tags" : [ "lab-link-controller" ],
+        "operationId" : "page_2",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "lab-link-controller" ],
+        "operationId" : "update_32",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabLinkViewsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/x/{token}" : {
       "get" : {
         "tags" : [ "file-page-controller" ],
-        "operationId" : "page_2",
+        "operationId" : "page_3",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -17422,7 +17509,7 @@
     "/web/prices/{slug}" : {
       "get" : {
         "tags" : [ "price-controller" ],
-        "operationId" : "page_3",
+        "operationId" : "page_4",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -17510,7 +17597,7 @@
     "/web/pay/{token}" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "page_4",
+        "operationId" : "page_5",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -17706,7 +17793,7 @@
     "/web/doctor" : {
       "get" : {
         "tags" : [ "doctor-page-controller" ],
-        "operationId" : "page_5",
+        "operationId" : "page_6",
         "parameters" : [ {
           "name" : "code",
           "in" : "query",
@@ -17740,7 +17827,7 @@
     "/web/doc/{token}" : {
       "get" : {
         "tags" : [ "doc-page-controller" ],
-        "operationId" : "page_6",
+        "operationId" : "page_7",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -18098,7 +18185,7 @@
     "/web/articles/{slug}" : {
       "get" : {
         "tags" : [ "article-controller" ],
-        "operationId" : "page_7",
+        "operationId" : "page_8",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -20036,7 +20123,7 @@
     "/api/patients/{id}/referral/link" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "link_3",
+        "operationId" : "link_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28195,6 +28282,15 @@
           },
           "shade" : {
             "type" : "string"
+          },
+          "labNote" : {
+            "type" : "string"
+          },
+          "patientHint" : {
+            "type" : "string"
+          },
+          "contactPhone" : {
+            "type" : "string"
           }
         },
         "required" : [ "dueOn", "kind", "labId", "patientId" ]
@@ -28316,9 +28412,50 @@
           },
           "shade" : {
             "type" : "string"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "patientCode" : {
+            "type" : "string"
+          },
+          "labNote" : {
+            "type" : "string"
+          },
+          "patientHint" : {
+            "type" : "string"
+          },
+          "contactPhone" : {
+            "type" : "string"
+          },
+          "labStatus" : {
+            "type" : "string"
+          },
+          "labDueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "labPriceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "labComment" : {
+            "type" : "string"
+          },
+          "labAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "linkExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "linkUrl" : {
+            "type" : "string"
           }
         },
-        "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "labId", "labName", "overdue", "patientId", "patientName", "reworkCount", "sentOn", "status", "work" ]
+        "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "labId", "labName", "number", "overdue", "patientCode", "patientId", "patientName", "reworkCount", "sentOn", "status", "work" ]
       },
       "MonthReportControllerSettings" : {
         "properties" : {
@@ -34028,8 +34165,24 @@
         "properties" : {
           "expense" : {
             "type" : "boolean"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
+      },
+      "LabControllerLabLink" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "expiresAt", "url" ]
       },
       "MonthReportControllerSendRequest" : {
         "properties" : {
@@ -36046,6 +36199,109 @@
           }
         },
         "required" : [ "clinicName", "expiresAt", "items", "number", "sentAt", "state" ]
+      },
+      "LabLinkViewsUpdate" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "comment" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabLinkViewsPage" : {
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "clinicAddress" : {
+            "type" : "string"
+          },
+          "clinicPhone" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "doctorPhone" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sentOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "patientCode" : {
+            "type" : "string"
+          },
+          "patientHint" : {
+            "type" : "string"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fittings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date-time"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "labDueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "clinicName", "expiresAt", "fittings", "number", "state" ]
       },
       "FileLinksPage" : {
         "properties" : {

@@ -79,13 +79,18 @@ export function technicianPhone(o: Pick<LabOrder, 'labWhatsapp' | 'labPhone'>): 
 }
 
 /**
- * Письмо технику — собирается в браузере (имя пациента не уходит ни на сервер, ни в адрес CRM):
- * «Здравствуйте! Работа для пациента Бакыт Т., коронка 36 — готова? Примерка завтра в 10:00».
+ * Письмо технику «готова?» — пациент только кодом наряда (2026-12-06, наряд по ссылке: лаборатория пациента по имени не
+ * знает): «Здравствуйте! Наряд № 12 (П-0012), коронка 36 — готова? Примерка завтра в 10:00».
  */
 export function technicianText(o: LabOrder, now = new Date()): string {
   const work = o.work.charAt(0).toLowerCase() + o.work.slice(1)
   const fitting = o.fittingAt ? ` Примерка ${fittingText(o.fittingAt, now).replace(/^(\S+) (\d)/, '$1 в $2')}.` : ''
-  return `Здравствуйте! Работа для пациента ${shortName(o.patientName)}, ${work} — готова?${fitting}`
+  return `Здравствуйте! Наряд № ${o.number} (${o.patientCode}), ${work} — готова?${fitting}`
+}
+
+/** Отметка лаборатории по ссылке словами (сервер — LabLinks.label). */
+export const LAB_MARK: Record<string, string> = {
+  ACCEPTED: 'Принят', IN_WORK: 'В работе', FITTING_READY: 'Готово к примерке', DONE: 'Готово', SHIPPED: 'Отправлено',
 }
 
 /** Этап плана лечения — работа техника? «Коронка металлокерамика» → CROWN; не похоже — null (кнопки «🦷» нет). */
@@ -110,24 +115,28 @@ function kindText(o: Pick<LabOrder, 'kind' | 'kindNote'>): string {
 }
 
 /**
- * Заказ-наряд технику в WhatsApp (2026-12-03, аудит: «технику всё равно пишут в WhatsApp сами») — собирается в браузере,
- * как {@link technicianText}: клиника, врач, пациент — только имя и первая буква фамилии ({@link shortName}), без телефона
- * и медданных; работа, зубы по FDI, цвет, уточнение, срок, примерка и номер заказа (по нему потом и спросить).
- * Заметку к заказу не берём: в ней бывает своё, не для техника.
- * «Имя Ф.» пациента в тексте — осознанное решение владельца (подтверждено на ревью 2026-12-04): не убирать.
+ * Заказ-наряд технику в WhatsApp (2026-12-03, аудит: «технику всё равно пишут в WhatsApp сами») — собирается в браузере:
+ * клиника, врач, работа, зубы по FDI, цвет, уточнение, срок, примерка, номер наряда (по нему потом и спросить) и в конце —
+ * ссылка «Наряд № 12 — посмотреть и отметить» (V338 бэкенда). Пациент — только кодом наряда «П-0012» и, если клиника
+ * вписала, «Ж, 40–50» (2026-12-06: до этого было «Имя Ф.»; лаборатории имя не нужно — по ссылке его тоже нет).
+ * Заметку к заказу не берём: в ней бывает своё, не для техника; для техника — «Комментарий для лаборатории».
+ *
+ * @param url ссылка лаборатории /l#… (есть сразу после создания и после «Новая ссылка»); нет — без строки со ссылкой
  */
-export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date()): string {
+export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date(), url?: string | null): string {
   const lines = [
-    `Здравствуйте! Заказ-наряд №${o.id}`,
+    `Здравствуйте! Заказ-наряд № ${o.number}`,
     clinic ? `Клиника: ${clinic}` : null,
     `Врач: ${o.doctorName}`,
-    `Пациент: ${shortName(o.patientName)}`,
+    `Пациент: ${o.patientCode}${o.patientHint ? ` (${o.patientHint})` : ''}`,
     `Работа: ${kindText(o)}`,
     o.teeth ? `Зубы (FDI): ${o.teeth}` : null,
     o.shade ? `Цвет (VITA): ${o.shade}` : null,
     o.kind !== 'OTHER' && o.kindNote ? `Уточнение: ${o.kindNote}` : null,
     `Срок готовности: ${dayText(o.dueOn)}`,
     o.fittingAt && o.fittingStatus !== 'CANCELLED' ? `Примерка: ${fittingText(o.fittingAt, now)}` : null,
+    o.labNote ? `Комментарий: ${o.labNote}` : null,
+    url ? `\nНаряд № ${o.number} — посмотреть и отметить: ${url}` : null,
   ]
   return lines.filter(Boolean).join('\n')
 }

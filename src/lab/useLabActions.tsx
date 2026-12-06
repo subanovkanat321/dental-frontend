@@ -22,7 +22,7 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
   const remove = useDeleteOrder()
   const [editing, setEditing] = useState<LabOrder | null>(null)
   const [rework, setRework] = useState<LabOrder | null>(null)
-  const [paying, setPaying] = useState<LabOrder | null>(null)
+  const [paying, setPaying] = useState<{ order: LabOrder; fromLab: boolean } | null>(null)
   const [sending, setSending] = useState<LabOrder | null>(null)
   const [arrived, setArrived] = useState<LabOrder | null>(null)
 
@@ -34,7 +34,8 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
     }),
     onSend: setSending,
     onRework: setRework,
-    onPay: setPaying,
+    onPay: (o) => setPaying({ order: o, fromLab: false }),
+    onRecord: (o) => setPaying({ order: o, fromLab: true }),
     onUnpay: async (o) => {
       if (await ask(`Отменить оплату технику${o.expenseId ? ' и удалить расход' : ''}?`, { ok: 'Отменить оплату', danger: true })) {
         pay.mutate({ id: o.id, paid: false })
@@ -50,7 +51,7 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
     <>
       {editing && <LabOrderDialog key={editing.id} me={me} order={editing} onClose={() => setEditing(null)} />}
       {rework && <ReworkDialog order={rework} onClose={() => setRework(null)} />}
-      {paying && <PayDialog order={paying} onClose={() => setPaying(null)} />}
+      {paying && <PayDialog order={paying.order} fromLab={paying.fromLab} onClose={() => setPaying(null)} />}
       {sending && <SendDialog order={sending} me={me} onClose={() => setSending(null)} />}
       {arrived && <FittingPrompt order={arrived} onBook={onBook} onClose={() => setArrived(null)} />}
     </>

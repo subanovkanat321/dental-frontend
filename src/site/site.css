@@ -443,3 +443,11 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .supplier-done { color: var(--ok-ink); font-weight: 600; }
 .supplier-promo { margin-top: 12px; text-align: center; font-size: .88rem; }
 .supplier-promo a { color: var(--hint); }
+
+/* Наряд клиники для лаборатории (/l#…, LabOrderPage): стили страницы поставщика (supplier-*) + пять статусов в две
+   колонки (длинные слова «Готово к примерке» не влезают в три) и две кнопки звонка в столбик */
+.lab-order .lab-order-statuses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lab-order .lab-order-statuses .btn { min-height: 48px; padding: 6px 8px; font-size: 1rem; }
+.lab-order .lab-order-statuses .btn:last-child { grid-column: 1 / -1; }
+.lab-order-calls { display: grid; gap: 8px; justify-items: start; }
+.lab-order-row { overflow-wrap: anywhere; }

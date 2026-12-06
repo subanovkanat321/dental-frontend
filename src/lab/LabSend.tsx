@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 import type { Schemas } from '../api/client'
 import { copyText } from '../lib/clipboard'
 import { inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
-import { draftOf, useSaveOrder, useVisits, type LabOrder } from './api'
+import { draftOf, useLabLink, useSaveOrder, useVisits, type LabOrder } from './api'
 import { Sheet } from './LabOrderDialog'
 import { clinicName, fittingText, orderText, technicianPhone } from './text'
 
@@ -13,10 +13,10 @@ type Me = Schemas['BookingViewsMe']
 /**
  * Заказ-наряд технику: текст на виду (видно, что уйдёт) и «Отправить технику в WhatsApp» — WhatsApp лаборатории с этим
  * текстом. У лаборатории нет номера — «Скопировать текст» (вставить в чат с техником самим). Текст собирает браузер
- * (lab/text.ts → orderText): имя пациента не уходит ни на сервер, ни в адрес CRM.
+ * (lab/text.ts → orderText): пациент — только кодом наряда; в конце — ссылка лаборатории (url), если она есть.
  */
-export function SendToTechnician({ order, me }: { order: LabOrder; me: Me }) {
-  const text = orderText(order, clinicName(me))
+export function SendToTechnician({ order, me, url: link }: { order: LabOrder; me: Me; url?: string | null }) {
+  const text = orderText(order, clinicName(me), new Date(), link)
   const phone = technicianPhone(order)
   const [copied, setCopied] = useState<boolean | null>(null)
   const url = phone ? whatsappUrl(phone, text) : null
@@ -40,15 +40,30 @@ export function SendToTechnician({ order, me }: { order: LabOrder; me: Me }) {
   )
 }
 
-/** «⋯ → Отправить технику в WhatsApp» у работы в списке: тот же заказ-наряд, отдельным окном. */
+/**
+ * «⋯ → Отправить технику в WhatsApp» / «Новая ссылка для лаборатории» у работы в списке: тот же заказ-наряд, отдельным
+ * окном, с новой ссылкой (секрет хранится только хешем — старую ссылку показать нельзя, она перестаёт открываться).
+ * Адрес сайта не настроен на сервере (409) — заказ-наряд без ссылки, как раньше.
+ */
 export function SendDialog({ order, me, onClose }: { order: LabOrder; me: Me; onClose: () => void }) {
+  const link = useLabLink()
+  const { mutate } = link
+  useEffect(() => {
+    mutate(order.id)
+  }, [mutate, order.id])
   const submit = (e: FormEvent) => {
     e.preventDefault()
     onClose()
   }
   return (
     <Sheet title={`Технику: ${order.work}`} onClose={onClose} onSubmit={submit} className="lab-send-sheet">
-      <SendToTechnician order={order} me={me} />
+      {link.isPending ? <p className="hint">Готовим ссылку для лаборатории…</p> : (
+        <>
+          {link.data && <p className="hint small">Ссылка новая — прежняя больше не открывается. По ней лаборатория отметит статус, срок и сумму; пациента она не видит.</p>}
+          {link.error && <p className="hint small">Ссылку не сделать: {link.error.message}</p>}
+          <SendToTechnician order={order} me={me} url={link.data?.url} />
+        </>
+      )}
       <div className="confirm-actions">
         <button type="submit" className="btn">Готово</button>
       </div>

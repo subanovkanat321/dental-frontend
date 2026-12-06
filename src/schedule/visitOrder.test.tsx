@@ -16,6 +16,7 @@ function backend(status: Schemas['AppointmentView']['status'] = 'DONE') {
     id: 1, patientId: 10, patientName: 'Бакыт М.', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб',
     kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'READY', reworkCount: 0, overdue: false,
     paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-04T05:00:00Z', fittingAppointmentId: 10,
+    number: 1, patientCode: 'П-0001',
   }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),

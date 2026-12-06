@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/time'
-import { KY_MONTHS } from '../patient/linkTexts'
 import { LangSwitch } from './LangSwitch'
+import { linkDayText as dayText, translator as linkTranslator, type LinkLang } from './linkPage'
 import { getJson, patchJson, useSiteLang } from './web'
 import { xrayToken } from './xrayToken'
 
 type Page = Schemas['SupplierOrderViewsPage']
 type Status = 'ACCEPTED' | 'SHIPPING' | 'DELIVERED'
-type Lang = 'ru' | 'ky'
+type Lang = LinkLang
 
 const STATUSES: Status[] = ['ACCEPTED', 'SHIPPING', 'DELIVERED']
 
@@ -41,19 +41,7 @@ const TEXTS = {
   },
 } as const
 
-type Key = keyof (typeof TEXTS)['ru']
-
-function translator(lang: Lang) {
-  return (key: Key, vars: Record<string, string | number> = {}) =>
-    Object.entries(vars).reduce<string>((text, [k, v]) => text.replace(`{${k}}`, String(v)), TEXTS[lang][key])
-}
-
-/** «6 декабря» / «6-декабрь» — день по Бишкеку (YYYY-MM-DD). */
-function dayText(lang: Lang, date: string): string {
-  const d = new Date(`${date}T00:00:00Z`)
-  if (lang === 'ky') return `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]}`
-  return new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(d)
-}
+const translator = (lang: Lang) => linkTranslator<keyof (typeof TEXTS)['ru']>(TEXTS, lang)
 
 type Row = { id: number; price: string; out: boolean }
 

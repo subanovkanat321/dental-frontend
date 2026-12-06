@@ -66,7 +66,7 @@ export function draftOf(o: LabOrder, patch: Partial<LabOrderDraft> = {}): LabOrd
   return {
     patientId: o.patientId, doctorId: o.doctorId, labId: o.labId, kind: o.kind, kindNote: o.kindNote, teeth: o.teeth, sentOn: o.sentOn,
     dueOn: o.dueOn, fittingAppointmentId: o.fittingAppointmentId, priceSom: o.canMoney ? o.priceSom : undefined, note: o.note,
-    shade: o.shade, ...patch,
+    shade: o.shade, labNote: o.labNote, patientHint: o.patientHint, contactPhone: o.contactPhone, ...patch,
   }
 }
 
@@ -94,18 +94,30 @@ export function useOrderStatus() {
   })
 }
 
-/** «Оплатить технику» (expense — записать расход) и «Отменить оплату». */
+/**
+ * «Оплатить технику» / «Записать расход» (expense — записать расход; priceSom — сумма, которую подтвердил сотрудник: станет
+ * ценой работы) и «Отменить оплату».
+ */
 export function usePay() {
   const client = useQueryClient()
-  return useMutation<LabOrder, ApiError, { id: number; paid: boolean; expense?: boolean }>({
-    mutationFn: ({ id, paid, expense }) => unwrap(paid
-      ? api.POST('/api/lab-orders/{id}/pay', { params: { path: { id } }, body: { expense } })
+  return useMutation<LabOrder, ApiError, { id: number; paid: boolean; expense?: boolean; priceSom?: number }>({
+    mutationFn: ({ id, paid, expense, priceSom }) => unwrap(paid
+      ? api.POST('/api/lab-orders/{id}/pay', { params: { path: { id } }, body: priceSom == null ? { expense } : { expense, priceSom } })
       : api.DELETE('/api/lab-orders/{id}/pay', { params: { path: { id } } })),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: LAB })
       // Расход появился или пропал — «Расходы» в «Кассе»
       void client.invalidateQueries({ queryKey: ['expenses'] })
     },
+  })
+}
+
+/** «Новая ссылка для лаборатории»: прежняя перестаёт открываться (в базе — хеш секрета, старую не показать). */
+export function useLabLink() {
+  const done = useInvalidate()
+  return useMutation<Schemas['LabControllerLabLink'], ApiError, number>({
+    mutationFn: (id) => unwrap(api.POST('/api/lab-orders/{id}/link', { params: { path: { id } } })),
+    onSuccess: done,
   })
 }
 

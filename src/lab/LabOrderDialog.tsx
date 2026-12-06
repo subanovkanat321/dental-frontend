@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import type { Schemas } from '../api/client'
 import { useBack } from '../lib/back'
 import { canEditDoctor } from '../lib/roles'
-import { addDays, todayIn } from '../lib/time'
+import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/time'
 import { DirectoryEntryForm, type DirectoryEntryBody, type DirectoryWords } from '../clinic/DirectoryEntryForm'
 import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
@@ -13,8 +13,9 @@ import { useSwipeDown } from '../layout/useSwipeDown'
 import { PatientField, type TaskPatient } from '../tasks/TaskDialog'
 import { activeUpcoming, treatingDoctorId, usePatientCard } from '../schedule/patientCard'
 import { useLabs, useSaveLab, useSaveOrder, useVisits, type LabKind, type LabOrder } from './api'
-import { KINDS, VITA_SHADES, fittingText, seesLabMoney } from './text'
-import { SendToTechnician } from './LabSend'
+import { KINDS, LAB_MARK, VITA_SHADES, dayText, fittingText, seesLabMoney } from './text'
+import { SendDialog, SendToTechnician } from './LabSend'
+import { PayDialog } from './LabDialogs'
 import './lab.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -65,6 +66,12 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const [price, setPrice] = useState(order?.priceSom != null ? String(order.priceSom) : '')
   const [note, setNote] = useState(order?.note ?? '')
   const [shade, setShade] = useState(order?.shade ?? '')
+  // Для лаборатории (V338): комментарий, пол/возраст (только если впишут сами) и телефон врача для связи
+  const [labNote, setLabNote] = useState(order?.labNote ?? '')
+  const [patientHint, setPatientHint] = useState(order?.patientHint ?? '')
+  const [contactPhone, setContactPhone] = useState(order?.contactPhone ? `+${order.contactPhone}` : '')
+  const [recording, setRecording] = useState(false)
+  const [linking, setLinking] = useState(false)
   // Новый заказ сохранён — тем же окном «Отправить технику в WhatsApp» (2026-12-03): заказ-наряд набран сам
   const [created, setCreated] = useState<LabOrder | null>(null)
   const visits = useVisits(patient?.id)
@@ -93,6 +100,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         kindNote: kindNote.trim() || undefined, teeth: teeth.trim() || undefined, sentOn, dueOn,
         fittingAppointmentId: fitting === '' ? undefined : fitting,
         priceSom: money && price.trim() ? Number(price) : undefined, note: note.trim() || undefined, shade: shade.trim() || undefined,
+        labNote: labNote.trim() || undefined, patientHint: patientHint.trim() || undefined, contactPhone: contactPhone.trim() || undefined,
       },
     }, {
       onSuccess: (o) => {
@@ -123,8 +131,8 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   if (created) {
     return (
       <Sheet title="Заказ создан" onClose={onClose} onSubmit={(e) => { e.preventDefault(); onClose() }} className="lab-created">
-        <p className="tone-ok" role="status">«{created.work}» — заказ №{created.id} в списке «Ждём». Отправьте его технику:</p>
-        <SendToTechnician order={created} me={me} />
+        <p className="tone-ok" role="status">«{created.work}» — наряд № {created.number} в списке «Ждём». Отправьте его технику:</p>
+        <SendToTechnician order={created} me={me} url={created.linkUrl} />
         <div className="confirm-actions">
           <button type="submit" className="btn">Готово</button>
         </div>
@@ -133,11 +141,13 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   }
 
   return (
+    <>
     <Sheet title={order ? `Заказ: ${order.work}` : 'Заказ в лабораторию'} onClose={onClose} onSubmit={submit} className="lab-dialog">
       {fixedPatient && patient ? <p className="lab-patient">Пациент: <strong>{patient.fullName}</strong></p> : (
         <PatientField patient={patient} onChange={(p) => { setPatient(p); setFitting('') }} label="Найти пациента для заказа" optional={false} />
       )}
       {err('patientId') && <p className="error">{err('patientId')}</p>}
+      {order && <LabMarks order={order} onRecord={() => setRecording(true)} onLink={() => setLinking(true)} />}
 
       {doctors.length > 1 || (doctors.length === 1 && doctorId !== doctors[0]!.id) ? (
         <label className="field"><span>Врач</span>
@@ -223,8 +233,25 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       )}
       {err('priceSom') && <p className="error">{err('priceSom')}</p>}
 
-      <label className="field"><span>Заметка к заказу <span className="hint">— необязательно</span></span>
-        <textarea value={note} rows={2} maxLength={1000} placeholder="Слепок верх, прикус в воске" onChange={(e) => setNote(e.target.value)} /></label>
+      <label className="field"><span>Заметка к заказу <span className="hint">— для клиники, технику не уходит</span></span>
+        <textarea value={note} rows={2} maxLength={1000} placeholder="Оплата при сдаче, пациент просил позвонить" onChange={(e) => setNote(e.target.value)} /></label>
+
+      {/* Для лаборатории (V338): видно по ссылке наряда и в сообщении технику. Пациента лаборатория не видит — только код
+          наряда «П-0012»; пол и возраст — если впишете сами */}
+      <fieldset className="lab-for-lab">
+        <legend>Для лаборатории <span className="hint">— видно по ссылке наряда</span></legend>
+        <label className="field"><span>Комментарий для лаборатории</span>
+          <textarea value={labNote} rows={2} maxLength={500} placeholder="Слепок верх, прикус в воске" onChange={(e) => setLabNote(e.target.value)} /></label>
+        {err('labNote') && <p className="error">{err('labNote')}</p>}
+        <div className="row lab-for-lab-row">
+          <label className="field"><span>Пол, возраст <span className="hint">— необязательно</span></span>
+            <input value={patientHint} maxLength={20} placeholder="Ж, 40–50" autoComplete="off" onChange={(e) => setPatientHint(e.target.value)} /></label>
+          <label className="field"><span>Телефон врача для связи <span className="hint">— необязательно</span></span>
+            <input value={contactPhone} inputMode="tel" placeholder="0555 123 456" autoComplete="off" onChange={(e) => setContactPhone(e.target.value)} /></label>
+        </div>
+        {(err('patientHint') ?? err('contactPhone')) && <p className="error">{err('patientHint') ?? err('contactPhone')}</p>}
+        <p className="hint small">Имя, телефон и карту пациента лаборатория не видит — только код наряда.</p>
+      </fieldset>
 
       {save.error && !Object.keys(save.error.fieldErrors).length && <p className="error" role="alert">{save.error.message}</p>}
       {/* Почему «Создать заказ» недоступна — сказать, а не оставлять серую кнопку без объяснения */}
@@ -238,6 +265,46 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         </button>
       </div>
     </Sheet>
+    {/* Окна поверх — соседями, не внутри формы: их «Записать» не должен всплыть в onSubmit заказа */}
+    {recording && order && <PayDialog order={order} fromLab onClose={() => setRecording(false)} />}
+    {linking && order && <SendDialog order={order} me={me} onClose={() => setLinking(false)} />}
+    </>
+  )
+}
+
+/**
+ * «От лаборатории» в карточке наряда: что отметила лаборатория по ссылке — статус, срок, сумма, комментарий и когда. Сумма
+ * есть, работа не оплачена — «Записать расход» (сумма подставлена, сотрудник подтверждает). «Новая ссылка» — прежняя
+ * перестаёт открываться.
+ */
+function LabMarks({ order: o, onRecord, onLink }: { order: LabOrder; onRecord: () => void; onLink: () => void }) {
+  const marked = Boolean(o.labStatus || o.labAt)
+  return (
+    <section className="lab-marks" aria-label="От лаборатории">
+      <p className="lab-marks-head">
+        <span>Наряд № {o.number} · {o.patientCode}</span>
+        {o.status !== 'FITTED' && <button type="button" className="link" onClick={onLink}>Новая ссылка для лаборатории</button>}
+      </p>
+      {marked ? (
+        <>
+          <p>
+            <span className="hint">Лаборатория: </span>
+            {o.labStatus ? <strong className="lab-mark">{LAB_MARK[o.labStatus] ?? o.labStatus}</strong> : 'отметила'}
+            {o.labDueOn && <> · готово к {dayText(o.labDueOn)}</>}
+            {o.labPriceSom != null && <> · <span className="num">{somText(o.labPriceSom)}</span></>}
+            {o.labAt && <span className="hint"> · {dayText(dateOf(o.labAt))}, {timeOf(o.labAt)}</span>}
+          </p>
+          {o.labComment && <p className="lab-marks-comment">«{o.labComment}»</p>}
+          {o.canMoney && o.labPriceSom != null && !o.paid && (
+            <button type="button" className="btn small primary" onClick={onRecord}>Записать расход · {somText(o.labPriceSom)}</button>
+          )}
+          {o.canMoney && o.paid && o.labPriceSom != null && <p className="hint small">Расход записан — оплачено технику.</p>}
+        </>
+      ) : (
+        <p className="hint small">{o.linkExpiresAt ? 'Лаборатория ещё ничего не отметила по ссылке.' : 'Ссылки у наряда нет — «Новая ссылка для лаборатории».'}</p>
+      )}
+      {o.contactPhone && <p className="hint small">Телефон для связи у лаборатории: {formatPhone(o.contactPhone)}</p>}
+    </section>
   )
 }
 
