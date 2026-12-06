@@ -8,6 +8,7 @@ import { QrSvg } from '../lib/QrSvg'
 import { BackButton } from '../lib/MainButton'
 import { translator, type Lang } from './i18n'
 import { bonusQrLink } from './bonusQr'
+import { bonusRuleText, rulesInForce } from '../lib/bonusRule'
 import './bonusCard.css'
 
 type Card = Schemas['CashbackCard']
@@ -43,7 +44,10 @@ export function BonusCard({ cardId, lang }: { cardId: number; lang: Lang }) {
 
       <h2>{t('bonusHow')}</h2>
       <ul className="bonus-how">
-        <li>{t('bonusHowEarn', { p: c.earnPercent })}</li>
+        {/* Разделы без бонусов или со своим % (V334 бэкенда) — правило честно, словами: «5 % от оплаты, кроме: Ортопедия» */}
+        <li>{rulesInForce(c.earnPercent, c.groupRules).length > 0
+          ? t('bonusHowEarnRule', { rule: bonusRuleText(c.earnPercent, c.groupRules, lang) })
+          : t('bonusHowEarn', { p: c.earnPercent })}</li>
         <li>{t('bonusHowSpend', { p: c.spendPercent })}</li>
         {c.expireMonths > 0 && <li>{t('bonusHowExpire', { n: c.expireMonths })}</li>}
         <li>{t('bonusHowOnly')}</li>

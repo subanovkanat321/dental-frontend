@@ -79,7 +79,7 @@ export const SYNONYMS: readonly (readonly [target: string, words: string])[] = [
   ['s:settings/attract/site-widget', 'виджет, сайт клиники, кнопка на сайт, linktree, кнопка записи на сайт'],
   ['s:settings/attract/referral', 'приведи друга, реферал, рекомендация, пригласить друга'],
   ['s:settings/attract/birthdays', 'поздравление, подарок на день рождения, поздравить с днем рождения'],
-  ['s:settings/attract/cashback', 'бонусы, кешбэк, кэшбек, кешбек, баллы, cashback, бонусная карта'],
+  ['s:settings/attract/cashback', 'бонусы, кешбэк, кэшбек, кешбек, баллы, cashback, бонусная карта, без бонусов, бонусы за коронки, бонусы за импланты'],
   ['s:settings/attract/patient-news', 'новости, новости для пациентов, акции пациентам, рассылка пациентам'],
   ['s:settings/attract/comeback-auto', 'звать автоматически, автоматическая рассылка'],
   ['s:settings/documents/questions', 'анкета, анамнез, аллергия, анкета здоровья'],

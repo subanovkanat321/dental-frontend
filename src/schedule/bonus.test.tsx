@@ -93,6 +93,35 @@ test('«Настройки → Привлечение пациентов → Б�
   expect(within(box).getByRole('note')).toHaveTextContent('оплатили 10 000 сом — пациенту 500 бонусов')
 })
 
+test('«Разделы прайса»: ортопедия без бонусов, имплантация — свои 2 %; пациент видит правило словами', async () => {
+  const puts: Schemas['CashbackSettings'][] = []
+  let state: Schemas['CashbackSettings'] = { enabled: true, earnPercent: 5, spendPercent: 30, groupRules: [] }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/clinic/cashback', () => HttpResponse.json(state)),
+    http.put('*/api/clinic/cashback', async ({ request }) => {
+      state = (await request.json()) as Schemas['CashbackSettings']
+      puts.push(state)
+      return HttpResponse.json(state)
+    }),
+  )
+  renderApp()
+  openItem('cashback')
+  const box = await screen.findByRole('region', { name: 'Бонусы пациентам' })
+  expect(within(box).getByText(/Зачем: где большая доля техника и материалов/)).toBeInTheDocument()
+  const prosthetics = within(box).getByRole('combobox', { name: 'Бонусы за раздел «Ортопедия»' })
+  expect(prosthetics).toHaveTextContent('Как все — 5 %')
+  await userEvent.click(prosthetics)
+  await userEvent.click(await screen.findByRole('option', { name: 'Без бонусов' }))
+  await waitForSlow(() => expect(puts.at(-1)?.groupRules).toEqual([{ group: 'PROSTHETICS', earnPercent: 0 }]))
+  await userEvent.click(within(box).getByRole('combobox', { name: 'Бонусы за раздел «Имплантация»' }))
+  // Свой процент — только меньше общего
+  expect(screen.queryByRole('option', { name: 'Свои 5 %' })).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('option', { name: 'Свои 2 %' }))
+  await waitForSlow(() => expect(puts.at(-1)?.groupRules).toEqual([{ group: 'PROSTHETICS', earnPercent: 0 }, { group: 'IMPLANTS', earnPercent: 2 }]))
+  expect(within(box).getByLabelText('Как видит пациент')).toHaveTextContent('5 % от оплаты, кроме: Ортопедия; Имплантация — 2 %')
+})
+
 test('«Бонусы сгорают»: по умолчанию не сгорают; срок и напоминание за 14 дней сохраняются сразу', async () => {
   const puts: Schemas['CashbackSettings'][] = []
   let state: Schemas['CashbackSettings'] = { enabled: true, earnPercent: 5, spendPercent: 30, expireMonths: 0, expireRemind: false }

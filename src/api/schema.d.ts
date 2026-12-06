@@ -12762,6 +12762,12 @@ export interface components {
             settings: components["schemas"]["AutoComebacksSettings"];
             lastRun?: components["schemas"]["AutoComebacksRun"];
         };
+        CashbackGroupRule: {
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            /** Format: int32 */
+            earnPercent: number;
+        };
         CashbackSettings: {
             enabled: boolean;
             /** Format: int32 */
@@ -12774,6 +12780,7 @@ export interface components {
             welcomeEnabled?: boolean;
             /** Format: int32 */
             welcomeSom?: number;
+            groupRules?: components["schemas"]["CashbackGroupRule"][];
         };
         BirthdaysSettings: {
             autoGreet: boolean;
@@ -17534,6 +17541,7 @@ export interface components {
             spendPercent: number;
             /** Format: int32 */
             expireMonths: number;
+            groupRules?: components["schemas"]["CashbackGroupRule"][];
             entries?: components["schemas"]["CashbackCardEntry"][];
         };
         CashbackCardEntry: {

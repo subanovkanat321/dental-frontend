@@ -23,3 +23,13 @@
 /* Блок «Приветственные бонусы» на странице «Бонусы пациентам» */
 .cashback-welcome { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; }
 .cashback-welcome legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+/* «Разделы прайса» на странице «Бонусы пациентам» (V334 бэкенда): строка — раздел и выбор; на телефоне — в столбик */
+.cashback-groups { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.cashback-groups legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.cashback-groups-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cashback-groups-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px); align-items: center; gap: 8px; min-height: 44px; }
+.cashback-groups-list li.is-custom .cashback-group-name { font-weight: 600; }
+.cashback-group-name { font-size: 16px; }
+@media (max-width: 600px) {
+  .cashback-groups-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 170px); }
+}

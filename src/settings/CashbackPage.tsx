@@ -7,8 +7,11 @@ import { Select } from '../layout/Select'
 import { useMe } from '../api/me'
 import { SubHeader } from './SubHeader'
 import { WelcomeSign } from './WelcomeSign'
+import { SERVICE_GROUPS, type ServiceGroup } from '../clinic/services'
+import { bonusRuleText, rulesInForce } from '../lib/bonusRule'
 
 type Settings = Schemas['CashbackSettings']
+type GroupRule = Schemas['CashbackGroupRule']
 
 const KEY = ['cashback-settings']
 
@@ -90,6 +93,7 @@ export function CashbackPage({ onBack }: { onBack: () => void }) {
                 Например: оплатили 10 000 сом — пациенту {example} бонусов. Сняли или изменили оплату — бонусы пересчитаются сами.
                 Бонусы — только вашей клиники: в других клиниках Tish их не потратить.
               </p>
+              <GroupRules value={value} disabled={off} onChange={(groupRules) => change({ groupRules })} />
               <fieldset className="cashback-welcome">
                 <legend>Приветственные бонусы за подписку</legend>
                 <label className="check">
@@ -117,5 +121,46 @@ export function CashbackPage({ onBack }: { onBack: () => void }) {
         <WelcomeSign clinicName={clinicName} clinicCode={clinic.data.code} som={welcomeSom} onClose={() => setSign(false)} />
       )}
     </section>
+  )
+}
+
+/** «Как все» в выборе раздела: правила нет — общий процент. */
+const SAME = 'same'
+
+/**
+ * «Разделы прайса» (V334 бэкенда): для раздела — «без бонусов» или свой процент, меньше общего. Разделы — те же, что в
+ * «Услуги и цены». Ниже — как правило увидит пациент (карта бонусов, бот), теми же словами.
+ */
+function GroupRules({ value, disabled, onChange }: { value: Settings; disabled: boolean; onChange: (rules: GroupRule[]) => void }) {
+  const rules = rulesInForce(value.earnPercent, value.groupRules)
+  const percentOf = (group: ServiceGroup) => rules.find((r) => r.group === group)?.earnPercent
+  const set = (group: ServiceGroup, choice: string) => {
+    const rest = rules.filter((r) => r.group !== group)
+    onChange(choice === SAME ? rest : [...rest, { group, earnPercent: Number(choice) }])
+  }
+  const lower = Array.from({ length: value.earnPercent - 1 }, (_, i) => i + 1)
+  return (
+    <fieldset className="cashback-groups">
+      <legend>Разделы прайса</legend>
+      <p className="hint">Зачем: где большая доля техника и материалов — коронки, импланты, протезы — бонусы можно не давать или давать меньше.
+        Оплата приёма делится между услугами по их стоимости, к каждой части — процент её раздела.</p>
+      <ul className="cashback-groups-list">
+        {SERVICE_GROUPS.map(([group, label]) => {
+          const p = percentOf(group)
+          return (
+            <li key={group} className={p != null ? 'is-custom' : undefined}>
+              <span className="cashback-group-name">{label}</span>
+              <Select aria-label={`Бонусы за раздел «${label}»`} value={p == null ? SAME : String(p)} disabled={disabled}
+                onChange={(e) => set(group, e.target.value)}>
+                <option value={SAME}>Как все — {value.earnPercent} %</option>
+                <option value="0">Без бонусов</option>
+                {lower.map((n) => <option key={n} value={String(n)}>Свои {n} %</option>)}
+              </Select>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="hint small" aria-label="Как видит пациент">Пациент видит: «{bonusRuleText(value.earnPercent, rules)}». Уже оплаченные приёмы не пересчитываются.</p>
+    </fieldset>
   )
 }

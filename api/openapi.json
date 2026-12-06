@@ -29474,6 +29474,19 @@
         },
         "required" : [ "settings" ]
       },
+      "CashbackGroupRule" : {
+        "properties" : {
+          "group" : {
+            "type" : "string",
+            "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+          },
+          "earnPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "earnPercent" ]
+      },
       "CashbackSettings" : {
         "properties" : {
           "enabled" : {
@@ -29500,6 +29513,12 @@
           "welcomeSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "groupRules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CashbackGroupRule"
+            }
           }
         },
         "required" : [ "earnPercent", "enabled", "spendPercent" ]
@@ -41600,6 +41619,12 @@
           "expireMonths" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "groupRules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CashbackGroupRule"
+            }
           },
           "entries" : {
             "type" : "array",
