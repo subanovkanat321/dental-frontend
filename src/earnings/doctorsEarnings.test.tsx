@@ -5,7 +5,6 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { me, renderApp, findSub, querySub } from '../test/fixtures'
 import { server } from '../test/server'
-import { waitForSlow } from '../test/wait'
 
 type Me = Schemas['BookingViewsMe']
 type Salary = Schemas['SalaryControllerSalaryRow']
@@ -70,33 +69,21 @@ afterEach(() => {
   window.location.hash = ''
 })
 
-test('руководитель без приёма: «Заработок врачей» — все врачи с итогом, нажал — экран врача, как его видит врач', async () => {
-  window.location.hash = '/cash'
+test('руководитель без приёма: отдельной вкладки нет — «Зарплата» → «Как видит врач» → экран врача, «‹ Зарплата» — назад', async () => {
+  window.location.hash = '/cash/salary'
   const asked = backend(head)
   const user = userEvent.setup()
   renderApp()
-  const sub = await findSub('Заработок врачей')
+  const card = await screen.findByRole('region', { name: 'Зарплата: Дастан Т.' })
+  // «Заработок врачей» не дублирует «Зарплату», своего «Мой заработок» у руководителя без приёма нет
+  expect(querySub('Заработок врачей')).not.toBeInTheDocument()
   expect(querySub('Мой заработок')).not.toBeInTheDocument()
-  await user.click(sub)
-
-  const all = await screen.findByRole('region', { name: 'Все врачи' })
-  // Ассистента в списке врачей нет; суммы — из строк «Зарплаты» и «Итога месяца»
-  expect(all).not.toHaveTextContent('Асель')
-  const dastan = within(all).getByRole('button', { name: /Дастан Т\./ })
-  expect(dastan).toHaveTextContent(/Выручка60\s000 сом/)
-  expect(dastan).toHaveTextContent(/К выплате30\s000 сом/)
-  expect(await within(dastan).findByText(/25\s000 сом/)).toBeInTheDocument()
-  expect(within(all).getByRole('button', { name: /Айгерим Садыкова/ })).toHaveTextContent(/Чистыми—/)
-  const total = within(all).getByLabelText('Итого по врачам')
-  expect(total).toHaveTextContent(/Выручка160\s000 сом/)
-  expect(total).toHaveTextContent(/К выплате70\s000 сом/)
-  expect(total).toHaveTextContent(/Чистыми25\s000 сом/)
-  // Руководителю без приёма свой заработок не спрашиваем
   expect(asked).not.toContain('earnings:me')
 
-  await user.click(dastan)
+  await user.click(within(card).getByRole('button', { name: 'Как видит врач' }))
   const note = await screen.findByRole('note', { name: 'Как видит врач' })
   expect(note).toHaveTextContent('Так свой заработок видит Дастан Т.. Только просмотр')
+  expect(note.textContent).not.toContain('\u{1F441}')
   const block = await screen.findByRole('region', { name: 'Заработок: Дастан Т.' })
   expect(within(block).getByLabelText('За месяц')).toHaveTextContent(/30\s000 сом/)
   expect(await screen.findByRole('region', { name: 'Чистыми за месяц' })).toHaveTextContent(/25\s000 сом/)
@@ -107,26 +94,17 @@ test('руководитель без приёма: «Заработок вра�
   expect(within(goal).queryByRole('checkbox')).not.toBeInTheDocument()
   expect(asked).toEqual(expect.arrayContaining(['earnings:2', 'net:2']))
   // В адресе — номер врача, без имени
-  expect(window.location.hash).toBe('#/cash/earnings/2')
+  expect(window.location.hash).toBe('#/cash/salary/2')
 
-  await user.click(within(note).getByRole('button', { name: '‹ Все врачи' }))
-  expect(await screen.findByRole('region', { name: 'Все врачи' })).toBeInTheDocument()
-  expect(window.location.hash).toBe('#/cash/earnings/all')
+  await user.click(within(note).getByRole('button', { name: '‹ Зарплата' }))
+  expect(await screen.findByRole('region', { name: 'Зарплата: Дастан Т.' })).toBeInTheDocument()
+  expect(window.location.hash).toBe('#/cash/salary')
+  // У сотрудника (ассистент) ссылки нет — у него нет «Моего заработка»
+  const asel = await screen.findByRole('region', { name: 'Зарплата: Асель' })
+  expect(within(asel).queryByRole('button', { name: 'Как видит врач' })).not.toBeInTheDocument()
 })
 
-test('клиника «врачи работают независимо»: частный врач — «Должен клинике», «Выручка — у врача»', async () => {
-  window.location.hash = '/cash/earnings'
-  const indep: Salary = { ...DASTAN, dueSom: 0, owesSom: 30000, rentReceivedSom: 0 }
-  backend({ ...head, clinic: { ...head.clinic!, independentDoctors: true } }, [AIGERIM, indep])
-  renderApp()
-  const all = await screen.findByRole('region', { name: 'Все врачи' })
-  const dastan = within(all).getByRole('button', { name: /Дастан Т\./ })
-  expect(dastan).toHaveTextContent(/Выручка — у врача60\s000 сом/)
-  expect(dastan).toHaveTextContent(/Должен клинике30\s000 сом/)
-  expect(all).toHaveTextContent('Оплаты пациентов врачи получают сами')
-})
-
-test('руководитель-врач: по умолчанию «Мой» (цель меняет), переключатель «Все врачи» и выбор врача', async () => {
+test('руководитель-врач: «Мой заработок» — только свой, без переключателя «Все врачи»', async () => {
   window.location.hash = '/cash'
   const asked = backend(me)
   const user = userEvent.setup()
@@ -135,42 +113,17 @@ test('руководитель-врач: по умолчанию «Мой» (ц�
   const own = await screen.findByRole('region', { name: 'Мой заработок' })
   expect(within(own).getByLabelText('За месяц')).toHaveTextContent(/40\s000 сом/)
   expect(screen.queryByRole('note', { name: 'Как видит врач' })).not.toBeInTheDocument()
-  expect(asked).toContain('earnings:me')
-
-  const toggle = screen.getByRole('group', { name: 'Мой или все врачи' })
-  expect(within(toggle).getByRole('button', { name: 'Мой' })).toHaveAttribute('aria-pressed', 'true')
-  await user.click(within(toggle).getByRole('button', { name: 'Все врачи' }))
-  const all = await screen.findByRole('region', { name: 'Все врачи' })
-  expect(within(all).getByRole('button', { name: /Айгерим Садыкова \(я\)/ })).toBeInTheDocument()
-  await user.click(within(all).getByRole('button', { name: /Дастан Т\./ }))
-  expect(await screen.findByRole('region', { name: 'Заработок: Дастан Т.' })).toBeInTheDocument()
-  await user.click(within(screen.getByRole('group', { name: 'Мой или все врачи' })).getByRole('button', { name: 'Мой' }))
-  expect(await screen.findByRole('region', { name: 'Мой заработок' })).toBeInTheDocument()
-})
-
-test('врач без права видеть всех: только свой заработок, без выбора и без чужих номеров', async () => {
-  window.location.hash = '/cash/earnings/1'
-  const asked = backend({ ...me, admin: false, doctorId: 2 }, [DASTAN])
-  renderApp()
-  expect(await screen.findByRole('region', { name: 'Мой заработок' })).toBeInTheDocument()
   expect(screen.queryByRole('group', { name: 'Мой или все врачи' })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Все врачи' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Чей заработок/ })).not.toBeInTheDocument()
-  await waitForSlow(() => expect(asked).toContain('net:me'))
-  expect(asked.every((a) => a.endsWith(':me'))).toBe(true)
+  expect(asked).toContain('earnings:me')
 })
 
-test('«Зарплата»: «Как видит врач» у строки врача открывает его экран', async () => {
-  window.location.hash = '/cash/salary'
-  backend(head)
-  const user = userEvent.setup()
+test('врач без права видеть всех: чужой номер в адресе «Зарплаты» не открывает чужой заработок', async () => {
+  window.location.hash = '/cash/salary/1'
+  const asked = backend({ ...me, admin: false, doctorId: 2 }, [DASTAN])
   renderApp()
-  const card = await screen.findByRole('region', { name: 'Зарплата: Дастан Т.' })
-  await user.click(within(card).getByRole('button', { name: '👁 Как видит врач' }))
-  expect(await screen.findByRole('region', { name: 'Заработок: Дастан Т.' })).toBeInTheDocument()
-  expect(window.location.hash).toBe('#/cash/earnings/2')
-  // У сотрудника (ассистент) ссылки нет — у него нет «Моего заработка»
-  await user.click(await findSub('Зарплата'))
-  const asel = await screen.findByRole('region', { name: 'Зарплата: Асель' })
-  expect(within(asel).queryByRole('button', { name: '👁 Как видит врач' })).not.toBeInTheDocument()
+  await screen.findByRole('navigation', { name: 'Разделы' })
+  await new Promise((r) => setTimeout(r, 50))
+  expect(screen.queryByRole('note', { name: 'Как видит врач' })).not.toBeInTheDocument()
+  expect(asked.every((a) => a.endsWith(':me'))).toBe(true)
 })

@@ -102,13 +102,13 @@ test('условия зарплаты не заданы — выручка вр�
   expect(within(goal).getByRole('button', { name: 'Сохранить цель' })).toBeDisabled()
 })
 
-test('админ без кресла — «Заработок врачей» вместо «Мой заработок»; ассистент не видит ничего', async () => {
+test('админ без кресла — ни «Мой заработок», ни «Заработок врачей» (врачей смотрит из «Зарплаты»); ассистент не видит ничего', async () => {
   window.location.hash = '/cash'
   backend({ ...me, doctorId: undefined }, null)
   const { unmount } = renderApp()
   expect(await findSub('Деньги')).toBeInTheDocument()
   expect(querySub('Мой заработок')).not.toBeInTheDocument()
-  expect(await findSub('Заработок врачей')).toBeInTheDocument()
+  expect(querySub('Заработок врачей')).not.toBeInTheDocument()
   unmount()
 
   // Ассистент: денег нет вовсе — и запроса за заработком нет

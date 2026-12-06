@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { SaveBar } from '../layout/SaveBar'
@@ -14,6 +14,8 @@ import { Timesheet } from './Timesheet'
 import { daysText } from './daysText'
 import { DoctorExpenses } from './DoctorExpenses'
 import { AsDoctorLink } from '../earnings/AsDoctorLink'
+import { DoctorEarnings } from '../earnings/EarningsTab'
+import { salaryDoctorInHash } from '../lib/route'
 import { MoneyTermsHint } from '../help/MoneyTermsHint'
 
 type Row = Schemas['SalaryControllerSalaryRow']
@@ -90,6 +92,20 @@ function errorText(e: ApiError | null): string | null {
  */
 /** @param independent клиника в режиме «врачи работают независимо»: аренду кабинета там обычно делят общим расходом */
 export function SalaryTab({ seesAll, independent = false, me }: { seesAll: boolean; independent?: boolean; me?: Me }) {
+  // «Как видит врач» (#/cash/salary/12): экран «Мой заработок» этого врача — только просмотр; «‹ Зарплата» — назад
+  const [viewing, setViewing] = useState(salaryDoctorInHash)
+  useEffect(() => {
+    const onHash = () => setViewing(salaryDoctorInHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  if (seesAll && me && viewing != null) {
+    return <DoctorEarnings key={viewing} me={me} doctorId={viewing} onAll={() => { window.location.hash = '/cash/salary' }} />
+  }
+  return <SalaryList seesAll={seesAll} independent={independent} me={me} />
+}
+
+function SalaryList({ seesAll, independent, me }: { seesAll: boolean; independent: boolean; me?: Me }) {
   const [month, setMonth] = useState(previousMonth)
   const list = useQuery({
     queryKey: ['salaries', month],
