@@ -194,6 +194,9 @@
   .atlas-bite { justify-items: stretch; gap: 4px; min-width: 0; width: 100%; max-width: none; }
   .atlas-bite-row { flex-wrap: nowrap; gap: 6px; min-width: 0; }
   .atlas-bites { flex: 1; min-width: 0; }
+  /* Край ленты гаснет: видно, что чипы листаются дальше, а не обрезаны кнопкой «Сомкнуть» */
+  .atlas-bites { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); padding-right: 28px; }
   .atlas .atlas-jaws { flex-shrink: 0; min-height: 38px; padding: 6px 12px; font-size: .95rem; }
 
   /* Челюсть: «Зуб по номеру ›» и «Корни» одной строкой; сетка — плотнее и ниже */
