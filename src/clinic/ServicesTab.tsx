@@ -416,6 +416,9 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
           </Select>
           {customUnit && <input aria-label="Свой текст: за что цена" value={form.unit} maxLength={40} placeholder="Например: за один сегмент" onChange={set('unit')} />}
           <span className="hint small">Пациент увидит: «от 1 500 сом · {form.unit.trim() || 'за один зуб'}»</span>
+          {/^за (один |1 )?канал\.?$/i.test(form.unit.trim()) && (
+            <span className="hint small">В плане лечения: цена × число каналов зуба (17 — 3 канала: 3 × цена). Каналы врач поменяет в плане.</span>
+          )}
         </div>
         {error('priceUnit') && <p className="error">{error('priceUnit')}</p>}
         <div className="field"><span>Профосмотр через</span>

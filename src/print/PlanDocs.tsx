@@ -9,6 +9,7 @@ import { somText } from '../lib/time'
 import { stagesOf } from '../lib/planStages'
 import { totalsOf, totalText } from '../medical/stepDiscount'
 import { PriceCell } from '../medical/StepPrice'
+import { canalCount } from '../medical/canals'
 import { assignText, byTooth } from '../lib/planSteps'
 import { priorityGroups, priorityGrouped, priorityText } from '../lib/planPriority'
 import { canPrint, docDate } from './paper'
@@ -245,7 +246,7 @@ function PlanTable({ steps, view, prices, assigned }: { steps: Step[]; view: Vie
             <tr key={s.id}>
               <td>{number.get(s.id)}</td>
               <td>{view === 'teeth' ? `этап ${s.stage}` : s.tooth ?? '—'}</td>
-              <td>{s.title}{view === 'priority' && stages.length > 1 && !s.doneAt ? <small> · этап {s.stage}</small> : null}</td>
+              <td>{s.title}{s.canals ? ` · ${canalCount(s.canals)}` : ''}{view === 'priority' && stages.length > 1 && !s.doneAt ? <small> · этап {s.stage}</small> : null}</td>
               {assigned && <td className={s.overdue ? 'assign overdue' : 'assign'}>{assignText(s)}{s.overdue ? ' · просрочен' : ''}</td>}
               {prices && <td className="r"><PriceCell step={s} /></td>}
               <td>{s.doneAt ? `сделано ${docDate(s.doneAt)}` : 'в плане'}</td>

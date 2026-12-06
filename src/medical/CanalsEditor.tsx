@@ -8,6 +8,7 @@ const empty = (name: string): CanalDraft => ({ name, mm: '', file: '', ref: '' }
  * «Каналы» в редакторе зуба (V332) — рабочая длина (РДЗ) каждого канала, идея врача клиники. Свёрнут в кнопку «＋ Каналы»,
  * пока каналы не записаны и не отмечено «Пульпа удалена» / «Каналы запломбированы»; нажали — сразу типичный набор для
  * этого зуба (26 — МВ, ДВ, Н; 36 — МВ, МЛ, Д), остальные названия — чипами, своё — «＋ Свой». Число каналов — число строк.
+ * Ориентир — по «＋ ориентир» (заполненный виден сразу): строка канала на телефоне — один ряд.
  *
  * Телефон: поля высокие (44px), шрифт 16px — iPhone не приближает страницу; РДЗ — цифровая клавиатура с запятой
  * (inputmode=decimal), «20,5» и «20.5» — одно и то же.
@@ -20,6 +21,9 @@ export function CanalsEditor({ number, value, onChange, expanded }: {
   expanded: boolean
 }) {
   const [opened, setOpened] = useState(false)
+  // Строки, где врач нажал «＋ ориентир» (по номеру строки)
+  const [refOpen, setRefOpen] = useState<Set<number>>(() => new Set())
+  const refShown = (i: number) => refOpen.has(i) || Boolean(value[i]?.ref.trim())
   const { names, start } = canalPresets(number)
   if (!expanded && !opened && value.length === 0) {
     return (
@@ -63,8 +67,14 @@ export function CanalsEditor({ number, value, onChange, expanded }: {
                 onChange={(e) => set(i, { file: e.target.value.replace(/\D/g, '') })} />
             </label>
             <button type="button" className="chip-x" aria-label={`Убрать канал ${label}`} onClick={() => onChange(value.filter((_, k) => k !== i))}>×</button>
-            <input className="canal-ref" aria-label={`Ориентир ${label}`} value={d.ref} maxLength={40} placeholder="Ориентир: щёчный бугор"
-              onChange={(e) => set(i, { ref: e.target.value })} />
+            {/* Ориентир свёрнут (владелец 2026-12-06: три канала занимали полэкрана телефона): «＋ ориентир» раскрывает поле;
+                заполнен — видно сразу. На широком экране поле всегда в той же строке (CSS) */}
+            {!refShown(i) && (
+              <button type="button" className="link small canal-ref-add" aria-label={`Добавить ориентир ${label}`}
+                onClick={() => setRefOpen(new Set(refOpen).add(i))}>＋ ориентир</button>
+            )}
+            <input className={refShown(i) ? 'canal-ref' : 'canal-ref collapsed'} aria-label={`Ориентир ${label}`} value={d.ref} maxLength={40}
+              placeholder="Ориентир, напр. щёчный бугор" autoFocus={refOpen.has(i) && !d.ref} onChange={(e) => set(i, { ref: e.target.value })} />
             {error && <p className="error small canal-error" role="alert">{error}</p>}
           </div>
         )

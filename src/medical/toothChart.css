@@ -130,4 +130,13 @@
 .canal-row .canal-mm input { font-weight: 600; }
 .canal-row .chip-x { min-width: 44px; min-height: 44px; font-size: 1.3rem; }
 .canal-ref { grid-column: 1 / -1; }
+/* Ориентир свёрнут: маленькая ссылка под строкой вместо поля во всю ширину (владелец 2026-12-06) */
+.canal-row .canal-ref.collapsed { display: none; }
+.canal-ref-add { grid-column: 1 / -1; justify-self: start; min-height: 28px; margin-top: -4px; padding: 0 2px; font-size: .85rem; }
+/* Широкий экран: ориентир всегда в той же строке, ссылка не нужна */
+@media (min-width: 900px) {
+  .canal-row { grid-template-columns: minmax(3.5rem, 4.5rem) minmax(5.5rem, 7.5rem) minmax(4.5rem, 5.5rem) minmax(8rem, 14rem) 44px; }
+  .canal-row .canal-ref, .canal-row .canal-ref.collapsed { display: block; grid-column: 4; grid-row: 1; }
+  .canal-ref-add { display: none; }
+}
 .canal-error { grid-column: 1 / -1; margin: 0; }

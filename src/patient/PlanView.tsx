@@ -119,7 +119,7 @@ function Stages({ stages, t, tooth }: { stages: NonNullable<Plan['stages']>; t: 
           <ul>
             {(st.items ?? []).map((item, i) => (
               <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}</span>
+                <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /></span>
                 <Price item={item} t={t} />
               </li>
             ))}
@@ -153,7 +153,7 @@ function PriorityGroups({ stages, groups, t, tooth }: { stages: NonNullable<Plan
             <ul>
               {mine.map((item, i) => (
                 <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}
+                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} />
                     {many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
                   <Price item={item} t={t} />
                 </li>
@@ -168,6 +168,16 @@ function PriorityGroups({ stages, groups, t, tooth }: { stages: NonNullable<Plan
 }
 
 type Item = NonNullable<NonNullable<Plan['stages']>[number]['items']>[number]
+
+/** «· 3 канала» / «· 3 канал» у лечения каналов (V335 бэкенда): сколько каналов в зубе по плану. */
+function Canals({ item, t }: { item: Item; t: T }) {
+  const n = item.canals
+  if (n == null) return null
+  const d = n % 10
+  const dd = n % 100
+  const key = d === 1 && dd !== 11 ? 'planCanalsOne' : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 'planCanalsFew' : 'planCanalsMany'
+  return <>{` · ${t(key, { n })}`}</>
+}
 
 /** Цена процедуры: «цена — на приёме», со скидкой — старая зачёркнута, или просто сумма. */
 function Price({ item, t }: { item: Item; t: T }) {
@@ -249,7 +259,7 @@ function ToothSteps({ n, stages, t, onClose }: { n: number; stages: NonNullable<
       <ul>
         {items.map((item, i) => (
           <li key={i}>
-            <span>{item.title}{many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
+            <span>{item.title}<Canals item={item} t={t} />{many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
             <Price item={item} t={t} />
           </li>
         ))}

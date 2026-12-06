@@ -195,3 +195,10 @@
   .plan-add.step-edit > input[aria-label='Что сделать на этапе'] { grid-column: 1 / -1; order: -1; }
   .plan-add.step-edit > .btn { min-height: 44px; }
 }
+
+/* Каналы в плане (V335 бэкенда): «17 · 3 канала ▾» на зуб — в строку, на телефоне переносятся */
+.plan-canals { display: grid; gap: 4px; }
+.plan-canals-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-canals-list .plan-canals-select { width: auto; min-width: 140px; flex: 0 1 auto; }
+.plan-canals-meta { white-space: nowrap; }
+.plan-canals-sum { margin: 0; }

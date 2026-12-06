@@ -118,7 +118,7 @@ export function canalRoot(n: number, name?: string | null): RootRole | null {
   const up = upper(n)
   switch (key) {
     case 'МВ': case 'MB': return up ? 'mb' : 'm'
-    case 'МЛ': case 'ML': case 'М': case 'M': return up ? 'mb' : 'm'
+    case 'МЛ': case 'ML': case 'М': case 'M': case 'МС': case 'ММ': case 'MM': return up ? 'mb' : 'm'
     case 'ДВ': case 'DB': return up ? 'db' : 'd'
     case 'Д': case 'D': case 'ДЛ': case 'DL': return up ? 'db' : 'd'
     case 'Н': case 'П': case 'P': return up ? 'p' : 'l'
@@ -184,4 +184,21 @@ export function typicalLength(n: number): number {
 export function canalDepth(n: number, mm?: number | null): number | null {
   if (mm == null || !Number.isFinite(mm)) return null
   return Math.min(1, Math.max(0.5, mm / typicalLength(n)))
+}
+
+/** Каналов у этапа плана лечения (V335 бэкенда) — от 1 до 6, как проверяет сервер (PlanCanals). */
+export const PLAN_CANALS = [1, 2, 3, 4, 5, 6]
+
+/**
+ * Сколько каналов подставить в план по умолчанию — то же правило, что у сервера: записаны на карте зуба — их число,
+ * иначе типичное для зуба по FDI (с чего начинает «＋ Каналы»): 17 → 3, 36 → 3, 14 → 2, 11 → 1.
+ */
+export function planCanalsDefault(n: number, chart?: readonly Canal[] | null): number {
+  const onChart = chart?.length ?? 0
+  return onChart >= 1 && onChart <= 6 ? onChart : canalPresets(n).start.length
+}
+
+/** По-кыргызски существительное после числа не меняется: «3 канал». */
+export function canalCountKy(count: number): string {
+  return `${count}\u00a0канал`
 }
