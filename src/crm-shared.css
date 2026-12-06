@@ -114,6 +114,8 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 }
 .compare { margin: 2px 0 6px; }
 .chart h2 { margin-bottom: 4px; }
+.salary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.salary .form > p { margin: 0; }
 .btn.tg-login { min-height: 48px; padding: 0 26px; gap: 10px; border: 0; border-radius: 12px; background: #2AABEE; color: #fff; font-size: 1.05rem; font-weight: 600; }
 .btn.tg-login:hover:not(:disabled) { background: #229ED9; }
 .telegram-login { width: 100%; max-width: 360px; justify-self: center; display: grid; gap: 10px; justify-items: center; text-align: center; }
