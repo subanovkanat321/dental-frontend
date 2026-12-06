@@ -8,6 +8,8 @@ import { Select } from '../layout/Select'
 import { parseTeeth } from '../lib/planSteps'
 import { defaultStart, templateStages } from '../lib/planTemplates'
 import { somText } from '../lib/time'
+import { PlanCanalsPicker } from './PlanCanalsPicker'
+import { usePlanCanals, type CanalsByTooth } from './planCanals'
 
 type Step = Schemas['TreatmentStepView']
 type Template = Schemas['PlanTemplatesView']
@@ -112,14 +114,21 @@ function ApplyTemplate({ patientId, steps, variantId, teeth: chosen, template: t
   const [teeth, setTeeth] = useState(() => [...chosen].sort((a, b) => a - b).join(', '))
   const [start, setStart] = useState(() => String(defaultStart(steps, t)))
   const numbers = parseTeeth(teeth)
+  // Лечение каналов (V335): шаблон числа каналов не хранит — у каждого зуба своё, по карте или по типу зуба
+  const [chosenCanals, setChosenCanals] = useState<CanalsByTooth>({})
+  const canalsOf = usePlanCanals(patientId, chosenCanals)
+  const canalTeeth = t.steps.some((s) => s.perTooth && s.canalWork) ? numbers : []
   const apply = useMutation<Step[], ApiError>({
     mutationFn: () => unwrap(api.POST('/api/patients/{patientId}/plan/templates/{templateId}', {
-      params: { path: { patientId, templateId: t.id }, query: variantId != null ? { variantId } : undefined }, body: { teeth: numbers, startStage: Number(start) },
+      params: { path: { patientId, templateId: t.id }, query: variantId != null ? { variantId } : undefined },
+      body: { teeth: numbers, startStage: Number(start), canals: canalTeeth.length ? Object.fromEntries(canalTeeth.map((n) => [n, canalsOf(n)])) : undefined },
     })),
     onSuccess: onAdded,
   })
   const perTooth = Math.max(numbers.length, 1)
-  const total = t.steps.reduce((sum, s) => sum + (s.priceSom ?? 0) * (s.perTooth ? perTooth : 1), 0)
+  // «за один канал» — цена × каналов каждого зуба; подсказка, точные цены — сервер
+  const canalSum = numbers.length ? numbers.reduce((sum, n) => sum + canalsOf(n), 0) : 0
+  const total = t.steps.reduce((sum, s) => sum + (s.priceSom ?? 0) * (s.perTooth ? (s.perCanal && canalSum ? canalSum : perTooth) : 1), 0)
   const missingTeeth = t.usesTeeth && numbers.length === 0
   const shift = Number(start) - 1
   return (
@@ -130,7 +139,7 @@ function ApplyTemplate({ patientId, steps, variantId, teeth: chosen, template: t
           <li key={i}>
             <span className="hint small">Этап {s.stage + shift}</span> {s.title}
             {s.perTooth && <span className="hint small"> · каждому зубу</span>}
-            {s.priceSom != null && <span className="nowrap num"> · {somText(s.priceSom)}</span>}
+            {s.priceSom != null && <span className="nowrap num"> · {somText(s.priceSom)}{s.perCanal ? ' за канал' : ''}</span>}
           </li>
         ))}
       </ol>
@@ -147,6 +156,10 @@ function ApplyTemplate({ patientId, steps, variantId, teeth: chosen, template: t
           </Select>
         </label>
       </div>
+      {/* Отдельной строкой во всю ширину: зубов может быть несколько, рядом с «Зубы» выбор съезжал */}
+      {canalTeeth.length > 0 && (
+        <PlanCanalsPicker teeth={canalTeeth} count={canalsOf} onChange={(n, c) => setChosenCanals({ ...chosenCanals, [n]: c })} />
+      )}
       {total > 0 && <p className="hint small">Примерно {somText(total)} по прайсу — точные цены поставит сервер.</p>}
       {missingTeeth && teeth.trim() === '' && <p className="hint small">Впишите номера зубов — шаги «каждому зубу» добавятся на каждый.</p>}
       {apply.error && <p className="error small" role="alert">{Object.values(apply.error.fieldErrors)[0] ?? apply.error.message}</p>}

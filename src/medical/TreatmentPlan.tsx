@@ -28,6 +28,7 @@ import { useDiscountPolicy } from '../schedule/discountDraft'
 import { PlanDiscountForm } from './PlanDiscount'
 import { StepPrice, StepPriceText } from './StepPrice'
 import { fromStep, priceOf, totalsOf, totalText } from './stepDiscount'
+import { canalCount, PLAN_CANALS } from './canals'
 import './plan.css'
 
 type Patient = Schemas['PatientView']
@@ -209,7 +210,9 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
                   <label className="check">
                     <input type="checkbox" checked={Boolean(s.doneAt)} disabled={readOnly || toggle.isPending || !isCurrent} onChange={() => toggle.mutate(s)}
                       aria-label={`Сделано: ${s.title}`} title={isCurrent ? undefined : 'Отмечать сделанным — после выбора этого варианта'} />
-                    <span>{s.tooth ? <b>{s.tooth} · </b> : null}{s.title}<StepAssignMeta step={s} />
+                    <span>{s.tooth ? <b>{s.tooth} · </b> : null}{s.title}
+                      {s.canals ? <span className="plan-canals-meta">{` · ${canalCount(s.canals)}`}{s.canalPriceSom != null ? <span className="hint">{` × ${somText(s.canalPriceSom)}`}</span> : null}</span> : null}
+                      <StepAssignMeta step={s} />
                       {!s.doneAt && serviceOf(s.serviceTypeId)?.durationMinutes ? (
                         <span className="plan-assign" title="Длительность по прайсу — для записи">⏱ {serviceOf(s.serviceTypeId)?.durationMinutes} мин</span>
                       ) : null}
@@ -314,13 +317,18 @@ function StepEdit({ patientId, step, policy, listPrice, onDone }: {
   const [f, setF] = useState({ tooth: step.tooth != null ? String(step.tooth) : '', title: step.title ?? '', stage: String(step.stage) })
   const [money, setMoney] = useState(() => fromStep(step))
   const [priority, setPriority] = useState<Priority>(priorityOf(step))
+  // Лечение каналов (V335): число каналов меняется здесь; цену не трогали — у цены «за канал» сумму пересчитает сервер
+  const [canals, setCanals] = useState(step.canals != null ? String(step.canals) : '')
+  const canalWork = step.canals != null || /канал/i.test(f.title)
+  const moneyUntouched = JSON.stringify(money) === JSON.stringify(fromStep(step))
   const save = useMutation<Step[], ApiError>({
     mutationFn: () => {
       const p = priceOf(money, policy)
       return unwrap(api.PUT('/api/patients/{patientId}/plan/{stepId}', {
         params: { path: { patientId, stepId: step.id } },
         body: { tooth: f.tooth ? Number(f.tooth) : undefined, title: f.title.trim(), priceSom: p.priceSom,
-          stage: Number(f.stage), done: Boolean(step.doneAt), discount: p.discount ?? {}, priority },
+          stage: Number(f.stage), done: Boolean(step.doneAt), discount: p.discount ?? {}, priority,
+          canals: canalWork && canals && f.tooth ? Number(canals) : undefined },
       }))
     },
     onSuccess: (steps) => onDone(steps),
@@ -332,7 +340,21 @@ function StepEdit({ patientId, step, policy, listPrice, onDone }: {
       <Select aria-label="Этап лечения этого шага" value={f.stage} onChange={(e) => setF({ ...f, stage: e.target.value })}>
         {STAGES.map((n) => <option key={n} value={String(n)}>Этап {n}</option>)}
       </Select>
+      {canalWork && f.tooth && (
+        <Select aria-label="Каналов в зубе" value={canals} onChange={(e) => setCanals(e.target.value)}>
+          {canals === '' && <option value="">Каналов: не указано</option>}
+          {PLAN_CANALS.map((n) => <option key={n} value={String(n)}>{canalCount(n)}</option>)}
+        </Select>
+      )}
       <StepPrice value={money} onChange={setMoney} policy={policy} listPrice={listPrice} inputLabel="Цена этапа, сом" />
+      {step.canalPriceSom != null && canals && (
+        <p className="hint small num plan-canals-sum">
+          {moneyUntouched
+            ? <>Цена за канал {somText(step.canalPriceSom)} × {canalCount(Number(canals))} = <b>{somText(step.canalPriceSom * Number(canals))}</b> — сумму поставит сервер</>
+            : <>Вписали свою цену этапа — цена за канал станет: цена ÷ {canalCount(Number(canals))}</>}
+        </p>
+      )}
+
       <PriorityChips value={priority} onChange={setPriority} />
       <button type="submit" className="btn primary" disabled={save.isPending || !f.title.trim()}>Сохранить</button>
       <button type="button" className="btn ghost" onClick={() => onDone()}>Отмена</button>

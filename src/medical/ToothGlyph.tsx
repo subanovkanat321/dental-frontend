@@ -155,7 +155,7 @@ function cutPath(points: readonly Pt[], y: number): Pt[] {
 }
 
 /** Сколько рисовать в длину (без РДЗ — до ~60 % корня от шейки): общая часть для рисунка и подписей. */
-type CanalLine = { canal: Canal; d: string; end: Pt; measured: boolean; shared: boolean }
+type CanalLine = { canal: Canal; d: string; end: Pt; measured: boolean; shared: boolean; root: number; apex: Pt }
 
 function canalLines(number: number, shape: keyof typeof SPRITE_CANALS, canals: readonly Canal[]): CanalLine[] {
   const m = SPRITE_META[shape]
@@ -168,7 +168,7 @@ function canalLines(number: number, shape: keyof typeof SPRITE_CANALS, canals: r
     const depth = canalDepth(number, canal.lengthMm)
     const y = depth != null ? m.tip + (apex - m.tip) * depth : m.neck + (apex - m.neck) * 0.6
     const points = cutPath(shiftPath(base, (slot - (of - 1) / 2) * 3.6), y)
-    return { canal, d: canalPath(points), end: points[points.length - 1]!, measured: depth != null, shared: of > 1 }
+    return { canal, d: canalPath(points), end: points[points.length - 1]!, measured: depth != null, shared: of > 1, root, apex: base[base.length - 1]! }
   })
 }
 
@@ -192,22 +192,69 @@ function NamedCanals({ lines, endo }: { lines: readonly CanalLine[]; endo: Tooth
   )
 }
 
-/** Подписи «МВ / 20,5» над верхушками (крупный зуб в окне): в два ряда, если соседние близко. */
+/** Шаг подписей: ширина подписи «МВ2» / «20,5» и высота ряда (название + РДЗ). */
+const LABEL_W = 12
+const ROW_H = 11.5
+/** Центры подписей по x — в пределах рисунка с полями viewBox. */
+const LABEL_MIN = -4
+const LABEL_MAX = 44
+
+/**
+ * Подписи «МВ / 20,5» у верхушки своего корня (крупный зуб в окне), владелец 2026-12-06: не высоко над зубом с длинными
+ * выносками, а сразу за верхушкой — короткая выноска к концу линии канала. Каналы одного корня — рядом по горизонтали
+ * (три — в один ряд, четыре и больше — по два; у края рисунка ряд сдвигается внутрь целиком); подписи разных корней не
+ * налезают: занятое место в ряду — дальше от зуба. РДЗ не измерена — только название, без «—».
+ */
 function CanalLabels({ lines, upper, at }: { lines: readonly CanalLine[]; upper: boolean; at: (p: Pt) => Pt }) {
-  const placed = lines.map((l) => ({ l, end: at(l.end) })).sort((a, b) => a.end[0] - b.end[0])
-  const lastX = [-99, -99]
+  // Корни по горизонтали, внутри корня — по порядку линий слева направо
+  const byRoot = new Map<string, { l: CanalLine; end: Pt }[]>()
+  for (const l of lines) {
+    const apex = at(l.apex)
+    const key = `${l.root}:${apex[0].toFixed(1)}`
+    const list = byRoot.get(key) ?? []
+    list.push({ l, end: at(l.end) })
+    byRoot.set(key, list)
+  }
+  const groups = [...byRoot.values()].map((g) => ({ g: g.sort((a, b) => a.end[0] - b.end[0]), apex: at(g[0]!.l.apex) }))
+    .sort((a, b) => a.apex[0] - b.apex[0])
+  // Ряды: в каждом — занятые отрезки по x; подпись встаёт в первый ряд, где не налезает
+  const rows: [number, number][][] = []
+  const placed: { l: CanalLine; end: Pt; x: number; row: number; apexY: number }[] = []
+  for (const { g, apex } of groups) {
+    // Три канала в корне — в один ряд (блок сдвигается внутрь рисунка), четыре и больше — по два
+    const perRow = g.length === 3 ? 3 : 2
+    for (let start = 0, r = 0; start < g.length; start += perRow, r++) {
+      const items = g.slice(start, start + perRow)
+      let x0 = apex[0] - ((items.length - 1) / 2) * LABEL_W
+      const xN = x0 + (items.length - 1) * LABEL_W
+      if (x0 < LABEL_MIN) x0 = LABEL_MIN
+      else if (xN > LABEL_MAX) x0 -= xN - LABEL_MAX
+      const xs = items.map((_, k) => x0 + k * LABEL_W)
+      // Ряд целиком: налезает на подписи другого корня — весь ряд дальше от зуба
+      let row = r
+      while (xs.some((x) => (rows[row] ?? []).some(([a, b]) => x + LABEL_W / 2 > a && x - LABEL_W / 2 < b))) row++
+      xs.forEach((x, k) => {
+        ;(rows[row] ??= []).push([x - LABEL_W / 2, x + LABEL_W / 2])
+        placed.push({ l: items[k]!.l, end: items[k]!.end, x, row, apexY: apex[1] })
+      })
+    }
+  }
+  // Ряд один по высоте у всех корней: от самой дальней верхушки (подписи на одной линии читаются легче)
+  const edge = upper ? Math.min(...placed.map((p) => p.apexY)) : Math.max(...placed.map((p) => p.apexY))
   return (
     <g className="tg-canal-labels" data-part="canal-labels">
-      {placed.map(({ l, end }, i) => {
-        const x = Math.min(46, Math.max(-6, end[0]))
-        const row = x - lastX[0]! >= 13 ? 0 : 1
-        lastX[row] = x
-        const y = upper ? -20 + row * 11.5 : H + 7 + row * 11.5
-        const mm = l.canal.lengthMm != null ? formatMm(l.canal.lengthMm) : '—'
+      {placed.map(({ l, end, x, row, apexY }, i) => {
+        const mm = l.canal.lengthMm != null ? formatMm(l.canal.lengthMm) : null
+        // Верхний зуб: подписи над верхушкой, ряд 0 — ближе всего; нижний — под верхушкой
+        const near = upper ? Math.max(-26, edge - 2.5 - row * ROW_H) : Math.min(H + 26, edge + 2.5 + row * ROW_H)
+        const nameY = upper ? near - (mm ? 6.4 : 1) : near + 4.4
+        const leadFrom = upper ? near : near - 0.5
         return (
-          <g key={i}>
-            <path className="tg-canal-lead" d={`M${x} ${upper ? y + 7 : y - 5.5}L${end[0]} ${end[1]}`} />
-            <text x={x} y={y} textAnchor="middle"><tspan className="tg-canal-name">{l.canal.name}</tspan><tspan className="tg-canal-mm" x={x} dy="5.4">{mm}</tspan></text>
+          <g key={i} data-canal-label={l.canal.name}>
+            {/* Выноска — к концу линии канала; РДЗ не измерена (линия до середины корня) — только до верхушки корня */}
+            <path className="tg-canal-lead" d={`M${x} ${leadFrom}L${end[0]} ${l.measured ? end[1] : apexY}`} />
+            <text x={x} y={nameY} textAnchor="middle"><tspan className="tg-canal-name">{l.canal.name}</tspan>
+              {mm && <tspan className="tg-canal-mm" x={x} dy="5.4">{mm}</tspan>}</text>
           </g>
         )
       })}

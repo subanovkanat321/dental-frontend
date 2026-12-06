@@ -9032,6 +9032,33 @@
         }
       }
     },
+    "/api/purchases/{id}/link" : {
+      "post" : {
+        "tags" : [ "purchase-controller" ],
+        "operationId" : "link_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseViewsLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/promo-codes" : {
       "get" : {
         "tags" : [ "promo-code-controller" ],
@@ -10018,6 +10045,33 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ClinicPaymentsPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/clinics/{id}/lead-trust" : {
+      "post" : {
+        "tags" : [ "platform-controller" ],
+        "operationId" : "trustLead",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformServiceClinicRow"
                 }
               }
             }
@@ -11215,7 +11269,7 @@
     "/api/patients/{patientId}/files/{fileId}/link" : {
       "post" : {
         "tags" : [ "file-link-controller" ],
-        "operationId" : "link_1",
+        "operationId" : "link_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -16075,6 +16129,43 @@
         }
       }
     },
+    "/api/appointments/{id}/send-bundle/preview" : {
+      "post" : {
+        "tags" : [ "visit-bundle-controller" ],
+        "operationId" : "preview_9",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitBundlesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitBundlesPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/review-link" : {
       "get" : {
         "tags" : [ "review-link-controller" ],
@@ -16986,10 +17077,70 @@
         }
       }
     },
+    "/web/o/{token}" : {
+      "get" : {
+        "tags" : [ "supplier-order-controller" ],
+        "operationId" : "page_1",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplierOrderViewsPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "supplier-order-controller" ],
+        "operationId" : "update_31",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplierOrderViewsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplierOrderViewsPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/x/{token}" : {
       "get" : {
         "tags" : [ "file-page-controller" ],
-        "operationId" : "page_1",
+        "operationId" : "page_2",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -17271,7 +17422,7 @@
     "/web/prices/{slug}" : {
       "get" : {
         "tags" : [ "price-controller" ],
-        "operationId" : "page_2",
+        "operationId" : "page_3",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -17359,7 +17510,7 @@
     "/web/pay/{token}" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "page_3",
+        "operationId" : "page_4",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -17555,7 +17706,7 @@
     "/web/doctor" : {
       "get" : {
         "tags" : [ "doctor-page-controller" ],
-        "operationId" : "page_4",
+        "operationId" : "page_5",
         "parameters" : [ {
           "name" : "code",
           "in" : "query",
@@ -17589,7 +17740,7 @@
     "/web/doc/{token}" : {
       "get" : {
         "tags" : [ "doc-page-controller" ],
-        "operationId" : "page_5",
+        "operationId" : "page_6",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -17947,7 +18098,7 @@
     "/web/articles/{slug}" : {
       "get" : {
         "tags" : [ "article-controller" ],
-        "operationId" : "page_6",
+        "operationId" : "page_7",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -19885,7 +20036,7 @@
     "/api/patients/{id}/referral/link" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "link_2",
+        "operationId" : "link_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24588,6 +24739,12 @@
           },
           "priceUnit" : {
             "type" : "string"
+          },
+          "perCanal" : {
+            "type" : "boolean"
+          },
+          "canalWork" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "active", "durationMinutes", "id", "name" ]
@@ -26559,6 +26716,12 @@
           },
           "perTooth" : {
             "type" : "boolean"
+          },
+          "canalWork" : {
+            "type" : "boolean"
+          },
+          "perCanal" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "perTooth", "stage", "title" ]
@@ -26735,6 +26898,10 @@
           "priority" : {
             "type" : "string",
             "enum" : [ "URGENT", "DESIRED", "LATER" ]
+          },
+          "canals" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -26812,6 +26979,14 @@
           "priority" : {
             "type" : "string",
             "enum" : [ "URGENT", "DESIRED", "LATER" ]
+          },
+          "canals" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "canalPriceSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "id", "stage" ]
@@ -30524,6 +30699,10 @@
           "priority" : {
             "type" : "string",
             "enum" : [ "URGENT", "DESIRED", "LATER" ]
+          },
+          "canals" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -31855,6 +32034,9 @@
             "items" : {
               "$ref" : "#/components/schemas/PurchaseViewsSendLine"
             }
+          },
+          "note" : {
+            "type" : "string"
           }
         },
         "required" : [ "supplierId" ]
@@ -31903,9 +32085,16 @@
           "lastPriceSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "supplierPriceSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outOfStock" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "name", "quantity", "supplyId", "unit" ]
+        "required" : [ "id", "name", "outOfStock", "quantity", "supplyId", "unit" ]
       },
       "PurchaseViewsOrderView" : {
         "properties" : {
@@ -31941,6 +32130,31 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "supplierStatus" : {
+            "type" : "string"
+          },
+          "supplierEta" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "supplierComment" : {
+            "type" : "string"
+          },
+          "supplierAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "linkExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "items" : {
             "type" : "array",
             "items" : {
@@ -31948,7 +32162,7 @@
             }
           }
         },
-        "required" : [ "id", "items", "sentAt", "status", "supplierId", "supplierName" ]
+        "required" : [ "id", "items", "number", "sentAt", "status", "supplierId", "supplierName" ]
       },
       "PurchaseViewsSent" : {
         "properties" : {
@@ -31956,6 +32170,9 @@
             "$ref" : "#/components/schemas/PurchaseViewsOrderView"
           },
           "text" : {
+            "type" : "string"
+          },
+          "url" : {
             "type" : "string"
           }
         },
@@ -31991,6 +32208,21 @@
           }
         },
         "required" : [ "itemId", "received" ]
+      },
+      "PurchaseViewsLink" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "expiresAt", "text", "url" ]
       },
       "WhatsAppControllerDisconnect" : {
         "properties" : {
@@ -32492,6 +32724,13 @@
           "startStage" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "canals" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         }
       },
@@ -32614,6 +32853,13 @@
           "priority" : {
             "type" : "string",
             "enum" : [ "URGENT", "DESIRED", "LATER" ]
+          },
+          "canals" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
           }
         }
       },
@@ -35126,6 +35372,59 @@
         },
         "required" : [ "auto" ]
       },
+      "VisitBundlesPreview" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "parts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          },
+          "stars" : {
+            "type" : "boolean"
+          },
+          "separate" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "REPORT", "MEMO", "RECEIPT", "ACT", "PLAN" ]
+            }
+          },
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitBundlesResult"
+            }
+          },
+          "referral" : {
+            "$ref" : "#/components/schemas/VisitBundlesReferral"
+          }
+        },
+        "required" : [ "parts", "stars" ]
+      },
+      "VisitBundlesReferral" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          },
+          "added" : {
+            "type" : "boolean"
+          },
+          "daysAgo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bot" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "added", "bot", "on" ]
+      },
       "ReviewLinksSent" : {
         "properties" : {
           "text" : {
@@ -35626,6 +35925,120 @@
           }
         },
         "required" : [ "patientId" ]
+      },
+      "SupplierOrderViewsItemMark" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "outOfStock" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "SupplierOrderViewsUpdate" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "eta" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierOrderViewsItemMark"
+            }
+          }
+        }
+      },
+      "SupplierOrderViewsItem" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "outOfStock" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "outOfStock", "quantity", "unit" ]
+      },
+      "SupplierOrderViewsPage" : {
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "clinicAddress" : {
+            "type" : "string"
+          },
+          "clinicPhone" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierOrderViewsItem"
+            }
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "eta" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "clinicName", "expiresAt", "items", "number", "sentAt", "state" ]
       },
       "FileLinksPage" : {
         "properties" : {

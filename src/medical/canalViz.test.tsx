@@ -23,6 +23,7 @@ test('канал → корень по названию: верхний моля
   expect(canalRoot(26, 'дв')).toBe('db')
   expect(canalRoot(16, 'Н')).toBe('p')
   expect(canalRoot(36, 'МЛ')).toBe('m')
+  expect(canalRoot(46, 'МС')).toBe('m')
   expect(canalRoot(46, 'Д2')).toBe('d')
   expect(canalRoot(44, 'Я')).toBe('l')
   expect(canalRoot(14, 'Щ')).toBe('b')
@@ -98,11 +99,11 @@ test('длина линии: короткая РДЗ — канал кончае
   expect(end(23.5)).toBeLessThan(end())
 })
 
-test('окно зуба: крупно с подписями «МВ 20,5»; без РДЗ — прочерк', () => {
+test('окно зуба: крупно с подписями «МВ 20,5»; без РДЗ — только имя канала, без прочерка', () => {
   const { container } = render(<ToothPreview number={36} state="TREATING" endo="PULP_REMOVED" canals={LOWER_MOLAR} />)
   expect(container.querySelector('.tooth-preview')).toHaveClass('with-canals')
   const labels = [...container.querySelectorAll('[data-part=canal-labels] text')].map((t) => t.textContent)
-  expect(labels.sort()).toEqual(['Д—', 'МВ21', 'МЛ20,5'])
+  expect(labels.sort()).toEqual(['Д', 'МВ21', 'МЛ20,5'])
 })
 
 test('подпись для диктора: «…, 3 канала»; у удалённого — без каналов', () => {

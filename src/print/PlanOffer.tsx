@@ -8,6 +8,7 @@ import { DateInput } from '../layout/DateInput'
 import { stagesOf } from '../lib/planStages'
 import { totalsOf, totalText } from '../medical/stepDiscount'
 import { PriceCell } from '../medical/StepPrice'
+import { canalCount } from '../medical/canals'
 import { haptic, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { addDays, formatPhone, shortDate, somText, todayIn } from '../lib/time'
@@ -191,7 +192,7 @@ function OfferDoc({ steps, validUntil, duration, print = false }: { steps: Step[
               {st.items.map((s) => (
                 <tr key={s.id}>
                   <td>{s.tooth ? `Зуб ${s.tooth}` : '—'}</td>
-                  <td>{s.title}</td>
+                  <td>{s.title}{s.canals ? ` · ${canalCount(s.canals)}` : ''}</td>
                   <td className="r num"><PriceCell step={s} /></td>
                 </tr>
               ))}
@@ -226,7 +227,7 @@ function OfferVariants({ variants, validUntil, duration }: { variants: Variant[]
             <table aria-label={v.label}>
               <tbody>
                 {open.map((s) => (
-                  <tr key={s.id}><td>{s.tooth ? `Зуб ${s.tooth}` : '—'}</td><td>{s.title}</td>
+                  <tr key={s.id}><td>{s.tooth ? `Зуб ${s.tooth}` : '—'}</td><td>{s.title}{s.canals ? ` · ${canalCount(s.canals)}` : ''}</td>
                     <td className="r num"><PriceCell step={s} /></td></tr>
                 ))}
               </tbody>

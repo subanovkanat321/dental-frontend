@@ -11,9 +11,12 @@ import { suggestPriority, type Priority } from '../lib/planPriority'
 import { GENERAL, LAST, lastStage } from '../lib/planVariants'
 import { addDays, somText, todayIn } from '../lib/time'
 import { useDiscountPolicy } from '../schedule/discountDraft'
+import { PlanCanalsPicker } from './PlanCanalsPicker'
+import { usePlanCanals, type CanalsByTooth } from './planCanals'
 import { PriorityChips } from './PriorityChips'
 import { StepPrice, StepPriceText } from './StepPrice'
 import { defaultDue, EMPTY_PRICE, fromList, priceOf, type PriceDraft } from './stepDiscount'
+import { canalCount } from './canals'
 
 type Step = Schemas['TreatmentStepView']
 type Service = Schemas['ServiceTypeView']
@@ -99,6 +102,11 @@ export function PlanStepSheet({ patientId, teeth, steps, variantId, onClose, onA
   const stageNumber = stage === 'end' ? lastStage(steps) : Number(stage)
   const due = dueChosen ?? defaultDue(steps, stageNumber, today)
   const priced = priceOf(money, policy.data)
+  // Лечение каналов (V335): у каждого зуба — число каналов; «за один канал» — цена в поле за канал, сумма × каналов (сервер)
+  const [chosenCanals, setChosenCanals] = useState<CanalsByTooth>({})
+  const canalsOf = usePlanCanals(patientId, chosenCanals)
+  const canalWork = !general && (Boolean(service?.canalWork) || /канал/i.test(title))
+  const perCanal = canalWork && Boolean(service?.perCanal)
   const add = useMutation<Step[], ApiError>({
     mutationFn: () => {
       const body = {
@@ -107,8 +115,10 @@ export function PlanStepSheet({ patientId, teeth, steps, variantId, onClose, onA
       }
       const query = variantId != null ? { variantId } : undefined
       return teeth.length > 1
-        ? unwrap(api.POST('/api/patients/{patientId}/plan/batch', { params: { path: { patientId }, query }, body: { ...body, teeth } }))
-        : unwrap(api.POST('/api/patients/{patientId}/plan', { params: { path: { patientId }, query }, body: { ...body, tooth: teeth[0] } }))
+        ? unwrap(api.POST('/api/patients/{patientId}/plan/batch', { params: { path: { patientId }, query },
+          body: { ...body, teeth, canals: canalWork ? Object.fromEntries(teeth.map((t) => [t, canalsOf(t)])) : undefined } }))
+        : unwrap(api.POST('/api/patients/{patientId}/plan', { params: { path: { patientId }, query },
+          body: { ...body, tooth: teeth[0], canals: canalWork && teeth[0] != null ? canalsOf(teeth[0]) : undefined } }))
     },
     onSuccess: (fresh) => {
       if (service) remember(service.id)
@@ -179,7 +189,11 @@ export function PlanStepSheet({ patientId, teeth, steps, variantId, onClose, onA
         </div>
         <PriorityChips value={priority} onChange={setPriorityChosen}
           note={priorityChosen == null && suggested ? `Подобрано по услуге — поменяйте, если нужно` : undefined} />
-        <StepPrice value={money} onChange={setMoney} policy={policy.data} label={teeth.length > 1 ? 'Цена за зуб' : 'Цена'} />
+        {canalWork && (
+          <PlanCanalsPicker teeth={teeth} count={canalsOf} onChange={(t, n) => setChosenCanals({ ...chosenCanals, [t]: n })}
+            hint={perCanal ? 'Цена по прайсу — за один канал: сумму × каналов посчитает сервер' : undefined} />
+        )}
+        <StepPrice value={money} onChange={setMoney} policy={policy.data} label={perCanal ? 'Цена за канал' : teeth.length > 1 ? 'Цена за зуб' : 'Цена'} />
         {service?.durationMinutes ? <p className="hint small">⏱ По прайсу на приём — {service.durationMinutes} мин</p> : null}
         <div className="plan-step-fields plan-step-who">
           <label className="field"><span>Врач</span>
@@ -200,9 +214,16 @@ export function PlanStepSheet({ patientId, teeth, steps, variantId, onClose, onA
             {dueChosen == null && <span className="hint small">По умолчанию: этап 1 — через неделю, каждый следующий — +2 недели</span>}
           </div>
         </div>
-        {teeth.length > 1 && each > 0 && (
+        {perCanal && each > 0 ? (
+          <p className="hint small num plan-canals-sum">
+            {teeth.map((t) => `${t}: ${somText(each)} × ${canalCount(canalsOf(t))}`).join(' · ')}
+            {' = '}<b>{somText(teeth.reduce((sum, t) => sum + each * canalsOf(t), 0))}</b>
+            <span> — примерно, точную сумму поставит сервер</span>
+          </p>
+        ) : teeth.length > 1 && each > 0 && (
           <p className="hint small num">{somText(each)} × {teeth.length} зуба = <b>{somText(each * teeth.length)}</b></p>
         )}
+
         {missing && <p className="error" role="alert">Впишите, что сделать, — или выберите услугу из прайса</p>}
         {add.error && <p className="error" role="alert">{Object.values(add.error.fieldErrors)[0] ?? add.error.message}</p>}
         <div className="actions">

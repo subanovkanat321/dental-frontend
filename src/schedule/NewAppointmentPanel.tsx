@@ -628,7 +628,9 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
       if (picks.length === 0) return { serviceTypeId: id }
       const planStepIds = picks.flatMap((p) => p.stepIds)
       if (!picks.every((p) => p.known)) return { serviceTypeId: id, planStepIds }
-      return { serviceTypeId: id, qty: qtyOf(id), teeth: [...new Set(picks.flatMap((p) => p.teeth))], planStepIds }
+      // Цена «за один канал» (V335): количество — по каналам этапов, считает сервер
+      const perCanal = activeServices.find((sv) => sv.id === id)?.perCanal
+      return { serviceTypeId: id, qty: perCanal ? undefined : qtyOf(id), teeth: [...new Set(picks.flatMap((p) => p.teeth))], planStepIds }
     })
   }
 
