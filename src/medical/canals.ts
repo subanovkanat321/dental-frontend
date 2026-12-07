@@ -17,18 +17,19 @@ function upper(n: number): boolean {
 }
 
 /**
- * Готовые названия каналов по типу зуба (FDI) и с чего начинать, когда врач нажал «＋ Каналы»:
- * верхний моляр — МВ, ДВ, Н (+ МВ2), нижний — МВ, МЛ, Д (+ Д2), верхний первый премоляр — Щ и Н,
- * остальные премоляры — один «К» (можно добавить Щ и Н/Я), резцы и клыки — «К». Своё название — всегда можно.
+ * Готовые названия каналов по типу зуба (FDI) и с чего начинать, когда врач нажал «＋ Каналы» — латиницей, как в
+ * международной записи (врачи, 2026-12-07): верхний моляр — MB, DB, P (+ MB2), нижний — MB, ML, D (+ D2), верхний первый
+ * премоляр — B и P, остальные премоляры — один «C» (можно добавить B и P/L), резцы и клыки — «C». Своё название — всегда
+ * можно; записанные раньше кириллицей (МВ, ДВ, Н, К…) остаются и рисуются в своём корне (canalRoot).
  */
 export function canalPresets(n: number): { names: string[]; start: string[] } {
   const pos = n % 10
   const primary = Math.floor(n / 10) >= 5
   const molar = primary ? pos >= 4 : pos >= 6
-  if (molar) return upper(n) ? { names: ['МВ', 'МВ2', 'ДВ', 'Н'], start: ['МВ', 'ДВ', 'Н'] } : { names: ['МВ', 'МЛ', 'Д', 'Д2'], start: ['МВ', 'МЛ', 'Д'] }
-  if (!primary && pos === 4 && upper(n)) return { names: ['Щ', 'Н'], start: ['Щ', 'Н'] }
-  if (!primary && (pos === 4 || pos === 5)) return { names: ['К', 'Щ', upper(n) ? 'Н' : 'Я'], start: ['К'] }
-  return { names: ['К'], start: ['К'] }
+  if (molar) return upper(n) ? { names: ['MB', 'MB2', 'DB', 'P'], start: ['MB', 'DB', 'P'] } : { names: ['MB', 'ML', 'D', 'D2'], start: ['MB', 'ML', 'D'] }
+  if (!primary && pos === 4 && upper(n)) return { names: ['B', 'P'], start: ['B', 'P'] }
+  if (!primary && (pos === 4 || pos === 5)) return { names: ['C', 'B', upper(n) ? 'P' : 'L'], start: ['C'] }
+  return { names: ['C'], start: ['C'] }
 }
 
 /** «1 канал», «3 канала», «5 каналов». */
@@ -99,7 +100,7 @@ export function canalsText(canals?: readonly Canal[] | null): string {
   return `${canalCount(canals.length)} · ${canals.map((c) => (c.lengthMm != null ? `${c.name}\u00a0${formatMm(c.lengthMm)}` : c.name)).join(' · ')}\u00a0мм`
 }
 
-/** Подробно — в медкарте: «3 канала: МВ 20,5 мм #25 (щёчный бугор) · ДВ 20 мм · Н 22 мм». */
+/** Подробно — в медкарте: «3 канала: MB 20,5 мм #25 (щёчный бугор) · DB 20 мм · P 22 мм». */
 export function canalsDetail(canals?: readonly Canal[] | null): string {
   if (!canals?.length) return ''
   return `${canalCount(canals.length)}: ${canals.map((c) => [c.name, c.lengthMm != null ? `${formatMm(c.lengthMm)}\u00a0мм` : '',
