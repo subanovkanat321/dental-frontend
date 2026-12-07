@@ -39,6 +39,12 @@ export function createMaterials() {
     gumJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.14, sheen: 0.35, sheenColor: new THREE.Color('#ffc6cc'), side: THREE.DoubleSide }),
     // Кость «как на снимке»: полупрозрачная, со своим тёплым свечением — иначе на тёмном фоне она серая
     boneGlass: phys({ color: '#fff3dc', emissive: new THREE.Color('#e9d5ad'), emissiveIntensity: 0.7, roughness: 0.85, transparent: true, opacity: 0.72, depthWrite: false }),
+    // Кость челюстей на «Челюсти» — прозрачнее: сквозь неё видны корни и нерв в канале
+    jawBone: phys({ color: '#fff3dc', emissive: new THREE.Color('#e9d5ad'), emissiveIntensity: 0.5, roughness: 0.85, transparent: true, opacity: 0.3, depthWrite: false }),
+    // Стенка нижнечелюстного канала — тёмная полупрозрачная трубка вокруг нерва
+    canal: phys({ color: '#9c6b45', roughness: 0.7, transparent: true, opacity: 0.32, depthWrite: false }),
+    // Гайморова пазуха — полость с воздухом: голубоватая, почти прозрачная
+    sinus: phys({ color: '#cfeaf6', emissive: new THREE.Color('#5aa7c8'), emissiveIntensity: 0.3, roughness: 0.3, transparent: true, opacity: 0.3, depthWrite: false }),
   }
   // «Живая» поверхность (surface.ts). AO — только у сеток из воркера: у них есть атрибут ao
   applySurface(m.enamel, { kind: 'enamel', ao: true, sss: 0.45, sssColor: '#ffe2cc' })

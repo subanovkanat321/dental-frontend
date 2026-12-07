@@ -320,7 +320,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const c = CAMERAS[v]
     const dir = new THREE.Vector3(...c.pos).sub(new THREE.Vector3(...c.target)).normalize()
     // Дистальный и мезиальный прикус видно сбоку: челюсть — вполоборота
-    if (v === 'jaw') dir.applyAxisAngle(UP, SIDE_BITES.includes(bite) ? SIDE_YAW : 0)
+    // С костью и нервом — тоже вполоборота (слева у пациента): канал под молярами спереди закрывают зубы
+    if (v === 'jaw') dir.applyAxisAngle(UP, SIDE_BITES.includes(bite) ? SIDE_YAW : roots ? ROOTS_YAW : 0)
     const fallback = { target: new THREE.Vector3(...c.target), dir, distance: startDistance(c) }
     // Челюсть — всегда по раскрытому положению: смыкание и вид прикуса камеру не двигают
     const model = custom ? [] : v === 'jaw' && jaw ? jaw.withFitPose(() => modelPoints(v)) : modelPoints(v)
@@ -508,8 +509,12 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const r = canvas.getBoundingClientRect()
     raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera)
     if (view === 'jaw' && jaw) {
-      const hit = raycaster.intersectObjects(jaw.teeth, false)[0]
-      if (hit) cb.onPickTooth(hit.object.userData.fdi as number)
+      // Кость полупрозрачная и обнимает корни: сначала то, что внутри неё (зуб, нерв, пазуха), кость — если больше ничего
+      const hits = raycaster.intersectObjects([...jaw.teeth, ...jaw.pickable()], false)
+      const hit = hits.find((h) => h.object.userData.part !== 'jawbone') ?? hits[0]
+      if (!hit) return
+      if (hit.object.userData.fdi != null) cb.onPickTooth(hit.object.userData.fdi as number)
+      else cb.onPickPart(hit.object.userData.part as PartId)
     } else if (view === 'tooth') {
       const hit = raycaster.intersectObjects(tooth.root.children.filter((o) => o.visible), true)[0]
       const part = hit && MESH_PART[hit.object.name]
@@ -575,7 +580,11 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     // Метки: проекция на экран. На разрезе метка лежит на плоскости среза — с обратной стороны не видна
     const w = canvas.clientWidth, h = canvas.clientHeight
     // Челюсть: метка выбранного зуба едет вместе с нижней челюстью (смыкание, вид прикуса)
-    const live = view === 'jaw' && jaw && !custom && tooth_fdi != null && anchors.length === 1 ? [jaw.labelPoint(tooth_fdi)] : anchors
+    // Метки кости и нерва на нижней челюсти — тоже с ней
+    const tip = view === 'jaw' && tooth_fdi != null ? toothTip(tooth_fdi) : null
+    const live = view === 'jaw' && jaw && !custom
+      ? anchors.map((a) => (tip && a[0] === tip[0] && a[1] === tip[1] && a[2] === tip[2] ? jaw!.labelPoint(tooth_fdi!) : jaw!.livePoint(a)))
+      : anchors
     const points = live.map(([x, y, z]) => {
       v3.set(x, y, z).project(camera)
       let visible = v3.z < 1
@@ -623,7 +632,10 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     setRoots(show) {
       roots = show
       jaw?.setRoots(show)
-      if (view === 'jaw') refit()
+      if (view !== 'jaw') return
+      // Ракурс поменялся (спереди ↔ вполоборота к нерву) — облететь, если пациент сам не крутил модель
+      if (jaw && !userMoved && !custom && !SIDE_BITES.includes(bite)) flyTo('jaw')
+      else refit()
     },
     setBite(next) {
       const turn = SIDE_BITES.includes(next) !== SIDE_BITES.includes(bite)
@@ -699,6 +711,8 @@ const UP = new THREE.Vector3(0, 1, 0)
 /** Прикусы, которые показываем вполоборота (сдвиг челюсти вперёд-назад спереди не виден), и угол поворота. */
 const SIDE_BITES: readonly BiteType[] = ['distal', 'mesial']
 const SIDE_YAW = 1.2
+/** «Корни и нерв»: поворот к левой стороне пациента — видно тело челюсти и канал под молярами. */
+const ROOTS_YAW = 0.75
 
 /** В системе выключены анимации — переходы челюстей сразу в конечное положение. */
 function reducedMotion(): boolean {

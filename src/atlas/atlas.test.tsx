@@ -299,11 +299,41 @@ describe('<Atlas />', () => {
       expect(screen.getByRole('heading', { name: '11 — центральный резец, верх справа' })).toBeInTheDocument()
     })
 
-    it('челюсть: сетка номеров свёрнута под «Зуб по номеру», рядом — «Корни»', async () => {
+    it('челюсть: «Корни и нерв» — метки кости, нерва и пазухи; нажали на нерв — его подпись', async () => {
+      render(<Atlas initialView="jaw" />)
+      await waitForSlow(() => expect(engine.api).not.toBeNull())
+      expect(screen.queryByRole('button', { name: /Нижнечелюстной нерв/ })).toBeNull()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Корни и нерв' }))
+      expect(engine.api!.setRoots).toHaveBeenLastCalledWith(true)
+      fireEvent.click(screen.getByRole('button', { name: 'нерв. Нижнечелюстной нерв' }))
+      expect(screen.getByRole('heading', { name: 'Нижнечелюстной нерв' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'кость. Кость челюсти' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'пазуха. Гайморова пазуха' })).toBeInTheDocument()
+      // Нажатие на модель: пазуха (движок нашёл часть лучом), потом зуб — подпись зуба
+      act(() => engine.cb!.onPickPart('sinus'))
+      expect(screen.getByRole('heading', { name: 'Гайморова пазуха' })).toBeInTheDocument()
+      act(() => engine.cb!.onPickTooth(38))
+      expect(screen.getByRole('heading', { name: /^38 — / })).toBeInTheDocument()
+      // Выключили — меток кости и нерва нет
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Корни и нерв' }))
+      expect(engine.api!.setRoots).toHaveBeenLastCalledWith(false)
+      expect(screen.queryByRole('button', { name: /Нижнечелюстной нерв/ })).toBeNull()
+    })
+
+    it('зуб мудрости: «Корни близко к нерву» — в движок, метка нерва видна сразу', async () => {
+      render(<Atlas initialView="wisdom" />)
+      await waitForSlow(() => expect(engine.api).not.toBeNull())
+      expect(screen.getByRole('button', { name: 'нерв. Нижнечелюстной нерв' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Корни близко к нерву' }))
+      expect(engine.api!.setWisdom).toHaveBeenLastCalledWith('nerve')
+      expect(screen.getByRole('heading', { name: 'Зуб мудрости: Корни близко к нерву' })).toBeInTheDocument()
+    })
+
+    it('челюсть: сетка номеров свёрнута под «Зуб по номеру», рядом — «Корни и нерв»', async () => {
       render(<Atlas initialView="jaw" />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
       expect(screen.queryByRole('button', { name: '36' })).toBeNull()
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Корни' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Корни и нерв' }))
       expect(engine.api!.setRoots).toHaveBeenLastCalledWith(true)
       const toggle = screen.getByRole('button', { name: /Зуб по номеру/ })
       expect(toggle).toHaveAttribute('aria-expanded', 'false')

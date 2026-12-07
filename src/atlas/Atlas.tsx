@@ -77,7 +77,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   }
   const t = UI[lang]
 
-  const labels = useMemo(() => atlasLabels(view, mode, fdi, wisdom, lang), [view, mode, fdi, wisdom, lang])
+  const labels = useMemo(() => atlasLabels(view, mode, fdi, wisdom, lang, roots), [view, mode, fdi, wisdom, lang, roots])
 
   // Движок: создаём один раз (three.js — динамическим import), убираем при закрытии (dispose)
   useEffect(() => {
@@ -97,7 +97,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
             }
           },
           onLoading: (loading) => setStatus((st) => (st === 'error' ? st : loading ? 'loading' : 'ready')),
-          onPickTooth: (code) => setFdi(code),
+          onPickTooth: (code) => { setFdi(code); setPart(null) },
           onPickPart: (p) => setPart((cur) => (cur === p ? null : p)),
           onError: (message) => {
             setError(message)
@@ -149,8 +149,17 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const info = infoText(view, mode, stage, part, fdi, wisdom, lang)
   const biteInfo = BITES.find((b) => b.id === bite)!
   // Телефон, челюсть без выбранного зуба: в карточке под моделью — прикус (3 строки и «ещё»), а не подсказка
-  const biteCard = narrow && view === 'jaw' && fdi == null && status !== 'nogl'
+  const biteCard = narrow && view === 'jaw' && fdi == null && part == null && status !== 'nogl'
   const phoneInfo = biteCard ? { name: `${t.bite}: ${biteInfo[lang].name.toLowerCase()}`, text: biteInfo[lang].text } : info
+  /** «Корни и нерв»: вместе с корнями — кость, канал с нервом и пазухи; скрыли — подпись кости/нерва убрать. */
+  const toggleRoots = (show: boolean) => {
+    setRoots(show)
+    setPart(null)
+  }
+  const chooseTooth = (code: number) => {
+    setFdi(fdi === code ? null : code)
+    setPart(null)
+  }
   const chooseBite = (b: BiteType) => {
     setBite(b)
     // Прикус видно только при сомкнутых зубах
@@ -278,7 +287,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
                 <button type="button" className="atlas-fdi-toggle" aria-expanded={fdiOpen} onClick={() => setFdiOpen(!fdiOpen)}>
                   {t.pickTooth} <span aria-hidden="true">{fdiOpen ? '⌄' : '›'}</span>
                 </button>
-                <label className="atlas-check"><input type="checkbox" checked={roots} onChange={(e) => setRoots(e.target.checked)} /> {t.rootsShort}</label>
+                <label className="atlas-check"><input type="checkbox" checked={roots} onChange={(e) => toggleRoots(e.target.checked)} /> {t.rootsShort}</label>
               </div>
             )}
             {/* Зубная формула как у стоматологов: верх 18…11 | 21…28, низ 48…41 | 31…38 (правая сторона пациента —
@@ -290,13 +299,13 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
                   <div key={h} className={h === 1 ? 'atlas-fdi-half mid' : 'atlas-fdi-half'}>
                     {half.map((code) => (
                       <button key={code} type="button" className={fdi === code ? 'active' : undefined} aria-pressed={fdi === code}
-                        onClick={() => setFdi(fdi === code ? null : code)}>{code}</button>
+                        onClick={() => chooseTooth(code)}>{code}</button>
                     ))}
                   </div>
                 ))}
               </div>
             ))}
-            {!narrow && <label className="atlas-check"><input type="checkbox" checked={roots} onChange={(e) => setRoots(e.target.checked)} /> {t.roots}</label>}
+            {!narrow && <label className="atlas-check"><input type="checkbox" checked={roots} onChange={(e) => toggleRoots(e.target.checked)} /> {t.roots}</label>}
           </div>
         )}
         {view === 'wisdom' && (

@@ -365,14 +365,19 @@ function jitter(fdi: number, salt: number): number {
   return (s - Math.floor(s)) * 2 - 1
 }
 
-export function toothPlacement(fdi: number, metrics: ShapeMetrics = ATLAS_METRICS): Placement {
-  const upper = isUpper(fdi)
+/** Где зуб на дуге: s — середина коронки, мм вдоль дуги от середины, w — ширина коронки, мм. */
+export function toothArc(fdi: number): { s: number; w: number } {
   const n = fdi % 10
-  const widths = WIDTH_MM[upper ? 'upper' : 'lower']
+  const widths = WIDTH_MM[isUpper(fdi) ? 'upper' : 'lower']
   let s = 0
   for (let i = 0; i < n - 1; i++) s += widths[i]! + 0.25
   const w = widths[n - 1]!
-  s += w / 2
+  return { s: s + w / 2, w }
+}
+
+export function toothPlacement(fdi: number, metrics: ShapeMetrics = ATLAS_METRICS): Placement {
+  const upper = isUpper(fdi)
+  const { s, w } = toothArc(fdi)
   // Нижняя дуга чуть уже и короче — нижние резцы стоят за верхними
   const a = archAt(s, upper ? 1 : 0.94)
   const shape = shapeOf(fdi)
@@ -382,7 +387,7 @@ export function toothPlacement(fdi: number, metrics: ShapeMetrics = ATLAS_METRIC
   const spee = -1.3 * Math.exp(-(((s - 22) / 12) ** 2)) * MM
   const crownH = metrics[shape].crownH * scale
   const y = upper ? JAW_GAP + crownH + spee : -JAW_GAP - crownH + spee
-  const [tip, torque] = ANGLES[upper ? 'upper' : 'lower'][n - 1]!
+  const [tip, torque] = ANGLES[upper ? 'upper' : 'lower'][(fdi % 10) - 1]!
   return {
     x: side * a.x * MM,
     y,
@@ -411,6 +416,8 @@ export const WISDOM_POSES: Record<WisdomPosition, { x: number; y: number; tilt: 
   mesial: { x: 1.3, y: -0.62, tilt: 0.8 },
   horizontal: { x: 1.2, y: -1.0, tilt: Math.PI / 2 },
   impacted: { x: 1.24, y: -1.2, tilt: 0.08 },
+  // Прорезался не до конца и сидит глубже: верхушки корней касаются канала с нервом (boneModel.wisdomRootGap)
+  nerve: { x: 1.18, y: -0.3, tilt: 0.12 },
 }
 export const WISDOM_SCALE = 0.86
 /** Соседи: 47 (второй моляр) и край 46. */

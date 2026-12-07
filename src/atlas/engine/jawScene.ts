@@ -5,6 +5,8 @@ import type { WisdomPosition } from '../content'
 import { ALL_FDI, fdiToIndex, isUpper } from '../fdi'
 import { anteriorShift, ease, upperSideShift, HINGE, lerpPose, lowerMotion, lowerPoint, poseOf, type BiteType, type JawPose } from '../geometry/bite'
 import { shapeOf, toothPlacement, toothTip, WISDOM_BONE_TOP, WISDOM_NEIGHBOURS, WISDOM_POSES, WISDOM_SCALE, type JawShape } from '../geometry/jawModel'
+import { WISDOM_BONE, WISDOM_CANAL_Y } from '../geometry/boneModel'
+import { createLowerBone, createUpperBone, createWisdomCanal } from './boneScene'
 import type { Materials } from './materials'
 import { cloneSurface, applySurface } from './surface'
 
@@ -53,6 +55,19 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     mesh.receiveShadow = true
     ;(i === 0 ? upperJaw : lowerJaw).add(mesh)
   })
+  // Кость челюстей с каналом и нервом (нижняя) и пазухами (верхняя): видна вместе с корнями
+  const bones = [createUpperBone(m), createLowerBone(m)]
+  bones.forEach((b, i) => {
+    b.root.visible = false
+    ;(i === 0 ? upperJaw : lowerJaw).add(b.root)
+  })
+  // Кость гнётся вместе с передними зубами, как десна: [геометрия, верхняя ли, исходные вершины]
+  const bendable = [
+    ...gums.map((g, i) => ({ geo: g, upper: i === 0, base: gumBase[i]! })),
+    ...bones.flatMap((b, i) => b.bendable.map((g) => ({ geo: g, upper: i === 0, base: Float32Array.from(g.getAttribute('position').array) }))),
+  ]
+  const pickable = bones.flatMap((b) => b.pickable)
+  let roots = false
   let selected: number | null = null
 
   // Положение челюстей: плавный переход from → to за `duration` секунд с момента `since`
@@ -85,13 +100,12 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
       t.group.position.y = t.y + anteriorShift(t.z, t.upper, p)
       t.group.position.x = t.x + (t.upper ? upperSideShift(t.x, t.z, p) : 0)
     }
-    gums.forEach((geo, i) => {
+    bendable.forEach(({ geo, upper, base }) => {
       const pos = geo.getAttribute('position') as THREE.BufferAttribute
-      const base = gumBase[i]!
       const arr = pos.array as Float32Array
       for (let v = 0; v < arr.length; v += 3) {
-        arr[v + 1] = base[v + 1]! + anteriorShift(base[v + 2]!, i === 0, p)
-        if (i === 0) arr[v] = base[v]! + upperSideShift(base[v]!, base[v + 2]!, p)
+        arr[v + 1] = base[v + 1]! + anteriorShift(base[v + 2]!, upper, p)
+        if (upper) arr[v] = base[v]! + upperSideShift(base[v]!, base[v + 2]!, p)
       }
       pos.needsUpdate = true
       geo.computeVertexNormals()
@@ -113,13 +127,17 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
   return {
     root,
     teeth,
+    /** Кость, нерв, пазуха — для нажатия; пусто, пока они скрыты (луч three.js видимость не проверяет). */
+    pickable: () => (roots ? pickable : []),
     select(fdi: number | null) {
       if (selected != null) teeth[selected]!.material = m.toothJaw
       selected = fdi == null ? null : fdiToIndex(fdi)
       if (selected != null) teeth[selected]!.material = highlight
     },
-    /** Корни видны сквозь полупрозрачную десну. */
+    /** Корни видны сквозь полупрозрачную десну, вместе с ними — кость челюстей, канал с нервом и пазухи. */
     setRoots(show: boolean) {
+      roots = show
+      for (const b of bones) b.root.visible = show
       m.gumJaw.transparent = show
       m.gumJaw.opacity = show ? 0.38 : 1
       m.gumJaw.depthWrite = !show
@@ -155,6 +173,10 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
       const at: [number, number, number] = [x + (upper ? upperSideShift(p.x, p.z, pose) : 0), y + (gumY - y) * pose.closed + shift, z]
       return upper ? at : lowerPoint(at, pose)
     },
+    /** Где сейчас точка модели (метка кости, нерва): нижняя челюсть (y < 0) двигается при смыкании. */
+    livePoint(at: readonly [number, number, number]): [number, number, number] {
+      return at[1] < 0 ? lowerPoint(at, pose) : [at[0], at[1], at[2]]
+    },
     /** На время подгонки камеры — раскрытое положение: смыкание и вид прикуса не двигают камеру. */
     withFitPose<T>(fn: () => T): T {
       const keep = pose
@@ -176,6 +198,7 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     },
     dispose() {
       for (const g of gums) g.dispose()
+      for (const b of bones) b.dispose()
       highlight.dispose()
     },
   }
@@ -286,7 +309,8 @@ function smoothProfile(points: [number, number][]): [number, number][] {
 
 /**
  * Сцена «зуб мудрости»: участок нижней челюсти сбоку — 46, 47 и 48 в полупрозрачной кости
- * (как на снимке, видны корни). Положение 48 меняется плавно.
+ * (как на снимке, видны корни), под корнями — канал с нижнечелюстным нервом. Положение 48 и высота канала
+ * меняются плавно.
  */
 export function createWisdomScene(m: Materials, shapes: Map<string, THREE.BufferGeometry>) {
   const root = new THREE.Group()
@@ -307,10 +331,12 @@ export function createWisdomScene(m: Materials, shapes: Map<string, THREE.Buffer
   wisdom.castShadow = true
   root.add(wisdom)
 
-  const boneGeo = new RoundedBoxGeometry(5.2, 2.9, 1.5, 4, 0.18)
-  boneGeo.translate(0.5, WISDOM_BONE_TOP - 1.45, 0)
-  const gumGeo = new RoundedBoxGeometry(5.26, 0.34, 1.56, 4, 0.15)
-  gumGeo.translate(0.5, WISDOM_BONE_TOP + 0.02, 0)
+  // Кость глубже корней: под ними — канал с нервом (у положения «в кости» он ниже всего)
+  const { x0, x1, height, depth } = WISDOM_BONE
+  const boneGeo = new RoundedBoxGeometry(x1 - x0, height, depth, 4, 0.18)
+  boneGeo.translate((x0 + x1) / 2, WISDOM_BONE_TOP - height / 2, 0)
+  const gumGeo = new RoundedBoxGeometry(x1 - x0 + 0.06, 0.34, depth + 0.06, 4, 0.15)
+  gumGeo.translate((x0 + x1) / 2, WISDOM_BONE_TOP + 0.02, 0)
   geos.push(boneGeo, gumGeo)
   // У коробки-десны нет цвета по вершинам — свой однотонный цвет
   const gumMat = applySurface(m.gumJaw.clone(), { kind: 'gum', sss: 0.6, sssColor: '#ff7a70' })
@@ -324,31 +350,39 @@ export function createWisdomScene(m: Materials, shapes: Map<string, THREE.Buffer
   bone.renderOrder = 2
   gum.renderOrder = 3
   root.add(bone, gum)
+  const canal = createWisdomCanal(m)
+  root.add(canal.root)
 
-  let from = { ...WISDOM_POSES.vertical }
-  let to = { ...WISDOM_POSES.vertical }
+  type Pose = { x: number; y: number; tilt: number; canal: number }
+  const poseOfPos = (pos: WisdomPosition): Pose => ({ ...WISDOM_POSES[pos], canal: WISDOM_CANAL_Y[pos] })
+  let from = poseOfPos('vertical')
+  let to = from
   let since = -10
-  const place = (p: { x: number; y: number; tilt: number }) => {
+  let current = from
+  const place = (p: Pose) => {
+    current = p
     wisdom.position.set(p.x, p.y, 0)
     wisdom.rotation.set(0, 0, p.tilt)
+    canal.root.position.y = p.canal
   }
   place(to)
 
   return {
     root,
     setPosition(pos: WisdomPosition, time: number) {
-      from = { x: wisdom.position.x, y: wisdom.position.y, tilt: wisdom.rotation.z }
-      to = { ...WISDOM_POSES[pos] }
+      from = current
+      to = poseOfPos(pos)
       since = time
     },
     update(time: number) {
       const k = Math.min(1, (time - since) / 0.9)
       const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2
-      place({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, tilt: from.tilt + (to.tilt - from.tilt) * e })
+      place({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, tilt: from.tilt + (to.tilt - from.tilt) * e, canal: from.canal + (to.canal - from.canal) * e })
       wisdomMat.emissiveIntensity = 0.15 + 0.12 * Math.sin(time * 3)
     },
     dispose() {
       for (const g of geos) g.dispose()
+      canal.dispose()
       wisdomMat.dispose()
       gumMat.dispose()
     },

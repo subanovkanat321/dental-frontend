@@ -188,6 +188,8 @@ const PART_MATERIALS: Record<PartId, readonly (keyof Materials)[]> = {
   vessels: ['artery', 'vein', 'nerve'], cementum: ['cementum'], pdl: ['pdl'], bone: ['cortical', 'spongy'],
   gum: ['gum'], caries: ['caries', 'cariesSpot'], file: ['steel', 'handle'], gutta: ['gutta'], access: ['enamel', 'dentin'],
   filling: ['filling'], crown: ['ceramic'], implant: ['titanium'], abutment: ['titaniumDark'],
+  // Части «Челюсти» и «Зуба мудрости»: на разрезе их нет; у кости и пазухи своё свечение — его не трогаем
+  jawbone: [], nerve: [], sinus: [],
 }
 const HIGHLIGHTABLE = [...new Set(Object.values(PART_MATERIALS).flat())]
 
