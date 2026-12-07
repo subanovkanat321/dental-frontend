@@ -1,7 +1,15 @@
-/* Кружок WhatsApp справа внизу каталога (HelpFab). Над нижней панелью Safari — отступ safe-area. */
+/* Кружок WhatsApp справа внизу каталога (HelpFab): нажатие — два небольших пункта над ним. Над панелью Safari — safe-area. */
 .help-fab { position: fixed; right: 16px; bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); z-index: 50;
-  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.help-fab-btn { width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
   background: #25d366; color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
-.help-fab:focus-visible { outline: 3px solid var(--accent, #1f8a70); outline-offset: 3px; }
+.help-fab-btn:focus-visible { outline: 3px solid var(--accent, #1f8a70); outline-offset: 3px; }
+.help-fab.open .help-fab-btn { background: var(--surface, #fff); color: var(--text, #1d2b28); }
+.help-fab-x { font-size: 24px; line-height: 1; }
+.help-fab-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.help-fab-item { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; text-decoration: none;
+  background: var(--surface, #fff); color: var(--text, #1d2b28); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+.help-fab-item.wa { background: #25d366; color: #fff; }
 /* Последняя карточка каталога не прячется под кружком */
 .site-page.has-fab { padding-bottom: max(80px, calc(env(safe-area-inset-bottom) + 72px)); }
