@@ -91,16 +91,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('по умолчанию: «Что сделали» — акт (сообщения нет), квитанция (была оплата), памятка, план', async () => {
+test('по умолчанию: «Что сделали» — сообщение врача (акт почти не шлют), квитанция (была оплата), памятка, план', async () => {
   const calls = backend(done())
   renderApp()
   const b = await block()
   await waitForSlow(() => expect(box(b, /План лечения/)).toBeChecked())
-  // Сообщения врача нет — по умолчанию «Акт»; выбор из трёх, отдельных галочек сообщения и акта нет
-  expect(box(b, 'Что сделали')).toBeChecked()
-  expect(box(b, 'Что сделали')).toHaveAccessibleDescription(/^акт · работы на 3\s000 сом$/)
-  expect(within(whatGroup(b)).getByRole('button', { name: 'Акт' })).toHaveAttribute('aria-pressed', 'true')
-  expect(within(whatGroup(b)).getByRole('button', { name: 'Сообщение врача' })).toHaveAttribute('aria-pressed', 'false')
+  // По умолчанию — «Сообщение врача» (владелец 2026-12-07), даже если его ещё нет: строку не отметить, в ней «✍️ Написать»
+  expect(within(whatGroup(b)).getByRole('button', { name: 'Сообщение врача' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(whatGroup(b)).getByRole('button', { name: 'Акт' })).toHaveAttribute('aria-pressed', 'false')
+  expect(box(b, 'Что сделали')).toBeDisabled()
+  expect(box(b, 'Что сделали')).toHaveAccessibleDescription('сообщение не написано')
+  expect(within(b).getByRole('button', { name: /✍️ Написать/ })).toBeInTheDocument()
+  expect(within(b).queryByRole('button', { name: 'Просмотр: акт выполненных работ' })).not.toBeInTheDocument()
   expect(within(b).queryByRole('checkbox', { name: '💬 Сообщение от врача' })).not.toBeInTheDocument()
   expect(within(b).queryByRole('group', { name: 'Документ' })).not.toBeInTheDocument()
   expect(box(b, '🧾 Квитанция')).toBeChecked()
@@ -108,20 +110,19 @@ test('по умолчанию: «Что сделали» — акт (сообщ�
   expect(box(b, '📋 Памятка «После пломбы»')).toBeChecked()
   expect(box(b, '📋 Памятка «После пломбы»')).toHaveAccessibleDescription(/После пломбы/)
   expect(await within(b).findByRole('button', { name: 'Просмотр: квитанция' })).toBeInTheDocument()
-  expect(await within(b).findByRole('button', { name: 'Просмотр: акт выполненных работ' })).toBeInTheDocument()
-  // Акт, памятка, квитанция, план
-  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 4' })).toBeEnabled()
+  // Памятка, квитанция, план
+  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 3' })).toBeEnabled()
   expect(screen.queryByRole('button', { name: /^Отправить: / })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Отправить план пациенту' })).not.toBeInTheDocument()
 
-  // «Сообщение врача», а его нет — строку не отметить, в ней «✍️ Написать»
-  await pick(b, 'Сообщение врача')
-  expect(box(b, 'Что сделали')).toBeDisabled()
-  expect(box(b, 'Что сделали')).toHaveAccessibleDescription('сообщение не написано')
-  expect(within(b).getByRole('button', { name: /✍️ Написать/ })).toBeInTheDocument()
-  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 3' })).toBeInTheDocument()
+  // Акт — только выбором
+  await pick(b, 'Акт')
+  expect(box(b, 'Что сделали')).toBeChecked()
+  expect(box(b, 'Что сделали')).toHaveAccessibleDescription(/^акт · работы на 3\s000 сом$/)
+  expect(await within(b).findByRole('button', { name: 'Просмотр: акт выполненных работ' })).toBeInTheDocument()
+  expect(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 4' })).toBeEnabled()
   // Ничего не отмечено — кнопка выключена и говорит, что сделать
-  for (const name of ['🧾 Квитанция', '📋 Памятка «После пломбы»', /План лечения/]) await userEvent.click(box(b, name))
+  for (const name of ['Что сделали', '🧾 Квитанция', '📋 Памятка «После пломбы»', /План лечения/]) await userEvent.click(box(b, name))
   expect(within(b).getByRole('button', { name: 'Отметьте, что отправить' })).toBeDisabled()
   // Только квитанция — новым телом: receipt, без whatDone
   await userEvent.click(box(b, '🧾 Квитанция'))
@@ -166,6 +167,7 @@ test('«🔍 Как увидит пациент» — ровно то, что у
   renderApp()
   const b = await block()
   await waitForSlow(() => expect(box(b, /План лечения/)).toBeChecked())
+  await pick(b, 'Акт')
   // Приглашение уже уходило 12 дней назад — не добавим, сотрудник видит почему
   expect(await within(b).findByRole('note', { name: 'Приведите друга' }))
     .toHaveTextContent('🎁 Приглашение друга — было 12 дн. назад, не добавим')
@@ -285,6 +287,7 @@ test('WhatsApp: один текст с сервера — открываем ч�
   renderApp()
   const b = await block()
   await waitForSlow(() => expect(box(b, /План лечения/)).toBeChecked())
+  await pick(b, 'Акт')
   expect(b).toHaveTextContent('акт, квитанция, план лечения — ссылками')
   await userEvent.click(within(b).getByRole('button', { name: 'Отправить в WhatsApp · 4' }))
   expect(await within(b).findByRole('status')).toHaveTextContent('Открыли WhatsApp одним сообщением: акт, памятка, квитанция, план лечения')
@@ -347,6 +350,8 @@ test('квитанция и акт: «Просмотр» в строке док�
   }))
   renderApp()
   const b = await block()
+  await waitForSlow(() => expect(whatGroup(b)).toBeInTheDocument())
+  await pick(b, 'Акт')
   expect(await within(b).findByRole('button', { name: 'Просмотр: квитанция' })).toBeInTheDocument()
   await userEvent.click(await within(b).findByRole('button', { name: 'Просмотр: акт выполненных работ' }))
   const act = await within(b).findByRole('region', { name: 'Просмотр: акт выполненных работ' })
