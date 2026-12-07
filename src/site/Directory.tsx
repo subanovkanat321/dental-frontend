@@ -17,6 +17,8 @@ import { LangSwitch } from './LangSwitch'
 import { RatingBadge } from './Reviews'
 import { SiteHeader } from './SiteHeader'
 import { TelegramPerks } from './TelegramPerks'
+import { HelpFab } from './HelpFab'
+import { tidyRole } from './tidyRole'
 import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic } from './web'
 import { Loading } from '../layout/Loading'
@@ -167,7 +169,7 @@ export function Directory() {
   const withPoints = entries.some((e) => e.point)
   return (
     // Ноутбук: карточки клиник сеткой в 2–3 колонки (site.css, .site-grid)
-    <main className="site-page wide">
+    <main className="site-page wide has-fab">
       {/* Сотрудники клиник набирают tish.kg и попадают сюда — вход в CRM видно сразу, маленькой ссылкой в шапке (2026-12-04,
           владелец: «слишком много места заняли» — отдельной полосы и большой шапки больше нет, «Подобрать клинику» — на первом экране) */}
       <SiteHeader back={t.back}>
@@ -264,7 +266,7 @@ export function Directory() {
                           <a className="site-doctor small site-doctor-link catalog-doctor" href={d.pageUrl || `${c.pageUrl}#vrachi`}>
                             {d.photoUrl ? <img src={d.photoUrl} alt="" width={40} height={40} /> : <span className="initials" aria-hidden="true">{initials(d.fullName)}</span>}
                             <span><strong>{d.fullName}</strong>
-                              {(d.specialty || d.about) && <span className="hint">{d.specialty ?? d.about}</span>}
+                              {(tidyRole(d.specialty) || d.about) && <span className="hint">{tidyRole(d.specialty) ?? d.about}</span>}
                               {speaksMore(d.languages) && <span className="hint small">🗣 {languagesText(d.languages, lang)}</span>}</span>
                           </a>
                         </li>
@@ -294,6 +296,7 @@ export function Directory() {
           </ul>
         </nav>
       )}
+      <HelpFab lang={lang} />
       <footer className="site-footer">{t.forClinics}: <a href="/about">{t.about}</a> · <a href="/login">{t.login}</a> · <a href="/join">{t.join}</a> · <a href="/privacy">{LEGAL_UI[lang].privacy}</a></footer>
     </main>
   )

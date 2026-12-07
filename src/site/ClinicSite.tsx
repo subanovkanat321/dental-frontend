@@ -26,6 +26,7 @@ import { waLink } from '../lib/phone'
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
+import { tidyRole } from './tidyRole'
 
 // Форма записи на сайте — отдельным чанком: страницу клиники открывают с телефона, а форма нужна не всем
 const WebBooking = lazy(() => import('./WebBooking'))
@@ -479,7 +480,7 @@ function DoctorCard({ doc, t, lang, bookingUrl }: { doc: SiteDoctor; t: Texts; l
       </div>
       <div className="cs-doctor-body">
         <h3>{doc.pageUrl ? <a href={doc.pageUrl}>{doc.fullName}</a> : doc.fullName}</h3>
-        {doc.specialty && <p className="cs-doctor-role">{doc.specialty}</p>}
+        {tidyRole(doc.specialty) && <p className="cs-doctor-role">{tidyRole(doc.specialty)}</p>}
         {speaksMore(doc.languages) && <p className="cs-doctor-langs">🗣 {languagesText(doc.languages, lang)}</p>}
         <RatingBadge rating={doc.rating} lang={lang} />
         {kids && <p className="cs-doctor-kids">{kids}</p>}

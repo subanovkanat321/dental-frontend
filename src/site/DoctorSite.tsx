@@ -17,6 +17,7 @@ import { languageName } from '../lib/doctorLanguages'
 import './clinicSite.css'
 import './doctorSite.css'
 import { channelSlug, getJson, referralCode, useSiteLang, withChannel, type ClinicPage } from './web'
+import { tidyRole } from './tidyRole'
 
 // Запись к врачу — тем же мастером, что на сайте клиники (WebBooking), отдельным чанком: нужна только тем, кто нажал
 const WebBooking = lazy(() => import('./WebBooking'))
@@ -110,8 +111,8 @@ export function DoctorSite() {
   useEffect(() => {
     if (!d) return
     // Как <title> от nginx (SeoController): поисковик видит одно и то же до и после JS
-    document.title = `${d.fullName} — ${d.specialty ?? 'стоматолог'} в «${d.clinicName}» | Tish`
-    document.querySelector('meta[name="description"]')?.setAttribute('content', TEXTS.ru.descr(d.fullName, d.specialty ?? 'стоматолог', d.clinicName, where))
+    document.title = `${d.fullName} — ${tidyRole(d.specialty) ?? 'стоматолог'} в «${d.clinicName}» | Tish`
+    document.querySelector('meta[name="description"]')?.setAttribute('content', TEXTS.ru.descr(d.fullName, tidyRole(d.specialty) ?? 'стоматолог', d.clinicName, where))
   }, [d, where])
   const header = <SiteHeader back={t.back} home={code ? `/c/${code}` : undefined}><LangSwitch lang={lang} onChange={setLang} en /></SiteHeader>
   if (!state || (state.page && clinic === undefined)) return <main className="site-page">{header}<Loading className="site-message" text={t.loading} /></main>
@@ -162,7 +163,7 @@ export function DoctorSite() {
           <div className="ds-hero-text">
             <a className="ds-clinic-link" href={d.clinicUrl}>{d.clinicName} <span aria-hidden="true">›</span></a>
             <h1 id="ds-name">{d.fullName}</h1>
-            <p className="ds-specialty">{d.specialty ?? t.dentist}</p>
+            <p className="ds-specialty">{tidyRole(d.specialty) ?? t.dentist}</p>
             <p className="ds-facts">
               {d.experienceYears != null && d.experienceYears > 0 && <span className="ds-fact">{t.experience(d.experienceYears)}</span>}
               <RatingBadge rating={d.rating} lang={lang} className="ds-fact" />

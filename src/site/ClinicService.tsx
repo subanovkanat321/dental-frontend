@@ -19,6 +19,7 @@ import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
 import './clinicService.css'
+import { tidyRole } from './tidyRole'
 
 const WebBooking = lazy(() => import('./WebBooking'))
 
@@ -243,7 +244,7 @@ export function ClinicServicePage() {
                     : <DoctorArt doc={doc} className="csv-doctor-art" />}
                   <div>
                     <h3>{doc.pageUrl ? <a href={doc.pageUrl}>{doc.fullName}</a> : doc.fullName}</h3>
-                    {doc.specialty && <p className="cs-doctor-role">{doc.specialty}</p>}
+                    {tidyRole(doc.specialty) && <p className="cs-doctor-role">{tidyRole(doc.specialty)}</p>}
                     <p className="hint small">{[doc.experienceYears ? t.exp(doc.experienceYears) : null, kids].filter(Boolean).join(' · ')}</p>
                     <div className="csv-doctor-actions">
                       {href && <a className="btn primary small" href={href}>{t.bookDoctor}</a>}
