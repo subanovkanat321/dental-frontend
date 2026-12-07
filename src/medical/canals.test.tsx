@@ -16,17 +16,17 @@ const THREE: Schemas['ToothCanal'][] = [{ name: 'МВ', lengthMm: 20.5, fileSize
   { name: 'Н', lengthMm: 22 }]
 
 test('готовые названия по типу зуба (FDI) и с чего начинать', () => {
-  expect(canalPresets(26)).toEqual({ names: ['МВ', 'МВ2', 'ДВ', 'Н'], start: ['МВ', 'ДВ', 'Н'] })
-  expect(canalPresets(17).start).toEqual(['МВ', 'ДВ', 'Н'])
-  expect(canalPresets(36)).toEqual({ names: ['МВ', 'МЛ', 'Д', 'Д2'], start: ['МВ', 'МЛ', 'Д'] })
-  expect(canalPresets(14).start).toEqual(['Щ', 'Н'])
-  expect(canalPresets(24).start).toEqual(['Щ', 'Н'])
-  expect(canalPresets(44)).toEqual({ names: ['К', 'Щ', 'Я'], start: ['К'] })
-  expect(canalPresets(15).start).toEqual(['К'])
-  expect(canalPresets(11).start).toEqual(['К'])
-  expect(canalPresets(33).start).toEqual(['К'])
+  expect(canalPresets(26)).toEqual({ names: ['MB', 'MB2', 'DB', 'P'], start: ['MB', 'DB', 'P'] })
+  expect(canalPresets(17).start).toEqual(['MB', 'DB', 'P'])
+  expect(canalPresets(36)).toEqual({ names: ['MB', 'ML', 'D', 'D2'], start: ['MB', 'ML', 'D'] })
+  expect(canalPresets(14).start).toEqual(['B', 'P'])
+  expect(canalPresets(24).start).toEqual(['B', 'P'])
+  expect(canalPresets(44)).toEqual({ names: ['C', 'B', 'L'], start: ['C'] })
+  expect(canalPresets(15).start).toEqual(['C'])
+  expect(canalPresets(11).start).toEqual(['C'])
+  expect(canalPresets(33).start).toEqual(['C'])
   // Молочные моляры — как постоянные
-  expect(canalPresets(75).start).toEqual(['МВ', 'МЛ', 'Д'])
+  expect(canalPresets(75).start).toEqual(['MB', 'ML', 'D'])
 })
 
 test('число и текст: «3 канала · МВ 20,5 · ДВ 20 · Н 22 мм»; запятая в РДЗ', () => {
@@ -43,7 +43,7 @@ test('число и текст: «3 канала · МВ 20,5 · ДВ 20 · Н 2
     .toEqual([{ name: 'МВ', lengthMm: 20.5, fileSize: 25 }])
 })
 
-test('приём: зуб 26 → «＋ Каналы» — МВ, ДВ, Н; РДЗ с запятой; в списке приёма «3 канала · …»', async () => {
+test('приём: зуб 26 → «＋ Каналы» — MB, DB, P; РДЗ с запятой; в списке приёма «3 канала · …»', async () => {
   let teeth: Schemas['VisitToothView'][] = []
   const puts: Schemas['VisitTeethControllerMark'][] = []
   const visit = appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 })
@@ -68,40 +68,40 @@ test('приём: зуб 26 → «＋ Каналы» — МВ, ДВ, Н; РДЗ 
   const editor = within(block).getByRole('form', { name: 'Зуб 26' })
   await userEvent.click(within(editor).getByRole('button', { name: /Лечится/ }))
   await userEvent.click(within(editor).getByRole('button', { name: 'Пульпа удалена' }))
-  await userEvent.click(within(editor).getByRole('button', { name: '＋ МВ, ДВ, Н' }))
-  expect(within(editor).getByRole('group', { name: 'Канал МВ' })).toBeInTheDocument()
-  expect(within(editor).getByRole('group', { name: 'Канал Н' })).toBeInTheDocument()
+  await userEvent.click(within(editor).getByRole('button', { name: '＋ MB, DB, P' }))
+  expect(within(editor).getByRole('group', { name: 'Канал MB' })).toBeInTheDocument()
+  expect(within(editor).getByRole('group', { name: 'Канал P' })).toBeInTheDocument()
   expect(within(editor).getByText('· 3 канала')).toBeInTheDocument()
-  // МВ2 — чипом, ещё не добавлен
-  expect(within(editor).getByRole('button', { name: 'Добавить канал МВ2' })).toBeInTheDocument()
+  // MB2 — чипом, ещё не добавлен
+  expect(within(editor).getByRole('button', { name: 'Добавить канал MB2' })).toBeInTheDocument()
 
   const mm = (name: string) => within(editor).getByRole('textbox', { name: `РДЗ ${name}, мм` })
-  expect(mm('МВ')).toHaveAttribute('inputmode', 'decimal')
-  await userEvent.type(mm('МВ'), '20,3')
+  expect(mm('MB')).toHaveAttribute('inputmode', 'decimal')
+  await userEvent.type(mm('MB'), '20,3')
   // Шаг 0,5 — подсказка сразу, сохранить нельзя
   expect(within(editor).getByRole('alert')).toHaveTextContent('шагом 0,5')
   expect(within(editor).getByRole('button', { name: 'Сохранить' })).toBeDisabled()
-  await userEvent.clear(mm('МВ'))
-  await userEvent.type(mm('МВ'), '20,5')
-  await userEvent.type(mm('ДВ'), '20')
-  await userEvent.type(mm('Н'), '22')
-  await userEvent.type(within(editor).getByRole('textbox', { name: 'Мастер-файл МВ, ISO' }), '25')
+  await userEvent.clear(mm('MB'))
+  await userEvent.type(mm('MB'), '20,5')
+  await userEvent.type(mm('DB'), '20')
+  await userEvent.type(mm('P'), '22')
+  await userEvent.type(within(editor).getByRole('textbox', { name: 'Мастер-файл MB, ISO' }), '25')
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
 
   const list = await within(block).findByRole('list', { name: 'Отмеченные зубы приёма' })
-  expect(within(list).getByText('26 · Лечится, пульпа удалена · 3 канала · МВ 20,5 · ДВ 20 · Н 22 мм')).toBeInTheDocument()
-  expect(puts[0]!.canals).toEqual([{ name: 'МВ', lengthMm: 20.5, fileSize: 25 }, { name: 'ДВ', lengthMm: 20 }, { name: 'Н', lengthMm: 22 }])
+  expect(within(list).getByText('26 · Лечится, пульпа удалена · 3 канала · MB 20,5 · DB 20 · P 22 мм')).toBeInTheDocument()
+  expect(puts[0]!.canals).toEqual([{ name: 'MB', lengthMm: 20.5, fileSize: 25 }, { name: 'DB', lengthMm: 20 }, { name: 'P', lengthMm: 22 }])
 
   // Изменить без правки каналов — их не отправляем: на карте и в приёме останутся как были
   await userEvent.click(within(block).getByRole('button', { name: 'Изменить зуб 26' }))
   const again = within(block).getByRole('form', { name: 'Зуб 26' })
-  expect(within(again).getByRole('textbox', { name: 'РДЗ ДВ, мм' })).toHaveValue('20')
+  expect(within(again).getByRole('textbox', { name: 'РДЗ DB, мм' })).toHaveValue('20')
   await userEvent.click(within(again).getByRole('button', { name: 'Сохранить' }))
   await within(block).findByRole('list', { name: 'Отмеченные зубы приёма' })
   expect(puts[1]!.canals).toBeUndefined()
 })
 
-test('медкарта: зуб 36 → «＋ Каналы» — МВ, МЛ, Д, добавить Д2; в списке зубов — подробно', async () => {
+test('медкарта: зуб 36 → «＋ Каналы» — MB, ML, D, добавить D2; в списке зубов — подробно', async () => {
   window.location.hash = '/patients'
   let teeth: Schemas['ToothView'][] = []
   const puts: Schemas['ChartControllerUpdate'][] = []
@@ -132,19 +132,19 @@ test('медкарта: зуб 36 → «＋ Каналы» — МВ, МЛ, Д, �
     const editor = screen.getByRole('form', { name: 'Зуб 36' })
     await userEvent.click(within(editor).getByRole('button', { name: /Лечится/ }))
     await userEvent.click(within(editor).getByRole('button', { name: '＋ Каналы' }))
-    for (const name of ['МВ', 'МЛ', 'Д']) expect(within(editor).getByRole('group', { name: `Канал ${name}` })).toBeInTheDocument()
-    await userEvent.click(within(editor).getByRole('button', { name: 'Добавить канал Д2' }))
+    for (const name of ['MB', 'ML', 'D']) expect(within(editor).getByRole('group', { name: `Канал ${name}` })).toBeInTheDocument()
+    await userEvent.click(within(editor).getByRole('button', { name: 'Добавить канал D2' }))
     expect(within(editor).getByText('· 4 канала')).toBeInTheDocument()
-    await userEvent.click(within(editor).getByRole('button', { name: 'Убрать канал Д2' }))
-    await userEvent.type(within(editor).getByRole('textbox', { name: 'РДЗ МВ, мм' }), '21.5')
-    await userEvent.type(within(editor).getByRole('textbox', { name: 'РДЗ МЛ, мм' }), '21,5')
-    await userEvent.type(within(editor).getByRole('textbox', { name: 'РДЗ Д, мм' }), '22')
-    await userEvent.type(within(editor).getByRole('textbox', { name: 'Ориентир Д' }), 'дистальный бугор')
+    await userEvent.click(within(editor).getByRole('button', { name: 'Убрать канал D2' }))
+    await userEvent.type(within(editor).getByRole('textbox', { name: 'РДЗ MB, мм' }), '21.5')
+    await userEvent.type(within(editor).getByRole('textbox', { name: 'РДЗ ML, мм' }), '21,5')
+    await userEvent.type(within(editor).getByRole('textbox', { name: 'РДЗ D, мм' }), '22')
+    await userEvent.type(within(editor).getByRole('textbox', { name: 'Ориентир D' }), 'дистальный бугор')
     await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
 
     const list = await screen.findByRole('list', { name: 'Отмеченные зубы' })
-    expect(within(list).getByText(/3 канала: МВ 21,5 мм · МЛ 21,5 мм · Д 22 мм \(дистальный бугор\)/)).toBeInTheDocument()
-    expect(puts[0]!.canals).toEqual([{ name: 'МВ', lengthMm: 21.5 }, { name: 'МЛ', lengthMm: 21.5 }, { name: 'Д', lengthMm: 22, reference: 'дистальный бугор' }])
+    expect(within(list).getByText(/3 канала: MB 21,5 мм · ML 21,5 мм · D 22 мм \(дистальный бугор\)/)).toBeInTheDocument()
+    expect(puts[0]!.canals).toEqual([{ name: 'MB', lengthMm: 21.5 }, { name: 'ML', lengthMm: 21.5 }, { name: 'D', lengthMm: 22, reference: 'дистальный бугор' }])
   } finally {
     window.location.hash = ''
   }
