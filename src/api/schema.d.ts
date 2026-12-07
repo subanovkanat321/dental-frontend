@@ -9860,6 +9860,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/before-after/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["works"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}": {
         parameters: {
             query?: never;
@@ -18821,6 +18837,21 @@ export interface components {
             items: components["schemas"]["BirthdaysRow"][];
             promoCode?: string;
             gift?: string;
+        };
+        BeforeAfterWorksWork: {
+            /** Format: int64 */
+            fileId: number;
+            /** Format: int64 */
+            patientId: number;
+            patientName?: string;
+            /** Format: date */
+            takenOn?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            doctorId?: number;
+            createdBy?: string;
+            postText?: string;
         };
         VisitReportsSent: {
             text?: string;
@@ -37417,6 +37448,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BirthdaysToday"];
+                };
+            };
+        };
+    };
+    works: {
+        parameters: {
+            query?: {
+                doctorId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeforeAfterWorksWork"][];
                 };
             };
         };

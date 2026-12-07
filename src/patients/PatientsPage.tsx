@@ -31,6 +31,7 @@ import { seesPatientMoney } from '../lib/roles'
 import { TasksTab } from '../tasks/TasksTab'
 import { RatingsTab } from './RatingsTab'
 import { OpinionsTab } from './OpinionsTab'
+import { BeforeAfterTab } from '../beforeafter/BeforeAfterTab'
 import { NoBotTab } from './NoBotTab'
 import { CallbacksList } from '../schedule/Callbacks'
 import { DuplicatePairs } from './Duplicates'
@@ -88,7 +89,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
   const { sub, subTitle } = useSection('patients', me)
-  const tab = sub as 'all' | 'booked' | 'waitlist' | 'calls' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings' | 'opinions'
+  const tab = sub as 'all' | 'booked' | 'waitlist' | 'calls' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings' | 'opinions' | 'beforeafter'
   const close = useCallback(() => setSelected(null), [])
   // Вопрос пациента справа (вкладка «Вопросы»); открыли карточку пациента — вопрос закрываем, и наоборот
   const [question, setQuestion] = useState<number | null>(initialQuestion ?? null)
@@ -208,6 +209,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'ratings' && <RatingsTab me={me} onOpenAppointment={onOpenAppointment} onOpenPatient={setSelected} />}
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
         {tab === 'opinions' && <OpinionsTab me={me} />}
+        {tab === 'beforeafter' && <BeforeAfterTab me={me} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
         {tab === 'all' && familiesOnly && <FamiliesList query={query} money={money} onOpen={setSelected} />}
         {tab === 'all' && dupsOnly && !familiesOnly && <DuplicatePairs onOpen={setSelected} />}

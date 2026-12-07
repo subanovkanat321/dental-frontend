@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ask } from '../lib/confirm'
 import { useState, type ChangeEvent, type DragEvent } from 'react'
 
-import { api, ApiError, fetchBlob, unwrap, upload, type Schemas } from '../api/client'
+import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
 import { DateInput } from '../layout/DateInput'
 import { EmptyState } from '../layout/EmptyState'
 import { shortDate, todayIn } from '../lib/time'
@@ -10,7 +10,7 @@ import { useMedia } from '../lib/useMedia'
 import { PublicationBlock } from './BeforeAfter'
 import { FileSend } from './FileSend'
 import { isComposite } from './composite'
-import { resizePhoto } from './thumb'
+import { uploadPatientPhoto } from './uploadPhoto'
 import { Thumb } from './Thumb'
 
 type FileView = Schemas['PatientFilesView']
@@ -69,13 +69,7 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
     for (const file of picked) {
       setStatus(`Загружаем ${done + 1} из ${picked.length}…`)
       try {
-        const form = new FormData()
-        form.append('file', await resizePhoto(file, 2560, 0.9), 'image.jpg')
-        form.append('thumb', await resizePhoto(file, 400, 0.8), 'thumb.jpg')
-        form.append('kind', kind)
-        if (caption.trim()) form.append('caption', caption.trim())
-        if (takenOn) form.append('takenOn', takenOn)
-        await upload(`/api/patients/${patientId}/files`, form)
+        await uploadPatientPhoto(patientId, file, { kind, caption: caption.trim() || undefined, takenOn: takenOn || undefined })
         done++
       }
       catch (e) {
@@ -227,7 +221,7 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
 }
 
 /** Текст поста у готовой «до / после»: скопировать и вставить в Instagram — собирать заново не нужно. */
-function PostTextCopy({ text }: { text: string }) {
+export function PostTextCopy({ text }: { text: string }) {
   const [done, setDone] = useState('')
   const copy = async () => {
     try {
