@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { ask } from '../../lib/confirm'
@@ -11,14 +11,17 @@ import { EmptyState } from '../../layout/EmptyState'
 import { Fold } from '../../layout/Fold'
 import { HeadTools } from '../../layout/PageHead'
 import { Loading } from '../../layout/Loading'
-import { Select } from '../../layout/Select'
 import { CalmRow, RowMenu, type MenuItem } from '../../patients/CalmList'
+import { plural } from '../../lib/plural'
 import { formatPhone, somText, timeOf } from '../../lib/time'
+import { AddToOrderSheet } from './AddToOrderSheet'
 import { OrderLinkSheet } from './OrderLinkSheet'
+import { SupplierSelect } from './SupplierSelect'
+import { QtyHints, QtyStepper } from './QtyStepper'
 import { ReceiveSheet } from './ReceiveSheet'
 import { SuppliersDialog } from './SuppliersDialog'
 import {
-  dayText, itemsText, supplierLine, useCancelOrder, usePurchases, useSendOrder, useSuppliers, useSupplyOrder,
+  dayText, itemsText, qtyHints, supplierLine, useCancelOrder, usePurchases, useSendOrder, useSuppliers, useSupplyOrder,
   type DraftGroup, type DraftItem, type Order,
 } from './api'
 import '../../lab/lab.css'
@@ -47,17 +50,27 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
   const inList = new Set((data?.groups ?? []).flatMap((g) => g.items.map((i) => i.supplyId)))
   const inOrders = new Set(waiting.flatMap((o) => o.items.map((i) => i.supplyId)))
   const addable = supplies.filter((s) => !inList.has(s.id) && !inOrders.has(s.id))
+  const groups = data?.groups ?? []
+  const named = new Set(groups.filter((g) => g.supplierId != null).map((g) => g.supplierId)).size
+  const positions = groups.reduce((n, g) => n + g.items.filter((i) => i.toOrder > 0).length, 0)
+  const summary = positions === 0 ? (data ? 'К заказу пока ничего' : '')
+    : [named > 0 ? `${named} ${plural(named, 'поставщик', 'поставщика', 'поставщиков')}` : null,
+      `${positions} ${plural(positions, 'позиция', 'позиции', 'позиций')}`].filter(Boolean).join(' · ')
 
   return (
     <div className="calm-stack purchase">
       <HeadTools>
-        {data && data.count > 0 && <span className="hint">К заказу: {data.count}</span>}
         <button type="button" className="btn" onClick={() => setDirectory('list')}>Поставщики</button>
         <button type="button" className="btn" onClick={() => setCity(true)}>{CITY_BUTTON}</button>
-        <button type="button" className="btn head-end" onClick={() => setAdding(true)} disabled={addable.length === 0}>＋ В заказ</button>
       </HeadTools>
 
-      {adding && <AddToOrder supplies={addable} onClose={() => setAdding(false)} />}
+      {/* Сводка над карточками: сколько поставщиков и позиций, и «＋ В заказ» */}
+      <div className="purchase-summary">
+        <span>{summary}</span>
+        <button type="button" className="btn primary" onClick={() => setAdding(true)} disabled={addable.length === 0}>＋ В заказ</button>
+      </div>
+
+      {adding && <AddToOrderSheet supplies={addable} suppliers={suppliers.data ?? []} orders={data?.orders ?? []} onClose={() => setAdding(false)} />}
       {list.isPending && <Loading />}
       {list.error && <p className="error">{list.error.message}</p>}
       {data && data.groups.length === 0 && waiting.length === 0 && (
@@ -73,7 +86,8 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
       )}
 
       {data?.groups.map((g) => (
-        <GroupBlock key={`${g.supplierId ?? 'none'}-${g.doctorId ?? 'clinic'}`} group={g} me={me} suppliers={suppliers.data ?? []} />
+        <GroupBlock key={`${g.supplierId ?? 'none'}-${g.doctorId ?? 'clinic'}`} group={g} me={me} suppliers={suppliers.data ?? []}
+          onNewSupplier={() => setDirectory('new')} />
       ))}
 
       {waiting.length > 0 && (
@@ -130,134 +144,268 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
   )
 }
 
-/** Поставщик (и склад): что заказать, количество, «Отправить в WhatsApp». */
-function GroupBlock({ group: g, me, suppliers }: { group: DraftGroup; me: Me; suppliers: Schemas['PurchaseViewsSupplierView'][] }) {
+/** Сколько держать «Вернуть» после «убрать из заказа» (как у задач). */
+const UNDO_MS = 6000
+/** Пауза после последнего «＋»/«−» перед сохранением на сервер: серия нажатий — один запрос. */
+const SAVE_DELAY_MS = 700
+
+/** «3 позиции · 14 шт + 2 уп» и примерная сумма по прошлым ценам (только подсказка; не ассистенту). */
+function orderTotal(lines: { unit: string; quantity: number; lastPriceSom?: number }[], money: boolean): { text: string; sum: number | null } {
+  const units = new Map<string, number>()
+  for (const l of lines) units.set(l.unit, (units.get(l.unit) ?? 0) + l.quantity)
+  const text = `${lines.length} ${plural(lines.length, 'позиция', 'позиции', 'позиций')} · ${[...units].map(([u, n]) => `${n} ${u}`).join(' + ')}`
+  const priced = lines.filter((l) => l.lastPriceSom != null)
+  return { text, sum: money && priced.length > 0 ? priced.reduce((s, l) => s + l.quantity * (l.lastPriceSom ?? 0), 0) : null }
+}
+
+/** Поставщик (и склад): что заказать, количество степпером, итог, «Отправить в WhatsApp». */
+function GroupBlock({ group: g, me, suppliers, onNewSupplier }: {
+  group: DraftGroup
+  me: Me
+  suppliers: Schemas['PurchaseViewsSupplierView'][]
+  onNewSupplier: () => void
+}) {
   const send = useSendOrder()
   const order = useSupplyOrder()
+  const money = !isAssistant(me)
   const [note, setNote] = useState('')
-  const lines = g.items.filter((i) => i.toOrder > 0)
+  const [noteOpen, setNoteOpen] = useState(false)
+  // Свои числа до ответа сервера: «＋»/«−» меняют сразу, на сервер — через паузу (SAVE_DELAY_MS)
+  const [edits, setEdits] = useState<Record<number, number>>({})
+  const timers = useRef(new Map<number, { timer: ReturnType<typeof setTimeout>; run: () => void }>())
+  const [removed, setRemoved] = useState<{ item: DraftItem; prev: number } | null>(null)
+  const [moving, setMoving] = useState(false)
+  const [open, setOpen] = useState(true)
+  const [preview, setPreview] = useState(false)
+
+  const qtyOf = (i: DraftItem) => edits[i.supplyId] ?? i.toOrder
+  const save = (i: DraftItem, quantity: number | null, wanted = i.wanted, onError?: () => void) =>
+    order.mutate({ supplyId: i.supplyId, supplierId: g.supplierId, wanted, quantity }, { onError })
+  const drop = (id: number) => {
+    const t = timers.current.get(id)
+    if (t) clearTimeout(t.timer)
+    timers.current.delete(id)
+  }
+  const forget = (id: number) => {
+    drop(id)
+    setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k]) => Number(k) !== id)))
+  }
+  const setQty = (i: DraftItem, n: number) => {
+    setEdits((e) => ({ ...e, [i.supplyId]: n }))
+    drop(i.supplyId)
+    const run = () => {
+      timers.current.delete(i.supplyId)
+      // null — «как предложено»: сервер и дальше пересчитывает по расходу
+      if (n !== i.toOrder) save(i, n === i.suggested ? null : n, i.wanted, () => forget(i.supplyId))
+    }
+    timers.current.set(i.supplyId, { timer: setTimeout(run, SAVE_DELAY_MS), run })
+  }
+  const remove = (i: DraftItem) => {
+    const prev = qtyOf(i)
+    forget(i.supplyId)
+    // Ниже порога — «не в этот раз» (0); добавленное вручную — убрать из списка
+    if (i.low) save(i, 0)
+    else save(i, null, false)
+    setRemoved({ item: i, prev })
+  }
+  const restore = () => {
+    if (!removed) return
+    const { item, prev } = removed
+    save(item, prev === item.suggested ? null : prev, item.wanted)
+    setRemoved(null)
+  }
+
+  // Сервер догнал — своё число больше не нужно (иначе оно закрыло бы будущие пересчёты)
+  useEffect(() => {
+    setEdits((e) => {
+      const left = Object.fromEntries(Object.entries(e).filter(([id, n]) =>
+        timers.current.has(Number(id)) || g.items.find((i) => i.supplyId === Number(id))?.toOrder !== n))
+      return Object.keys(left).length === Object.keys(e).length ? e : left
+    })
+  }, [g.items])
+  // Ушли со страницы, не дождавшись паузы — сохранить сразу
+  useEffect(() => {
+    const map = timers.current
+    return () => map.forEach((t) => { clearTimeout(t.timer); t.run() })
+  }, [])
+  useEffect(() => {
+    if (!removed) return
+    const t = setTimeout(() => setRemoved(null), UNDO_MS)
+    return () => clearTimeout(t)
+  }, [removed])
+
+  const lines = g.items.map((i) => ({ item: i, quantity: qtyOf(i) })).filter((l) => l.quantity > 0)
+  const total = orderTotal(lines.map((l) => ({ unit: l.item.unit, quantity: l.quantity, lastPriceSom: l.item.lastPriceSom })), money)
   const title = g.supplierName ? `«${g.supplierName}»` : 'Поставщик не выбран'
   const label = g.supplierName ? `Заказ у ${g.supplierName}` : 'Без поставщика'
   const submit = () => {
     if (g.supplierId == null || lines.length === 0) return
-    send.mutate({ supplierId: g.supplierId, items: lines.map((i) => ({ supplyId: i.supplyId, quantity: i.toOrder })), note: note.trim() || undefined }, {
+    // Отправляем то, что на экране; несохранённые числа уходят в самом заказе
+    const pending = [...timers.current.values()]
+    pending.forEach((t) => clearTimeout(t.timer))
+    timers.current.clear()
+    send.mutate({ supplierId: g.supplierId, items: lines.map((l) => ({ supplyId: l.item.supplyId, quantity: l.quantity })), note: note.trim() || undefined }, {
       // Письмо — в WhatsApp поставщика (сервер отдаёт его WhatsApp или телефон); номера нет — заказ просто отмечен
       onSuccess: (r) => { if (g.supplierWhatsapp) openLink(whatsappUrl(g.supplierWhatsapp, r.text)) },
+      onError: () => pending.forEach((t) => t.run()),
     })
   }
+  // «Без поставщика»: один выбор переносит все позиции группы
+  const moveAll = async (supplierId: number) => {
+    setMoving(true)
+    try {
+      for (const i of g.items) await order.mutateAsync({ supplyId: i.supplyId, supplierId, wanted: i.wanted, quantity: i.orderQuantity })
+    } catch { /* ошибка — под группой */ } finally { setMoving(false) }
+  }
+  const count = `${lines.length} поз.`
   return (
-    <section className="calm-day purchase-group" aria-label={label}>
-      <h3>
-        {title}
-        {g.doctorName && <span className="hint"> · склад: {g.doctorName}</span>}
-        {g.supplierPhone && <span className="hint num"> · {formatPhone(g.supplierPhone)}</span>}
-      </h3>
-      {g.supplierNote && <p className="calm-note">{g.supplierNote}</p>}
-      <ul className="calm-list">
-        {g.items.map((i) => (
-          // Ключ с количеством: сервер пересчитал — поле начинается заново с его числа
-          <ItemRow key={`${i.supplyId}-${i.toOrder}`} item={i} group={g} me={me} suppliers={suppliers} saving={order} />
-        ))}
-      </ul>
-      {g.supplierId != null && lines.length > 0 && (
-        <label className="field purchase-note">
-          <span>Комментарий поставщику (необязательно)</span>
-          <input type="text" maxLength={500} value={note} placeholder="Например: привезти после 14:00" onChange={(e) => setNote(e.target.value)} />
-        </label>
-      )}
-      {g.supplierId != null && (
-        <div className="purchase-send">
-          {g.supplierWhatsapp
-            ? <button type="button" className="btn" data-tone="wa" disabled={send.isPending || order.isPending || lines.length === 0} onClick={submit}>
-              Отправить в WhatsApp
-            </button>
-            : <button type="button" className="btn" disabled={send.isPending || order.isPending || lines.length === 0} onClick={submit}>
-              Отметить: заказали
-            </button>}
-          <span className="hint">
-            {lines.length === 0 ? 'Нечего отправлять: у всех позиций 0'
-              : g.supplierWhatsapp ? `${lines.length} поз. — откроется WhatsApp с готовым текстом` : 'Нет номера поставщика — добавьте в «Поставщики», чтобы слать в WhatsApp'}
-          </span>
-          {send.error && <p className="error" role="alert">{send.error.message}</p>}
-        </div>
-      )}
-      {g.message && (
-        <Fold title="Текст заказа" label={`Текст заказа: ${g.supplierName}`}>
-          <pre className="purchase-text">{note.trim() ? g.message.replace(/\n(Доставка: |Спасибо!)/, `\nКомментарий: ${note.trim()}\n$1`) : g.message}{'\n\n'}<span className="hint">Заказ № … — посмотреть и отметить: ссылка появится при отправке</span></pre>
-          <p className="hint small">По ссылке поставщик без регистрации отметит «Принял», «В пути», «Доставлено», цены и «нет в наличии» — вы увидите это здесь.</p>
-        </Fold>
+    <section className="purchase-card" aria-label={label}>
+      <header className="purchase-card-head">
+        <button type="button" className="purchase-card-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="purchase-card-title">{title}</span>
+          {(g.doctorName || (g.supplierPhone && g.supplierId != null)) && (
+            <span className="purchase-card-meta">
+              {[g.doctorName ? `склад: ${g.doctorName}` : null, g.supplierPhone ? formatPhone(g.supplierPhone) : null].filter(Boolean).join(' · ')}
+            </span>
+          )}
+        </button>
+        <span className="purchase-card-count" aria-label={`К заказу: ${count}${total.sum != null ? `, примерно ${somText(total.sum)}` : ''}`}>
+          <span className="num">{count}</span>
+          {total.sum != null && <span className="hint num">≈ {somText(total.sum)}</span>}
+        </span>
+        {g.supplierId == null && (
+          <div className="purchase-card-pick">
+            <SupplierSelect label="Поставщик для всех позиций группы" placeholder="Выбрать поставщика" suppliers={suppliers} value={null}
+              disabled={moving} onPick={(id) => void moveAll(id)} onNew={onNewSupplier} />
+          </div>
+        )}
+      </header>
+      {open && (
+        <>
+          {g.supplierNote && <p className="purchase-card-note">{g.supplierNote}</p>}
+          <ul className="purchase-items">
+            {g.items.map((i) => (
+              <ItemRow key={i.supplyId} item={i} group={g} money={money} suppliers={suppliers} saving={order} value={qtyOf(i)} onNewSupplier={onNewSupplier}
+                onQty={(n) => setQty(i, n)} onRemove={() => remove(i)}
+                onSuggested={() => { forget(i.supplyId); save(i, null) }} onBack={() => save(i, null)} />
+            ))}
+          </ul>
+          {removed && (
+            <div className="undo purchase-card-undo" role="status">
+              <span>Убрано из заказа: {removed.item.name}</span>
+              <button type="button" className="link" onClick={restore}>Вернуть</button>
+            </div>
+          )}
+          {order.error && <p className="error purchase-card-pad" role="alert">{order.error.message}</p>}
+          {g.supplierId != null && (
+            <footer className="purchase-card-foot">
+              {lines.length > 0 && (
+                <p className="purchase-total">
+                  {total.text}
+                  {total.sum != null && <> · <span className="num">≈ {somText(total.sum)}</span> <span className="hint">по прошлым ценам</span></>}
+                </p>
+              )}
+              {lines.length > 0 && (noteOpen || note) && (
+                <label className="field purchase-note">
+                  <span>Комментарий поставщику</span>
+                  <input type="text" maxLength={500} value={note} placeholder="Например: привезти после 14:00" onChange={(e) => setNote(e.target.value)}
+                    ref={(el) => { if (el && noteOpen && !note) el.focus({ preventScroll: true }) }} />
+                </label>
+              )}
+              <div className="purchase-card-links">
+                {lines.length > 0 && !noteOpen && !note && (
+                  <button type="button" className="link" onClick={() => setNoteOpen(true)}>＋ Комментарий</button>
+                )}
+                {g.message && (
+                  <button type="button" className="link" aria-expanded={preview} aria-label={`Текст заказа: ${g.supplierName}`}
+                    onClick={() => setPreview(!preview)}>Текст заказа {preview ? '▴' : '▾'}</button>
+                )}
+              </div>
+              {preview && g.message && (
+                <div className="purchase-preview">
+                  <pre className="purchase-text">{draftText(g.message, g.items, qtyOf, note)}{'\n\n'}<span className="hint">Заказ № … — посмотреть и отметить: ссылка появится при отправке</span></pre>
+                  <p className="hint small">По ссылке поставщик без регистрации отметит «Принял», «В пути», «Доставлено», цены и «нет в наличии» — вы увидите это здесь.</p>
+                </div>
+              )}
+              {g.supplierWhatsapp
+                ? <button type="button" className="btn purchase-send-btn is-wa"
+                  disabled={send.isPending || order.isPending || lines.length === 0} onClick={submit}>
+                  Отправить в WhatsApp{lines.length > 0 ? ` (${lines.length})` : ''}
+                </button>
+                : <button type="button" className="btn purchase-send-btn"
+                  disabled={send.isPending || order.isPending || lines.length === 0} onClick={submit}>
+                  Отметить: заказали{lines.length > 0 ? ` (${lines.length})` : ''}
+                </button>}
+              {lines.length === 0 && <p className="hint small">Нечего отправлять: все позиции убраны</p>}
+              {lines.length > 0 && !g.supplierWhatsapp && <p className="hint small">Нет номера поставщика — добавьте в «Поставщики», чтобы слать в WhatsApp</p>}
+              {send.error && <p className="error" role="alert">{send.error.message}</p>}
+            </footer>
+          )}
+        </>
       )}
     </section>
   )
 }
 
-/** Позиция: сколько осталось и ушло за месяц, количество к заказу (сохраняется при уходе с поля). */
-function ItemRow({ item: i, group: g, me, suppliers, saving }: {
+/** Текст заказа сервера с числами, поправленными на экране (ещё не сохранёнными), и комментарием. */
+function draftText(message: string, items: DraftItem[], qtyOf: (i: DraftItem) => number, note: string): string {
+  let text = message
+  for (const i of items) {
+    const q = qtyOf(i)
+    if (q !== i.toOrder) text = text.replace(`\n• ${i.name} — ${i.toOrder} ${i.unit}`, q > 0 ? `\n• ${i.name} — ${q} ${i.unit}` : '')
+  }
+  return note.trim() ? text.replace(/\n(Доставка: |Спасибо!)/, `\nКомментарий: ${note.trim()}\n$1`) : text
+}
+
+/** Позиция: название целиком, коротко «осталось · мин.», справа — степпер; под ней — чипы «на месяц» / «до минимума». */
+function ItemRow({ item: i, group: g, money, suppliers, saving, value, onQty, onRemove, onSuggested, onBack, onNewSupplier }: {
   item: DraftItem
   group: DraftGroup
-  me: Me
+  money: boolean
   suppliers: Schemas['PurchaseViewsSupplierView'][]
   saving: ReturnType<typeof useSupplyOrder>
+  value: number
+  onQty: (n: number) => void
+  onRemove: () => void
+  onSuggested: () => void
+  onBack: () => void
+  onNewSupplier: () => void
 }) {
-  const [value, setValue] = useState(String(i.toOrder))
-  const save = (quantity: number | null, wanted = i.wanted) => saving.mutate({ supplyId: i.supplyId, supplierId: g.supplierId, wanted, quantity })
-  const commit = () => {
-    const n = Number(value)
-    if (value.trim() === '' || !Number.isInteger(n) || n < 0) {
-      setValue(String(i.toOrder))
-      return
-    }
-    if (n !== i.toOrder) save(n === i.suggested ? null : n)
-  }
   const sub = [
     i.quantity === 0 ? 'закончился' : `осталось ${i.quantity} ${i.unit}`,
     `мин. ${i.minQuantity}`,
-    i.usedMonth > 0 ? `за 30 дней ушло ${i.usedMonth}` : null,
-    i.lastPriceSom != null && !isAssistant(me) ? `было ${somText(i.lastPriceSom)}/${i.unit}` : null,
-    i.wanted && !i.low ? 'добавлено вручную' : null,
+    i.wanted && !i.low ? 'вручную' : null,
+  ].filter(Boolean).join(' · ')
+  // Расход и прошлая цена — второй тихой строкой, только если есть
+  const more = [
+    i.usedMonth > 0 ? `за месяц ушло ${i.usedMonth}` : null,
+    i.lastPriceSom != null && money ? `прошлая цена ${somText(i.lastPriceSom)}/${i.unit}` : null,
   ].filter(Boolean).join(' · ')
   const menu: MenuItem[] = []
-  if (i.orderQuantity != null) menu.push({ label: `Как предложено: ${i.suggested}`, onSelect: () => save(null) })
-  if (i.toOrder > 0) menu.push({ label: 'Не заказывать в этот раз', onSelect: () => (i.low ? save(0) : save(null, false)) })
-  else if (i.low) menu.push({ label: 'Вернуть в заказ', onSelect: () => save(null) })
+  if (i.orderQuantity != null) menu.push({ label: `Как предложено: ${i.suggested}`, onSelect: onSuggested })
+  if (value > 0) menu.push({ label: 'Не заказывать в этот раз', onSelect: onRemove })
+  const skipped = value === 0
   return (
-    <CalmRow open={null}
-      name={<span className={i.toOrder === 0 ? 'purchase-skip' : undefined}>{i.name}</span>}
-      sub={sub}
-      action={g.supplierId == null ? (
-        <Select aria-label={`Поставщик: ${i.name}`} value="" onChange={(e) => {
-          if (e.target.value) saving.mutate({ supplyId: i.supplyId, supplierId: Number(e.target.value), wanted: i.wanted, quantity: i.orderQuantity })
-        }}>
-          <option value="">Где берём?</option>
-          {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </Select>
-      ) : (
-        <label className="purchase-qty">
-          <input type="number" min={0} inputMode="numeric" aria-label={`Сколько заказать: ${i.name}`} value={value}
-            onChange={(e) => setValue(e.target.value)} onBlur={commit}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur() } }} />
-          <span className="hint">{i.unit}</span>
-        </label>
-      )}
-      menu={menu.length ? <RowMenu label={`Ещё: ${i.name}`} items={menu} /> : undefined}
-    />
-  )
-}
-
-/** «＋ В заказ»: материал, которого нет в списке (не ниже порога, но нужен). */
-function AddToOrder({ supplies, onClose }: { supplies: Schemas['SupplyView'][]; onClose: () => void }) {
-  const order = useSupplyOrder()
-  return (
-    <div className="purchase-add" role="group" aria-label="Добавить в заказ">
-      <Select aria-label="Материал в заказ" value="" onChange={(e) => {
-        const s = supplies.find((x) => x.id === Number(e.target.value))
-        if (s) order.mutate({ supplyId: s.id, supplierId: s.supplierId, wanted: true }, { onSuccess: onClose })
-      }}>
-        <option value="">Выберите материал</option>
-        {supplies.map((s) => <option key={s.id} value={s.id}>{s.name}{s.supplierName ? ` · ${s.supplierName}` : ''}</option>)}
-      </Select>
-      <button type="button" className="btn ghost small" onClick={onClose}>Отмена</button>
-      {order.error && <p className="error" role="alert">{order.error.message}</p>}
-    </div>
+    <li className={`purchase-item${skipped ? ' is-skipped' : ''}`}>
+      <div className="purchase-item-main">
+        <strong className={skipped ? 'purchase-item-name purchase-skip' : 'purchase-item-name'}>{i.name}</strong>
+        <span className="purchase-item-sub">{sub}</span>
+        {more && <span className="purchase-item-more">{more}</span>}
+      </div>
+      <div className="purchase-item-qty">
+        {g.supplierId == null ? (
+          <SupplierSelect label={`Поставщик: ${i.name}`} suppliers={suppliers} value={null} onNew={onNewSupplier}
+            onPick={(id) => saving.mutate({ supplyId: i.supplyId, supplierId: id, wanted: i.wanted, quantity: i.orderQuantity })} />
+        ) : skipped ? (
+          <button type="button" className="btn small" onClick={onBack}>Вернуть в заказ</button>
+        ) : (
+          <>
+            <QtyStepper name={i.name} unit={i.unit} value={value} onChange={onQty} onRemove={onRemove} />
+            <QtyHints hints={qtyHints(i)} value={value} onPick={onQty} />
+          </>
+        )}
+      </div>
+      {menu.length > 0 && <span className="purchase-item-menu"><RowMenu label={`Ещё: ${i.name}`} items={menu} /></span>}
+    </li>
   )
 }

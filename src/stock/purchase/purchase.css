@@ -2,16 +2,115 @@
  * «Склад → Заказ» (src/stock/purchase): спокойный список «Пациентов» (patients/calm.css) по поставщикам. Под группой —
  * одна кнопка WhatsApp (свой цвет, data-tone=wa) и подсказка; «не заказываем» — зачёркнуто серым.
  */
-.purchase-group h3 .num { font-weight: 400; }
-.purchase-qty { display: inline-flex; align-items: center; gap: 6px; }
-.purchase-qty input { width: 64px; min-height: 32px; text-align: right; }
+/* Количество (QtyStepper, 2026-12-07, владелец: «сделай удобнее, добавь + −»): строка под позицией — «−» [5] «+» шт и чипы
+   «на месяц» / «до минимума». Телефон — кнопки 44×44 и поле 16px (иначе iPhone приближает); компьютер — 36px */
+.purchase-qty-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.qty-stepper { display: inline-flex; align-items: center; gap: 4px; }
+.qty-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--card); color: var(--text); font: inherit; font-size: 1.35rem; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.qty-btn:hover:not(:disabled) { background: var(--sunken); }
+.qty-btn:disabled { color: var(--hint); opacity: .5; cursor: default; }
+.qty-btn svg { width: 20px; height: 20px; }
+.qty-remove { color: var(--destructive); }
+.qty-input { width: 56px; height: 44px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--card); color: var(--text); font: inherit; font-size: max(16px, 1rem); font-weight: 600; text-align: center; }
+.qty-unit { min-width: 2em; }
+.qty-hints { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.qty-hint { min-height: 32px; cursor: pointer; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit; font-size: .85rem; font-weight: 500; }
+.qty-hint[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
+@media (min-width: 761px) and (pointer: fine) {
+  .qty-btn { width: 36px; height: 36px; font-size: 1.15rem; }
+  .qty-input { width: 52px; height: 36px; font-size: .95rem; }
+  .qty-hint { min-height: 28px; }
+}
+/* Карточка-заказ поставщику (2026-12-07, владелец: «на телефоне бардак — непонятно, где кончается один поставщик»):
+   шапка (название, склад и телефон, справа «N поз.» и сумма; нажатие сворачивает), позиции с разделителями, низ —
+   итог, «＋ Комментарий» и «Текст заказа» ссылками, зелёная «Отправить в WhatsApp (N)» во всю ширину */
+.purchase { gap: 16px; }
+.purchase-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; font-weight: 500; }
+.purchase-summary .btn { min-height: 40px; }
+.purchase-card { display: grid; border: 1px solid var(--separator); border-radius: var(--r-lg, 12px); background: var(--card); box-shadow: var(--card-shadow, none); min-width: 0; }
+.purchase-card + .purchase-card { margin-top: 8px; }
+.purchase-card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 14px 16px 12px; }
+.purchase-card-toggle { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.purchase-card-title { font-size: 1.08rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.purchase-card-toggle[aria-expanded=false] .purchase-card-title::after { content: " ▸"; color: var(--hint); font-weight: 400; }
+.purchase-card-meta { color: var(--hint); font-size: .85rem; }
+.purchase-card-count { display: grid; justify-items: end; gap: 2px; padding-top: 2px; font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.purchase-card-count .hint { font-weight: 400; font-size: .82rem; }
+.purchase-card-pick { grid-column: 1 / -1; }
+.purchase-card-pick .ui-select { width: 100%; }
+.purchase-card-note { margin: 0; padding: 0 16px 10px; color: var(--hint); font-size: .85rem; }
+.purchase-items { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--separator); }
+.purchase-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; padding: 12px 16px; }
+.purchase-item + .purchase-item { border-top: 1px solid var(--separator); }
+.purchase-item-main { display: grid; gap: 2px; min-width: 0; }
+.purchase-item-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.purchase-item-sub { color: var(--hint); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.purchase-item-more { color: var(--hint); font-size: .8rem; }
+/* Компьютер: чипы слева от степпера, всё в одной строке с названием */
+.purchase-item-qty { display: flex; flex-direction: row-reverse; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px 12px; }
+.purchase-item-menu { display: inline-flex; }
+@media (max-width: 760px) {
+  /* Телефон: название во всю ширину (рядом только «⋯»), под ним — степпер и чипы */
+  .purchase-item { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px; }
+  .purchase-item-menu { grid-column: 2; grid-row: 1; align-self: start; margin: -6px -8px 0 0; }
+  .purchase-item-qty { grid-column: 1 / -1; flex-direction: row; }
+}
+.purchase-card-undo { margin: 0 16px 10px; }
+.purchase-card-pad { padding: 0 16px; }
+.purchase-card-foot { display: grid; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--separator); }
+.purchase-card-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.purchase-card-links { margin: -4px 0; }
+.purchase-card-links .link { min-height: 32px; font-size: .9rem; }
+.purchase-card-foot .field { margin: 0; }
+.purchase-preview { display: grid; gap: 6px; }
+.purchase-preview p { margin: 0; }
+.btn.purchase-send-btn { width: 100%; min-height: 48px; font-size: 1rem; font-weight: 600; }
+/* Зелёная WhatsApp — свой цвет, его не перекрашивает ни primary, ни тема */
+.btn.purchase-send-btn.is-wa { background: #1F8F4E; border-color: #1F8F4E; color: #fff; }
+.btn.purchase-send-btn.is-wa:hover:not(:disabled) { background: #187A42; border-color: #187A42; }
+.btn.purchase-send-btn.is-wa:disabled { opacity: .55; }
+/* Под последней кнопкой — запас: нижнее меню и круглая кнопка «Помощь» её не закрывают */
+@media (max-width: 760px) {
+  .purchase { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+  .purchase-card-head { padding-left: 14px; padding-right: 14px; }
+  .purchase-card-foot { padding: 12px 14px 14px; }
+  .purchase-summary .btn { flex: 1 1 100%; min-height: 44px; }
+}
+@media (min-width: 1100px) { .purchase-card, .purchase-summary { max-width: 820px; } }
 .purchase-skip { color: var(--hint); text-decoration: line-through; font-weight: 400; }
-.purchase-send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.purchase-send .error { flex-basis: 100%; margin: 0; }
 .purchase-text { margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); font: inherit; font-size: .9rem;
   white-space: pre-wrap; overflow-wrap: anywhere; }
-.purchase-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.purchase-add > :first-child { flex: 1 1 240px; min-width: 0; }
+/* «＋ В заказ» (AddToOrderSheet): галочки с поиском, у отмеченного — количество и поставщик; кнопки внизу закреплены.
+   Телефон — лист на всю видимую высоту (над клавиатурой: --vv-height) */
+.purchase-pick { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.purchase-pick-search { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--card); color: var(--text); font: inherit; font-size: max(16px, 1rem); }
+.purchase-pick-all { display: grid; gap: 4px; }
+.purchase-pick-list, .purchase-pick-groups { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; }
+.purchase-pick-list { flex: 1 1 auto; min-height: 0; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; }
+.purchase-pick-list > li { display: grid; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--separator); }
+.purchase-pick-list > li.is-picked { background: var(--sunken); margin: 0 -8px; padding: 10px; border-radius: var(--r-md); border-bottom-color: transparent; }
+.purchase-pick-check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.purchase-pick-check input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); }
+.purchase-pick-check > span { display: grid; gap: 2px; min-width: 0; }
+.purchase-pick-check .hint { font-size: .85rem; }
+.purchase-pick-name { font-weight: 600; }
+.purchase-pick-opts { display: grid; gap: 8px; padding-left: 34px; }
+.purchase-pick-new { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); }
+.purchase-pick-new p { margin: 0; }
+.purchase-pick-groups > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--separator); }
+.purchase-pick-group-text { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.purchase-pick-sent { color: var(--ok-ink); font-weight: 600; }
+.purchase-pick-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 10px; background: var(--card);
+  border-top: 1px solid var(--separator); }
+@media (max-width: 640px) {
+  .confirm.sheet:has(.purchase-pick) { height: calc(var(--vv-height, 100dvh) - 16px); grid-template-rows: auto auto minmax(0, 1fr); }
+  .purchase-pick-list { max-height: none; }
+  .purchase-pick-foot { flex-direction: column-reverse; }
+  .purchase-pick-foot .btn { width: 100%; min-height: 48px; }
+}
 .purchase-receive-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .purchase-receive-list > li { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .purchase-receive-list .row > .field { flex: 1 1 120px; min-width: 0; }
@@ -30,3 +129,4 @@
 .purchase-marks p { margin: 0; }
 .purchase-marks-comment { white-space: pre-line; overflow-wrap: anywhere; }
 .purchase-note { max-width: 420px; }
+.purchase-card-foot p, .purchase-card-foot pre { margin: 0; }

@@ -150,3 +150,14 @@ export function dayText(value: string): string {
 export function itemsText(items: { name: string; unit: string; quantity: number }[]): string {
   return items.map((i) => `${i.name} — ${i.quantity} ${i.unit}`).join(', ')
 }
+
+/**
+ * Подсказки количества: «на месяц» — что предложил сервер (расход за 30 дней + минимум − остаток, PurchaseText.suggested
+ * бэкенда); без расхода — «предложено». «До минимума» — сколько не хватает до порога, если это другое число. Не больше двух.
+ */
+export function qtyHints(i: { quantity: number; minQuantity: number; usedMonth?: number; suggested: number }): { label: string; n: number }[] {
+  const hints = [{ label: (i.usedMonth ?? 0) > 0 ? 'на месяц' : 'предложено', n: i.suggested }]
+  const toMin = i.minQuantity - i.quantity
+  if (toMin > 0 && toMin !== i.suggested) hints.push({ label: 'до минимума', n: toMin })
+  return hints
+}
