@@ -16,7 +16,7 @@ import { somText } from '../lib/time'
 import { canalsText } from './canals'
 import { Thumb } from './Thumb'
 import { stateText } from './toothStates'
-import { dmy, whatText, whoText, type HistoryItem } from './toothHistoryText'
+import { dmy, resultText, whatText, whoText, type HistoryItem } from './toothHistoryText'
 import { PatientHistory } from './PatientHistory'
 import './toothHistory.css'
 
@@ -65,8 +65,7 @@ export function ToothHistoryPanel({ patientId, number, phone }: { patientId: num
       )}
       {c.before && (
         <p className="hint small">
-          До первой отметки в приёме на карте было: {stateText(number, c.before.state, c.before.surfaces, c.before.endo).toLowerCase()}
-          {c.before.doneElsewhere ? ' (сделано не у нас)' : ''}.
+          До первой отметки в приёме на карте было: {stateText(number, c.before.state, c.before.surfaces, c.before.endo).toLowerCase()}.
         </p>
       )}
       {c.events.length === 0 ? (
@@ -93,15 +92,12 @@ function EventRow({ number, event: e, patientId }: { number: number; event: Even
   const canals = canalsText(e.canals)
   // Отметку поставил не врач приёма (админ, коллега) — видно, кто
   const marker = e.kind === 'VISIT' && e.authorName && e.authorName !== e.doctorName ? `отметил(а) ${e.authorName}` : ''
+  const meta = [who, marker, resultText(number, item), canals].filter(Boolean).join(' · ')
   return (
-    <li className={e.doneElsewhere ? 'elsewhere' : undefined}>
-      <div className="th-date">
-        <b>{dmy(e.at)}</b>
-        {e.firstVisit && <span className="th-tag">первичный приём</span>}
-        {e.doneElsewhere && <span className="th-tag th-before">было до нас</span>}
-      </div>
+    <li>
+      <span className="th-date">{dmy(e.at)}</span>
       <p className="th-what">{whatText(number, item)}</p>
-      {(who || marker || canals) && <p className="hint small">{[who, marker, canals].filter(Boolean).join(' · ')}</p>}
+      {meta && <p className="hint small">{meta}</p>}
       {e.note && <p className="hint small th-note">Заметка врача: {e.note}</p>}
       {e.money && e.appointmentId != null && <Proof appointmentId={e.appointmentId} money={e.money} />}
       {e.files.length > 0 && <Files patientId={patientId} files={e.files} />}
@@ -168,7 +164,7 @@ function Files({ patientId, files }: { patientId: number; files: FileRef[] }) {
 }
 
 /**
- * «Показать пациенту»: крупно на весь экран, только факты — даты, что сделано, кем, «было до нас», оплаты (суммы — по
+ * «Показать пациенту»: крупно на весь экран, только факты — даты, чем занимались, кем, оплаты (суммы — по
  * правам того, кто показывает). Без заметок врача, каналов и снимков. Отсюда же — ссылка /t#… в WhatsApp или QR.
  */
 function PatientShow({ patientId, number, phone, onClose }: { patientId: number; number: number; phone?: string | null; onClose: () => void }) {

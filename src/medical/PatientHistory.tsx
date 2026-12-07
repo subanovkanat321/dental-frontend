@@ -1,6 +1,6 @@
 import type { Schemas } from '../api/client'
 import { somText } from '../lib/time'
-import { dmy, whatText, whoText, type HistoryItem } from './toothHistoryText'
+import { dmy, resultText, whatText, whoText, type HistoryItem } from './toothHistoryText'
 import './toothStory.css'
 
 type PatientView = Schemas['ToothHistoryPatientView']
@@ -16,12 +16,12 @@ export function PatientHistory({ view: v }: { view: PatientView }) {
       <ol className="tooth-story-list">
         {v.items.map((it, i) => {
           const item: HistoryItem = it
-          const who = whoText(item)
+          const meta = [whoText(item), resultText(v.number, item)].filter(Boolean).join(' · ')
           return (
-            <li key={i} className={it.doneElsewhere ? 'elsewhere' : undefined}>
+            <li key={i}>
               <span className="tooth-story-date">{dmy(it.at)}</span>
               <span className="tooth-story-what">{whatText(v.number, item)}</span>
-              {who && <span className="tooth-story-who">{who}</span>}
+              {meta && <span className="tooth-story-who">{meta}</span>}
               {it.paidSom != null && <span className="tooth-story-paid">Оплачено {somText(it.paidSom)}</span>}
             </li>
           )

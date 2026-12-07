@@ -6028,54 +6028,6 @@
         }
       }
     },
-    "/api/appointments/{id}/teeth/{number}/elsewhere" : {
-      "put" : {
-        "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "elsewhere",
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        }, {
-          "name" : "number",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/VisitTeethControllerElsewhere"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/VisitToothView"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/appointments/{id}/services/{lineId}" : {
       "put" : {
         "tags" : [ "appointment-lines-controller" ],
@@ -27181,9 +27133,6 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
-          },
-          "doneElsewhere" : {
-            "type" : "boolean"
           }
         }
       },
@@ -27240,9 +27189,6 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
-          },
-          "doneElsewhere" : {
-            "type" : "boolean"
           }
         },
         "required" : [ "number" ]
@@ -30744,9 +30690,6 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
-          },
-          "doneElsewhere" : {
-            "type" : "boolean"
           }
         }
       },
@@ -30786,20 +30729,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
-          },
-          "doneElsewhere" : {
-            "type" : "boolean"
           }
         },
         "required" : [ "number" ]
-      },
-      "VisitTeethControllerElsewhere" : {
-        "properties" : {
-          "doneElsewhere" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "doneElsewhere" ]
       },
       "AppointmentLinesLineDiscount" : {
         "properties" : {
@@ -36811,9 +36743,6 @@
             "type" : "string",
             "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           },
-          "doneElsewhere" : {
-            "type" : "boolean"
-          },
           "services" : {
             "type" : "array",
             "items" : {
@@ -36825,7 +36754,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "at", "doneElsewhere", "endo", "firstVisit", "kind", "services", "state", "surfaces" ]
+        "required" : [ "at", "endo", "firstVisit", "kind", "services", "state", "surfaces" ]
       },
       "ToothHistoryPatientView" : {
         "properties" : {
@@ -41644,12 +41573,9 @@
           "endo" : {
             "type" : "string",
             "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
-          },
-          "doneElsewhere" : {
-            "type" : "boolean"
           }
         },
-        "required" : [ "doneElsewhere", "endo", "state", "surfaces" ]
+        "required" : [ "endo", "state", "surfaces" ]
       },
       "ToothHistoryCard" : {
         "properties" : {
@@ -41725,9 +41651,6 @@
               "$ref" : "#/components/schemas/ToothCanal"
             }
           },
-          "doneElsewhere" : {
-            "type" : "boolean"
-          },
           "note" : {
             "type" : "string"
           },
@@ -41747,7 +41670,7 @@
             }
           }
         },
-        "required" : [ "at", "canals", "doneElsewhere", "endo", "files", "firstVisit", "kind", "services", "state", "surfaces" ]
+        "required" : [ "at", "canals", "endo", "files", "firstVisit", "kind", "services", "state", "surfaces" ]
       },
       "ToothHistoryFileRef" : {
         "properties" : {

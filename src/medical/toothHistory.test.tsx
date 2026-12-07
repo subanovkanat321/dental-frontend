@@ -17,17 +17,17 @@ const CARD: Schemas['ToothHistoryCard'] = {
   events: [
     {
       kind: 'VISIT', at: '2026-01-12T04:00:00Z', appointmentId: 8, firstVisit: true, doctorName: 'Иванова', authorName: 'Иванова',
-      state: 'FILLING', surfaces: ['O'], endo: 'NONE', canals: [], doneElsewhere: true, note: 'край подтекает', services: [],
+      state: 'FILLING', surfaces: ['O'], endo: 'NONE', canals: [], note: 'край подтекает', services: [],
       money: { chargeSom: 1500, paidSom: 1500, debtSom: 0, receiptNumber: 12 },
       files: [{ id: 41, kind: 'XRAY', caption: '36 до лечения', day: '2026-01-12' }],
     },
     {
       kind: 'CHART', at: '2026-02-01T06:00:00Z', firstVisit: false, authorName: 'Руководитель', state: 'FILLING', surfaces: ['M', 'O'],
-      endo: 'NONE', canals: [], doneElsewhere: true, services: [], files: [],
+      endo: 'NONE', canals: [], services: [], files: [],
     },
     {
       kind: 'VISIT', at: '2026-03-02T05:00:00Z', appointmentId: 9, firstVisit: false, doctorName: 'Петров', authorName: 'Петров',
-      state: 'TREATING', surfaces: [], endo: 'PULP_REMOVED', canals: [], doneElsewhere: false, services: ['Лечение пульпита'], files: [],
+      state: 'TREATING', surfaces: [], endo: 'PULP_REMOVED', canals: [], services: ['Лечение пульпита'], files: [],
       money: { chargeSom: 3500, paidSom: 2000, debtSom: 1500 },
     },
   ],
@@ -37,8 +37,8 @@ const CARD: Schemas['ToothHistoryCard'] = {
 const VIEW: Schemas['ToothHistoryPatientView'] = {
   clinic: 'Стоматология «Тест»', number: 36,
   items: [
-    { kind: 'VISIT', at: '2026-01-12T04:00:00Z', firstVisit: true, doctorName: 'Иванова', state: 'FILLING', surfaces: ['O'], endo: 'NONE', doneElsewhere: true, services: [] },
-    { kind: 'VISIT', at: '2026-03-02T05:00:00Z', firstVisit: false, doctorName: 'Петров', state: 'TREATING', surfaces: [], endo: 'PULP_REMOVED', doneElsewhere: false, services: ['Лечение пульпита'], paidSom: 2000 },
+    { kind: 'VISIT', at: '2026-01-12T04:00:00Z', firstVisit: true, doctorName: 'Иванова', state: 'FILLING', surfaces: ['O'], endo: 'NONE', services: [] },
+    { kind: 'VISIT', at: '2026-03-02T05:00:00Z', firstVisit: false, doctorName: 'Петров', state: 'TREATING', surfaces: [], endo: 'PULP_REMOVED', services: ['Лечение пульпита'], paidSom: 2000 },
   ],
 }
 
@@ -54,30 +54,35 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-test('строка истории словами — как в задаче врача', () => {
-  expect(historyLine(36, { ...VIEW.items[0]! })).toBe('12.01.2026 — на осмотре: пломба (О) уже стояла (сделано не у нас), д-р Иванова')
-  expect(historyLine(36, { ...VIEW.items[1]! })).toBe('02.03.2026 — приём: лечится, пульпа удалена — Лечение пульпита, д-р Петров')
-  expect(historyLine(36, { kind: 'CHART', at: '2026-02-01T06:00:00Z', firstVisit: false, state: 'CROWN', surfaces: [], endo: 'NONE', doneElsewhere: true, doctorName: 'Руководитель' }))
-    .toBe('01.02.2026 — в карте: коронка уже стояла (сделано не у нас), отметил(а) Руководитель')
+test('строка истории словами — как в задаче врача, без «было до нас»', () => {
+  expect(historyLine(36, { ...VIEW.items[0]! })).toBe('12.01.2026 · Первичный осмотр — пломба (О) — д-р Иванова')
+  expect(historyLine(36, { ...VIEW.items[1]! })).toBe('02.03.2026 · Лечение пульпита — д-р Петров')
+  expect(historyLine(36, { kind: 'CHART', at: '2026-02-01T06:00:00Z', firstVisit: false, state: 'CROWN', surfaces: [], endo: 'NONE', doctorName: 'Руководитель' }))
+    .toBe('01.02.2026 · В карте отмечено: коронка — отметил(а) Руководитель')
+  expect(historyLine(36, { kind: 'VISIT', at: '2026-04-02T05:00:00Z', firstVisit: false, state: 'FILLING', surfaces: ['M', 'O'], endo: 'NONE' }))
+    .toBe('02.04.2026 · Приём — пломба (МО)')
 })
 
-test('история зуба: события по датам, «было до нас», оплата и квитанция, снимки дня приёма', async () => {
+test('история зуба: крупная дата, чем занимались — жирно, ниже врач, оплата, квитанция и снимки', async () => {
   server.use(http.get('*/api/patients/5/teeth/36/history', () => HttpResponse.json(CARD)))
   renderButton()
   await userEvent.click(screen.getByRole('button', { name: /История зуба 36/ }))
   const block = await screen.findByRole('region', { name: 'История зуба 36' })
   const items = within(block).getAllByRole('listitem').filter((li) => li.parentElement?.classList.contains('tooth-history-list'))
   expect(items).toHaveLength(3)
-  expect(items[0]).toHaveTextContent('12.01.2026')
-  expect(items[0]).toHaveTextContent('на осмотре: пломба (О) уже стояла (сделано не у нас)')
-  expect(items[0]).toHaveTextContent('было до нас')
+  expect(items[0]!.querySelector('.th-date')).toHaveTextContent('12.01.2026')
+  expect(items[0]!.querySelector('.th-what')).toHaveTextContent('Первичный осмотр — пломба (О)')
+  expect(items[0]).toHaveTextContent('д-р Иванова')
   expect(items[0]).toHaveTextContent('Заметка врача: край подтекает')
   expect(items[0]).toHaveTextContent('Оплачено 1 500 сом')
   expect(items[0]).toHaveTextContent('Квитанция № 000012')
   expect(within(items[0]!).getByRole('button', { name: 'Открыть: 36 до лечения от 12.01.2026' })).toBeInTheDocument()
-  expect(items[1]).toHaveTextContent('в карте: пломба (МО) уже стояла (сделано не у нас)')
+  expect(items[1]!.querySelector('.th-what')).toHaveTextContent('В карте отмечено: пломба (МО)')
   expect(items[1]).toHaveTextContent('отметил(а) Руководитель')
+  expect(items[2]!.querySelector('.th-what')).toHaveTextContent('Лечение пульпита')
+  expect(items[2]).toHaveTextContent('д-р Петров · зуб: лечится, пульпа удалена')
   expect(items[2]).toHaveTextContent('долг 1 500 сом')
+  expect(block).not.toHaveTextContent(/до нас|не у нас|уже стоял/)
   expect(within(block).getByRole('button', { name: 'Открыть: Контроль 36 от 20.05.2026' })).toBeInTheDocument()
 })
 
@@ -102,7 +107,9 @@ test('«Показать пациенту»: крупно, без заметок
   const dialog = await screen.findByRole('dialog', { name: 'История зуба 36 — для пациента' })
   const story = await within(dialog).findByRole('article', { name: 'История зуба 36' })
   expect(story).toHaveTextContent('Стоматология «Тест»')
-  expect(story).toHaveTextContent('на осмотре: пломба (О) уже стояла (сделано не у нас)')
+  expect(story).toHaveTextContent('Первичный осмотр — пломба (О)')
+  expect(story).toHaveTextContent('Лечение пульпита')
+  expect(story).not.toHaveTextContent(/до нас|не у нас/)
   expect(story).toHaveTextContent('Оплачено 2 000 сом')
   expect(dialog).not.toHaveTextContent('край подтекает')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Показать QR' }))

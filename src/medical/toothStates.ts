@@ -105,8 +105,7 @@ export function withCanals(text: string, state: ToothState | null | undefined, c
  */
 export function visitToothText(t: Schemas['VisitToothView'], withNote = true): string {
   const n = t.number
-  return [t.number, stateText(n, t.state ?? 'HEALTHY', t.surfaces, t.endo), t.doneElsewhere ? 'было до нас' : null, canalsText(t.canals),
-    withNote ? t.note : null].filter(Boolean).join(' · ')
+  return [t.number, stateText(n, t.state ?? 'HEALTHY', t.surfaces, t.endo), canalsText(t.canals), withNote ? t.note : null].filter(Boolean).join(' · ')
 }
 
 export type Side = 'top' | 'right' | 'bottom' | 'left'

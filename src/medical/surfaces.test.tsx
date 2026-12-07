@@ -94,7 +94,7 @@ test('поверхности: выбрать в кружке → «МО» в т�
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
 
   expect(await screen.findByRole('button', { name: 'Зуб 36: Кариес (МО)' })).toBeInTheDocument()
-  expect(calls.put).toEqual([{ number: 36, state: 'CARIES', surfaces: ['M', 'O'], endo: 'NONE', doneElsewhere: false }])
+  expect(calls.put).toEqual([{ number: 36, state: 'CARIES', surfaces: ['M', 'O'], endo: 'NONE' }])
   // На рисунке зуба закрашены те же поверхности
   const glyph = screen.getByRole('button', { name: 'Зуб 36: Кариес (МО)' }).querySelector('.tooth-glyph [data-part=surfaces]')!
   expect([...glyph.querySelectorAll('[data-surface]')].map((x) => x.getAttribute('data-surface'))).toEqual(['O', 'M'])
@@ -105,7 +105,7 @@ test('поверхности: выбрать в кружке → «МО» в т�
   await userEvent.click(within(again).getByRole('button', { name: /Коронка/ }))
   await userEvent.click(within(again).getByRole('button', { name: 'Сохранить' }))
   await waitFor(() => expect(calls.put).toHaveLength(2))
-  expect(calls.put[1]).toEqual({ number: 36, state: 'CROWN', surfaces: [], endo: 'NONE', doneElsewhere: false })
+  expect(calls.put[1]).toEqual({ number: 36, state: 'CROWN', surfaces: [], endo: 'NONE' })
 })
 
 test('«Несколько»: отметить зубы галочками → одно состояние всем и «В план лечения» одним запросом', async () => {

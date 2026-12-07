@@ -67,7 +67,7 @@ test('врач отмечает зуб приёма: формула → сост
 
   const list = await within(block).findByRole('list', { name: 'Отмеченные зубы приёма' })
   expect(within(list).getByText('36 · Пломба · светоотверждаемая')).toBeInTheDocument()
-  expect(calls.put).toEqual([{ number: 36, state: 'FILLING', surfaces: [], endo: 'NONE', doneElsewhere: false, note: 'светоотверждаемая' }])
+  expect(calls.put).toEqual([{ number: 36, state: 'FILLING', surfaces: [], endo: 'NONE', note: 'светоотверждаемая' }])
 
   await userEvent.click(within(list).getByRole('button', { name: 'Убрать зуб 36 из приёма' }))
   await waitFor(() => expect(calls.del).toEqual(['36']))
@@ -88,7 +88,7 @@ test('«изменить»: в редакторе — то, что уже отм
   expect(within(editor).getByRole('textbox')).toHaveValue('каналы')
   await userEvent.click(within(editor).getByRole('button', { name: /Коронка/ }))
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
-  await waitFor(() => expect(calls.put).toEqual([{ number: 46, state: 'CROWN', surfaces: [], endo: 'NONE', doneElsewhere: false, note: 'каналы' }]))
+  await waitFor(() => expect(calls.put).toEqual([{ number: 46, state: 'CROWN', surfaces: [], endo: 'NONE', note: 'каналы' }]))
 })
 
 test('ассистент видит отмеченные зубы, но не отмечает', async () => {
@@ -258,30 +258,19 @@ test('зубы приёма «Дугой»: переключатель запо�
   expect(within(block).getByRole('form', { name: 'Зуб 16' })).toBeInTheDocument()
 })
 
-test('первичный приём: «было до нас» в редакторе включено сразу, у отмеченного зуба — одной кнопкой', async () => {
+test('первичный приём: ничего лишнего — ни галочки, ни кнопки «было до нас», только состояние зуба', async () => {
   const calls = backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1, firstVisit: true }), me,
-    [{ number: 46, state: 'CROWN', doneElsewhere: false }])
-  const elsewhere: { number: number; on: boolean }[] = []
-  server.use(http.put('*/api/appointments/:id/teeth/:number/elsewhere', async ({ request, params }) => {
-    const body = await request.json() as Schemas['VisitTeethControllerElsewhere']
-    elsewhere.push({ number: Number(params.number), on: body.doneElsewhere })
-    return HttpResponse.json([{ number: 46, state: 'CROWN', doneElsewhere: body.doneElsewhere }] satisfies Schemas['VisitToothView'][])
-  }))
+    [{ number: 46, state: 'CROWN' }])
   const block = await expand(await within(await card()).findByRole('region', { name: 'Зубы этого приёма' }))
-  // Одно нажатие у уже отмеченной коронки
-  await userEvent.click(await within(block).findByRole('button', { name: 'Зуб 46: было до нас (сделано в другой клинике)' }))
-  await waitFor(() => expect(elsewhere).toEqual([{ number: 46, on: true }]))
-  expect(await within(block).findByText('46 · Коронка · было до нас')).toBeInTheDocument()
+  expect(await within(block).findByText('46 · Коронка')).toBeInTheDocument()
+  expect(within(block).queryByRole('button', { name: /было до нас/i })).not.toBeInTheDocument()
 
-  // Новый зуб на первичном приёме: галочка уже стоит, у кариеса её нет
   await userEvent.click(within(block).getByRole('button', { name: '＋ Ещё зуб' }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 36: не отмечен' }))
   const editor = within(block).getByRole('form', { name: 'Зуб 36' })
-  await userEvent.click(within(editor).getByRole('button', { name: /Кариес/ }))
-  expect(within(editor).queryByRole('checkbox', { name: /было до нас/ })).not.toBeInTheDocument()
   await userEvent.click(within(editor).getByRole('button', { name: /Пломба/ }))
-  expect(within(editor).getByRole('checkbox', { name: 'Сделано в другой клинике / было до нас' })).toBeChecked()
+  expect(within(editor).queryByRole('checkbox')).not.toBeInTheDocument()
   expect(within(editor).getByRole('button', { name: /История зуба 36/ })).toBeInTheDocument()
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
-  await waitFor(() => expect(calls.put).toEqual([{ number: 36, state: 'FILLING', surfaces: [], endo: 'NONE', doneElsewhere: true }]))
+  await waitFor(() => expect(calls.put).toEqual([{ number: 36, state: 'FILLING', surfaces: [], endo: 'NONE' }]))
 })

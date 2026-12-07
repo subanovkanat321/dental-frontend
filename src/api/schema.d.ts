@@ -2180,22 +2180,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/appointments/{id}/teeth/{number}/elsewhere": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["elsewhere"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/appointments/{id}/services/{lineId}": {
         parameters: {
             query?: never;
@@ -11841,7 +11825,6 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals?: components["schemas"]["ToothCanal"][];
-            doneElsewhere?: boolean;
         };
         ToothCanal: {
             name?: string;
@@ -11863,7 +11846,6 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals?: components["schemas"]["ToothCanal"][];
-            doneElsewhere?: boolean;
         };
         PublicationConsentsRequest: {
             /** @enum {string} */
@@ -13271,7 +13253,6 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals?: components["schemas"]["ToothCanal"][];
-            doneElsewhere?: boolean;
         };
         VisitToothView: {
             /** Format: int32 */
@@ -13286,10 +13267,6 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals?: components["schemas"]["ToothCanal"][];
-            doneElsewhere?: boolean;
-        };
-        VisitTeethControllerElsewhere: {
-            doneElsewhere: boolean;
         };
         AppointmentLinesLineDiscount: {
             /** Format: int32 */
@@ -15709,7 +15686,6 @@ export interface components {
             surfaces: ("M" | "O" | "D" | "B" | "L")[];
             /** @enum {string} */
             endo: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
-            doneElsewhere: boolean;
             services: string[];
             /** Format: int32 */
             paidSom?: number;
@@ -17566,7 +17542,6 @@ export interface components {
             surfaces: ("M" | "O" | "D" | "B" | "L")[];
             /** @enum {string} */
             endo: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
-            doneElsewhere: boolean;
         };
         ToothHistoryCard: {
             /** Format: int32 */
@@ -17593,7 +17568,6 @@ export interface components {
             /** @enum {string} */
             endo: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals: components["schemas"]["ToothCanal"][];
-            doneElsewhere: boolean;
             note?: string;
             services: string[];
             money?: components["schemas"]["ToothHistoryMoney"];
@@ -24296,33 +24270,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VisitToothView"][];
-                };
-            };
-        };
-    };
-    elsewhere: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-                number: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VisitTeethControllerElsewhere"];
-            };
-        };
         responses: {
             /** @description OK */
             200: {
