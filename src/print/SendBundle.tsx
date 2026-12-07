@@ -99,13 +99,13 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   const planAllowed = canMarkPlan(me, a)
   const planLeft = usePlanLeft(a, planAllowed)
 
-  // «Что сделали»: сообщение врача, акт или оба. Выбор из трёх — когда можно и то и другое; по умолчанию сообщение врача,
-  // а пока его нет (и ИИ не пишет) — акт. Написали сообщение — по умолчанию снова оно, если сотрудник сам не выбрал
+  // «Что сделали»: сообщение врача, акт или оба. Выбор из трёх — когда можно и то и другое; по умолчанию всегда сообщение
+  // врача (владелец 2026-12-07: акт почти не отправляют). Пока оно не написано — в строке «Написать», акт — только выбором
   const reportOk = access.allowed
   const actOk = money
   const [choice, setChoice] = useState<WhatDone | null>(null)
   const what: WhatDone = !actOk ? 'DOCTOR' : !reportOk ? 'ACT'
-    : choice ?? (report.draft != null || report.make.isPending ? 'DOCTOR' : 'ACT')
+    : choice ?? 'DOCTOR'
   const wantsDoctor = what !== 'ACT'
   const wantsAct = what !== 'DOCTOR'
   // Что из «Что сделали» уйдёт: сообщение — только написанное

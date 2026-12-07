@@ -51,8 +51,15 @@ function backend(list: List) {
       return HttpResponse.json({ id: Number(params.id), name: 'x', unit: 'шт', quantity: 1, minQuantity: 2, low: true, orderWanted: false } satisfies Schemas['SupplyView'])
     }),
     http.post('*/api/purchases', async ({ request }) => {
-      calls.push({ path: 'send', body: await request.json() })
-      return HttpResponse.json({ order: sentOrder, text: message } satisfies Schemas['PurchaseViewsSent'], { status: 201 })
+      const body = await request.json() as Schemas['PurchaseViewsSend']
+      calls.push({ path: 'send', body })
+      // Текст — как у сервера: из присланных позиций и количеств
+      const lines = (body.items ?? []).map((it) => {
+        const item = list.groups.flatMap((g) => g.items).find((x) => x.supplyId === it.supplyId)
+        return `• ${item?.name ?? `материал ${it.supplyId}`} — ${it.quantity} ${item?.unit ?? 'шт'}`
+      })
+      const text = `Здравствуйте! Заказ от «Стоматология «Тест»»:\n${lines.join('\n')}\nДоставка: ул. Тестовая, 1. Спасибо!`
+      return HttpResponse.json({ order: sentOrder, text } satisfies Schemas['PurchaseViewsSent'], { status: 201 })
     }),
     http.post('*/api/purchases/:id/link', ({ params }) => {
       calls.push({ path: `link ${params.id}` })
@@ -82,15 +89,16 @@ test('«Склад → Заказ»: по поставщикам, число у 
 
   const group = await screen.findByRole('region', { name: 'Заказ у Дент-Маркет' })
   expect(group).toHaveTextContent('доставка в тот же день')
-  expect(group).toHaveTextContent('осталось 1 шт · мин. 2 · за 30 дней ушло 6 · было 300 сом/шт')
-  expect(within(group).getByLabelText('Сколько заказать: Композит Filtek A2')).toHaveValue(7)
-  expect(group).toHaveTextContent('добавлено вручную')
+  expect(group).toHaveTextContent('осталось 1 шт · мин. 2за месяц ушло 6 · прошлая цена 300 сом/шт')
+  expect(group).toHaveTextContent('2 поз.≈ 2 100 сом')
+  expect(within(group).getByLabelText('Сколько заказать: Композит Filtek A2')).toHaveValue('7')
+  expect(group).toHaveTextContent('осталось 3 уп · мин. 2 · вручную')
   // Без поставщика — выбрать «где берём», отправить нельзя
   const none = screen.getByRole('region', { name: 'Без поставщика' })
   expect(within(none).getByRole('combobox', { name: 'Поставщик: Иглы карпульные' })).toBeInTheDocument()
-  expect(within(none).queryByRole('button', { name: 'Отправить в WhatsApp' })).toBeNull()
+  expect(within(none).queryByRole('button', { name: /^Отправить в WhatsApp/ })).toBeNull()
 
-  await userEvent.click(within(group).getByRole('button', { name: 'Отправить в WhatsApp' }))
+  await userEvent.click(within(group).getByRole('button', { name: /^Отправить в WhatsApp/ }))
   await waitForSlow(() => expect(calls).toContainEqual({ path: 'send', body: { supplierId: 7, items: [{ supplyId: 11, quantity: 7 }, { supplyId: 12, quantity: 2 }] } }))
   await waitForSlow(() => expect(open).toHaveBeenCalled())
   const url = decodeURIComponent(String(open.mock.calls[0]![0]))
@@ -106,7 +114,7 @@ test('WhatsApp поставщика на другом номере — зака�
   renderApp()
   const group = await screen.findByRole('region', { name: 'Заказ у Дент-Маркет' })
   expect(group).toHaveTextContent('+996 555 111 222')
-  await userEvent.click(within(group).getByRole('button', { name: 'Отправить в WhatsApp' }))
+  await userEvent.click(within(group).getByRole('button', { name: /^Отправить в WhatsApp/ }))
   await waitForSlow(() => expect(open).toHaveBeenCalled())
   const url = String(open.mock.calls[0]![0])
   expect(url).toContain('phone=996700222333')
@@ -192,7 +200,7 @@ test('«⋯ → Ссылка для поставщика»: новая ссыл�
   const dialog = await screen.findByRole('dialog', { name: 'Ссылка для «Дент-Маркет»' })
   await waitForSlow(() => expect(dialog).toHaveTextContent('Заказ № 12 — посмотреть и отметить: https://tish.kg/o#'))
   expect(calls).toContainEqual({ path: 'link 40' })
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Отправить в WhatsApp' }))
+  await userEvent.click(within(dialog).getByRole('button', { name: /^Отправить в WhatsApp/ }))
   await waitForSlow(() => expect(open).toHaveBeenCalled())
   expect(decodeURIComponent(String(open.mock.calls[0]![0]))).toContain('Заказ № 12 — посмотреть и отметить')
 })
@@ -203,11 +211,12 @@ test('комментарий поставщику уходит с заказом
   vi.spyOn(window, 'open').mockImplementation(() => null)
   renderApp()
   const group = await screen.findByRole('region', { name: 'Заказ у Дент-Маркет' })
-  await userEvent.type(within(group).getByLabelText('Комментарий поставщику (необязательно)'), 'после 14:00')
+  await userEvent.click(within(group).getByRole('button', { name: '＋ Комментарий' }))
+  await userEvent.type(within(group).getByLabelText('Комментарий поставщику'), 'после 14:00')
   await userEvent.click(within(group).getByRole('button', { name: /Текст заказа/ }))
   expect(group).toHaveTextContent('Комментарий: после 14:00')
   expect(group).toHaveTextContent('Заказ № … — посмотреть и отметить: ссылка появится при отправке')
-  await userEvent.click(within(group).getByRole('button', { name: 'Отправить в WhatsApp' }))
+  await userEvent.click(within(group).getByRole('button', { name: /^Отправить в WhatsApp/ }))
   await waitForSlow(() => expect(calls).toContainEqual({ path: 'send', body: {
     supplierId: 7, items: [{ supplyId: 11, quantity: 7 }, { supplyId: 12, quantity: 2 }], note: 'после 14:00',
   } }))
@@ -321,4 +330,193 @@ test('«Поставщики»: список пуст — подсказка и 
   expect(within(dialog).queryByRole('button', { name: '＋ Поставщик' })).toBeNull()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }))
   await waitForSlow(() => expect(screen.queryByRole('dialog', { name: 'Поставщики' })).toBeNull())
+})
+
+// Степпер количества и «＋ В заказ» с галочками (владелец 2026-12-07: «когда заказываем, сделай удобнее, добавь + −»)
+const orderCalls = (calls: { path: string; body?: unknown }[], id: number) => calls.filter((c) => c.path === `order ${id}`)
+
+test('«＋» и «−» меняют количество сразу, на сервер — одним запросом после паузы; итог группы считает', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = backend(draft)
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Заказ у Дент-Маркет' })
+  expect(group).toHaveTextContent('2 позиции · 7 шт + 2 уп · ≈ 2 100 сом по прошлым ценам')
+  const plus = within(group).getByRole('button', { name: 'Увеличить количество Композит Filtek A2' })
+  await userEvent.click(plus)
+  await userEvent.click(plus)
+  expect(within(group).getByLabelText('Сколько заказать: Композит Filtek A2')).toHaveValue('9')
+  expect(group).toHaveTextContent('2 позиции · 9 шт + 2 уп · ≈ 2 700 сом')
+  await userEvent.click(within(group).getByRole('button', { name: 'Уменьшить количество Композит Filtek A2' }))
+  expect(within(group).getByLabelText('Сколько заказать: Композит Filtek A2')).toHaveValue('8')
+  await waitForSlow(() => expect(orderCalls(calls, 11)).toEqual([{ path: 'order 11', body: { supplierId: 7, wanted: false, quantity: 8 } }]))
+})
+
+test('на 1 «−» становится «убрать из заказа», ниже 1 не опускается; «Вернуть» возвращает', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = backend(draft)
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Заказ у Дент-Маркет' })
+  await userEvent.click(within(group).getByRole('button', { name: 'Уменьшить количество Перчатки M' }))
+  expect(within(group).getByLabelText('Сколько заказать: Перчатки M')).toHaveValue('1')
+  expect(within(group).queryByRole('button', { name: 'Уменьшить количество Перчатки M' })).toBeNull()
+  await userEvent.click(within(group).getByRole('button', { name: 'Убрать из заказа: Перчатки M' }))
+  // Добавлено вручную, не ниже порога — убираем из списка (как «Не заказывать в этот раз»)
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 12', body: { supplierId: 7, wanted: false } }))
+  const undo = within(group).getByRole('status')
+  expect(undo).toHaveTextContent('Убрано из заказа: Перчатки M')
+  await userEvent.click(within(undo).getByRole('button', { name: 'Вернуть' }))
+  // Было 1 — столько и вернули; 1 = «как предложено», поэтому без своего числа
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 12', body: { supplierId: 7, wanted: true } }))
+})
+
+test('чип «на месяц» ставит предложенное число, «до минимума» — сколько не хватает до порога', async () => {
+  window.location.hash = '/stock/purchase'
+  const edited = { ...composite, toOrder: 4, orderQuantity: 4 }
+  const calls = backend({ ...draft, groups: [{ ...draft.groups[0]!, items: [edited, gloves] }] })
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Заказ у Дент-Маркет' })
+  expect(within(group).getByRole('button', { name: 'до минимума: 1' })).toHaveAttribute('aria-pressed', 'false')
+  const month = within(group).getByRole('button', { name: 'на месяц: 7' })
+  expect(month).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.click(month)
+  expect(within(group).getByLabelText('Сколько заказать: Композит Filtek A2')).toHaveValue('7')
+  expect(month).toHaveAttribute('aria-pressed', 'true')
+  // 7 = предложенное: своё число сбрасываем, сервер и дальше считает по расходу
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 11', body: { supplierId: 7, wanted: false } }))
+})
+
+test('комментарий свёрнут ссылкой; текст в WhatsApp — с новым количеством, даже до паузы сохранения', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = backend(draft)
+  const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Заказ у Дент-Маркет' })
+  expect(within(group).queryByRole('textbox', { name: 'Комментарий поставщику' })).toBeNull()
+  await userEvent.click(within(group).getByRole('button', { name: '＋ Комментарий' }))
+  expect(within(group).getByRole('textbox', { name: 'Комментарий поставщику' })).toHaveFocus()
+
+  await userEvent.click(within(group).getByRole('button', { name: 'Увеличить количество Композит Filtek A2' }))
+  await userEvent.click(within(group).getByRole('button', { name: 'Текст заказа: Дент-Маркет' }))
+  expect(group).toHaveTextContent('• Композит Filtek A2 — 8 шт')
+  await userEvent.click(within(group).getByRole('button', { name: /^Отправить в WhatsApp/ }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'send', body: { supplierId: 7, items: [{ supplyId: 11, quantity: 8 }, { supplyId: 12, quantity: 2 }] } }))
+  await waitForSlow(() => expect(open).toHaveBeenCalled())
+  expect(decodeURIComponent(String(open.mock.calls[0]![0]))).toContain('• Композит Filtek A2 — 8 шт')
+  // Число ушло в заказе — отдельное сохранение после паузы не нужно
+  await new Promise((r) => setTimeout(r, 900))
+  expect(orderCalls(calls, 11)).toEqual([])
+})
+
+test('«Поставщик не выбран»: выбор в заголовке группы переносит все её позиции', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = backend(draft)
+  renderApp()
+  const none = await screen.findByRole('region', { name: 'Без поставщика' })
+  await userEvent.click(within(none).getByRole('combobox', { name: 'Поставщик для всех позиций группы' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'Дент-Маркет' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 13', body: { supplierId: 7, wanted: false } }))
+})
+
+// «＋ В заказ»: материалы, которых нет в списке; вымышленные
+const bur: Schemas['SupplyView'] = { id: 21, name: 'Бор алмазный', unit: 'шт', quantity: 0, minQuantity: 2, low: false, supplierId: 7, supplierName: 'Дент-Маркет' }
+const masks: Schemas['SupplyView'] = { id: 22, name: 'Маски', unit: 'уп', quantity: 3, minQuantity: 2, low: false }
+const cotton: Schemas['SupplyView'] = { id: 23, name: 'Валики ватные', unit: 'уп', quantity: 5, minQuantity: 1, low: false }
+const med: Schemas['PurchaseViewsSupplierView'] = { id: 8, name: 'Мед-Склад', phone: '996700000088', whatsapp: '996700000088', archived: false }
+const others: Schemas['PurchaseViewsSupplierView'][] = [3, 4, 5].map((id) => ({ id, name: `Склад ${id}`, archived: false }))
+
+function addBackend(suppliers: Schemas['PurchaseViewsSupplierView'][]) {
+  const calls = backend({ count: 0, groups: [], orders: [] })
+  server.use(
+    http.get('*/api/supplies', () => HttpResponse.json([bur, masks, cotton])),
+    http.get('*/api/suppliers', () => HttpResponse.json(suppliers)),
+  )
+  return calls
+}
+
+test('«＋ В заказ»: несколько материалов галочками, у каждого количество и поставщик; окно не закрывается после выбора', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = addBackend([dent, med])
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: '＋ В заказ' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Добавить в заказ' })
+  await userEvent.type(within(dialog).getByRole('searchbox', { name: 'Найти материал' }), 'бор')
+  expect(within(dialog).queryByRole('checkbox', { name: /Маски/ })).toBeNull()
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: /Бор алмазный/ }))
+  // Предложено: до двух минимумов минус остаток (расхода склад не присылает); поставщик — «где берём» материала
+  expect(within(dialog).getByLabelText('Сколько заказать: Бор алмазный')).toHaveValue('4')
+  expect(within(dialog).getByRole('combobox', { name: 'Поставщик: Бор алмазный' })).toHaveTextContent('Дент-Маркет')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Увеличить количество Бор алмазный' }))
+  await userEvent.clear(within(dialog).getByRole('searchbox', { name: 'Найти материал' }))
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: /Маски/ }))
+  // Своего поставщика у масок нет — первый в списке клиники
+  expect(within(dialog).getByRole('combobox', { name: 'Поставщик: Маски' })).toHaveTextContent('Дент-Маркет')
+  expect(within(dialog).getByRole('checkbox', { name: /Бор алмазный/ })).toBeChecked()
+
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Добавить в заказ (2)' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 22', body: { supplierId: 7, wanted: true, quantity: 1 } }))
+  expect(calls).toContainEqual({ path: 'order 21', body: { supplierId: 7, wanted: true, quantity: 5 } })
+  await waitForSlow(() => expect(screen.queryByRole('dialog', { name: 'Добавить в заказ' })).toBeNull())
+})
+
+test('выбор поставщика: поиск не закрывает список, найденный — назначается; «Заказать сразу» — у каждого поставщика своя отправка', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = addBackend([dent, med, ...others])
+  const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: '＋ В заказ' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Добавить в заказ' })
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: /Бор алмазный/ }))
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: /Маски/ }))
+  await userEvent.click(within(dialog).getByRole('combobox', { name: 'Поставщик: Маски' }))
+  const search = await screen.findByRole('searchbox', { name: 'Поиск в списке' })
+  await userEvent.type(search, 'мед')
+  expect(screen.getByRole('listbox', { name: 'Поставщик: Маски' })).toBeInTheDocument()
+  expect(screen.queryByRole('option', { name: 'Склад 3' })).toBeNull()
+  await userEvent.click(screen.getByRole('option', { name: 'Мед-Склад' }))
+  expect(within(dialog).getByRole('combobox', { name: 'Поставщик: Маски' })).toHaveTextContent('Мед-Склад')
+
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Заказать сразу' }))
+  const groups = await screen.findByRole('dialog', { name: 'Заказать у поставщиков' })
+  expect(calls).toContainEqual({ path: 'order 22', body: { supplierId: 8, wanted: true, quantity: 1 } })
+  await userEvent.click(within(groups).getByRole('button', { name: 'Отправить: Мед-Склад' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'send', body: { supplierId: 8, items: [{ supplyId: 22, quantity: 1 }] } }))
+  await waitForSlow(() => expect(open).toHaveBeenCalledTimes(1))
+  expect(String(open.mock.calls[0]![0])).toContain('996700000088')
+  expect(groups).toHaveTextContent('Отправлено')
+  expect(within(groups).getByRole('button', { name: 'Отправить: Дент-Маркет' })).toBeInTheDocument()
+})
+
+test('«Заказать сразу» у одного поставщика — сразу WhatsApp, окно закрывается', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = addBackend([dent])
+  const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: '＋ В заказ' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Добавить в заказ' })
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: /Бор алмазный/ }))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Заказать сразу' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'send', body: { supplierId: 7, items: [{ supplyId: 21, quantity: 4 }] } }))
+  await waitForSlow(() => expect(open).toHaveBeenCalled())
+  await waitForSlow(() => expect(screen.queryByRole('dialog', { name: 'Добавить в заказ' })).toBeNull())
+})
+
+test('«＋ В заказ» без поставщиков — «Новый поставщик» прямо в окне, он и назначается', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = addBackend([])
+  server.use(http.post('*/api/suppliers', async ({ request }) => {
+    const body = await request.json() as Schemas['PurchaseViewsSupplierDraft']
+    calls.push({ path: 'supplier', body })
+    return HttpResponse.json({ id: 9, name: body.name ?? '', phone: body.phone, whatsapp: body.whatsapp, archived: false } satisfies Schemas['PurchaseViewsSupplierView'])
+  }))
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: '＋ В заказ' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Добавить в заказ' })
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: /Маски/ }))
+  expect(within(dialog).getByRole('button', { name: 'Добавить в заказ (1)' })).toBeDisabled()
+  const form = within(dialog).getByRole('group', { name: 'Новый поставщик' })
+  await userEvent.type(within(form).getByLabelText(/Название/), 'Тест-Дент')
+  await userEvent.click(within(form).getByRole('button', { name: 'Добавить поставщика' }))
+  await waitForSlow(() => expect(within(dialog).getByRole('combobox', { name: 'Поставщик: Маски' })).toHaveTextContent('Тест-Дент'))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Добавить в заказ (1)' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 22', body: { supplierId: 9, wanted: true, quantity: 1 } }))
 })
