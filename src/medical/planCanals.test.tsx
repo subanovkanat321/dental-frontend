@@ -127,3 +127,10 @@ test('ориентир канала свёрнут: «＋ ориентир» р�
   expect(screen.getByLabelText('Ориентир ДВ')).not.toHaveClass('collapsed')
   expect(screen.getByLabelText('Ориентир ДВ')).toHaveAttribute('placeholder', 'Ориентир, напр. щёчный бугор')
 })
+
+test('этап про каналы узнаётся и по диагнозу: «Лечение пульпита», «Периодонтит», «Эндодонтия» — без слова «канал»', async () => {
+  const { CANAL_WORK } = await import('./canals')
+  for (const t of ['Лечение каналов', 'Лечение пульпита', 'Лечение периодонтита', 'Эндодонтическое лечение', 'Депульпирование', 'Пломбирование корневых каналов', 'Распломбировка'])
+    expect(CANAL_WORK.test(t), t).toBe(true)
+  for (const t of ['Лечение кариеса', 'Удаление зуба', 'Резекция верхушки корня']) expect(CANAL_WORK.test(t), t).toBe(false)
+})

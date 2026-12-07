@@ -16,7 +16,7 @@ import { usePlanCanals, type CanalsByTooth } from './planCanals'
 import { PriorityChips } from './PriorityChips'
 import { StepPrice, StepPriceText } from './StepPrice'
 import { defaultDue, EMPTY_PRICE, fromList, priceOf, type PriceDraft } from './stepDiscount'
-import { canalCount } from './canals'
+import { CANAL_WORK, canalCount } from './canals'
 
 type Step = Schemas['TreatmentStepView']
 type Service = Schemas['ServiceTypeView']
@@ -105,7 +105,7 @@ export function PlanStepSheet({ patientId, teeth, steps, variantId, onClose, onA
   // Лечение каналов (V335): у каждого зуба — число каналов; «за один канал» — цена в поле за канал, сумма × каналов (сервер)
   const [chosenCanals, setChosenCanals] = useState<CanalsByTooth>({})
   const canalsOf = usePlanCanals(patientId, chosenCanals)
-  const canalWork = !general && (Boolean(service?.canalWork) || /канал/i.test(title))
+  const canalWork = !general && (Boolean(service?.canalWork) || CANAL_WORK.test(title))
   const perCanal = canalWork && Boolean(service?.perCanal)
   const add = useMutation<Step[], ApiError>({
     mutationFn: () => {

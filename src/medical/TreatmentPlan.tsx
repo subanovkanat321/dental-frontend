@@ -28,7 +28,7 @@ import { useDiscountPolicy } from '../schedule/discountDraft'
 import { PlanDiscountForm } from './PlanDiscount'
 import { StepPrice, StepPriceText } from './StepPrice'
 import { fromStep, priceOf, totalsOf, totalText } from './stepDiscount'
-import { canalCount, PLAN_CANALS } from './canals'
+import { CANAL_WORK, canalCount, PLAN_CANALS } from './canals'
 import './plan.css'
 
 type Patient = Schemas['PatientView']
@@ -319,7 +319,7 @@ function StepEdit({ patientId, step, policy, listPrice, onDone }: {
   const [priority, setPriority] = useState<Priority>(priorityOf(step))
   // Лечение каналов (V335): число каналов меняется здесь; цену не трогали — у цены «за канал» сумму пересчитает сервер
   const [canals, setCanals] = useState(step.canals != null ? String(step.canals) : '')
-  const canalWork = step.canals != null || /канал/i.test(f.title)
+  const canalWork = step.canals != null || CANAL_WORK.test(f.title)
   const moneyUntouched = JSON.stringify(money) === JSON.stringify(fromStep(step))
   const save = useMutation<Step[], ApiError>({
     mutationFn: () => {
