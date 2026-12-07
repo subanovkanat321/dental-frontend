@@ -66,8 +66,21 @@ export function draftOf(o: LabOrder, patch: Partial<LabOrderDraft> = {}): LabOrd
   return {
     patientId: o.patientId, doctorId: o.doctorId, labId: o.labId, kind: o.kind, kindNote: o.kindNote, teeth: o.teeth, sentOn: o.sentOn,
     dueOn: o.dueOn, fittingAppointmentId: o.fittingAppointmentId, priceSom: o.canMoney ? o.priceSom : undefined, note: o.note,
-    shade: o.shade, labNote: o.labNote, patientHint: o.patientHint, contactPhone: o.contactPhone, ...patch,
+    shade: o.shade, labNote: o.labNote, patientHint: o.patientHint, contactPhone: o.contactPhone, quantity: o.quantity,
+    // Остальные работы (V339) — как были: PUT шлёт наряд целиком
+    more: o.works?.slice(1).map(({ kind, kindNote, teeth, shade, quantity }) => ({ kind, kindNote, teeth, shade, quantity })),
+    ...patch,
   }
+}
+
+/** Лаборатория по умолчанию в новом наряде: последняя этого врача, иначе клиники (V339). */
+export function useRecentLab(doctorId: number | undefined, enabled = true) {
+  return useQuery({
+    queryKey: [...LAB, 'recent', doctorId],
+    queryFn: () => unwrap(api.GET('/api/labs/recent', { params: { query: { doctorId } } })),
+    enabled,
+    staleTime: 60_000,
+  })
 }
 
 function useInvalidate() {

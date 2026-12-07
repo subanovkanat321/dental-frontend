@@ -21235,6 +21235,33 @@
         }
       }
     },
+    "/api/labs/recent" : {
+      "get" : {
+        "tags" : [ "lab-controller" ],
+        "operationId" : "recentLab",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabControllerRecentLab"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lab-orders/visits" : {
       "get" : {
         "tags" : [ "lab-controller" ],
@@ -28291,9 +28318,41 @@
           },
           "contactPhone" : {
             "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "more" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabWorkDraft"
+            }
           }
         },
         "required" : [ "dueOn", "kind", "labId", "patientId" ]
+      },
+      "LabWorkDraft" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "OTHER" ]
+          },
+          "kindNote" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind" ]
       },
       "LabOrderView" : {
         "properties" : {
@@ -28453,9 +28512,44 @@
           },
           "linkUrl" : {
             "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabWorkView"
+            }
           }
         },
-        "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "labId", "labName", "number", "overdue", "patientCode", "patientId", "patientName", "reworkCount", "sentOn", "status", "work" ]
+        "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "labId", "labName", "number", "overdue", "patientCode", "patientId", "patientName", "reworkCount", "sentOn", "status", "work", "works" ]
+      },
+      "LabWorkView" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "OTHER" ]
+          },
+          "kindNote" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "work" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "work" ]
       },
       "MonthReportControllerSettings" : {
         "properties" : {
@@ -36299,9 +36393,36 @@
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabLinkViewsWork"
+            }
           }
         },
-        "required" : [ "clinicName", "expiresAt", "fittings", "number", "state" ]
+        "required" : [ "clinicName", "expiresAt", "fittings", "number", "state", "works" ]
+      },
+      "LabLinkViewsWork" : {
+        "properties" : {
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "work" ]
       },
       "FileLinksPage" : {
         "properties" : {
@@ -42921,6 +43042,14 @@
           }
         },
         "required" : [ "booked", "channels", "from", "refused", "to", "total" ]
+      },
+      "LabControllerRecentLab" : {
+        "properties" : {
+          "labId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       },
       "LabControllerVisit" : {
         "properties" : {

@@ -9140,6 +9140,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/labs/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recentLab"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab-orders/visits": {
         parameters: {
             query?: never;
@@ -12309,6 +12325,18 @@ export interface components {
             labNote?: string;
             patientHint?: string;
             contactPhone?: string;
+            /** Format: int32 */
+            quantity?: number;
+            more?: components["schemas"]["LabWorkDraft"][];
+        };
+        LabWorkDraft: {
+            /** @enum {string} */
+            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "OTHER";
+            kindNote?: string;
+            teeth?: string;
+            shade?: string;
+            /** Format: int32 */
+            quantity?: number;
         };
         LabOrderView: {
             /** Format: int64 */
@@ -12378,6 +12406,19 @@ export interface components {
             /** Format: date-time */
             linkExpiresAt?: string;
             linkUrl?: string;
+            /** Format: int32 */
+            quantity?: number;
+            works: components["schemas"]["LabWorkView"][];
+        };
+        LabWorkView: {
+            /** @enum {string} */
+            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "OTHER";
+            kindNote?: string;
+            teeth?: string;
+            shade?: string;
+            /** Format: int32 */
+            quantity?: number;
+            work: string;
         };
         MonthReportControllerSettings: {
             autoSend: boolean;
@@ -15506,6 +15547,15 @@ export interface components {
             updatedAt?: string;
             /** Format: date-time */
             expiresAt: string;
+            works: components["schemas"]["LabLinkViewsWork"][];
+        };
+        LabLinkViewsWork: {
+            work: string;
+            teeth?: string;
+            material?: string;
+            shade?: string;
+            /** Format: int32 */
+            quantity?: number;
         };
         FileLinksPage: {
             clinic?: string;
@@ -18056,6 +18106,10 @@ export interface components {
             /** Format: int32 */
             refused: number;
             channels: components["schemas"]["LeadServiceChannelConversion"][];
+        };
+        LabControllerRecentLab: {
+            /** Format: int64 */
+            labId?: number;
         };
         LabControllerVisit: {
             /** Format: int64 */
@@ -36139,6 +36193,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeadServiceConversion"];
+                };
+            };
+        };
+    };
+    recentLab: {
+        parameters: {
+            query?: {
+                doctorId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabControllerRecentLab"];
                 };
             };
         };

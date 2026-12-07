@@ -6,9 +6,6 @@
 .lab-row-patient { font-weight: 500; color: var(--text); }
 .lab-due { color: var(--hint); white-space: nowrap; }
 .lab-due.overdue { color: var(--bad-ink); font-weight: 600; }
-.lab-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .85rem; white-space: nowrap; }
-.lab-status.s-ready { background: var(--ok-bg); color: var(--ok-ink); }
-.lab-status.s-fitted { background: var(--done-bg); color: var(--done-ink); }
 .lab-debts { margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); }
 .lab-debts .hint { color: inherit; opacity: .85; }
 
@@ -26,7 +23,6 @@
 .patient-lab-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .patient-lab-head h3 { margin: 0; }
 .patient-lab-head .btn { margin-left: auto; }
-.patient-lab .calm-row { min-height: 48px; padding: 8px 12px; }
 
 /* Карточка приёма: работа на эту примерку */
 .appt-lab { display: grid; gap: 6px; }
@@ -64,3 +60,91 @@
 .lab-for-lab { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px dashed var(--separator); border-radius: 12px; }
 .lab-for-lab legend { padding: 0 4px; font-weight: 600; }
 .lab-for-lab-row > .field { flex: 1 1 180px; }
+
+/*
+ * Список нарядов карточками (2026-12-07, владелец: «бардак»): каждый наряд — одна цельная карточка, всё внутри неё.
+ * Шапка «П-0012 · лаборатория · срок» и бейдж статуса справа; работы строками; действия — внизу карточки.
+ * Просрочено — красная полоса слева и красный бейдж, срок сегодня — жёлтые.
+ */
+.lab-cards { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lab-card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--separator); border-radius: 14px; background: var(--card);
+  border-left-width: 4px; border-left-color: var(--separator); }
+.lab-card.late { border-left-color: var(--bad-ink); }
+.lab-card.today { border-left-color: var(--wait-ink); }
+.lab-card.done { opacity: .85; }
+.lab-card p { margin: 0; }
+.lab-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.lab-card-open { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lab-card-open:disabled { cursor: default; color: inherit; }
+.lab-card-title { color: var(--hint); overflow-wrap: anywhere; }
+.lab-card-title strong { color: var(--text); }
+.lab-card-title .nowrap { white-space: nowrap; }
+.lab-card-patient { font-weight: 600; overflow-wrap: anywhere; }
+.lab-badge { flex: none; display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--sunken); color: var(--text); font-size: .85rem;
+  font-weight: 500; white-space: nowrap; }
+.lab-badge.overdue { background: var(--bad-bg); color: var(--bad-ink); font-weight: 600; }
+.lab-badge.today { background: var(--wait-bg); color: var(--wait-ink); font-weight: 600; }
+.lab-badge.s-ready { background: var(--ok-bg); color: var(--ok-ink); }
+.lab-badge.s-fitted { background: var(--done-bg); color: var(--done-ink); }
+.lab-badge.s-rework { background: var(--wait-bg); color: var(--wait-ink); }
+.lab-card-works { display: grid; gap: 2px; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--separator); list-style: none; }
+.lab-card-works li { overflow-wrap: anywhere; }
+.lab-card-detail { color: var(--hint); }
+.lab-card-meta, .lab-card-sum { color: var(--hint); font-size: .9rem; overflow-wrap: anywhere; }
+.lab-card-sum strong { color: var(--text); }
+.lab-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--separator); }
+.lab-card-actions .row-menu { margin-left: auto; }
+@media (max-width: 640px) {
+  .lab-card-actions .btn { min-height: 44px; }
+}
+
+/* WhatsApp — свой зелёный, и у .primary тоже: синий цвет главной кнопки его не перекрашивает */
+.lab-card .btn[data-tone=wa], .lab-sheet .btn[data-tone=wa], .lab-sheet .btn.primary[data-tone=wa] {
+  border-color: #1F8A4C; background: #1F8A4C; color: #fff; }
+.lab-card .btn[data-tone=wa]:hover:not(:disabled), .lab-sheet .btn[data-tone=wa]:hover:not(:disabled) { border-color: #18733F; background: #18733F; }
+.lab-sheet .btn[data-tone=wa]:disabled { opacity: .55; }
+
+/* Форма наряда: работы блоками с разделителем; у каждой «Убрать» справа */
+.lab-works { display: grid; gap: 10px; }
+.lab-work { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--separator); border-radius: 12px; background: var(--card); min-width: 0; }
+.lab-work + .lab-work { border-top: 2px solid var(--line-strong); }
+.lab-work-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lab-work-teeth { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.lab-work-teeth > .field:first-child { flex: 1 1 160px; min-width: 0; }
+.lab-formula-toggle { justify-self: start; }
+.lab-add-work { justify-self: start; }
+.lab-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+.lab-stepper button { width: 44px; min-height: 44px; border: 0; background: var(--sunken); color: var(--text); font: inherit; font-size: 1.2rem; cursor: pointer; }
+.lab-stepper button:disabled { opacity: .4; cursor: default; }
+.lab-stepper output { display: grid; place-items: center; min-width: 44px; padding: 0 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lab-formula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+.lab-formula-q { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.lab-tooth { min-width: 0; min-height: 36px; padding: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--text);
+  font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.lab-tooth[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.lab-shade-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 2px; scrollbar-width: thin; }
+.lab-shade-row .chip { flex: none; }
+.lab-fold-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0;
+  background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.lab-fold-head .hint { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-link-url { width: 100%; }
+
+/* Кнопки внизу формы закреплены: прокручивается форма, «Сохранить» всегда под пальцем */
+.lab-sheet.with-bar { padding-bottom: 0; }
+.lab-sheet-bar { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 6px; margin: 0 -22px; padding: 10px 22px 16px;
+  border-top: 1px solid var(--separator); background: var(--card); }
+.lab-sheet-bar .hint { margin: 0; }
+.lab-bar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+@media (max-width: 640px) {
+  /* Телефон: лист на весь экран, поля 44px и шрифт 16px (иначе iPhone приближает страницу) */
+  .lab-sheet.full.sheet { height: 100dvh; max-height: 100dvh; border-radius: 0; animation: none; }
+  .lab-sheet.full.sheet::before { content: none; }
+  .lab-dialog input:not([type=checkbox]):not([type=radio]), .lab-dialog textarea, .lab-dialog .ui-select { min-height: 44px; font-size: 16px; }
+  .lab-dialog .chip { min-height: 44px; }
+  .lab-tooth { min-height: 44px; }
+  .lab-formula { grid-template-columns: minmax(0, 1fr); }
+  .lab-sheet-bar { margin: 0 -16px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .lab-bar-actions { display: grid; grid-template-columns: 1fr 1.4fr; }
+  .lab-bar-actions .btn { width: 100%; min-height: 48px; }
+}

@@ -15,7 +15,7 @@ const page: Page = {
   state: 'OPEN', clinicName: 'Стоматология «Тест»', clinicAddress: 'ул. Тестовая, 1', clinicPhone: '996312000111',
   doctorName: 'Эрмек Лабов', number: 12, sentOn: '2026-12-06', patientCode: 'П-0012', work: 'Коронка', teeth: '36',
   material: 'цирконий', shade: 'A2', dueOn: '2026-12-13', fittings: ['2026-12-12T04:00:00Z'], note: 'Прикус в воске',
-  expiresAt: '2027-02-04T04:00:00Z',
+  expiresAt: '2027-02-04T04:00:00Z', works: [{ work: 'Коронка', teeth: '36', material: 'цирконий', shade: 'A2' }],
 }
 
 afterEach(() => {
@@ -59,6 +59,25 @@ test('/l#<секрет>: наряд без входа — клиника, вра
   expect(screen.getByRole('region', { name: 'Комментарий клиники' })).toHaveTextContent('Прикус в воске')
 })
 
+test('несколько работ в наряде — списком: зубы, количество, материал, цвет; пациента нет', async () => {
+  window.history.replaceState(null, '', `/l#${TOKEN}`)
+  backend({ ...page, works: [
+    { work: 'Коронка', teeth: '36, 46', material: 'цирконий', shade: 'A2', quantity: 2 },
+    { work: 'Винир', teeth: '11, 21', shade: 'B1', quantity: 2 },
+    { work: 'Капа', quantity: 1 },
+  ] })
+  render(<LabOrderPage />)
+  const works = await screen.findByRole('region', { name: 'Работы: 3' })
+  const items = works.querySelectorAll('li')
+  expect(items).toHaveLength(3)
+  expect(items[0]).toHaveTextContent('КоронкаЗубы (FDI): 36, 46Количество: 2 шт.Материал: цирконийЦвет (VITA): A2')
+  expect(items[1]).toHaveTextContent('Винир')
+  expect(items[1]).toHaveTextContent('Количество: 2 шт.')
+  expect(items[2]).toHaveTextContent('Зубы (FDI): на всю челюсть')
+  expect(works).toHaveTextContent('Пациент: П-0012')
+  expect(works).toHaveTextContent('Данных пациента здесь нет')
+})
+
 test('«В работе» сохраняется сразу с заголовком сайта; срок, сумма и комментарий — «Сохранить»', async () => {
   window.history.replaceState(null, '', `/l#${TOKEN}`)
   const sent = backend({ ...page, doctorPhone: '996555123771', patientHint: 'Ж, 40–50' })
@@ -90,7 +109,7 @@ test('по-кыргызски; отменённый — «Заказ отмен�
   first.unmount()
   localStorage.clear()
 
-  backend({ state: 'CANCELLED', clinicName: 'Стоматология «Тест»', number: 12, fittings: [], expiresAt: page.expiresAt })
+  backend({ state: 'CANCELLED', clinicName: 'Стоматология «Тест»', number: 12, fittings: [], expiresAt: page.expiresAt, works: [] })
   const second = render(<LabOrderPage />)
   expect(await screen.findByRole('heading', { name: 'Заказ отменён клиникой' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Принят' })).toBeNull()

@@ -42,7 +42,7 @@ export function PatientLab({ me, patient, adding, onAdding, onBook }: {
         <button type="button" className="btn small" onClick={() => setCreating(true)}>＋ В лабораторию</button>
       </div>
       {shown.length > 0 && (
-        <ul className="calm-list">
+        <ul className="lab-cards">
           {shown.map((o) => <LabRow key={o.id} order={o} showPatient={false} busy={busyId === o.id} actions={{ ...actions, onOpenPatient: undefined }} />)}
         </ul>
       )}

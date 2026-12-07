@@ -23,7 +23,7 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
   const [editing, setEditing] = useState<LabOrder | null>(null)
   const [rework, setRework] = useState<LabOrder | null>(null)
   const [paying, setPaying] = useState<{ order: LabOrder; fromLab: boolean } | null>(null)
-  const [sending, setSending] = useState<LabOrder | null>(null)
+  const [sending, setSending] = useState<{ order: LabOrder; mode: 'wa' | 'link' } | null>(null)
   const [arrived, setArrived] = useState<LabOrder | null>(null)
 
   const actions: LabActions = {
@@ -32,7 +32,8 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
       // Из ожидания в «Готово»: примерки впереди нет — предложить записать или привязать будущий приём
       onSuccess: (saved) => { if (s === 'READY' && o.status !== 'FITTED' && !hasFutureFitting(saved)) setArrived(saved) },
     }),
-    onSend: setSending,
+    onSend: (o) => setSending({ order: o, mode: 'wa' }),
+    onLink: (o) => setSending({ order: o, mode: 'link' }),
     onRework: setRework,
     onPay: (o) => setPaying({ order: o, fromLab: false }),
     onRecord: (o) => setPaying({ order: o, fromLab: true }),
@@ -52,7 +53,7 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
       {editing && <LabOrderDialog key={editing.id} me={me} order={editing} onClose={() => setEditing(null)} />}
       {rework && <ReworkDialog order={rework} onClose={() => setRework(null)} />}
       {paying && <PayDialog order={paying.order} fromLab={paying.fromLab} onClose={() => setPaying(null)} />}
-      {sending && <SendDialog order={sending} me={me} onClose={() => setSending(null)} />}
+      {sending && <SendDialog order={sending.order} mode={sending.mode} me={me} onClose={() => setSending(null)} />}
       {arrived && <FittingPrompt order={arrived} onBook={onBook} onClose={() => setArrived(null)} />}
     </>
   )

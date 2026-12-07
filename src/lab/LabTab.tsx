@@ -107,19 +107,19 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
       {groups.waiting.length > 0 && (
         <section className="calm-day lab-group" aria-label="Ждём">
           <h3>Ждём <span className="hint">{groups.waiting.length}</span></h3>
-          <ul className="calm-list">{groups.waiting.map(row)}</ul>
+          <ul className="lab-cards">{groups.waiting.map(row)}</ul>
         </section>
       )}
       {groups.ready.length > 0 && (
         <section className="calm-day lab-group" aria-label="Готово — ждёт установки">
           <h3>Готово — ждёт установки <span className="hint">{groups.ready.length}</span></h3>
-          <ul className="calm-list">{groups.ready.map(row)}</ul>
+          <ul className="lab-cards">{groups.ready.map(row)}</ul>
         </section>
       )}
       {(fitted.data?.length ?? 0) > 0 && (
         <Fold title="Установлено пациентам" meta={fitted.data!.length} label="Установленные работы"
           defaultOpen={showFitted} onToggle={setShowFitted}>
-          <ul className="calm-list">{fitted.data!.map(row)}</ul>
+          <ul className="lab-cards">{fitted.data!.map(row)}</ul>
         </Fold>
       )}
 

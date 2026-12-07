@@ -108,6 +108,47 @@ export function labKindOf(title: string | undefined): LabKind | null {
 /** Цвета шкалы VITA classical — кнопками в заказе (своё значение — полем рядом: «A2/A3», 3D-Master). */
 export const VITA_SHADES = ['A1', 'A2', 'A3', 'A3.5', 'A4', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3', 'C4', 'D2', 'D3', 'D4'] as const
 
+export type LabWork = Schemas['LabWorkView']
+
+/**
+ * Работа «за зуб» (V339): количество по умолчанию — число зубов (коронки, виниры, вкладки, мост — по единицам). Капа и
+ * съёмный протез — на челюсть: по умолчанию 1.
+ */
+export function perTooth(kind: LabKind): boolean {
+  return kind !== 'DENTURE' && kind !== 'SPLINT'
+}
+
+/** Номера зубов из «11, 21» / «11 21» — без повторов, по порядку ввода; не номер — пропускаем (сервер скажет точно). */
+export function teethOf(text: string | null | undefined): number[] {
+  const out: number[] = []
+  for (const part of (text ?? '').split(/[,;\s]+/)) {
+    const n = Number(part)
+    if (part && Number.isInteger(n) && n >= 11 && n <= 85 && !out.includes(n)) out.push(n)
+  }
+  return out
+}
+
+/** Количество по умолчанию: «за зуб» — число зубов (не меньше 1), иначе 1. */
+export function defaultQuantity(kind: LabKind, teeth: string): number {
+  return perTooth(kind) ? Math.max(1, teethOf(teeth).length) : 1
+}
+
+/** Все работы наряда: works с сервера (V339), у старого ответа без них — одна работа из полей наряда. */
+export function worksOf(o: LabOrder): LabWork[] {
+  if (o.works?.length) return o.works
+  return [{ kind: o.kind, kindNote: o.kindNote, teeth: o.teeth, shade: o.shade, quantity: o.quantity, work: o.work }]
+}
+
+/** Работа строкой для техника: «Коронка, цирконий — зубы 34, 35 — 2 шт., цвет A2». */
+export function workLine(w: Pick<LabWork, 'kind' | 'kindNote' | 'teeth' | 'shade' | 'quantity'>): string {
+  const material = w.kind !== 'OTHER' && w.kindNote ? `, ${w.kindNote}` : ''
+  return [
+    `${kindText(w)}${material}`,
+    w.teeth ? `зубы ${w.teeth}` : null,
+    w.quantity != null ? `${w.quantity} шт.${w.shade ? `, цвет ${w.shade}` : ''}` : w.shade ? `цвет ${w.shade}` : null,
+  ].filter(Boolean).join(' — ')
+}
+
 /** Вид работы для техника: «Коронка», у «Другое» — что именно. */
 function kindText(o: Pick<LabOrder, 'kind' | 'kindNote'>): string {
   if (o.kind === 'OTHER') return o.kindNote ?? 'Другое'
@@ -124,15 +165,23 @@ function kindText(o: Pick<LabOrder, 'kind' | 'kindNote'>): string {
  * @param url ссылка лаборатории /l#… (есть сразу после создания и после «Новая ссылка»); нет — без строки со ссылкой
  */
 export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date(), url?: string | null): string {
+  const works = worksOf(o)
+  // Количество одной работы — только если оно не совпадает с числом зубов (коронка на 36 — и так одна)
+  const count = o.quantity != null && o.quantity !== Math.max(1, teethOf(o.teeth).length) ? o.quantity : null
+  // Несколько работ (V339) — нумерованным списком, у каждой зубы, количество и цвет
+  const workLines = works.length > 1 ? ['Работы:', ...works.map((w, i) => `${i + 1}. ${workLine(w)}`)] : [
+    `Работа: ${kindText(o)}`,
+    o.teeth ? `Зубы (FDI): ${o.teeth}` : null,
+    count != null ? `Количество: ${count}` : null,
+    o.shade ? `Цвет (VITA): ${o.shade}` : null,
+    o.kind !== 'OTHER' && o.kindNote ? `Уточнение: ${o.kindNote}` : null,
+  ]
   const lines = [
     `Здравствуйте! Заказ-наряд № ${o.number}`,
     clinic ? `Клиника: ${clinic}` : null,
     `Врач: ${o.doctorName}`,
     `Пациент: ${o.patientCode}${o.patientHint ? ` (${o.patientHint})` : ''}`,
-    `Работа: ${kindText(o)}`,
-    o.teeth ? `Зубы (FDI): ${o.teeth}` : null,
-    o.shade ? `Цвет (VITA): ${o.shade}` : null,
-    o.kind !== 'OTHER' && o.kindNote ? `Уточнение: ${o.kindNote}` : null,
+    ...workLines,
     `Срок готовности: ${dayText(o.dueOn)}`,
     o.fittingAt && o.fittingStatus !== 'CANCELLED' ? `Примерка: ${fittingText(o.fittingAt, now)}` : null,
     o.labNote ? `Комментарий: ${o.labNote}` : null,

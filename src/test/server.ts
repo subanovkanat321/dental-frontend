@@ -239,6 +239,7 @@ export const server = setupServer(
   // Лаборатория (V221): по умолчанию ни работ, ни лабораторий, ни долгов
   http.get('*/api/lab-orders/debts', () => HttpResponse.json({ totalSom: 0, labs: [] } satisfies Schemas['LabControllerDebts'])),
   http.get('*/api/lab-orders/visits', () => HttpResponse.json([] satisfies Schemas['LabControllerVisit'][])),
+  http.get('*/api/labs/recent', () => HttpResponse.json({} satisfies Schemas['LabControllerRecentLab'])),
   http.get('*/api/lab-orders', () => HttpResponse.json([] satisfies Schemas['LabOrderView'][])),
   http.get('*/api/labs', () => HttpResponse.json([] satisfies Schemas['LabView'][])),
   // Вопросы пациентов (V142): по умолчанию новых нет — бейджа у «Пациентов» нет

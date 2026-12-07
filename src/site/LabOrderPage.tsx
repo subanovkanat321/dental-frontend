@@ -17,7 +17,7 @@ const TEXTS = {
   ru: {
     order: 'Наряд № {n}', from: 'от {date}', call: 'Позвонить в клинику', doctor: 'Врач', callDoctor: 'Позвонить врачу',
     work: 'Работа', patient: 'Пациент', teeth: 'Зубы (FDI)', material: 'Материал', shade: 'Цвет (VITA)', due: 'Срок клиники',
-    fitting: 'Примерка', clinicNote: 'Комментарий клиники', wholeJaw: 'на всю челюсть',
+    fitting: 'Примерка', clinicNote: 'Комментарий клиники', wholeJaw: 'на всю челюсть', works: 'Работы', quantity: 'Количество', pcs: 'шт.',
     status: 'Статус работы', ACCEPTED: 'Принят', IN_WORK: 'В работе', FITTING_READY: 'Готово к примерке', DONE: 'Готово',
     SHIPPED: 'Отправлено / передано', noStatus: 'Отметьте, что наряд принят',
     labDue: 'Срок готовности', tomorrow: 'Завтра', in3: 'Через 3 дня', otherDay: 'Другая дата', price: 'Сумма за работу, сом',
@@ -31,7 +31,7 @@ const TEXTS = {
   ky: {
     order: 'Наряд № {n}', from: '{date}', call: 'Клиникага чалуу', doctor: 'Дарыгер', callDoctor: 'Дарыгерге чалуу',
     work: 'Иш', patient: 'Бейтап', teeth: 'Тиштер (FDI)', material: 'Материал', shade: 'Түсү (VITA)', due: 'Клиниканын мөөнөтү',
-    fitting: 'Ченөө', clinicNote: 'Клиниканын комментарийи', wholeJaw: 'бүт жаак',
+    fitting: 'Ченөө', clinicNote: 'Клиниканын комментарийи', wholeJaw: 'бүт жаак', works: 'Иштер', quantity: 'Саны', pcs: 'даана',
     status: 'Иштин абалы', ACCEPTED: 'Кабыл алынды', IN_WORK: 'Иштелүүдө', FITTING_READY: 'Ченөөгө даяр', DONE: 'Даяр',
     SHIPPED: 'Жөнөтүлдү / берилди', noStatus: 'Нарядды кабыл алганыңызды белгилеңиз',
     labDue: 'Даяр болуу мөөнөтү', tomorrow: 'Эртең', in3: '3 күндөн кийин', otherDay: 'Башка күн', price: 'Иштин баасы, сом',
@@ -114,6 +114,7 @@ export function LabOrderPage() {
 
   const today = todayIn()
   const open = page?.state === 'OPEN'
+  const works = page?.works ?? []
   const row = (label: string, value: string | null | undefined) => value
     ? <p className="lab-order-row"><span className="hint">{label}:</span> <strong>{value}</strong></p>
     : null
@@ -155,11 +156,29 @@ export function LabOrderPage() {
           {page.state !== 'CANCELLED' && (
             <>
               <section className="supplier-card" aria-labelledby="lab-work">
-                <h2 id="lab-work">{tr('work')}: {page.work}</h2>
+                {/* Несколько работ в наряде (V339) — списком: у каждой зубы, количество, материал, цвет */}
+                <h2 id="lab-work">{works.length > 1 ? `${tr('works')}: ${works.length}` : `${tr('work')}: ${page.work}`}</h2>
                 {row(tr('patient'), page.patientCode && `${page.patientCode}${page.patientHint ? ` · ${page.patientHint}` : ''}`)}
-                {row(tr('teeth'), page.teeth ?? tr('wholeJaw'))}
-                {row(tr('material'), page.material)}
-                {row(tr('shade'), page.shade)}
+                {works.length > 1 ? (
+                  <ol className="lab-order-works">
+                    {works.map((w, i) => (
+                      <li key={i}>
+                        <strong>{w.work}</strong>
+                        <span>{tr('teeth')}: {w.teeth ?? tr('wholeJaw')}</span>
+                        {w.quantity != null && <span>{tr('quantity')}: {w.quantity} {tr('pcs')}</span>}
+                        {w.material && <span>{tr('material')}: {w.material}</span>}
+                        {w.shade && <span>{tr('shade')}: {w.shade}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <>
+                    {row(tr('teeth'), page.teeth ?? tr('wholeJaw'))}
+                    {row(tr('quantity'), works[0]?.quantity != null ? `${works[0].quantity} ${tr('pcs')}` : null)}
+                    {row(tr('material'), page.material)}
+                    {row(tr('shade'), page.shade)}
+                  </>
+                )}
                 {row(tr('due'), page.dueOn && dayText(lang, page.dueOn))}
                 {page.fittings.map((f) => (
                   <p key={f} className="lab-order-row"><span className="hint">{tr('fitting')}:</span> <strong>{dayText(lang, dateOf(f))}, {timeOf(f)}</strong></p>

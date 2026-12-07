@@ -25,7 +25,7 @@ export function SendToTechnician({ order, me, url: link }: { order: LabOrder; me
       <pre className="lab-send-text" aria-label="Текст заказа технику">{text}</pre>
       <div className="row lab-send-actions">
         {url ? (
-          <a className="btn primary" href={url} target="_blank" rel="noopener noreferrer" onClick={inTelegram(url)}>
+          <a className="btn primary" data-tone="wa" href={url} target="_blank" rel="noopener noreferrer" onClick={inTelegram(url)}>
             Отправить технику в WhatsApp
           </a>
         ) : (
@@ -45,7 +45,13 @@ export function SendToTechnician({ order, me, url: link }: { order: LabOrder; me
  * окном, с новой ссылкой (секрет хранится только хешем — старую ссылку показать нельзя, она перестаёт открываться).
  * Адрес сайта не настроен на сервере (409) — заказ-наряд без ссылки, как раньше.
  */
-export function SendDialog({ order, me, onClose }: { order: LabOrder; me: Me; onClose: () => void }) {
+export function SendDialog({ order, me, onClose, mode = 'wa' }: {
+  order: LabOrder
+  me: Me
+  onClose: () => void
+  /** link — «Ссылка лаборатории»: только ссылка и «Скопировать ссылку» (переслать самим), без текста наряда */
+  mode?: 'wa' | 'link'
+}) {
   const link = useLabLink()
   const { mutate } = link
   useEffect(() => {
@@ -56,8 +62,11 @@ export function SendDialog({ order, me, onClose }: { order: LabOrder; me: Me; on
     onClose()
   }
   return (
-    <Sheet title={`Технику: ${order.work}`} onClose={onClose} onSubmit={submit} className="lab-send-sheet">
-      {link.isPending ? <p className="hint">Готовим ссылку для лаборатории…</p> : (
+    <Sheet title={mode === 'link' ? `Ссылка лаборатории: наряд № ${order.number}` : `Технику: ${order.work}`} onClose={onClose} onSubmit={submit}
+      className="lab-send-sheet">
+      {link.isPending ? <p className="hint">Готовим ссылку для лаборатории…</p> : mode === 'link' ? (
+        <LinkOnly url={link.data?.url} error={link.error?.message} />
+      ) : (
         <>
           {link.data && <p className="hint small">Ссылка новая — прежняя больше не открывается. По ней лаборатория отметит статус, срок и сумму; пациента она не видит.</p>}
           {link.error && <p className="hint small">Ссылку не сделать: {link.error.message}</p>}
@@ -68,6 +77,22 @@ export function SendDialog({ order, me, onClose }: { order: LabOrder; me: Me; on
         <button type="submit" className="btn">Готово</button>
       </div>
     </Sheet>
+  )
+}
+
+/** Новая ссылка лаборатории на виду и «Скопировать ссылку»: прежняя больше не открывается. */
+function LinkOnly({ url, error }: { url?: string; error?: string }) {
+  const [copied, setCopied] = useState<boolean | null>(null)
+  if (!url) return <p className="hint small">Ссылку не сделать{error ? `: ${error}` : ''}</p>
+  return (
+    <div className="lab-send">
+      <p className="hint small">Ссылка новая — прежняя больше не открывается. По ней лаборатория видит наряд и отмечает статус, срок и сумму; пациента она не видит.</p>
+      <input className="lab-link-url" readOnly value={url} aria-label="Ссылка для лаборатории" onFocus={(e) => e.currentTarget.select()} />
+      <div className="row lab-send-actions">
+        <button type="button" className="btn primary" onClick={() => void copyText(url).then(setCopied)}>{copied ? 'Скопировано' : 'Скопировать ссылку'}</button>
+      </div>
+      {copied === false && <p className="error" role="alert">Не скопировалось — выделите ссылку и скопируйте вручную.</p>}
+    </div>
   )
 }
 

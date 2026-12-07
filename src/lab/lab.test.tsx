@@ -26,6 +26,7 @@ const base = {
   patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб', labPhone: '996555111222',
   kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, overdue: false,
   priceSom: 4500, paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-04T05:00:00Z', number: 7, patientCode: 'П-0007',
+  works: [] as Order['works'],
 } as const satisfies Partial<Order>
 const late: Order = { ...base, id: 1, dueOn: '2026-11-09', overdue: true }
 const soon: Order = { ...base, id: 2, kind: 'BRIDGE', teeth: '34, 35, 36', work: 'Мост 34, 35, 36', patientId: 11, patientName: 'Нурлан Тестов' }
@@ -97,7 +98,13 @@ test('раздел «Лаборатория» из меню: «Ждём» с п�
   await userEvent.click(item)
   expect(window.location.hash).toBe('#/lab')
   const waitingGroup = await screen.findByRole('region', { name: 'Ждём' })
-  expect(waitingGroup).toHaveTextContent('Коронка 36 — Бакыт Тестов')
+  // Карточка наряда: код пациента, лаборатория и срок в шапке, пациент (для клиники), работы строками
+  const lateCard = within(waitingGroup).getByRole('button', { name: 'Открыть заказ: Коронка 36' }).closest('li')!
+  expect(lateCard).toHaveTextContent('П-0007 · Дент-Лаб · срок 9 нояб')
+  expect(lateCard).toHaveTextContent('Бакыт Тестов')
+  expect(lateCard).toHaveClass('late')
+  expect(within(lateCard).getByRole('button', { name: /Отправить в WhatsApp/ })).toHaveAttribute('data-tone', 'wa')
+  expect(within(lateCard).getByRole('button', { name: 'Ссылка лаборатории' })).toBeInTheDocument()
   expect(within(waitingGroup).getByText('просрочено 2 дн.')).toHaveClass('overdue')
   expect(waitingGroup).toHaveTextContent('Мост 34, 35, 36')
   const readyGroup = screen.getByRole('region', { name: 'Готово — ждёт установки' })
@@ -165,12 +172,13 @@ test('карточка приёма: «＋ В лабораторию» — па�
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   expect(dialog).toHaveTextContent('Пациент: Бакыт Тестов')
   await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
-  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Заказ создан' })).getByRole('button', { name: 'Готово' }))
+  // «Сохранить» — наряд сохранён, форма закрылась (отправить — «Сохранить и отправить»)
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
-  // Цену не шлём, если не вписали; срок — неделя от сегодня; лаборатория одна — она
+  // Цену не шлём, если не вписали; срок — неделя от сегодня; лаборатория одна — она; количество — по зубам
   expect(calls).toContainEqual({ path: 'create', body: {
-    patientId: 10, doctorId: 1, labId: 5, kind: 'CROWN', teeth: '36', sentOn: todayIn(), dueOn: addDays(todayIn(), 7), fittingAppointmentId: 10,
+    patientId: 10, doctorId: 1, labId: 5, kind: 'CROWN', teeth: '36', quantity: 1, sentOn: todayIn(), dueOn: addDays(todayIn(), 7),
+    fittingAppointmentId: 10, more: [],
   } })
 })
 
@@ -191,11 +199,10 @@ test('карточка приёма: приём уже отметили сост
   // Будущих записей нет — не список из одного варианта, а подсказка, как назначить примерку
   expect(await within(dialog).findByText(/У пациента нет будущих записей/)).toBeInTheDocument()
   expect(within(dialog).queryByRole('combobox', { name: /Примерка/ })).toBeNull()
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
-  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Заказ создан' })).getByRole('button', { name: 'Готово' }))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(calls).toContainEqual({ path: 'create', body: {
-    patientId: 10, doctorId: 1, labId: 5, kind: 'CROWN', sentOn: todayIn(), dueOn: addDays(todayIn(), 7),
+    patientId: 10, doctorId: 1, labId: 5, kind: 'CROWN', quantity: 1, sentOn: todayIn(), dueOn: addDays(todayIn(), 7), more: [],
   } })
 })
 
@@ -336,11 +343,12 @@ test('новый заказ: лаборатория не добавлена — 
   expect(within(dialog).getByLabelText(/Заметка о лаборатории/)).toBeInTheDocument()
   expect(within(dialog).getByLabelText(/Заметка к заказу/)).toBeInTheDocument()
   // Почему кнопка серая — сказано
-  expect(within(dialog).getByRole('button', { name: 'Создать заказ' })).toBeDisabled()
+  expect(within(dialog).getByRole('button', { name: 'Сохранить' })).toBeDisabled()
+  expect(within(dialog).getByRole('button', { name: 'Сохранить и отправить' })).toBeDisabled()
   expect(dialog).toHaveTextContent('Выберите лабораторию или впишите название новой')
   await userEvent.type(within(dialog).getByLabelText('Название'), 'Лаб-Тест')
   await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(calls.map((c) => c.path)).toEqual(['lab', 'create']))
   expect(calls[0]!.body).toEqual({ name: 'Лаб-Тест' })
   expect(calls[1]!.body).toMatchObject({ patientId: 10, doctorId: 2, labId: 7, teeth: '36' })
@@ -401,8 +409,9 @@ test('заказ-наряд технику: клиника, врач, пацие
   ].join('\n'))
 })
 
-test('«Создать заказ» — «Отправить технику в WhatsApp» с готовым заказ-нарядом; цвет VITA кнопкой уходит в заказ', async () => {
+test('«Сохранить и отправить» — сразу WhatsApp техника с заказ-нарядом, окно «Заказ создан» с той же кнопкой; цвет VITA кнопкой', async () => {
   const calls = backend([])
+  const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
   server.use(http.post('*/api/lab-orders', async ({ request }) => {
     const body = (await request.json()) as Schemas['LabOrderDraft']
     calls.push({ path: 'create', body })
@@ -414,9 +423,13 @@ test('«Создать заказ» — «Отправить технику в W
   await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
   await userEvent.click(within(dialog).getByRole('button', { name: 'A2' }))
   expect(within(dialog).getByLabelText('Цвет (шкала VITA)')).toHaveValue('A2')
-  await waitForSlow(() => expect(within(dialog).getByRole('button', { name: 'Создать заказ' })).toBeEnabled())
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
+  await waitForSlow(() => expect(within(dialog).getByRole('button', { name: 'Сохранить и отправить' })).toBeEnabled())
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить и отправить' }))
   const done = await screen.findByRole('dialog', { name: 'Заказ создан' })
+  // WhatsApp техника открыт сразу — тем же текстом
+  expect(opened).toHaveBeenCalledTimes(1)
+  expect(decodeURIComponent(String(opened.mock.calls[0]![0]))).toContain('Наряд № 12 — посмотреть и отметить: https://tish.kg/l#secret')
+  opened.mockRestore()
   expect(calls.find((c) => c.path === 'create')!.body).toMatchObject({ teeth: '36', shade: 'A2' })
   const wa = within(done).getByRole('link', { name: 'Отправить технику в WhatsApp' })
   const href = decodeURIComponent(wa.getAttribute('href')!)
@@ -437,8 +450,7 @@ test('у лаборатории нет номера — вместо WhatsApp «
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
   renderApp()
   const group = await screen.findByRole('region', { name: 'Ждём' })
-  await userEvent.click(within(group).getByRole('button', { name: 'Ещё: Коронка 36' }))
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Отправить технику в WhatsApp' }))
+  await userEvent.click(within(group).getByRole('button', { name: /Отправить в WhatsApp/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Технику: Коронка 36' })
   expect(within(dialog).queryByRole('link', { name: /WhatsApp/ })).toBeNull()
   expect(await within(dialog).findByText(/нет номера WhatsApp/)).toBeInTheDocument()
@@ -529,12 +541,15 @@ test('новый наряд: комментарий для лаборатори�
   renderDialog(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
+  // Комментарий для лаборатории свёрнут, пока пуст
+  expect(within(dialog).queryByLabelText(/Пол, возраст/)).toBeNull()
+  await userEvent.click(within(dialog).getByRole('button', { name: /Комментарий для лаборатории/ }))
   expect(within(dialog).getByLabelText(/Пол, возраст/)).toHaveValue('')
   await userEvent.type(within(dialog).getByLabelText('Комментарий для лаборатории'), 'Прикус в воске')
   await userEvent.type(within(dialog).getByLabelText(/Пол, возраст/), 'Ж, 40–50')
   await userEvent.type(within(dialog).getByLabelText(/Телефон врача для связи/), '0555 123 456')
-  await waitForSlow(() => expect(within(dialog).getByRole('button', { name: 'Создать заказ' })).toBeEnabled())
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Создать заказ' }))
+  await waitForSlow(() => expect(within(dialog).getByRole('button', { name: 'Сохранить' })).toBeEnabled())
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(calls.find((c) => c.path === 'create')).toBeDefined())
   expect(calls.find((c) => c.path === 'create')!.body).toMatchObject({ labNote: 'Прикус в воске', patientHint: 'Ж, 40–50', contactPhone: '0555 123 456' })
 })
