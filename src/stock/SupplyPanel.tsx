@@ -95,7 +95,9 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
         : <p className={`stock-big ${s.quantity === 0 ? 'tone-bad' : s.low ? 'tone-wait' : 'tone-ok'}`}>
           {s.quantity === 0 ? 'Закончился' : `Осталось: ${s.quantity} ${s.unit}${s.low ? ' — мало' : ''}`}
         </p>}
-      {s.orderedAt && <p className="hint">Заказан {shortDate(s.orderedAt)}{s.orderedBy ? ` · ${s.orderedBy}` : ''}</p>}
+      {s.orderedAt && (s.dismissed
+        ? <p className="hint">Убран из списка заказа {shortDate(s.orderedAt)} — вернётся, когда пополните и он снова закончится</p>
+        : <p className="hint">Заказан {shortDate(s.orderedAt)}{s.orderedBy ? ` · ${s.orderedBy}` : ''}</p>)}
 
       <div className="form">
         {/* Что делаем — списание или поставка: у поставки свои поля (сумма, дата), у списания их нет */}

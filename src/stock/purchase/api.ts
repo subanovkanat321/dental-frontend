@@ -61,6 +61,20 @@ export function useSupplyOrder() {
   })
 }
 
+/**
+ * «Убрать из списка» до следующего пополнения (сервер: та же отметка, что «заказан» — снимется, когда остаток поднимется
+ * выше минимума) и «Вернуть» сразу после.
+ */
+export function useDismiss() {
+  const refresh = useRefreshPurchases()
+  return useMutation<Schemas['SupplyView'], ApiError, { supplyId: number; back?: boolean }>({
+    mutationFn: ({ supplyId, back }) => unwrap(back
+      ? api.DELETE('/api/supplies/{id}/order/dismiss', { params: { path: { id: supplyId } } })
+      : api.POST('/api/supplies/{id}/order/dismiss', { params: { path: { id: supplyId } } })),
+    onSettled: refresh,
+  })
+}
+
 export function useSendOrder() {
   const refresh = useRefreshPurchases()
   return useMutation<Schemas['PurchaseViewsSent'], ApiError, { supplierId: number; items: { supplyId: number; quantity: number }[]; note?: string }>({
@@ -88,6 +102,16 @@ export function useOrderLink() {
 
 /** Отметка поставщика по ссылке словами: «Принял», «В пути», «Доставлено». */
 export const SUPPLIER_STATUS: Record<string, string> = { ACCEPTED: 'Принял', SHIPPING: 'В пути', DELIVERED: 'Доставлено' }
+
+/** Бейдж статуса во «Ждём»: поставщик ещё ничего не отметил — «Отправлено»; tone — цвет бейджа (purchase.css). */
+export function orderStatus(o: Order): { text: string; tone: 'sent' | 'accepted' | 'shipping' | 'delivered' } {
+  switch (o.supplierStatus) {
+    case 'ACCEPTED': return { text: 'Принял', tone: 'accepted' }
+    case 'SHIPPING': return { text: 'В пути', tone: 'shipping' }
+    case 'DELIVERED': return { text: 'Доставлено', tone: 'delivered' }
+    default: return { text: 'Отправлено', tone: 'sent' }
+  }
+}
 
 /** Позиции, которые поставщик отметил «нет в наличии». */
 export function outOfStock(o: Order): OrderItem[] {

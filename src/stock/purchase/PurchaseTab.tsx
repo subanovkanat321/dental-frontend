@@ -8,10 +8,9 @@ import { whatsappUrl } from '../../lib/texts'
 import { CITY_BUTTON } from '../../citydir/api'
 import { CityDirectory } from '../../citydir/CityDirectory'
 import { EmptyState } from '../../layout/EmptyState'
-import { Fold } from '../../layout/Fold'
 import { HeadTools } from '../../layout/PageHead'
 import { Loading } from '../../layout/Loading'
-import { CalmRow, RowMenu, type MenuItem } from '../../patients/CalmList'
+import { RowMenu, type MenuItem } from '../../patients/CalmList'
 import { plural } from '../../lib/plural'
 import { formatPhone, somText, timeOf } from '../../lib/time'
 import { AddToOrderSheet } from './AddToOrderSheet'
@@ -21,7 +20,7 @@ import { QtyHints, QtyStepper } from './QtyStepper'
 import { ReceiveSheet } from './ReceiveSheet'
 import { SuppliersDialog } from './SuppliersDialog'
 import {
-  dayText, itemsText, qtyHints, supplierLine, useCancelOrder, usePurchases, useSendOrder, useSuppliers, useSupplyOrder,
+  dayText, itemsText, orderStatus, qtyHints, useCancelOrder, useDismiss, usePurchases, useSendOrder, useSuppliers, useSupplyOrder,
   type DraftGroup, type DraftItem, type Order,
 } from './api'
 import '../../lab/lab.css'
@@ -35,7 +34,12 @@ type Me = Schemas['BookingViewsMe']
  * WhatsApp» с готовым текстом (своим нажатием, массовой отправки нет). Отправленные — «Ждём», с «Пришло».
  * Цены и суммы — не ассистенту (сервер их и не пришлёт).
  */
-export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['SupplyView'][] }) {
+export function PurchaseTab({ me, supplies, onOpenSupply }: {
+  me: Me
+  supplies: Schemas['SupplyView'][]
+  /** Открыть карточку материала (там минимум) — «⋯ → Поставить минимум» */
+  onOpenSupply?: (supplyId: number) => void
+}) {
   const list = usePurchases()
   const suppliers = useSuppliers()
   const [directory, setDirectory] = useState<false | 'list' | 'new'>(false)
@@ -43,19 +47,50 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
   const [receiving, setReceiving] = useState<Order | null>(null)
   const [linking, setLinking] = useState<Order | null>(null)
   const [adding, setAdding] = useState(false)
+  const [picked, setPicked] = useState<View | null>(null)
   const cancel = useCancelOrder()
+  const order = useSupplyOrder()
+  const dismiss = useDismiss()
+  // «Убрано из списка» — над карточками, а не в группе: последняя позиция уносит с собой и группу
+  const [dismissed, setDismissed] = useState<{ item: DraftItem; supplierId: number | null } | null>(null)
+  useEffect(() => {
+    if (!dismissed) return
+    const t = setTimeout(() => setDismissed(null), UNDO_MS)
+    return () => clearTimeout(t)
+  }, [dismissed])
   const data = list.data
   const waiting = (data?.orders ?? []).filter((o) => o.status === 'SENT')
   const received = (data?.orders ?? []).filter((o) => o.status === 'RECEIVED')
   const inList = new Set((data?.groups ?? []).flatMap((g) => g.items.map((i) => i.supplyId)))
   const inOrders = new Set(waiting.flatMap((o) => o.items.map((i) => i.supplyId)))
   const addable = supplies.filter((s) => !inList.has(s.id) && !inOrders.has(s.id))
+  const known = new Set(supplies.map((s) => s.id))
   const groups = data?.groups ?? []
   const named = new Set(groups.filter((g) => g.supplierId != null).map((g) => g.supplierId)).size
   const positions = groups.reduce((n, g) => n + g.items.filter((i) => i.toOrder > 0).length, 0)
   const summary = positions === 0 ? (data ? 'К заказу пока ничего' : '')
     : [named > 0 ? `${named} ${plural(named, 'поставщик', 'поставщика', 'поставщиков')}` : null,
       `${positions} ${plural(positions, 'позиция', 'позиции', 'позиций')}`].filter(Boolean).join(' · ')
+  // Сегменты — когда есть что ждать или что пришло; заказывать нечего, а заказы в пути — сразу «Ждём»
+  const tabs = waiting.length + received.length > 0
+  const view: View = !tabs ? 'draft' : picked ?? (groups.length === 0 && waiting.length > 0 ? 'waiting' : 'draft')
+
+  const onDismiss = (item: DraftItem, supplierId: number | null) => {
+    dismiss.mutate({ supplyId: item.supplyId })
+    setDismissed({ item, supplierId })
+  }
+  const undoDismiss = async () => {
+    if (!dismissed) return
+    const { item, supplierId } = dismissed
+    setDismissed(null)
+    try {
+      await dismiss.mutateAsync({ supplyId: item.supplyId, back: true })
+      // «Убрать» сняло и «в заказ», и своё количество — вернуть как было
+      if (item.wanted || item.orderQuantity != null) {
+        order.mutate({ supplyId: item.supplyId, supplierId, wanted: item.wanted, quantity: item.orderQuantity })
+      }
+    } catch { /* ошибка — под переключателем */ }
+  }
 
   return (
     <div className="calm-stack purchase">
@@ -64,75 +99,71 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
         <button type="button" className="btn" onClick={() => setCity(true)}>{CITY_BUTTON}</button>
       </HeadTools>
 
-      {/* Сводка над карточками: сколько поставщиков и позиций, и «＋ В заказ» */}
-      <div className="purchase-summary">
-        <span>{summary}</span>
-        <button type="button" className="btn primary" onClick={() => setAdding(true)} disabled={addable.length === 0}>＋ В заказ</button>
-      </div>
+      {/* «К заказу · Ждём · Пришло» — отправленные заказы и их статусы не прячутся под карточками */}
+      {tabs && (
+        <div className="segments purchase-views" role="group" aria-label="Заказы">
+          <button type="button" aria-pressed={view === 'draft'} onClick={() => setPicked('draft')}>К заказу · {positions}</button>
+          <button type="button" aria-pressed={view === 'waiting'} onClick={() => setPicked('waiting')}>Ждём · {waiting.length}</button>
+          <button type="button" aria-pressed={view === 'received'} onClick={() => setPicked('received')}>
+            Пришло{received.length > 0 ? ` · ${received.length}` : ''}
+          </button>
+        </div>
+      )}
+
+      {dismissed && (
+        <div className="undo" role="status">
+          <span>Убрано из списка: {dismissed.item.name}</span>
+          <button type="button" className="link" onClick={() => void undoDismiss()}>Вернуть</button>
+        </div>
+      )}
+      {(dismiss.error || order.error) && <p className="error" role="alert">{(dismiss.error ?? order.error)?.message}</p>}
+
+      {view === 'draft' && (
+        <div className="purchase-summary">
+          <span>{summary}</span>
+          <button type="button" className="btn primary" onClick={() => setAdding(true)} disabled={addable.length === 0}>＋ В заказ</button>
+        </div>
+      )}
 
       {adding && <AddToOrderSheet supplies={addable} suppliers={suppliers.data ?? []} orders={data?.orders ?? []} onClose={() => setAdding(false)} />}
       {list.isPending && <Loading />}
       {list.error && <p className="error">{list.error.message}</p>}
-      {data && data.groups.length === 0 && waiting.length === 0 && (
-        <EmptyState fill title="Заказывать нечего">
+      {view === 'draft' && data && groups.length === 0 && (
+        <EmptyState fill={!tabs} title="Заказывать нечего">
           Материал опустится до минимума — он сам появится здесь, с количеством на месяц. Нужно что-то ещё — «＋ В заказ».
         </EmptyState>
       )}
-      {suppliers.data?.length === 0 && (
+      {view === 'draft' && suppliers.data?.length === 0 && (
         <p className="city-hint">
-          {(data?.groups.length ?? 0) > 0 ? 'Добавьте поставщиков — тогда заказ уйдёт в WhatsApp готовым текстом. ' : 'Поставщиков в списке пока нет. '}
+          {groups.length > 0 ? 'Добавьте поставщиков — тогда заказ уйдёт в WhatsApp готовым текстом. ' : 'Поставщиков в списке пока нет. '}
           <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника Бишкека</button>
         </p>
       )}
 
-      {data?.groups.map((g) => (
+      {view === 'draft' && groups.map((g) => (
         <GroupBlock key={`${g.supplierId ?? 'none'}-${g.doctorId ?? 'clinic'}`} group={g} me={me} suppliers={suppliers.data ?? []}
-          onNewSupplier={() => setDirectory('new')} />
+          onNewSupplier={() => setDirectory('new')} onDismiss={(i) => onDismiss(i, g.supplierId ?? null)}
+          onOpenSupply={onOpenSupply && ((id) => { if (known.has(id)) onOpenSupply(id) })} canOpen={(id) => known.has(id)} />
       ))}
 
-      {waiting.length > 0 && (
-        <section className="calm-day" aria-label="Отправлено — ждём">
-          <h3>Отправлено — ждём <span className="hint">{waiting.length}</span></h3>
-          <ul className="calm-list">
-            {waiting.map((o) => {
-              const items: MenuItem[] = [{ label: 'Ссылка для поставщика', onSelect: () => setLinking(o) }, {
-                label: 'Отменить заказ', tone: 'bad', onSelect: async () => {
-                  if (await ask(`Отменить заказ у «${o.supplierName}»? Материалы вернутся в список к заказу, а по ссылке поставщик увидит «Заказ отменён клиникой».`, { ok: 'Отменить заказ' })) cancel.mutate(o.id)
-                },
-              }]
-              const delivered = o.supplierStatus === 'DELIVERED'
-              const marks = supplierLine(o)
-              return (
-                <CalmRow key={o.id} open={() => setReceiving(o)}
-                  name={<>{`«${o.supplierName}»`}{o.number > 0 && <span className="hint"> · № {o.number}</span>}</>}
-                  sub={[o.doctorName ? `склад: ${o.doctorName}` : null, itemsText(o.items)].filter(Boolean).join(' · ')}
-                  meta={marks
-                    ? <span className={delivered ? 'purchase-supplier is-delivered' : 'purchase-supplier'}>
-                      {marks}{o.supplierAt && <span className="hint"> · {dayText(o.supplierAt)}, {timeOf(o.supplierAt)}</span>}
-                    </span>
-                    : <span>Отправлен {dayText(o.sentAt)}</span>}
-                  action={delivered
-                    ? <button type="button" className="btn small primary" aria-label={`Принять на склад: ${o.supplierName}`} onClick={() => setReceiving(o)}>Принять на склад</button>
-                    : <button type="button" className="btn small" aria-label={`Пришло: ${o.supplierName}`} onClick={() => setReceiving(o)}>Пришло</button>}
-                  menu={<RowMenu label={`Ещё: заказ у ${o.supplierName}`} items={items} />}
-                />
-              )
-            })}
-          </ul>
+      {view === 'waiting' && (
+        <section className="calm-stack purchase-orders" aria-label="Отправлено — ждём">
+          {waiting.length === 0 && <EmptyState title="Ничего не ждём">Отправите заказ поставщику — он появится здесь со статусом.</EmptyState>}
+          {waiting.map((o) => (
+            <WaitingCard key={o.id} order={o} onReceive={() => setReceiving(o)} onLink={() => setLinking(o)}
+              onCancel={async () => {
+                if (await ask(`Отменить заказ у «${o.supplierName}»? Материалы вернутся в список к заказу, а по ссылке поставщик увидит «Заказ отменён клиникой».`, { ok: 'Отменить заказ' })) cancel.mutate(o.id)
+              }} />
+          ))}
           {cancel.error && <p className="error" role="alert">{cancel.error.message}</p>}
         </section>
       )}
 
-      {received.length > 0 && (
-        <Fold title="Пришло недавно" meta={received.length} label="Пришедшие заказы">
-          <ul className="calm-list">
-            {received.map((o) => (
-              <CalmRow key={o.id} open={null} name={`«${o.supplierName}»`}
-                sub={itemsText(o.items.filter((i) => (i.received ?? 0) > 0).map((i) => ({ ...i, quantity: i.received ?? 0 })))}
-                meta={o.closedAt ? <span>Пришло {dayText(o.closedAt)}</span> : undefined} />
-            ))}
-          </ul>
-        </Fold>
+      {view === 'received' && (
+        <section className="calm-stack purchase-orders" aria-label="Пришедшие заказы">
+          {received.length === 0 && <EmptyState title="Пока ничего не пришло">Отметите «Пришло» у заказа — он появится здесь.</EmptyState>}
+          {received.map((o) => <ReceivedCard key={o.id} order={o} />)}
+        </section>
       )}
 
       {directory && <SuppliersDialog me={me} onClose={() => setDirectory(false)} startNew={directory === 'new'}
@@ -141,6 +172,83 @@ export function PurchaseTab({ me, supplies }: { me: Me; supplies: Schemas['Suppl
       {receiving && <ReceiveSheet order={receiving} money={!isAssistant(me)} onClose={() => setReceiving(null)} />}
       {linking && <OrderLinkSheet order={linking} onClose={() => setLinking(null)} />}
     </div>
+  )
+}
+
+type View = 'draft' | 'waiting' | 'received'
+
+/**
+ * Заказ во «Ждём» — карточкой, как поставщик в «К заказу»: шапка «Поставщик · № N», «отправлен 10 ноября», справа бейдж
+ * статуса поставщика (по ссылке: Отправлено → Принял → В пути → Доставлено); позиции строками; внизу «Пришло» (после
+ * «Доставлено» — «Принять на склад», главной); ссылка и отмена — в «⋯».
+ */
+function WaitingCard({ order: o, onReceive, onLink, onCancel }: {
+  order: Order
+  onReceive: () => void
+  onLink: () => void
+  onCancel: () => void
+}) {
+  const status = orderStatus(o)
+  const delivered = o.supplierStatus === 'DELIVERED'
+  const items: MenuItem[] = [
+    { label: 'Ссылка для поставщика', onSelect: onLink },
+    { label: 'Отменить заказ', tone: 'bad', onSelect: onCancel },
+  ]
+  const marks = [
+    o.supplierEta ? `срок ${dayText(o.supplierEta)}` : null,
+    o.supplierAt ? `отметил ${dayText(o.supplierAt)}, ${timeOf(o.supplierAt)}` : null,
+  ].filter(Boolean).join(' · ')
+  return (
+    <section className="purchase-card" aria-label={`Заказ у ${o.supplierName}`}>
+      <header className="purchase-card-head">
+        <div className="purchase-card-toggle">
+          <span className="purchase-card-title">«{o.supplierName}»{o.number > 0 && <span className="hint"> · № {o.number}</span>}</span>
+          <span className="purchase-card-meta">
+            {[`отправлен ${dayText(o.sentAt)}`, o.doctorName ? `склад: ${o.doctorName}` : null].filter(Boolean).join(' · ')}
+          </span>
+        </div>
+        <span className={`purchase-status is-${status.tone}`}>{status.text}</span>
+      </header>
+      <ul className="purchase-items">
+        {o.items.map((i) => (
+          <li key={i.id} className="purchase-item purchase-order-item">
+            <div className="purchase-item-main">
+              <strong className={i.outOfStock ? 'purchase-item-name purchase-skip' : 'purchase-item-name'}>{i.name}</strong>
+              {i.outOfStock && <span className="purchase-out small">нет в наличии</span>}
+            </div>
+            <span className="num purchase-order-qty">{i.quantity} {i.unit}</span>
+          </li>
+        ))}
+      </ul>
+      {(marks || o.supplierComment) && (
+        <div className="purchase-card-pad purchase-order-marks">
+          {marks && <p className="hint small">Поставщик: {marks}</p>}
+          {o.supplierComment && <p className="purchase-marks-comment small">«{o.supplierComment}»</p>}
+        </div>
+      )}
+      <footer className="purchase-card-foot purchase-order-foot">
+        {delivered
+          ? <button type="button" className="btn primary" aria-label={`Принять на склад: ${o.supplierName}`} onClick={onReceive}>Принять на склад</button>
+          : <button type="button" className="btn" aria-label={`Пришло: ${o.supplierName}`} onClick={onReceive}>Пришло</button>}
+        <RowMenu label={`Ещё: заказ у ${o.supplierName}`} items={items} />
+      </footer>
+    </section>
+  )
+}
+
+/** «Пришло» — короче: поставщик, № и день, что пришло — одной строкой. */
+function ReceivedCard({ order: o }: { order: Order }) {
+  const got = o.items.filter((i) => (i.received ?? 0) > 0).map((i) => ({ ...i, quantity: i.received ?? 0 }))
+  return (
+    <section className="purchase-card purchase-card-short" aria-label={`Пришло от ${o.supplierName}`}>
+      <header className="purchase-card-head">
+        <div className="purchase-card-toggle">
+          <span className="purchase-card-title">«{o.supplierName}»{o.number > 0 && <span className="hint"> · № {o.number}</span>}</span>
+          <span className="purchase-card-meta">{got.length > 0 ? itemsText(got) : 'ничего не пришло'}</span>
+        </div>
+        {o.closedAt && <span className="purchase-status is-delivered">Пришло {dayText(o.closedAt)}</span>}
+      </header>
+    </section>
   )
 }
 
@@ -159,11 +267,15 @@ function orderTotal(lines: { unit: string; quantity: number; lastPriceSom?: numb
 }
 
 /** Поставщик (и склад): что заказать, количество степпером, итог, «Отправить в WhatsApp». */
-function GroupBlock({ group: g, me, suppliers, onNewSupplier }: {
+function GroupBlock({ group: g, me, suppliers, onNewSupplier, onDismiss, onOpenSupply, canOpen }: {
   group: DraftGroup
   me: Me
   suppliers: Schemas['PurchaseViewsSupplierView'][]
   onNewSupplier: () => void
+  /** «Убрать из списка» до пополнения; «Вернуть» — у вкладки (группа может исчезнуть вместе с позицией) */
+  onDismiss: (item: DraftItem) => void
+  onOpenSupply?: (supplyId: number) => void
+  canOpen: (supplyId: number) => boolean
 }) {
   const send = useSendOrder()
   const order = useSupplyOrder()
@@ -257,7 +369,9 @@ function GroupBlock({ group: g, me, suppliers, onNewSupplier }: {
       for (const i of g.items) await order.mutateAsync({ supplyId: i.supplyId, supplierId, wanted: i.wanted, quantity: i.orderQuantity })
     } catch { /* ошибка — под группой */ } finally { setMoving(false) }
   }
-  const count = `${lines.length} поз.`
+  // «1 поз. · 1 не заказываем»: зачёркнутые тоже позиции группы, «0 поз.» при одной зачёркнутой сбивало с толку
+  const skipped = g.items.length - lines.length
+  const count = `${g.items.length} поз.${skipped > 0 ? ` · ${skipped} не заказываем` : ''}`
   return (
     <section className="purchase-card" aria-label={label}>
       <header className="purchase-card-head">
@@ -269,13 +383,14 @@ function GroupBlock({ group: g, me, suppliers, onNewSupplier }: {
             </span>
           )}
         </button>
-        <span className="purchase-card-count" aria-label={`К заказу: ${count}${total.sum != null ? `, примерно ${somText(total.sum)}` : ''}`}>
+        <span className="purchase-card-count" aria-label={`${count}${total.sum != null ? `, примерно ${somText(total.sum)}` : ''}`}>
           <span className="num">{count}</span>
           {total.sum != null && <span className="hint num">≈ {somText(total.sum)}</span>}
         </span>
-        {g.supplierId == null && (
+        {/* Одна позиция — выбор только в её строке; несколько — ещё и «всем сразу» (у строк — свой) */}
+        {g.supplierId == null && g.items.length > 1 && (
           <div className="purchase-card-pick">
-            <SupplierSelect label="Поставщик для всех позиций группы" placeholder="Выбрать поставщика" suppliers={suppliers} value={null}
+            <SupplierSelect label="Поставщик для всех позиций группы" placeholder="Всем сразу: выбрать поставщика" suppliers={suppliers} value={null}
               disabled={moving} onPick={(id) => void moveAll(id)} onNew={onNewSupplier} />
           </div>
         )}
@@ -287,7 +402,9 @@ function GroupBlock({ group: g, me, suppliers, onNewSupplier }: {
             {g.items.map((i) => (
               <ItemRow key={i.supplyId} item={i} group={g} money={money} suppliers={suppliers} saving={order} value={qtyOf(i)} onNewSupplier={onNewSupplier}
                 onQty={(n) => setQty(i, n)} onRemove={() => remove(i)}
-                onSuggested={() => { forget(i.supplyId); save(i, null) }} onBack={() => save(i, null)} />
+                onSuggested={() => { forget(i.supplyId); save(i, null) }} onBack={() => save(i, null)}
+                onDismiss={() => { forget(i.supplyId); onDismiss(i) }}
+                onOpen={onOpenSupply && canOpen(i.supplyId) ? () => onOpenSupply(i.supplyId) : undefined} />
             ))}
           </ul>
           {removed && (
@@ -358,7 +475,7 @@ function draftText(message: string, items: DraftItem[], qtyOf: (i: DraftItem) =>
 }
 
 /** Позиция: название целиком, коротко «осталось · мин.», справа — степпер; под ней — чипы «на месяц» / «до минимума». */
-function ItemRow({ item: i, group: g, money, suppliers, saving, value, onQty, onRemove, onSuggested, onBack, onNewSupplier }: {
+function ItemRow({ item: i, group: g, money, suppliers, saving, value, onQty, onRemove, onSuggested, onBack, onNewSupplier, onDismiss, onOpen }: {
   item: DraftItem
   group: DraftGroup
   money: boolean
@@ -370,6 +487,9 @@ function ItemRow({ item: i, group: g, money, suppliers, saving, value, onQty, on
   onSuggested: () => void
   onBack: () => void
   onNewSupplier: () => void
+  onDismiss: () => void
+  /** Карточка материала (минимум) — только для мин. 0: иначе такой материал всё время в списке */
+  onOpen?: () => void
 }) {
   const sub = [
     i.quantity === 0 ? 'закончился' : `осталось ${i.quantity} ${i.unit}`,
@@ -382,8 +502,11 @@ function ItemRow({ item: i, group: g, money, suppliers, saving, value, onQty, on
     i.lastPriceSom != null && money ? `прошлая цена ${somText(i.lastPriceSom)}/${i.unit}` : null,
   ].filter(Boolean).join(' · ')
   const menu: MenuItem[] = []
-  if (i.orderQuantity != null) menu.push({ label: `Как предложено: ${i.suggested}`, onSelect: onSuggested })
+  // Зачёркнутой — «Вернуть в заказ» (кнопкой в строке), а не «как предложено»: то же действие дважды не показываем
+  if (i.orderQuantity != null && value > 0) menu.push({ label: `Как предложено: ${i.suggested}`, onSelect: onSuggested })
   if (value > 0) menu.push({ label: 'Не заказывать в этот раз', onSelect: onRemove })
+  menu.push({ label: 'Убрать из списка', hint: 'вернётся, когда материал пополнят и он снова закончится', onSelect: onDismiss })
+  if (i.minQuantity === 0 && onOpen) menu.push({ label: 'Поставить минимум', hint: 'карточка материала → «Настройки»', onSelect: onOpen })
   const skipped = value === 0
   return (
     <li className={`purchase-item${skipped ? ' is-skipped' : ''}`}>
@@ -394,8 +517,11 @@ function ItemRow({ item: i, group: g, money, suppliers, saving, value, onQty, on
       </div>
       <div className="purchase-item-qty">
         {g.supplierId == null ? (
-          <SupplierSelect label={`Поставщик: ${i.name}`} suppliers={suppliers} value={null} onNew={onNewSupplier}
-            onPick={(id) => saving.mutate({ supplyId: i.supplyId, supplierId: id, wanted: i.wanted, quantity: i.orderQuantity })} />
+          <>
+            <SupplierSelect label={`Поставщик: ${i.name}`} suppliers={suppliers} value={null} onNew={onNewSupplier}
+              onPick={(id) => saving.mutate({ supplyId: i.supplyId, supplierId: id, wanted: i.wanted, quantity: i.orderQuantity })} />
+            {skipped && <button type="button" className="btn small" onClick={onBack}>Вернуть в заказ</button>}
+          </>
         ) : skipped ? (
           <button type="button" className="btn small" onClick={onBack}>Вернуть в заказ</button>
         ) : (

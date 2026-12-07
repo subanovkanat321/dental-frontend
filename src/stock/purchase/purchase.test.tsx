@@ -141,8 +141,10 @@ test('«Пришло»: по позициям, своё количество и 
   const calls = backend({ count: 0, groups: [], orders: [sentOrder] })
   renderApp()
   const waiting = await screen.findByRole('region', { name: 'Отправлено — ждём' })
-  expect(waiting).toHaveTextContent('Композит Filtek A2 — 5 шт, Перчатки M — 2 уп')
-  expect(waiting).toHaveTextContent('Отправлен 10 ноября')
+  const card = within(waiting).getByRole('region', { name: 'Заказ у Дент-Маркет' })
+  expect(card).toHaveTextContent('«Дент-Маркет» · № 12')
+  expect(card).toHaveTextContent('отправлен 10 ноября')
+  expect(within(card).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Композит Filtek A25 шт', 'Перчатки M2 уп'])
   await userEvent.click(within(waiting).getByRole('button', { name: 'Пришло: Дент-Маркет' }))
 
   const dialog = await screen.findByRole('dialog', { name: 'Пришло: «Дент-Маркет»' })
@@ -172,8 +174,10 @@ test('поставщик отметил «Доставлено» по ссылк
   renderApp()
   const waiting = await screen.findByRole('region', { name: 'Отправлено — ждём' })
   expect(waiting).toHaveTextContent('«Дент-Маркет» · № 12')
-  expect(waiting).toHaveTextContent('Поставщик: Доставлено · срок 12 ноября · нет в наличии: 1')
-  expect(waiting).toHaveTextContent('нет в наличии: 1 · 11 ноября, 14:20')
+  expect(within(waiting).getByText('Доставлено')).toHaveClass('purchase-status', 'is-delivered')
+  expect(waiting).toHaveTextContent('Поставщик: срок 12 ноября · отметил 11 ноября, 14:20')
+  expect(waiting).toHaveTextContent('Перчатки Mнет в наличии2 уп')
+  expect(waiting).toHaveTextContent('«Перчаток нет, будут через неделю»')
   await userEvent.click(within(waiting).getByRole('button', { name: 'Принять на склад: Дент-Маркет' }))
 
   const dialog = await screen.findByRole('dialog', { name: 'Принять на склад: «Дент-Маркет»' })
@@ -407,14 +411,135 @@ test('комментарий свёрнут ссылкой; текст в WhatsA
   expect(orderCalls(calls, 11)).toEqual([])
 })
 
-test('«Поставщик не выбран»: выбор в заголовке группы переносит все её позиции', async () => {
+test('«Поставщик не выбран»: при двух позициях «Всем сразу» в шапке переносит все её позиции', async () => {
   window.location.hash = '/stock/purchase'
-  const calls = backend(draft)
+  const needles = draft.groups[1]!.items[0]!
+  const calls = backend({ ...draft, groups: [draft.groups[0]!, { items: [needles, { ...needles, supplyId: 14, name: 'Слюноотсосы' }] }] })
   renderApp()
   const none = await screen.findByRole('region', { name: 'Без поставщика' })
+  // У строк — свой выбор, в шапке — «всем сразу»
+  expect(within(none).getByRole('combobox', { name: 'Поставщик: Слюноотсосы' })).toBeInTheDocument()
+  expect(within(none).getByRole('combobox', { name: 'Поставщик для всех позиций группы' })).toHaveTextContent('Всем сразу: выбрать поставщика')
   await userEvent.click(within(none).getByRole('combobox', { name: 'Поставщик для всех позиций группы' }))
   await userEvent.click(await screen.findByRole('option', { name: 'Дент-Маркет' }))
   await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 13', body: { supplierId: 7, wanted: false } }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 14', body: { supplierId: 7, wanted: false } }))
+})
+
+// Скриншот владельца 2026-12-07: «Поставщик не выбран · 0 поз.», зачёркнутые «Бумажные штифты · закончился · мин. 0», два выбора
+// «где берём» и пустое «⋯». Материал вымышленный
+const paper: Item = { supplyId: 31, name: 'Бумажные штифты', unit: 'уп', quantity: 0, minQuantity: 0, low: true, wanted: false, usedMonth: 0,
+  suggested: 1, orderQuantity: 0, toOrder: 0 }
+const lonely: List = { count: 0, groups: [{ items: [paper] }], orders: [] }
+
+function dismissBackend(list: List) {
+  const calls = backend(list)
+  server.use(
+    http.get('*/api/supplies', () => HttpResponse.json([{ id: 31, name: 'Бумажные штифты', unit: 'уп', quantity: 0, minQuantity: 0, low: true }] satisfies Schemas['SupplyView'][])),
+    http.get('*/api/supplies/:id/history', () => HttpResponse.json([])),
+    http.post('*/api/supplies/:id/order/dismiss', ({ params }) => {
+      calls.push({ path: `dismiss ${params.id}` })
+      return HttpResponse.json({ id: Number(params.id), name: 'x', unit: 'уп', quantity: 0, minQuantity: 0, low: true, dismissed: true } satisfies Schemas['SupplyView'])
+    }),
+    http.delete('*/api/supplies/:id/order/dismiss', ({ params }) => {
+      calls.push({ path: `undismiss ${params.id}` })
+      return HttpResponse.json({ id: Number(params.id), name: 'x', unit: 'уп', quantity: 0, minQuantity: 0, low: true, dismissed: false } satisfies Schemas['SupplyView'])
+    }),
+  )
+  return calls
+}
+
+test('группа без поставщика с одной зачёркнутой позицией: один выбор поставщика, понятный счётчик, «Вернуть в заказ»', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = dismissBackend(lonely)
+  renderApp()
+  const none = await screen.findByRole('region', { name: 'Без поставщика' })
+  // Выбор поставщика — только в строке, шапочного нет
+  expect(within(none).getAllByRole('combobox')).toHaveLength(1)
+  expect(within(none).getByRole('combobox', { name: 'Поставщик: Бумажные штифты' })).toBeInTheDocument()
+  expect(none).toHaveTextContent('1 поз. · 1 не заказываем')
+  expect(none).not.toHaveTextContent('0 поз.')
+  await userEvent.click(within(none).getByRole('button', { name: 'Вернуть в заказ' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 31', body: { wanted: false } }))
+})
+
+test('«⋯ → Убрать из списка» у зачёркнутой позиции без поставщика: запрос, «Вернуть» на 6 с — снова в списке', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = dismissBackend(lonely)
+  renderApp()
+  const none = await screen.findByRole('region', { name: 'Без поставщика' })
+  await userEvent.click(within(none).getByRole('button', { name: 'Ещё: Бумажные штифты' }))
+  const item = screen.getByRole('menuitem', { name: /^Убрать из списка/ })
+  expect(item).toHaveTextContent('вернётся, когда материал пополнят и он снова закончится')
+  // Мин. 0 — потому и возвращается: рядом «Поставить минимум»
+  expect(screen.getByRole('menuitem', { name: /^Поставить минимум/ })).toBeInTheDocument()
+  await userEvent.click(item)
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'dismiss 31' }))
+  const undo = screen.getByRole('status')
+  expect(undo).toHaveTextContent('Убрано из списка: Бумажные штифты')
+  await userEvent.click(within(undo).getByRole('button', { name: 'Вернуть' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'undismiss 31' }))
+  // Своё количество (0 — «не в этот раз») вернули как было
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'order 31', body: { wanted: false, quantity: 0 } }))
+})
+
+test('«⋯ → Поставить минимум» открывает карточку материала прямо в «Заказе»', async () => {
+  window.location.hash = '/stock/purchase'
+  dismissBackend(lonely)
+  renderApp()
+  const none = await screen.findByRole('region', { name: 'Без поставщика' })
+  await userEvent.click(within(none).getByRole('button', { name: 'Ещё: Бумажные штифты' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: /^Поставить минимум/ }))
+  const panel = await screen.findByRole('complementary', { name: 'Материал' })
+  expect(panel).toHaveTextContent('Бумажные штифты')
+  expect(panel).toHaveTextContent('мин. 0 уп')
+})
+
+test('«Убрать из списка» есть у любой позиции с поставщиком; «Поставить минимум» — только при мин. 0', async () => {
+  window.location.hash = '/stock/purchase'
+  const calls = dismissBackend(draft)
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Заказ у Дент-Маркет' })
+  await userEvent.click(within(group).getByRole('button', { name: 'Ещё: Композит Filtek A2' }))
+  expect(screen.queryByRole('menuitem', { name: /^Поставить минимум/ })).toBeNull()
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Убрать из списка/ }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'dismiss 11' }))
+  expect(screen.getByRole('status')).toHaveTextContent('Убрано из списка: Композит Filtek A2')
+})
+
+test('сегменты «К заказу · Ждём · Пришло»: счётчик «Ждём» сразу, статусы поставщика бейджами, «Пришло» — короче', async () => {
+  window.location.hash = '/stock/purchase'
+  const accepted = { ...sentOrder, id: 41, number: 13, supplierName: 'Мед-Склад', supplierStatus: 'ACCEPTED', supplierAt: '2026-11-11T03:00:00Z' }
+  const shipping = { ...sentOrder, id: 42, number: 14, supplierName: 'Стом-Опт', supplierStatus: 'SHIPPING', supplierEta: '2026-11-14', supplierAt: '2026-11-12T03:00:00Z' }
+  const done: Schemas['PurchaseViewsOrderView'] = { ...sentOrder, id: 39, number: 11, status: 'RECEIVED', closedAt: '2026-11-09T06:00:00Z',
+    items: [{ ...sentOrder.items[0]!, received: 5 }] }
+  backend({ ...draft, orders: [sentOrder, accepted, shipping, done] })
+  renderApp()
+  const tabs = await screen.findByRole('group', { name: 'Заказы' })
+  expect(within(tabs).getByRole('button', { name: 'К заказу · 3' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(tabs).getByRole('button', { name: 'Пришло · 1' })).toBeInTheDocument()
+  // Пока «К заказу» — отправленных под карточками нет
+  expect(screen.queryByRole('region', { name: 'Отправлено — ждём' })).toBeNull()
+  await userEvent.click(within(tabs).getByRole('button', { name: 'Ждём · 3' }))
+  const waiting = screen.getByRole('region', { name: 'Отправлено — ждём' })
+  expect(within(waiting).getByRole('region', { name: 'Заказ у Дент-Маркет' })).toHaveTextContent('Отправлено')
+  expect(within(within(waiting).getByRole('region', { name: 'Заказ у Мед-Склад' })).getByText('Принял')).toHaveClass('is-accepted')
+  const road = within(waiting).getByRole('region', { name: 'Заказ у Стом-Опт' })
+  expect(within(road).getByText('В пути')).toHaveClass('is-shipping')
+  expect(road).toHaveTextContent('«Стом-Опт» · № 14отправлен 10 ноября')
+  expect(road).toHaveTextContent('срок 14 ноября')
+  expect(within(road).getByRole('button', { name: 'Пришло: Стом-Опт' })).toBeInTheDocument()
+  await userEvent.click(within(road).getByRole('button', { name: 'Ещё: заказ у Стом-Опт' }))
+  expect(screen.getByRole('menuitem', { name: 'Ссылка для поставщика' })).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: 'Отменить заказ' })).toBeInTheDocument()
+  // «＋ В заказ» и карточки поставщиков — только в «К заказу»
+  expect(screen.queryByRole('button', { name: '＋ В заказ' })).toBeNull()
+
+  await userEvent.click(within(tabs).getByRole('button', { name: 'Пришло · 1' }))
+  const came = screen.getByRole('region', { name: 'Пришло от Дент-Маркет' })
+  expect(came).toHaveTextContent('Композит Filtek A2 — 5 шт')
+  expect(came).toHaveTextContent('Пришло 9 ноября')
+  expect(within(came).queryByRole('listitem')).toBeNull()
 })
 
 // «＋ В заказ»: материалы, которых нет в списке; вымышленные

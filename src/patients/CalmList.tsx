@@ -45,7 +45,8 @@ export function CalmRow({ open, active, late, lead, name, flags, sub, meta, acti
   )
 }
 
-export type MenuItem = { label: string; onSelect: () => void; disabled?: boolean; tone?: 'bad' }
+/** hint — серая строка под пунктом: что будет после нажатия. */
+export type MenuItem = { label: string; onSelect: () => void; disabled?: boolean; tone?: 'bad'; hint?: string }
 
 /**
  * «⋯» в строке: второстепенные действия (записать, не звать). Меню под кнопкой, Esc и нажатие мимо
@@ -83,7 +84,9 @@ export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) 
         <span className="row-menu-pop" id={id} role="menu" aria-label={label}>
           {items.map((i) => (
             <button key={i.label} type="button" role="menuitem" className={i.tone === 'bad' ? 'tone-bad' : undefined} disabled={i.disabled}
-              onClick={() => { setOpen(false); i.onSelect() }}>{i.label}</button>
+              onClick={() => { setOpen(false); i.onSelect() }}>
+              {i.hint ? <><span>{i.label}</span><span className="row-menu-hint">{i.hint}</span></> : i.label}
+            </button>
           ))}
         </span>
       )}

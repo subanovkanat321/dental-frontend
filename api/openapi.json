@@ -8222,6 +8222,58 @@
         }
       }
     },
+    "/api/supplies/{id}/order/dismiss" : {
+      "post" : {
+        "tags" : [ "purchase-controller" ],
+        "operationId" : "dismiss",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "purchase-controller" ],
+        "operationId" : "undismiss",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/supplies/{id}/move" : {
       "post" : {
         "tags" : [ "supply-controller" ],
@@ -24550,6 +24602,9 @@
             "type" : "string"
           },
           "orderWanted" : {
+            "type" : "boolean"
+          },
+          "dismissed" : {
             "type" : "boolean"
           }
         },

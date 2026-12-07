@@ -105,14 +105,16 @@ export function StockPage({ me, initialSupply }: {
   const title = <SectionTitle page="stock" title="Склад" subTitle={subTitle} hint={<HelpHint hint="stock" />} />
   if (sub === 'purchase') {
     // «Заказ»: список к закупке по поставщикам (src/stock/purchase); материалы — для «＋ В заказ»
+    // «⋯ → Поставить минимум» у позиции — карточка материала справа, как в «Материалах»
     return (
-      <div className="schedule">
+      <div className={selected ? 'schedule with-panel' : 'schedule'}>
         <section className="schedule-main">
           <HeadSlotProvider slot={slot}>
             <PageHead title={title} slotRef={setSlot} />
-            <PurchaseTab me={me} supplies={all} />
+            <PurchaseTab me={me} supplies={all} onOpenSupply={(id) => setSide({ kind: 'supply', id })} />
           </HeadSlotProvider>
         </section>
+        {selected && <SupplyPanel key={selected.id} supply={selected} me={me} onClose={close} />}
       </div>
     )
   }
@@ -205,7 +207,7 @@ export function StockPage({ me, initialSupply }: {
                   </td>
                   <td className="hint nowrap">{s.minQuantity} {s.unit}</td>
                   {separate && <td className="hint">{s.doctorName ?? 'общий'}</td>}
-                  <td className="hint">{s.orderedAt ? `заказан ${shortDate(s.orderedAt)}${s.orderedBy ? ` · ${s.orderedBy}` : ''}` : s.low ? 'нужно заказать' : ''}</td>
+                  <td className="hint">{s.orderedAt ? (s.dismissed ? 'не заказываем до пополнения' : `заказан ${shortDate(s.orderedAt)}${s.orderedBy ? ` · ${s.orderedBy}` : ''}`) : s.low ? 'нужно заказать' : ''}</td>
                   <td className="r">
                     {s.quantity > 0 && (
                       <button type="button" className="btn small" aria-label={`Списать 1: ${s.name}`} disabled={take.isPending}
