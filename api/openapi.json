@@ -22373,6 +22373,36 @@
         }
       }
     },
+    "/api/before-after/works" : {
+      "get" : {
+        "tags" : [ "before-after-works-controller" ],
+        "operationId" : "works",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BeforeAfterWorksWork"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
@@ -44340,6 +44370,40 @@
           }
         },
         "required" : [ "date", "items" ]
+      },
+      "BeforeAfterWorksWork" : {
+        "properties" : {
+          "fileId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "takenOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "postText" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fileId", "patientId" ]
       },
       "VisitReportsSent" : {
         "properties" : {
