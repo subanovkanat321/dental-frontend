@@ -13547,6 +13547,34 @@
         }
       }
     },
+    "/api/leads/missed-whatsapp" : {
+      "post" : {
+        "tags" : [ "lead-controller" ],
+        "operationId" : "missedWhatsApp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LeadControllerMissed"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeadView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/labs" : {
       "get" : {
         "tags" : [ "lab-controller" ],
@@ -34492,6 +34520,13 @@
             "format" : "date-time"
           },
           "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LeadControllerMissed" : {
+        "properties" : {
+          "phone" : {
             "type" : "string"
           }
         }

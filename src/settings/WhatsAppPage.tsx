@@ -269,42 +269,40 @@ function NotConnected({ data, onConnected }: { data: ClinicWhatsApp; onConnected
  * оплату; Tish получает одноразовый код и сам подключает номер. Кнопки нет, пока владелец Tish не задал приложение (WHATSAPP_ES_*).
  */
 function ConnectButton({ config, onConnected }: { config: SignupConfig; onConnected: (now: ClinicWhatsApp) => void }) {
-  const [coexistence, setCoexistence] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const connect = useMutation<ClinicWhatsApp | null, ApiError | Error>({
     mutationFn: async () => {
       setNote(null)
       let result
       try {
-        result = await embeddedSignup(config, coexistence)
+        result = await embeddedSignup(config)
       }
       catch {
         throw new Error('Окно Meta не открылось — обновите страницу или попробуйте с компьютера.')
       }
-      if (!result) {
-        setNote('Окно Meta закрыто — WhatsApp не подключён. Можно попробовать ещё раз.')
+      if (result.kind === 'failed') throw new Error(result.text)
+      if (result.kind === 'cancelled') {
+        setNote(result.text)
         return null
       }
-      if (!result.wabaId) throw new Error('Meta не прислала аккаунт WhatsApp — пройдите окно до конца и нажмите «Готово».')
+      // coexistence — из окна Meta: номер остался в приложении WhatsApp Business, Tish не регистрирует его заново
       return unwrap(api.POST('/api/clinic/whatsapp/signup', {
-        body: { code: result.code, wabaId: result.wabaId, phoneNumberId: result.phoneNumberId, coexistence },
+        body: { code: result.code, wabaId: result.wabaId, phoneNumberId: result.phoneNumberId, coexistence: result.coexistence },
       }))
     },
     onSuccess: (now) => { if (now) onConnected(now) },
   })
   return (
     <div className="form">
-      <label className="check">
-        <input type="checkbox" checked={coexistence} disabled={connect.isPending} onChange={(e) => setCoexistence(e.target.checked)} />
-        <span><strong>Номер уже в приложении WhatsApp Business</strong><span className="hint"> — оставить его там: администратор отвечает
-          с телефона, а Tish пишет напоминания с того же номера</span></span>
-      </label>
       <div className="actions">
         <button type="button" className="btn primary" disabled={connect.isPending} onClick={() => connect.mutate()}>
           {connect.isPending ? <><Spinner />Подключаем…</> : 'Подключить WhatsApp'}</button>
       </div>
       <p className="hint small">Откроется окно Meta: войдите в Facebook, выберите или создайте бизнес-аккаунт, номер и карту оплаты Meta.
         Остальное Tish сделает сам.</p>
+      <p className="hint small"><strong>Номер уже в приложении WhatsApp Business?</strong> В окне Meta выберите «подключить
+        существующий аккаунт WhatsApp Business» — номер останется в приложении: администратор отвечает с телефона, а Tish пишет
+        напоминания с того же номера. Держите приложение открытым, пока идёт подключение.</p>
       {note && <p className="hint small" role="status">{note}</p>}
       {connect.error && <p className="error" role="alert">{connect.error.message}</p>}
     </div>

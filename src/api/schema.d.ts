@@ -5332,6 +5332,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leads/missed-whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["missedWhatsApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/labs": {
         parameters: {
             query?: never;
@@ -14804,6 +14820,9 @@ export interface components {
             /** Format: date-time */
             callbackAt?: string;
             reason?: string;
+        };
+        LeadControllerMissed: {
+            phone?: string;
         };
         LabControllerStatusChange: {
             /** @enum {string} */
@@ -30316,6 +30335,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LeadControllerStatusChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadView"];
+                };
+            };
+        };
+    };
+    missedWhatsApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadControllerMissed"];
             };
         };
         responses: {

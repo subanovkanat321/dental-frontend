@@ -2,6 +2,7 @@ import { preferredWhatsApp } from './whatsappApp'
 import type { Schemas } from '../api/client'
 import { applyTemplate, usesVariable } from './reminderTemplate'
 export { quoteClinic } from './clinicName'
+import { quoteClinic } from './clinicName'
 import { addDays, dateOf, timeOf, todayIn } from './time'
 
 /**
@@ -358,3 +359,23 @@ export function soonText(startAt: string, settings?: ReminderSettings | null, no
 
 /** Пустой шаблон переезда в Tish — открытая ссылка бэкенда (данных клиники в нём нет): один .xlsx на все данные. */
 export const MOVE_TEMPLATE_PATH = '/web/import/tish-perenos.xlsx'
+
+/**
+ * «📞 Пропущенный в WhatsApp» → «Написать» (2026-12-07): пациент звонил в WhatsApp клиники, не успели ответить. Его звонок
+ * открыл окно 24 ч, так что ответ дойдёт. Ссылка — на самозапись клиники; нет её — просто «напишите, когда удобно».
+ */
+export function missedCallText(clinic?: string | null, bookingUrl?: string | null): string {
+  const where = clinic?.trim() ? ` в ${quoteClinic(clinic)}` : ''
+  const book = bookingUrl ? ` Удобно записаться здесь: ${bookingUrl} или напишите, когда удобно.` : ' Напишите, когда вам удобно.'
+  return `Здравствуйте! Вы звонили${where}, мы не успели ответить.${book}`
+}
+
+/** «Написать» у обращения из WhatsApp, когда ИИ передал разговор администратору: продолжить разговор человеком. */
+export function whatsappFollowUpText(clinic?: string | null): string {
+  return `Здравствуйте! Это администратор${clinic?.trim() ? ` ${quoteClinic(clinic)}` : ' клиники'}. Вы писали нам в WhatsApp — чем помочь?`
+}
+
+/** Ссылка на самозапись клиники для сообщений пациенту: страница клиники, сразу окно записи. */
+export function selfBookingUrl(code?: string | null, origin: string = typeof window !== 'undefined' ? window.location.origin : ''): string | null {
+  return code ? `${origin}/c/${code}#book` : null
+}

@@ -51,6 +51,22 @@ export function useSaveLead() {
   })
 }
 
+/** «Что хочет» у обращений, которые заводит Tish (LeadService бэкенда): по нему строка знает, какой текст предложить в «Написать». */
+export const WHATSAPP_MISSED = 'Пропущенный звонок в WhatsApp'
+export const WHATSAPP_HANDOFF = 'Написал(а) в WhatsApp, просит администратора'
+
+/**
+ * «📞 Пропущенный в WhatsApp»: номер → обращение «Перезвонить: сейчас» (карточку по номеру ищет сервер). Сегодня по номеру
+ * уже есть открытое — сервер вернёт его же, дубля нет.
+ */
+export function useMissedWhatsApp() {
+  const client = useQueryClient()
+  return useMutation<Lead, ApiError, string>({
+    mutationFn: (phone) => unwrap(api.POST('/api/leads/missed-whatsapp', { body: { phone } })),
+    onSettled: () => client.invalidateQueries({ queryKey: LEADS }),
+  })
+}
+
 export function useLeadStatus() {
   const client = useQueryClient()
   return useMutation<Lead, ApiError, { id: number; status: LeadStatus; callbackAt?: string; reason?: string }>({

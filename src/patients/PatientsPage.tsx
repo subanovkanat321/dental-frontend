@@ -34,6 +34,7 @@ import { OpinionsTab } from './OpinionsTab'
 import { BeforeAfterTab } from '../beforeafter/BeforeAfterTab'
 import { NoBotTab } from './NoBotTab'
 import { CallbacksList } from '../schedule/Callbacks'
+import { MissedWhatsApp } from './MissedWhatsApp'
 import { DuplicatePairs } from './Duplicates'
 import { useLeads } from './leadsApi'
 import { todayIn } from '../lib/time'
@@ -249,6 +250,7 @@ function CallsTab({ onBookLead }: { onBookLead?: (leadId: number) => void }) {
   if (leads.error) return <p className="error" role="alert">{leads.error.message}</p>
   return (
     <section className="card-block" aria-label="Перезвонить">
+      <MissedWhatsApp />
       <CallbacksList leads={leads.data} date={todayIn()} onBook={(l) => onBookLead?.(l.id)} />
     </section>
   )

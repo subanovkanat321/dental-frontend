@@ -219,46 +219,84 @@ describe('«Подключить WhatsApp» (Embedded Signup)', () => {
   const signup = { appId: '1000200030004000', configId: '5000600070008000', graphVersion: 'v23.0' }
   afterEach(() => { delete window.FB })
 
-  test('окно Meta → код и аккаунт на сервер → подключён', async () => {
-    const bodies: unknown[] = []
-    const login = vi.fn((callback: (r: { authResponse?: { code?: string } }) => void, options: Record<string, unknown>) => {
-      expect(options).toMatchObject({ config_id: signup.configId, response_type: 'code', extras: { featureType: 'whatsapp_business_app_onboarding' } })
-      // Окно Meta сообщает выбранный аккаунт и номер (вымышленные), затем отдаёт код
-      window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com',
-        data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { waba_id: '880011223344', phone_number_id: '990011223344' } }) }))
-      callback({ authResponse: { code: 'test-code' } })
-    })
+  type Login = (callback: (r: { authResponse?: { code?: string } | null }) => void, options: Record<string, unknown>) => void
+  const fromMeta = (payload: unknown, origin = 'https://www.facebook.com') =>
+    window.dispatchEvent(new MessageEvent('message', { origin, data: JSON.stringify(payload) }))
+
+  async function pressConnect(login: Login, posted: unknown[] = []) {
     window.FB = { init: vi.fn(), login }
     backend({ ...notConnected, available: true, signup })
     server.use(http.post('*/api/clinic/whatsapp/signup', async ({ request }) => {
-      bodies.push(await request.json())
+      posted.push(await request.json())
       return HttpResponse.json({ ...connected, embedded: true, coexistence: true } satisfies View)
     }))
     renderApp()
     openItem('whatsapp')
     const box = await screen.findByRole('region', { name: 'Не подключён' })
     expect(box).not.toHaveTextContent('Подключение — через владельца Tish')
-    await userEvent.click(within(box).getByRole('checkbox', { name: /Номер уже в приложении WhatsApp Business/ }))
     await userEvent.click(within(box).getByRole('button', { name: 'Подключить WhatsApp' }))
+    return box
+  }
+
+  test('v5: окно Meta → событие с аккаунтом и «в приложении WhatsApp Business» → код и аккаунт на сервер → подключён', async () => {
+    const bodies: unknown[] = []
+    const login = vi.fn<Login>((callback, options) => {
+      // v5: версия в extras, sessionInfoVersion и featureType не нужны (coexistence включён по умолчанию)
+      expect(options).toMatchObject({ config_id: signup.configId, response_type: 'code', extras: { version: 'v5' } })
+      expect(options.extras).not.toHaveProperty('sessionInfoVersion')
+      expect(options.extras).not.toHaveProperty('features')
+      // Окно Meta сообщает аккаунт и номер (вымышленные), затем отдаёт код
+      fromMeta({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING',
+        data: { phone_number_id: '990011223344', is_on_biz_app: true, messaging_account_ids: ['880011223344'], primary_waac_ids: [] } })
+      callback({ authResponse: { code: 'test-code' } })
+    })
+    await pressConnect(login, bodies)
     expect(await screen.findByRole('region', { name: 'Подключение' })).toHaveTextContent('Подключён кнопкой «Подключить WhatsApp»')
     expect(bodies).toEqual([{ code: 'test-code', wabaId: '880011223344', phoneNumberId: '990011223344', coexistence: true }])
   })
 
-  test('закрыл окно — ничего не отправляем; сообщения не с facebook.com не учитываем', async () => {
-    let posts = 0
-    window.FB = { init: vi.fn(), login: (callback) => {
-      window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example',
-        data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { waba_id: '1' } }) }))
+  test('новый номер (FINISH, v4-ответ с waba_id) — без coexistence: Tish регистрирует номер сам', async () => {
+    const bodies: unknown[] = []
+    await pressConnect((callback) => {
+      fromMeta({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { waba_id: '880011223355', phone_number_id: '990011223355', business_id: '1' } })
+      callback({ authResponse: { code: 'test-code-2' } })
+    }, bodies)
+    await screen.findByRole('region', { name: 'Подключение' })
+    expect(bodies).toEqual([{ code: 'test-code-2', wabaId: '880011223355', phoneNumberId: '990011223355', coexistence: false }])
+  })
+
+  test('закрыл окно (CANCEL) — ничего не отправляем; сообщения не с facebook.com не учитываем', async () => {
+    const bodies: unknown[] = []
+    const box = await pressConnect((callback) => {
+      fromMeta({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { waba_id: '1' } }, 'https://evil.example')
+      fromMeta({ type: 'WA_EMBEDDED_SIGNUP', event: 'CANCEL', data: { current_step: 'PHONE_NUMBER_SETUP' } })
       callback({ authResponse: null })
-    } }
-    backend({ ...notConnected, signup })
-    server.use(http.post('*/api/clinic/whatsapp/signup', () => { posts++; return HttpResponse.json(connected) }))
-    renderApp()
-    openItem('whatsapp')
-    const box = await screen.findByRole('region', { name: 'Не подключён' })
-    await userEvent.click(within(box).getByRole('button', { name: 'Подключить WhatsApp' }))
-    expect(await within(box).findByRole('status')).toHaveTextContent('Окно Meta закрыто')
-    expect(posts).toBe(0)
+    }, bodies)
+    expect(await within(box).findByRole('status')).toHaveTextContent('Окно Meta закрыто — WhatsApp не подключён')
+    expect(bodies).toEqual([])
+  })
+
+  test('ошибка в окне Meta (ERROR) — по-русски, с кодом для поддержки, английский текст Meta не показываем', async () => {
+    const bodies: unknown[] = []
+    const box = await pressConnect((callback) => {
+      fromMeta({ type: 'WA_EMBEDDED_SIGNUP', event: 'ERROR',
+        data: { error_message: 'Your verified name violates WhatsApp guidelines.', error_code: 524126, session_id: 'f34b51dab5e0498', timestamp: '1746041036000' } })
+      callback({ authResponse: null })
+    }, bodies)
+    const alert = await within(box).findByRole('alert')
+    expect(alert).toHaveTextContent('В окне Meta ошибка (код 524126)')
+    expect(alert).not.toHaveTextContent('verified name')
+    expect(bodies).toEqual([])
+  })
+
+  test('закрыл окно на последнем шаге, не нажав «Готово» — кода нет: подсказка, на сервер ничего', async () => {
+    const bodies: unknown[] = []
+    const box = await pressConnect((callback) => {
+      fromMeta({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { waba_id: '880011223366', phone_number_id: '990011223366' } })
+      callback({ authResponse: null })
+    }, bodies)
+    expect(await within(box).findByRole('alert')).toHaveTextContent('нажмите там «Готово»')
+    expect(bodies).toEqual([])
   })
 })
 

@@ -24,3 +24,7 @@
 .not-booked { display: grid; gap: 10px; }
 .not-booked .chips-pick { margin: 0; }
 .callback-day { max-width: 260px; }
+/* «📞 Пропущенный в WhatsApp» над списком «Перезвонить» (2026-12-07) */
+.missed-wa { margin-bottom: 12px; }
+.missed-wa.form { padding: 12px; border: 1px solid var(--separator); border-radius: 10px; background: var(--card); display: grid; gap: 8px; max-width: 520px; }
+.missed-wa-done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ok-ink); }
