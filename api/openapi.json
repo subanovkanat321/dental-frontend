@@ -6028,6 +6028,54 @@
         }
       }
     },
+    "/api/appointments/{id}/teeth/{number}/elsewhere" : {
+      "put" : {
+        "tags" : [ "visit-teeth-controller" ],
+        "operationId" : "elsewhere",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitTeethControllerElsewhere"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VisitToothView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/services/{lineId}" : {
       "put" : {
         "tags" : [ "appointment-lines-controller" ],
@@ -10620,6 +10668,67 @@
         }
       }
     },
+    "/api/patients/{patientId}/teeth/{number}/history/link" : {
+      "post" : {
+        "tags" : [ "tooth-history-controller" ],
+        "operationId" : "link_2",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToothHistoryLink"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "tooth-history-controller" ],
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/teeth/batch" : {
       "post" : {
         "tags" : [ "chart-controller" ],
@@ -11321,7 +11430,7 @@
     "/api/patients/{patientId}/files/{fileId}/link" : {
       "post" : {
         "tags" : [ "file-link-controller" ],
-        "operationId" : "link_2",
+        "operationId" : "link_3",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -11354,7 +11463,7 @@
       },
       "delete" : {
         "tags" : [ "file-link-controller" ],
-        "operationId" : "revoke",
+        "operationId" : "revoke_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -13730,7 +13839,7 @@
     "/api/lab-orders/{id}/link" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "link_3",
+        "operationId" : "link_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -14510,7 +14619,7 @@
       },
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "revoke_1",
+        "operationId" : "revoke_2",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -17391,6 +17500,32 @@
         }
       }
     },
+    "/web/t/{token}" : {
+      "get" : {
+        "tags" : [ "tooth-history-controller" ],
+        "operationId" : "page_4",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToothHistoryPatientView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/stats" : {
       "get" : {
         "tags" : [ "public-stats-controller" ],
@@ -17561,7 +17696,7 @@
     "/web/prices/{slug}" : {
       "get" : {
         "tags" : [ "price-controller" ],
-        "operationId" : "page_4",
+        "operationId" : "page_5",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -17649,7 +17784,7 @@
     "/web/pay/{token}" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "page_5",
+        "operationId" : "page_6",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -17845,7 +17980,7 @@
     "/web/doctor" : {
       "get" : {
         "tags" : [ "doctor-page-controller" ],
-        "operationId" : "page_6",
+        "operationId" : "page_7",
         "parameters" : [ {
           "name" : "code",
           "in" : "query",
@@ -17879,7 +18014,7 @@
     "/web/doc/{token}" : {
       "get" : {
         "tags" : [ "doc-page-controller" ],
-        "operationId" : "page_7",
+        "operationId" : "page_8",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -18237,7 +18372,7 @@
     "/web/articles/{slug}" : {
       "get" : {
         "tags" : [ "article-controller" ],
-        "operationId" : "page_8",
+        "operationId" : "page_9",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -19766,6 +19901,76 @@
         }
       }
     },
+    "/api/patients/{patientId}/teeth/{number}/history" : {
+      "get" : {
+        "tags" : [ "tooth-history-controller" ],
+        "operationId" : "card_1",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToothHistoryCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/teeth/{number}/history/patient" : {
+      "get" : {
+        "tags" : [ "tooth-history-controller" ],
+        "operationId" : "forPatient",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToothHistoryPatientView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/teeth/history" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
@@ -20175,7 +20380,7 @@
     "/api/patients/{id}/referral/link" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "link_4",
+        "operationId" : "link_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20744,7 +20949,7 @@
     "/api/patient/bonuses/{cardId}" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "card_1",
+        "operationId" : "card_2",
         "parameters" : [ {
           "name" : "cardId",
           "in" : "path",
@@ -23565,7 +23770,7 @@
     "/api/appointments/by-patient/{patientId}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "card_2",
+        "operationId" : "card_3",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -26946,6 +27151,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
+          },
+          "doneElsewhere" : {
+            "type" : "boolean"
           }
         }
       },
@@ -27002,6 +27210,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
+          },
+          "doneElsewhere" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "number" ]
@@ -30503,6 +30714,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
+          },
+          "doneElsewhere" : {
+            "type" : "boolean"
           }
         }
       },
@@ -30542,9 +30756,20 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
+          },
+          "doneElsewhere" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "number" ]
+      },
+      "VisitTeethControllerElsewhere" : {
+        "properties" : {
+          "doneElsewhere" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "doneElsewhere" ]
       },
       "AppointmentLinesLineDiscount" : {
         "properties" : {
@@ -32953,6 +33178,21 @@
           }
         },
         "required" : [ "solo" ]
+      },
+      "ToothHistoryLink" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "expiresAt", "text", "url" ]
       },
       "ChartControllerMany" : {
         "properties" : {
@@ -36509,6 +36749,75 @@
           }
         },
         "required" : [ "secondsLeft", "state" ]
+      },
+      "ToothHistoryPatientItem" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "VISIT", "CHART" ]
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "firstVisit" : {
+            "type" : "boolean"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "HEALTHY", "CARIES", "TREATING", "FILLING", "CROWN", "IMPLANT", "MISSING" ]
+          },
+          "surfaces" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "M", "O", "D", "B", "L" ]
+            }
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          },
+          "doneElsewhere" : {
+            "type" : "boolean"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "at", "doneElsewhere", "endo", "firstVisit", "kind", "services", "state", "surfaces" ]
+      },
+      "ToothHistoryPatientView" : {
+        "properties" : {
+          "clinic" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothHistoryPatientItem"
+            }
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "clinic", "items", "number" ]
       },
       "PublicStatsControllerStats" : {
         "properties" : {
@@ -41288,6 +41597,190 @@
           }
         },
         "required" : [ "items" ]
+      },
+      "ToothHistoryBefore" : {
+        "properties" : {
+          "state" : {
+            "type" : "string",
+            "enum" : [ "HEALTHY", "CARIES", "TREATING", "FILLING", "CROWN", "IMPLANT", "MISSING" ]
+          },
+          "surfaces" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "M", "O", "D", "B", "L" ]
+            }
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          },
+          "doneElsewhere" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "doneElsewhere", "endo", "state", "surfaces" ]
+      },
+      "ToothHistoryCard" : {
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "current" : {
+            "$ref" : "#/components/schemas/ToothView"
+          },
+          "firstVisit" : {
+            "$ref" : "#/components/schemas/ToothHistoryFirstVisit"
+          },
+          "before" : {
+            "$ref" : "#/components/schemas/ToothHistoryBefore"
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothHistoryEvent"
+            }
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothHistoryFileRef"
+            }
+          }
+        },
+        "required" : [ "events", "files", "number" ]
+      },
+      "ToothHistoryEvent" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "VISIT", "CHART" ]
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "firstVisit" : {
+            "type" : "boolean"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "HEALTHY", "CARIES", "TREATING", "FILLING", "CROWN", "IMPLANT", "MISSING" ]
+          },
+          "surfaces" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "M", "O", "D", "B", "L" ]
+            }
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          },
+          "canals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothCanal"
+            }
+          },
+          "doneElsewhere" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "money" : {
+            "$ref" : "#/components/schemas/ToothHistoryMoney"
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothHistoryFileRef"
+            }
+          }
+        },
+        "required" : [ "at", "canals", "doneElsewhere", "endo", "files", "firstVisit", "kind", "services", "state", "surfaces" ]
+      },
+      "ToothHistoryFileRef" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "caption" : {
+            "type" : "string"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "day", "id", "kind" ]
+      },
+      "ToothHistoryFirstVisit" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "marked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "appointmentId", "marked", "startAt" ]
+      },
+      "ToothHistoryMoney" : {
+        "properties" : {
+          "chargeSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "receiptNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "actNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "debtSom", "paidSom" ]
       },
       "VisitTeethView" : {
         "properties" : {

@@ -457,3 +457,7 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lab-order-works li:first-child { border-top: 0; }
 .lab-order-works li strong::before { content: counter(lab-work) ". "; }
 .lab-order-works li span { color: var(--hint); }
+/* История зуба по ссылке /t (V340): шире обычной страницы-ссылки, факты крупно (toothStory.css) */
+.tooth-page { max-width: 640px; }
+.tooth-page-note { margin: 0; }
+@media print { .tooth-page .doc-page-print { display: none; } }

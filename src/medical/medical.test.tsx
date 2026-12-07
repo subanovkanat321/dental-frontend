@@ -82,7 +82,7 @@ test('медкарта: зуб 16 — кариес с заметкой; отме
   await userEvent.type(within(editor).getByLabelText('Заметка'), 'композит')
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('button', { name: 'Зуб 26: Пломба, есть заметка' })).toBeInTheDocument()
-  expect(sent).toContainEqual({ tooth: 26, state: 'FILLING', surfaces: [], endo: 'NONE', note: 'композит' })
+  expect(sent).toContainEqual({ tooth: 26, state: 'FILLING', surfaces: [], endo: 'NONE', doneElsewhere: false, note: 'композит' })
 
   // Зубы и план — разные вкладки медкарты
   await medTab('План лечения')

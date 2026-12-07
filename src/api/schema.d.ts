@@ -2180,6 +2180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/teeth/{number}/elsewhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["elsewhere"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/services/{lineId}": {
         parameters: {
             query?: never;
@@ -4116,6 +4132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/teeth/{number}/history/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["link_2"];
+        delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/teeth/batch": {
         parameters: {
             query?: never;
@@ -4349,8 +4381,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_2"];
-        delete: operations["revoke"];
+        post: operations["link_3"];
+        delete: operations["revoke_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5389,7 +5421,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_3"];
+        post: operations["link_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5742,7 +5774,7 @@ export interface paths {
         get: operations["supportAccess"];
         put?: never;
         post: operations["grant"];
-        delete: operations["revoke_1"];
+        delete: operations["revoke_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6916,6 +6948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/t/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["page_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/stats": {
         parameters: {
             query?: never;
@@ -7051,7 +7099,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_4"];
+        get: operations["page_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7099,7 +7147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_5"];
+        get: operations["page_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7227,7 +7275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_6"];
+        get: operations["page_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7243,7 +7291,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_7"];
+        get: operations["page_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7435,7 +7483,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["page_8"];
+        get: operations["page_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8292,6 +8340,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/teeth/{number}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["card_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/teeth/{number}/history/patient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forPatient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/teeth/history": {
         parameters: {
             query?: never;
@@ -8491,7 +8571,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["link_4"];
+        get: operations["link_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8843,7 +8923,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["card_1"];
+        get: operations["card_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10299,7 +10379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["card_2"];
+        get: operations["card_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11745,6 +11825,7 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals?: components["schemas"]["ToothCanal"][];
+            doneElsewhere?: boolean;
         };
         ToothCanal: {
             name?: string;
@@ -11766,6 +11847,7 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals?: components["schemas"]["ToothCanal"][];
+            doneElsewhere?: boolean;
         };
         PublicationConsentsRequest: {
             /** @enum {string} */
@@ -13173,6 +13255,7 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals?: components["schemas"]["ToothCanal"][];
+            doneElsewhere?: boolean;
         };
         VisitToothView: {
             /** Format: int32 */
@@ -13187,6 +13270,10 @@ export interface components {
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
             canals?: components["schemas"]["ToothCanal"][];
+            doneElsewhere?: boolean;
+        };
+        VisitTeethControllerElsewhere: {
+            doneElsewhere: boolean;
         };
         AppointmentLinesLineDiscount: {
             /** Format: int32 */
@@ -14161,6 +14248,12 @@ export interface components {
             phone?: string;
             telegram?: string;
             solo: boolean;
+        };
+        ToothHistoryLink: {
+            url: string;
+            text: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         ChartControllerMany: {
             numbers?: number[];
@@ -15587,6 +15680,31 @@ export interface components {
             /** Format: int64 */
             secondsLeft: number;
             error?: string;
+        };
+        ToothHistoryPatientItem: {
+            /** @enum {string} */
+            kind: "VISIT" | "CHART";
+            /** Format: date-time */
+            at: string;
+            firstVisit: boolean;
+            doctorName?: string;
+            /** @enum {string} */
+            state: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
+            surfaces: ("M" | "O" | "D" | "B" | "L")[];
+            /** @enum {string} */
+            endo: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+            doneElsewhere: boolean;
+            services: string[];
+            /** Format: int32 */
+            paidSom?: number;
+        };
+        ToothHistoryPatientView: {
+            clinic: string;
+            /** Format: int32 */
+            number: number;
+            items: components["schemas"]["ToothHistoryPatientItem"][];
+            /** Format: date-time */
+            expiresAt?: string;
         };
         PublicStatsControllerStats: {
             /** Format: int32 */
@@ -17425,6 +17543,73 @@ export interface components {
         PatientTimelinePage: {
             items: components["schemas"]["PatientTimelineItem"][];
             next?: string;
+        };
+        ToothHistoryBefore: {
+            /** @enum {string} */
+            state: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
+            surfaces: ("M" | "O" | "D" | "B" | "L")[];
+            /** @enum {string} */
+            endo: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+            doneElsewhere: boolean;
+        };
+        ToothHistoryCard: {
+            /** Format: int32 */
+            number: number;
+            current?: components["schemas"]["ToothView"];
+            firstVisit?: components["schemas"]["ToothHistoryFirstVisit"];
+            before?: components["schemas"]["ToothHistoryBefore"];
+            events: components["schemas"]["ToothHistoryEvent"][];
+            files: components["schemas"]["ToothHistoryFileRef"][];
+        };
+        ToothHistoryEvent: {
+            /** @enum {string} */
+            kind: "VISIT" | "CHART";
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            appointmentId?: number;
+            firstVisit: boolean;
+            doctorName?: string;
+            authorName?: string;
+            /** @enum {string} */
+            state: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
+            surfaces: ("M" | "O" | "D" | "B" | "L")[];
+            /** @enum {string} */
+            endo: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+            canals: components["schemas"]["ToothCanal"][];
+            doneElsewhere: boolean;
+            note?: string;
+            services: string[];
+            money?: components["schemas"]["ToothHistoryMoney"];
+            files: components["schemas"]["ToothHistoryFileRef"][];
+        };
+        ToothHistoryFileRef: {
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            caption?: string;
+            /** Format: date */
+            day: string;
+        };
+        ToothHistoryFirstVisit: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: date-time */
+            startAt: string;
+            doctorName?: string;
+            marked: boolean;
+        };
+        ToothHistoryMoney: {
+            /** Format: int32 */
+            chargeSom?: number;
+            /** Format: int32 */
+            paidSom: number;
+            /** Format: int32 */
+            debtSom: number;
+            /** Format: int32 */
+            receiptNumber?: number;
+            /** Format: int32 */
+            actNumber?: number;
         };
         VisitTeethView: {
             /** Format: int64 */
@@ -24092,6 +24277,33 @@ export interface operations {
             };
         };
     };
+    elsewhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitTeethControllerElsewhere"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitToothView"][];
+                };
+            };
+        };
+    };
     update_30: {
         parameters: {
             query?: never;
@@ -27822,6 +28034,50 @@ export interface operations {
             };
         };
     };
+    link_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToothHistoryLink"];
+                };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     updateMany: {
         parameters: {
             query?: never;
@@ -28292,7 +28548,7 @@ export interface operations {
             };
         };
     };
-    link_2: {
+    link_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -28315,7 +28571,7 @@ export interface operations {
             };
         };
     };
-    revoke: {
+    revoke_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -30266,7 +30522,7 @@ export interface operations {
             };
         };
     };
-    link_3: {
+    link_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -30928,7 +31184,7 @@ export interface operations {
             };
         };
     };
-    revoke_1: {
+    revoke_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -33106,6 +33362,28 @@ export interface operations {
             };
         };
     };
+    page_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToothHistoryPatientView"];
+                };
+            };
+        };
+    };
     stats: {
         parameters: {
             query?: never;
@@ -33270,7 +33548,7 @@ export interface operations {
             };
         };
     };
-    page_4: {
+    page_5: {
         parameters: {
             query?: {
                 city?: string;
@@ -33338,7 +33616,7 @@ export interface operations {
             };
         };
     };
-    page_5: {
+    page_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -33525,7 +33803,7 @@ export interface operations {
             };
         };
     };
-    page_6: {
+    page_7: {
         parameters: {
             query: {
                 code: string;
@@ -33548,7 +33826,7 @@ export interface operations {
             };
         };
     };
-    page_7: {
+    page_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -33812,7 +34090,7 @@ export interface operations {
             };
         };
     };
-    page_8: {
+    page_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -35031,6 +35309,52 @@ export interface operations {
             };
         };
     };
+    card_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToothHistoryCard"];
+                };
+            };
+        };
+    };
+    forPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToothHistoryPatientView"];
+                };
+            };
+        };
+    };
     history_1: {
         parameters: {
             query?: never;
@@ -35341,7 +35665,7 @@ export interface operations {
             };
         };
     };
-    link_4: {
+    link_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -35809,7 +36133,7 @@ export interface operations {
             };
         };
     };
-    card_1: {
+    card_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -37851,7 +38175,7 @@ export interface operations {
             };
         };
     };
-    card_2: {
+    card_3: {
         parameters: {
             query?: never;
             header?: never;

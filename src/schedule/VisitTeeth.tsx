@@ -17,6 +17,9 @@ import { CanalsEditor } from '../medical/CanalsEditor'
 import { draftError, fromDrafts, sameCanals, toDrafts, type Canal } from '../medical/canals'
 import { EditButton } from '../layout/EditButton'
 import { revealOnMount } from '../lib/reveal'
+import { contactPhone } from '../lib/guardian'
+import { ToothHistoryButton } from '../medical/ToothHistory'
+import { canBeElsewhere } from '../medical/toothHistoryText'
 
 type Appointment = Schemas['AppointmentView']
 type VisitTooth = Schemas['VisitToothView']
@@ -63,6 +66,13 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
     onSuccess: (fresh) => saved(fresh),
   })
   // «убрать» прямо из списка — отметили не тот зуб
+  // «Было до нас» одним нажатием у отмеченного зуба (первичный осмотр): состояние то же, меняется только признак
+  const elsewhere = useMutation<VisitTooth[], ApiError, { number: number; on: boolean }>({
+    mutationFn: ({ number, on }) => unwrap(api.PUT('/api/appointments/{id}/teeth/{number}/elsewhere', {
+      params: { path: { id: a.id, number } }, body: { doneElsewhere: on },
+    })),
+    onSuccess: (fresh) => saved(fresh),
+  })
   const unmark = useMutation<VisitTooth[], ApiError, number>({
     mutationFn: (number) => unwrap(api.DELETE('/api/appointments/{id}/teeth/{number}', { params: { path: { id: a.id, number } } })),
     onSuccess: (fresh) => saved(fresh),
@@ -141,6 +151,13 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
               {!readOnly && (
                 <EditButton label={`Изменить зуб ${t.number}`} onClick={() => { setPicking(true); setOpen(t.number) }} />
               )}
+              {!readOnly && canBeElsewhere(t.state, t.endo) && (a.firstVisit || t.doneElsewhere) && (
+                <button type="button" className={t.doneElsewhere ? 'link' : 'btn small'} disabled={elsewhere.isPending}
+                  aria-label={t.doneElsewhere ? `Зуб ${t.number}: снять «было до нас»` : `Зуб ${t.number}: было до нас (сделано в другой клинике)`}
+                  onClick={() => elsewhere.mutate({ number: t.number, on: !t.doneElsewhere })}>
+                  {t.doneElsewhere ? 'снять «было до нас»' : 'Было до нас'}
+                </button>
+              )}
               {!readOnly && (
                 <button type="button" className="link" aria-label={`Убрать зуб ${t.number} из приёма`} disabled={unmark.isPending}
                   onClick={() => unmark.mutate(t.number)}>убрать</button>
@@ -150,6 +167,10 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
         </ul>
       )}
       {unmark.error && <p className="error" role="alert">{unmark.error.message}</p>}
+      {elsewhere.error && <p className="error" role="alert">{elsewhere.error.message}</p>}
+      {marked.length > 0 && a.firstVisit && !readOnly && marked.some((t) => canBeElsewhere(t.state, t.endo) && !t.doneElsewhere) && (
+        <p className="hint small">Первичный приём: пломбу, коронку или каналы, которые уже были, отметьте «Было до нас» — это видно в истории зуба.</p>
+      )}
       {!readOnly && !picking && open == null && (
         <button type="button" className="btn" onClick={() => setPicking(true)}>{marked.length ? '＋ Ещё зуб' : '＋ Отметить зуб'}</button>
       )}
@@ -176,7 +197,8 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
         </>
       )}
       {!readOnly && open != null && (
-        <VisitToothEditor key={open} appointmentId={a.id} number={open} marked={byNumber.get(open)}
+        <VisitToothEditor key={open} appointmentId={a.id} number={open} marked={byNumber.get(open)} firstVisit={a.firstVisit}
+          patientId={patientId} phone={contactPhone(a.patient)}
           onChart={chart.data?.find((t) => t.number === open)?.state}
           onChartEndo={chart.data?.find((t) => t.number === open)?.endo}
           onChartCanals={chart.data?.find((t) => t.number === open)?.canals}
@@ -192,10 +214,14 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
   )
 }
 
-function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo, onChartCanals, onSaved, onCancel }: {
+function VisitToothEditor({ appointmentId, number, marked, firstVisit, patientId, phone, onChart, onChartEndo, onChartCanals, onSaved, onCancel }: {
   appointmentId: number
   number: number
   marked?: VisitTooth
+  /** Первичный приём: «было до нас» включено сразу — врач на осмотре отмечает то, что уже стоит */
+  firstVisit?: boolean
+  patientId?: number | null
+  phone?: string | null
   onChart?: ToothState
   /** Каналы на карте сейчас — с них начинаем: отметка приёма их не стирает */
   onChartEndo?: ToothEndo
@@ -209,6 +235,8 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
   const [surfaces, setSurfaces] = useState<Surface[]>(marked?.surfaces ?? [])
   const [endo, setEndo] = useState<ToothEndo>(marked?.endo ?? onChartEndo ?? 'NONE')
   const sentEndo: ToothEndo = hasCanals(state) ? endo : 'NONE'
+  const [elsewhere, setElsewhere] = useState(marked ? Boolean(marked.doneElsewhere) : Boolean(firstVisit))
+  const sentElsewhere = canBeElsewhere(state, sentEndo) && elsewhere
   const [startCanals] = useState(() => toDrafts(marked?.canals?.length ? marked.canals : onChartCanals))
   const [canals, setCanals] = useState(startCanals)
   const canalsError = hasCanals(state) ? canals.map(draftError).find(Boolean) : undefined
@@ -216,7 +244,10 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
   const path = { params: { path: { id: appointmentId, number } } }
   const save = useMutation<VisitTooth[], ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/appointments/{id}/teeth/{number}', {
-      ...path, body: { state: state!, surfaces: hasSurfaces(state) ? surfaces : [], endo: sentEndo, canals: sentCanals, note: note.trim() || undefined },
+      ...path, body: {
+        state: state!, surfaces: hasSurfaces(state) ? surfaces : [], endo: sentEndo, canals: sentCanals, doneElsewhere: sentElsewhere,
+        note: note.trim() || undefined,
+      },
     })),
     onSuccess: onSaved,
   })
@@ -243,6 +274,12 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       {state && hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
       {state && hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
+      {state && canBeElsewhere(state, sentEndo) && (
+        <label className="check elsewhere-check">
+          <input type="checkbox" checked={elsewhere} onChange={(e) => setElsewhere(e.target.checked)} />
+          <span>Сделано в другой клинике / было до нас</span>
+        </label>
+      )}
       <label className="field"><span>Заметка — необязательно</span>
         <input maxLength={500} value={note} placeholder="Материал" onChange={(e) => setNote(e.target.value)} />
       </label>
@@ -253,6 +290,7 @@ function VisitToothEditor({ appointmentId, number, marked, onChart, onChartEndo,
         {marked && <button type="button" className="btn" disabled={busy} onClick={() => remove.mutate()}>Убрать</button>}
         <button type="button" className="btn ghost" onClick={onCancel}>Отмена</button>
       </div>
+      {patientId != null && <ToothHistoryButton patientId={patientId} number={number} phone={phone} />}
     </form>
   )
 }

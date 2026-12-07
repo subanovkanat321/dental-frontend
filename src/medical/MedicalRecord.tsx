@@ -15,6 +15,8 @@ import { DentitionSwitch } from './DentitionSwitch'
 import { dentitionByAge, type Dentition } from './dentition'
 import { ToothCorners, ToothFigure, ToothKeyItem, ToothLegendItem, ToothPreview } from './ToothGlyph'
 import { TeethHistory } from './TeethHistory'
+import { ToothHistoryButton } from './ToothHistory'
+import { canBeElsewhere } from './toothHistoryText'
 import { SurfacePicker } from './SurfaceDiagram'
 import { MultiToothPanel } from './MultiTeeth'
 import { EndoPicker } from './EndoPicker'
@@ -280,8 +282,15 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
           onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}
           onClear={() => { setPicked([]); many.reset() }} />
       )}
+      {/* Ассистент правку не открывает, но историю зуба видит — как медкарту */}
+      {open != null && readOnly && !multi && (
+        <div className="tooth-editor" aria-label={`Зуб ${open}`}>
+          <h3>Зуб {open}</h3>
+          <ToothHistoryButton patientId={patientId} number={open} phone={contactPhone(patient)} />
+        </div>
+      )}
       {open != null && !readOnly && !multi && (
-        <ToothEditor key={open} patientId={patientId} number={open} tooth={byNumber.get(open)}
+        <ToothEditor key={open} patientId={patientId} number={open} tooth={byNumber.get(open)} phone={contactPhone(patient)}
           onSaved={(fresh) => { client.setQueryData(['teeth', patientId], fresh); setOpen(null) }} onCancel={() => setOpen(null)}
           onPlan={() => { onPlan(open); setOpen(null) }} />
       )}
@@ -306,10 +315,11 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   )
 }
 
-function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
+function ToothEditor({ patientId, number, tooth, phone, onSaved, onCancel, onPlan }: {
   patientId: number
   number: number
   tooth?: Tooth
+  phone?: string | null
   onSaved: (teeth: Tooth[]) => void
   onCancel: () => void
   onPlan: () => void
@@ -318,6 +328,8 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
   const [note, setNote] = useState(tooth?.note ?? '')
   const [surfaces, setSurfaces] = useState<Surface[]>(tooth?.surfaces ?? [])
   const [endo, setEndo] = useState<ToothEndo>(tooth?.endo ?? 'NONE')
+  // «Сделано в другой клинике / было до нас» (V340): у пломбы, коронки, импланта, удалённого и каналов
+  const [elsewhere, setElsewhere] = useState(tooth?.doneElsewhere ?? false)
   // Поверхности — только у кариеса, лечения и пломбы; у коронки и прочих сервер их всё равно очистит
   const sent = hasSurfaces(state) ? surfaces : []
   // Каналы — у всех, кроме удалённого и импланта (сервер их там очистит)
@@ -330,9 +342,13 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
   const changed = state !== (tooth?.state ?? 'HEALTHY') || note.trim() !== (tooth?.note ?? '')
     || sent.join('') !== (hasSurfaces(tooth?.state) ? (tooth?.surfaces ?? []).join('') : '')
     || sentEndo !== (tooth?.endo ?? 'NONE') || sentCanals != null
+    || (canBeElsewhere(state, sentEndo) && elsewhere) !== (tooth?.doneElsewhere ?? false)
   const save = useMutation<Tooth[], ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/patients/{patientId}/teeth/{number}', {
-      params: { path: { patientId, number } }, body: { state, surfaces: sent, endo: sentEndo, canals: sentCanals, note: note.trim() || undefined },
+      params: { path: { patientId, number } }, body: {
+        state, surfaces: sent, endo: sentEndo, canals: sentCanals, doneElsewhere: canBeElsewhere(state, sentEndo) && elsewhere,
+        note: note.trim() || undefined,
+      },
     })),
     onSuccess: onSaved,
   })
@@ -352,6 +368,12 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       {hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
       {hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
+      {canBeElsewhere(state, sentEndo) && (
+        <label className="check elsewhere-check">
+          <input type="checkbox" checked={elsewhere} onChange={(e) => setElsewhere(e.target.checked)} />
+          <span>Сделано в другой клинике / было до нас</span>
+        </label>
+      )}
       <label className="field"><span>Заметка</span>
         <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
@@ -363,6 +385,7 @@ function ToothEditor({ patientId, number, tooth, onSaved, onCancel, onPlan }: {
           onClick={() => (changed ? save.mutate(undefined, { onSuccess: (fresh) => { onSaved(fresh); onPlan() } }) : onPlan())}>В план лечения</button>
         <button type="button" className="btn" onClick={onCancel}>Отмена</button>
       </div>
+      <ToothHistoryButton patientId={patientId} number={number} phone={phone} />
     </form>
   )
 }
