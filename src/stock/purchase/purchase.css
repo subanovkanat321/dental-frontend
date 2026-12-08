@@ -78,7 +78,7 @@
   .purchase-card-foot { padding: 12px 14px 14px; }
   .purchase-summary .btn { flex: 1 1 100%; min-height: 44px; }
 }
-@media (min-width: 1100px) { .purchase-card, .purchase-summary { max-width: 820px; } }
+/* Компьютер: карточки во всю ширину, как остальные списки склада (2026-12-08, владелец: «в ноуте не на полную ширину») */
 .purchase-skip { color: var(--hint); text-decoration: line-through; font-weight: 400; }
 .purchase-text { margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); font: inherit; font-size: .9rem;
   white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -133,7 +133,6 @@
 
 /* «К заказу · Ждём · Пришло» (2026-12-07, владелец: «заказанные уже как смотреть?») — сегменты наверху, как везде (.segments) */
 .purchase-views { align-self: start; }
-@media (min-width: 1100px) { .purchase-views { max-width: 820px; } }
 /* Бейдж статуса поставщика во «Ждём»: Отправлено — серым, Принял — бирюзовым, В пути — ожиданием, Доставлено — зелёным */
 .purchase-status { align-self: start; padding: 3px 10px; border-radius: var(--r-sm); font-size: .82rem; font-weight: 600; white-space: nowrap;
   background: var(--sunken); color: var(--text-muted, var(--hint)); }
