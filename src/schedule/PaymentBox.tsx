@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { debtLine } from '../lib/debt'
+import { DebtSumChips } from '../lib/DebtSumChips'
 import { serviceEmoji } from '../lib/serviceEmoji'
 import { dateOf, shortDate, somText, todayIn } from '../lib/time'
 import { useAppointmentAction } from './useAppointmentAction'
@@ -35,7 +36,7 @@ type Appointment = Schemas['AppointmentView']
 type Method = NonNullable<Schemas['AppointmentControllerPayment']['method']>
 type Entry = Schemas['PaymentQueryEntry']
 
-const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод'], ['CARD', 'Карта']]
+const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта']]
 const METHOD_NAME: Record<Method, string> = { CASH: 'наличные', TRANSFER: 'перевод', CARD: 'карта', ADVANCE: 'с аванса' }
 const methodName = (m?: Method) => (m ? METHOD_NAME[m] : '')
 
@@ -631,7 +632,6 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   )
 }
 
-/** Доплата долга: сумма (не больше долга) и способ. */
 /** Скидка по метке — в черновик формы: процент, причина и комментарий «Метка «Друг»». */
 function tagDraft(offer: TagDiscount): DiscountDraft {
   return { kind: 'percent', value: String(offer.percent), reason: offer.reason, comment: offer.comment }
@@ -661,6 +661,7 @@ function TagDiscountNote({ offer, fits, canGive, max, discount, onApply }: {
   )
 }
 
+/** Доплата долга: сумма (не больше долга; под полем — «Весь долг» и «Половина») и способ. */
 function ExtraForm({ a, me, onCancel }: { a: Appointment; me: Me; onCancel: () => void }) {
   const action = useAppointmentAction(a)
   const advance = useAdvanceFor(a, me, 0)
@@ -675,6 +676,7 @@ function ExtraForm({ a, me, onCancel }: { a: Appointment; me: Me; onCancel: () =
       <label className="field"><span>Доплата (долг {somText(a.debtSom)})</span>
         <input type="number" min={1} max={a.debtSom} inputMode="numeric" aria-label="Доплата, сом" autoFocus
           value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <DebtSumChips debt={a.debtSom} value={amount} onPick={setAmount} />
       <MethodButtons value={method} onChange={setMethod} advance={advance} />
       {action.error && <p className="error" role="alert">{fieldError(action.error)}</p>}
       <button type="submit" className="btn primary" disabled={action.isPending}>Сохранить доплату</button>

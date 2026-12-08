@@ -10,7 +10,7 @@ import { Loading } from '../layout/Loading'
 type Appointment = Schemas['AppointmentView']
 type Method = NonNullable<Schemas['DepositControllerAction']['method']>
 
-const METHODS: [Method, string][] = [['TRANSFER', 'Перевод'], ['CASH', 'Наличные'], ['CARD', 'Карта']]
+const METHODS: [Method, string][] = [['TRANSFER', 'Перевод (Mbank и др.)'], ['CASH', 'Наличные'], ['CARD', 'Карта']]
 const STATUS: Record<string, [string, string]> = {
   AWAITING: ['ждём предоплату', 'wait'], REPORTED: ['пациент оплатил — проверьте', 'wait'], RECEIVED: ['получена', 'ok'],
 }

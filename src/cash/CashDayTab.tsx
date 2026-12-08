@@ -277,7 +277,7 @@ function CashDaySheet({ d }: { d: Day }) {
       <table aria-label="Касса за день">
         <tbody>
           <tr><td>Было утром</td><td className="r">{d.openingSom != null ? signed(d.openingSom) : 'не указано'}</td></tr>
-          {METHODS.map(([k, t]) => <tr key={k}><td>Приход: {t.toLowerCase()}</td><td className="r">{somText(d.inByMethod?.[k] ?? 0)}</td></tr>)}
+          {METHODS.map(([k, t]) => <tr key={k}><td>Приход: {t.toLowerCase()}{k === 'TRANSFER' ? ' (Mbank и др.)' : ''}</td><td className="r">{somText(d.inByMethod?.[k] ?? 0)}</td></tr>)}
           <tr><td>Расходы наличными</td><td className="r">−{somText(d.expensesSom)}</td></tr>
           {d.cashRefundsSom > 0 && <tr><td>Возвраты аванса наличными</td><td className="r">−{somText(d.cashRefundsSom)}</td></tr>}
           <tr><td>Положили в кассу</td><td className="r">{somText(d.depositsSom)}</td></tr>

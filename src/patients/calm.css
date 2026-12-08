@@ -168,3 +168,8 @@
 .review-reply-text { width: 100%; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--sunken); border-radius: var(--r-sm); }
 .review-reply-text p:last-child { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
 .review-reply-form { display: grid; gap: 8px; width: 100%; }
+
+/* «Все N · Долг N · Аванс N» над списком пациентов (2026-12-08): крупные кнопки-фильтры, число — жирным */
+.balance-chips { margin: 2px 0 10px; }
+.balance-chips .chip { min-height: 36px; padding: 0 14px; }
+.balance-chips .chip .num { font-weight: 700; }

@@ -8612,6 +8612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/recent/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/not-duplicates": {
         parameters: {
             query?: never;
@@ -10299,7 +10315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["counts"];
+        get: operations["counts_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17833,6 +17849,14 @@ export interface components {
             /** Format: int32 */
             advanceSom?: number;
             tagIds?: number[];
+        };
+        PatientListControllerCounts: {
+            /** Format: int32 */
+            all: number;
+            /** Format: int32 */
+            debt?: number;
+            /** Format: int32 */
+            advance?: number;
         };
         PatientDuplicatesDismissed: {
             a: components["schemas"]["PatientView"];
@@ -35735,6 +35759,7 @@ export interface operations {
         parameters: {
             query?: {
                 doctorId?: number;
+                balance?: "DEBT" | "ADVANCE";
             };
             header?: never;
             path?: never;
@@ -35749,6 +35774,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientListControllerPatientRow"][];
+                };
+            };
+        };
+    };
+    counts: {
+        parameters: {
+            query?: {
+                doctorId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientListControllerCounts"];
                 };
             };
         };
@@ -38072,7 +38119,7 @@ export interface operations {
             };
         };
     };
-    counts: {
+    counts_1: {
         parameters: {
             query: {
                 from: string;

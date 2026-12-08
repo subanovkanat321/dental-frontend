@@ -60,7 +60,7 @@ test('регистратура вносит аванс: остаток в шап
   await userEvent.click(await within(card).findByRole('button', { name: '＋ Внести аванс' }))
   const form = within(card).getByRole('form', { name: 'Внести аванс' })
   await userEvent.type(within(form).getByLabelText('Сумма аванса, сом'), '20000')
-  await userEvent.click(within(form).getByRole('button', { name: 'Перевод' }))
+  await userEvent.click(within(form).getByRole('button', { name: 'Перевод (Mbank и др.)' }))
   await userEvent.type(within(form).getByLabelText(/Комментарий/), 'На брекеты')
   await userEvent.click(within(form).getByRole('button', { name: /^Внести 20\s000 сом/ }))
 
