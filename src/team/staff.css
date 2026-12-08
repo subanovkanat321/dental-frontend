@@ -10,10 +10,24 @@
 .staff-table { width: 100%; table-layout: auto; box-shadow: none; }
 .staff-table th:first-child { width: 34%; }
 .staff-table td { vertical-align: middle; }
-.staff-table .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.staff-table .who-text { display: grid; gap: 1px; min-width: 0; }
-.staff-table .who-text .row-link, .staff-table .who-text .strong { justify-self: start; text-align: left; }
-.staff-small { font-size: .88rem; }
+/* Человек в строке — как у DentApp: кружок 42px, жирное имя с мелкими пометками, специальность серым, статус с точкой */
+.staff-list .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.staff-list .who .avatar { width: 42px; height: 42px; flex: none; font-size: 1.05rem; background: var(--accent); object-fit: cover; }
+.staff-list .who .avatar.doctor-avatar.art { background: var(--sunken); }
+.staff-list .who-text { display: grid; gap: 1px; min-width: 0; }
+.staff-list .who-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
+.staff-list .who-name .row-link, .staff-list .who-name .strong { font-weight: 600; text-align: left; }
+.staff-list .who-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-note { padding: 0 6px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .72rem; line-height: 1.5; white-space: nowrap; }
+.staff-today { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--hint); white-space: nowrap; }
+.staff-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--faint); }
+.staff-today.tone-ok .staff-dot { background: var(--ok-ink); }
+.staff-today.tone-wait .staff-dot { background: var(--wait-ink); }
+.staff-today.tone-ok { color: var(--text); }
+.staff-today.tone-off, .staff-today.tone-wait { color: var(--hint); }
+.staff-search { width: 100%; min-width: 0; max-width: 360px; }
+.staff-small { font-size: .82rem; color: var(--hint); }
+.staff-small .tone-ok { color: var(--ok-ink); }
 .staff-table td.staff-phone, .staff-table th.staff-phone { text-align: right; white-space: nowrap; }
 .staff-table .staff-chev { width: 24px; padding-left: 0; text-align: right; color: var(--hint); }
 .staff-by-clinic { color: var(--faint); font-style: italic; }
@@ -23,11 +37,12 @@
 .staff-line:first-child { border-top: 0; }
 .staff-line.active { background: var(--accent-soft); }
 .staff-line.inactive { opacity: .6; }
-.staff-line .avatar { width: 34px; height: 34px; background: var(--accent); object-fit: cover; }
-.staff-line .avatar.doctor-avatar.art { background: var(--sunken); }
-.staff-line-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.staff-line-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.staff-line-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: .85rem; }
+.staff-line { flex-wrap: wrap; }
+.staff-line .who { flex: 1; }
+/* Кресло и вход — под текстом, с отступом на ширину кружка: строка читается сверху вниз, а не вширь */
+.staff-line-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; flex: 1 1 100%; order: 3;
+  padding-left: 52px; margin-top: -2px; font-size: .8rem; color: var(--hint); }
+.staff-line .staff-chev { order: 2; }
 .staff-line .staff-chev { color: var(--hint); font-size: 1.2rem; }
 @media (max-width: 640px) {
   .staff-head .card-title-end { flex: 1 1 100%; margin-left: 0; }

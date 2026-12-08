@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import type { Schemas } from '../api/client'
-import { shortDate } from '../lib/time'
+import { shortDate, todayIn } from '../lib/time'
+import { tidyRole } from '../site/tidyRole'
 import { PHONE_HINT, type Doctor } from './PhoneParts'
 import { phoneText, ROLE_TEXT } from './texts'
 import { Segments } from '../layout/Segments'
@@ -16,6 +17,7 @@ import { rowOpen } from '../lib/rowClick'
 import { useMedia } from '../lib/useMedia'
 import { useTimeOff, weeklyDaysOff } from './dayOffHours'
 import { dayHours, loadWeek, weekKey, weekSummary, type Who } from './workWeek'
+import { todayStatus } from './todayStatus'
 import './cards.css'
 import './staff.css'
 
@@ -42,6 +44,8 @@ type Row = {
   doctor?: Doctor
   member?: Member
   invite?: Invite
+  /** Специальность врача из профиля («Терапевт, ортопед») — вместо «Врач» под именем; края почищены (tidyRole) */
+  specialty?: string | null
   /** «это вы», «скрыт», «врач скрыт» */
   notes: string[]
 }
@@ -55,6 +59,8 @@ function staffRows(me: Me, doctors: Doctor[], members: Member[], invites: Invite
     // Скрытый врач, который остался сотрудником, — строкой сотрудника ниже
     ...doctors.filter((d) => d.active !== false || !memberOf(d)).map((d): Row => ({
       key: `d${d.id}`, name: d.fullName ?? '', doctor: d, open: { kind: 'doctor', id: d.id },
+      // Руководителю список приходит без специальности (DoctorAdminView) — она есть в me.doctors (активные врачи)
+      specialty: tidyRole(('specialty' in d ? d.specialty : undefined) ?? me.doctors?.find((x) => x.id === d.id)?.specialty),
       roles: [...(d.active !== false ? ['DOCTOR' as Filter] : []), ...(d.role ? [d.role as Filter] : [])],
       notes: [d.id === me.doctorId ? 'это вы' : null, d.active === false ? 'скрыт' : null].filter((x): x is string => Boolean(x)),
     })),
@@ -72,6 +78,19 @@ function staffRows(me: Me, doctors: Doctor[], members: Member[], invites: Invite
   ]
 }
 
+/** Поиск по имени или номеру: «айп», «0001», «+996 700…» — цифры сравниваем без пробелов и плюса. */
+function matches(r: Row, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  if (r.name.toLowerCase().includes(q)) return true
+  const digits = q.replace(/\D/g, '')
+  const phone = r.doctor?.phone ?? r.member?.phone ?? ''
+  return digits.length >= 3 && phone.replace(/\D/g, '').includes(digits)
+}
+
+/** Поле поиска — когда людей больше стольких: при 3–6 строках список виден целиком и поиск только мешает. */
+const SEARCH_FROM = 7
+
 function isOpened(row: Row, opened: Opened | null): boolean {
   if (!opened) return false
   return (opened.kind === 'doctor' && row.doctor?.id === opened.id) || (opened.kind === 'member' && row.member?.telegramId === opened.telegramId)
@@ -81,8 +100,11 @@ function isOpened(row: Row, opened: Opened | null): boolean {
 /**
  * «Персонал»: все, кто работает в клинике, — одним списком во всю рабочую область (и при открытой карточке
  * справа — на оставшуюся ширину). Шапка карточки — «Персонал · N», фильтр ролей и «＋ Добавить сотрудника»
- * справа. Строка — одна строка смысла: имя, роль серым, кресло и часы мелко, вход и телефон; нажимается
- * вся строка. На телефоне — список: имя и роль, ниже мелко кресло и вход. Руководитель видит всех и
+ * справа; от 7 человек — «Поиск сотрудника» по имени и номеру. Строка — как у DentApp (2026-12-08, владелец:
+ * «у них персонал лучше сделан»): кружок с фото, жирное имя, специальность серым, статус на сегодня с точкой;
+ * кресло, часы недели, вход и телефон — мелко рядом; нажимается вся строка. На телефоне — список: то же слева,
+ * ниже мелко кресло и вход. Оплаты врача в строке нет: проценты и оклады — только в расчёте зарплаты
+ * (GET /api/salaries считает весь месяц), тянуть его ради подписи в списке — тяжело. Руководитель видит всех и
  * приглашения без входа; остальные — только врачей (сотрудников и их Telegram сервер отдаёт только руководителю).
  */
 export function StaffTab({ me, doctors, members, invites, loading, error, opened, onOpen, onAdd }: {
@@ -99,11 +121,13 @@ export function StaffTab({ me, doctors, members, invites, loading, error, opened
 }) {
   const admin = Boolean(me.admin)
   const [filter, setFilter] = useState<Filter>('all')
+  const [query, setQuery] = useState('')
   const phone = useMedia('(max-width: 760px)')
   const chairs = useChairs()
   const nameOf = (id: number) => doctors.find((d) => d.id === id)?.fullName ?? ''
   const rows = staffRows(me, doctors, members, invites)
-  const shown = filter === 'all' ? rows : rows.filter((r) => r.roles.includes(filter))
+  const searchable = rows.length >= SEARCH_FROM
+  const shown = (filter === 'all' ? rows : rows.filter((r) => r.roles.includes(filter))).filter((r) => !searchable || matches(r, query))
   const count = (f: Filter) => (f === 'all' ? rows.length : rows.filter((r) => r.roles.includes(f)).length)
   const canOpen = (r: Row) => admin || (r.doctor != null && (me.reception || r.doctor.id === me.doctorId))
   // Часы — у тех, чью неделю видно в «Рабочем времени»: руководитель и регистратура (врачей)
@@ -111,29 +135,26 @@ export function StaffTab({ me, doctors, members, invites, loading, error, opened
   const add = onAdd && <button type="button" className="btn primary small" onClick={onAdd}>＋ Добавить сотрудника</button>
   // Есть что показать: загрузилось без ошибки и не пусто — тогда в шапке число и фильтр ролей
   const listed = !error && !loading && rows.length > 0
-  const roleText = (r: Row) => [...r.roles.map((role) => ROLE_CHIP[role as Exclude<Filter, 'all'>] ?? ROLE_TEXT[role]).map((t, i) => (i ? t.toLowerCase() : t)), ...r.notes].join(' · ')
+  const who = (r: Row) => <WhoBlock row={r} canOpen={canOpen(r)} onOpen={() => onOpen(r.open)} hours={showHours} />
 
   const body = error ? <p className="error" role="alert">Не загрузился персонал: {error.message}</p>
     : loading ? <Loading />
       : !shown.length ? (
-        filter === 'all'
+        searchable && query.trim() ? <EmptyState title="Никого не нашли" />
+          : filter === 'all'
           ? <EmptyState title="Персонала пока нет" action={add}>Добавьте врачей, регистратуру и ассистентов — у каждого будет своя карточка и вход.</EmptyState>
-          : <EmptyState title="С этой ролью пока никого" />
+            : <EmptyState title="С этой ролью пока никого" />
       ) : phone ? (
         <ul className="staff-lines" aria-label="Персонал">
           {shown.map((r) => (
             <li key={r.key} {...rowOpen(canOpen(r) && (() => onOpen(r.open)), 'staff-line', isOpened(r, opened) && 'active', (r.invite || r.doctor?.active === false) && 'inactive')}>
-              <Avatar row={r} />
-              <span className="staff-line-text">
-                <span className="staff-line-name">
-                  {canOpen(r) ? <button type="button" className="row-link" onClick={() => onOpen(r.open)}>{r.name}</button> : <span className="strong">{r.name}</span>}
-                  <span className="hint small">{roleText(r)}</span>
-                </span>
+              {who(r)}
+              {(r.doctor || admin) && (
                 <span className="staff-line-meta">
                   {r.doctor && <ChairBadge chairs={chairs.data} doctorId={r.doctor.id} nameOf={nameOf} />}
                   {admin && <Access row={r} />}
                 </span>
-              </span>
+              )}
               {canOpen(r) && <span className="staff-chev" aria-hidden="true">›</span>}
             </li>
           ))}
@@ -147,17 +168,7 @@ export function StaffTab({ me, doctors, members, invites, loading, error, opened
             <tbody>
               {shown.map((r) => (
                 <tr key={r.key} {...rowOpen(canOpen(r) && (() => onOpen(r.open)), isOpened(r, opened) && 'active', (r.invite || r.doctor?.active === false) && 'inactive')}>
-                  <td>
-                    <span className="who">
-                      <Avatar row={r} />
-                      <span className="who-text">
-                        {canOpen(r)
-                          ? <button type="button" className="row-link" onClick={() => onOpen(r.open)}>{r.name}</button>
-                          : <span className="strong">{r.name}</span>}
-                        <span className="hint small">{roleText(r)}</span>
-                      </span>
-                    </span>
-                  </td>
+                  <td>{who(r)}</td>
                   <td className="staff-small">
                     {r.doctor ? <ChairBadge chairs={chairs.data} doctorId={r.doctor.id} nameOf={nameOf} />
                       : r.member?.role === 'ASSISTANT'
@@ -190,9 +201,41 @@ export function StaffTab({ me, doctors, members, invites, loading, error, opened
           {/* Пустой список — кнопка в пустом состоянии, а не две одинаковые */}
           {add && (listed || error) && <span className="card-title-end">{add}</span>}
         </div>
+        {searchable && listed && (
+          <input type="search" className="search staff-search" aria-label="Поиск сотрудника" placeholder="Поиск сотрудника: имя или номер"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
+        )}
         {body}
       </section>
     </>
+  )
+}
+
+/** Роли серым под именем: «Врач · руководитель»; у врача со специальностью — она вместо «Врач»: «Терапевт · руководитель». */
+function roleText(r: Row): string {
+  return r.roles.map((role, i) => {
+    const text = role === 'DOCTOR' && r.specialty ? r.specialty : ROLE_CHIP[role as Exclude<Filter, 'all'>] ?? ROLE_TEXT[role] ?? ''
+    return i ? text.toLowerCase() : text
+  }).join(' · ')
+}
+
+/**
+ * Левая часть строки, как у DentApp: кружок (фото или рисунок врача), жирное имя и мелкие пометки «это вы»/«скрыт»,
+ * ниже серым — специальность или роль, ещё ниже — статус на сегодня с цветной точкой (тем, кто видит часы).
+ */
+function WhoBlock({ row: r, canOpen, onOpen, hours }: { row: Row; canOpen: boolean; onOpen: () => void; hours: boolean }) {
+  return (
+    <span className="who">
+      <Avatar row={r} />
+      <span className="who-text">
+        <span className="who-name">
+          {canOpen ? <button type="button" className="row-link" onClick={onOpen}>{r.name}</button> : <span className="strong">{r.name}</span>}
+          {r.notes.map((n) => <span key={n} className="staff-note">{n}</span>)}
+        </span>
+        {r.roles.length > 0 && <span className="hint small who-role">{roleText(r)}</span>}
+        {hours && <RowToday row={r} />}
+      </span>
+    </span>
   )
 }
 
@@ -216,12 +259,31 @@ function Access({ row: r }: { row: Row }) {
     : <span className="tone-ok">✓ Telegram привязан</span>
 }
 
-/** Обычная неделя человека строкой: «Пн–Пт 9–18»; «как у клиники» — серым курсивом (как в «Рабочем времени»). */
-function RowHours({ row: r }: { row: Row }) {
+/**
+ * Неделя человека для строки: та же, что в «Рабочем времени» (кеш общий — колонка «Часы» и статус «Сегодня» — один
+ * запрос на человека), и еженедельные выходные врача. Приглашённому и скрытому врачу недели нет.
+ */
+function useRowWeek(r: Row) {
   const who: Who | null = r.doctor && r.doctor.active !== false ? { kind: 'doctor', id: r.doctor.id, name: r.name }
     : r.member ? { kind: 'staff', telegramId: r.member.telegramId, name: r.name } : null
   const week = useQuery({ queryKey: who ? weekKey(who) : ['no-week'], queryFn: () => loadWeek(who!), enabled: who != null })
-  const off = weeklyDaysOff(useTimeOff().data, who?.kind === 'doctor' ? who.id : null)
+  const timeOff = useTimeOff().data
+  const off = weeklyDaysOff(timeOff, who?.kind === 'doctor' ? who.id : null)
+  return { who, week, off, timeOff }
+}
+
+/** «● Сегодня 09:00–18:00» — зелёная точка; выходной — серая; отпуск или «График не задан» — оранжевая. */
+function RowToday({ row }: { row: Row }) {
+  const { who, week, off, timeOff } = useRowWeek(row)
+  if (!who || !week.data) return null
+  const doctorId = who.kind === 'doctor' ? who.id : null
+  const s = todayStatus({ days: week.data.days, weeklyOff: doctorId != null ? off : {}, timeOff, doctorId, date: todayIn() })
+  return <span className={`staff-today tone-${s.tone}`}><span className="staff-dot" aria-hidden="true" />{s.text}</span>
+}
+
+/** Обычная неделя человека строкой: «Пн–Пт 9–18»; «как у клиники» — серым курсивом (как в «Рабочем времени»). */
+function RowHours({ row: r }: { row: Row }) {
+  const { who, week, off } = useRowWeek(r)
   if (!who) return null
   if (!week.data) return <span className="hint">{week.error ? '—' : '…'}</span>
   if (!week.data.custom) return <span className="staff-by-clinic">как у клиники</span>
