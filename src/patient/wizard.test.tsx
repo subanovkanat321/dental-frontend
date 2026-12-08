@@ -93,6 +93,10 @@ test('шаги и «Назад»: причина → услуга → врач �
   expect(within(aigerim).getByText('Терапевт')).toHaveClass('wiz-specialty')
   expect(within(aigerim).getByText(/8 лет практики/)).toBeInTheDocument()
   expect(aigerim.querySelector('img')).toHaveAttribute('src', '/doctors/1/photo?v=1')
+  // Без фото — рисунок врача, как на сайте клиники, а не инициалы
+  const dastan = screen.getByRole('button', { name: /Дастан Т\./ })
+  expect(dastan.querySelector('svg.doctor-art')).toBeInTheDocument()
+  expect(within(dastan).queryByText('ДТ')).not.toBeInTheDocument()
   expect(back.show).toHaveBeenCalled()
 
   await user.click(aigerim)

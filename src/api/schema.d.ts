@@ -16176,6 +16176,7 @@ export interface components {
             fullName: string;
             about?: string;
             photoUrl?: string;
+            artGender?: string;
         };
         WebBookingServiceInfo: {
             clinicName?: string;

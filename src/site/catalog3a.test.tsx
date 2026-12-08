@@ -27,7 +27,7 @@ function backend(list: DirectoryClinic[]) {
   )
 }
 
-const cards = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent).filter((n) => n !== 'Цены на услуги' && n !== 'Подобрать клинику')
+const cards = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
 
 test('акция: бейдж «🎁 Акция», заголовок, условия, срок и промокод — ссылкой с промокодом; фильтр «🎁 Акции» в адресе', async () => {
   backend([
@@ -108,7 +108,7 @@ test('карточка каталога ведёт на сайт клиники:
   ])
   window.history.replaceState(null, '', '/clinics')
   render(<Directory />)
-  const name = await screen.findByRole('heading', { level: 2, name: 'Dent' })
+  const name = await screen.findByRole('heading', { level: 3, name: 'Dent' })
   expect(within(name).getByRole('link', { name: 'Dent' })).toHaveAttribute('href', '/c/dent')
   const card = name.closest('article')!
   expect(within(card).getByRole('link', { name: /Сайт клиники/ })).toHaveAttribute('href', '/c/dent')

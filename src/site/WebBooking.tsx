@@ -6,7 +6,8 @@ import type { ServiceGroup } from '../clinic/services'
 import { phoneFromInput } from '../clinic/phone'
 import { ContactLinks } from '../lib/ContactLinks'
 import { waLink } from '../lib/phone'
-import { initials, translator, whenAt, type WebLang as Lang, type T } from '../patient/i18n'
+import { translator, whenAt, type WebLang as Lang, type T } from '../patient/i18n'
+import { DoctorArt } from '../lib/DoctorArt'
 import { stripLength } from '../patient/slots'
 import { BookingPlate, BookingWizard, type ContactsArgs } from '../patient/Wizard'
 import { CommentField } from '../patient/TimeAsk'
@@ -380,12 +381,12 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
   )
 }
 
-/** Врач записи по его ссылке — сверху мастера: фото (или инициалы) и имя; сменить нельзя — запись только к нему. */
+/** Врач записи по его ссылке — сверху мастера: фото (или рисунок врача, как на сайте клиники) и имя; сменить нельзя — запись только к нему. */
 function LockedDoctor({ t, doctor }: { t: T; doctor: WebBookingInfo['doctors'][number] }) {
   return (
     <div className="web-book-doctor" role="note" aria-label={t('lockedTitle')}>
       {doctor.photoUrl ? <img src={doctor.photoUrl} alt="" width={56} height={56} />
-        : <span className="web-book-doctor-initials" aria-hidden="true">{initials(doctor.fullName ?? '')}</span>}
+        : <span className="web-book-doctor-initials web-book-doctor-art" aria-hidden="true"><DoctorArt doc={doctor} /></span>}
       <div>
         <span className="web-book-doctor-label">{t('lockedTitle')}</span>
         <strong>{doctor.fullName}</strong>

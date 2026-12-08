@@ -115,7 +115,7 @@ export function DoctorSite() {
     document.title = `${d.fullName} — ${tidyRole(d.specialty) ?? 'стоматолог'} в «${d.clinicName}» | Tish`
     document.querySelector('meta[name="description"]')?.setAttribute('content', TEXTS.ru.descr(d.fullName, tidyRole(d.specialty) ?? 'стоматолог', d.clinicName, where))
   }, [d, where])
-  const header = <SiteHeader back={t.back} home={code ? `/c/${code}` : undefined}><LangSwitch lang={lang} onChange={setLang} en /></SiteHeader>
+  const header = <SiteHeader back={t.back} home={code ? `/c/${code}` : undefined}><LangSwitch lang={lang} onChange={setLang} compact en /></SiteHeader>
   if (!state || (state.page && clinic === undefined)) return <main className="site-page">{header}<Loading className="site-message" text={t.loading} /></main>
   if (!d) {
     return (

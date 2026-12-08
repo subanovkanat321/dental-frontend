@@ -119,6 +119,17 @@ body.site:has(.clinic-site) { background: var(--page); }
 .cs-header-row .site-top { min-height: 44px; }
 .cs-header .site-back { min-height: 40px; font-size: .88rem; white-space: nowrap; padding-right: 6px; }
 @media (max-width: 420px) { .cs-header .lang-switch button { font-size: .78rem !important; padding: 2px 8px !important; } .cs-header-right { gap: 6px; } }
+/* 360px (2026-12-08): «‹ Клиники Tish», Рус/Кыр/Eng, Instagram и WhatsApp не помещались — круглая кнопка WhatsApp обрезалась справа.
+   Узко: поуже поля шапки и промежутки; «Назад» в крайнем случае сокращается многоточием, кнопки — всегда целиком */
+.cs-header .site-top > .site-back { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) {
+  .cs-header-row { padding-inline: 12px; }
+  .cs-header .site-top { gap: 4px; }
+  .cs-header .site-back { padding-right: 0; }
+  .cs-header .lang-switch { gap: 2px; }
+  .cs-header .lang-switch button { padding: 2px 6px !important; }
+  .cs-header-right { gap: 4px; }
+}
 .cs-header-right { display: inline-flex; align-items: center; gap: 8px; }
 .cs-header .lang-switch button { min-height: 32px !important; padding: 2px 10px !important; background: var(--cs-glass-strong) !important; }
 .cs-round { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff; text-decoration: none; flex: none; }

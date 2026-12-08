@@ -14,6 +14,7 @@ import { FreeToday } from './FreeToday'
 import { UI as LEGAL_UI } from './legal/labels'
 import { InAppHint } from './InAppHint'
 import { LangSwitch } from './LangSwitch'
+import { PageToc } from './PageToc'
 import { RatingBadge } from './Reviews'
 import { SiteHeader } from './SiteHeader'
 import { TelegramPerks } from './TelegramPerks'
@@ -40,6 +41,7 @@ const TEXTS = {
     kyrgyz: '🗣 Кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ на месте', kidsZone: '🧸 Детская зона', kidsClinics: '🧸 Детские клиники', kidsClinic: '🧸 Детская клиника', away: (km: string) => `${km} от вас`,
     nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
     nearHint: 'Ближе — выше. Где вы, знает только ваш телефон: мы это не сохраняем и никуда не отправляем.',
+    menu: 'Разделы страницы', menuTitle: 'На этой странице', ourClinics: 'Наши клиники', finder: 'Подобрать клинику', freeToday: 'Свободно сегодня',
     prices: 'Цены на услуги', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
   ky: {
@@ -56,6 +58,7 @@ const TEXTS = {
     nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
     nearHint: 'Жакыныраагы — жогоруда. Кайда экениңизди телефонуңуз гана билет: сактабайбыз, эч жакка жибербейбиз.',
     // Страницы цен пока по-русски
+    menu: 'Барактын бөлүмдөрү', menuTitle: 'Ушул баракта', ourClinics: 'Клиникалар', finder: 'Клиника тандап берели', freeToday: 'Бүгүн бош убакыт',
     prices: 'Кызматтардын баалары', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
   en: {
@@ -72,6 +75,7 @@ const TEXTS = {
     nearMe: '📍 Near me', nearAsking: 'Finding your location…', nearDenied: 'Couldn’t find your location — allow location access in your browser.',
     nearHint: 'Closest first. Only your phone knows where you are: we don’t save it or send it anywhere.',
     // Страницы цен пока по-русски
+    menu: 'Page sections', menuTitle: 'On this page', ourClinics: 'Our clinics', finder: 'Find a clinic', freeToday: 'Free today',
     prices: 'Prices (in Russian)', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
 }
@@ -175,9 +179,14 @@ export function Directory() {
       <SiteHeader back={t.back}>
         <span className="site-top-right">
           <a className="site-about dir-staff" href="/login" title={t.staff}>
-            <span className="dir-wide">{t.staffWide}</span><span className="dir-narrow">{t.staffShort}</span>
+            {t.staffWide}
           </a>
           <LangSwitch lang={lang} onChange={setLang} compact en />
+          {/* ≡ — разделы этой страницы; на телефоне сюда же уходит «Вход для врачей» (в шапке не помещался — страница ездила вбок) */}
+          <PageToc label={t.menu} title={t.menuTitle}
+            items={[{ id: 'finder-title', label: t.finder }, { id: 'free-today-title', label: t.freeToday }, { id: 'clinics-title', label: t.ourClinics },
+              { id: 'catalog-prices', label: t.prices }]}
+            links={[{ href: '/about', label: `${t.forClinics}: ${t.about}` }, { href: '/join', label: t.join }, { href: '/login', label: t.staffShort }]} />
         </span>
       </SiteHeader>
       <div className="dir-hero">
@@ -189,7 +198,9 @@ export function Directory() {
       {list.length > 1 && <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity} />}
       <FreeToday lang={lang} city={filter.city} />
       {clinics === 'error' ? <p className="site-message">{t.error}</p> : clinics === null ? <Loading className="site-message" text={t.loading} /> : (
-        <>
+        <section className="catalog-list" aria-labelledby="clinics-title">
+          {/* Явное начало списка (2026-12-08, владелец: при прокрутке незаметно, где начинаются клиники): «Наши клиники · 7» — сколько сейчас показано */}
+          {clinics.length > 0 && <h2 id="clinics-title" className="catalog-title">{t.ourClinics} <span className="catalog-count num">· {found.length}</span></h2>}
           <ClinicFilters filter={filter} texts={t} lang={lang} cities={list.length <= 1} />
           {(flagChips.length > 0 || byService || withPoints) && (
             <div className="catalog-chips">
@@ -231,7 +242,7 @@ export function Directory() {
               {found.map(({ c, hits, km }) => (
                 <article key={c.pageUrl} className="site-card">
                   {/* Название — ссылка на сайт клиники (2026-12-04, владелец: «как перейти к сайту клиники? не кликабельно») */}
-                  <h2 className="catalog-name"><a href={c.pageUrl}>{c.name || t.clinic}</a></h2>
+                  <h3 className="catalog-name"><a href={c.pageUrl}>{c.name || t.clinic}</a></h3>
                   <RatingBadge rating={c.rating} lang={lang} />
                   {(c.openNow || c.kids || c.promos?.length || c.verified || c.installments) && (
                     <p className="site-badges">
@@ -284,7 +295,7 @@ export function Directory() {
           )}
           {/* Записался на сайте без Telegram — как подключить бота (одна строка, под списком: верх остаётся «Подобрать клинику») */}
           {clinics.length > 0 && <TelegramPerks lang={lang} compact className="catalog-tg-perks" />}
-        </>
+        </section>
       )}
       {topics.length > 0 && (
         <nav className="price-related" aria-labelledby="catalog-prices">

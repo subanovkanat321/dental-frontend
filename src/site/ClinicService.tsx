@@ -131,7 +131,7 @@ export function ClinicServicePage() {
     document.head.appendChild(el)
     return () => el.remove()
   }, [info, lang])
-  const langSwitch = <LangSwitch lang={lang} onChange={setLang} en />
+  const langSwitch = <LangSwitch lang={lang} onChange={setLang} compact en />
   if (state.failed) return <main className="site-page"><SiteHeader back={t.catalog} home="/clinics">{langSwitch}</SiteHeader><p className="site-message">{t.error}</p></main>
   if (!d || !info || !items.length) return <main className="site-page"><SiteHeader back={t.catalog} home="/clinics">{langSwitch}</SiteHeader><Loading className="site-message" text={t.loading} /></main>
   const name = d.name || 'Стоматология'

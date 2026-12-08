@@ -38094,6 +38094,9 @@
           },
           "photoUrl" : {
             "type" : "string"
+          },
+          "artGender" : {
+            "type" : "string"
           }
         },
         "required" : [ "fullName", "id" ]
