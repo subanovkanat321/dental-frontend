@@ -153,6 +153,9 @@
 .wiz-card .price { flex: none; color: var(--link); font-weight: 600; font-size: .9rem; white-space: nowrap; }
 .wiz-avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--link); font: 600 1.15rem var(--display); }
+/* Нет фото — рисунок врача, как на сайте клиники (не инициалы) */
+.wiz-avatar-art { overflow: hidden; }
+.wiz-avatar-art .doctor-art { display: block; width: 100%; height: 100%; }
 .wiz-specialty { color: var(--link); font-size: .88rem; font-weight: 500; }
 .wiz-about { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 

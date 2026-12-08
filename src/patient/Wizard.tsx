@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Schemas } from '../api/client'
 import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services'
 import { Loading } from '../layout/Loading'
+import { DoctorArt } from '../lib/DoctorArt'
 import { servicesOfDoctor } from '../lib/doctorServices'
 import { BackButton } from '../lib/MainButton'
 import { textMatches } from '../lib/search'
 import { addDays, slotInstant, timeOf, todayIn } from '../lib/time'
-import { dayLong, dayShort, initials, monthTitle, priceText, serviceEmoji, weekdaysShort, type WebLang as Lang, type T } from './i18n'
+import { dayLong, dayShort, monthTitle, priceText, serviceEmoji, weekdaysShort, type WebLang as Lang, type T } from './i18n'
 import { SlotGrid } from './SlotPicker'
 import { aboutParts, hoursShort, minutesOf } from './slots'
 import { REASON_EMOJI, visitReasons, type Audience, type Reason, type ReasonKey } from './reasons'
@@ -18,7 +19,7 @@ type ShortDay = Schemas['BookingServiceShortDay']
 /** Услуга в мастере: и из /api/patient/me (ServiceTypeView), и из /web/booking (без active и recallMonths). */
 export type WizardService = Schemas['ServiceTypeView'] | Schemas['WebBookingServiceService']
 /** Врач в мастере: и из /api/patient/me (DoctorView), и из /web/booking. */
-export type WizardDoctor = { id?: number; fullName?: string | null; about?: string | null; photoUrl?: string | null }
+export type WizardDoctor = { id?: number; fullName?: string | null; about?: string | null; photoUrl?: string | null; artGender?: string | null }
 
 export type Step = 'reason' | 'service' | 'doctor' | 'date' | 'time' | 'contacts'
 
@@ -604,7 +605,7 @@ function DoctorStep({ t, doctors, chosen, onPick }: { t: T; doctors: WizardDocto
         return (
           <button key={d.id} type="button" className="wiz-card doctor" aria-pressed={chosen === d.id} onClick={() => onPick(d.id!)}>
             {d.photoUrl ? <img className="wiz-avatar" src={d.photoUrl} alt="" width={56} height={56} />
-              : <span className="wiz-avatar" aria-hidden="true">{initials(d.fullName ?? '')}</span>}
+              : <span className="wiz-avatar wiz-avatar-art" aria-hidden="true"><DoctorArt doc={d} /></span>}
             <span className="wiz-card-text">
               <strong>{d.fullName}</strong>
               {specialty && <span className="wiz-specialty">{specialty}</span>}

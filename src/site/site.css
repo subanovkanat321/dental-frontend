@@ -169,6 +169,8 @@ body.site {
 .web-book-doctor { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
 .web-book-doctor > img, .web-book-doctor-initials { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--link); font: 700 1.15rem var(--display); }
+.web-book-doctor-art { overflow: hidden; }
+.web-book-doctor-art .doctor-art { display: block; width: 100%; height: 100%; }
 .web-book-doctor > div { display: grid; gap: 2px; min-width: 0; }
 .web-book-doctor-label { font-size: .85rem; color: var(--hint); }
 .web-book-doctor strong { font-size: 1.05rem; overflow-wrap: anywhere; }
