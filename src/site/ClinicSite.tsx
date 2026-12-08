@@ -229,7 +229,7 @@ export function ClinicSite() {
     [true, 'kontakty', t.contacts],
   ] as [boolean, string, string][]).filter(([on]) => on).map(([, id, text]) => [id, text] as [string, string]) : []
   const active = useActiveSection(sections.map(([id]) => id), ready)
-  const langSwitch = <LangSwitch lang={lang} onChange={setLang} en />
+  const langSwitch = <LangSwitch lang={lang} onChange={setLang} compact en />
   if (state.failed) return <main className="site-page"><SiteHeader back={t.toCatalog} home="/clinics">{langSwitch}</SiteHeader><p className="site-message">{t.error}</p></main>
   if (!d) return <main className="site-page"><SiteHeader back={t.toCatalog} home="/clinics">{langSwitch}</SiteHeader><Loading className="site-message" text={t.loading} /></main>
   const name = d.name || t.title
