@@ -8,8 +8,12 @@ body.site {
   --hero-ink: #2F5552;
   background: var(--page);
 }
+/* Колонка — minmax(0, 1fr), а не auto (2026-12-08, «страница ездит вбок»): с auto самый широкий по содержимому блок (шапка
+   «Назад + Вход для врачей + Рус/Кыр/Eng» — 372px) растягивал колонку, и все карточки вылезали за экран 360–390px.
+   Длинные слова и адреса («ул. …//…») переносятся, а не раздвигают страницу. */
+body.site { overflow-x: clip; }
 .site-page { max-width: 560px; margin: 0 auto; padding: 8px 16px 40px; padding-bottom: max(40px, env(safe-area-inset-bottom));
-  display: grid; gap: 20px; color: var(--text); font-size: 1rem; line-height: 1.5; }
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; color: var(--text); font-size: 1rem; line-height: 1.5; overflow-wrap: break-word; }
 .site-page h1 { margin: 0; font: 600 1.6rem/1.2 var(--display); letter-spacing: -.01em; text-wrap: balance; }
 .site-page h2 { margin: 0; font: 600 1.1rem/1.3 var(--display); text-wrap: balance; }
 .site-page p { margin: 0; }
@@ -99,12 +103,13 @@ body.site {
  * с полем и услугами — на первом экране и на ноутбуке, и на телефоне.
  */
 .dir-staff { white-space: nowrap; }
-.dir-narrow, .lang-switch .ls-short { display: none; }
+.lang-switch .ls-short { display: none; }
 @media (max-width: 599px) {
-  .dir-wide, .lang-switch .ls-full { display: none; }
-  .dir-narrow, .lang-switch .ls-short { display: inline; }
-  .site-top-right:has(.dir-staff) { gap: 8px; }
-  .site-top-right .dir-staff { padding: 0 12px; }
+  .lang-switch .ls-full { display: none; }
+  .lang-switch .ls-short { display: inline; }
+  /* Телефон (2026-12-08): «Вход для врачей» — в меню ≡, в шапке остаются «Назад», язык и ≡ (иначе шапка шире 360–390px) */
+  .site-top-right .dir-staff { display: none; }
+  .site-top-right:has(.site-toc) { gap: 8px; }
   .site-page .lang-switch.compact button { padding: 4px 10px; }
 }
 .dir-hero { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -402,6 +407,9 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .web-child-toggle { display: flex; align-items: center; gap: 8px; }
 
 /* Каталог /clinics (2026-12-04, «не кликабельно»): название — ссылка со стрелкой, под адресом — «Сайт клиники →», строка врача — вся ссылка */
+/* Имя клиники — начало карточки: крупно и жирно (2026-12-08, владелец: «названия клиник заметнее») */
+.site-page .catalog-name { margin: 0; font: 700 1.3rem/1.25 var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
+@media (min-width: 1000px) { .site-page.wide .catalog-name { font-size: 1.4rem; } }
 .catalog-name a { color: var(--text); text-decoration: none; }
 .catalog-name a::after { content: '\203A'; content: '\203A' / ''; margin-left: .3em; color: var(--accent); }
 .catalog-name a:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
@@ -461,3 +469,31 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .tooth-page { max-width: 640px; }
 .tooth-page-note { margin: 0; }
 @media print { .tooth-page .doc-page-print { display: none; } }
+
+/* /clinics: список клиник — свой раздел с заголовком «Наши клиники · 7»; внутри — тот же шаг, что у страницы */
+.catalog-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; min-width: 0; }
+.site-page .catalog-title { font: 700 1.5rem/1.2 var(--display); letter-spacing: -.01em; scroll-margin-top: 12px; }
+.catalog-title .catalog-count { color: var(--hint); font-weight: 600; }
+.site-page.wide .catalog-title { font-size: 1.5rem; }
+@media (min-width: 1000px) { .site-page.wide .catalog-title { font-size: 1.8rem; } }
+.site-card { min-width: 0; overflow-wrap: anywhere; }
+.site-card .btn { white-space: normal; text-align: center; }
+.site-doctor span { min-width: 0; }
+
+/* Оглавление ≡ (PageToc): кнопка в шапке, под ней — короткий список разделов; карточка поверх страницы, не шире экрана */
+.site-toc { position: relative; }
+.site-toc-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-strong); border-radius: 12px;
+  background: var(--card); color: var(--text); cursor: pointer; }
+.site-toc-btn:hover, .site-toc-btn[aria-expanded=true] { border-color: var(--accent); color: var(--accent-ink); }
+.site-toc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.site-toc-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: min(280px, calc(100vw - 32px)); padding: 8px;
+  border: 1px solid var(--separator); border-radius: 16px; background: var(--card); box-shadow: 0 16px 40px -12px rgb(15 42 48 / .3); }
+.site-toc-panel[hidden] { display: none; }
+.site-toc-title { padding: 6px 12px 4px; color: var(--hint); font-size: .8rem; font-weight: 600; }
+.site-toc-panel ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.site-toc-panel a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--text); font-weight: 600;
+  text-decoration: none; }
+.site-toc-panel a:hover, .site-toc-panel a:focus-visible { background: var(--accent-soft); color: var(--accent-ink); outline: none; }
+.site-toc-links { margin-top: 6px !important; padding-top: 6px !important; border-top: 1px solid var(--separator); }
+.site-toc-links a { font-weight: 500; color: var(--hint); }
+#finder-title, #free-today-title, #catalog-prices { scroll-margin-top: 12px; }
