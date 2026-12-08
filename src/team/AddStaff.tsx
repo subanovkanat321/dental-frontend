@@ -10,7 +10,7 @@ import { InviteLink } from './InviteLink'
 import { DoctorChecks } from './MemberParts'
 import { RoleSelect } from './RoleSelect'
 import { rolesOf, type RoleChoice, useRefreshStaff } from './staffRoles'
-import { useChairs } from './chairs'
+import { CHAIR_HINT, useChairs } from './chairs'
 
 type Me = Schemas['BookingViewsMe']
 type Role = NonNullable<Schemas['StaffControllerAddRequest']['role']>
@@ -147,9 +147,12 @@ export function AddStaffPanel({ me, onClose, onAdded }: { me: Me; onClose: () =>
               <input aria-label="Название кресла" value={chairName} maxLength={40} placeholder={defaultChairName}
                 onChange={(e) => { add.reset(); setChairName(e.target.value) }} />
             )}
-            <span className="hint small">{chair === NEW_CHAIR ? 'Своё кресло врача' : chair ? 'Общее кресло: двух пациентов на одно время не запишем' : 'Можно выбрать потом, в карточке врача'}</span>
+            <span className="hint small">{CHAIR_HINT}</span>
+            {chair && chair !== NEW_CHAIR && <span className="hint small">Общее кресло: двух пациентов на одно время не запишем</span>}
           </div>
         )}
+
+        {isDoctor && <p className="hint small">Профиль для пациентов заполним сразу: «Стоматолог», приём на русском и кыргызском, стандартный текст «О враче». Поменять — в карточке врача.</p>}
 
         <div className="field"><span>Вход</span>
           <div className="segments wrap" role="group" aria-label="Вход">

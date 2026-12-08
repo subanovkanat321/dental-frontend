@@ -4,6 +4,10 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { WEEK } from './texts'
 
 export type Chair = Schemas['ChairOverview']
+
+/** Подсказка у поля «Кресло» — при добавлении врача и в его карточке (просьба владельца 2026-12-08: «можно и без»). */
+export const CHAIR_HINT = 'Кресло нужно, если врачи работают по очереди в одном кабинете: Tish не даст записать двоих на одно время в одно кресло. '
+  + 'Если у каждого свой кабинет или врач один — можно не указывать.'
 type Conflict = { startAt?: string; endAt?: string; doctorName?: string; otherStartAt?: string; otherEndAt?: string; otherDoctorName?: string }
 
 /**

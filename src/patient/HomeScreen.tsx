@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { haptic } from '../lib/telegram'
 import { BackButton } from '../lib/MainButton'
+import { doctorAbout } from '../lib/doctorAbout'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { initials, serviceEmoji, whenAt, type Lang, type T } from './i18n'
 
@@ -138,7 +139,7 @@ export function DoctorsScreen({ t, lang, me, top, onBack, onBook }: {
                 <strong>{d.fullName}</strong>
                 {d.specialty && <span className="hint">{d.specialty}</span>}
                 {speaksMore(d.languages) && <span className="hint">🗣 {languagesText(d.languages, lang)}</span>}
-                {d.about && <span className="hint">{d.about}</span>}
+                <span className="hint">{doctorAbout(d.about, d, lang)}</span>
                 <button type="button" className="btn" aria-label={t('doctorBookTo', { name: d.fullName ?? '' })}
                   onClick={() => onBook(d.id)}>{t('doctorBook')}</button>
               </span>

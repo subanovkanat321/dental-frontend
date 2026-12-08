@@ -17,6 +17,7 @@ import { languageName } from '../lib/doctorLanguages'
 import './clinicSite.css'
 import './doctorSite.css'
 import { channelSlug, getJson, referralCode, useSiteLang, withChannel, type ClinicPage } from './web'
+import { doctorAbout } from '../lib/doctorAbout'
 import { tidyRole } from './tidyRole'
 
 // Запись к врачу — тем же мастером, что на сайте клиники (WebBooking), отдельным чанком: нужна только тем, кто нажал
@@ -178,7 +179,8 @@ export function DoctorSite() {
             {(d.methods?.length ?? 0) > 0 && (
               <ul className="doctor-methods ds-methods" aria-label={t.methods}>{d.methods!.map((m) => <li key={m}>{m}</li>)}</ul>
             )}
-            {d.about && <p className="ds-about">{d.about}</p>}
+            {/* Пусто — стандартный текст «О враче» из его профиля (как «О клинике»), 2026-12-08 */}
+            <p className="ds-about">{doctorAbout(d.about, d, lang)}</p>
             {where && <p className="ds-where">📍 {where}</p>}
           </div>
         </section>

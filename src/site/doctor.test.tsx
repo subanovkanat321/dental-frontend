@@ -84,6 +84,8 @@ test('страница врача: годы образования отдель�
   expect(within(edu).getByText('ОШГУ, ординатура')).toBeInTheDocument()
   // Только специализация — отдельного «О враче» нет: она в первом экране
   expect(screen.queryByRole('heading', { name: 'О враче' })).not.toBeInTheDocument()
+  // «Кратко о себе» пусто — стандартный текст из профиля (2026-12-08)
+  expect(screen.getByText(/^Внимательно осмотрит и объяснит, что происходит с зубами\./)).toBeInTheDocument()
   const services = screen.getByRole('region', { name: 'Услуги и цены' })
   const prosthesis = within(services).getByRole('link', { name: /Изготовление протеза/ })
   expect(prosthesis).toHaveTextContent('60 мин')

@@ -8,12 +8,14 @@ import { SaveBar } from '../layout/SaveBar'
 import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
 import { DoctorArt } from '../lib/DoctorArt'
+import { defaultDoctorAbout } from '../lib/doctorAbout'
 import { DoctorArtPicker } from './DoctorArtPicker'
 import { DoctorPatientPhone } from './DoctorPatientPhone'
-import { doctorRights, refreshDoctors } from './doctorRights'
+import { clinicPhoneFor, doctorRights, refreshDoctors } from './doctorRights'
 import { DoctorSiteProfile } from './DoctorSiteProfile'
 import type { Doctor } from './PhoneParts'
 import { choiceOf, ROLE_CHOICES } from './staffRoles'
+import './cards.css'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -48,7 +50,7 @@ export function DoctorPatientsEditor({ doctor: d, me, who }: { doctor: Doctor; m
       {/* «Рисунок, пока нет фото»: мужчина / женщина / по фамилии — сам врач и руководитель (как «Профиль на сайте») */}
       {editsWork && !d.photoUrl && <DoctorArtPicker key={`art-${d.id}`} doctor={d} onSaved={() => refreshDoctors(client)} />}
       {/* «Телефон для пациентов» — сам врач и руководитель (и после входа врача), регистратуре сервер ответит 403 */}
-      {editsWork && <DoctorPatientPhone key={`phone-${d.id}`} doctorId={d.id} self={self} />}
+      {editsWork && <DoctorPatientPhone key={`phone-${d.id}`} doctorId={d.id} self={self} clinicPhone={clinicPhoneFor(d, me, self)} />}
     </>
   )
 }
@@ -90,6 +92,9 @@ export function OwnDoctorHeader({ doctor: d, me }: { doctor: Doctor; me: Me }) {
 /** «Для пациентов» — форма: фото, имя, «Кратко». draft — руководитель заполняет за врача, который ещё не вошёл. */
 function ProfileForm({ doctor: d, draft, onSaved, who }: { doctor: Doctor; draft: boolean; onSaved: () => void; who?: ReactNode }) {
   const [form, setForm] = useState({ fullName: d.fullName ?? '', about: d.about ?? '' })
+  // Пусто — пациенты видят стандартный текст «О враче» (2026-12-08): он в поле серым, с пометкой. В базе его нет — меняется сам
+  // вместе с профилем врача; начали писать — пациенты видят своё
+  const std = useStandardAbout(d)
   const { dirty, commit } = useDirty(form)
   const [photoError, setPhotoError] = useState('')
   const save = useMutation<unknown, ApiError>({
@@ -148,13 +153,32 @@ function ProfileForm({ doctor: d, draft, onSaved, who }: { doctor: Doctor; draft
         <label className="field"><span>Имя</span>
           <input value={form.fullName} required maxLength={100} onChange={set('fullName')} />
         </label>
-        <label className="field"><span>Кратко о себе — видят пациенты в боте</span>
-          <textarea value={form.about} maxLength={300} rows={2} placeholder="Например: ортодонт, брекеты" onChange={set('about')} />
+        <label className="field"><span>Кратко о себе — видят пациенты в боте и на сайте</span>
+          <textarea value={form.about} maxLength={300} rows={3} placeholder={std} onChange={set('about')} />
         </label>
+        {!form.about.trim() && <p className="std-note" role="note"><span aria-hidden="true">✨</span> Пока пусто — пациенты видят стандартный текст из профиля врача. Напишите своё — покажем его</p>}
         <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Профиль врача сохранён" error={firstError(save.error)} />
       </form>
     </>
   )
+}
+
+/**
+ * Стандартный «О враче» по-русски — из «Профиля на сайте» (тот же ключ кэша: поменяли возраст детей — текст поменялся). Профиль
+ * не загрузился (регистратуре сервер его не отдаёт) — из того, что есть в списке врачей.
+ */
+function useStandardAbout(d: Doctor): string {
+  const site = useQuery({
+    queryKey: ['doctor-site-profile', d.id],
+    queryFn: () => unwrap(api.GET('/api/doctors/{id}/site-profile', { params: { path: { id: d.id } } })),
+    retry: false,
+  })
+  const v = d as Schemas['DoctorView']
+  return defaultDoctorAbout(site.data ?? { specialty: v.specialty })
+}
+
+function StandardAbout({ doctor }: { doctor: Doctor }) {
+  return <>{useStandardAbout(doctor)}</>
 }
 
 /** «Для пациентов» — только посмотреть: чужой вошедший врач ведёт свой профиль сам. */
@@ -165,7 +189,7 @@ function ProfileView({ doctor: d }: { doctor: Doctor }) {
         {d.photoUrl ? <img src={d.photoUrl} alt="Фото врача" /> : <DoctorArt doc={d} className="photo-empty" />}
         <dl className="profile-facts">
           <dt>Имя</dt><dd>{d.fullName}</dd>
-          <dt>Кратко о себе</dt><dd>{d.about?.trim() || <span className="hint">не заполнено</span>}</dd>
+          <dt>Кратко о себе</dt><dd>{d.about?.trim() || <><StandardAbout doctor={d} /> <span className="hint">(стандартный текст)</span></>}</dd>
         </dl>
       </div>
       {!d.photoUrl && <p className="profile-art-hint" role="note">Пока фото нет — на сайте клиники рисунок. Фото врач загружает сам в «Мой профиль».</p>}

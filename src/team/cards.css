@@ -5,3 +5,7 @@
 .card-title-line > .hint { font-size: .88rem; }
 .card-title-line > .help-hint { margin-left: -4px; }
 .card-title-end { margin-left: auto; display: flex; gap: 8px; }
+
+/* Стандартный текст в профиле врача («О враче», номер клиники у телефона) — как .cs-std у «О клинике» */
+.std-note { justify-self: start; margin: 0; padding: 4px 10px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink);
+  font-size: .85rem; font-weight: 500; }

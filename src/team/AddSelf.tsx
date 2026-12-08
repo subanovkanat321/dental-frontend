@@ -36,7 +36,7 @@ function AddSelfForm() {
   })
   return (
     <form className="form add-self" aria-label="Стать врачом" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-      <p className="hint">Появятся ваше расписание, часы работы и профиль для пациентов. Ваши права останутся.</p>
+      <p className="hint">Появятся ваше расписание, часы работы и профиль для пациентов — заполним сразу: «Стоматолог», приём на русском и кыргызском. Ваши права останутся.</p>
       <label className="field"><span>Ваше имя для пациентов</span>
         <input value={value} required maxLength={100} placeholder="Например: Айпери Исакова" onChange={(e) => setName(e.target.value)} />
       </label>

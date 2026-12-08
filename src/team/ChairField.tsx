@@ -7,7 +7,7 @@ import { HelpHint } from '../help/HelpHint'
 import { ChairIcon } from './ChairBadge'
 import { openClinic } from '../lib/route'
 import { dayTitle, dateOf, timeOf } from '../lib/time'
-import { chairOf, conflictsOf, overlapTexts, sharesText, useChairs } from './chairs'
+import { CHAIR_HINT, chairOf, conflictsOf, overlapTexts, sharesText, useChairs } from './chairs'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -65,7 +65,7 @@ export function ChairField({ doctorId, me }: { doctorId: number; me: Me }) {
 
   return (
     <section className="form chair-field" aria-label="Кресло">
-      <h4>Кресло <HelpHint title="Кресло">Двух пациентов в одно кресло на одно время не записать.
+      <h4>Кресло <HelpHint title="Кресло">{CHAIR_HINT}
         {admin && <> Названия и правила кресел —{' '}
           <button type="button" className="link" onClick={() => openClinic('chairs')}>Клиника → Кресла</button>.</>}</HelpHint></h4>
       {admin ? (
@@ -93,6 +93,7 @@ export function ChairField({ doctorId, me }: { doctorId: number; me: Me }) {
         </form>
       )}
       {shares && <p className="hint">{current!.name} — {shares}</p>}
+      {admin && !current && !adding && <p className="hint small">{CHAIR_HINT}</p>}
       {assign.error && <ChairAssignError error={assign.error} />}
     </section>
   )
