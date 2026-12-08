@@ -1,6 +1,7 @@
 import { Fragment, useEffect, type ReactNode } from 'react'
 
 import { DELETION, PLACEHOLDER, PRIVACY, TERMS, type Block, type Lang, type LegalDoc } from './legal/content'
+import { legalLine } from '../lib/brand'
 import { UI } from './legal/labels'
 import { SiteHeader } from './SiteHeader'
 import { useSiteLang } from './web'
@@ -80,6 +81,7 @@ export function LegalPage({ docs, draft = true, children }: { docs: Record<Lang,
       ))}
       <footer className="site-footer legal-footer">
         <LegalLinks lang={lang} /> · <a href="/">{t.home}</a> · © {new Date().getFullYear()} Tish
+        <br /><span className="legal-entity">{legalLine(lang)}</span>
       </footer>
     </main>
   )

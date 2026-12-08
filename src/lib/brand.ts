@@ -48,3 +48,21 @@ export function tgHandle(url: string): string | null {
   const m = /^https?:\/\/(?:t\.me|telegram\.me)\/([A-Za-z0-9_]{4,})\/?$/.exec(url.trim())
   return m ? `@${m[1]}` : null
 }
+
+/**
+ * Кто стоит за Tish — реквизиты ИП как в свидетельстве о регистрации (2026-12-08). Нужны на сайте: Meta (проверка бизнеса),
+ * Google Play, App Store и Microsoft Store сверяют название с документом буква в букву. Не сокращать и не переводить ФИО.
+ */
+export const TISH_LEGAL = {
+  name: 'Эргешмамет уулу Канат',
+  inn: '21608199800967',
+  okpo: '35557302',
+  address: 'Кыргызская Республика, г. Ош, улица 27, дом 41',
+} as const
+/** Строка в подвал: «Индивидуальный предприниматель …, ИНН …, ОКПО …» */
+export const legalLine = (lang: 'ru' | 'ky' | 'en' = 'ru') => {
+  const { name, inn, okpo } = TISH_LEGAL
+  if (lang === 'ky') return `Жеке ишкер ${name}, ИСН ${inn}, ОКПО ${okpo}`
+  if (lang === 'en') return `Individual entrepreneur ${name}, TIN ${inn}, OKPO ${okpo}`
+  return `Индивидуальный предприниматель ${name}, ИНН ${inn}, ОКПО ${okpo}`
+}

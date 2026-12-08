@@ -17,11 +17,13 @@ export type LegalDoc = { title: string; lead: string; sections: Section[] }
 export const UPDATED = '2026-12-02'
 
 /** Пометка реквизитов, которых нет в коде, — страница выделяет её цветом. */
+import { TISH_LEGAL } from '../../lib/brand'
+
 export const PLACEHOLDER = /\[заполнит владелец[^\]]*\]/g
 
 
-const OPERATOR_RU = 'Tish — [заполнит владелец: полное наименование ИП или ОсОО], ИНН [заполнит владелец], адрес: [заполнит владелец], далее — «Tish» или «мы».'
-const OPERATOR_KY = 'Tish — [заполнит владелец: ЖИ же ЖЧКнын толук аталышы], ИСН [заполнит владелец], дареги: [заполнит владелец], мындан ары — «Tish» же «биз».'
+const OPERATOR_RU = `Tish — индивидуальный предприниматель ${TISH_LEGAL.name}, ИНН ${TISH_LEGAL.inn}, ОКПО ${TISH_LEGAL.okpo}, адрес: ${TISH_LEGAL.address}, далее — «Tish» или «мы».`
+const OPERATOR_KY = `Tish — жеке ишкер ${TISH_LEGAL.name}, ИСН ${TISH_LEGAL.inn}, ОКПО ${TISH_LEGAL.okpo}, дареги: ${TISH_LEGAL.address}, мындан ары — «Tish» же «биз».`
 
 export const PRIVACY: Record<Lang, LegalDoc> = {
   ru: {
@@ -169,7 +171,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         title: '13. Контакты',
         body: [
           'Вопросы о данных и запросы — команде Tish: Telegram @veratti_16, WhatsApp и телефон +996 558 162 998, почта [заполнит владелец: e-mail для запросов о данных].',
-          'Ответственный за обработку персональных данных: [заполнит владелец: ФИО и должность].',
+          `Ответственный за обработку персональных данных: ${TISH_LEGAL.name}, индивидуальный предприниматель.`,
         ],
       },
     ],
@@ -319,7 +321,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         title: '13. Байланыш',
         body: [
           'Маалыматтар тууралуу суроолор жана өтүнүчтөр — Tish командасына: Telegram @veratti_16, WhatsApp жана телефон +996 558 162 998, почта [заполнит владелец: e-mail].',
-          'Жеке маалыматтарды иштетүү үчүн жооптуу адам: [заполнит владелец: аты-жөнү жана кызматы].',
+          `Жеке маалыматтарды иштетүү үчүн жооптуу адам: ${TISH_LEGAL.name}, жеке ишкер.`,
         ],
       },
     ],

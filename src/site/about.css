@@ -225,3 +225,4 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
   background: var(--accent); color: var(--accent-text); font-size: .85rem; }
 .about-tour-btn .tour-txt { display: grid; gap: 2px; }
 .about-tour-btn small { color: var(--hint); font-size: .85rem; font-weight: 400; }
+.about-footer .legal-entity { font-size: .8rem; opacity: .8; }

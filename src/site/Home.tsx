@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { ClinicPicker } from './ClinicPicker'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
-import { localPhone, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
+import { legalLine, localPhone, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { FreeToday } from './FreeToday'
 import { HomeForClinics } from './HomeForClinics'
 import { HomeStats } from './HomeStats'
@@ -299,6 +299,7 @@ export function Home() {
           <a href="/privacy">{LEGAL_UI[lang].privacy}</a>
           <a href="/terms">{LEGAL_UI[lang].terms}</a>
           <a href="/articles">{t.articles}</a>
+          <span className="legal-entity">{legalLine(lang)}</span>
         </div>
       </footer>
     </div>

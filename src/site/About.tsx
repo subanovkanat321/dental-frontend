@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { FREE_LINE, OFFER, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tishWhatsapp } from '../lib/brand'
+import { FREE_LINE, legalLine, OFFER, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { useDemoEnabled } from './web'
 import './about.css'
@@ -393,6 +393,7 @@ export function About() {
 
       <footer className="about-footer">
         <a href="/">tish.kg</a> · <a href="/tour">Тур по Tish</a> · <a href="/">Записаться к стоматологу</a> · <a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/terms">Условия</a> · © {year} Tish
+        <br /><span className="legal-entity">{legalLine()}</span>
       </footer>
 
       {/* Точки справа (компьютер): где я и переход к любому слайду */}

@@ -14,3 +14,5 @@
 .legal-card { display: grid; gap: 10px; padding: 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
 .legal-footer { line-height: 2; }
 .legal-done { padding: 12px 14px; border-radius: 12px; background: var(--good-bg, #D3F0DE); color: var(--good-ink, #11683A); font-weight: 600; }
+/* Реквизиты ИП в подвале (Meta и магазины приложений сверяют с документом) — мелко и спокойно */
+.legal-entity { color: var(--hint); font-size: .8rem; }

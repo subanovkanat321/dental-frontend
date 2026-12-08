@@ -303,3 +303,4 @@
 .home-legal a:hover { color: var(--link); text-decoration: underline; }
 /* Липкие кнопки главы для клиник (телефон) не закрывают подвал */
 @media (max-width: 759px) { .home:has(.hc-sticky) .home-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } }
+.home-legal .legal-entity { flex-basis: 100%; color: var(--hint); font-size: .8rem; }
