@@ -9,7 +9,7 @@ import { useOpeningDebts } from './useOpeningDebts'
 type Method = NonNullable<Schemas['OpeningDebtControllerPayRequest']['method']>
 type OpeningDebt = Schemas['OpeningDebtsView']
 
-const METHODS: [Method, string][] = [['CASH', 'Наличными'], ['TRANSFER', 'Переводом'], ['CARD', 'Картой']]
+const METHODS: [Method, string][] = [['CASH', 'Наличными'], ['TRANSFER', 'Переводом (Mbank и др.)'], ['CARD', 'Картой']]
 
 /** «Погашен» — как отдали: наличными, переводом, картой. Сервер записывает оплату в кассу. */
 function usePayOpening(onDone: () => void) {

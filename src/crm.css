@@ -558,6 +558,9 @@ p.hours-off { margin: 4px 0 0; font-size: .9rem; }
 .chips-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .chips-pick .chip { cursor: pointer; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit; font-size: .85rem; }
 .chips-pick .chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
+/* «Весь долг» и «Половина» под суммой доплаты (lib/DebtSumChips) — под палец */
+.debt-chips { margin: -2px 0 0; }
+.debt-chips .chip { min-height: 36px; padding: 0 12px; }
 /* «Услуги и цены»: поиск и разделы с количеством. Телефон — ряд чипов листается вбок (страница — нет), компьютер — переносится */
 .service-filter { display: grid; gap: 8px; min-width: 0; margin: 2px 0 12px; }
 .service-filter input[type=search] { width: 100%; max-width: 420px; height: 38px; padding: 0 12px; font: inherit; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }

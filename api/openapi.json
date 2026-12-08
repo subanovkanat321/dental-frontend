@@ -20423,6 +20423,14 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "name" : "balance",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DEBT", "ADVANCE" ]
+          }
         } ],
         "responses" : {
           "200" : {
@@ -20434,6 +20442,33 @@
                   "items" : {
                     "$ref" : "#/components/schemas/PatientListControllerPatientRow"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/recent/counts" : {
+      "get" : {
+        "tags" : [ "patient-list-controller" ],
+        "operationId" : "counts",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientListControllerCounts"
                 }
               }
             }
@@ -23485,7 +23520,7 @@
     "/api/appointments/counts" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "counts",
+        "operationId" : "counts_1",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -42299,6 +42334,23 @@
           }
         },
         "required" : [ "id", "telegram" ]
+      },
+      "PatientListControllerCounts" : {
+        "properties" : {
+          "all" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debt" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "advance" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "all" ]
       },
       "PatientDuplicatesDismissed" : {
         "properties" : {

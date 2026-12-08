@@ -69,6 +69,8 @@ export const server = setupServer(
   // Долги из прежней программы (шаблон переезда): по умолчанию нет — блока в «Должниках» и карточке пациента нет
   http.get('*/api/opening-debts', () => HttpResponse.json([] satisfies Schemas['OpeningDebtsView'][])),
   // Аванс пациента (V243, шапка карточки, «Деньги», форма оплаты): по умолчанию пуст — строки «аванс …» и «С аванса» нет
+  // Числа «Все · Долг · Аванс» над «Пациентами»: по умолчанию без денег — кнопок нет (тест задаёт свои)
+  http.get('*/api/patients/recent/counts', () => HttpResponse.json({ all: 0 } satisfies Schemas['PatientListControllerCounts'])),
   http.get('*/api/patients/:patientId/advance', ({ params }) => HttpResponse.json(
     { patientId: Number(params.patientId), balanceSom: 0, members: [], entries: [] } satisfies Schemas['AdvancesView'])),
   // Подсказка «🪑 время коллеги по креслу» в «Новой записи» и переносе: по умолчанию коллеги в это время нет

@@ -308,7 +308,7 @@ test('«Должники»: долг из прежней программы — 
   expect(box).toHaveTextContent(/2\s500 сом/)
   expect(screen.getByRole('list', { name: 'Итог' })).toHaveTextContent(/Старые долги из прежней программы2\s500 сом/)
   await userEvent.click(within(box).getByRole('button', { name: 'Принять оплату' }))
-  await userEvent.click(within(box).getByRole('button', { name: 'Переводом' }))
+  await userEvent.click(within(box).getByRole('button', { name: 'Переводом (Mbank и др.)' }))
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Старые долги из прежней программы' })).not.toBeInTheDocument())
   expect(await screen.findByText('Должников нет 🎉')).toBeInTheDocument()
   expect(paid).toEqual([{ id: '7', method: 'TRANSFER' }])

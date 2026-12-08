@@ -153,6 +153,32 @@ test('всё в долг, потом доплата: история без за�
   expect(within(panel).queryByText(/0 сом, наличные/)).not.toBeInTheDocument()
 })
 
+test('доплата долга: «Весь долг» и «Половина» (вверх до сома) подставляют сумму, «Перевод (Mbank и др.)»', async () => {
+  const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', {
+    status: 'DONE', paidSom: 500, paymentMethod: 'CASH', chargeSom: 2001, debtSom: 1501, version: 1,
+  }), (_, b) => ({ paidSom: 500 + (b.amountSom as number), debtSom: 1501 - (b.amountSom as number) }))
+  renderApp()
+  const panel = await card()
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Принять доплату' }))
+  const form = within(panel).getByRole('form', { name: 'Доплата' })
+  const sum = within(form).getByLabelText('Доплата, сом')
+  // По умолчанию — весь долг, и кнопка «Весь долг» уже нажата, но видна: поправили сумму — вернуть одним нажатием
+  expect(sum).toHaveValue(1501)
+  const whole = within(form).getByRole('button', { name: /^Весь долг · 1\s501 сом$/ })
+  expect(whole).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(form).getByRole('button', { name: /^Половина · 751 сом$/ }))
+  expect(sum).toHaveValue(751)
+  expect(whole).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.clear(sum)
+  await userEvent.type(sum, '300')
+  await userEvent.click(whole)
+  expect(sum).toHaveValue(1501)
+  await userEvent.click(within(form).getByRole('button', { name: /^Половина/ }))
+  await userEvent.click(within(form).getByRole('button', { name: 'Перевод (Mbank и др.)' }))
+  await userEvent.click(within(form).getByRole('button', { name: 'Сохранить доплату' }))
+  await waitForSlow(() => expect(sent).toEqual([{ path: 'extra', body: { amountSom: 751, method: 'TRANSFER' } }]))
+})
+
 test('оплачено разными способами: история, «Изменить» открывает форму с суммами по способам', async () => {
   backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', paidSom: 5000, paymentMethod: 'CASH', version: 2 }), () => ({}), {
     payments: [{ id: 1, amountSom: 3000, method: 'CASH' }, { id: 2, amountSom: 2000, method: 'TRANSFER' }],

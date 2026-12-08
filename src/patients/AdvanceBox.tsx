@@ -10,7 +10,7 @@ type Me = Schemas['BookingViewsMe']
 type Entry = Schemas['AdvancesEntry']
 type Method = 'CASH' | 'TRANSFER' | 'CARD'
 
-const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод'], ['CARD', 'Карта']]
+const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта']]
 const METHOD_TEXT: Record<string, string> = { CASH: 'наличными', TRANSFER: 'переводом', CARD: 'картой' }
 
 /** «20.11» — коротко, по Бишкеку: в истории аванса год не нужен. */

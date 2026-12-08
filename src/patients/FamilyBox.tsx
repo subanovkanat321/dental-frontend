@@ -3,6 +3,7 @@ import { ask } from '../lib/confirm'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { DebtSumChips } from '../lib/DebtSumChips'
 import { RELATION } from '../lib/relations'
 import { isAssistant, seesAllMoney } from '../lib/roles'
 import { somText } from '../lib/time'
@@ -13,7 +14,7 @@ type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
 type Method = NonNullable<Schemas['FamilyMoneyControllerPay']['method']>
 
-const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод'], ['CARD', 'Карта']]
+const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта']]
 
 function errorText(e: ApiError | null): string | null {
   return e ? Object.values(e.fieldErrors)[0] ?? e.message : null
@@ -149,6 +150,7 @@ export function FamilyPay({ familyId, total, advance, onDone }: { familyId: numb
     <form className="form sub-form" aria-label="Оплата за семью" onSubmit={submit}>
       <label className="field"><span>Сумма, сом</span>
         <input inputMode="numeric" value={amount} autoFocus onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} /></label>
+      <DebtSumChips debt={total} value={amount} onPick={setAmount} />
       <div className="segments wrap" role="group" aria-label="Способ оплаты">
         {(advance > 0 ? [...METHODS, ['ADVANCE', `С аванса · ${somText(advance)}`] as [Method, string]] : METHODS).map(([m, t]) => (
           <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)}>{t}</button>

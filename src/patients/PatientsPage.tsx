@@ -47,6 +47,8 @@ import { useSearchIntent } from '../search/intent'
 type Me = Schemas['BookingViewsMe']
 type Row = Schemas['PatientListControllerPatientRow']
 type Patient = Schemas['PatientView']
+/** Кнопка над списком: только должники или только с авансом (параметр balance у /api/patients/recent). */
+type Balance = 'DEBT' | 'ADVANCE'
 
 /**
  * Порядок списка. На телефоне — выпадающим списком (первые четыре), на компьютере — заголовками колонок таблицы; оба
@@ -117,9 +119,19 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
     for (const f of familyRows.data ?? []) for (const m of f.members ?? []) map.set(m.id, { name: f.name, count: f.members?.length ?? 0 })
     return map
   }, [familyRows.data])
+  // «Долг / аванс» — только тем, кому сервер присылает суммы (те же права, что у денег в карточке пациента)
+  const money = seesPatientMoney(me)
+  // Кнопки «Все · Долг · Аванс» над списком (2026-12-08): «Долг» — должники всей клиники, а не только из 300 недавних
+  const [balance, setBalance] = useState<Balance | null>(null)
+  const counts = useQuery({
+    queryKey: ['patients', 'counts', doctorId],
+    queryFn: () => unwrap(api.GET('/api/patients/recent/counts', { params: { query: { doctorId: doctorId ?? undefined } } })),
+    enabled: tab === 'all' && money,
+  })
   const recent = useQuery({
-    queryKey: ['patients', 'recent', doctorId],
-    queryFn: () => unwrap(api.GET('/api/patients/recent', { params: { query: { doctorId: doctorId ?? undefined } } })),
+    queryKey: ['patients', 'recent', doctorId, balance],
+    // С кнопкой — должники / с авансом из всей клиники (до 300), без неё — 300 недавних
+    queryFn: () => unwrap(api.GET('/api/patients/recent', { params: { query: { doctorId: doctorId ?? undefined, balance: balance ?? undefined } } })),
   })
 
   const text = query.trim().toLowerCase()
@@ -133,16 +145,15 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   // списка видны сразу, ответ сервера добавляется к ним (без повторов по id)
   const { search, found: remote } = usePatientSearch(text)
   const extra = useMemo(() => {
-    if (!text || search !== text) return []
+    // С кнопкой «Долг»/«Аванс» ищем только среди них: в ответе поиска сумм нет
+    if (!text || search !== text || balance) return []
     const seen = new Set(local.map((p) => p.id))
     return (remote.data ?? []).filter((p) => !seen.has(p.id)).map((p): Row => ({ ...p }))
-  }, [text, search, local, remote.data])
+  }, [text, search, local, remote.data, balance])
   const rows: Row[] = useMemo(() => (extra.length ? [...local, ...extra] : local), [local, extra])
 
   // Список — не страницами: сервер отдаёт до 300 строк сразу (и поиск — сверх них), поэтому сортируем здесь, без запроса
   const sorted = useMemo(() => sortRows(rows, sort), [rows, sort])
-  // «Долг / аванс» — только тем, кому сервер присылает суммы (те же права, что у денег в карточке пациента)
-  const money = seesPatientMoney(me)
   const colorDoctors = useMemo(() => colorDoctorsOf(me), [me])
   // Метки клиники — названия и цвета чипов; грузим, только если у кого-то в списке они есть
   const tags = usePatientTags(tab === 'all' && sorted.some((p) => (p.tagIds?.length ?? 0) > 0))
@@ -212,14 +223,18 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'opinions' && <OpinionsTab me={me} />}
         {tab === 'beforeafter' && <BeforeAfterTab me={me} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
+        {tab === 'all' && !dupsOnly && !familiesOnly && money && (
+          <BalanceChips counts={counts.data} value={balance} onChange={setBalance} />
+        )}
         {tab === 'all' && familiesOnly && <FamiliesList query={query} money={money} onOpen={setSelected} />}
         {tab === 'all' && dupsOnly && !familiesOnly && <DuplicatePairs onOpen={setSelected} />}
         {tab === 'all' && !dupsOnly && !familiesOnly && recent.error && <p className="error">{recent.error.message}</p>}
         {tab === 'all' && !dupsOnly && !familiesOnly && recent.isSuccess && sorted.length === 0 && (
-          <EmptyState fill title={text ? (remote.isFetching ? 'Ищем по всей клинике…' : `Никого не нашли по «${query.trim()}»`) : doctorId != null ? 'У этого врача пока не было пациентов' : 'Пациентов пока нет'}
+          <EmptyState fill title={text ? (remote.isFetching ? 'Ищем по всей клинике…' : `Никого не нашли по «${query.trim()}»`)
+            : balance === 'DEBT' ? 'Должников нет' : balance === 'ADVANCE' ? 'Ни у кого нет аванса' : doctorId != null ? 'У этого врача пока не было пациентов' : 'Пациентов пока нет'}
             /* UI v2 (черновик): у пустого списка — своя кнопка-«таблетка», верхняя «Новый пациент» тогда прячется (ui-v2.css) */
-            action={isUiV2() && !text && doctorId == null ? <button type="button" className="btn primary" onClick={() => setSelected('new')}>＋ Добавить пациента</button> : undefined}>
-            {text ? (remote.isFetching ? undefined : 'Попробуйте последние цифры телефона.') : doctorId == null ? 'Появятся с первой записью.' : undefined}
+            action={isUiV2() && !text && doctorId == null && !balance ? <button type="button" className="btn primary" onClick={() => setSelected('new')}>＋ Добавить пациента</button> : undefined}>
+            {text ? (remote.isFetching ? undefined : 'Попробуйте последние цифры телефона.') : balance ? undefined : doctorId == null ? 'Появятся с первой записью.' : undefined}
           </EmptyState>
         )}
         {tab === 'all' && !dupsOnly && !familiesOnly && sorted.length > 0 && (
@@ -239,6 +254,33 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
       {selected === 'new' && <NewPatientPanel onClose={close} onCreated={setSelected} />}
       {typeof selected === 'number' && <PatientPanel key={selected} patientId={selected} me={me} onClose={close} onBook={onBook} onOpenAppointment={onOpenAppointment}
         onOpenPatient={setSelected} onMedical={(p) => { setSelected(null); setMedical(p) }} />}
+    </div>
+  )
+}
+
+/**
+ * «Все 149 · Долг 10 · Аванс 12» над списком (как у DentApp): числа — по всей клинике (или врачу) с сервера, нажали —
+ * в списке только они. Только тем, кто видит деньги пациентов; у клиники нет ни долгов, ни авансов — кнопок нет
+ * (ответ без чисел или неожиданный — тоже нет).
+ */
+function BalanceChips({ counts, value, onChange }: {
+  counts: Schemas['PatientListControllerCounts'] | undefined
+  value: Balance | null
+  onChange: (b: Balance | null) => void
+}) {
+  const all = counts?.all
+  const debt = counts?.debt
+  const advance = counts?.advance
+  if (typeof all !== 'number' || typeof debt !== 'number' || typeof advance !== 'number') return null
+  if (!debt && !advance && !value) return null
+  const chips: [Balance | null, string, number][] = [[null, 'Все', all], ['DEBT', 'Долг', debt], ['ADVANCE', 'Аванс', advance]]
+  return (
+    <div className="chips-pick balance-chips" role="group" aria-label="Кого показать">
+      {chips.map(([key, text, n]) => (
+        <button key={text} type="button" className="chip" aria-pressed={value === key} onClick={() => onChange(key)}>
+          {text} <b className="num">{n}</b>
+        </button>
+      ))}
     </div>
   )
 }
