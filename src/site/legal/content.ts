@@ -170,7 +170,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         id: 'contacts',
         title: '13. Контакты',
         body: [
-          'Вопросы о данных и запросы — команде Tish: Telegram @veratti_16, WhatsApp и телефон +996 558 162 998, почта [заполнит владелец: e-mail для запросов о данных].',
+          'Вопросы о данных и запросы — команде Tish: Telegram @veratti_16, WhatsApp и телефон +996 558 162 998, почта tish.kg.app@gmail.com.',
           `Ответственный за обработку персональных данных: ${TISH_LEGAL.name}, индивидуальный предприниматель.`,
         ],
       },
@@ -320,7 +320,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         id: 'contacts',
         title: '13. Байланыш',
         body: [
-          'Маалыматтар тууралуу суроолор жана өтүнүчтөр — Tish командасына: Telegram @veratti_16, WhatsApp жана телефон +996 558 162 998, почта [заполнит владелец: e-mail].',
+          'Маалыматтар тууралуу суроолор жана өтүнүчтөр — Tish командасына: Telegram @veratti_16, WhatsApp жана телефон +996 558 162 998, почта tish.kg.app@gmail.com.',
           `Жеке маалыматтарды иштетүү үчүн жооптуу адам: ${TISH_LEGAL.name}, жеке ишкер.`,
         ],
       },
