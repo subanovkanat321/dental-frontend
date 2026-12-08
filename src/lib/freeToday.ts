@@ -4,7 +4,9 @@
  */
 export const FREE_TODAY_MAX = 6
 
-export function nearestPerClinic<W extends { clinicCode: string }>(windows: W[], max = FREE_TODAY_MAX): W[] {
+export function nearestPerClinic<W extends { clinicCode: string }>(windows: W[] | null | undefined, max = FREE_TODAY_MAX): W[] {
+  // Не список (пустой ответ, ошибка) — блока нет, как и раньше
+  if (!Array.isArray(windows)) return []
   const seen = new Set<string>()
   const out: W[] = []
   for (const w of windows) {
