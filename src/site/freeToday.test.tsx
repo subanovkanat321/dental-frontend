@@ -183,3 +183,22 @@ test('готовый выбор из адреса: только целые id и
   expect(presetFromUrl(`?service=x&doctor=2&at=${AT}`)).toBeNull()
   expect(presetFromUrl('?service=5&doctor=2&at=2026-13-45T99:00:00Z')).toBeNull()
 })
+
+test('«Свободно сегодня»: одно ближайшее окно на клинику и не больше шести карточек', async () => {
+  // 8 клиник по два окна (как присылает сервер): первая клиника — 10:00 и 11:00
+  const many: Window[] = Array.from({ length: 8 }, (_, i) => [0, 1].map((k) => {
+    const at = `${TOMORROW}T0${4 + k}:00:00Z`
+    return { ...WINDOW, clinicName: `Клиника ${i + 1}`, clinicCode: `c${i + 1}`, pageUrl: `/c/c${i + 1}`, startAt: at, bookingUrl: `/c/c${i + 1}?at=${at}#book` }
+  })).flat()
+  server.use(
+    http.get('*/web/clinics', () => HttpResponse.json(CLINICS)),
+    http.get('*/web/free-today', () => HttpResponse.json(many satisfies Window[])),
+  )
+  render(<Directory />)
+  const block = await screen.findByRole('region', { name: /Болит зуб\? Свободно сегодня/ })
+  const slots = within(within(block).getByRole('list', { name: 'Свободное время' })).getAllByRole('listitem')
+  expect(slots).toHaveLength(6)
+  expect(within(block).getAllByText('10:00')).toHaveLength(6)
+  expect(within(block).queryByText('11:00')).not.toBeInTheDocument()
+  expect(within(block).queryByText('Клиника 7')).not.toBeInTheDocument()
+})

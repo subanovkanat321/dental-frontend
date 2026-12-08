@@ -15,6 +15,7 @@ import { haptic } from '../lib/telegram'
 import { addDays, dateOf, somNumber, timeOf, todayIn } from '../lib/time'
 import { initials, priceText, type Lang, type T } from './i18n'
 import { ToothacheTips } from '../lib/ToothacheTips'
+import { nearestPerClinic } from '../lib/freeToday'
 
 type Choice = Schemas['ClinicLinksChoice']
 type Catalog = Schemas['DirectoryControllerClinic']
@@ -210,7 +211,7 @@ function FreeToday({ t, lang, city, clinics, busy, onBook }: {
     staleTime: 60_000,
   })
   const idOf = new Map(clinics.filter((c) => c.code).map((c) => [c.code!, c.id]))
-  const windows = (free.data ?? []).filter((w: Window) => idOf.has(w.clinicCode))
+  const windows = nearestPerClinic((free.data ?? []).filter((w: Window) => idOf.has(w.clinicCode)))
   if (!windows.length) return null
   const today = todayIn()
   const dayWord = (at: string) => {

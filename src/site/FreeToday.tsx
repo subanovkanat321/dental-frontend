@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { withCity } from '../lib/clinicSearch'
+import { nearestPerClinic } from '../lib/freeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
 import { getJson, shortName } from './web'
 import { ToothacheTips } from '../lib/ToothacheTips'
@@ -27,7 +28,7 @@ const TEXTS = {
 
 /**
  * «Болит зуб? Свободно сегодня» над каталогом /clinics: ближайшее время на осмотр сегодня и завтра во всех клиниках
- * с открытой записью (сервер: до 12 окон, не больше двух на клинику). Кнопка — запись на сайте клиники сразу на это
+ * с открытой записью (сервер: до 12 окон, не больше двух на клинику; показываем одно ближайшее на клинику и до шести — nearestPerClinic). Кнопка — запись на сайте клиники сразу на это
  * время (/c/<код>?service=&doctor=&at=#book): остаются имя и телефон. Пусто, не загрузилось или грузится — блока нет:
  * он не должен мешать каталогу.
  */
@@ -37,7 +38,7 @@ export function FreeToday({ lang, city }: { lang: 'ru' | 'ky' | 'en'; city: stri
   useEffect(() => {
     let cancelled = false
     void getJson<FreeWindow[]>(city ? `/web/free-today?city=${encodeURIComponent(city)}` : '/web/free-today')
-      .then(({ data }) => { if (!cancelled) setWindows(data ?? []) })
+      .then(({ data }) => { if (!cancelled) setWindows(nearestPerClinic(data ?? [])) })
     return () => { cancelled = true }
   }, [city])
   if (!windows.length) return null
