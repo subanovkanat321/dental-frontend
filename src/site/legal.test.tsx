@@ -17,7 +17,8 @@ test('/privacy: оглавление, все разделы, честный сп
   for (const s of PRIVACY.ru.sections) expect(screen.getByRole('heading', { level: 2, name: s.title })).toBeInTheDocument()
   // Владельцу видно, что текст ещё проверяет юрист, и что не заполнено
   expect(screen.getByRole('note')).toHaveTextContent('юрист')
-  expect(container.querySelectorAll('mark.legal-todo').length).toBeGreaterThan(3)
+  expect(container.querySelectorAll('mark.legal-todo').length).toBeGreaterThan(0)
+  expect(document.body.textContent).toContain('tish.kg.app@gmail.com')
   // То, что правда в коде: SMS нет, в push FCM нет данных пациента, ИИ и WhatsApp — по выбору клиники
   const text = document.body.textContent ?? ''
   expect(text).toContain('SMS Tish не отправляет')
