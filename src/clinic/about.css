@@ -22,7 +22,8 @@
   .about-row > .field { display: contents; }
   .about-row > .field > span { grid-column: 1; padding-top: 13px; color: var(--text); font-size: .95rem; font-weight: 500; }
   .about-row > :not(.field) { grid-column: 2; }
-  .about-listed { max-width: 864px; }
+  /* Все переключатели карточки — по правому краю полей (200 + 24 + 640), а не один у поля, другой у края карточки */
+  .about-card > .check { max-width: 864px; }
 }
 
 /* ── «Так клиника видна пациентам» ─────────────────────────────────────────────────────────── */
