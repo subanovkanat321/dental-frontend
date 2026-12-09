@@ -4048,3 +4048,13 @@ button.history-link:hover .history-text { color: var(--link); }
 /* Строка-метрики в шапке карточки пациента (2026-12-07): визиты, % отмен и неявок, последний визит */
 .patient-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .patient-often-cancels { padding: 1px 8px; border-radius: 999px; background: var(--bad-bg); color: var(--bad-ink); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+
+/* «Назначения» в карточке приёма (V369): строка — препарат · доза · дней, ниже «как принимать» на всю ширину */
+.rx-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.rx-templates { display: flex; flex-wrap: wrap; gap: 6px; }
+.rx-row { border: 0; margin: 0; padding: 0 0 8px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 64px auto; gap: 6px; align-items: center; }
+.rx-row .rx-how { grid-column: 1 / 4; }
+@media (max-width: 480px) {
+  .rx-row { grid-template-columns: minmax(0, 1fr) 72px; }
+  .rx-row .rx-how { grid-column: 1 / -1; }
+}

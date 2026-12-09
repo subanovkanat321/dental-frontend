@@ -6426,6 +6426,68 @@
         }
       }
     },
+    "/api/appointments/{id}/prescriptions" : {
+      "get" : {
+        "tags" : [ "visit-prescription-controller" ],
+        "operationId" : "get_10",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitPrescriptionsRead"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "visit-prescription-controller" ],
+        "operationId" : "save_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitPrescriptionControllerSave"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitPrescriptionsRead"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/payment/due" : {
       "put" : {
         "tags" : [ "appointment-controller" ],
@@ -16090,7 +16152,7 @@
     "/api/calendar-feed" : {
       "get" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "get_10",
+        "operationId" : "get_11",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19477,7 +19539,7 @@
     "/api/salaries/timesheet" : {
       "get" : {
         "tags" : [ "timesheet-controller" ],
-        "operationId" : "get_11",
+        "operationId" : "get_12",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -19763,7 +19825,7 @@
     "/api/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_12",
+        "operationId" : "get_13",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19790,7 +19852,7 @@
     "/api/platform/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_13",
+        "operationId" : "get_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20092,7 +20154,7 @@
     "/api/platform/health" : {
       "get" : {
         "tags" : [ "health-controller" ],
-        "operationId" : "get_14",
+        "operationId" : "get_15",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20491,7 +20553,7 @@
     "/api/platform-info" : {
       "get" : {
         "tags" : [ "platform-info-controller" ],
-        "operationId" : "get_15",
+        "operationId" : "get_16",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20996,7 +21058,7 @@
     "/api/patients/{patientId}/contract" : {
       "get" : {
         "tags" : [ "contract-controller" ],
-        "operationId" : "get_16",
+        "operationId" : "get_17",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -21835,7 +21897,7 @@
     "/api/patient-questions/{id}" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "get_17",
+        "operationId" : "get_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -22148,7 +22210,7 @@
     "/api/me/phone" : {
       "get" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "get_18",
+        "operationId" : "get_19",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22247,7 +22309,7 @@
     "/api/me/earnings" : {
       "get" : {
         "tags" : [ "earnings-controller" ],
-        "operationId" : "get_19",
+        "operationId" : "get_20",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -23443,7 +23505,7 @@
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "get_20",
+        "operationId" : "get_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23780,7 +23842,7 @@
     "/api/appointments/{id}/brave" : {
       "get" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "get_21",
+        "operationId" : "get_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31901,6 +31963,54 @@
             "type" : "string"
           }
         }
+      },
+      "VisitPrescriptionControllerSave" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitPrescriptionsItem"
+            }
+          }
+        }
+      },
+      "VisitPrescriptionsItem" : {
+        "properties" : {
+          "drug" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : "string"
+          },
+          "how" : {
+            "type" : "string"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "VisitPrescriptionsRead" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitPrescriptionsItem"
+            }
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedBy" : {
+            "type" : "string"
+          },
+          "editable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "editable" ]
       },
       "AppointmentControllerDue" : {
         "properties" : {
@@ -44585,6 +44695,35 @@
         },
         "required" : [ "appointmentId", "chargeSom", "clinicId", "debtSom", "paidSom" ]
       },
+      "PatientDocumentsPrescription" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientPrescriptionsLine"
+            }
+          }
+        },
+        "required" : [ "appointmentId", "clinicId" ]
+      },
       "PatientDocumentsView" : {
         "properties" : {
           "payments" : {
@@ -44598,6 +44737,29 @@
             "items" : {
               "$ref" : "#/components/schemas/PatientDocumentsContract"
             }
+          },
+          "prescriptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsPrescription"
+            }
+          }
+        }
+      },
+      "PatientPrescriptionsLine" : {
+        "properties" : {
+          "drug" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : "string"
+          },
+          "how" : {
+            "type" : "string"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
