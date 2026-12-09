@@ -9,6 +9,7 @@ import { QrSvg } from '../lib/QrSvg'
 import { haptic, inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { dateOf } from '../lib/time'
+import { isPdfView } from './pdf'
 
 type FileView = Schemas['PatientFilesView']
 type Link = Schemas['FileLinksLink']
@@ -17,7 +18,7 @@ type Link = Schemas['FileLinksLink']
 const dmy = (date: string) => date.split('-').reverse().join('.')
 
 /**
- * «📤 Отправить пациенту» у снимка (V270 бэкенда): в бот — картинкой с подписью «Снимок от … — клиника», иначе ссылкой
+ * «📤 Отправить пациенту» у снимка (V270 бэкенда) и у PDF (скан, заключение КТ): в бот — файлом с подписью «Снимок от … — клиника», иначе ссылкой
  * /x#… — WhatsApp с готовым текстом или QR, который пациент сканирует камерой прямо в кресле. Ссылка живёт 30 дней,
  * «Отозвать ссылку» — под снимком. Права и журнал — на сервере; сама ссылка (секрет) живёт только в этом окне: в
  * консоль, адрес и localStorage не попадает.
@@ -42,7 +43,7 @@ export function FileSend({ patientId, file, phone }: { patientId: number; file: 
       {file.linkUntil && (
         <button type="button" className="link danger-link" disabled={revoke.isPending}
           title={`Ссылка действует до ${dmy(dateOf(file.linkUntil))}`}
-          onClick={() => void ask('Отозвать ссылку на снимок? Пациент больше не сможет её открыть.').then((ok) => ok && revoke.mutate())}>
+          onClick={() => void ask(`Отозвать ссылку на ${isPdfView(file) ? 'PDF' : 'снимок'}? Пациент больше не сможет её открыть.`).then((ok) => ok && revoke.mutate())}>
           Отозвать ссылку
         </button>
       )}
@@ -79,15 +80,17 @@ function SendSheet({ patientId, file, phone, onClose, onSent }: {
     },
   })
   const data = link.data
+  const pdf = isPdfView(file)
+  const title = pdf ? 'Отправить PDF пациенту' : 'Отправить снимок пациенту'
   return (
-    <Sheet label="Отправить снимок пациенту" title="Отправить снимок пациенту" onClose={onClose}>
+    <Sheet label={title} title={title} onClose={onClose}>
       {mode === 'pick' && (
         <>
           <ul className="choice-list" aria-label="Как отправить">
             {target.data?.telegram && (
               <li><button type="button" className="choice-item" disabled={bot.isPending} onClick={() => bot.mutate()}>
                 <span className="choice-icon" aria-hidden="true">✈️</span>
-                <span className="choice-text"><span className="choice-name">В Telegram</span><span className="choice-hint">Бот клиники пришлёт снимок картинкой</span></span>
+                <span className="choice-text"><span className="choice-name">В Telegram</span><span className="choice-hint">{pdf ? 'Бот клиники пришлёт PDF файлом' : 'Бот клиники пришлёт снимок картинкой'}</span></span>
               </button></li>
             )}
             {phone && (
@@ -98,10 +101,10 @@ function SendSheet({ patientId, file, phone, onClose, onSent }: {
             )}
             <li><button type="button" className="choice-item" disabled={link.isPending} onClick={() => link.mutate('qr')}>
               <span className="choice-icon" aria-hidden="true">🔳</span>
-              <span className="choice-text"><span className="choice-name">Показать QR</span><span className="choice-hint">Пациент наводит камеру телефона — снимок откроется у него</span></span>
+              <span className="choice-text"><span className="choice-name">Показать QR</span><span className="choice-hint">Пациент наводит камеру телефона — {pdf ? 'PDF' : 'снимок'} откроется у него</span></span>
             </button></li>
           </ul>
-          <p className="hint small">На странице по ссылке — только снимок, клиника и дата: без имени и подписи. Ссылка действует 30 дней.</p>
+          <p className="hint small">На странице по ссылке — только {pdf ? '«Открыть PDF»' : 'снимок'}, клиника и дата: без имени и подписи. Ссылка действует 30 дней.</p>
           {bot.error && <p className="error small" role="alert">{bot.error.code === 'not-delivered' ? `${bot.error.message}. Отправьте ссылкой или покажите QR.` : bot.error.message}</p>}
           {link.error && <p className="error small" role="alert">{link.error.message}</p>}
         </>
@@ -114,21 +117,21 @@ function SendSheet({ patientId, file, phone, onClose, onSent }: {
           <button type="button" className="btn" onClick={() => setMode('qr')}>🔳 Показать QR</button>
         </div>
       )}
-      {mode === 'qr' && data?.url && <LinkQr url={data.url} expiresAt={data.expiresAt} />}
+      {mode === 'qr' && data?.url && <LinkQr url={data.url} expiresAt={data.expiresAt} pdf={pdf} />}
     </Sheet>
   )
 }
 
 /** Крупный QR ссылки: пациент сканирует камерой телефона с экрана врача. */
-function LinkQr({ url, expiresAt }: { url: string; expiresAt?: string }) {
+function LinkQr({ url, expiresAt, pdf }: { url: string; expiresAt?: string; pdf: boolean }) {
   const qr = useQr(url)
   return (
     <div className="file-send-qr">
       <div className="file-send-qr-plate">
-        {qr && qr !== 'error' ? <QrSvg qr={qr} label="QR-код снимка: наведите камеру телефона" />
+        {qr && qr !== 'error' ? <QrSvg qr={qr} label={`QR-код ${pdf ? 'PDF' : 'снимка'}: наведите камеру телефона`} />
           : <span className="hint">{qr === 'error' ? 'QR не загрузился — отправьте ссылкой' : '…'}</span>}
       </div>
-      <p>Попросите пациента навести камеру телефона на код — откроется снимок с кнопкой «Скачать».</p>
+      <p>Попросите пациента навести камеру телефона на код — откроется {pdf ? '«Открыть PDF»' : 'снимок'} с кнопкой «Скачать».</p>
       {expiresAt && <p className="hint small">Ссылка действует до {dmy(dateOf(expiresAt))}.</p>}
     </div>
   )

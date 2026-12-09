@@ -16,10 +16,10 @@ const TOKEN = 'k'.repeat(43)
 const URL = `https://tish.test/x#${TOKEN}`
 const FILE: Schemas['PatientFilesView'] = { id: 7, kind: 'XRAY', caption: '36 до лечения', takenOn: '2026-11-20', sizeBytes: 3, canDelete: true }
 
-function backend({ telegram = true, linkUntil }: { telegram?: boolean; linkUntil?: string } = {}) {
+function backend({ telegram = true, linkUntil, contentType }: { telegram?: boolean; linkUntil?: string; contentType?: string } = {}) {
   const calls: string[] = []
   server.use(
-    http.get('*/api/patients/2/files', () => HttpResponse.json([{ ...FILE, linkUntil }] satisfies Schemas['PatientFilesView'][])),
+    http.get('*/api/patients/2/files', () => HttpResponse.json([{ ...FILE, linkUntil, contentType }] satisfies Schemas['PatientFilesView'][])),
     http.get('*/api/patients/2/files/7', () => new HttpResponse(new Uint8Array([1]), { headers: { 'Content-Type': 'image/jpeg' } })),
     http.get('*/api/patients/2/files/send-target', () => HttpResponse.json({ telegram } satisfies Schemas['FileLinksTarget'])),
     http.post('*/api/patients/2/files/7/send', () => {
@@ -95,4 +95,15 @@ test('действующая ссылка — «Отозвать ссылку» 
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Отозвать ссылку на снимок?'))
   expect(await screen.findByText('Ссылка отозвана — больше не откроется')).toBeInTheDocument()
   expect(calls).toEqual(['revoke'])
+})
+
+test('PDF тоже отправляется: в бот файлом, по QR — «Открыть PDF»', async () => {
+  const calls = backend({ contentType: 'application/pdf' })
+  renderFiles()
+  await userEvent.click(await screen.findByRole('button', { name: '📤 Отправить пациенту' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Отправить PDF пациенту' })
+  expect(await within(sheet).findByText('Бот клиники пришлёт PDF файлом')).toBeInTheDocument()
+  await userEvent.click(within(sheet).getByRole('button', { name: /Показать QR/ }))
+  expect(await within(sheet).findByRole('img', { name: 'QR-код PDF: наведите камеру телефона' })).toHaveAttribute('data-link', URL)
+  expect(calls).toEqual(['link'])
 })

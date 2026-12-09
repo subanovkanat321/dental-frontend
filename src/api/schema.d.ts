@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/supplies/{id}/sale-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["price"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/supplies/{id}/owner": {
         parameters: {
             query?: never;
@@ -6932,6 +6948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/goods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sales"];
+        put?: never;
+        post: operations["sell"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/dictation/parse": {
         parameters: {
             query?: never;
@@ -10436,6 +10468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/goods/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/deposit/receipt": {
         parameters: {
             query?: never;
@@ -11028,6 +11076,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goods-sales/{saleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["cancel_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/doctors/{id}": {
         parameters: {
             query?: never;
@@ -11054,7 +11118,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["cancel_2"];
+        delete: operations["cancel_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -11403,6 +11467,12 @@ export interface components {
             dismissed?: boolean;
             /** Format: date */
             expiresOn?: string;
+            /** Format: int32 */
+            salePriceSom?: number;
+        };
+        GoodsControllerPrice: {
+            /** Format: int32 */
+            salePriceSom?: number;
         };
         SupplyControllerOwner: {
             /** Format: int64 */
@@ -13750,6 +13820,22 @@ export interface components {
             /** Format: int64 */
             amountSom: number;
         };
+        CashDaysGoodsLine: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            at?: string;
+            name?: string;
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            by?: string;
+            /** Format: int64 */
+            appointmentId?: number;
+        };
         CashDaysMovement: {
             /** Format: int64 */
             id: number;
@@ -13814,6 +13900,11 @@ export interface components {
             refunds?: components["schemas"]["CashDaysRefund"][];
             /** Format: int64 */
             cashRefundsSom: number;
+            goods?: components["schemas"]["CashDaysGoodsLine"][];
+            /** Format: int64 */
+            goodsSom: number;
+            /** Format: int64 */
+            cashGoodsSom: number;
         };
         CareMemoControllerMemo: {
             title?: string;
@@ -16287,6 +16378,31 @@ export interface components {
             version: number;
             inChair: boolean;
         };
+        GoodsControllerSell: {
+            /** Format: int64 */
+            supplyId?: number;
+            /** Format: int32 */
+            qty?: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+        };
+        GoodsServiceSaleView: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            priceSom: number;
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            by?: string;
+            /** Format: date-time */
+            at?: string;
+            cancellable: boolean;
+        };
         VisitDictationControllerText: {
             text?: string;
         };
@@ -16452,6 +16568,7 @@ export interface components {
             takenOn?: string;
             /** Format: date-time */
             expiresAt?: string;
+            pdf: boolean;
         };
         TelegramConnectControllerConnectStatus: {
             /** @enum {string} */
@@ -19445,6 +19562,8 @@ export interface components {
             incomeNotReceivedSom?: number;
             /** Format: int32 */
             rentUnpaidDoctors: number;
+            /** Format: int64 */
+            goodsSom: number;
         };
         MonthReportView: {
             month: string;
@@ -19844,6 +19963,16 @@ export interface components {
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
             /** Format: date-time */
             paidAt?: string;
+        };
+        GoodsServiceGoods: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            unit?: string;
+            /** Format: int32 */
+            priceSom: number;
+            /** Format: int32 */
+            quantity: number;
         };
         CareMemosAppointmentMemo: {
             /** Format: int64 */
@@ -20522,6 +20651,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    price: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsControllerPrice"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyView"];
+                };
             };
         };
     };
@@ -34427,6 +34582,54 @@ export interface operations {
             };
         };
     };
+    sales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsServiceSaleView"][];
+                };
+            };
+        };
+    };
+    sell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsControllerSell"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsServiceSaleView"][];
+                };
+            };
+        };
+    };
     parse: {
         parameters: {
             query?: never;
@@ -39444,6 +39647,28 @@ export interface operations {
             };
         };
     };
+    options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsServiceGoods"][];
+                };
+            };
+        };
+    };
     receipt_2: {
         parameters: {
             query?: never;
@@ -40268,6 +40493,28 @@ export interface operations {
             };
         };
     };
+    cancel_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                saleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsServiceSaleView"][];
+                };
+            };
+        };
+    };
     delete_27: {
         parameters: {
             query?: never;
@@ -40288,7 +40535,7 @@ export interface operations {
             };
         };
     };
-    cancel_2: {
+    cancel_3: {
         parameters: {
             query?: never;
             header?: never;

@@ -14,7 +14,7 @@ const dmy = (date: string) => date.split('-').reverse().join('.')
 /**
  * Снимок по ссылке из бота, WhatsApp или QR у кресла (V270 бэкенда): /x#<секрет>. Секрет — во фрагменте: не уходит ни в
  * журнал nginx, ни в Referer. На странице только снимок, клиника, дата и «Скачать» — ни имени пациента, ни подписи к
- * снимку: пересланная ссылка ничего о человеке не скажет. Истёкшая, отозванная и неизвестная — одно «Ссылка устарела».
+ * снимку: пересланная ссылка ничего о человеке не скажет. PDF (скан, заключение КТ) — карточкой «Открыть PDF» и «Скачать». Истёкшая, отозванная и неизвестная — одно «Ссылка устарела».
  */
 export function XrayPage() {
   const token = xrayToken()
@@ -31,7 +31,9 @@ export function XrayPage() {
     })
   }, [token])
 
-  const title = page?.takenOn ? t('xrayTitle', { date: dmy(page.takenOn) }) : ''
+  // PDF (скан, заключение КТ) — карточка файла «Открыть PDF» вместо картинки: браузер откроет его своим просмотрщиком
+  const pdf = Boolean(page?.pdf)
+  const title = page?.takenOn ? t(pdf ? 'pdfTitle' : 'xrayTitle', { date: dmy(page.takenOn) }) : ''
   return (
     <main className="site-page review-page xray-page">
       <div className="lang-switch" role="group" aria-label="Тил / Язык">
@@ -48,11 +50,18 @@ export function XrayPage() {
           </header>
           <section className="review-ask" aria-labelledby="xray-title">
             <h1 id="xray-title">{title}</h1>
-            <a href={`/web/x/${token}/image`} target="_blank" rel="noreferrer" className="xray-image">
-              <img src={`/web/x/${token}/image`} alt={title} />
-            </a>
+            {pdf ? (
+              <a href={`/web/x/${token}/image`} target="_blank" rel="noreferrer" className="xray-file">
+                <span className="xray-file-icon" aria-hidden="true">PDF</span>
+                <span className="xray-file-text"><b>{t('pdfOpen')}</b><span className="hint small">{t('pdfHint')}</span></span>
+              </a>
+            ) : (
+              <a href={`/web/x/${token}/image`} target="_blank" rel="noreferrer" className="xray-image">
+                <img src={`/web/x/${token}/image`} alt={title} />
+              </a>
+            )}
             <a className="btn primary xray-download" href={`/web/x/${token}/image?download=true`} download>⬇ {t('xrayDownload')}</a>
-            {page.expiresAt && <p className="hint small">{t('xraySave', { date: dmy(dateOf(page.expiresAt)) })}</p>}
+            {page.expiresAt && <p className="hint small">{t(pdf ? 'pdfSave' : 'xraySave', { date: dmy(dateOf(page.expiresAt)) })}</p>}
           </section>
         </>
       )}

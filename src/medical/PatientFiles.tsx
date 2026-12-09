@@ -161,8 +161,8 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
               <span>{f.caption ?? kindName(f.kind)}</span>
               <span className="hint">{f.takenOn ? shortDate(`${f.takenOn}T12:00:00Z`) : ''}{f.createdBy ? ` · ${f.createdBy}` : ''}</span>
               {f.postText && <PostTextCopy text={f.postText} />}
-              {/* PDF пациенту не отправляем: страница ссылки и бот показывают снимок картинкой */}
-              {!isPdfView(f) && <FileSend patientId={patientId} file={f} phone={phone} />}
+              {/* PDF — тоже: в бот файлом, по ссылке — карточка «Открыть PDF» */}
+              <FileSend patientId={patientId} file={f} phone={phone} />
               {f.canDelete && (
                 <button type="button" className="link danger-link" onClick={() => void ask('Удалить снимок?').then((ok) => ok && remove.mutate(f.id))}>Удалить</button>
               )}

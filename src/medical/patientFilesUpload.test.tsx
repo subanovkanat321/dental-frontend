@@ -122,8 +122,8 @@ test('PDF: как есть, без миниатюры; «Фото зубов» �
   ] satisfies Schemas['PatientFilesView'][])))
   const block = renderFiles()
   expect(await within(block).findByRole('button', { name: 'Открыть PDF в новой вкладке: Заключение КТ' })).toHaveTextContent('PDF')
-  // PDF «Отправить пациенту» не предлагаем: бот и страница ссылки показывают картинку
-  expect(within(block).queryByRole('button', { name: /Отправить пациенту/ })).not.toBeInTheDocument()
+  // PDF тоже отправляют пациенту: в бот файлом, по ссылке — «Открыть PDF»
+  expect(within(block).getByRole('button', { name: /Отправить пациенту/ })).toBeInTheDocument()
 
   await userEvent.click(within(block).getByRole('button', { name: '📷 Фото зубов' }))
   await userEvent.upload(within(block).getByLabelText('Файлы снимков'), photo('kt.pdf', 'application/pdf'))

@@ -38,6 +38,10 @@ export const LINK_TEXTS: Record<Lang, Record<string, string>> = {
     xrayDownload: 'Скачать',
     xraySave: 'Нажмите «Скачать» — снимок сохранится на телефон. Ссылка действует до {date}.',
     xrayGone: 'Ссылка устарела — попросите клинику прислать снова.',
+    pdfTitle: 'Документ от {date}',
+    pdfOpen: 'Открыть PDF',
+    pdfHint: 'PDF-файл от клиники',
+    pdfSave: 'Нажмите «Скачать» — файл сохранится на телефон. Ссылка действует до {date}.',
     noConnection: 'Нет связи с сервером',
   },
   ky: {
@@ -72,6 +76,10 @@ export const LINK_TEXTS: Record<Lang, Record<string, string>> = {
     xrayDownload: 'Жүктөп алуу',
     xraySave: '«Жүктөп алуу» баскычын басыңыз — сүрөт телефонго сакталат. Шилтеме {date} чейин иштейт.',
     xrayGone: 'Шилтеменин мөөнөтү бүттү — клиникадан кайра жөнөтүүнү сураңыз.',
+    pdfTitle: '{date} күнкү документ',
+    pdfOpen: 'PDF ачуу',
+    pdfHint: 'Клиникадан PDF файл',
+    pdfSave: '«Жүктөп алуу» баскычын басыңыз — файл телефонго сакталат. Шилтеме {date} чейин иштейт.',
     noConnection: 'Сервер менен байланыш жок',
   },
 }

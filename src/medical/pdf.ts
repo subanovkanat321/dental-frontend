@@ -10,5 +10,5 @@ export const MAX_PDF_BYTES = 10 * 1024 * 1024
 
 export const isPdfFile = (f: File) => f.type === PDF_TYPE || /\.pdf$/i.test(f.name)
 
-/** Файл из списка — PDF: миниатюры нет (значок), «до / после» и «Отправить пациенту» — не для него. */
+/** Файл из списка — PDF: миниатюры нет (значок), в «до / после» не берём; «Отправить пациенту» — файлом и карточкой «Открыть PDF». */
 export const isPdfView = (f: Pick<FileView, 'contentType'>) => f.contentType === PDF_TYPE

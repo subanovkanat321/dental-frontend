@@ -23,7 +23,7 @@ test('секрет — только из фрагмента #<43 знака>', (
 test('/x#<секрет>: снимок, клиника, дата и «Скачать» — без имени пациента', async () => {
   window.history.replaceState(null, '', `/x#${TOKEN}`)
   server.use(http.get(`*/web/x/${TOKEN}`, () => HttpResponse.json({
-    clinic: 'Стоматология «Тест»', takenOn: '2026-11-20', expiresAt: '2026-12-27T06:00:00Z',
+    clinic: 'Стоматология «Тест»', takenOn: '2026-11-20', expiresAt: '2026-12-27T06:00:00Z', pdf: false,
   } satisfies Schemas['FileLinksPage'])))
   render(<XrayPage />)
   expect(await screen.findByRole('heading', { name: 'Снимок от 20.11.2026' })).toBeInTheDocument()
@@ -33,6 +33,19 @@ test('/x#<секрет>: снимок, клиника, дата и «Скача�
   expect(download).toHaveAttribute('download')
   expect(screen.getByText('Стоматология «Тест»')).toBeInTheDocument()
   expect(screen.getByText(/Ссылка действует до 27\.12\.2026/)).toBeInTheDocument()
+})
+
+test('PDF по ссылке — карточка «Открыть PDF» и «Скачать», без картинки', async () => {
+  window.history.replaceState(null, '', `/x#${TOKEN}`)
+  server.use(http.get(`*/web/x/${TOKEN}`, () => HttpResponse.json({
+    clinic: 'Стоматология «Тест»', takenOn: '2026-11-20', expiresAt: '2026-12-27T06:00:00Z', pdf: true,
+  } satisfies Schemas['FileLinksPage'])))
+  render(<XrayPage />)
+  expect(await screen.findByRole('heading', { name: 'Документ от 20.11.2026' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Открыть PDF/ })).toHaveAttribute('href', `/web/x/${TOKEN}/image`)
+  expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '⬇ Скачать' })).toHaveAttribute('href', `/web/x/${TOKEN}/image?download=true`)
+  expect(screen.getByText(/файл сохранится на телефон/)).toBeInTheDocument()
 })
 
 test('истекла или отозвана — «попросите клинику прислать снова»', async () => {
