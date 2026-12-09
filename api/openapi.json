@@ -19098,6 +19098,41 @@
         }
       }
     },
+    "/api/slots/nearest" : {
+      "get" : {
+        "tags" : [ "slot-controller" ],
+        "operationId" : "nearest_2",
+        "parameters" : [ {
+          "name" : "specialty",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "duration",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpecialtySlotsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/slots/month" : {
       "get" : {
         "tags" : [ "slot-controller" ],
@@ -40164,6 +40199,39 @@
           }
         },
         "required" : [ "end", "start" ]
+      },
+      "SpecialtySlotsDoctorSlot" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "specialty" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId", "startAt" ]
+      },
+      "SpecialtySlotsView" : {
+        "properties" : {
+          "specialties" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "slots" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SpecialtySlotsDoctorSlot"
+            }
+          }
+        },
+        "required" : [ "slots", "specialties" ]
       },
       "SlotServiceFreeDay" : {
         "properties" : {
