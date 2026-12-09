@@ -177,3 +177,96 @@ test('кабинет и экраны Mini App держат «Мою улыбку
   await waitFor(() => expect(client.getQueryData(['patient-smile'])).toBeTruthy())
   expect(client.getQueryData(['smile'])).toBeUndefined()
 })
+
+test('«Выйти везде»: после подтверждения сервер гасит все входы в кабинет, браузер — на страницу входа', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  let header: string | null = null
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.post('*/api/patient/logout-all', ({ request }) => {
+      header = request.headers.get('X-Dental-Web')
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const assign = vi.fn()
+  vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign })
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  renderApp()
+  const button = await screen.findByRole('button', { name: /Выйти везде/ })
+  expect(screen.getByText(/во всех браузерах и в приложении Tish — если открывали/)).toBeInTheDocument()
+  await userEvent.click(button)
+  expect(header).toBeNull()
+  await userEvent.click(button)
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('/me'))
+  expect(header).toBe('1')
+  expect(confirm).toHaveBeenCalledTimes(2)
+  vi.restoreAllMocks()
+})
+
+test('«Выйти везде» в Telegram: гаснут входы в браузерах, сам кабинет в Telegram остаётся — «Готово»', async () => {
+  window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {} } }
+  window.history.replaceState(null, '', '/?screen=cabinet')
+  patientData()
+  let called = false
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me({ patientLogin: undefined }))),
+    http.post('*/api/patient/logout-all', () => { called = true; return new HttpResponse(null, { status: 204 }) }),
+  )
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Выйти везде/ }))
+  expect(await screen.findByText('Готово: кабинет закрыт во всех браузерах и в приложении.')).toBeInTheDocument()
+  expect(called).toBe(true)
+  vi.restoreAllMocks()
+})
+
+test('«Оплаты и документы»: оплаты с квитанцией текстом, договор со сканом — скачать', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  let receiptAsked = 0
+  let scanAsked = 0
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/documents', () => HttpResponse.json({
+      payments: [
+        { appointmentId: 41, startAt: '2026-11-20T06:00:00Z', clinicId: 1, clinicName: 'Стоматология «Тест»', serviceName: 'Лечение кариеса',
+          doctorName: 'Айгерим Садыкова', chargeSom: 12000, paidSom: 4000, debtSom: 8000, payments: [{ paidAt: '2026-11-20T06:30:00Z', amountSom: 4000, method: 'CARD' }],
+          receiptNumber: 123 },
+        { appointmentId: 40, startAt: '2026-10-01T06:00:00Z', clinicId: 2, clinicName: 'Улыбка Б', serviceName: 'Осмотр', chargeSom: 1500, paidSom: 1500, debtSom: 0, payments: [] },
+      ],
+      contracts: [
+        { id: 7, clinicId: 1, clinicName: 'Стоматология «Тест»', title: 'Договор и согласие', signedOn: '2026-11-20', scanType: 'application/pdf' },
+        { id: 8, clinicId: 2, clinicName: 'Улыбка Б', title: 'Договор Б', signedOn: '2026-10-01' },
+      ],
+    } satisfies Schemas['PatientDocumentsView'])),
+    http.get('*/api/patient/documents/receipts/41', () => {
+      receiptAsked++
+      return HttpResponse.json({ text: 'Квитанция № 000123\nОплачено: 4 000 сом\nОсталось оплатить: 8 000 сом' } satisfies Schemas['PatientDocumentsReceipt'])
+    }),
+    http.get('*/api/patient/documents/contracts/7/scan', () => {
+      scanAsked++
+      return new HttpResponse('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } })
+    }),
+  )
+  const { createObjectURL, revokeObjectURL } = URL
+  Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() })
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Оплаты и документы' })
+  expect(within(band).getByText('Оплачено 4 000 сом')).toBeInTheDocument()
+  expect(within(band).getByText('осталось 8 000 сом')).toBeInTheDocument()
+  expect(within(band).getByText('оплачено полностью')).toBeInTheDocument()
+  expect(within(band).getByText(/бумажный экземпляр хранится в клинике/)).toBeInTheDocument()
+  expect(receiptAsked).toBe(0)
+
+  await userEvent.click(within(band).getByRole('button', { name: 'Квитанция № 000123' }))
+  expect(await within(band).findByLabelText('Квитанция')).toHaveTextContent('Осталось оплатить: 8 000 сом')
+  expect(receiptAsked).toBe(1)
+
+  await userEvent.click(within(band).getByRole('button', { name: 'Скачать' }))
+  await waitFor(() => expect(click).toHaveBeenCalled())
+  expect(scanAsked).toBe(1)
+  Object.assign(URL, { createObjectURL, revokeObjectURL })
+  vi.restoreAllMocks()
+})

@@ -173,6 +173,7 @@ body.cab-body { background: var(--page); }
 
 .cab-footer { display: grid; gap: 8px; justify-items: center; text-align: center; padding-top: 32px; color: var(--hint); font-size: 13px; }
 .cab-footer p { max-width: 60ch; }
+.cab-exit { display: grid; gap: 6px; justify-items: center; margin-top: 8px; }
 
 /* «Ссылка устарела» */
 .cab-stale { display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box; }
@@ -197,3 +198,19 @@ body.cab-body { background: var(--page); }
   .cab-timeline { grid-template-columns: minmax(0, 1fr); max-width: 820px; }
 }
 .cab-bonus-card { margin-top: 16px; padding: 20px; max-width: 520px; }
+
+/* «Оплаты и документы» */
+.cab-docs { display: grid; gap: 12px; }
+.cab-doc { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: start; padding: 18px; }
+.cab-doc > .cab-btn { grid-column: 2; justify-self: start; }
+.cab-doc-body { display: grid; gap: 4px; min-width: 0; }
+.cab-doc-body h3 { font-size: 16px; }
+.cab-doc-sum { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.cab-doc-debt { color: var(--wait-ink); font-weight: 600; }
+.cab-receipt { display: grid; gap: 6px; margin-top: 8px; justify-items: start; }
+.cab-receipt-text { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); white-space: pre-wrap; word-break: break-word;
+  font: inherit; font-size: 13px; line-height: 1.5; max-width: 100%; box-sizing: border-box; }
+@media (min-width: 720px) {
+  .cab-doc { grid-template-columns: auto 1fr auto; align-items: center; }
+  .cab-doc > .cab-btn { grid-column: 3; justify-self: end; }
+}

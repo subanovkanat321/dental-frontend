@@ -489,3 +489,9 @@
 .print-sheet .act-note {
   margin: 12px 0 0;
 }
+
+/* «🖨 Распечатать день» (schedule/DayPrint): расписание таблицей — время и телефон не переносятся */
+.print-sheet .day-print-title { margin: 8px 0 4px; font: 600 1.2em/1.3 'Tish Display', 'Golos Text', sans-serif; }
+.print-sheet .day-print-table .nowrap { white-space: nowrap; }
+.print-sheet .day-print-table tr { break-inside: avoid; }
+.print-sheet .day-print-count { margin: 4px 0 0; color: #555; font-size: .9em; }
