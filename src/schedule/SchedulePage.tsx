@@ -434,7 +434,10 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
     const first = firstBookable()
     if (!first) return
     setCallsOpen(false)
-    const slot: Slot = { doctorId: first.id, date: date < today ? today : date, minutes: null, soft: true }
+    // «Записать позже» (V383): врач, услуга и примерный день из обращения — если к врачу можно записать и день не прошёл
+    const wanted = l.wantDoctorId != null ? bookable.find((d) => d.id === l.wantDoctorId) : undefined
+    const day = l.wantOn && l.wantOn >= today ? l.wantOn : date < today ? today : date
+    const slot: Slot = { doctorId: wanted?.id ?? first.id, date: day, minutes: null, soft: wanted == null, serviceId: l.wantServiceId ?? undefined }
     if (l.patientId != null) {
       setSide({ kind: 'new', slot, leadId: l.id, patient: { id: l.patientId, fullName: l.patientName ?? l.fullName ?? '', phone: l.phone, telegram: false } })
     } else setSide({ kind: 'new', slot, leadId: l.id, contact: { fullName: l.fullName ?? '', phone: l.phone ?? '' } })

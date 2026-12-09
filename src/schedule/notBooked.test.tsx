@@ -5,9 +5,10 @@ import { afterEach, expect, test } from 'vitest'
 
 import type { Schemas } from '../api/client'
 import { addDays, slotInstant, todayIn } from '../lib/time'
-import { appointment, me, openBooked, renderApp, pickTime } from '../test/fixtures'
+import { appointment, me, openBooked, renderApp, pickTime, servicesChosen } from '../test/fixtures'
+import { choose } from '../test/select'
 import { server } from '../test/server'
-import { callbacksOn, savedText } from './callbacksModel'
+import { callbacksOn, laterText, savedText } from './callbacksModel'
 import { linkHash, readDeepLink } from '../lib/deepLink'
 
 type Lead = Schemas['LeadView']
@@ -105,6 +106,56 @@ test('«Спросил цену» у найденного пациента — �
   expect(await screen.findByRole('status')).toHaveTextContent('Сохранено: спросил цену')
   expect(sent).toEqual([{ url: 'lead', body: { patientId: 7, fullName: 'Нурлан Тестов', channel: 'CALL', wish: 'Спросил цену', status: 'THINKING' } }])
   expect(savedText('refused', todayIn())).toBe('Сохранено: отказался')
+})
+
+test('«Записать позже»: врач и услуга из формы, примерный день и время — в обращении', async () => {
+  const sent = backend({ found: [nurlan] })
+  server.use(http.get('*/api/service-types', () => HttpResponse.json([
+    { id: 3, name: 'Осмотр', durationMinutes: 30, priceSom: 500, active: true },
+    { id: 4, name: 'Чистка', durationMinutes: 60, priceSom: 2500, active: true },
+  ] satisfies Schemas['ServiceTypeView'][])))
+  const panel = await openNew()
+  await userEvent.type(within(panel).getByRole('searchbox', { name: 'Имя или номер' }), 'Нур')
+  await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан Тестов/ }))
+  await userEvent.click(within(panel).getByRole('switch', { name: /Не записался/ }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Записать позже' }))
+  const later = within(panel).getByRole('group', { name: 'Записать позже' })
+  await choose(within(later).getByRole('combobox', { name: 'Врач' }), 'Дастан Т.')
+  await choose(within(later).getByRole('combobox', { name: 'Услуга' }), 'Чистка')
+  await userEvent.type(within(later).getByRole('textbox', { name: /Время/ }), 'после 18:00')
+  await userEvent.click(within(panel).getByRole('button', { name: 'Сохранить обращение' }))
+  expect(await screen.findByRole('status')).toHaveTextContent('Сохранено: записать позже, напомним завтра')
+  const tomorrow = addDays(todayIn(), 1)
+  expect(sent).toEqual([{ url: 'lead', body: { patientId: 7, fullName: 'Нурлан Тестов', channel: 'CALL', status: 'THINKING',
+    callbackAt: slotInstant(tomorrow, 600), wantDoctorId: 2, wantServiceId: 4, wantOn: tomorrow, wantTime: 'после 18:00' } }])
+})
+
+test('«Записать позже» в списке и «Записать» — врач, услуга и день из обращения', async () => {
+  const day = addDays(todayIn(), 2)
+  const want = { patientId: 7, patientName: 'Нурлан Тестов', due: true, callbackAt: new Date().toISOString(),
+    wantDoctorId: 2, wantDoctorName: 'Дастан Т.', wantServiceId: 4, wantServiceName: 'Чистка', wantOn: day, wantTime: 'после 18:00' }
+  backend({ leads: [lead(6, want)] })
+  const slotsAsked: string[] = []
+  server.use(
+    http.get('*/api/leads/6', () => HttpResponse.json(lead(6, want))),
+    http.get('*/api/appointments/by-patient/7', () => HttpResponse.json({ patient: nurlan, done: 0, noShow: 0, cancelled: 0, upcoming: [], past: [] })),
+    http.get('*/api/service-types', () => HttpResponse.json([{ id: 4, name: 'Чистка', durationMinutes: 60, priceSom: 2500, active: true }] satisfies Schemas['ServiceTypeView'][])),
+    http.get('*/api/slots', ({ request }) => {
+      slotsAsked.push(new URL(request.url).search)
+      return HttpResponse.json({ workingDay: true, breaks: [], starts: [], free: [] })
+    }),
+  )
+  window.location.hash = '/patients/calls'
+  renderApp()
+  const item = within(await screen.findByRole('region', { name: 'Перезвонить' })).getByRole('listitem', { name: 'Нурлан Тестов' })
+  expect(item).toHaveTextContent('Записать позже: Дастан Т. · Чистка · ~послезавтра, после 18:00')
+  await userEvent.click(within(item).getByRole('button', { name: 'Записать' }))
+  const form = await screen.findByRole('complementary', { name: 'Новая запись' })
+  await waitFor(() => expect(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: 'Дастан Т.' })).toHaveAttribute('aria-pressed', 'true'))
+  await waitFor(() => expect(servicesChosen(form)).toHaveTextContent('Чистка'))
+  await waitFor(() => expect(slotsAsked.some((q) => q.includes(`date=${day}`) && q.includes('doctorId=2'))).toBe(true))
+  expect(laterText({ wantTime: 'утром' }, todayIn())).toBe('Записать позже: утром')
+  expect(laterText({}, todayIn())).toBeNull()
 })
 
 test('ассистенту переключателя «Не записался» нет', async () => {

@@ -11552,6 +11552,11 @@ export interface components {
             doctorId?: number;
             doctorName?: string;
         };
+        SalaryControllerSectionPercent: {
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            percent?: number;
+        };
         SalaryControllerTerms: {
             percent?: number;
             /** Format: int64 */
@@ -11565,6 +11570,7 @@ export interface components {
             /** Format: int32 */
             rentDay?: number;
             percentAfterCosts?: boolean;
+            sections?: components["schemas"]["SalaryControllerSectionPercent"][];
         };
         SalaryControllerSalaryRow: {
             /** Format: int64 */
@@ -11617,6 +11623,18 @@ export interface components {
             materialsSom: number;
             /** Format: int64 */
             percentBaseSom: number;
+            sections?: components["schemas"]["SalaryControllerSection"][];
+        };
+        SalaryControllerSection: {
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            label?: string;
+            percent?: number;
+            own: boolean;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int64 */
+            earnedSom: number;
         };
         TimesheetControllerNormRequest: {
             /** Format: int64 */
@@ -12898,6 +12916,13 @@ export interface components {
             /** @enum {string} */
             status?: "NEW" | "NO_ANSWER" | "THINKING" | "BOOKED" | "REFUSED";
             reason?: string;
+            /** Format: int64 */
+            wantDoctorId?: number;
+            /** Format: int64 */
+            wantServiceId?: number;
+            /** Format: date */
+            wantOn?: string;
+            wantTime?: string;
         };
         LeadView: {
             /** Format: int64 */
@@ -12933,6 +12958,15 @@ export interface components {
             closedAt?: string;
             statusTitle: string;
             mine: boolean;
+            /** Format: int64 */
+            wantDoctorId?: number;
+            wantDoctorName?: string;
+            /** Format: int64 */
+            wantServiceId?: number;
+            wantServiceName?: string;
+            /** Format: date */
+            wantOn?: string;
+            wantTime?: string;
         };
         LabDraft: {
             name: string;

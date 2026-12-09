@@ -26296,6 +26296,17 @@
         },
         "required" : [ "inStock", "quantity", "supplyId" ]
       },
+      "SalaryControllerSectionPercent" : {
+        "properties" : {
+          "group" : {
+            "type" : "string",
+            "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+          },
+          "percent" : {
+            "type" : "number"
+          }
+        }
+      },
       "SalaryControllerTerms" : {
         "properties" : {
           "percent" : {
@@ -26325,6 +26336,12 @@
           },
           "percentAfterCosts" : {
             "type" : "boolean"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalaryControllerSectionPercent"
+            }
           }
         }
       },
@@ -26437,9 +26454,41 @@
           "percentBaseSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalaryControllerSection"
+            }
           }
         },
         "required" : [ "baseAccruedSom", "baseSom", "byTimesheet", "dueSom", "earnedSom", "expensesSom", "former", "labNoExpenseSom", "labPercent", "labSom", "materialsSom", "owesSom", "paidSom", "percentAfterCosts", "percentBaseSom", "rentFixedSom", "rentReceivedSom", "rentSom", "rentWaiting", "revenueSom" ]
+      },
+      "SalaryControllerSection" : {
+        "properties" : {
+          "group" : {
+            "type" : "string",
+            "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "percent" : {
+            "type" : "number"
+          },
+          "own" : {
+            "type" : "boolean"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "earnedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "earnedSom", "own", "revenueSom" ]
       },
       "TimesheetControllerNormRequest" : {
         "properties" : {
@@ -29638,6 +29687,21 @@
           },
           "reason" : {
             "type" : "string"
+          },
+          "wantDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantServiceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "wantTime" : {
+            "type" : "string"
           }
         }
       },
@@ -29719,6 +29783,27 @@
           },
           "mine" : {
             "type" : "boolean"
+          },
+          "wantDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantDoctorName" : {
+            "type" : "string"
+          },
+          "wantServiceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantServiceName" : {
+            "type" : "string"
+          },
+          "wantOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "wantTime" : {
+            "type" : "string"
           }
         },
         "required" : [ "channel", "createdAt", "createdByName", "due", "id", "mine", "overdue", "responsibleId", "responsibleName", "status", "statusTitle", "updatedAt" ]
