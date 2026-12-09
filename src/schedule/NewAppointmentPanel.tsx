@@ -19,6 +19,7 @@ import { ChairTimeHint } from './ChairTimeHint'
 import { useChairChoice } from './chairChoice'
 import { DurationField } from './DurationField'
 import { TimePicker } from './TimePicker'
+import { NearestBySpecialty } from './NearestBySpecialty'
 import { refreshAppointmentData } from './useAppointmentAction'
 import { editableDoctors, isAssistant, seesAllMoney } from '../lib/roles'
 import { DateInput } from '../layout/DateInput'
@@ -852,6 +853,11 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
               {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
             </Select>
           </label>
+        )}
+        {/* «Ближайшие свободные» у врачей (по специальности) — ссылкой, раскрывается по нажатию: врач, день и время сразу */}
+        {!walkIn && doctors.length > 1 && (
+          <NearestBySpecialty duration={duration} doctors={doctors}
+            onPick={(id, day, t) => { pickDoctor(id); touch('time'); setDate(day); setTime(t); reveal(submitRef.current, true) }} />
         )}
         {/* Пришёл без записи — чипом «⚡ Сейчас» в строке «Когда»: сегодня, эта минута, врач по умолчанию */}
         <div className="field now-pick">

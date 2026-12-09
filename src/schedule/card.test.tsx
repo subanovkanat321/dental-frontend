@@ -171,6 +171,13 @@ test('ребёнка записала мама из бота — в карточ
   expect(within(panel).queryByText('Запись через бота')).toBeNull()
 })
 
+test('записал сотрудник — в карточке «Записал(а): …» (V360 бэкенда)', async () => {
+  backend(appointment(10, 1, '10:00', 'Нурлан Т.', { version: 1, createdBy: 'Айгуль Регистратор' }))
+  renderApp()
+  const panel = await open(/Нурлан Т\./)
+  expect(within(panel).getByText('Записал(а): Айгуль Регистратор')).toBeInTheDocument()
+})
+
 test('«Приём состоялся» по ошибке — «Записан» (вернуть в запланированные); с оплатой — серый пункт с причиной', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
   const sent = backend(appointment(10, 1, '00:05', 'Бакыт М.', { version: 1, status: 'DONE' }))

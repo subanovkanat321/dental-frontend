@@ -19135,6 +19135,41 @@
         }
       }
     },
+    "/api/slots/nearest" : {
+      "get" : {
+        "tags" : [ "slot-controller" ],
+        "operationId" : "nearest_2",
+        "parameters" : [ {
+          "name" : "specialty",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "duration",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpecialtySlotsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/slots/month" : {
       "get" : {
         "tags" : [ "slot-controller" ],
@@ -19708,6 +19743,14 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }, {
+          "name" : "doctorsOnly",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
           }
         } ],
         "responses" : {
@@ -24961,6 +25004,9 @@
           },
           "viaWhatsApp" : {
             "type" : "boolean"
+          },
+          "createdBy" : {
+            "type" : "string"
           },
           "refundedSom" : {
             "type" : "integer",
@@ -33683,6 +33729,9 @@
           "clinicId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "doctorsOnly" : {
+            "type" : "boolean"
           }
         }
       },
@@ -33705,6 +33754,9 @@
           },
           "clinicName" : {
             "type" : "string"
+          },
+          "doctorsOnly" : {
+            "type" : "boolean"
           },
           "sentByMe" : {
             "type" : "boolean"
@@ -33730,7 +33782,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "app", "audience", "id", "recipients", "sentAt", "sentByMe", "telegram", "text" ]
+        "required" : [ "app", "audience", "doctorsOnly", "id", "recipients", "sentAt", "sentByMe", "telegram", "text" ]
       },
       "PublicReviewControllerReset" : {
         "properties" : {
@@ -40257,6 +40309,39 @@
           }
         },
         "required" : [ "end", "start" ]
+      },
+      "SpecialtySlotsDoctorSlot" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "specialty" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId", "startAt" ]
+      },
+      "SpecialtySlotsView" : {
+        "properties" : {
+          "specialties" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "slots" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SpecialtySlotsDoctorSlot"
+            }
+          }
+        },
+        "required" : [ "slots", "specialties" ]
       },
       "SlotServiceFreeDay" : {
         "properties" : {
@@ -47086,9 +47171,43 @@
           "avgCheckSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "creators" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OwnerReportsCreatorRow"
+            }
           }
         },
-        "required" : [ "booked", "cancelled", "continued", "done", "from", "money", "newPatients", "noShow", "patients", "returningPatients", "to", "waiting" ]
+        "required" : [ "booked", "cancelled", "continued", "creators", "done", "from", "money", "newPatients", "noShow", "patients", "returningPatients", "to", "waiting" ]
+      },
+      "OwnerReportsCreatorRow" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "STAFF", "SELF", "UNKNOWN" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "booked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cancelled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noShow" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "booked", "cancelled", "done", "kind", "noShow" ]
       },
       "ChairOptionView" : {
         "properties" : {

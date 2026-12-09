@@ -168,7 +168,46 @@ function ConversionBody({ c }: { c: Schemas['OwnerReportsConversionView'] }) {
         )}
       </dl>
       <p className="hint small">Продолжили — после визита записаны снова или план лечения в работе. Средний чек — оплачено за состоявшиеся приёмы (со скидкой), делённое на оплаченные приёмы.</p>
+      <CreatorsTable rows={c.creators ?? []} />
     </>
+  )
+}
+
+const CREATOR_TITLE: Record<Schemas['OwnerReportsCreatorRow']['kind'], string> = {
+  STAFF: 'сотрудник',
+  SELF: 'Сами записались',
+  UNKNOWN: 'Не записано кто',
+}
+
+/**
+ * «Кто записал» (V360 бэкенда): по администраторам и врачам — записали → пришли → отменили / не пришли; ниже — самозапись
+ * и старые записи без автора. Сотрудников нет (все записи до V360 или самозапись) — блока нет.
+ */
+function CreatorsTable({ rows }: { rows: Schemas['OwnerReportsCreatorRow'][] }) {
+  if (!rows.some((r) => r.kind === 'STAFF')) return null
+  return (
+    <div className="creators" aria-label="Кто записал">
+      <h3 className="load-sub">Кто записал</h3>
+      <div className="table-scroll">
+        <table className="table" aria-label="Кто записал, таблица">
+          <thead>
+            <tr><th>Кто</th><th className="r">Записал</th><th className="r">Пришли</th><th className="r">Отменили</th><th className="r">Не пришли</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={`${r.kind}-${r.name ?? i}`}>
+                <td>{r.kind === 'STAFF' ? r.name : <span className="hint">{CREATOR_TITLE[r.kind]}</span>}</td>
+                <td className="num r">{r.booked}</td>
+                <td className="num r">{r.done}{r.booked ? <span className="hint"> · {Math.round((r.done / r.booked) * 100)}%</span> : null}</td>
+                <td className="num r">{r.cancelled}</td>
+                <td className="num r">{r.noShow}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="hint small">По записям периода: кто нажал «Записать». Автор запоминается с 9 декабря 2026 — у старых записей «не записано кто».</p>
+    </div>
   )
 }
 
