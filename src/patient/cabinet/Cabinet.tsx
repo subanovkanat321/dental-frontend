@@ -10,6 +10,7 @@ import { useReveal } from '../../site/motion'
 import { dateYear, initials, normalizeLang, serviceEmoji, whenAt, type Lang } from '../i18n'
 import { cabinetText, toothStateText, type CT } from './texts'
 import { BonusCard } from '../BonusCard'
+import { Documents } from './Documents'
 import { translator } from '../i18n'
 import { waLink } from '../../lib/phone'
 import './cabinet.css'
@@ -198,6 +199,8 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
             )}
           </Band>
         )}
+
+        <Documents t={t} lang={lang} />
 
         <footer className="cab-footer">
           <p>{t('privacy')}</p>

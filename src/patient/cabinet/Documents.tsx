@@ -1,0 +1,101 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+
+import { api, unwrap, type Schemas } from '../../api/client'
+import { download } from '../../lib/download'
+import { dateOf, somText } from '../../lib/time'
+import { dateYear, type Lang } from '../i18n'
+import type { CT } from './texts'
+
+type Payment = Schemas['PatientDocumentsPayment']
+type Contract = Schemas['PatientDocumentsContract']
+
+/**
+ * «Оплаты и документы» в кабинете: оплаченные приёмы с квитанцией и подписанный договор (с согласием на лечение) — только
+ * свои карточки пациента, во всех клиниках (сервер сам отбирает их по Telegram; id из ответа он только сверяет). Квитанция —
+ * текстом, как её присылает клиника; скан договора — файлом, через тот же вход, что весь кабинет (в Telegram — подпись Mini
+ * App, в браузере — cookie). Пусто — раздела нет.
+ */
+export function Documents({ t, lang }: { t: CT; lang: Lang }) {
+  const docs = useQuery({ queryKey: ['patient-documents'], queryFn: () => unwrap(api.GET('/api/patient/documents')) })
+  const payments = docs.data?.payments ?? []
+  const contracts = docs.data?.contracts ?? []
+  if (!payments.length && !contracts.length) return null
+  return (
+    <section className="cab-band" id="documents" aria-labelledby="cab-documents">
+      <p className="cab-eyebrow">{t('docsEyebrow')}</p>
+      <h2 id="cab-documents">{t('docsTitle')}</h2>
+      <div className="cab-docs">
+        {contracts.map((c) => <ContractItem key={c.id} c={c} t={t} lang={lang} />)}
+        {payments.map((p) => <PaymentItem key={p.appointmentId} p={p} t={t} lang={lang} />)}
+      </div>
+    </section>
+  )
+}
+
+function ContractItem({ c, t, lang }: { c: Contract; t: CT; lang: Lang }) {
+  const [failed, setFailed] = useState(false)
+  const ext = c.scanType === 'application/pdf' ? 'pdf' : c.scanType === 'image/png' ? 'png' : 'jpg'
+  return (
+    <article className="cab-glass cab-doc">
+      <span className="cab-card-icon" aria-hidden="true">📄</span>
+      <div className="cab-doc-body">
+        <h3>{c.title}</h3>
+        <p className="cab-muted">{[c.clinicName, c.signedOn && t('docSigned', { date: dateYear(lang, c.signedOn) })].filter(Boolean).join(' · ')}</p>
+        {!c.scanType && <p className="cab-small">{t('docPaper')}</p>}
+        {failed && <p className="cab-small" role="alert">{t('docError')}</p>}
+      </div>
+      {c.scanType && (
+        <button type="button" className="cab-btn small"
+          onClick={() => { setFailed(false); download(`/api/patient/documents/contracts/${c.id}/scan`, `dogovor.${ext}`).catch(() => setFailed(true)) }}>
+          {t('docDownload')}
+        </button>
+      )}
+    </article>
+  )
+}
+
+function PaymentItem({ p, t, lang }: { p: Payment; t: CT; lang: Lang }) {
+  const [open, setOpen] = useState(false)
+  const receipt = useQuery({
+    queryKey: ['patient-receipt', p.appointmentId],
+    queryFn: () => unwrap(api.GET('/api/patient/documents/receipts/{appointmentId}', { params: { path: { appointmentId: p.appointmentId } } })),
+    enabled: open,
+  })
+  const saveText = (text: string) => {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `kvitanciya-${p.receiptNumber ?? p.appointmentId}.txt`
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
+  return (
+    <article className="cab-glass cab-doc">
+      <span className="cab-card-icon" aria-hidden="true">🧾</span>
+      <div className="cab-doc-body">
+        <h3>{p.serviceName || t('visit')}</h3>
+        <p className="cab-muted">{[p.startAt && dateYear(lang, dateOf(p.startAt)), p.clinicName, p.doctorName].filter(Boolean).join(' · ')}</p>
+        <p className="cab-doc-sum">
+          <b>{t('docPaid', { sum: somText(p.paidSom) })}</b>
+          {p.debtSom > 0 ? <span className="cab-doc-debt">{t('docDebt', { sum: somText(p.debtSom) })}</span> : <span className="cab-small">{t('docPaidFull')}</span>}
+        </p>
+        {open && (
+          <div className="cab-receipt">
+            {receipt.isPending ? <p className="cab-muted">{t('loading')}</p>
+              : receipt.isError ? <p className="cab-small" role="alert">{t('docError')}</p>
+                : <>
+                  <pre className="cab-receipt-text" aria-label={t('docReceipt')}>{receipt.data.text}</pre>
+                  <button type="button" className="cab-link" onClick={() => saveText(receipt.data.text ?? '')}>{t('docSave')}</button>
+                </>}
+          </div>
+        )}
+      </div>
+      <button type="button" className="cab-btn small" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {open ? t('docHide') : p.receiptNumber ? t('docReceiptN', { n: String(p.receiptNumber).padStart(6, '0') }) : t('docReceipt')}
+      </button>
+    </article>
+  )
+}

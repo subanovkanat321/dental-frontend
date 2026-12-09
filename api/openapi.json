@@ -20959,6 +20959,79 @@
         }
       }
     },
+    "/api/patient/documents" : {
+      "get" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "view_8",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientDocumentsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/documents/receipts/{appointmentId}" : {
+      "get" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "receipt",
+        "parameters" : [ {
+          "name" : "appointmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientDocumentsReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/documents/contracts/{id}/scan" : {
+      "get" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "scan_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/deposit" : {
       "get" : {
         "tags" : [ "patient-booking-controller" ],
@@ -21732,7 +21805,7 @@
     "/api/finance/month-report" : {
       "get" : {
         "tags" : [ "month-report-controller" ],
-        "operationId" : "view_8",
+        "operationId" : "view_9",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -22317,7 +22390,7 @@
     "/api/clinic/pay" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "view_9",
+        "operationId" : "view_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22917,7 +22990,7 @@
     "/api/appointments/{id}/receipt" : {
       "get" : {
         "tags" : [ "receipt-controller" ],
-        "operationId" : "receipt",
+        "operationId" : "receipt_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -22983,7 +23056,7 @@
     "/api/appointments/{id}/deposit/receipt" : {
       "get" : {
         "tags" : [ "deposit-controller" ],
-        "operationId" : "receipt_1",
+        "operationId" : "receipt_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -43152,6 +43225,120 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "PatientDocumentsContract" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "signedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "scanType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicId", "id" ]
+      },
+      "PatientDocumentsPaid" : {
+        "properties" : {
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          }
+        },
+        "required" : [ "amountSom" ]
+      },
+      "PatientDocumentsPayment" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "chargeSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsPaid"
+            }
+          },
+          "receiptNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "appointmentId", "chargeSom", "clinicId", "debtSom", "paidSom" ]
+      },
+      "PatientDocumentsView" : {
+        "properties" : {
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsPayment"
+            }
+          },
+          "contracts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsContract"
+            }
+          }
+        }
+      },
+      "PatientDocumentsReceipt" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        }
       },
       "DepositsForPatient" : {
         "properties" : {
