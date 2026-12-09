@@ -804,7 +804,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/patients/{patientId}/plan/installments/{id}/paid": {
+    "/api/patients/{patientId}/plan/installments/{installmentId}/paid": {
         parameters: {
             query?: never;
             header?: never;
@@ -4687,6 +4687,22 @@ export interface paths {
         put?: never;
         post: operations["joinWaitlist"];
         delete: operations["leaveWaitlist"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patient/visits/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rate_1"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -14740,6 +14756,12 @@ export interface components {
         SearchPatientsRequest: {
             query?: string;
         };
+        MySmileRate: {
+            /** Format: int32 */
+            rating?: number;
+            comment?: string;
+            published?: boolean;
+        };
         PatientBookingControllerTimeRequest: {
             /** Format: int64 */
             serviceTypeId: number;
@@ -18200,6 +18222,7 @@ export interface components {
             self: boolean;
             report?: string;
             teeth?: components["schemas"]["MySmileTooth"][];
+            canRate: boolean;
         };
         PatientReferralsPatientLink: {
             enabled: boolean;
@@ -21524,7 +21547,7 @@ export interface operations {
             header?: never;
             path: {
                 patientId: number;
-                id: number;
+                installmentId: number;
             };
             cookie?: never;
         };
@@ -29616,6 +29639,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rate_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MySmileRate"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

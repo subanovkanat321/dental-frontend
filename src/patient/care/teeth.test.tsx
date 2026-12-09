@@ -33,13 +33,13 @@ const smile: Smile = {
   reminders: false, checkups: [],
   clinics: [
     { clinicId: 1, name: 'Стоматология «Тест»', current: true, canBook: true, upcoming: [], visits: [
-      { id: 2, startAt: '2026-10-05T05:00:00Z', serviceName: 'Пломба', doctorName: 'Айгерим Тестова', patientName: 'Жылдыз Тестова', self: true,
+      { id: 2, canRate: false, startAt: '2026-10-05T05:00:00Z', serviceName: 'Пломба', doctorName: 'Айгерим Тестова', patientName: 'Жылдыз Тестова', self: true,
         teeth: [{ number: 36, state: 'FILLING' }] },
-      { id: 3, startAt: '2026-10-06T05:00:00Z', serviceName: 'Осмотр ребёнка', doctorName: 'Айгерим Тестова', patientName: 'Айсулуу Тестова', self: false,
+      { id: 3, canRate: false, startAt: '2026-10-06T05:00:00Z', serviceName: 'Осмотр ребёнка', doctorName: 'Айгерим Тестова', patientName: 'Айсулуу Тестова', self: false,
         teeth: [{ number: 54, state: 'CARIES' }] },
     ] },
     { clinicId: 2, name: 'Улыбка Б', current: false, canBook: true, upcoming: [], visits: [
-      { id: 1, startAt: '2026-03-01T05:00:00Z', serviceName: 'Лечение кариеса', doctorName: 'Бакыт Б.', patientName: 'Жылдыз Тестова', self: true,
+      { id: 1, canRate: false, startAt: '2026-03-01T05:00:00Z', serviceName: 'Лечение кариеса', doctorName: 'Бакыт Б.', patientName: 'Жылдыз Тестова', self: true,
         teeth: [{ number: 36, state: 'TREATING' }, { number: 11, state: 'FILLING' }] },
     ] },
   ],

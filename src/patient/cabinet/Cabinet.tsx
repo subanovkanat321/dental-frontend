@@ -11,6 +11,7 @@ import { dateYear, initials, normalizeLang, serviceEmoji, whenAt, type Lang } fr
 import { cabinetText, toothStateText, type CT } from './texts'
 import { BonusCard } from '../BonusCard'
 import { Documents } from './Documents'
+import { RateVisit } from './RateVisit'
 import { translator } from '../i18n'
 import { waLink } from '../../lib/phone'
 import './cabinet.css'
@@ -404,6 +405,7 @@ function VisitItem({ v, c, t, lang, showWho }: { v: Visit; c: Clinic; t: CT; lan
             {open && <p className="cab-report-text">{v.report}</p>}
           </div>
         )}
+        {v.canRate && <RateVisit id={v.id} t={t} />}
       </article>
     </li>
   )

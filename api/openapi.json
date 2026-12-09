@@ -2388,7 +2388,7 @@
         }
       }
     },
-    "/api/patients/{patientId}/plan/installments/{id}/paid" : {
+    "/api/patients/{patientId}/plan/installments/{installmentId}/paid" : {
       "put" : {
         "tags" : [ "plan-installment-controller" ],
         "operationId" : "paid",
@@ -2401,7 +2401,7 @@
             "format" : "int64"
           }
         }, {
-          "name" : "id",
+          "name" : "installmentId",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -12359,6 +12359,36 @@
             "format" : "int64"
           }
         } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/patient/visits/{id}/review" : {
+      "post" : {
+        "tags" : [ "smile-controller" ],
+        "operationId" : "rate_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MySmileRate"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -34273,6 +34303,20 @@
           }
         }
       },
+      "MySmileRate" : {
+        "properties" : {
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "PatientBookingControllerTimeRequest" : {
         "properties" : {
           "serviceTypeId" : {
@@ -43152,9 +43196,12 @@
             "items" : {
               "$ref" : "#/components/schemas/MySmileTooth"
             }
+          },
+          "canRate" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "self" ]
+        "required" : [ "canRate", "id", "self" ]
       },
       "PatientReferralsPatientLink" : {
         "properties" : {

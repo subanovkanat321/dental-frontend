@@ -159,7 +159,7 @@ const me: Me = {
 const smile: Smile = {
   reminders: false, checkups: [],
   clinics: [{ clinicId: 1, name: 'Стоматология «Тест»', current: true, canBook: true, upcoming: [], visits: [
-    { id: 2, startAt: '2026-10-05T05:00:00Z', serviceName: 'Пломба', doctorName: 'Айгерим Тестова', patientName: 'Жылдыз Тестова', self: true,
+    { id: 2, canRate: false, startAt: '2026-10-05T05:00:00Z', serviceName: 'Пломба', doctorName: 'Айгерим Тестова', patientName: 'Жылдыз Тестова', self: true,
       teeth: [{ number: 16, state: 'FILLING' }] },
   ] }],
 }

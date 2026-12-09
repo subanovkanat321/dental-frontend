@@ -33,8 +33,8 @@ export function PlanInstallments({ patientId, planSom }: { patientId: number; pl
   })
   const [editing, setEditing] = useState(false)
   const mark = useMutation<Schedule, ApiError, { id: number; paid: boolean }>({
-    mutationFn: ({ id, paid }) => unwrap(api.PUT('/api/patients/{patientId}/plan/installments/{id}/paid', {
-      params: { path: { patientId, id } }, body: { paid },
+    mutationFn: ({ id, paid }) => unwrap(api.PUT('/api/patients/{patientId}/plan/installments/{installmentId}/paid', {
+      params: { path: { patientId, installmentId: id } }, body: { paid },
     })),
     onSuccess: (fresh) => client.setQueryData(key, fresh),
   })

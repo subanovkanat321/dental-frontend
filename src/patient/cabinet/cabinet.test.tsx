@@ -37,10 +37,10 @@ const smile = (): Smile => ({
     { clinicId: 1, name: 'Стоматология «Тест»', current: true, canBook: true, code: 'test01', phones: ['996555123456'], address: 'Бишкек, Чуй 1',
       upcoming: [{ id: 30, startAt: slotInstant(addDays(todayIn(), 3), 600), serviceName: 'Осмотр', doctorName: 'Айгерим Садыкова', status: 'SCHEDULED',
         patientName: 'Жылдыз Тестова', self: true }],
-      visits: [{ id: 21, startAt: '2026-09-30T06:00:00Z', serviceName: 'Лечение кариеса', doctorName: 'Айгерим Садыкова', patientName: 'Айсулуу Тестова',
+      visits: [{ id: 21, canRate: false, startAt: '2026-09-30T06:00:00Z', serviceName: 'Лечение кариеса', doctorName: 'Айгерим Садыкова', patientName: 'Айсулуу Тестова',
         self: false, teeth: [{ number: 75, state: 'FILLING' }] }] },
     { clinicId: 2, name: 'Улыбка Б', current: false, canBook: false, upcoming: [],
-      visits: [{ id: 11, startAt: '2025-11-30T06:00:00Z', serviceName: 'Пломба', doctorName: 'Бакыт Б.', patientName: 'Жылдыз Тестова', self: true,
+      visits: [{ id: 11, canRate: false, startAt: '2025-11-30T06:00:00Z', serviceName: 'Пломба', doctorName: 'Бакыт Б.', patientName: 'Жылдыз Тестова', self: true,
         report: 'Не ешьте 2 часа.', teeth: [{ number: 36, state: 'FILLING' }, { number: 16, state: 'CARIES' }] }] },
   ],
   checkups: [{ self: true, lastVisit: '2025-11-30T06:00:00Z', clinicId: 2, clinicName: 'Улыбка Б', months: 6, dueOn: '2026-05-30', state: 'DUE', canBook: false, current: false }],
@@ -269,4 +269,41 @@ test('«Оплаты и документы»: оплаты с квитанцие
   expect(scanAsked).toBe(1)
   Object.assign(URL, { createObjectURL, revokeObjectURL })
   vi.restoreAllMocks()
+})
+
+test('«Оцените приём»: недавний визит без оценки — звёзды и отзыв уходят на сервер, дальше «Спасибо»; уже оценённый — «уже сохранена»', async () => {
+  window.history.replaceState(null, '', '/me')
+  const data = smile()
+  data.clinics![0]!.visits = [
+    { id: 51, startAt: '2026-12-07T06:00:00Z', serviceName: 'Осмотр', doctorName: 'Айгерим Садыкова', patientName: 'Жылдыз Тестова', self: true, teeth: [], canRate: true },
+    { id: 52, startAt: '2026-12-05T06:00:00Z', serviceName: 'Чистка', doctorName: 'Айгерим Садыкова', patientName: 'Жылдыз Тестова', self: true, teeth: [], canRate: true },
+  ]
+  data.clinics![1]!.visits = data.clinics![1]!.visits!.map((v) => ({ ...v, canRate: false }))
+  let sent: unknown = null
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json(data)),
+    http.get('*/api/patient/plans', () => HttpResponse.json([])),
+    http.get('*/api/patient/bonuses', () => HttpResponse.json([])),
+    http.post('*/api/patient/visits/51/review', async ({ request }) => { sent = await request.json(); return new HttpResponse(null, { status: 204 }) }),
+    http.post('*/api/patient/visits/52/review', () => HttpResponse.json({ detail: 'Оценка уже сохранена — спасибо!', code: 'already-rated' }, { status: 409 })),
+  )
+  renderApp()
+  const forms = await screen.findAllByRole('form', { name: 'Оцените приём' })
+  expect(forms).toHaveLength(2)
+  const [first, second] = forms as [HTMLElement, HTMLElement]
+  // Пока нет звёзд — нечего отправлять
+  expect(within(first).queryByRole('button', { name: 'Отправить оценку' })).not.toBeInTheDocument()
+  await userEvent.click(within(first).getByRole('button', { name: '2 из 5' }))
+  expect(within(first).getByRole('button', { name: '1 из 5' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(first).getByRole('button', { name: '3 из 5' })).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.type(within(first).getByRole('textbox', { name: /Что было не так/ }), 'Долго ждал')
+  await userEvent.click(within(first).getByRole('button', { name: 'Отправить оценку' }))
+  expect(await screen.findByText('Спасибо за оценку! Клиника её увидит.')).toBeInTheDocument()
+  expect(sent).toEqual({ rating: 2, comment: 'Долго ждал', published: false })
+
+  await userEvent.click(within(second).getByRole('button', { name: '5 из 5' }))
+  expect(within(second).getByRole('textbox', { name: /Пару слов о приёме/ })).toBeInTheDocument()
+  await userEvent.click(within(second).getByRole('button', { name: 'Отправить оценку' }))
+  expect(await screen.findByText('Оценка этого приёма уже сохранена — спасибо!')).toBeInTheDocument()
 })

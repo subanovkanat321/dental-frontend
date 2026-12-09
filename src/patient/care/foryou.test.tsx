@@ -26,7 +26,7 @@ const smile: Smile = {
   checkups: [{ name: 'Айсулуу Тестова', self: false, lastVisit: '2026-03-01T05:00:00Z', clinicId: 1, clinicName: 'Стоматология «Тест»', months: 6, dueOn: '2026-09-01',
     state: 'DUE', canBook: true, current: true }],
   clinics: [{ clinicId: 1, name: 'Стоматология «Тест»', current: true, canBook: true, upcoming: [], visits: [
-    { id: 1, startAt: slotInstant(addDays(todayIn(), -5), 600), serviceName: 'Лечение каналов', doctorName: 'Айгерим Тестова', patientName: 'Айгуль Тестова', self: true,
+    { id: 1, canRate: false, startAt: slotInstant(addDays(todayIn(), -5), 600), serviceName: 'Лечение каналов', doctorName: 'Айгерим Тестова', patientName: 'Айгуль Тестова', self: true,
       teeth: [{ number: 36, state: 'TREATING' }] }] }],
 }
 

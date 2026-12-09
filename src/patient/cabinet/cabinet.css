@@ -214,3 +214,15 @@ body.cab-body { background: var(--page); }
   .cab-doc { grid-template-columns: auto 1fr auto; align-items: center; }
   .cab-doc > .cab-btn { grid-column: 3; justify-self: end; }
 }
+
+/* «Оцените приём» */
+.cab-rate { display: grid; gap: 8px; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); justify-items: start; }
+.cab-rate-title { margin: 0; }
+.cab-rate-stars { display: flex; gap: 4px; }
+.cab-rate-stars button { width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--page); color: var(--hint); font-size: 22px; line-height: 1; cursor: pointer; }
+.cab-rate-stars button[aria-pressed="true"] { color: var(--star, #F5B301); }
+.cab-rate-field { display: grid; gap: 4px; width: 100%; font-size: 14px; }
+.cab-rate-field textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--hint) 35%, transparent); border-radius: 12px;
+  background: var(--page); font: inherit; resize: vertical; }
+.cab-rate-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.cab-rate-done { margin-top: 10px; font-weight: 600; }

@@ -38,9 +38,9 @@ const smile = (extra: Partial<Smile> = {}): Smile => ({
     { clinicId: 1, name: 'Стоматология «Тест»', current: true, canBook: true,
       upcoming: [{ id: 30, startAt: slotInstant(addDays(todayIn(), 3), 600), serviceName: 'Осмотр', doctorName: 'Айгерим Садыкова',
         status: 'SCHEDULED', patientName: 'Айсулуу Тестова', self: false }],
-      visits: [{ id: 21, startAt: '2026-09-30T06:00:00Z', serviceName: 'Осмотр', doctorName: 'Айгерим Садыкова', patientName: 'Айсулуу Тестова', self: false }] },
+      visits: [{ id: 21, canRate: false, startAt: '2026-09-30T06:00:00Z', serviceName: 'Осмотр', doctorName: 'Айгерим Садыкова', patientName: 'Айсулуу Тестова', self: false }] },
     { clinicId: 2, name: 'Улыбка Б', current: false, canBook: true, upcoming: [],
-      visits: [{ id: 11, startAt: '2025-11-30T06:00:00Z', serviceName: 'Чистка', doctorName: 'Бакыт Б.', patientName: 'Жылдыз Тестова', self: true,
+      visits: [{ id: 11, canRate: false, startAt: '2025-11-30T06:00:00Z', serviceName: 'Чистка', doctorName: 'Бакыт Б.', patientName: 'Жылдыз Тестова', self: true,
         report: 'Сделали профессиональную чистку. Чистите зубы дважды в день.' }] },
   ],
   checkups: [
