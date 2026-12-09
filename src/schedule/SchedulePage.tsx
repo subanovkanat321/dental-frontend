@@ -720,7 +720,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             onOpenDay={openDayList} />
         ) : weekMode && weekDoctor != null ? (
           <WeekGrid me={me} doctorId={weekDoctor} monday={monday} today={today} selectedId={selected?.id}
-            onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })}
+            onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onQuick={openQuick}
             onNew={(day, minutes) => setSide({ kind: 'new', slot: { doctorId: weekDoctor, date: day, minutes } })}
             onOpenDay={openDayList} />
         ) : doctors.length === 0 ? (
@@ -891,7 +891,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
       {booked && <BookedToast appointment={booked} onClose={hideBooked}
         onOpen={() => { setSide({ kind: 'appointment', id: booked.id, fallback: booked }); setBooked(null) }} />}
       {quick && (
-        <QuickMenu key={quick.a.id} appointment={withCarried.find((x) => x.id === quick.a.id) ?? quick.a} me={me} at={quick.at} onClose={closeQuick}
+        <QuickMenu key={quick.a.id} appointment={withCarried.find((x) => x.id === quick.a.id) ?? week.data?.find((x) => x.id === quick.a.id) ?? quick.a} me={me} at={quick.at} onClose={closeQuick}
           onOpen={(a, intent) => setSide({ kind: 'appointment', id: a.id, fallback: a, intent })}
           onOpenPatient={onOpenPatient} onBook={(slot, patient) => setSide({ kind: 'new', slot: { ...slot, next: true }, patient })} />
       )}

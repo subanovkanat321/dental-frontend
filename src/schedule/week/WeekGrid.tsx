@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { canEditDoctor, isAssistant, seesMoneyOf } from '../../lib/roles'
@@ -36,8 +36,9 @@ type Notice = { tone: 'ok' | 'error'; text: string; undo?: Move }
  * приём — его карточка; на пустое место — «Новая запись» на этот день и время; заголовок дня — «День».
  * Приём впереди можно перетащить мышью на другой день и время (шаг 15 минут) — без подтверждения,
  * но решает сервер: занято — блок вернётся на место с ответом сервера. С клавиатуры — «Перенести» в карточке.
+ * Меню быстрых действий (QuickMenu — то же, что в «Дне»): «⋯» у записи и правая кнопка мыши (2026-12-09).
  */
-export function WeekGrid({ me, doctorId, monday, today, selectedId, onOpen, onNew, onOpenDay }: {
+export function WeekGrid({ me, doctorId, monday, today, selectedId, onOpen, onQuick, onNew, onOpenDay }: {
   me: Me
   doctorId: number
   /** Понедельник недели 'YYYY-MM-DD'. */
@@ -45,6 +46,8 @@ export function WeekGrid({ me, doctorId, monday, today, selectedId, onOpen, onNe
   today: string
   selectedId?: number
   onOpen: (a: Appointment) => void
+  /** Меню быстрых действий (QuickMenu) у точки: «⋯» — под кнопкой, правая кнопка — где нажали */
+  onQuick?: (a: Appointment, at: { x: number; y: number }) => void
   onNew: (date: string, minutes: number) => void
   onOpenDay: (date: string) => void
 }) {
@@ -185,7 +188,7 @@ export function WeekGrid({ me, doctorId, monday, today, selectedId, onOpen, onNe
                   chair={colleagueTimeOf(a, sl?.chairTime)}
                   moving={ghost?.appointment.id === a.id || (move.isPending && move.variables?.appointment.id === a.id)}
                   drag={canDrag(a, me) && !fromYesterday(a, date) ? handlers(a) : undefined}
-                  onClick={() => { if (!consumeDrag()) onOpen(a) }} />
+                  onClick={() => { if (!consumeDrag()) onOpen(a) }} onQuick={onQuick} />
               ))}
               {ghost?.day === i && <GhostBlock ghost={ghost} y={y} />}
             </div>
@@ -231,7 +234,7 @@ function Hours({ slots: sl, date, from, to, height, y }: {
 const WEEK_SHORT = 40
 
 /** Приём в колонке дня: заливка статуса, время и имя; можно тащить — курсор «рука». */
-function Block({ a, date, limit, room, me, y, selected, moving, drag, hover, onClick, chair, paint }: {
+function Block({ a, date, limit, room, me, y, selected, moving, drag, hover, onClick, onQuick, chair, paint }: {
   a: Appointment
   /** «Красить по врачу / услуге»: цвет заливки (schedule/paint.ts); по статусу — undefined */
   paint?: string
@@ -251,6 +254,7 @@ function Block({ a, date, limit, room, me, y, selected, moving, drag, hover, onC
   moving: boolean
   drag?: ReturnType<ReturnType<typeof useDrag>['handlers']>
   onClick: () => void
+  onQuick?: (a: Appointment, at: { x: number; y: number }) => void
 }) {
   const s = statusOf(a)
   const [start, end] = apptSpan(a, date, limit)
@@ -261,8 +265,10 @@ function Block({ a, date, limit, room, me, y, selected, moving, drag, hover, onC
   const short = h < WEEK_SHORT
   const range = `${timeOf(a.startAt)}–${timeOf(a.endAt)}`
   return (
+    <Fragment>
     <button type="button" {...drag} {...hover} onClick={onClick}
       onPointerDown={(e) => { hover.onPointerDown(); drag?.onPointerDown(e) }}
+      onContextMenu={onQuick ? (e) => { e.preventDefault(); e.stopPropagation(); onQuick(a, { x: e.clientX, y: e.clientY }) } : undefined}
       className={`appt s-${s.kind}${short ? ' short' : ''}${selected ? ' active' : ''}${drag ? ' can-drag' : ''}${moving ? ' moving' : ''}${carried ? ' carried' : ''}${continues ? ' continues' : ''}${isShaky(a) ? ' shaky' : ''}${paint ? ' painted' : ''}`}
       style={paint ? { top: y(start), height: h, '--paint': paint } as CSSProperties : { top: y(start), height: h }} aria-label={`${carried ? 'со вчера ' : ''}${range}, ${a.patient.fullName}: ${s.label}`}
       title={drag ? 'Перетащите мышью на другое время или день' : canEditPast(a, me) ? 'Прошедший приём не переносят' : undefined}>
@@ -276,6 +282,17 @@ function Block({ a, date, limit, room, me, y, selected, moving, drag, hover, onC
       {!short && <span className="appt-state"><span className="ico" aria-hidden="true">{s.icon}</span> {s.label}</span>}
       {!short && a.serviceName && <span className="appt-sub"><span className="appt-note">{serviceLabel(a)}</span></span>}
     </button>
+    {/* «⋯» — как в «Дне» (DayAppt): соседом блока (кнопка в кнопке недопустима), в правом нижнем углу */}
+    {onQuick && (
+      <button type="button" className="appt-more" style={{ top: y(start) + h - 24 }} aria-label="Быстрые действия с записью"
+        title="Действия" onClick={(e) => {
+          // Колонка недели по нажатию открывает новую запись — до неё нажатие не доходит
+          e.stopPropagation()
+          const r = e.currentTarget.getBoundingClientRect()
+          onQuick(a, { x: r.left, y: r.bottom + 4 })
+        }}>⋯</button>
+    )}
+    </Fragment>
   )
 }
 
