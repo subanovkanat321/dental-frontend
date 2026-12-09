@@ -229,3 +229,12 @@
   .plan-installments-list li { grid-template-columns: 1fr auto; }
   .plan-installments-list li .plan-installments-status { grid-column: 1; }
 }
+
+/* «✨ Объяснить пациенту» (V390) */
+.plan-explain-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.plan-explain { margin: 12px 0; padding: 12px; border: 1px solid var(--separator); border-radius: var(--r-md); display: grid; gap: 8px; }
+.plan-explain h3 { margin: 0; font-size: 1rem; }
+.plan-explain-text { margin: 0; white-space: pre-line; }
+.plan-explain-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plan-explain-input { width: 100%; box-sizing: border-box; font: inherit; resize: vertical; min-height: 168px; }
+.plan-explain .actions { margin: 0; }

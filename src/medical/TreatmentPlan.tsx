@@ -15,6 +15,7 @@ import { labKindOf } from '../lab/text'
 import { planSaved } from '../lib/planStatus'
 import { PlanStatusBar } from './PlanProgress'
 import { StepAssignForm, StepAssignMeta } from './PlanStepAssign'
+import { PlanExplanation } from './PlanExplanation'
 import { PlanInstallments } from './PlanInstallments'
 import { PlanTemplateSheet } from './PlanTemplateSheet'
 import { PlanRepriceSheet } from './PlanReprice'
@@ -293,6 +294,8 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
       {!readOnly && !multi && loaded && (plan.data?.length ?? 0) > 0 && (
         <PlanInstallments patientId={patientId} planSom={(plan.data ?? []).reduce((sum, x) => sum + (x.netSom ?? x.priceSom ?? 0), 0)} />
       )}
+      {/* «✨ Объяснить пациенту» (V390) — рядом с «Отправить план пациенту»: сохранённое пациент видит в плане по ссылке и в Mini App */}
+      {!readOnly && loaded && ((plan.data ?? []).some((x) => !x.doneAt) || list.length > 1) && <PlanExplanation patientId={patientId} />}
       {/* Печать и отправка — и ассистенту (без цен): он отдаёт план пациенту. Варианты не выбраны — на листе все */}
       <PlanDocs patient={patient} steps={plan.data ?? []} variants={multi && !list.some((v) => v.chosenAt) ? list : undefined} sendable={sendable} />
       {loaded && steps.length === 0 && (
