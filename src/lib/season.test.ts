@@ -1,6 +1,6 @@
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, describe, expect, it, test } from 'vitest'
 
-import { festiveHidden, festiveShown, isNewYearSeason, setFestiveHidden } from './season'
+import { applySeasonIcons, festiveHidden, festiveShown, isNewYearSeason, setFestiveHidden } from './season'
 
 afterEach(() => localStorage.clear())
 
@@ -33,4 +33,35 @@ test('клиника выключила или сотрудник скрыл у 
   expect(festiveShown(false, season)).toBe(false)
   setFestiveHidden(false)
   expect(festiveShown(false, season)).toBe(true)
+})
+
+describe('applySeasonIcons', () => {
+  function page() {
+    document.head.innerHTML =
+      '<link rel="icon" href="/tishka-icon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'
+    return document
+  }
+  const href = (rel: string) => document.querySelector(`link[rel="${rel}"]`)?.getAttribute('href')
+
+  it('в сезон — новогодний манифест и значки', () => {
+    applySeasonIcons(page(), new Date('2026-12-25T06:00:00Z'))
+    expect(href('manifest')).toBe('/manifest-ny.webmanifest')
+    expect(href('icon')).toBe('/tishka-icon-ny.svg')
+    expect(href('apple-touch-icon')).toBe('/apple-touch-icon-ny.png')
+  })
+
+  it('вне сезона — обычные', () => {
+    applySeasonIcons(page(), new Date('2027-01-11T06:00:00Z'))
+    expect(href('manifest')).toBe('/manifest.webmanifest')
+    expect(href('icon')).toBe('/tishka-icon.svg')
+  })
+
+  it('новогодний манифест — тот же id, другие только иконки', async () => {
+    const fs = await import('node:fs')
+    const a = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8'))
+    const b = JSON.parse(fs.readFileSync('public/manifest-ny.webmanifest', 'utf8'))
+    expect(b.id).toBe(a.id)
+    expect({ ...b, icons: [] }).toEqual({ ...a, icons: [] })
+    for (const i of b.icons) expect(fs.existsSync(`public${i.src}`)).toBe(true)
+  })
 })
