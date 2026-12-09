@@ -49,3 +49,20 @@ export function setFestiveHidden(hidden: boolean): void {
   }
   window.dispatchEvent(new Event(FESTIVE_EVENT))
 }
+
+/**
+ * Новогодний значок приложения (Тишка в шапке): в сезон страница ссылается на manifest-ny.webmanifest (тот же id «/»,
+ * другие иконки), favicon и apple-touch-icon. Android (Chrome) подхватывает новый значок установленного приложения сам
+ * при очередной проверке манифеста (обычно в течение дня); iPhone значок уже установленного приложения не меняет — только
+ * при новой установке. Вне сезона ссылки — обычные: значок вернётся сам. Ссылок нет (страница без манифеста) — ничего.
+ */
+export function applySeasonIcons(doc: Document = document, now: Date = new Date()): void {
+  const ny = isNewYearSeason(now)
+  const set = (selector: string, normal: string, festive: string) => {
+    const link = doc.querySelector<HTMLLinkElement>(selector)
+    if (link) link.setAttribute('href', ny ? festive : normal)
+  }
+  set('link[rel="manifest"]', '/manifest.webmanifest', '/manifest-ny.webmanifest')
+  set('link[rel="icon"]', '/tishka-icon.svg', '/tishka-icon-ny.svg')
+  set('link[rel="apple-touch-icon"]', '/apple-touch-icon.png', '/apple-touch-icon-ny.png')
+}
