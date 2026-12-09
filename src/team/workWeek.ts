@@ -17,7 +17,9 @@ export function shortTime(time?: string): string {
 
 /** «9–18»; ночная смена врача (конец раньше начала) — «18–8 🌙». */
 export function shortHours(start?: string, end?: string): string {
-  return `${shortTime(start)}–${shortTime(end)}${isNightShift(start, end) ? ' 🌙' : ''}`
+  // Конец в полночь — «24», а не «0»: «Пт 18–0» читалось как ошибка (владелец 2026-12-09)
+  const to = !isNightShift(start, end) && shortTime(end) === '0' ? '24' : shortTime(end)
+  return `${shortTime(start)}–${to}${isNightShift(start, end) ? ' 🌙' : ''}`
 }
 
 /**

@@ -260,8 +260,13 @@ function PeopleTable({ people, open, onOpen, onTimeOff }: ListProps) {
   )
 }
 
-/** Телефон: компактные строки — имя, роль, «Пн–Пт 9–18, Сб 10–14»; нажатие — редактор недели под строкой. */
+/**
+ * Телефон: имя, роль и полоска из 7 дней — под днём его часы столбиком («9» над «22»), выходной — «—», сегодня
+ * подсвечен. Раньше была строка «Пн–Чт, Сб–Вс 18–2 🌙, Пт 9–18» — владелец 2026-12-09: «приходится разбираться».
+ * Нажатие — редактор недели под строкой.
+ */
 function PeopleList({ people, open, onOpen, onTimeOff }: ListProps) {
+  const today = weekdayOf(todayIn())
   return (
     <ul className="sched-list" aria-label="Обычная неделя">
       {people.map((p) => {
@@ -270,7 +275,21 @@ function PeopleList({ people, open, onOpen, onTimeOff }: ListProps) {
           <li key={p.key} className={p.mine ? 'mine' : undefined} aria-current={p.mine ? 'true' : undefined} data-person={p.key}>
             <div {...rowOpen(p.canEdit && toggle, 'sched-line', p.custom === false && 'by-clinic')}>
               <PersonCell p={p} open={open === p.key} onToggle={toggle} />
-              <span className="sched-sum num">{p.hours ? weekSummary(p.hours) : '…'}</span>
+              {p.hours ? (
+                <ol className="sched-days" aria-label={weekSummary(p.hours)}>
+                  {WEEK.map(([code, name, short]) => {
+                    const h = p.hours![code]
+                    const [from, to] = (h ?? '').replace(' 🌙', '').split('–')
+                    return (
+                      <li key={code} className={[h ? '' : 'off', code === today ? 'today' : ''].filter(Boolean).join(' ') || undefined}
+                        title={`${name}: ${h ?? 'выходной'}`} aria-hidden="true">
+                        <span className="sched-day">{short}</span>
+                        {h ? <><span className="num">{from}</span><span className="num">{to}{h.includes('🌙') ? '🌙' : ''}</span></> : <span>—</span>}
+                      </li>
+                    )
+                  })}
+                </ol>
+              ) : <span className="sched-sum num">…</span>}
             </div>
             {open === p.key && <div className="sched-edit"><WeekEditor who={p.who} canEdit={p.canEdit} onTimeOff={onTimeOff} /></div>}
           </li>
