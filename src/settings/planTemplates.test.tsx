@@ -12,7 +12,7 @@ import { PlanTemplatesPage } from './PlanTemplatesPage'
 /** «Настройки → Приём → Шаблоны плана» (шаг 4А): свои и общие, новый шаблон с шагами, изменить, удалить. */
 const templates: Schemas['PlanTemplatesView'][] = [
   { id: 5, title: 'Санация', shared: true, editable: true, usesTeeth: true, steps: [
-    { title: 'Профгигиена', stage: 1, perTooth: false }, { title: 'Лечение кариеса', stage: 2, perTooth: true },
+    { title: 'Профгигиена', stage: 1, perTooth: false, days: 180 }, { title: 'Лечение кариеса', stage: 2, perTooth: true },
   ] },
 ]
 
@@ -62,11 +62,13 @@ test('шаблоны плана: новый со шагами и услугой,
   await userEvent.click(within(form).getByRole('button', { name: '＋ Шаг' }))
   await userEvent.type(within(form).getByRole('textbox', { name: 'Шаг 2: что сделать' }), 'Коронка на имплант')
   await choose(within(form).getByRole('combobox', { name: 'Шаг 2: этап' }), 'Этап 3')
+  // Срок этапа (All-on): через сколько дней после прошлого этапа — только цифры
+  await userEvent.type(within(form).getByRole('textbox', { name: 'Шаг 2: через сколько дней после прошлого этапа' }), '9x0')
   await userEvent.click(within(form).getByRole('button', { name: 'Сохранить' }))
   expect(calls.post[0]).toEqual({
     title: 'Имплант под ключ', shared: false, steps: [
       { title: 'Имплант', serviceTypeId: 3, stage: 1, perTooth: true },
-      { title: 'Коронка на имплант', stage: 3, perTooth: true },
+      { title: 'Коронка на имплант', stage: 3, perTooth: true, days: 90 },
     ],
   })
 
@@ -74,7 +76,7 @@ test('шаблоны плана: новый со шагами и услугой,
   const edit = screen.getByRole('form', { name: 'Шаблон «Санация»' })
   await userEvent.click(within(edit).getByRole('button', { name: 'Убрать шаг 2' }))
   await userEvent.click(within(edit).getByRole('button', { name: 'Сохранить' }))
-  expect(calls.put[0]).toMatchObject({ id: 5, title: 'Санация', shared: true, steps: [{ title: 'Профгигиена', stage: 1, perTooth: false }] })
+  expect(calls.put[0]).toMatchObject({ id: 5, title: 'Санация', shared: true, steps: [{ title: 'Профгигиена', stage: 1, perTooth: false, days: 180 }] })
 
   await userEvent.click(await screen.findByRole('button', { name: 'Удалить: Санация' }))
   await waitFor(() => expect(calls.deleted).toEqual([5]))

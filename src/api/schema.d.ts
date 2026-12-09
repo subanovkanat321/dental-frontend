@@ -11874,6 +11874,8 @@ export interface components {
             /** Format: int32 */
             stage?: number;
             perTooth?: boolean;
+            /** Format: int32 */
+            days?: number;
         };
         PlanTemplatesStepView: {
             title: string;
@@ -11887,6 +11889,8 @@ export interface components {
             perTooth: boolean;
             canalWork?: boolean;
             perCanal?: boolean;
+            /** Format: int32 */
+            days?: number;
         };
         PlanTemplatesView: {
             /** Format: int64 */

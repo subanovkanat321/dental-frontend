@@ -6,7 +6,7 @@ import { useMe } from '../api/me'
 import { Sheet } from '../layout/Sheet'
 import { Select } from '../layout/Select'
 import { parseTeeth } from '../lib/planSteps'
-import { defaultStart, templateStages } from '../lib/planTemplates'
+import { daysText, defaultStart, templateStages } from '../lib/planTemplates'
 import { somText } from '../lib/time'
 import { PlanCanalsPicker } from './PlanCanalsPicker'
 import { usePlanCanals, type CanalsByTooth } from './planCanals'
@@ -139,7 +139,9 @@ function ApplyTemplate({ patientId, steps, variantId, teeth: chosen, template: t
           <li key={i}>
             <span className="hint small">Этап {s.stage + shift}</span> {s.title}
             {s.perTooth && <span className="hint small"> · каждому зубу</span>}
-            {s.priceSom != null && <span className="nowrap num"> · {somText(s.priceSom)}{s.perCanal ? ' за канал' : ''}</span>}
+            {s.priceSom != null ? <span className="nowrap num"> · {somText(s.priceSom)}{s.perCanal ? ' за канал' : ''}</span>
+              : <span className="hint small"> · уточните цену</span>}
+            {s.days != null && <span className="hint small"> · {daysText(s.days)}</span>}
           </li>
         ))}
       </ol>

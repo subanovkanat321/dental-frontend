@@ -157,6 +157,33 @@ test('«📄 Из шаблона»: шаблону нужны зубы — бе�
   expect(screen.queryByRole('dialog', { name: 'Шаблон плана' })).not.toBeInTheDocument()
 })
 
+const ALL_ON: Template = {
+  id: 8, title: 'All-on-4 на одну челюсть', shared: true, editable: false, usesTeeth: false, steps: [
+    { title: 'Консультация хирурга и ортопеда, КТ челюсти', stage: 1, perTooth: false, serviceTypeId: 5, serviceName: 'КТ', priceSom: 3000 },
+    { title: 'День операции: 4 импланта', stage: 3, perTooth: false, days: 14 },
+    { title: 'Приживление имплантов: 3–6 мес. (с костной пластикой — 6–9 мес.)', stage: 4, perTooth: false, days: 90 },
+    { title: 'Контроль, снятие и чистка протеза — раз в 6–12 мес.', stage: 6, perTooth: false, days: 180 },
+  ],
+}
+
+test('«All-on-4»: у этапов шаблона — сроки («через 3 мес.»), без услуги прайса — «уточните цену»; зубы не нужны', async () => {
+  const sent = backend({ templates: [IMPLANT, ALL_ON] })
+  await openPlan()
+  await userEvent.click(screen.getByRole('button', { name: '📄 Из шаблона' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Шаблон плана' })
+  await userEvent.click(await within(sheet).findByRole('button', { name: /All-on-4 на одну челюсть/ }))
+  const form = within(sheet).getByRole('form', { name: 'Применить шаблон «All-on-4 на одну челюсть»' })
+  const items = within(form).getAllByRole('listitem')
+  expect(items[0]).not.toHaveTextContent('уточните цену')
+  expect(items[1]).toHaveTextContent('День операции: 4 импланта · уточните цену · через 2 нед.')
+  expect(items[2]).toHaveTextContent('через 3 мес.')
+  expect(items[3]).toHaveTextContent('через 6 мес.')
+  expect(within(form).queryByLabelText('Зубы для шаблона')).not.toBeInTheDocument()
+  await choose(within(form).getByRole('combobox', { name: 'Начать с этапа' }), 'Этап 1')
+  await userEvent.click(within(form).getByRole('button', { name: 'Добавить в план' }))
+  await waitFor(() => expect(sent).toContainEqual({ apply: 8, teeth: [], startStage: 1 }))
+})
+
 test('шаблонов нет — «Добавить готовые»: готовые шаблоны ставит и подбирает услуги сервер (V246)', async () => {
   const sent = backend({ templates: [] })
   await openPlan()

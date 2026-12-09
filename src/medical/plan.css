@@ -70,7 +70,7 @@
 
 /* «Настройки → Шаблоны плана»: строка шага — что сделать, услуга, этап, «каждому зубу», убрать */
 .plan-template-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.plan-template-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) 110px auto auto; gap: 8px; align-items: center; }
+.plan-template-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) 110px auto 96px auto; gap: 8px; align-items: center; }
 .plan-template-row input:not([type=checkbox]) { font: inherit; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md);
   background: var(--card); color: var(--text); min-width: 0; }
 @media (max-width: 760px) {

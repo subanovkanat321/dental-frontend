@@ -11,7 +11,7 @@ import '../medical/plan.css'
 
 type Me = Schemas['BookingViewsMe']
 type Template = Schemas['PlanTemplatesView']
-type Row = { title: string; service: string; stage: string; perTooth: boolean }
+type Row = { title: string; service: string; stage: string; perTooth: boolean; days: string }
 
 const STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
@@ -95,7 +95,8 @@ function TemplateForm({ me, template: t, onDone }: { me: Me; template?: Template
   const [title, setTitle] = useState(t?.title ?? '')
   const [rows, setRows] = useState<Row[]>(() => (t?.steps ?? []).map((s) => ({
     title: s.title, service: s.serviceTypeId != null ? String(s.serviceTypeId) : '', stage: String(s.stage), perTooth: s.perTooth,
-  })).concat(t ? [] : [{ title: '', service: '', stage: '1', perTooth: false }]))
+    days: s.days != null ? String(s.days) : '',
+  })).concat(t ? [] : [{ title: '', service: '', stage: '1', perTooth: false, days: '' }]))
   const [shared, setShared] = useState(t ? t.shared : onlyShared)
   const offered = (services.data ?? []).filter((s) => s.active !== false || rows.some((r) => r.service === String(s.id)))
   const save = useMutation<Template, ApiError>({
@@ -104,6 +105,7 @@ function TemplateForm({ me, template: t, onDone }: { me: Me; template?: Template
         title: title.trim(),
         steps: rows.filter((r) => r.title.trim()).map((r) => ({
           title: r.title.trim(), serviceTypeId: r.service ? Number(r.service) : undefined, stage: Number(r.stage), perTooth: r.perTooth,
+          days: r.days.trim() ? Number(r.days) : undefined,
         })),
         shared: shared || onlyShared,
       }
@@ -139,12 +141,15 @@ function TemplateForm({ me, template: t, onDone }: { me: Me; template?: Template
             </Select>
             <label className="check"><input type="checkbox" checked={r.perTooth} onChange={(e) => set(i, { perTooth: e.target.checked })} />
               <span>Каждому зубу</span></label>
+            <input className="plan-template-days" aria-label={`Шаг ${i + 1}: через сколько дней после прошлого этапа`} inputMode="numeric"
+              placeholder="Через, дней" title="Срок этапа: через сколько дней после прошлого этапа. Пусто — по умолчанию (через 2 недели)"
+              value={r.days} onChange={(e) => set(i, { days: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
             <button type="button" className="btn ghost small" aria-label={`Убрать шаг ${i + 1}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>✕</button>
           </li>
         ))}
       </ol>
       <button type="button" className="btn small" disabled={rows.length >= 30}
-        onClick={() => setRows([...rows, { title: '', service: '', stage: rows.at(-1)?.stage ?? '1', perTooth: rows.at(-1)?.perTooth ?? false }])}>＋ Шаг</button>
+        onClick={() => setRows([...rows, { title: '', service: '', stage: rows.at(-1)?.stage ?? '1', perTooth: rows.at(-1)?.perTooth ?? false, days: '' }])}>＋ Шаг</button>
       {me.admin && (
         <label className="check"><input type="checkbox" checked={shared || onlyShared} disabled={onlyShared} onChange={(e) => setShared(e.target.checked)} />
           <span>Общий для клиники — увидят все врачи</span></label>

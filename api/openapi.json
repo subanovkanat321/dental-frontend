@@ -27220,6 +27220,10 @@
           },
           "perTooth" : {
             "type" : "boolean"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -27251,6 +27255,10 @@
           },
           "perCanal" : {
             "type" : "boolean"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "perTooth", "stage", "title" ]
