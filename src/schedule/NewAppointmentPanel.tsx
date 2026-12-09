@@ -221,6 +221,10 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   const [reason, setReason] = useState<Reason | null>(null)
   const [callbackDay, setCallbackDay] = useState(() => defaultCallbackDay())
   const [channel, setChannel] = useState<LeadChannel>('CALL')
+  // «Записать позже» (бэкенд V383): врач и услуга — из формы, если уже выбраны; день — когда напомнить и примерно записать
+  const [laterDoctor, setLaterDoctor] = useState<number | ''>('')
+  const [laterService, setLaterService] = useState<number | ''>('')
+  const [laterTime, setLaterTime] = useState('')
 
   // Новый слот (нажали в другое место) — новое время и врач, введённое о пациенте остаётся.
   // Меняем состояние прямо при отрисовке, а не в эффекте: React перерисует сразу, без мигания
@@ -407,8 +411,11 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   const saveLead = useMutation<Schemas['LeadView'], ApiError, Patient>({
     mutationFn: (p) => {
       const o = outcome(reason!, callbackDay, comment)
+      const later = reason === 'later'
+        ? { wantDoctorId: laterDoctor || undefined, wantServiceId: laterService || undefined, wantOn: callbackDay, wantTime: laterTime.trim() || undefined }
+        : {}
       return unwrap(api.POST('/api/leads', {
-        body: { patientId: p.id, fullName: p.fullName || undefined, channel, wish: o.wish, callbackAt: o.callbackAt, status: o.status, reason: o.reason },
+        body: { patientId: p.id, fullName: p.fullName || undefined, channel, wish: o.wish, callbackAt: o.callbackAt, status: o.status, reason: o.reason, ...later },
       }))
     },
     onSuccess: () => {
@@ -791,8 +798,35 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
           // «Не записался»: без дня, времени и врача — что ответил, когда перезвонить, откуда, комментарий
           <section className="not-booked" aria-label="Обращение без записи">
             <div className="field"><span>Что ответил</span>
-              <ReasonChips reasons={NEW_LEAD_REASONS} value={reason} onChange={(r) => { setReason(r); setProblem('') }} /></div>
+              <ReasonChips reasons={NEW_LEAD_REASONS} value={reason} onChange={(r) => {
+                setReason(r)
+                setProblem('')
+                // «Записать позже»: врач и первая услуга — уже выбранные в форме
+                if (r === 'later' && laterDoctor === '') {
+                  setLaterDoctor(doctorId)
+                  if (serviceIds[0] != null) setLaterService(serviceIds[0])
+                }
+              }} /></div>
             {reason === 'callback' && <CallbackDay value={callbackDay} onChange={setCallbackDay} />}
+            {reason === 'later' && (
+              <fieldset className="book-later">
+                <legend>Записать позже</legend>
+                <label className="field"><span>Врач</span>
+                  <Select value={laterDoctor} onChange={(e) => setLaterDoctor(e.target.value ? Number(e.target.value) : '')}>
+                    <option value="">Любой</option>
+                    {(me.doctors ?? []).filter((d) => d.active !== false).map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+                  </Select></label>
+                <label className="field"><span>Услуга</span>
+                  <Select value={laterService} onChange={(e) => setLaterService(e.target.value ? Number(e.target.value) : '')}>
+                    <option value="">Не выбрана</option>
+                    {(services.data ?? []).map((sv) => <option key={sv.id} value={sv.id}>{sv.name}</option>)}
+                  </Select></label>
+                <label className="field"><span>Примерно когда <span className="hint">— в этот день напомним в 10:00</span></span>
+                  <DateInput weekday aria-label="Примерно когда" value={callbackDay} min={todayIn()} onChange={(e) => e.target.value && setCallbackDay(e.target.value)} /></label>
+                <label className="field"><span>Время <span className="hint">— необязательно</span></span>
+                  <input maxLength={80} placeholder="Например: после 18:00" value={laterTime} onChange={(e) => setLaterTime(e.target.value)} /></label>
+              </fieldset>
+            )}
             <label className="field"><span>{reason === 'refused' ? 'Почему' : 'Комментарий'} <span className="hint">— необязательно</span></span>
               <textarea rows={2} maxLength={300} placeholder={reason === 'refused' ? 'Например: дорого, далеко' : 'Например: цена импланта, перезвонить после зарплаты'}
                 value={comment} onChange={(e) => setComment(e.target.value)} /></label>

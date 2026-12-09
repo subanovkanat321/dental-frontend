@@ -9,13 +9,14 @@ import type { Lead, LeadStatus } from '../patients/leadsApi'
  */
 
 /** Что ответил человек: в «Новой записи» — первые четыре, в списке «📞 Перезвонить» ещё «Не дозвонились». */
-export type Reason = 'price' | 'thinking' | 'callback' | 'refused' | 'noanswer'
+export type Reason = 'price' | 'thinking' | 'callback' | 'later' | 'refused' | 'noanswer'
 
 export const REASON_TITLE: Record<Reason, string> = {
-  price: 'Спросил цену', thinking: 'Думает', callback: 'Перезвонить', refused: 'Отказался', noanswer: 'Не дозвонились',
+  price: 'Спросил цену', thinking: 'Думает', callback: 'Перезвонить', later: 'Записать позже', refused: 'Отказался', noanswer: 'Не дозвонились',
 }
 
-export const NEW_LEAD_REASONS: Reason[] = ['price', 'thinking', 'callback', 'refused']
+/** «Записать позже» (бэкенд V383): к какому врачу, на какую услугу и примерно когда — в списке и при «Записать». */
+export const NEW_LEAD_REASONS: Reason[] = ['price', 'thinking', 'callback', 'later', 'refused']
 export const CALL_REASONS: Reason[] = ['noanswer', 'thinking', 'callback', 'refused']
 
 /** «Перезвонить» без времени — в 10:00 по Бишкеку (начало рабочего дня: напоминание придёт ответственному). */
@@ -36,6 +37,8 @@ export function outcome(reason: Reason, day: string, comment: string): { status:
     case 'price': return { status: 'THINKING', wish: note ? `Спросил цену: ${note}` : 'Спросил цену' }
     case 'thinking': return { status: 'THINKING', wish: note || undefined }
     case 'callback': return { status: 'THINKING', callbackAt: slotInstant(day, CALLBACK_MINUTES), wish: note || undefined }
+    // «Записать позже»: напомнить в примерный день, в 10:00 — позвонить и записать
+    case 'later': return { status: 'THINKING', callbackAt: slotInstant(day, CALLBACK_MINUTES), wish: note || undefined }
     case 'noanswer': return { status: 'NO_ANSWER', callbackAt: slotInstant(day, CALLBACK_MINUTES) }
     case 'refused': return { status: 'REFUSED', reason: note || undefined }
   }
@@ -52,6 +55,7 @@ export function dayWords(day: string, today = todayIn()): string {
 /** Тост после сохранения: «Сохранено: перезвонить завтра», «Сохранено: спросил цену». */
 export function savedText(reason: Reason, day: string, today = todayIn()): string {
   if (reason === 'callback' || reason === 'noanswer') return `Сохранено: перезвонить ${dayWords(day, today)}`
+  if (reason === 'later') return `Сохранено: записать позже, напомним ${dayWords(day, today)}`
   return `Сохранено: ${REASON_TITLE[reason].toLowerCase()}`
 }
 
@@ -81,4 +85,11 @@ export function leadLate(l: Lead, now = Date.now()): boolean {
 /** Кто это в строке: имя карточки, имя из обращения, номер. */
 export function leadName(l: Lead, phone: (p: string) => string): string {
   return l.patientName ?? l.fullName ?? (l.phone ? phone(l.phone) : 'Без имени')
+}
+
+/** «Записать позже: Асанов Б. · Чистка · ~15 дек, после 18:00» — что пожелал; ничего не указано — null. */
+export function laterText(l: Pick<Lead, 'wantDoctorName' | 'wantServiceName' | 'wantOn' | 'wantTime'>, today = todayIn()): string | null {
+  const when = [l.wantOn ? `~${dayWords(l.wantOn, today)}` : null, l.wantTime].filter(Boolean).join(', ')
+  const parts = [l.wantDoctorName, l.wantServiceName, when].filter(Boolean)
+  return parts.length ? `Записать позже: ${parts.join(' · ')}` : null
 }

@@ -18,6 +18,8 @@ import { AsDoctorLink } from '../earnings/AsDoctorLink'
 import { DoctorEarnings } from '../earnings/EarningsTab'
 import { salaryDoctorInHash } from '../lib/route'
 import { MoneyTermsHint } from '../help/MoneyTermsHint'
+import { SectionBreakdown, SectionPercentsField } from './SalarySections'
+import { ownSections, sectionsBody, type SectionDraft } from './sectionPercents'
 
 type Row = Schemas['SalaryControllerSalaryRow']
 type Me = Schemas['BookingViewsMe']
@@ -223,6 +225,7 @@ function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; mon
           {afterCostsLine(r)}{r.baseAccruedSom > 0 && ` + оклад ${somText(r.baseAccruedSom)}`}
         </p>
       )}
+      {!r.former && <SectionBreakdown row={r} />}
       {(r.labPercent > 0 || r.percentAfterCosts) && r.labNoExpenseSom > 0 && (
         <p className="hint small">
           Ещё {somText(r.labNoExpenseSom)} оплачено технику в «Лаборатории» без расхода — не вычтено: если расход записали вручную на врача, он уже среди его расходов.
@@ -295,7 +298,9 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
   // «Техник и расходы врача» — только у врача и не в клинике «врачи работают независимо» (там врач платит технику сам)
   const [lab, setLab] = useState<LabChoice>(r.percentAfterCosts ? 'after' : (r.labPercent ?? 0) as LabChoice)
   const withLab = !isEmployee(r) && !independent
-  const { dirty } = useDirty({ percent, base, rentKind, rent, byTimesheet, rentDay, lab })
+  // Свой процент по разделам прайса (V379) — только у врача и не с «после расходов»
+  const [sections, setSections] = useState<SectionDraft[]>(ownSections(r))
+  const { dirty } = useDirty({ percent, base, rentKind, rent, byTimesheet, rentDay, lab, sections })
   // Пример на выручке этого месяца — подсказка; настоящую сумму считает сервер после «Сохранить»
   const p = Number(percent.replace(',', '.') || 0)
   const revenue = r.revenueSom
@@ -303,7 +308,18 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
   // Материалы склада сервер отдаёт, только когда вариант уже сохранён; до этого пример — без них
   const knownMaterials = r.percentAfterCosts ? r.materialsSom : 0
   const percentBase = after ? Math.max(0, revenue - r.expensesSom - knownMaterials) : revenue
-  const earned = Number(base || 0) + Math.round(percentBase * p / 100)
+  const bySections = !isEmployee(r) && !after && sectionsBody(sections).length > 0
+  const initialSections = JSON.stringify(sectionsBody(ownSections(r)))
+  const sectionsChanged = after ? initialSections !== '[]' : JSON.stringify(sectionsBody(sections)) !== initialSections
+  // Пример по разделам — на разбивке, которую сервер прислал (она есть, когда разделы уже были сохранены)
+  const known = r.sections ?? []
+  const sectionSom = bySections && known.length
+    ? known.reduce((sum, s) => {
+      const own = sections.find((x) => x.group === s.group && x.percent !== '')
+      return sum + Math.round(s.revenueSom * (own ? Number(own.percent.replace(',', '.')) : p) / 100)
+    }, 0)
+    : Math.round(percentBase * p / 100)
+  const earned = Number(base || 0) + sectionSom
   const rentValue = Number(rent.replace(',', '.') || 0)
   const day = Number(rentDay || 0)
   // Текущий месяц, а день оплаты ещё впереди — аренду пока не вычитаем (как сервер)
@@ -323,6 +339,8 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
           ...(rentKind === 'fixed' && day > 0 ? { rentDay: day } : {}),
           labPercent: withLab && lab !== 'after' ? lab : 0,
           percentAfterCosts: after,
+          // Разделы — только если их поменяли: иначе сервер оставит как было
+          ...(sectionsChanged ? { sections: after ? [] : sectionsBody(sections) } : {}),
         }),
       }
       return unwrap(r.assistantId != null
@@ -399,6 +417,9 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
           <span className="hint small">{after ? AFTER_COSTS_HINT : `${LAB_HINT}. Платит врач — вычитается вся сумма, пополам — половина.`}</span>
         </div>
       )}
+      {!isEmployee(r) && (after
+        ? sections.length > 0 && <p className="hint small" role="note">Процент по разделам — только от выручки: с «после расходов» он не действует и сохранится пустым.</p>
+        : <SectionPercentsField value={sections} onChange={setSections} basePercent={percent} />)}
       {/* Аренда кабинета, поделённая общим расходом, и аренда кресла здесь — одно и то же дважды */}
       {independent && !isEmployee(r) && (
         <p className="hint small" role="note">
@@ -415,6 +436,7 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
         За {monthTitle(month)}: {Number(base || 0) ? `${somText(Number(base))}${byTimesheet ? ' (по табелю — за отработанные дни)' : ''} + ` : ''}{String(p).replace('.', ',')}% от {after
           ? `(${somText(revenue)} − техник и расходы ${somText(r.expensesSom)}${knownMaterials ? ` − материалы ${somText(knownMaterials)}` : ''} = ${somText(percentBase)})`
           : somText(revenue)}
+        {bySections && ' (по разделам — своим процентом)'}
         {rentSom > 0 && ` − аренда ${somText(rentSom)}`}{labSom > 0 && ` − техник и расходы ${somText(labSom)}`} = <b className="num">{preview < 0 ? `врач должен клинике ${somText(-preview)}` : somText(preview)}</b>
       </p>
       <div className="actions">
