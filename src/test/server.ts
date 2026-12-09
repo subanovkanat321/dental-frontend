@@ -163,6 +163,13 @@ export const server = setupServer(
   http.get('*/api/clinic/starter', () => HttpResponse.json({ services: [], memos: [], questions: [], sources: [] })),
   http.get('*/api/families', () => HttpResponse.json([])),
   http.get('*/api/comebacks', () => HttpResponse.json({ patients: [], planSom: 0, planPatients: 0, noShows: 0, recalls: 0 })),
+  // Воронка планов лечения (волна 2): по умолчанию планов в период нет — плитки нет
+  http.get('*/api/plans/funnel', ({ request }) => {
+    const q = new URL(request.url).searchParams
+    const zero = { count: 0, som: 0, now: 0 }
+    const row = { proposed: zero, agreed: zero, inProgress: zero, completed: zero, refused: zero }
+    return HttpResponse.json({ from: q.get('from') ?? '', to: q.get('to') ?? '', clinic: row, doctors: [] } satisfies Schemas['PlanStatesFunnel'])
+  }),
   http.get('*/api/dropped', () => HttpResponse.json({ patients: [], total: 0, leftSom: 0, days: 30 } satisfies Schemas['PlanStatesBoard'])),
   // «Пациенты → Группы» (шаг 9А): по умолчанию ничего не делали — плитки в «Аналитике» нет
   // «Позвать снова»: числа карточек групп и группа карточки — пусто, пока тест не задал своё

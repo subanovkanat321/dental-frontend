@@ -1,0 +1,23 @@
+/* «Воронка планов лечения» в «Аналитике»: ступени — кнопки (нажали — список на обзвон), как полосы «Загрузки» */
+.pf-stages { display: grid; gap: 2px; margin: 8px 0; padding: 0; list-style: none; }
+.pf-stage { display: grid; grid-template-columns: minmax(90px, 22%) 1fr 11.5em 8.5em; align-items: center; gap: 8px;
+  width: 100%; min-height: 36px; padding: 4px 6px; border: 0; border-radius: var(--r-sm); background: none; color: inherit;
+  font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.pf-stage:hover:not(:disabled) { background: var(--sunken); }
+.pf-stage[aria-pressed='true'] { background: var(--accent-soft); }
+.pf-stage:disabled { cursor: default; }
+.pf-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pf-track { height: 14px; background: var(--sunken); border-radius: 4px; }
+.pf-fill { display: block; height: 100%; border-radius: 4px; background: var(--chart-1); }
+.pf-refused .pf-fill { background: var(--text-faint, var(--done-ink)); }
+.pf-value { white-space: nowrap; text-align: right; }
+.pf-now { color: var(--accent); font-size: .85rem; white-space: nowrap; text-align: right; }
+.pf-stage:disabled .pf-now { color: var(--text-faint, var(--done-ink)); }
+.pf-doctors tr.picked td { background: var(--accent-soft); }
+.pf-list-head { margin: 12px 0 4px; font-weight: 600; }
+.pf-actions { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 760px) {
+  .pf-stage { grid-template-columns: 1fr auto; }
+  .pf-track { grid-column: 1 / -1; order: 3; }
+  .pf-now { grid-column: 1 / -1; order: 4; text-align: left; }
+}

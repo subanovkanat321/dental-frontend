@@ -13,6 +13,7 @@ import { TishChart } from './TishChart'
 import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
 import { ExpensivePlansTile } from './ExpensivePlansTile'
+import { PlanFunnelTile } from './PlanFunnelTile'
 import { BotTile } from './BotTile'
 import { GroupsTile } from './GroupsTile'
 import { ReferralTile } from '../refer/ReferralTile'
@@ -99,7 +100,12 @@ function periodNote(p: Period, today: string): string {
   return p.end > p.to ? `${days} · загрузка и конверсия — по ${datesText({ from: p.end, to: p.end })}, с уже записанным` : days
 }
 
-export function AnalyticsTab({ me, doctorId, seesAll }: { me: Me; doctorId: number | null; seesAll: boolean }) {
+export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
+  me: Me
+  doctorId: number | null
+  seesAll: boolean
+  onOpenPatient?: (patientId: number) => void
+}) {
   const today = todayIn()
   const [kind, setKind] = useState<Kind>('days30')
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -140,6 +146,8 @@ export function AnalyticsTab({ me, doctorId, seesAll }: { me: Me; doctorId: numb
       {(doctorId == null || doctorId === me.doctorId) && <DroppedTile />}
       {/* «Дорогие планы» (All-on-4 и др.) — рядом, те же права: свои пациенты врача или вся клиника */}
       {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
+      {/* Воронка планов лечения (волна 2) — рядом, те же права; планы, начатые в период; выбран врач — его воронка */}
+      {valid && <PlanFunnelTile me={me} from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
       {/* Сколько пациентов в боте — вся клиника (ассистенту сервер считает только его врачей); выбран врач — не показываем */}
       {doctorId == null && <BotTile />}
       {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}

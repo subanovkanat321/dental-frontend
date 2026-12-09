@@ -8660,6 +8660,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["funnel_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/funnel/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["funnelPatients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans/expensive": {
         parameters: {
             query?: never;
@@ -18302,6 +18334,58 @@ export interface components {
             remindedAt?: string;
             admins?: components["schemas"]["AgreementsAdminChannels"];
         };
+        PlanStatesFunnel: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            clinic: components["schemas"]["PlanStatesFunnelRow"];
+            doctors: components["schemas"]["PlanStatesFunnelRow"][];
+        };
+        PlanStatesFunnelRow: {
+            /** Format: int64 */
+            doctorId?: number;
+            doctor?: string;
+            proposed: components["schemas"]["PlanStatesStage"];
+            agreed: components["schemas"]["PlanStatesStage"];
+            inProgress: components["schemas"]["PlanStatesStage"];
+            completed: components["schemas"]["PlanStatesStage"];
+            refused: components["schemas"]["PlanStatesStage"];
+        };
+        PlanStatesStage: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            som: number;
+            /** Format: int32 */
+            now: number;
+        };
+        PlanStatesDropped: {
+            /** Format: int64 */
+            patientId: number;
+            fullName?: string;
+            phone?: string;
+            contactPhone?: string;
+            telegram: boolean;
+            /** @enum {string} */
+            status?: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            leftSom: number;
+            left?: string[];
+            /** Format: date-time */
+            lastVisit?: string;
+            /** Format: int64 */
+            doctorId?: number;
+            doctor?: string;
+            /** Format: date-time */
+            invitedAt?: string;
+            /** Format: date */
+            overdueOn?: string;
+        };
         PlanStatesExpensive: {
             /** Format: int64 */
             patientId: number;
@@ -19460,32 +19544,6 @@ export interface components {
             leftSom: number;
             /** Format: int32 */
             days: number;
-        };
-        PlanStatesDropped: {
-            /** Format: int64 */
-            patientId: number;
-            fullName?: string;
-            phone?: string;
-            contactPhone?: string;
-            telegram: boolean;
-            /** @enum {string} */
-            status?: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
-            /** Format: int32 */
-            done: number;
-            /** Format: int32 */
-            total: number;
-            /** Format: int32 */
-            leftSom: number;
-            left?: string[];
-            /** Format: date-time */
-            lastVisit?: string;
-            /** Format: int64 */
-            doctorId?: number;
-            doctor?: string;
-            /** Format: date-time */
-            invitedAt?: string;
-            /** Format: date */
-            overdueOn?: string;
         };
         DiagnosesFormulation: {
             text: string;
@@ -36910,6 +36968,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformInfoInfo"];
+                };
+            };
+        };
+    };
+    funnel_1: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                doctorId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatesFunnel"];
+                };
+            };
+        };
+    };
+    funnelPatients: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                stage: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
+                doctorId?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatesDropped"][];
                 };
             };
         };

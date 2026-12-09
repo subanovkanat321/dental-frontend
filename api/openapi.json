@@ -20674,6 +20674,112 @@
         }
       }
     },
+    "/api/plans/funnel" : {
+      "get" : {
+        "tags" : [ "plan-state-controller" ],
+        "operationId" : "funnel_1",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanStatesFunnel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/funnel/patients" : {
+      "get" : {
+        "tags" : [ "plan-state-controller" ],
+        "operationId" : "funnelPatients",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "stage",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlanStatesDropped"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plans/expensive" : {
       "get" : {
         "tags" : [ "plan-state-controller" ],
@@ -43357,6 +43463,134 @@
         },
         "required" : [ "assigned", "scans", "signed" ]
       },
+      "PlanStatesFunnel" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "clinic" : {
+            "$ref" : "#/components/schemas/PlanStatesFunnelRow"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanStatesFunnelRow"
+            }
+          }
+        },
+        "required" : [ "clinic", "doctors" ]
+      },
+      "PlanStatesFunnelRow" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "proposed" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          },
+          "agreed" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          },
+          "inProgress" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          },
+          "completed" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          },
+          "refused" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          }
+        },
+        "required" : [ "agreed", "completed", "inProgress", "proposed", "refused" ]
+      },
+      "PlanStatesStage" : {
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "now" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count", "now", "som" ]
+      },
+      "PlanStatesDropped" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "contactPhone" : {
+            "type" : "string"
+          },
+          "telegram" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "left" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "lastVisit" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "invitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "overdueOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "done", "leftSom", "patientId", "telegram", "total" ]
+      },
       "PlanStatesExpensive" : {
         "properties" : {
           "patientId" : {
@@ -46304,68 +46538,6 @@
           }
         },
         "required" : [ "days", "leftSom", "total" ]
-      },
-      "PlanStatesDropped" : {
-        "properties" : {
-          "patientId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "fullName" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          },
-          "contactPhone" : {
-            "type" : "string"
-          },
-          "telegram" : {
-            "type" : "boolean"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
-          },
-          "done" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "total" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "leftSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "left" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "lastVisit" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "doctorId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "doctor" : {
-            "type" : "string"
-          },
-          "invitedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "overdueOn" : {
-            "type" : "string",
-            "format" : "date"
-          }
-        },
-        "required" : [ "done", "leftSom", "patientId", "telegram", "total" ]
       },
       "DiagnosesFormulation" : {
         "properties" : {
