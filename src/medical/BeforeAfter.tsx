@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { isPdfView } from './pdf'
 
 import { api, ApiError, fetchBlob, unwrap, upload, type Schemas } from '../api/client'
 import { useMe } from '../api/me'
@@ -105,7 +106,7 @@ export function PublicationBlock({ patientId, files: all, readOnly }: { patientI
 
 /** Снимок «до» — самое раннее фото, «после» — самое позднее (список с сервера — от новых к старым). */
 function defaults(files: FileView[]): [number, number] {
-  const photos = files.filter((f) => f.kind === 'PHOTO')
+  const photos = files.filter((f) => f.kind === 'PHOTO' && !isPdfView(f))
   const pool = photos.length >= 2 ? photos : files
   return [pool[pool.length - 1]?.id ?? 0, pool[0]?.id ?? 0]
 }

@@ -12341,6 +12341,7 @@ export interface components {
             postText?: string;
             /** Format: date-time */
             linkUntil?: string;
+            contentType?: string;
         };
         ChartControllerDentitionRequest: {
             /** @enum {string} */

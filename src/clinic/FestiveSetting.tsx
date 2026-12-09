@@ -5,7 +5,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 type Clinic = Schemas['ClinicView']
 
 /**
- * «О клинике → Новогоднее оформление» (V343): с 20 декабря по 10 января у всей клиники гирлянда и снежинки в CRM, в
+ * «О клинике → Новогоднее оформление» (V343): с 1 декабря по 10 января у всей клиники гирлянда и снежинки в CRM, в
  * самозаписи и на сайте клиники, а в боте — строка поздравления. Руководитель может выключить для всех; остальные видят,
  * как сейчас, и могут скрыть только у себя («Я → Оформление»).
  */
@@ -25,7 +25,7 @@ export function FestiveSetting({ canEdit, clinic }: { canEdit: boolean; clinic: 
       <h2>Новогоднее оформление</h2>
       <label className="check">
         <input type="checkbox" checked={on} disabled={!canEdit || save.isPending} onChange={(e) => save.mutate(!e.target.checked)} />
-        Гирлянда и снежинки с 20 декабря по 10 января
+        Гирлянда и снежинки с 1 декабря по 10 января
       </label>
       <p className="hint small">
         Для всей клиники: в программе, в записи пациентов и на сайте клиники; в напоминаниях бота — строка «С наступающим!».

@@ -26,7 +26,7 @@ test('руководитель выключает новогоднее офор�
     return HttpResponse.json(body satisfies Schemas['FestiveSettingsControllerFestiveView'])
   }))
   const client = renderSetting(true)
-  const box = screen.getByRole('checkbox', { name: 'Гирлянда и снежинки с 20 декабря по 10 января' })
+  const box = screen.getByRole('checkbox', { name: 'Гирлянда и снежинки с 1 декабря по 10 января' })
   expect(box).toBeChecked()
   await userEvent.click(box)
   await waitForSlow(() => expect(body).toEqual({ off: true }))
@@ -35,7 +35,7 @@ test('руководитель выключает новогоднее офор�
 
 test('не руководитель — видит, но не меняет', () => {
   renderSetting(false, { ...clinic, festiveOff: true })
-  const box = screen.getByRole('checkbox', { name: 'Гирлянда и снежинки с 20 декабря по 10 января' })
+  const box = screen.getByRole('checkbox', { name: 'Гирлянда и снежинки с 1 декабря по 10 января' })
   expect(box).not.toBeChecked()
   expect(box).toBeDisabled()
   expect(screen.getByText(/Меняет руководитель/)).toBeInTheDocument()
@@ -54,7 +54,7 @@ describe('CRM в праздники', () => {
     renderApp()
     const section = await screen.findByRole('region', { name: 'Новогоднее оформление' })
     expect(document.querySelector('.festive-garland')).not.toBeNull()
-    const box = within(section).getByRole('checkbox', { name: 'Гирлянда и снежинки с 20 декабря по 10 января' })
+    const box = within(section).getByRole('checkbox', { name: 'Гирлянда и снежинки с 1 декабря по 10 января' })
     expect(box).toBeChecked()
     await userEvent.click(box)
     expect(document.querySelector('.festive')).toBeNull()
