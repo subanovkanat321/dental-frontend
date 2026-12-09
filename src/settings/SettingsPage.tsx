@@ -353,7 +353,7 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
         <h2>Новогоднее оформление</h2>
         <div className="card-block">
           <label className="check"><input type="checkbox" checked={festive} onChange={(e) => { setFestiveHidden(!e.target.checked); setFestive(e.target.checked) }} />
-            Гирлянда и снежинки с 1 декабря по 10 января</label>
+            Новогодний узор с 1 декабря по 10 января</label>
           <p className="hint small">Только на этом устройстве. Выключить для всей клиники может руководитель: «Клиника → О клинике».</p>
         </div>
       </section>

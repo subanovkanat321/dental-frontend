@@ -1,28 +1,22 @@
 /*
- * Новогоднее оформление (lib/Festive.tsx, 2026-12-09): тонкая гирлянда по верхнему краю и редкие снежинки в полосе шапки.
- * Поверх страницы, но под окнами и меню (z-index 26: над липкой шапкой сайта клиники (25), но < 30) и без нажатий — не мешает работать. Цвета лампочек — из палитры
- * врачей DESIGN.md (ягодный, янтарный, зелёный), приглушённые; свечения нет.
+ * Новогоднее оформление (lib/Festive.tsx). 2026-12-09, владелец: «не нравится, сделай серьёзнее» —
+ * без цветных лампочек и падающего снега: неподвижный узор из тонких снежинок одним приглушённым цветом
+ * по верхнему краю. Поверх страницы, но под окнами и меню (z-index 26: над липкой шапкой сайта клиники (25), но < 30),
+ * без нажатий — не мешает работать.
  */
-:root {
-  --festive-snow: rgba(120, 156, 176, .55);
-}
-:root[data-theme=dark] { --festive-snow: rgba(235, 244, 248, .55); }
+:root { --festive-ink: rgba(95, 120, 132, .42); }
+:root[data-theme=dark] { --festive-ink: rgba(214, 228, 236, .32); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --festive-snow: rgba(235, 244, 248, .55); }
+  :root:not([data-theme]) { --festive-ink: rgba(214, 228, 236, .32); }
 }
 
-.festive { position: fixed; top: 0; left: 0; right: 0; height: 140px; z-index: 26; pointer-events: none; }
-.festive-garland {
-  position: absolute; top: 0; left: 0; right: 0; height: 14px;
-  /* Плитка 96px: провод тремя дугами и три лампочки в низинах — ягодный, янтарный, зелёный */
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='14' viewBox='0 0 96 14'%3E%3Cpath d='M0 1 Q8 7 16 7 T32 1 T48 7 T64 1 T80 7 T96 1' fill='none' stroke='%2375898E' stroke-opacity='.55' stroke-width='1'/%3E%3Cg%3E%3Cellipse cx='16' cy='9.5' rx='2.6' ry='3.4' fill='%23C2506B'/%3E%3Cellipse cx='48' cy='9.5' rx='2.6' ry='3.4' fill='%23C2793B'/%3E%3Cellipse cx='80' cy='9.5' rx='2.6' ry='3.4' fill='%232F8F5B'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0 / 96px 14px;
-  opacity: .9;
-}
-/* Снег — только в полосе шапки и тает книзу */
-.festive-snow { position: absolute; inset: 0; width: 100%; height: 100%;
-  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
-@media (prefers-reduced-motion: reduce) {
-  .festive-snow { display: none; }
+.festive { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 26; pointer-events: none; }
+/* Плитка 72px: волосяная линия по краю и одна шестилучевая снежинка — цвет из --festive-ink через маску */
+.festive-pattern {
+  position: absolute; inset: 0;
+  background-color: var(--festive-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cpath d='M0 .5H72' stroke='%23000' stroke-opacity='.6' stroke-width='1'/%3E%3Cg stroke='%23000' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M36 2.5v7M32.97 4.25l6.06 3.5M32.97 7.75l6.06-3.5'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0 / 72px 12px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cpath d='M0 .5H72' stroke='%23000' stroke-opacity='.6' stroke-width='1'/%3E%3Cg stroke='%23000' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M36 2.5v7M32.97 4.25l6.06 3.5M32.97 7.75l6.06-3.5'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0 / 72px 12px;
 }
 @media print {
   .festive { display: none; }
