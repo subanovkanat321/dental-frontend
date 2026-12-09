@@ -2578,6 +2578,68 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/explanation" : {
+      "get" : {
+        "tags" : [ "plan-explanation-controller" ],
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanExplanationsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "plan-explanation-controller" ],
+        "operationId" : "save_2",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanExplanationsSaveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanExplanationsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/discount" : {
       "put" : {
         "tags" : [ "chart-controller" ],
@@ -3746,7 +3808,7 @@
     "/api/me/email" : {
       "get" : {
         "tags" : [ "my-email-controller" ],
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -3862,7 +3924,7 @@
     "/api/leads/{id}" : {
       "get" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3997,7 +4059,7 @@
     "/api/lab-orders/{id}" : {
       "get" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4333,7 +4395,7 @@
     "/api/doctors/{id}/pay" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4895,7 +4957,7 @@
     "/api/clinic/visit-edit" : {
       "get" : {
         "tags" : [ "visit-edit-controller" ],
-        "operationId" : "get_8",
+        "operationId" : "get_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5574,7 +5636,7 @@
     "/api/clinic/discounts" : {
       "get" : {
         "tags" : [ "discount-controller" ],
-        "operationId" : "get_9",
+        "operationId" : "get_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5838,7 +5900,7 @@
       },
       "put" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "save_2",
+        "operationId" : "save_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -6581,7 +6643,7 @@
     "/api/appointments/{id}/prescriptions" : {
       "get" : {
         "tags" : [ "visit-prescription-controller" ],
-        "operationId" : "get_10",
+        "operationId" : "get_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6606,7 +6668,7 @@
       },
       "put" : {
         "tags" : [ "visit-prescription-controller" ],
-        "operationId" : "save_3",
+        "operationId" : "save_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6970,7 +7032,7 @@
       },
       "put" : {
         "tags" : [ "ad-spend-controller" ],
-        "operationId" : "save_4",
+        "operationId" : "save_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11954,6 +12016,43 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/explanation/draft" : {
+      "post" : {
+        "tags" : [ "plan-explanation-controller" ],
+        "operationId" : "draft",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanExplanationsDraftRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanExplanationsDraft"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/batch" : {
       "post" : {
         "tags" : [ "chart-controller" ],
@@ -12298,7 +12397,7 @@
     "/api/patients/{patientId}/debt-reminder" : {
       "get" : {
         "tags" : [ "debt-reminder-controller" ],
-        "operationId" : "draft",
+        "operationId" : "draft_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -13611,7 +13710,7 @@
     "/api/patient-questions/{id}/draft" : {
       "post" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "draft_1",
+        "operationId" : "draft_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15388,7 +15487,7 @@
     "/api/comebacks/{patientId}/draft" : {
       "post" : {
         "tags" : [ "comeback-controller" ],
-        "operationId" : "draft_2",
+        "operationId" : "draft_3",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -16602,7 +16701,7 @@
     "/api/calendar-feed" : {
       "get" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "get_11",
+        "operationId" : "get_12",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -16682,7 +16781,7 @@
     "/api/assist/draft" : {
       "post" : {
         "tags" : [ "assist-controller" ],
-        "operationId" : "draft_3",
+        "operationId" : "draft_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16900,7 +16999,7 @@
     "/api/appointments/{id}/visit-report/draft" : {
       "post" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "draft_4",
+        "operationId" : "draft_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17345,7 +17444,7 @@
     "/api/appointments/{id}/review-link" : {
       "get" : {
         "tags" : [ "review-link-controller" ],
-        "operationId" : "draft_5",
+        "operationId" : "draft_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20100,7 +20199,7 @@
     "/api/salaries/timesheet" : {
       "get" : {
         "tags" : [ "timesheet-controller" ],
-        "operationId" : "get_12",
+        "operationId" : "get_13",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -20386,7 +20485,7 @@
     "/api/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_13",
+        "operationId" : "get_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20413,7 +20512,7 @@
     "/api/platform/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_14",
+        "operationId" : "get_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20715,7 +20814,7 @@
     "/api/platform/health" : {
       "get" : {
         "tags" : [ "health-controller" ],
-        "operationId" : "get_15",
+        "operationId" : "get_16",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21114,7 +21213,7 @@
     "/api/platform-info" : {
       "get" : {
         "tags" : [ "platform-info-controller" ],
-        "operationId" : "get_16",
+        "operationId" : "get_17",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21755,7 +21854,7 @@
     "/api/patients/{patientId}/contract" : {
       "get" : {
         "tags" : [ "contract-controller" ],
-        "operationId" : "get_17",
+        "operationId" : "get_18",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -22638,7 +22737,7 @@
     "/api/patient-questions/{id}" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "get_18",
+        "operationId" : "get_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -22951,7 +23050,7 @@
     "/api/me/phone" : {
       "get" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "get_19",
+        "operationId" : "get_20",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -23050,7 +23149,7 @@
     "/api/me/earnings" : {
       "get" : {
         "tags" : [ "earnings-controller" ],
-        "operationId" : "get_20",
+        "operationId" : "get_21",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -24246,7 +24345,7 @@
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "get_21",
+        "operationId" : "get_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24613,7 +24712,7 @@
     "/api/appointments/{id}/brave" : {
       "get" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "get_22",
+        "operationId" : "get_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29516,6 +29615,45 @@
         },
         "required" : [ "canDelete", "id", "shownToPatient", "sizeBytes", "stepId" ]
       },
+      "PlanExplanationsSaveRequest" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          },
+          "shown" : {
+            "type" : "boolean"
+          },
+          "byAi" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PlanExplanationsView" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          },
+          "shown" : {
+            "type" : "boolean"
+          },
+          "ai" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "ai", "lang", "shown" ]
+      },
       "ChartControllerDiscount" : {
         "properties" : {
           "stepIds" : {
@@ -32442,6 +32580,9 @@
           },
           "twoDays" : {
             "type" : "boolean"
+          },
+          "anamnesis" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "enabled" ]
@@ -32474,9 +32615,12 @@
           },
           "twoDays" : {
             "type" : "boolean"
+          },
+          "anamnesis" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "aftercareTips", "enabled", "hour", "hours", "minute", "prepTip", "twoDays" ]
+        "required" : [ "aftercareTips", "anamnesis", "enabled", "hour", "hours", "minute", "prepTip", "twoDays" ]
       },
       "AuditControllerSettingsChange" : {
         "properties" : {
@@ -33746,6 +33890,9 @@
             "items" : {
               "$ref" : "#/components/schemas/PlanStepFilesPatientFile"
             }
+          },
+          "explanation" : {
+            "type" : "string"
           }
         },
         "required" : [ "id", "totalSom" ]
@@ -35983,6 +36130,26 @@
             "type" : "string"
           }
         }
+      },
+      "PlanExplanationsDraftRequest" : {
+        "properties" : {
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          }
+        }
+      },
+      "PlanExplanationsDraft" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          }
+        },
+        "required" : [ "lang", "text" ]
       },
       "ChartControllerSteps" : {
         "properties" : {
@@ -44539,7 +44706,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "STAFF_ASSIST", "CONCERN", "VOICE_TEXT", "SUPPORT", "OTHER" ]
+            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "VOICE_TEXT", "SUPPORT", "OTHER" ]
           },
           "label" : {
             "type" : "string"

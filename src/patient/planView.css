@@ -93,3 +93,8 @@
 .plan-view-file-icon { flex: none; padding: 4px 8px; border-radius: var(--r-sm); background: var(--bad-bg); color: var(--bad-ink); font-weight: 700; font-size: .8rem; letter-spacing: .04em; }
 .plan-view-file-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .plan-view-files .btn { flex: none; text-decoration: none; }
+
+/* «Что это за лечение» (V390): текст врача простыми словами — первым, спокойной плашкой */
+.plan-view-explain { padding: 12px; border-radius: var(--r-md); background: var(--accent-soft); }
+.plan-view-explain h2 { margin: 0 0 6px; font-size: 1rem; }
+.plan-view-explain p { margin: 0; white-space: pre-line; line-height: 1.45; }
