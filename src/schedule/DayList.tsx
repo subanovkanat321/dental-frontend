@@ -1,4 +1,5 @@
 import { DoctorAvatar } from '../lib/DoctorAvatar'
+import { Waiting } from './Waiting'
 import { markText, statusTone } from '../lib/whatsapp'
 import { ApptBadges } from './ApptBadges'
 import { CancelledList } from './CancelledList'
@@ -457,7 +458,7 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
           {/* Вторая строка: статус и заметки. Телефон — столбиком; «Список» на компьютере — одной строкой с многоточием,
               чтобы все записи были одной высоты (полностью — в карточке приёма) */}
           <span className="row-sub">
-            <span className={`state tone-${s.tone}`}><span className="ico" aria-hidden="true">{s.icon}</span> {s.label}{unpaid && <span className="tone-wait row-unpaid"> · к оплате</span>}{a.serviceName ? <span className="hint"> · {serviceEmoji(a.serviceName)} {serviceLabel(a)}</span> : null}</span>
+            <span className={`state tone-${s.tone}`}><span className="ico" aria-hidden="true">{s.icon}</span> {s.label}<Waiting a={a} />{unpaid && <span className="tone-wait row-unpaid"> · к оплате</span>}{a.serviceName ? <span className="hint"> · {serviceEmoji(a.serviceName)} {serviceLabel(a)}</span> : null}</span>
             {chair && (
               <span className="row-note chair-mark" title={colleagueMarkText(chair)}>
                 <span aria-hidden="true">🪑 </span>время {shortName(chair.doctorName ?? 'коллеги')}
