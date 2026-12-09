@@ -4,13 +4,13 @@ import { fromPrice, searchClinic, sortedHits, type CatalogService } from './serv
 
 /**
  * Фильтры и порядок каталога клиник поверх поиска по услуге (serviceSearch): «Открыто сейчас», «Работают в выходные»,
- * «Детский врач», языки приёма («Кыргызча», «English»…), «Наркоз/седация», «КТ на месте», «Детская зона», «Акции», «Проверенные», «Рассрочка», цена «до N сом» и
+ * «Детский врач», языки приёма («Кыргызча», «English»…), «Наркоз/седация», «КТ на месте», «Детская зона», «All-on-4», «Акции», «Проверенные», «Рассрочка», цена «до N сом» и
  * «📍 Рядом со мной». Одна логика
  * для каталога сайта /clinics (src/site/Directory.tsx) и поиска стоматолога в Mini App (src/patient/FindScreen.tsx).
  * Только показ: цены и признаки присылает сервер (/web/clinics), фронт их не считает. Расстояние «N км» — на клиенте:
  * где пациент, на сервер не уходит.
  */
-export type CatalogFlag = 'open' | 'weekend' | 'kidsClinic' | 'kids' | LangFlag | 'promo' | 'verified' | 'installments' | 'anesthesia' | 'ct' | 'kidsZone'
+export type CatalogFlag = 'open' | 'weekend' | 'kidsClinic' | 'kids' | LangFlag | 'promo' | 'verified' | 'installments' | 'anesthesia' | 'ct' | 'kidsZone' | 'allOn'
 
 /**
  * Языки приёма врача (профиль врача, V282 и V299 бэкенда) — фильтры «🗣 Кыргызча», «🗣 English»… Русский не фильтр: на нём
@@ -24,13 +24,13 @@ export const LANG_FLAGS: readonly LangFlag[] = ['ky', 'en', 'uz', 'kk', 'tr']
 export const LANG_LABELS: Record<Exclude<LangFlag, 'ky'>, string> = { en: '🗣 English', uz: '🗣 Oʻzbekcha', kk: '🗣 Қазақша', tr: '🗣 Türkçe' }
 
 /** Все фильтры по порядку чипов. */
-export const CATALOG_FLAGS: CatalogFlag[] = ['open', 'weekend', 'kidsClinic', 'kids', ...LANG_FLAGS, 'anesthesia', 'ct', 'kidsZone', 'promo', 'verified', 'installments']
+export const CATALOG_FLAGS: CatalogFlag[] = ['open', 'weekend', 'kidsClinic', 'kids', ...LANG_FLAGS, 'anesthesia', 'ct', 'kidsZone', 'allOn', 'promo', 'verified', 'installments']
 
 /**
  * Чипы, которые показываем, когда признак есть хоть у одной клиники (остальные — от двух клиник в списке): «Кыргызча»,
  * «Акции», «Проверенные», «Рассрочка» и «Что есть в клинике» (V291: «Наркоз/седация», «КТ на месте», «Детская зона»).
  */
-export const ONE_IS_ENOUGH = new Set<CatalogFlag>(['kidsClinic', ...LANG_FLAGS, 'promo', 'verified', 'installments', 'anesthesia', 'ct', 'kidsZone'])
+export const ONE_IS_ENOUGH = new Set<CatalogFlag>(['kidsClinic', ...LANG_FLAGS, 'promo', 'verified', 'installments', 'anesthesia', 'ct', 'kidsZone', 'allOn'])
 
 /** Флаги «Что есть в клинике» (V291) из галочек клиники: наркоз или седация, свой рентген/КТ, детская зона. */
 export function amenityFlags(amenities?: string[] | null): Pick<CatalogEntry, 'anesthesia' | 'ct' | 'kidsZone'> {
@@ -65,12 +65,14 @@ export type CatalogEntry = {
   /** свой рентген / КТ на месте */
   ct?: boolean | null
   kidsZone?: boolean | null
+  /** делают All-on-4 / All-on-6: методика врача или услуга в прайсе (бэклог 2026-12-07, п. 3) */
+  allOn?: boolean | null
   point?: GeoPoint | null
 }
 
 const FLAG_KEY: Record<Exclude<CatalogFlag, LangFlag>, keyof CatalogEntry> = {
   open: 'openNow', weekend: 'weekends', kids: 'kids', kidsClinic: 'kidsClinic', promo: 'promo', verified: 'verified', installments: 'installments',
-  anesthesia: 'anesthesia', ct: 'ct', kidsZone: 'kidsZone',
+  anesthesia: 'anesthesia', ct: 'ct', kidsZone: 'kidsZone', allOn: 'allOn',
 }
 
 const isLang = (f: CatalogFlag): f is LangFlag => (LANG_FLAGS as readonly string[]).includes(f)

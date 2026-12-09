@@ -16489,6 +16489,7 @@ export interface components {
             evenings?: boolean;
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
+            allOn?: boolean;
         };
         DirectoryControllerDoctor: {
             fullName: string;

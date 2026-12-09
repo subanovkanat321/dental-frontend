@@ -38696,6 +38696,9 @@
           "audience" : {
             "type" : "string",
             "enum" : [ "MIXED", "KIDS", "ADULTS" ]
+          },
+          "allOn" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctors", "pageUrl" ]

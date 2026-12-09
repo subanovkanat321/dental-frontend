@@ -130,3 +130,22 @@ test('«Подключите Telegram» в каталоге — одной ст�
   const lastCard = screen.getByRole('heading', { name: 'Smile' })
   expect(lastCard.compareDocumentPosition(perks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
+
+test('«🦷 All-on-4»: чип есть, когда хоть одна клиника делает (методика врача или услуга), фильтр — в адресе', async () => {
+  backend([clinic('Dent'), clinic('Jaw', { allOn: true })])
+  window.history.replaceState(null, '', '/clinics')
+  const user = userEvent.setup()
+  render(<Directory />)
+  await screen.findByRole('heading', { name: 'Dent' })
+  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: '🦷 All-on-4' }))
+  expect(cards()).toEqual(['Jaw'])
+  expect(window.location.search).toContain('allOn=1')
+})
+
+test('чипа «All-on-4» нет, если ни одна клиника не делает', async () => {
+  backend([clinic('Dent'), clinic('Smile')])
+  window.history.replaceState(null, '', '/clinics')
+  render(<Directory />)
+  await screen.findByRole('heading', { name: 'Dent' })
+  expect(screen.queryByRole('button', { name: '🦷 All-on-4' })).not.toBeInTheDocument()
+})
