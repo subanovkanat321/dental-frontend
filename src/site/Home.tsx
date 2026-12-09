@@ -180,6 +180,9 @@ export function Home() {
           </a>
           <nav className="home-nav" aria-label={t.nav}>
             <a className="home-btn home-nav-link" href="#for-clinics">{t.forClinics}</a>
+            {/* Instagram Tish прямо в шапке (владелец 2026-12-09), значок без подписи — подпись в подвале */}
+            <a className="home-insta" href={TISH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
+              aria-label={`Tish в Instagram ${TISH_INSTAGRAM_NAME}`} title={TISH_INSTAGRAM_NAME}><InstagramIcon /></a>
             <HomeLang lang={lang} onChange={setLang} />
             {/* Регистрация клиники — сразу в шапке (на узком экране — строкой под поиском: в шапке не помещается) */}
             <a className="home-btn home-join" href="/join">{t.connect}</a>

@@ -120,3 +120,12 @@ test('запись на сайте на English: шаги, даты по-анг�
   expect(screen.getByText(/^Nearest available: [A-Z][a-z]+day \d{1,2} [A-Z][a-z]+$/)).toBeInTheDocument()
   expect(within(screen.getByRole('group', { name: 'Тил / Язык / Language' })).getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('главная: Instagram Tish — значком в шапке', async () => {
+  server.use(http.get('*/web/clinics', () => HttpResponse.json(DIRECTORY)), http.get('*/web/stats', () => HttpResponse.json({})))
+  render(<Home />)
+  const banner = await screen.findByRole('banner')
+  const insta = within(banner).getByRole('link', { name: 'Tish в Instagram @tish.app.kg' })
+  expect(insta).toHaveAttribute('href', 'https://www.instagram.com/tish.app.kg/')
+  expect(insta).toHaveAttribute('target', '_blank')
+})
