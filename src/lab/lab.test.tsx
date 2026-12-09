@@ -10,6 +10,7 @@ import { addDays, todayIn } from '../lib/time'
 import { appointment, findSubs, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
+import { choose } from '../test/select'
 import { LabOrderDialog } from './LabOrderDialog'
 import { PatientLab } from './PatientLab'
 import { groupOrders, labKindOf, orderText, shortName, technicianText } from './text'
@@ -552,4 +553,42 @@ test('новый наряд: комментарий для лаборатори�
   await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(calls.find((c) => c.path === 'create')).toBeDefined())
   expect(calls.find((c) => c.path === 'create')!.body).toMatchObject({ labNote: 'Прикус в воске', patientHint: 'Ж, 40–50', contactPhone: '0555 123 456' })
+})
+
+test('«Установлено» → «Добавить в оплату»: услуга под работу и сумма от сервера, выбор материала, строки уходят в приём', async () => {
+  window.location.hash = '/lab'
+  const readyCrown: Order = { ...ready, id: 3, work: 'Коронка 36, 46', kind: 'CROWN', teeth: '36, 46' }
+  const calls = backend([readyCrown])
+  server.use(
+    http.get('*/api/lab-orders/:id/bill', () => HttpResponse.json({
+      appointmentId: 77, appointmentAt: '2026-11-11T04:00:00Z', doctorName: 'Айгерим Садыкова',
+      lines: [{ work: 'Коронка 36, 46', qty: 2, teeth: [36, 46], options: [
+        { serviceTypeId: 21, name: 'Коронка цирконий', priceSom: 20000 },
+        { serviceTypeId: 22, name: 'Коронка металлокерамика', priceSom: 12000 },
+      ] }],
+    } satisfies Schemas['LabBillingOffer'])),
+    http.post('*/api/lab-orders/:id/bill', async ({ params, request }) => {
+      calls.push({ path: `bill ${params.id}`, body: await request.json() })
+      return HttpResponse.json({ appointmentId: 77, added: 1 } satisfies Schemas['LabBillingBilled'])
+    }),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Установлено: Коронка 36, 46' }))
+  const prompt = await screen.findByRole('dialog', { name: 'Работа установлена' })
+  expect(prompt).toHaveTextContent('Добавить в оплату: Коронка цирконий × 2 — 40 000 сом?')
+  await choose(within(prompt).getByLabelText('Услуга: Коронка 36, 46'), 'Коронка металлокерамика — 12 000 сом')
+  expect(prompt).toHaveTextContent('Коронка металлокерамика × 2 — 24 000 сом')
+  await userEvent.click(within(prompt).getByRole('button', { name: /^Добавить в оплату · 24.000 сом$/ }))
+  await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(calls.find((c) => c.path === 'bill 3')!.body).toEqual({ appointmentId: 77, lines: [{ serviceTypeId: 22, qty: 2, teeth: [36, 46] }] })
+})
+
+test('«Установлено»: серверу нечего предложить — окна «Добавить в оплату» нет', async () => {
+  window.location.hash = '/lab'
+  const calls = backend([ready])
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Установлено: Винир 11' }))
+  await waitForSlow(() => expect(calls.some((c) => c.path === 'status 3')).toBe(true))
+  await new Promise((r) => setTimeout(r, 50))
+  expect(screen.queryByRole('dialog', { name: 'Работа установлена' })).toBeNull()
 })
