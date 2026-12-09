@@ -1,0 +1,22 @@
+/* «Платежи по рассрочке» (InstallmentsDue): спокойный список «Должников», два действия справа. Блок часто стоит в
+   половине ширины («Касса» регистратуры) — таблица-subgrid широкого экрана ему тесна: строка всегда «имя, под ним
+   серая строка», серая строка переносится (в ней срок — главное) */
+.installments-due h2 { margin: 0 0 8px; }
+.installments-due .installments-head { margin: 12px 0 4px; font-size: 0.95rem; }
+.installments-due .calm-list { display: block; }
+.installments-due .calm-list > .calm-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.installments-due .calm-list > .calm-row .calm-main { display: grid; grid-column: auto; }
+.installments-due .calm-sub { white-space: normal; }
+.installments-actions { display: inline-flex; gap: 6px; align-items: center; }
+.installments-undo { margin: 8px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.installments-bot { margin-top: 12px; }
+@media (max-width: 760px) {
+  /* Телефон: имя и срок слева, сумма справа, две кнопки — во всю ширину под ними (палец попадает) */
+  .installments-due .calm-list > .calm-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .installments-due .calm-list > .calm-row .calm-main { grid-row: 1; }
+  .installments-due .calm-list > .calm-row .calm-act { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+  .installments-actions { width: 100%; }
+  .installments-actions > * { flex: 1; }
+  .installments-actions .btn { width: 100%; justify-content: center; }
+}
+.installments-sum { margin: 0 0 4px; }

@@ -1,0 +1,109 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+
+import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { somText } from '../lib/time'
+import { perDayNeeded, suggestedGoal } from './monthGoalMath'
+
+type Forecast = Schemas['MonthForecastView']
+
+const pct = (part: number, all: number) => (all > 0 ? Math.round((part / all) * 100) : 0)
+
+/**
+ * «Цель месяца» под плитками прогноза (идеи из исследования программ, V394 бэкенда): руководитель ставит цель по выручке
+ * (и по новым пациентам — по желанию) прямо здесь, без «Настроек»; полоса — сколько уже получено, вывод — дотягивает ли
+ * прогноз и сколько нужно в рабочий день, если нет. Цели нет — одна кнопка «Поставить цель» с подсказкой от прошлого
+ * месяца. Права — сервер (руководитель, который видит всех врачей, — плитки видит только он).
+ */
+export function MonthGoal({ f }: { f: Forecast }) {
+  const client = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const has = f.goalSom != null || f.newPatientsGoal != null
+  if (!has && !editing) {
+    return (
+      <div className="month-goal empty">
+        <button type="button" className="btn ghost small" onClick={() => setEditing(true)}>🎯 Поставить цель месяца</button>
+        <span className="hint small">Будет видно, успевает ли клиника</span>
+      </div>
+    )
+  }
+  if (editing) {
+    return <GoalForm f={f} onDone={(saved) => {
+      setEditing(false)
+      if (saved) void client.invalidateQueries({ queryKey: ['appointments', 'month-forecast'] })
+    }} />
+  }
+  const goal = f.goalSom
+  const reaches = goal != null && f.forecastSom >= goal
+  const done = goal != null && f.soFarSom >= goal
+  const need = perDayNeeded(f)
+  return (
+    <div className={`month-goal${goal == null ? '' : reaches ? ' ok' : ' behind'}`} aria-label="Цель месяца">
+      {goal != null && (
+        <>
+          <p className="month-goal-line">
+            <span>🎯 Цель <b className="num">{somText(goal)}</b> · получено <b className="num">{pct(f.soFarSom, goal)}%</b></span>
+            <button type="button" className="btn ghost small" onClick={() => setEditing(true)}>Изменить</button>
+          </p>
+          <div className="month-goal-bar" role="progressbar" aria-label="Получено от цели" aria-valuemin={0} aria-valuemax={100}
+            aria-valuenow={Math.min(100, pct(f.soFarSom, goal))}>
+            <span className="month-goal-fill" style={{ width: `${Math.min(100, pct(f.soFarSom, goal))}%` }} />
+            <span className="month-goal-forecast" style={{ left: `${Math.min(100, pct(f.forecastSom, goal))}%` }} title="Прогноз" />
+          </div>
+          <p className={`month-goal-verdict ${reaches ? 'tone-ok' : 'tone-bad'}`} role="status">
+            {done ? '✅ Цель выполнена'
+              : reaches ? `✅ Идём к цели: прогноз ${somText(f.forecastSom)}`
+                : `Отстаём: прогноз ${somText(f.forecastSom)}, не хватает ${somText(goal - f.forecastSom)}`
+                  + (need > 0 && f.workDaysLeft > 0 ? ` — нужно ~${somText(need)} в рабочий день` : '')}
+          </p>
+        </>
+      )}
+      {f.newPatientsGoal != null && (
+        <p className="month-goal-line">
+          <span>Новых пациентов: <b className="num">{f.newPatientsSoFar} из {f.newPatientsGoal}</b>
+            {f.newPatientsSoFar >= f.newPatientsGoal ? ' ✅' : ''}</span>
+          {goal == null && <button type="button" className="btn ghost small" onClick={() => setEditing(true)}>Изменить</button>}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function GoalForm({ f, onDone }: { f: Forecast; onDone: (saved: boolean) => void }) {
+  const hint = suggestedGoal(f.lastMonthSom)
+  const [revenue, setRevenue] = useState(f.goalSom != null ? String(f.goalSom) : hint != null ? String(hint) : '')
+  const [fresh, setFresh] = useState(f.newPatientsGoal != null ? String(f.newPatientsGoal) : '')
+  const save = useMutation<Schemas['MonthGoalsGoal'], ApiError, { revenueSom?: number; newPatients?: number }>({
+    mutationFn: (body) => unwrap(api.PUT('/api/appointments/month-goal', { params: { query: { month: f.month } }, body })),
+    onSuccess: () => onDone(true),
+  })
+  const num = (v: string) => {
+    const n = Number(v.replace(/\s/g, ''))
+    return v.trim() && Number.isFinite(n) && n > 0 ? Math.round(n) : undefined
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    save.mutate({ revenueSom: num(revenue), newPatients: num(fresh) })
+  }
+  const had = f.goalSom != null || f.newPatientsGoal != null
+  return (
+    <form className="month-goal form" onSubmit={submit} aria-label="Цель месяца">
+      <label>
+        <span>Выручка за месяц, сом</span>
+        <input inputMode="numeric" value={revenue} onChange={(e) => setRevenue(e.target.value)} aria-label="Цель по выручке, сом"
+          aria-invalid={Boolean(save.error?.fieldErrors.revenueSom)} />
+        {hint != null && f.goalSom == null && <span className="hint small">Подсказка: прошлый месяц + 10%</span>}
+      </label>
+      <label>
+        <span>Новых пациентов <span className="hint">(необязательно)</span></span>
+        <input inputMode="numeric" value={fresh} onChange={(e) => setFresh(e.target.value)} aria-label="Цель по новым пациентам" />
+      </label>
+      <div className="month-goal-buttons">
+        <button type="submit" className="btn primary" disabled={save.isPending}>{save.isPending ? 'Сохраняем…' : 'Сохранить'}</button>
+        <button type="button" className="btn ghost" onClick={() => onDone(false)}>Отмена</button>
+        {had && <button type="button" className="btn ghost" disabled={save.isPending} onClick={() => save.mutate({})}>Убрать цель</button>}
+      </div>
+      {save.error && <p className="error" role="alert">{save.error.fieldErrors.revenueSom ?? save.error.fieldErrors.newPatients ?? save.error.message}</p>}
+    </form>
+  )
+}

@@ -28,12 +28,13 @@ import { useFitPanels } from './fitPanels'
 import { PanelModal } from './PanelModal'
 import { useSwipeDown } from './useSwipeDown'
 import { useNavGap } from './navGap'
-import { isAssistant } from '../lib/roles'
+import { isAssistant, seesAllMoney } from '../lib/roles'
 import { SurveyInvite } from '../survey/SurveyInvite'
 import { useNewQuestions } from '../api/questions'
 import { useAssignees, useTaskSummary, useTasks } from '../tasks/api'
 import { usePurchaseCount } from '../stock/purchase/api'
 import { useLabOverdue } from '../lab/labCount'
+import { useInstallmentsDue } from '../cash/installmentsDueQuery'
 import { useOpinionCount } from '../patients/opinionCount'
 import { TourHost } from '../tour/Tour'
 import { DemoBanner } from '../demo/DemoBanner'
@@ -144,9 +145,12 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // Заявки на запись (из бота и с сайта) ждут «Подтвердить» — красным у «Расписания» (2026-12-03), числом в заголовке
   // вкладки и тостом, когда приходит новая (NewRequestToast); то же число — у «Пациенты → Записаны» (patientsCounts.ts)
   const requests = useRequestCount(Boolean(me.doctor)).data?.count
+  // Просрочили платёж по графику рассрочки — красным: регистратуре у «Кассы» (у неё один экран), руководителю у «Должников»
+  const installmentsLate = useInstallmentsDue(seesAllMoney(me) || Boolean(me.reception)).data?.overdueCount ?? 0
   useRequestsTitle(requests ?? 0)
   const counts: Counts = { schedule: requests ?? 0, 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions,
-    'patients/calls': callbacks, lab: labOverdue, ...patientsCounts.counts, ...platformCounts }
+    'patients/calls': callbacks, lab: labOverdue, ...patientsCounts.counts, ...platformCounts,
+    ...(installmentsLate ? { [seesAllMoney(me) ? 'cash/debtors' : 'cash']: installmentsLate } : {}) }
   const loudKey = patientsCounts.loud.join(' ')
   const loud = useMemo<ReadonlySet<string>>(() => (loudKey ? new Set([...LOUD, ...loudKey.split(' ')]) : LOUD), [loudKey])
   // Открытый подраздел каждого раздела (адрес или последний открытый) и пункт «Настроек»

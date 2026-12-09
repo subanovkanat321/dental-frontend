@@ -1993,6 +1993,43 @@
         }
       }
     },
+    "/api/plans/installments/{installmentId}/paid" : {
+      "put" : {
+        "tags" : [ "installment-due-controller" ],
+        "operationId" : "paid",
+        "parameters" : [ {
+          "name" : "installmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanInstallmentsPaid"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstallmentDuesBoard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plan-templates/{id}" : {
       "put" : {
         "tags" : [ "plan-template-controller" ],
@@ -2465,7 +2502,7 @@
     "/api/patients/{patientId}/plan/installments/{installmentId}/paid" : {
       "put" : {
         "tags" : [ "plan-installment-controller" ],
-        "operationId" : "paid",
+        "operationId" : "paid_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -6930,6 +6967,66 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/month-goal" : {
+      "get" : {
+        "tags" : [ "month-forecast-controller" ],
+        "operationId" : "goal_1",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthGoalsGoal"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "month-forecast-controller" ],
+        "operationId" : "goal_2",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MonthGoalsGoal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthGoalsGoal"
                 }
               }
             }
@@ -13992,7 +14089,7 @@
     "/api/opening-debts/{id}/paid" : {
       "post" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "paid_1",
+        "operationId" : "paid_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21228,6 +21325,24 @@
         }
       }
     },
+    "/api/plans/installments/due" : {
+      "get" : {
+        "tags" : [ "installment-due-controller" ],
+        "operationId" : "board",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstallmentDuesBoard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plans/funnel" : {
       "get" : {
         "tags" : [ "plan-state-controller" ],
@@ -23519,7 +23634,7 @@
     "/api/dropped" : {
       "get" : {
         "tags" : [ "plan-state-controller" ],
-        "operationId" : "board",
+        "operationId" : "board_1",
         "parameters" : [ {
           "name" : "days",
           "in" : "query",
@@ -23706,7 +23821,7 @@
     "/api/comebacks" : {
       "get" : {
         "tags" : [ "comeback-controller" ],
-        "operationId" : "board_1",
+        "operationId" : "board_2",
         "parameters" : [ {
           "name" : "filter",
           "in" : "query",
@@ -29028,6 +29143,85 @@
           }
         }
       },
+      "PlanInstallmentsPaid" : {
+        "properties" : {
+          "paid" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "paid" ]
+      },
+      "InstallmentDuesBoard" : {
+        "properties" : {
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InstallmentDuesDue"
+            }
+          },
+          "overdueCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "overdueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "remindersOn" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "overdueCount", "overdueSom", "remindersOn", "rows" ]
+      },
+      "InstallmentDuesDue" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "installmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "daysLate" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "daysLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "overdueSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "contactPhone" : {
+            "type" : "string"
+          },
+          "telegram" : {
+            "type" : "boolean"
+          },
+          "remindedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "amountSom", "daysLate", "daysLeft", "dueOn", "fullName", "installmentId", "overdue", "overdueSom", "patientId", "telegram" ]
+      },
       "PlanTemplatesFields" : {
         "properties" : {
           "title" : {
@@ -29568,14 +29762,6 @@
           }
         },
         "required" : [ "installments", "planSom", "receivedSom", "totalSom" ]
-      },
-      "PlanInstallmentsPaid" : {
-        "properties" : {
-          "paid" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "paid" ]
       },
       "PlanStepFilesVisibility" : {
         "properties" : {
@@ -32583,6 +32769,9 @@
           },
           "anamnesis" : {
             "type" : "boolean"
+          },
+          "installmentReminders" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "enabled" ]
@@ -32618,9 +32807,12 @@
           },
           "anamnesis" : {
             "type" : "boolean"
+          },
+          "installmentReminders" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "aftercareTips", "anamnesis", "enabled", "hour", "hours", "minute", "prepTip", "twoDays" ]
+        "required" : [ "aftercareTips", "anamnesis", "enabled", "hour", "hours", "installmentReminders", "minute", "prepTip", "twoDays" ]
       },
       "AuditControllerSettingsChange" : {
         "properties" : {
@@ -33332,6 +33524,18 @@
           }
         },
         "required" : [ "version" ]
+      },
+      "MonthGoalsGoal" : {
+        "properties" : {
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "AnamnesisQuestionRequest" : {
         "properties" : {
@@ -47804,6 +48008,9 @@
           },
           "tish" : {
             "$ref" : "#/components/schemas/TishEffectsEffect"
+          },
+          "goal" : {
+            "$ref" : "#/components/schemas/MonthGoalsGoal"
           }
         },
         "required" : [ "autoSend", "chairs", "conclusions", "current", "doctors", "empty", "month", "sources", "topServices" ]
@@ -49280,9 +49487,21 @@
           "lastMonthToDateSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "goalSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "newPatientsGoal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "newPatientsSoFar" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "avgCheckSom", "avgDaySom", "bookedSom", "bookedVisits", "fillDays", "fillSom", "forecastSom", "lastMonthSom", "lastMonthToDateSom", "month", "sampleDays", "soFarSom", "today", "workDaysLeft" ]
+        "required" : [ "avgCheckSom", "avgDaySom", "bookedSom", "bookedVisits", "fillDays", "fillSom", "forecastSom", "lastMonthSom", "lastMonthToDateSom", "month", "newPatientsSoFar", "sampleDays", "soFarSom", "today", "workDaysLeft" ]
       },
       "OwnerReportsChairLoad" : {
         "properties" : {

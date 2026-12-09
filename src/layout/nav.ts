@@ -61,10 +61,12 @@ export type Counts = Partial<Record<string, number>>
  * - «Расписание» (раздел без подразделов, ключ — имя раздела) — те же заявки на запись (2026-12-03, владелец: «заявки
  *   позаметнее, чтобы сразу их увидеть»): число у раздела, плашка над расписанием (schedule/RequestsBanner).
  * - «Лаборатория» (раздел без подразделов, 2026-12-03) — работы, у которых срок у техника прошёл (lab/labCount.ts).
+ * - «Касса» регистратуры и «Касса → Должники» руководителя (2026-12-09) — просрочили платёж по графику рассрочки
+ *   (cash/InstallmentsDue).
  * «Лист ожидания» — красный, когда есть кого позвать (patientsCounts.ts); «Дни рождения» — когда есть кого поздравить.
  */
 export const LOUD: ReadonlySet<string> = new Set(['patients/questions', 'patients/tasks', 'patients/booked', 'patients/opinions',
-  'patients/calls', 'platform/feedback', 'platform/clinics', 'schedule', 'lab'])
+  'patients/calls', 'platform/feedback', 'platform/clinics', 'schedule', 'lab', 'cash', 'cash/debtors'])
 
 /**
  * Числа «сколько всего», а не «что сделать»: серыми видны у подраздела, в сумму у раздела идут, только когда заметные

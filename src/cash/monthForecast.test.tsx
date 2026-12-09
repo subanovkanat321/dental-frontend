@@ -11,7 +11,7 @@ import { MonthForecastTile } from './MonthForecastTile'
 const forecast: Schemas['MonthForecastView'] = {
   month: '2026-12', today: '2026-12-09', soFarSom: 120_000, bookedSom: 80_000, bookedVisits: 12, fillSom: 210_000, fillDays: 14,
   avgDaySom: 15_000, avgCheckSom: 4_000, sampleDays: 28, workDaysLeft: 18, forecastSom: 410_000, lastMonthSom: 400_000,
-  lastMonthToDateSom: 100_000,
+  lastMonthToDateSom: 100_000, newPatientsSoFar: 0,
 }
 
 test('плитки: уже получено, прогноз, прошлый месяц; формула под плитками', async () => {
@@ -41,4 +41,40 @@ test('не руководитель (403) — плиток нет', async () => 
   render(<QueryClientProvider client={new QueryClient()}><MonthForecastTile /></QueryClientProvider>)
   await new Promise((r) => setTimeout(r, 50))
   expect(screen.queryByRole('region', { name: 'Выручка месяца и прогноз' })).not.toBeInTheDocument()
+})
+
+test('цели нет — «Поставить цель» с подсказкой от прошлого месяца; сохранили — полоса и «отстаём» с суммой в день', async () => {
+  let goal: Schemas['MonthGoalsGoal'] = {}
+  const sent: unknown[] = []
+  server.use(
+    http.get('*/api/appointments/month-forecast', () => HttpResponse.json({ ...forecast, goalSom: goal.revenueSom, newPatientsGoal: goal.newPatients,
+      newPatientsSoFar: 4 })),
+    http.put('*/api/appointments/month-goal', async ({ request }) => {
+      expect(new URL(request.url).searchParams.get('month')).toBe('2026-12')
+      goal = (await request.json()) as Schemas['MonthGoalsGoal']
+      sent.push(goal)
+      return HttpResponse.json(goal)
+    }),
+  )
+  render(<QueryClientProvider client={new QueryClient()}><MonthForecastTile /></QueryClientProvider>)
+  await userEvent.click(await screen.findByRole('button', { name: '🎯 Поставить цель месяца' }))
+  // Подсказка: 400 000 + 10% = 440 000
+  expect(screen.getByLabelText('Цель по выручке, сом')).toHaveValue('440000')
+  await userEvent.clear(screen.getByLabelText('Цель по выручке, сом'))
+  await userEvent.type(screen.getByLabelText('Цель по выручке, сом'), '500000')
+  await userEvent.type(screen.getByLabelText('Цель по новым пациентам'), '10')
+  await userEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
+  expect(sent).toEqual([{ revenueSom: 500000, newPatients: 10 }])
+  const box = await screen.findByLabelText('Цель месяца')
+  // 120 000 из 500 000 = 24%; прогноз 410 000 — не хватает 90 000; (500 000 − 120 000 − 80 000) / 18 дней = 16 667
+  expect(box).toHaveTextContent(/Цель 500\s000 сом · получено 24%/)
+  expect(within(box).getByRole('status')).toHaveTextContent(/Отстаём: прогноз 410\s000 сом, не хватает 90\s000 сом — нужно ~16\s667 сом в рабочий день/)
+  expect(box).toHaveTextContent('Новых пациентов: 4 из 10')
+})
+
+test('прогноз дотягивает до цели — «Идём к цели»', async () => {
+  server.use(http.get('*/api/appointments/month-forecast', () => HttpResponse.json({ ...forecast, goalSom: 400_000 })))
+  render(<QueryClientProvider client={new QueryClient()}><MonthForecastTile /></QueryClientProvider>)
+  const box = await screen.findByLabelText('Цель месяца')
+  expect(within(box).getByRole('status')).toHaveTextContent(/✅ Идём к цели: прогноз 410\s000 сом/)
 })

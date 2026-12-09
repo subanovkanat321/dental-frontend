@@ -33,6 +33,7 @@ const NOVEMBER: View = {
   conclusions: ['Неявок стало больше: 25% против 0% — напоминайте пациентам накануне.', 'Выручка выросла на 100%: 30 000 сом против 15 000 сом.'],
   autoSend: true,
   empty: false,
+  goal: { revenueSom: 40000, newPatients: 2 },
 }
 
 const requested: string[] = []
@@ -45,7 +46,7 @@ function backend(who: Me) {
     http.get('*/api/finance/month-report', ({ request }) => {
       const month = new URL(request.url).searchParams.get('month') ?? ''
       requested.push(month)
-      return HttpResponse.json(month === '2026-11' ? NOVEMBER : { ...NOVEMBER, month, empty: true, previous: undefined, conclusions: [] })
+      return HttpResponse.json(month === '2026-11' ? NOVEMBER : { ...NOVEMBER, month, empty: true, previous: undefined, conclusions: [], goal: undefined })
     }),
   )
 }
@@ -71,6 +72,8 @@ test('руководитель: прошлый месяц — плитки, вы
   expect(tiles).toHaveTextContent('Неявки25%было 0%')
   expect(tiles).toHaveTextContent('Новых пациентов2как было к октябрюповторных 1')
   expect(screen.getByRole('region', { name: 'Выводы' })).toHaveTextContent('Неявок стало больше: 25% против 0%')
+  // Цели месяца (V394): что ставил руководитель и что вышло
+  expect(screen.getByRole('region', { name: 'Цели месяца' })).toHaveTextContent(/выручка 75% — 30\s000 сом из 40\s000 сом.*новых пациентов 2 из 2 ✅/)
 
   const money = screen.getByRole('table', { name: 'Деньги' })
   expect(within(money).getByRole('row', { name: /^Прибыль/ })).toHaveTextContent(/23\s000 сом—/)

@@ -17,7 +17,7 @@ type Me = Schemas['BookingViewsMe']
 
 afterEach(() => { window.location.hash = '' })
 
-function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19], prepTip: true, aftercareTips: false, twoDays: false, anamnesis: false }) {
+function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19], prepTip: true, aftercareTips: false, twoDays: false, anamnesis: false, installmentReminders: false }) {
   const sent: Schemas['AutoRemindersControllerAutoRemindersRequest'][] = []
   let now = start
   server.use(

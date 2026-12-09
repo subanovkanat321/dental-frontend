@@ -240,6 +240,7 @@ function ReportBody({ view }: { view: View }) {
           </li>
         ))}
       </ul>
+      {view.goal && <GoalLine goal={view.goal} cur={view.current} />}
       {view.conclusions.length > 0 && (
         <section className="card-block month-conclusions" aria-label="Выводы">
           <h2>Выводы</h2>
@@ -336,6 +337,27 @@ function ReportBody({ view }: { view: View }) {
       <p className="hint small month-foot">Месяц — по Бишкеку. Выручка — оплачено за состоявшиеся приёмы в {PREPOSITIONAL[index(view.month)]}; прибыль{independent ? ' клиники' : ''} — как
         в «Касса → Расходы». Поправили оплаты или расходы задним числом — отчёт пересчитается.</p>
     </>
+  )
+}
+
+/**
+ * «🎯 Цели месяца» (V394 бэкенда): что ставил руководитель в «Аналитике» и что вышло — та же строка, что в сводке 1-го числа.
+ */
+function GoalLine({ goal, cur }: { goal: Schemas['MonthGoalsGoal']; cur: Numbers }) {
+  const parts: { text: string; done: boolean }[] = []
+  if (goal.revenueSom != null) {
+    parts.push({ text: `выручка ${Math.round((cur.revenueSom / goal.revenueSom) * 100)}% — ${somText(cur.revenueSom)} из ${somText(goal.revenueSom)}`,
+      done: cur.revenueSom >= goal.revenueSom })
+  }
+  if (goal.newPatients != null) {
+    parts.push({ text: `новых пациентов ${cur.newPatients} из ${goal.newPatients}`, done: cur.newPatients >= goal.newPatients })
+  }
+  const all = parts.every((p) => p.done)
+  return (
+    <section className="card-block month-goals" aria-label="Цели месяца">
+      <h2>{all ? '🎯 Цели выполнены ✅' : '🎯 Цели месяца'}</h2>
+      <ul>{parts.map((p) => <li key={p.text} className={p.done ? 'tone-ok' : 'tone-bad'}>{p.text}{p.done ? ' ✅' : ''}</li>)}</ul>
+    </section>
   )
 }
 

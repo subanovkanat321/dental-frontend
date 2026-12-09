@@ -724,6 +724,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/installments/{installmentId}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["paid"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan-templates/{id}": {
         parameters: {
             query?: never;
@@ -844,7 +860,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["paid"];
+        put: operations["paid_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2477,6 +2493,22 @@ export interface paths {
         };
         get?: never;
         put: operations["changeChair"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/month-goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["goal_1"];
+        put: operations["goal_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5389,7 +5421,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["paid_1"];
+        post: operations["paid_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8836,6 +8868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/installments/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans/funnel": {
         parameters: {
             query?: never;
@@ -10091,7 +10139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["board"];
+        get: operations["board_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10187,7 +10235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["board_1"];
+        get: operations["board_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12593,6 +12641,39 @@ export interface components {
             all?: boolean;
             clinicIds?: number[];
         };
+        PlanInstallmentsPaid: {
+            paid: boolean;
+        };
+        InstallmentDuesBoard: {
+            rows: components["schemas"]["InstallmentDuesDue"][];
+            /** Format: int32 */
+            overdueCount: number;
+            /** Format: int64 */
+            overdueSom: number;
+            remindersOn: boolean;
+        };
+        InstallmentDuesDue: {
+            /** Format: int64 */
+            patientId: number;
+            fullName: string;
+            /** Format: int64 */
+            installmentId: number;
+            /** Format: date */
+            dueOn: string;
+            /** Format: int32 */
+            amountSom: number;
+            overdue: boolean;
+            /** Format: int32 */
+            daysLate: number;
+            /** Format: int32 */
+            daysLeft: number;
+            /** Format: int32 */
+            overdueSom: number;
+            contactPhone?: string;
+            telegram: boolean;
+            /** Format: date-time */
+            remindedAt?: string;
+        };
         PlanTemplatesFields: {
             title?: string;
             steps?: components["schemas"]["PlanTemplatesStep"][];
@@ -12821,9 +12902,6 @@ export interface components {
             receivedSom: number;
             /** Format: date */
             countedFrom?: string;
-        };
-        PlanInstallmentsPaid: {
-            paid: boolean;
         };
         PlanStepFilesVisibility: {
             shownToPatient: boolean;
@@ -14022,6 +14100,7 @@ export interface components {
             aftercareTips?: boolean;
             twoDays?: boolean;
             anamnesis?: boolean;
+            installmentReminders?: boolean;
         };
         AutoRemindersControllerAutoRemindersView: {
             enabled: boolean;
@@ -14034,6 +14113,7 @@ export interface components {
             aftercareTips: boolean;
             twoDays: boolean;
             anamnesis: boolean;
+            installmentReminders: boolean;
         };
         AuditControllerSettingsChange: {
             disabled: string[];
@@ -14312,6 +14392,12 @@ export interface components {
             /** Format: int64 */
             chairId?: number;
             confirmChairTime?: boolean;
+        };
+        MonthGoalsGoal: {
+            /** Format: int64 */
+            revenueSom?: number;
+            /** Format: int32 */
+            newPatients?: number;
         };
         AnamnesisQuestionRequest: {
             section?: string;
@@ -20028,6 +20114,7 @@ export interface components {
             autoSend: boolean;
             empty: boolean;
             tish?: components["schemas"]["TishEffectsEffect"];
+            goal?: components["schemas"]["MonthGoalsGoal"];
         };
         FamilyOverviewsRow: {
             /** Format: int64 */
@@ -20640,6 +20727,12 @@ export interface components {
             lastMonthSom: number;
             /** Format: int64 */
             lastMonthToDateSom: number;
+            /** Format: int64 */
+            goalSom?: number;
+            /** Format: int32 */
+            newPatientsGoal?: number;
+            /** Format: int32 */
+            newPatientsSoFar: number;
         };
         OwnerReportsChairLoad: {
             /** Format: int64 */
@@ -22478,6 +22571,32 @@ export interface operations {
             };
         };
     };
+    paid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installmentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanInstallmentsPaid"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentDuesBoard"];
+                };
+            };
+        };
+    };
     update_12: {
         parameters: {
             query?: never;
@@ -22815,7 +22934,7 @@ export interface operations {
             };
         };
     };
-    paid: {
+    paid_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -26534,6 +26653,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
+    goal_1: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthGoalsGoal"];
+                };
+            };
+        };
+    };
+    goal_2: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthGoalsGoal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthGoalsGoal"];
                 };
             };
         };
@@ -32166,7 +32333,7 @@ export interface operations {
             };
         };
     };
-    paid_1: {
+    paid_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -37932,6 +38099,26 @@ export interface operations {
             };
         };
     };
+    board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentDuesBoard"];
+                };
+            };
+        };
+    };
     funnel_1: {
         parameters: {
             query: {
@@ -39696,7 +39883,7 @@ export interface operations {
             };
         };
     };
-    board: {
+    board_1: {
         parameters: {
             query?: {
                 days?: number;
@@ -39828,7 +40015,7 @@ export interface operations {
             };
         };
     };
-    board_1: {
+    board_2: {
         parameters: {
             query?: {
                 filter?: "ALL" | "PLAN" | "CANCELLED" | "NO_SHOW" | "RECALL" | "SENT";

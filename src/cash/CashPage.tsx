@@ -24,6 +24,7 @@ import { DateInput } from '../layout/DateInput'
 import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
 import { DebtorsTab } from './DebtorsTab'
+import { InstallmentsDue } from './InstallmentsDue'
 import { Loading } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
 import { SectionTitle } from '../layout/section'
@@ -178,6 +179,8 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
         {tab === 'earnings' && <EarningsTab me={me} />}
         {tab === 'analytics' && <AnalyticsTab me={me} doctorId={doctorId} seesAll={seesAll} onOpenPatient={onOpenPatient} />}
         {tab === 'expenses' && <ExpensesTab me={me} doctorId={doctorId} seesAll={seesAll} />}
+        {/* «Платежи по рассрочке» — руководителю сверху «Должников» (число просрочивших — у пункта меню) */}
+        {tab === 'debtors' && seesAll && <InstallmentsDue me={me} enabled onOpenPatient={onOpenPatient} />}
         {tab === 'debtors' && <DebtorsTab rows={debts.data} pending={debts.isPending} error={debts.error?.message} onOpen={setOpened}
           onOpenPatient={onOpenPatient} />}
         {tab === 'salary' && <SalaryTab seesAll={seesAll} independent={Boolean(me.clinic?.independentDoctors)} me={me} />}
@@ -336,6 +339,9 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
             <DebtTable rows={missed} pending={false} empty="" money="debtSom" onOpen={setOpened} active={opened} label="Не оплатили в день приёма" />
           </section>
         )}
+
+        {/* Регистратуре — на её экране «Кассы»: кто просрочил платёж по графику и у кого он на этой неделе */}
+        {!money && me.reception && <InstallmentsDue me={me} enabled onOpenPatient={onOpenPatient} />}
 
         {!money && !toPayShown && (
           <p className="hint">{me.clinic?.independentDoctors
