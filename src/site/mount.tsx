@@ -24,7 +24,7 @@ export function mount(page: ReactNode, { theme = 'light', background = true, fes
   /** false — без общего фона tish.kg: страница записи во фрейме на чужом сайте (/c/<код>/embed) — белая и простая */
   background?: boolean
   /**
-   * Новогоднее оформление с 20.12 по 10.01 (lib/Festive). false — у страницы своё (сайт клиники: с её настройкой
+   * Новогоднее оформление с 1.12 по 10.01 (lib/Festive). false — у страницы своё (сайт клиники: с её настройкой
    * clinic.festiveOff) или его не нужно (запись во фрейме на чужом сайте)
    */
   festive?: boolean } = {}): void {

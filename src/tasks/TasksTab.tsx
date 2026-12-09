@@ -13,6 +13,8 @@ import { GROUP_TITLES, groupTasks } from './group'
 import { TaskDialog } from './TaskDialog'
 import { TaskRow } from './TaskRow'
 import { useSearchIntent } from '../search/intent'
+import type { BookPreset } from '../patients/ComebackTab'
+import { presetAt } from '../lib/nearest'
 import './tasks.css'
 
 /** Сколько держать «Вернуть» после галочки. */
@@ -23,8 +25,10 @@ export const UNDO_MS = 6000
  * внизу свёрнуто «Выполненные» (последние 100). Галочка слева — выполнить, «Вернуть» — несколько секунд после неё
  * и в «Выполненных». «Мои / Все» — чьи задачи; «＋ Задача» — справа в шапке.
  */
-export function TasksTab({ onOpenPatient, initialTask, initialDraft }: {
+export function TasksTab({ onOpenPatient, onBook, initialTask, initialDraft }: {
   onOpenPatient?: (patientId: number) => void
+  /** «Ближайшее: завтра 11:30» у задачи с пациентом — «Новая запись» на это время */
+  onBook?: (p: Schemas['PatientView'], preset?: BookPreset) => void
   /** Кнопка «Открыть» под напоминанием в боте — эта задача */
   initialTask?: number
   /** «✏️ Изменить» под карточкой помощника в боте — новая задача с этими полями */
@@ -41,6 +45,16 @@ export function TasksTab({ onOpenPatient, initialTask, initialDraft }: {
   useSearchIntent('new-task', () => setEditing('new'))
   const [undo, setUndo] = useState<Task | null>(null)
   const groups = useMemo(() => groupTasks(open.data ?? []), [open.data])
+  // Ближайшее свободное время у врача пациента — одним запросом на весь список (без запроса на строку)
+  const hasPatients = (open.data ?? []).some((t) => t.patientId != null)
+  const nearest = useQuery({
+    queryKey: [...TASKS, 'nearest', mine],
+    queryFn: () => unwrap(api.GET('/api/tasks/nearest', { params: { query: { mine } } })),
+    enabled: Boolean(onBook) && hasPatients,
+    refetchInterval: 60_000,
+  })
+  const bookNearest = (s: Schemas['TaskSlotsTaskSlot']) => onBook?.(s.patient,
+    { doctorId: s.doctorId, duration: s.durationMinutes, serviceId: s.serviceTypeId, ...presetAt(s.startAt) })
 
   // Пришли из бота («Открыть» под напоминанием) — сразу эта задача; закрыли — больше не открываем
   const [linkClosed, setLinkClosed] = useState(false)
@@ -69,7 +83,8 @@ export function TasksTab({ onOpenPatient, initialTask, initialDraft }: {
   }
   const row = (t: Task) => (
     <TaskRow key={t.id} task={t} showAssignee={!mine} onToggle={toggle} onEdit={setEditing} onOpenPatient={onOpenPatient} onDelete={del}
-      busy={status.isPending && status.variables?.id === t.id} />
+      busy={status.isPending && status.variables?.id === t.id}
+      nearest={nearest.data?.find((n) => n.taskId === t.id)} onBookNearest={onBook ? bookNearest : undefined} />
   )
 
   return (

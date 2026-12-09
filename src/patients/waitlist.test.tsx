@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { todayIn } from '../lib/time'
+import { addDays, slotInstant, todayIn } from '../lib/time'
 import { appointment, me, renderApp, findSub, openBooked, openNewMore, pickTime } from '../test/fixtures'
 import { server } from '../test/server'
 import { choose } from '../test/select'
@@ -269,4 +269,18 @@ test('заявка пациента «Подберите мне время»: п
 test('кнопка «Открыть лист ожидания» под уведомлением о заявке — «Пациенты → Лист ожидания»', async () => {
   const { readDeepLink } = await import('../lib/deepLink')
   expect(readDeepLink('?screen=waitlist&doctor=2')).toMatchObject({ page: 'patients', tab: 'waitlist' })
+})
+
+test('лист ожидания: «Ближайшее: …» у строки — время от сервера, к любому врачу — и кто; нажали — «Новая запись» на это время', async () => {
+  window.location.hash = '/patients'
+  const at = slotInstant(addDays(todayIn(), 1), 11 * 60 + 30)
+  backend([{ id: 7, patient: aigul, durationMinutes: 45, createdAt: new Date().toISOString(), wish: { weekdays: [] } }])
+  server.use(http.get('*/api/waitlist/nearest', () => HttpResponse.json([{ entryId: 7, doctorId: 2, startAt: at }] satisfies Schemas['WaitlistWindowsNearest'][])))
+  renderApp()
+  await userEvent.click(await findSub(/Лист ожидания · 1/))
+  const list = await screen.findByRole('list', { name: 'Лист ожидания' })
+  const link = await within(list).findByRole('button', { name: /^Записать на ближайшее: завтра 11:30 · Дастан Т\., Айгуль Т\.$/ })
+  expect(link).toHaveTextContent('Ближайшее: завтра 11:30 · Дастан Т.')
+  await userEvent.click(link)
+  await waitForSlow(() => expect(window.location.hash).toContain('schedule'))
 })

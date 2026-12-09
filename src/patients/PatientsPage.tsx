@@ -217,7 +217,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'birthdays' && <section className="card-block" aria-label="Дни рождения сегодня"><BirthdayList onOpen={setSelected} /></section>}
         {tab === 'recall' && <RecallTab onOpen={setSelected} onBook={onBook} />}
         {tab === 'questions' && <QuestionsTab selected={question} onOpen={(id) => { setSelected(null); setQuestion(id) }} />}
-        {tab === 'tasks' && <TasksTab onOpenPatient={setSelected} initialTask={initialTask} initialDraft={initialTaskDraft} />}
+        {tab === 'tasks' && <TasksTab onOpenPatient={setSelected} onBook={onBook} initialTask={initialTask} initialDraft={initialTaskDraft} />}
         {tab === 'ratings' && <RatingsTab me={me} onOpenAppointment={onOpenAppointment} onOpenPatient={setSelected} />}
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
         {tab === 'opinions' && <OpinionsTab me={me} />}

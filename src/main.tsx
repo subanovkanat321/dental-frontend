@@ -51,7 +51,7 @@ startVersionCheck()
 applyLook()
 // Оформление v2 — по флагу устройства или ?ui=v2 (lib/uiVersion.ts), тоже до первой отрисовки
 applyUi()
-// Новогодний значок приложения (Тишка в шапке) с 20.12 по 10.01 — сам по датам (lib/season.ts)
+// Новогодний значок приложения (Тишка в шапке) с 1.12 по 10.01 — сам по датам (lib/season.ts)
 applySeasonIcons()
 telegram()?.onEvent?.('themeChanged', applyLook)
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook)

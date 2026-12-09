@@ -148,3 +148,6 @@
   .lab-bar-actions { display: grid; grid-template-columns: 1fr 1.4fr; }
   .lab-bar-actions .btn { width: 100%; min-height: 48px; }
 }
+/* «Добавить в оплату» после «Установлено» (2026-12-09): строки работ без маркеров списка */
+.lab-bill-lines { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.lab-bill-lines li { display: grid; gap: 4px; }

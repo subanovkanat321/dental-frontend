@@ -197,6 +197,9 @@ export const server = setupServer(
   // Шаг 6Б: окна для листа ожидания и кто подходит — по умолчанию никого; именинников нет, авто-поздравление выключено
   http.get('*/api/waitlist/windows', () => HttpResponse.json([] satisfies Schemas['WaitlistWindowsFreeWindow'][])),
   http.get('*/api/waitlist/fits', () => HttpResponse.json([] satisfies Schemas['WaitlistWindowsMatch'][])),
+  // «Ближайшее: завтра 11:30» у строк листа и задач: по умолчанию свободного времени не нашли
+  http.get('*/api/waitlist/nearest', () => HttpResponse.json([] satisfies Schemas['WaitlistWindowsNearest'][])),
+  http.get('*/api/tasks/nearest', () => HttpResponse.json([] satisfies Schemas['TaskSlotsTaskSlot'][])),
   http.get('*/api/birthdays/today', () => HttpResponse.json({ date: '2026-11-20', items: [] } satisfies Schemas['BirthdaysToday'])),
   http.get('*/api/clinic/birthday-settings', () => HttpResponse.json({ autoGreet: false, greetHour: 10 } satisfies Schemas['BirthdaysSettings'])),
   // «Настройки → Главное»: напоминания накануне включены в 18:00 (V276), оценка — через 2 часа, «Позвать снова» выключено

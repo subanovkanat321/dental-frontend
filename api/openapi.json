@@ -18774,6 +18774,27 @@
         }
       }
     },
+    "/api/waitlist/nearest" : {
+      "get" : {
+        "tags" : [ "waitlist-controller" ],
+        "operationId" : "nearest",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WaitlistWindowsNearest"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/waitlist/fits" : {
       "get" : {
         "tags" : [ "waitlist-controller" ],
@@ -18850,6 +18871,44 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/TaskControllerSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/nearest" : {
+      "get" : {
+        "tags" : [ "task-slots-controller" ],
+        "operationId" : "nearest_1",
+        "parameters" : [ {
+          "name" : "mine",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "patientId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TaskSlotsTaskSlot"
+                  }
                 }
               }
             }
@@ -39333,6 +39392,23 @@
         },
         "required" : [ "declined", "durationMinutes", "entryId", "patient", "startAt" ]
       },
+      "WaitlistWindowsNearest" : {
+        "properties" : {
+          "entryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "doctorId", "entryId", "startAt" ]
+      },
       "ClinicCaseNumbersChannel" : {
         "properties" : {
           "channel" : {
@@ -39533,6 +39609,34 @@
           }
         },
         "required" : [ "overdue" ]
+      },
+      "TaskSlotsTaskSlot" : {
+        "properties" : {
+          "taskId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patient" : {
+            "$ref" : "#/components/schemas/PatientView"
+          }
+        },
+        "required" : [ "doctorId", "durationMinutes", "patient", "startAt", "taskId" ]
       },
       "TaskControllerAssignee" : {
         "properties" : {

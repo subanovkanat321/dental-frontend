@@ -1,4 +1,6 @@
 import { CalmRow, RowMenu, type MenuItem } from '../patients/CalmList'
+import type { Schemas } from '../api/client'
+import { nearestText } from '../lib/nearest'
 import type { Task } from './api'
 import { dueText } from './group'
 
@@ -6,7 +8,7 @@ import { dueText } from './group'
  * Строка задачи (спокойный список «Пациентов»): слева — кружок-галочка «выполнить», название крупно, под ним
  * серым — кому и пациент, справа — срок (просрочено — красным), «⋯» — изменить, открыть пациента, удалить.
  */
-export function TaskRow({ task, showAssignee, onToggle, onEdit, onOpenPatient, onDelete, busy }: {
+export function TaskRow({ task, showAssignee, onToggle, onEdit, onOpenPatient, onDelete, busy, nearest, onBookNearest }: {
   task: Task
   /** «Все»: чья задача (у своих — не пишем) */
   showAssignee: boolean
@@ -15,6 +17,9 @@ export function TaskRow({ task, showAssignee, onToggle, onEdit, onOpenPatient, o
   onOpenPatient?: (patientId: number) => void
   onDelete?: (task: Task) => void
   busy?: boolean
+  /** «Ближайшее: завтра 11:30» — свободное время у врача пациента (сервер, /api/tasks/nearest) */
+  nearest?: Schemas['TaskSlotsTaskSlot']
+  onBookNearest?: (slot: Schemas['TaskSlotsTaskSlot']) => void
 }) {
   const done = task.status === 'DONE'
   const sub = [
@@ -37,7 +42,13 @@ export function TaskRow({ task, showAssignee, onToggle, onEdit, onOpenPatient, o
         </button>
       )}
       name={<span className={done ? 'task-title done' : 'task-title'}>{task.title}</span>}
-      sub={sub || undefined}
+      sub={(sub || (nearest && onBookNearest && !done)) ? <>
+        {sub}
+        {nearest && onBookNearest && !done && (
+          <button type="button" className="link nearest-slot" aria-label={`Записать на ближайшее: ${nearestText(nearest.startAt)} — ${task.title}`}
+            onClick={() => onBookNearest(nearest)}>Ближайшее: {nearestText(nearest.startAt)}</button>
+        )}
+      </> : undefined}
       meta={done
         ? task.doneAt && <span>{dueText(task.doneAt)}</span>
         : task.dueAt && <span className={task.overdue ? 'task-due overdue' : 'task-due'}>{dueText(task.dueAt)}</span>}

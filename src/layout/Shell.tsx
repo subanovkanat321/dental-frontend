@@ -423,7 +423,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   }
   return (
     <div className={narrow ? 'shell narrow' : 'shell'}>
-      {/* Новогоднее оформление с 20.12 по 10.01 (lib/Festive); клиника может выключить, сотрудник — скрыть у себя */}
+      {/* Новогоднее оформление с 1.12 по 10.01 (lib/Festive); клиника может выключить, сотрудник — скрыть у себя */}
       <Festive clinicOff={me.clinic?.festiveOff} />
       <aside ref={sidebar} className="sidebar">
         <div className="brand-row">

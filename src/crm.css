@@ -3768,6 +3768,9 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 
 /* Лист ожидания (2026-11-21): строка — «врач · мин» и «Удобно: …» двумя строками; форма — подписи у полей, кнопка залита */
 .calm-sub .waitlist-wish-line { display: block; white-space: normal; }
+/* «Ближайшее: завтра 11:30» в «Листе ожидания» и «Задачах» (2026-12-09): ссылка-кнопка своей строкой — одно нажатие и «Новая запись» */
+.calm-sub .nearest-slot { display: block; padding: 2px 0; text-align: left; white-space: normal; }
+.calm-sub:has(.nearest-slot) { white-space: normal; overflow: visible; text-overflow: clip; -webkit-line-clamp: unset; display: block; }
 .calm-sub:has(.waitlist-wish-line) { white-space: normal; overflow: visible; text-overflow: clip; -webkit-line-clamp: unset; display: block; }
 .waitlist-booked { white-space: nowrap; font-size: .85rem; }
 .waitlist-hint { margin: 0 0 8px; }

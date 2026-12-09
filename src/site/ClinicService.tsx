@@ -158,7 +158,7 @@ export function ClinicServicePage() {
   const bookDoctor = (doc: SiteDoctor) => (d.bookingUrl && !d.settingUp && doc.id != null ? `${home}?doctor=${doc.id}#book` : null)
   return (
     <main className={`site-page clinic-site clinic-service${siteColorSuffix(d.profile?.siteColor)}`} ref={pageRef}>
-      {/* Новогоднее оформление с 20.12 по 10.01; руководитель может выключить для сайта клиники («О клинике») */}
+      {/* Новогоднее оформление с 1.12 по 10.01; руководитель может выключить для сайта клиники («О клинике») */}
       <Festive clinicOff={d.festiveOff} />
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cs-header">

@@ -27,6 +27,7 @@ import { useFreeWindows, waitingCount } from '../schedule/windowsModel'
 import { DAY_LATE_MS, isLate } from '../lib/late'
 import { waitingRequest } from '../layout/patientsCounts'
 import { usePatientSearch } from './patientSearch'
+import { nearestText, presetAt } from '../lib/nearest'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -40,6 +41,14 @@ type Patient = Schemas['PatientView']
 export function WaitlistTab({ me, onOpen, onBook }: { me: Me; onOpen: (patientId: number) => void; onBook: (p: Patient, preset?: BookPreset) => void }) {
   const client = useQueryClient()
   const list = useWaitlist()
+  // «Ближайшее: завтра 11:30» у каждой строки — одним запросом на весь лист (сервер считает по пожеланиям)
+  const nearest = useQuery({
+    queryKey: ['waitlist', 'nearest'],
+    queryFn: () => unwrap(api.GET('/api/waitlist/nearest')),
+    enabled: (list.data?.length ?? 0) > 0,
+    refetchInterval: 60_000,
+  })
+  const nearestOf = (entryId: number) => nearest.data?.find((n) => n.entryId === entryId)
   const remove = useMutation<unknown, ApiError, number>({
     mutationFn: (id) => unwrap(api.DELETE('/api/waitlist/{id}', { params: { path: { id } } })),
     onSuccess: () => {
@@ -82,6 +91,16 @@ export function WaitlistTab({ me, onOpen, onBook }: { me: Me; onOpen: (patientId
                 <span>{doctor(e.doctorId)} · {e.durationMinutes} мин</span>
                 <span className="waitlist-wish-line">Удобно: {wishText(e.wish)}</span>
                 {e.patientComment && <span className="waitlist-comment">💬 от пациента: {e.patientComment}</span>}
+                {!booked && nearestOf(e.id) && (() => {
+                  const n = nearestOf(e.id)!
+                  const who = e.doctorId == null ? ` · ${doctor(n.doctorId)}` : ''
+                  return (
+                    <button type="button" className="link nearest-slot" aria-label={`Записать на ближайшее: ${nearestText(n.startAt)}${who}, ${name}`}
+                      onClick={() => onBook(e.patient!, { doctorId: n.doctorId, duration: e.durationMinutes, serviceId: e.wish?.serviceTypeId, ...presetAt(n.startAt) })}>
+                      Ближайшее: {nearestText(n.startAt)}{who}
+                    </button>
+                  )
+                })()}
               </>}
               meta={[e.createdAt ? `ждёт ${agoText(e.createdAt).replace(/ назад$/, '')}` : null,
                 e.offeredAt ? `окно предложили ${agoText(e.offeredAt)}` : null].filter(Boolean).join(' · ') || null}

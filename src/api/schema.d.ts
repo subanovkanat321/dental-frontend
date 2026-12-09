@@ -7668,6 +7668,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/waitlist/nearest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["nearest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/waitlist/fits": {
         parameters: {
             query?: never;
@@ -7708,6 +7724,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/nearest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["nearest_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16692,6 +16724,14 @@ export interface components {
             offeredVia?: string;
             declined: boolean;
         };
+        WaitlistWindowsNearest: {
+            /** Format: int64 */
+            entryId: number;
+            /** Format: int64 */
+            doctorId: number;
+            /** Format: date-time */
+            startAt: string;
+        };
         ClinicCaseNumbersChannel: {
             /** @enum {string} */
             channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT";
@@ -16781,6 +16821,19 @@ export interface components {
         TaskControllerSummary: {
             /** Format: int32 */
             overdue: number;
+        };
+        TaskSlotsTaskSlot: {
+            /** Format: int64 */
+            taskId: number;
+            /** Format: int64 */
+            doctorId: number;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: int32 */
+            durationMinutes: number;
+            /** Format: int64 */
+            serviceTypeId?: number;
+            patient: components["schemas"]["PatientView"];
         };
         TaskControllerAssignee: {
             /** Format: int64 */
@@ -34969,6 +35022,26 @@ export interface operations {
             };
         };
     };
+    nearest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistWindowsNearest"][];
+                };
+            };
+        };
+    };
     fits: {
         parameters: {
             query: {
@@ -35030,6 +35103,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskControllerSummary"];
+                };
+            };
+        };
+    };
+    nearest_1: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+                patientId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSlotsTaskSlot"][];
                 };
             };
         };
