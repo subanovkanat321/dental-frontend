@@ -9,15 +9,18 @@ import { HelpHint } from '../help/HelpHint'
 import { Loading } from '../layout/Loading'
 import './cards.css'
 import './timeoff.css'
-import { NewBreak, NewDayOff, NewLeave } from './TimeOffForms'
+import { NewBlock, NewBreak, NewDayOff, NewLeave } from './TimeOffForms'
+import { useChairs } from './chairs'
 import { groupOf, rowsOf, type Group, type Row } from './timeOffTexts'
 import type { Weekday } from './texts'
 import { DAYS } from './dayOffHours'
 
 type Me = Schemas['BookingViewsMe']
 
-const ACTIONS: [Group, string][] = [['break', '＋ Перерыв'], ['dayOff', '＋ Выходной день'], ['leave', '＋ Отпуск / больничный']]
+const ACTIONS: [Group, string][] = [['break', '＋ Перерыв'], ['dayOff', '＋ Выходной день'], ['leave', '＋ Отпуск / больничный'],
+  ['block', '＋ Занять время']]
 const SECTIONS: [Group, string, string][] = [
+  ['block', 'Занято разово', 'Ничего не занято'],
   ['break', 'Перерывы', 'Перерывов нет'],
   ['dayOff', 'Выходные дни', 'Выходных нет'],
   ['leave', 'Отпуска и больничные', 'Отпусков нет'],
@@ -36,7 +39,11 @@ export function TimeOffTab({ me }: { me: Me }) {
   const [done, setDone] = useState<string | null>(null)
   const doctors = (me.doctors ?? []).filter((d) => d.active !== false)
   const nameOf = (id?: number) => (me.doctors ?? []).find((d) => d.id === id)?.fullName ?? 'врач скрыт'
-  const canDelete = (t: Schemas['TimeOffView']) => Boolean(me.admin || (t.doctorId != null && (me.reception || t.doctorId === me.doctorId)))
+  const chairs = useChairs()
+  const chairName = (id: number) => `🪑 ${(chairs.data ?? []).find((c) => c.id === id)?.name ?? 'кресло'}`
+  // Кресло — общее у врачей: занимают и освобождают его руководитель и регистратура
+  const canDelete = (t: Schemas['TimeOffView']) => Boolean(me.admin || (t.chairId != null ? me.reception
+    : t.doctorId != null && (me.reception || t.doctorId === me.doctorId)))
   const remove = useMutation<unknown, ApiError, number[]>({
     mutationFn: async (ids) => {
       for (const id of ids) await unwrap(api.DELETE('/api/time-off/{id}', { params: { path: { id } } }))
@@ -57,7 +64,8 @@ export function TimeOffTab({ me }: { me: Me }) {
           {/* Переносим между кусками, а не внутри «12:00–14:00» или названия */}
           <span>{r.when.split(', ').map((part, i, all) => <span key={i}><span className="nowrap">{part}{i < all.length - 1 ? ',' : ''}</span> </span>)}
             <span className="nowrap">— <span className="strong">{label}</span></span></span>
-          {doctors.length > 1 && <span className="hint">{t.doctorId ? nameOf(t.doctorId) : 'Все врачи'}</span>}
+          {t.chairId != null ? <span className="hint">{chairName(t.chairId)}</span>
+            : doctors.length > 1 && <span className="hint">{t.doctorId ? nameOf(t.doctorId) : 'Все врачи'}</span>}
           {groupOf(t) === 'dayOff' && t.weekday && <InsteadOfHours row={r} />}
         </div>
         {editor && canDelete(t) && (
@@ -81,13 +89,15 @@ export function TimeOffTab({ me }: { me: Me }) {
             </div>
           ) : <span className="hint">Перерывы и выходные ставят врач, регистратура или руководитель</span>}
           <HelpHint title="Перерывы и выходные">В это время пациенты не смогут записаться через бота. Вы сами записать можете.
-            Перерыв — каждую неделю в течение дня (обед, намаз), выходной — весь день, отпуск или больничный — период.</HelpHint>
+            Перерыв — каждую неделю в течение дня (обед, намаз), выходной — весь день, отпуск или больничный — период.
+            «Занять время» — разово (собрание, ремонт кресла): поверх не запишет никто, ни пациент, ни сотрудник.</HelpHint>
         </div>
         {done && <p className="tone-ok" role="status">{done}</p>}
       </section>
       {form === 'break' && <NewBreak me={me} onDone={finish} onCancel={close} />}
       {form === 'dayOff' && <NewDayOff me={me} onDone={finish} onCancel={close} />}
       {form === 'leave' && <NewLeave me={me} onDone={finish} onCancel={close} />}
+      {form === 'block' && <NewBlock me={me} chairs={chairs.data ?? []} onDone={finish} onCancel={close} />}
       <section className="card-block">
         {list.error && <p className="error">{list.error.message}</p>}
         {list.isPending ? <Loading /> : SECTIONS.map(([g, title, empty]) => {

@@ -214,3 +214,37 @@ test('телефон 390px: поля «С/До» не шире колонки, �
   expect(styles).toMatch(/\.field input \{ min-width: 0; max-width: 100%; \}/)
   expect(timeoffCss).toMatch(/@media \(max-width: 640px\) \{\s*\.timeoff-actions \.btn \{ flex: 1 1 100%; \}/)
 })
+
+test('«＋ Занять время»: кресло на ремонт — разово, с причиной; занятость поверх записей — ответ сервера', async () => {
+  const state = backend()
+  const blocks: Schemas['TimeOffControllerBlockRequest'][] = []
+  let refuse = true
+  server.use(
+    http.get('*/api/chairs', () => HttpResponse.json([{ id: 7, name: 'Кабинет 1', doctorIds: [1], mode: 'WARN', overlaps: [] }] as Schemas['ChairOverview'][])),
+    http.post('*/api/time-off/block', async ({ request }) => {
+      const body = (await request.json()) as Schemas['TimeOffControllerBlockRequest']
+      blocks.push(body)
+      if (refuse) {
+        refuse = false
+        return HttpResponse.json({ status: 409, code: 'block-has-appointments', detail: 'В это время уже есть записи (1) — сначала перенесите их' }, { status: 409 })
+      }
+      const t: TimeOff = { id: 300, chairId: body.chairId, firstDay: body.day, lastDay: body.day, startTime: `${body.startTime}:00`,
+        endTime: `${body.endTime}:00`, title: body.title, emoji: body.emoji, blocking: true }
+      state.list = [...state.list, t]
+      return HttpResponse.json(t, { status: 201 })
+    }),
+  )
+  const user = await openTab()
+  await user.click(screen.getByRole('button', { name: '＋ Занять время' }))
+  const form = screen.getByRole('form', { name: 'Занять время' })
+  await user.click(await within(form).findByRole('button', { name: 'Кресло' }))
+  await user.click(within(form).getByRole('button', { name: /Ремонт/ }))
+  await user.click(within(form).getByRole('button', { name: 'Занять' }))
+  expect(await within(form).findByRole('alert')).toHaveTextContent('сначала перенесите их')
+  await user.click(within(form).getByRole('button', { name: 'Занять' }))
+  expect(await screen.findByText('Время занято — записать на него нельзя')).toBeInTheDocument()
+  expect(blocks[1]).toEqual({ chairId: 7, day: todayIn(), startTime: '10:00', endTime: '11:00', title: 'Ремонт', emoji: '🔧' })
+  const list = await screen.findByRole('list', { name: 'Занято разово' })
+  await waitForSlow(() => expect(within(list).getByText('🪑 Кабинет 1')).toBeInTheDocument())
+  expect(groupOf({ id: 0, firstDay: '2026-12-10', startTime: '10:00:00', blocking: true })).toBe('block')
+})

@@ -81,6 +81,9 @@
 .appt-time { font-size: .85rem; font-weight: 500; opacity: .9; white-space: nowrap; }
 .appt-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appt-state { display: flex; align-items: center; gap: 5px; font-size: .86rem; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appt-waiting { font-weight: 600; }
+.appt-waiting::before { content: "·"; margin-right: 5px; font-weight: 400; }
+.appt-waiting.long { color: var(--wait-ink); background: var(--wait-bg); border-radius: var(--r-sm); padding: 0 4px; }
 
 /* z-index: панель справа выше липких шапок таблиц и шапки раздела — широкая таблица уходит под неё, а не поверх */
 .panel { position: sticky; top: 16px; z-index: 14; align-self: start; display: grid; gap: 12px; padding: 18px; border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); box-shadow: var(--panel-shadow); }

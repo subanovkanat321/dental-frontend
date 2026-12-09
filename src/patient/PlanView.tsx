@@ -80,6 +80,8 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
       {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} selected={tooth} onSelect={(n) => setTooth((cur) => (cur === n ? null : n))} />}
       {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} />
         : <Stages stages={stages} t={t} tooth={tooth} />}
+      {/* Группы срочности — не по этапам: памятки этапов отдельным блоком */}
+      {priorities?.length ? <MemosByStage stages={stages} t={t} /> : null}
       {total > 0 && discount > 0 && (
         <div className="plan-view-total plan-view-discount">
           <p>{variant ? t('planVariantTotal') : t('planTotal')}: <s className="num">{somText(total + discount)}</s></p>
@@ -106,6 +108,45 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
       {error && <p className="error" role="alert">{error}</p>}
       <ContactLinks phones={plan.phones} whatsapp={plan.whatsappPhone} texts={{ call: t('call'), whatsapp: t('writeWhatsapp') }} />
     </div>
+  )
+}
+
+type Memo = NonNullable<NonNullable<Plan['stages']>[number]['memos']>[number]
+
+/**
+ * Памятки этапа (бэкенд PlanMemos): что ждать, уход после операции, питание, протез, контроль — коды с сервера, тексты
+ * ru/ky здесь. Свёрнуты: пациент открывает, когда нужно; общие, не медицинский совет.
+ */
+function StageMemos({ memos, t }: { memos?: Memo[] | null; t: T }) {
+  if (!memos?.length) return null
+  return (
+    <div className="plan-view-memos">
+      {memos.map((m) => (
+        <details key={m} className="plan-view-memo">
+          <summary>📝 {t('planMemo')}: {t(`planMemo${m}`)}</summary>
+          <p>{t(`planMemo${m}Text`)}</p>
+        </details>
+      ))}
+      <p className="hint small">{t('planMemoNote')}</p>
+    </div>
+  )
+}
+
+/** Памятки всех этапов одним блоком — когда процедуры показаны группами срочности, а не этапами. */
+function MemosByStage({ stages, t }: { stages: NonNullable<Plan['stages']>; t: T }) {
+  const withMemos = stages.filter((st) => st.memos?.length)
+  if (withMemos.length === 0) return null
+  const many = stages.length > 1
+  return (
+    <section className="plan-view-stage" aria-label={t('planMemos')}>
+      <h2>{t('planMemos')}</h2>
+      {withMemos.map((st) => (
+        <div key={st.stage}>
+          {many && <h3 className="hint small">{t('planStage', { n: st.stage })}</h3>}
+          <StageMemos memos={st.memos} t={t} />
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -151,6 +192,7 @@ function Stages({ stages, t, tooth }: { stages: NonNullable<Plan['stages']>; t: 
             <p className="plan-view-sub">{t('planStageTotal')}: <b className="num">{somText(st.totalSom)}</b>
               {st.discountSom ? <span className="hint"> <span className="nowrap">({t('planDiscount').toLowerCase()} −{somText(st.discountSom)})</span></span> : null}</p>
           )}
+          <StageMemos memos={st.memos} t={t} />
         </section>
       ))}
     </>
