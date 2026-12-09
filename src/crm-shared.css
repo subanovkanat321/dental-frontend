@@ -216,6 +216,13 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .date-day.mark-off:not(.chosen) { color: var(--faint); opacity: .5; }
 .date-marks-hint { display: flex; align-items: center; gap: 6px; margin: 6px 2px 0; }
 .date-mark-dot { display: inline-block; flex: none; }
+.date-day[data-load]:not(.chosen), .date-load-scale > span { background: color-mix(in srgb, var(--accent) var(--load-mix), transparent); }
+.date-pop [data-load="1"] { --load-mix: 8%; }
+.date-pop [data-load="2"] { --load-mix: 20%; }
+.date-pop [data-load="3"] { --load-mix: 34%; }
+.date-pop [data-load="4"] { --load-mix: 50%; }
+.date-load-scale { display: inline-flex; gap: 2px; flex: none; }
+.date-load-scale > span { width: 10px; height: 10px; border-radius: 3px; }
 .date-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .date-month { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; text-transform: capitalize; cursor: pointer; }
 .date-month[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }

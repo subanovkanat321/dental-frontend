@@ -59,6 +59,7 @@ import { useChairs } from '../team/chairs'
 import { MonthGrid } from './month/MonthGrid'
 import { addMonths, monthTitle } from './month/monthModel'
 import { useMonthData } from './month/useMonth'
+import { mergeMarks, useLoadMarks } from './month/loadMarks'
 import { useSearchIntent } from '../search/intent'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
 import { canPrint } from '../print/paper'
@@ -240,6 +241,9 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   // Календарь у стрелок: на расписании одного врача — его свободные дни зелёной точкой (месяц — какой открыт)
   const [calMonth, setCalMonth] = useState<string | null>(null)
   const freeDays = useFreeDays(typeof view === 'number' ? view : null, calMonth ?? '')
+  // Мини-календарь по загрузке: дни открытого в календаре месяца залиты по занятости врачей на экране
+  const loadMarks = useLoadMarks(calMonth, (view === 'all' ? doctors : doctors.filter((d) => d.id === view)).map((d) => d.id))
+  const dayMarks = mergeMarks(loadMarks, freeDays)
   // «показать» у подсказки «Выходной: …» — до смены дня: запоминаем день, на который нажали
   const [offShownFor, setOffShownFor] = useState<string | null>(null)
   const narrow = useNarrow()
@@ -541,7 +545,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
               <button type="button" className="btn ghost" aria-label={monthMode ? 'Следующий месяц' : weekMode ? 'Следующая неделя' : 'Следующий день'}
                 onClick={() => (monthMode ? goMonth(addMonths(month, 1)) : setDate(addDays(date, weekMode ? 7 : 1)))}>›</button>
               {/* Календарь — значком рядом со стрелками: дата и так крупно в заголовке */}
-              <DateInput id="schedule-date" iconOnly aria-label="Выбрать дату" value={date} marks={freeDays} onMonthView={setCalMonth}
+              <DateInput id="schedule-date" iconOnly aria-label="Выбрать дату" value={date} marks={dayMarks} onMonthView={setCalMonth}
                 onChange={(e) => e.target.value && setDate(e.target.value)} />
             </div>
             {monthMode ? (

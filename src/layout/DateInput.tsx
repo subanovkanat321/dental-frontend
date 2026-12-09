@@ -11,7 +11,14 @@ export type DateChange = { target: { value: string } }
  * Отметка дня в календаре записи (lib/freeDays): free — у врача есть свободное время (зелёный), full — окон нет
  * (серый), off — выходной или отпуск (бледно). hint — для читалки экрана и подсказки: «свободно 6 ч».
  */
-export type DayMark = { kind: 'free' | 'full' | 'off'; hint?: string }
+/**
+ * Отметка дня: kind — свободное время врача (точка, бледное число); load — загрузка 0…1 (заливка дня, мини-календарь
+ * «Расписания»).
+ */
+export type DayMark = { kind?: 'free' | 'full' | 'off'; hint?: string; load?: number }
+
+/** Ступень заливки по загрузке — как loadLevel в schedule/month (здесь своя копия: layout не зависит от расписания). */
+const loadStep = (load: number) => (load >= 1 ? 4 : load >= 0.75 ? 3 : load >= 0.4 ? 2 : 1)
 type Locale = 'ru' | 'ky'
 
 const LOCALE: Record<Locale, string> = { ru: 'ru-RU', ky: 'ky-KG' }
@@ -221,13 +228,16 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
               return (
                 <button key={d} type="button" data-date={d} tabIndex={d === focus ? 0 : -1} disabled={!ok}
                   aria-label={mark?.hint ? `${dateText(d, true, locale)}, ${mark.hint}` : dateText(d, true, locale)} aria-pressed={d === value}
-                  title={mark?.hint} data-mark={mark?.kind}
-                  className={['date-day', d === value ? 'chosen' : '', d === now ? 'today' : '', mark ? `mark-${mark.kind}` : ''].filter(Boolean).join(' ')}
+                  title={mark?.hint} data-mark={mark?.kind} data-load={mark?.load != null ? loadStep(mark.load) : undefined}
+                  className={['date-day', d === value ? 'chosen' : '', d === now ? 'today' : '', mark?.kind ? `mark-${mark.kind}` : ''].filter(Boolean).join(' ')}
                   onClick={() => pick(d)}>{i + 1}</button>
               )
             })}
           </div>
-          {marks && <p className="date-marks-hint hint small"><span className="date-mark-dot" aria-hidden="true" /> есть свободное время</p>}
+          {marks && Object.values(marks).some((m) => m.kind === 'free') && <p className="date-marks-hint hint small"><span className="date-mark-dot" aria-hidden="true" /> есть свободное время</p>}
+          {marks && Object.values(marks).some((m) => m.load != null) && (
+            <p className="date-marks-hint hint small"><span className="date-load-scale" aria-hidden="true"><span data-load="1" /><span data-load="2" /><span data-load="3" /><span data-load="4" /></span> темнее — больше занято</p>
+          )}
           <div className="date-pop-foot">
             {allowed(now) && !birth && <button type="button" className="link" onClick={() => pick(now)}>{t.today}</button>}
             {!required && value && <button type="button" className="link" onClick={() => { onChange?.({ target: { value: '' } }); close() }}>{t.clear}</button>}
