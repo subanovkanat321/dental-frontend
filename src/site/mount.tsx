@@ -14,14 +14,20 @@ import { startErrorReports } from '../lib/clientErrors'
 import '../tokens.css'
 import './site.css'
 import { SiteBg } from './SiteBg'
+import { Festive } from '../lib/Festive'
 
 /**
  * Страницы сайта (/clinics, /c/<код>, /join, /go) — отдельные лёгкие входы Vite: без CRM, без
  * React Query и без скрипта Telegram. Свой HTML у каждой — свои og:-теги для превью ссылки.
  */
-export function mount(page: ReactNode, { theme = 'light', background = true }: { theme?: 'light' | 'system'
+export function mount(page: ReactNode, { theme = 'light', background = true, festive = true }: { theme?: 'light' | 'system'
   /** false — без общего фона tish.kg: страница записи во фрейме на чужом сайте (/c/<код>/embed) — белая и простая */
-  background?: boolean } = {}): void {
+  background?: boolean
+  /**
+   * Новогоднее оформление с 20.12 по 10.01 (lib/Festive). false — у страницы своё (сайт клиники: с её настройкой
+   * clinic.festiveOff) или его не нужно (запись во фрейме на чужом сайте)
+   */
+  festive?: boolean } = {}): void {
   // Всегда светлые, как посты Instagram: в тёмной теме телефона (и во встроенном браузере
   // Instagram) страница была тёмной. data-theme=light отключает тёмные цвета из tokens.css
   // /about тоже всегда светлая и белая (владелец, 2026-11-26); theme: 'system' — по настройке системы, как у CRM
@@ -33,6 +39,7 @@ export function mount(page: ReactNode, { theme = 'light', background = true }: {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       {background && <SiteBg />}
+      {festive && <Festive />}
       {page}
     </StrictMode>,
   )

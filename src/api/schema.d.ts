@@ -1876,6 +1876,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/festive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateFestive"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/discounts": {
         parameters: {
             query?: never;
@@ -12790,6 +12806,7 @@ export interface components {
             instagram?: string;
             /** Format: int32 */
             kidsRecallMonths?: number;
+            festiveOff?: boolean;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -12983,6 +13000,9 @@ export interface components {
         };
         ChartControllerSectionsSetting: {
             on: boolean;
+        };
+        FestiveSettingsControllerFestiveView: {
+            off?: boolean;
         };
         DiscountControllerRequest: {
             /** @enum {string} */
@@ -15339,6 +15359,8 @@ export interface components {
             /** @enum {string} */
             reason?: "CHANGED_MIND" | "DUPLICATE" | "ILL" | "OTHER_TIME" | "CLINIC" | "OTHER" | "PATIENT";
             reasonNote?: string;
+            /** @enum {string} */
+            next?: "NONE" | "CALL_BACK" | "WAITLIST";
         };
         AppointmentRequestsAddLine: {
             /** Format: int64 */
@@ -16145,6 +16167,7 @@ export interface components {
             visitsDone?: number;
             defaults?: components["schemas"]["ClinicPageControllerDefaults"];
             instagram?: string;
+            festiveOff?: boolean;
         };
         ClinicPageControllerService: {
             name: string;
@@ -23592,6 +23615,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChartControllerSectionsSetting"];
+                };
+            };
+        };
+    };
+    updateFestive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FestiveSettingsControllerFestiveView"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FestiveSettingsControllerFestiveView"];
                 };
             };
         };

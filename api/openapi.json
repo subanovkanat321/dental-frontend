@@ -5210,6 +5210,34 @@
         }
       }
     },
+    "/api/clinic/festive" : {
+      "put" : {
+        "tags" : [ "festive-settings-controller" ],
+        "operationId" : "updateFestive",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FestiveSettingsControllerFestiveView"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FestiveSettingsControllerFestiveView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/discounts" : {
       "get" : {
         "tags" : [ "discount-controller" ],
@@ -29508,6 +29536,9 @@
           "kidsRecallMonths" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "festiveOff" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -30005,6 +30036,13 @@
           }
         },
         "required" : [ "on" ]
+      },
+      "FestiveSettingsControllerFestiveView" : {
+        "properties" : {
+          "off" : {
+            "type" : "boolean"
+          }
+        }
       },
       "DiscountControllerRequest" : {
         "properties" : {
@@ -35831,6 +35869,10 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          },
+          "next" : {
+            "type" : "string",
+            "enum" : [ "NONE", "CALL_BACK", "WAITLIST" ]
           }
         },
         "required" : [ "status", "version" ]
@@ -38006,6 +38048,9 @@
           },
           "instagram" : {
             "type" : "string"
+          },
+          "festiveOff" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]
