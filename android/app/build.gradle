@@ -7,9 +7,11 @@ android {
         applicationId "kg.tish.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Новая сборка в Google Play — versionCode больше прежнего (CI: TISH_VERSION_CODE = номер запуска)
+        // Версии (docs/APPS.md бэкенда, §9): versionName — то, что видит человек в магазине, «1.0.0», меняем руками
+        // вместе с MARKETING_VERSION в ios/; versionCode — номер сборки, каждая загрузка в Google Play больше прежней
+        // (CI: TISH_VERSION_CODE = номер запуска android.yml, растёт сам)
         versionCode((System.getenv("TISH_VERSION_CODE") ?: "1") as int)
-        versionName "1.0"
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
