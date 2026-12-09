@@ -15,6 +15,7 @@ import { DentitionSwitch } from './DentitionSwitch'
 import { dentitionByAge, type Dentition } from './dentition'
 import { ToothCorners, ToothFigure, ToothKeyItem, ToothLegendItem, ToothPreview } from './ToothGlyph'
 import { TeethHistory } from './TeethHistory'
+import { useTeethHistory } from './teethHistory'
 import { ToothHistoryButton } from './ToothHistory'
 import { SurfacePicker } from './SurfaceDiagram'
 import { MultiToothPanel } from './MultiTeeth'
@@ -78,10 +79,12 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
     retry: false,
   })
   const anamnesis = useAnamnesis(id, !forbidden)
+  const visits = useTeethHistory(id, !forbidden).data?.length ?? 0
   const marked = (teeth.data ?? []).filter((t) => t.state && t.state !== 'HEALTHY').length
   const left = (plan.data ?? []).filter((s) => !s.doneAt).length
   const tabs: [MedTab, string][] = [
     ['teeth', `🦷 Зубы${marked ? ` · ${marked}` : ''}`],
+    ['history', `🕘 История${visits ? ` · ${visits}` : ''}`],
     ['plan', `🗂 План лечения${left ? ` · ${left}` : ''}`],
     ['anamnesis', '📋 Анкета'],
     ['files', '📷 Снимки и фото'],
@@ -112,9 +115,15 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
             <>
               <ToothChart patient={patient} teeth={teeth.data} plan={plan.data} error={teeth.error?.message} readOnly={readOnly}
                 onPlan={(tooth) => { setPlanTooth({ tooth, n: (planTooth?.n ?? 0) + 1 }); setTab('plan') }} />
-              <TeethHistory patientId={id} />
+              {/* История — своей вкладкой; под картой — короткий переход, чтобы не листать до низа */}
+              {visits > 0 && (
+                <button type="button" className="btn ghost visit-history-link" onClick={() => setTab('history')}>
+                  🕘 История по визитам · {visits} →
+                </button>
+              )}
             </>
           )}
+          {tab === 'history' && <TeethHistory patientId={id} phone={contactPhone(patient)} />}
           {tab === 'plan' && <TreatmentPlan patient={patient} prefill={planTooth} readOnly={readOnly} />}
           {tab === 'anamnesis' && <AnamnesisBlock patientId={id} readOnly={readOnly} />}
           {tab === 'files' && <PatientFiles patientId={id} readOnly={readOnly} phone={contactPhone(patient)} />}
@@ -125,7 +134,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
   )
 }
 
-type MedTab = 'teeth' | 'plan' | 'anamnesis' | 'files' | 'notes'
+type MedTab = 'teeth' | 'history' | 'plan' | 'anamnesis' | 'files' | 'notes'
 
 /** Все состояния для «Выбрать несколько» — как в редакторе одного зуба. */
 const ALL_STATES = Object.keys(TOOTH_STATES) as State[]
@@ -161,11 +170,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   const [view] = useTeethView()
   const byNumber = new Map((teeth ?? []).map((t) => [t.number, t]))
   // Уголки клетки: план (из вкладки «План лечения») и «есть записи» — та же история, что под картой (один запрос на оба)
-  const history = useQuery({
-    queryKey: ['teeth-history', patientId],
-    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/teeth/history', { params: { path: { patientId } } })),
-    retry: false,
-  })
+  const history = useTeethHistory(patientId)
   const withRecords = new Set((history.data ?? []).flatMap((v) => (v.teeth ?? []).map((t) => t.number)))
   const marks = planMarks(plan, teeth)
   // Отмеченные зубы списком — заметки видно сразу, без нажатия на каждый (на телефоне подсказки нет)
