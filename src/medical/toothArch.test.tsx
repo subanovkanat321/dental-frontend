@@ -161,7 +161,7 @@ test('дуга: в «Несколько зубов» провели пальце
   expect(tooth(27)).toHaveAttribute('aria-pressed', 'false')
   expect(screen.getByText('Отмечено ·').parentElement).toHaveTextContent('Отмечено · 3')
   const panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
-  expect(panel).toHaveTextContent('24, 25, 26')
+  expect(within(screen.getByRole('list', { name: 'Выбранные зубы' })).getAllByRole('listitem').map((li) => li.textContent?.replace('✕', '')).join(', ')).toBe('24, 25, 26')
   await userEvent.click(within(panel).getByRole('button', { name: /Пломба/ }))
   await userEvent.click(within(panel).getByRole('button', { name: /Поставить всем/ }))
   await waitFor(() => expect(batches).toEqual([{ numbers: [24, 25, 26], state: 'FILLING', surfaces: [] }]))
@@ -180,7 +180,7 @@ test('дуга: «Быстро: …» — сторона, передние, же
   await userEvent.click(screen.getByRole('button', { name: 'Левая сторона' }))
   expect(screen.getByText('Отмечено ·').parentElement).toHaveTextContent('Отмечено · 0')
   await userEvent.click(screen.getByRole('button', { name: 'Передние' }))
-  expect(screen.getByRole('region', { name: 'Действия с выбранными зубами' })).toHaveTextContent('11, 12, 13, 21, 22, 23')
+  expect(within(screen.getByRole('list', { name: 'Выбранные зубы' })).getAllByRole('listitem').map((li) => li.textContent?.replace('✕', '')).join(', ')).toBe('11, 12, 13, 21, 22, 23')
   await userEvent.click(screen.getByRole('button', { name: 'Жевательные' }))
   // Передние + жевательные — вся челюсть: «Вся челюсть» нажата, повторное нажатие снимает всё
   expect(screen.getByText('Отмечено ·').parentElement).toHaveTextContent('Отмечено · 16')

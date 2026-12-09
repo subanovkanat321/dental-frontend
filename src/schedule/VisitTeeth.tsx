@@ -19,9 +19,12 @@ import { EditButton } from '../layout/EditButton'
 import { revealOnMount } from '../lib/reveal'
 import { contactPhone } from '../lib/guardian'
 import { ToothHistoryButton } from '../medical/ToothHistory'
+import { useLongPress } from '../medical/longPress'
+import { TeethServiceAdd } from './TeethServiceAdd'
 
 type Appointment = Schemas['AppointmentView']
 type VisitTooth = Schemas['VisitToothView']
+type Me = Schemas['BookingViewsMe']
 
 /** Что делают на приёме — в порядке частоты; «Здоров» не нужен: здоровый зуб не отмечают. */
 const STATES: ToothState[] = ['TREATING', 'FILLING', 'CROWN', 'MISSING', 'IMPLANT', 'CARIES']
@@ -35,7 +38,7 @@ const STATES: ToothState[] = ['TREATING', 'FILLING', 'CROWN', 'MISSING', 'IMPLAN
  * приёма много всего, а зубы отмечают раз-другой за визит. Здесь же — «Карта зубов и план лечения ›»
  * (вся медкарта): одна точка входа к зубам из приёма.
  */
-export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointment: Appointment; readOnly: boolean; onMedical?: () => void }) {
+export function VisitTeeth({ appointment: a, me, readOnly, onMedical }: { appointment: Appointment; me?: Me; readOnly: boolean; onMedical?: () => void }) {
   const client = useQueryClient()
   const patientId = a.patient.id
   const teeth = useQuery({
@@ -69,6 +72,8 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
     mutationFn: (number) => unwrap(api.DELETE('/api/appointments/{id}/teeth/{number}', { params: { path: { id: a.id, number } } })),
     onSuccess: (fresh) => saved(fresh),
   })
+  // Долгое нажатие (телефон) или правая кнопка (компьютер) на зубе — сразу режим «Несколько зубов» с этим зубом
+  const longPress = useLongPress()
   if (teeth.error || !teeth.data) return null
   const marked = teeth.data
   if (readOnly && marked.length === 0) return null
@@ -118,7 +123,7 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state ?? 'HEALTHY'}
         aria-label={`Зуб ${n}: ${label}`} aria-pressed={multi ? isPicked : open === n}
-        onClick={() => tapTooth(n)}>
+        {...longPress(() => sweep([n], !(multi && picked.includes(n))))} onClick={() => tapTooth(n)}>
         {isPicked && <span aria-hidden="true" className="tooth-check">✓</span>}
         <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} />
       </button>
@@ -158,7 +163,7 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
       {!readOnly && picking && open == null && (
         <>
           <div className="chart-head">
-            <p className="hint small">{multi ? 'Отметьте галочками зубы, которые лечили.' : 'Нажмите зуб, который лечили. Номера — FDI, как на карте зубов.'}</p>
+            <p className="hint small">{multi ? 'Отметьте галочками зубы, которые лечили.' : 'Нажмите зуб, который лечили; подержите палец на зубе — выбрать несколько. Номера — FDI, как на карте зубов.'}</p>
             <button type="button" className="btn small" aria-pressed={multi}
               onClick={() => { setMulti(!multi); setPicked([]); many.reset() }}>{multi ? '☑' : '☐'} Несколько зубов</button>
             <TeethViewSwitch />
@@ -172,7 +177,10 @@ export function VisitTeeth({ appointment: a, readOnly, onMedical }: { appointmen
           {multi && (
             <MultiToothPanel key={picked.length === 0 ? 'empty' : 'picked'} numbers={picked} states={STATES} patientId={patientId}
               onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}
-              onClear={() => { setPicked([]); many.reset() }} />
+              onClear={() => { setPicked([]); many.reset() }}
+              onToggle={(n) => setPicked(picked.filter((x) => x !== n))}
+              // «＋ Услуга на выбранные» — строкой в «Услуги» приёма (права те же, что у «＋ Услуга»; проверяет сервер)
+              addService={me && a.status !== 'CANCELLED' ? (done) => <TeethServiceAdd appointment={a} me={me} teeth={[...picked].sort((x, y) => x - y)} onDone={done} /> : undefined} />
           )}
           <button type="button" className="btn ghost" onClick={cancelPicking}>Отмена</button>
         </>

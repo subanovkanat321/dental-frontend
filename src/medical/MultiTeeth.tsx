@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Select } from '../layout/Select'
@@ -20,8 +20,10 @@ type Step = Schemas['TreatmentStepView']
  *
  * @param onApply поставить состояние всем; endo undefined — каналы не менять; панель показывает его ошибку и ожидание
  * @param patientId есть — доступно «В план лечения»
+ * @param onToggle есть — у чипа выбранного зуба «✕»: убрать один зуб из выбора
+ * @param addService есть — кнопка «＋ Услуга на выбранные» (карточка приёма): что показать под ней; done — закрыть
  */
-export function MultiToothPanel({ numbers, states, onApply, applying, error, patientId, onClear }: {
+export function MultiToothPanel({ numbers, states, onApply, applying, error, patientId, onClear, onToggle, addService }: {
   numbers: number[]
   states: ToothState[]
   onApply: (state: ToothState, surfaces: Surface[], endo?: ToothEndo) => void
@@ -29,8 +31,11 @@ export function MultiToothPanel({ numbers, states, onApply, applying, error, pat
   error: ApiError | null
   patientId?: number
   onClear: () => void
+  onToggle?: (n: number) => void
+  addService?: (done: () => void) => ReactNode
 }) {
   const [state, setState] = useState<ToothState | null>(null)
+  const [adding, setAdding] = useState(false)
   const [surfaces, setSurfaces] = useState<Surface[]>([])
   const [endo, setEndo] = useState<ToothEndo | null>(null)
   const [planning, setPlanning] = useState(false)
@@ -40,7 +45,24 @@ export function MultiToothPanel({ numbers, states, onApply, applying, error, pat
   }
   return (
     <section className="multi-panel" aria-label="Действия с выбранными зубами">
-      <h3>Выбрано зубов: {numbers.length} <span className="hint num">· {sorted.join(', ')}</span></h3>
+      <h3>Выбрано зубов: {numbers.length}</h3>
+      {/* Чипы «12, 13, 14» — по номеру (в том же порядке уйдут в строку услуги); ✕ — убрать один зуб */}
+      <ul className="tooth-chips" aria-label="Выбранные зубы">
+        {sorted.map((n) => (
+          <li key={n} className="chip tooth-chip num">
+            {n}
+            {onToggle && (
+              <button type="button" className="chip-x" aria-label={`Убрать зуб ${n} из выбора`} onClick={() => onToggle(n)}>✕</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {addService && (
+        <div className="multi-service">
+          <button type="button" className="btn" aria-expanded={adding} onClick={() => setAdding(!adding)}>＋ Услуга на выбранные</button>
+          {adding && addService(() => setAdding(false))}
+        </div>
+      )}
       <div className="segments wrap" role="group" aria-label="Состояние для всех выбранных">
         {states.map((k) => (
           <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k)}>{TOOTH_STATES[k][1]} {TOOTH_STATES[k][0]}</button>
