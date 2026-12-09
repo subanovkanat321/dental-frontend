@@ -434,3 +434,40 @@ test('сумма услуг совпадает с оплатой — подск�
   expect(await within(panel).findByText(/Оплачено 3\s000 сом/)).toBeInTheDocument()
   expect(within(panel).queryByText(/Услуги изменились/)).not.toBeInTheDocument()
 })
+
+test('«Вернуть деньги» (руководитель): сумма до оплаченного, способ, причина — оплата меньше, возврат в истории', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const paid = appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1, paidSom: 10000, paymentMethod: 'CASH' })
+  const sent = backend(paid, (_, b) => ({ paidSom: 10000 - (b.amountSom as number), chargeSom: 10000 - (b.amountSom as number),
+    refundedSom: b.amountSom as number }),
+  { payments: [{ id: 1, amountSom: 10000, method: 'CASH', paidAt: new Date().toISOString() }] })
+  server.use(http.get('*/api/appointments/:id/refunds', () => HttpResponse.json([
+    { id: 1, amountSom: 4000, method: 'CASH', reason: 'Отказался от коронки', at: new Date().toISOString(), by: 'Руководитель' },
+  ])))
+  renderApp()
+  const panel = await card()
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Вернуть деньги' }))
+  const form = within(panel).getByRole('form', { name: 'Вернуть деньги' })
+  expect(within(form).getByLabelText('Сумма возврата, сом')).toHaveValue(10000)
+  await userEvent.clear(within(form).getByLabelText('Сумма возврата, сом'))
+  await userEvent.type(within(form).getByLabelText('Сумма возврата, сом'), '4000')
+  // Без причины не отправить
+  expect(within(form).getByRole('button', { name: 'Вернуть деньги' })).toBeDisabled()
+  await userEvent.type(within(form).getByLabelText('Причина'), 'Отказался от коронки')
+  await userEvent.click(within(form).getByRole('button', { name: 'Вернуть деньги' }))
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/Вернуть пациенту 4\s000 сом\?/))
+  await waitForSlow(() => expect(sent).toEqual([{ path: 'refund', body: { amountSom: 4000, method: 'CASH', reason: 'Отказался от коронки' } }]))
+  const list = await within(panel).findByRole('list', { name: 'Возвраты' })
+  expect(list).toHaveTextContent(/вернули 4\s000 сом, наличные · Отказался от коронки · Руководитель/)
+  // После возврата оплату заново не меняют
+  expect(within(panel).queryByRole('button', { name: 'Изменить оплату' })).not.toBeInTheDocument()
+})
+
+test('«Вернуть деньги» — только руководителю', async () => {
+  backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1, paidSom: 3000, paymentMethod: 'CASH' }), () => ({}),
+    { payments: [{ id: 1, amountSom: 3000, method: 'CASH', paidAt: new Date().toISOString() }], who: { ...me, admin: false, reception: true } })
+  renderApp()
+  const panel = await card()
+  await within(panel).findByRole('button', { name: 'Изменить оплату' })
+  expect(within(panel).queryByRole('button', { name: 'Вернуть деньги' })).not.toBeInTheDocument()
+})
