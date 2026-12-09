@@ -245,7 +245,7 @@ test('«Аналитика»: один переключатель периода
     http.get('*/api/appointments/conversion', ({ request }) => {
       asked.conversion.push(range(request))
       return HttpResponse.json({
-        from: today, to: today, booked: 0, done: 0, cancelled: 0, noShow: 0, waiting: 0, patients: 0, continued: 0, newPatients: 0, returningPatients: 0, money: false,
+        from: today, to: today, booked: 0, done: 0, cancelled: 0, noShow: 0, waiting: 0, patients: 0, continued: 0, newPatients: 0, returningPatients: 0, money: false, creators: [],
       } satisfies Schemas['OwnerReportsConversionView'])
     }),
     http.get('*/api/appointments/sources', ({ request }) => {
@@ -324,6 +324,11 @@ test('аналитика: загрузка врачей и кресел — св
       return HttpResponse.json({
         from: q.get('from')!, to: q.get('to')!, booked: 20, done: 14, cancelled: 3, noShow: 2, waiting: 1, patients: 12, continued: 9,
         newPatients: 4, returningPatients: 8, money: true, revenueSom: 70000, paidVisits: 14, avgCheckSom: 5000,
+        creators: [
+          { kind: 'STAFF', name: 'Айгуль Регистратор', booked: 12, done: 9, cancelled: 2, noShow: 1 },
+          { kind: 'SELF', booked: 5, done: 4, cancelled: 1, noShow: 0 },
+          { kind: 'UNKNOWN', booked: 3, done: 1, cancelled: 0, noShow: 1 },
+        ],
       } satisfies Schemas['OwnerReportsConversionView'])
     }),
   )
@@ -346,6 +351,11 @@ test('аналитика: загрузка врачей и кресел — св
   expect(within(conv).getByLabelText('Продолжили лечение')).toHaveTextContent(/75%.*9 из 12 пришедших/)
   expect(within(conv).getByLabelText('Новые и постоянные')).toHaveTextContent('4 / 8')
   expect(within(conv).getByLabelText('Средний чек')).toHaveTextContent(/5\s000 сом/)
+  // «Кто записал»: сотрудник — по имени, самозапись и старые записи — строками ниже
+  const creators = within(within(conv).getByRole('table', { name: 'Кто записал, таблица' })).getAllByRole('row')
+  expect(creators.map((r) => r.textContent)).toEqual([
+    'КтоЗаписалПришлиОтменилиНе пришли', 'Айгуль Регистратор129 · 75%21', 'Сами записались54 · 80%10', 'Не записано кто31 · 33%01',
+  ])
 
   // Свои даты — запрос за выбранный период
   await user.click(screen.getByRole('button', { name: 'Свои даты' }))
@@ -362,6 +372,7 @@ test('аналитика: конверсия без права на деньги
       return HttpResponse.json({
         from: q.get('from')!, to: q.get('to')!, booked: 5, done: 3, cancelled: 1, noShow: 1, waiting: 0, patients: 3, continued: 1,
         newPatients: 1, returningPatients: 2, money: false,
+        creators: [{ kind: 'UNKNOWN', booked: 5, done: 3, cancelled: 1, noShow: 1 }],
       } satisfies Schemas['OwnerReportsConversionView'])
     }),
   )
@@ -371,6 +382,8 @@ test('аналитика: конверсия без права на деньги
   expect(await within(conv).findByLabelText('Продолжили лечение')).toBeInTheDocument()
   expect(within(conv).queryByLabelText('Средний чек')).not.toBeInTheDocument()
   expect(within(conv).queryByText('Ещё ждут')).not.toBeInTheDocument()
+  // Записей сотрудников нет (все — до V360) — блока «Кто записал» нет
+  expect(within(conv).queryByRole('table', { name: 'Кто записал, таблица' })).not.toBeInTheDocument()
 })
 
 test('аналитика: «Обращения → записаны» по источникам — руководителю', async () => {

@@ -100,6 +100,7 @@
 .payment-done .link { font-weight: 500; }
 .payment-debt { font-weight: 600; }
 .payment-history { margin: 0; font-size: .88rem; }
+.payment-refund { margin: 0; padding: 0; list-style: none; }
 .price-hints { display: flex; flex-wrap: wrap; gap: 6px; }
 /* «⚡ Сейчас» в «Новой записи»: чип и пояснение одной строкой (тесно — пояснение строкой ниже) */
 .now-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -484,6 +485,10 @@
 .candidate { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; }
 .candidate + .candidate { padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--wait-ink) 15%, transparent); }
 .candidate-who { display: grid; flex: 1 1 12em; min-width: 0; }
+.nearest-free { display: grid; gap: 8px; padding: 10px; border-radius: var(--r-md); background: var(--accent-soft); }
+.nearest-free h3 { margin: 0; font-size: .95rem; }
+.nearest-free-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.nearest-free-open { justify-self: start; }
 .candidate .actions { display: flex; gap: 6px; flex-wrap: nowrap; }
 .candidate .actions .btn { white-space: nowrap; }
 

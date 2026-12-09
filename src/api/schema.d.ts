@@ -6756,6 +6756,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/payment/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refund_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/payment/extra": {
         parameters: {
             query?: never;
@@ -7836,6 +7852,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["slots_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/slots/nearest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["nearest_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10228,6 +10260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/referral-offers": {
         parameters: {
             query?: never;
@@ -11010,6 +11058,9 @@ export interface components {
             whatsapp?: components["schemas"]["MessengerMarksWhatsAppMark"];
             commentByPatient?: boolean;
             viaWhatsApp?: boolean;
+            createdBy?: string;
+            /** Format: int32 */
+            refundedSom?: number;
         };
         FamiliesBooker: {
             fullName?: string;
@@ -13506,19 +13557,6 @@ export interface components {
             /** Format: int32 */
             amountSom?: number;
         };
-        AdvancesRefund: {
-            /** Format: int64 */
-            id: number;
-            /** Format: date-time */
-            at?: string;
-            /** Format: int32 */
-            amountSom: number;
-            /** @enum {string} */
-            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
-            reason?: string;
-            patient?: string;
-            by?: string;
-        };
         CashDaysCashExpense: {
             /** Format: int64 */
             id: number;
@@ -13538,6 +13576,23 @@ export interface components {
             by?: string;
             /** Format: date-time */
             at?: string;
+        };
+        CashDaysRefund: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind?: "ADVANCE" | "VISIT";
+            /** Format: date-time */
+            at?: string;
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            reason?: string;
+            patient?: string;
+            by?: string;
+            /** Format: int64 */
+            appointmentId?: number;
         };
         CashDaysView: {
             /** Format: date */
@@ -13571,7 +13626,7 @@ export interface components {
             closedBy?: string;
             /** Format: int64 */
             closedSom?: number;
-            refunds?: components["schemas"]["AdvancesRefund"][];
+            refunds?: components["schemas"]["CashDaysRefund"][];
             /** Format: int64 */
             cashRefundsSom: number;
         };
@@ -14487,6 +14542,7 @@ export interface components {
             audience?: "ALL" | "ADMINS" | "CLINIC";
             /** Format: int64 */
             clinicId?: number;
+            doctorsOnly?: boolean;
         };
         StaffNoticesNotice: {
             /** Format: int64 */
@@ -14497,6 +14553,7 @@ export interface components {
             /** Format: int64 */
             clinicId?: number;
             clinicName?: string;
+            doctorsOnly: boolean;
             sentByMe: boolean;
             /** Format: int32 */
             recipients: number;
@@ -15965,6 +16022,13 @@ export interface components {
             /** @enum {string} */
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
         };
+        AppointmentControllerRefundRequest: {
+            /** Format: int32 */
+            amountSom?: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            reason?: string;
+        };
         AppointmentControllerExtra: {
             /** Format: int32 */
             amountSom?: number;
@@ -17056,6 +17120,17 @@ export interface components {
             /** Format: date-time */
             end: string;
         };
+        SpecialtySlotsDoctorSlot: {
+            /** Format: int64 */
+            doctorId: number;
+            /** Format: date-time */
+            startAt: string;
+            specialty?: string;
+        };
+        SpecialtySlotsView: {
+            specialties: string[];
+            slots: components["schemas"]["SpecialtySlotsDoctorSlot"][];
+        };
         SlotServiceFreeDay: {
             /** Format: date */
             date: string;
@@ -18062,7 +18137,7 @@ export interface components {
         PatientTimelineItem: {
             key: string;
             /** @enum {string} */
-            kind: "CREATED" | "BOOKED" | "REQUESTED" | "DONE" | "NO_SHOW" | "CANCELLED" | "REMINDED" | "REMINDED_SOON" | "REVIEW_ASKED" | "RATED" | "REVIEW_LINK" | "REVIEW_CLICKED" | "REPORT_SENT" | "PAYMENT" | "DEPOSIT" | "ADVANCE_IN" | "ADVANCE_REFUND" | "ADVANCE_TRANSFER" | "OPENING_DEBT" | "OPENING_DEBT_PAID" | "DEBT_REMINDED" | "WAITLIST_ADDED" | "WAITLIST_OFFERED" | "WAITLIST_DECLINED" | "PLAN_STEPS" | "PLAN_SENT" | "PLAN_AGREED" | "PLAN_ACCEPTED" | "PLAN_REFUSED" | "PLAN_VARIANT_ADDED" | "PLAN_VARIANT_CHOSEN" | "BOT_INVITED" | "BOT_JOINED" | "BIRTHDAY" | "TASK_CREATED" | "TASK_DONE" | "COMEBACK_INVITED" | "QUESTION" | "MERGED" | "LEAD" | "GROUP_MESSAGE" | "GROUP_OPT_OUT";
+            kind: "CREATED" | "BOOKED" | "REQUESTED" | "DONE" | "NO_SHOW" | "CANCELLED" | "REMINDED" | "REMINDED_SOON" | "REVIEW_ASKED" | "RATED" | "REVIEW_LINK" | "REVIEW_CLICKED" | "REPORT_SENT" | "PAYMENT" | "PAYMENT_REFUND" | "DEPOSIT" | "ADVANCE_IN" | "ADVANCE_REFUND" | "ADVANCE_TRANSFER" | "OPENING_DEBT" | "OPENING_DEBT_PAID" | "DEBT_REMINDED" | "WAITLIST_ADDED" | "WAITLIST_OFFERED" | "WAITLIST_DECLINED" | "PLAN_STEPS" | "PLAN_SENT" | "PLAN_AGREED" | "PLAN_ACCEPTED" | "PLAN_REFUSED" | "PLAN_VARIANT_ADDED" | "PLAN_VARIANT_CHOSEN" | "BOT_INVITED" | "BOT_JOINED" | "BIRTHDAY" | "TASK_CREATED" | "TASK_DONE" | "COMEBACK_INVITED" | "QUESTION" | "MERGED" | "LEAD" | "GROUP_MESSAGE" | "GROUP_OPT_OUT";
             /** Format: date-time */
             at: string;
             /** Format: int64 */
@@ -19471,6 +19546,18 @@ export interface components {
             /** Format: date-time */
             nextAt?: string;
         };
+        PaymentQueryRefund: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            reason?: string;
+            /** Format: date-time */
+            at?: string;
+            by?: string;
+        };
         PatientReferralsOffer: {
             /** @enum {string} */
             kind: "FRIEND" | "REWARD";
@@ -19823,6 +19910,20 @@ export interface components {
             paidVisits?: number;
             /** Format: int32 */
             avgCheckSom?: number;
+            creators: components["schemas"]["OwnerReportsCreatorRow"][];
+        };
+        OwnerReportsCreatorRow: {
+            /** @enum {string} */
+            kind: "STAFF" | "SELF" | "UNKNOWN";
+            name?: string;
+            /** Format: int32 */
+            booked: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            cancelled: number;
+            /** Format: int32 */
+            noShow: number;
         };
         ChairOptionView: {
             /** Format: int64 */
@@ -33693,6 +33794,32 @@ export interface operations {
             };
         };
     };
+    refund_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentControllerRefundRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
     extra: {
         parameters: {
             query?: never;
@@ -35320,6 +35447,29 @@ export interface operations {
             };
         };
     };
+    nearest_2: {
+        parameters: {
+            query?: {
+                specialty?: string;
+                duration?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtySlotsView"];
+                };
+            };
+        };
+    };
     month: {
         parameters: {
             query: {
@@ -35777,6 +35927,7 @@ export interface operations {
             query: {
                 audience: "ALL" | "ADMINS" | "CLINIC";
                 clinicId?: number;
+                doctorsOnly?: boolean;
             };
             header?: never;
             path?: never;
@@ -38674,6 +38825,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceSuppliesItem"][];
+                };
+            };
+        };
+    };
+    refunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentQueryRefund"][];
                 };
             };
         };

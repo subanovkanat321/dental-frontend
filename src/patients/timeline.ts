@@ -61,6 +61,7 @@ export const TIMELINE_ICON: Record<TimelineKind, string> = {
   REVIEW_CLICKED: '👆',
   REPORT_SENT: '📝',
   PAYMENT: '💵',
+  PAYMENT_REFUND: '↩️',
   DEPOSIT: '💵',
   ADVANCE_IN: '💰',
   ADVANCE_REFUND: '↩️',
@@ -117,6 +118,7 @@ export function timelineText(i: TimelineItem): string {
     case 'REVIEW_CLICKED': return 'Перешёл по ссылке отзыва'
     case 'REPORT_SENT': return `Отправили сообщение после приёма${via(i.detail)}`
     case 'PAYMENT': return `Оплата ${somText(i.amountSom ?? 0)}${i.detail && METHOD[i.detail] ? ` · ${METHOD[i.detail]}` : ''}${i.extra === 'BOT' ? ' · в боте' : ''}`
+    case 'PAYMENT_REFUND': return `Вернули деньги ${somText(i.amountSom ?? 0)}${i.detail && METHOD[i.detail] ? ` · ${METHOD[i.detail]}` : ''}${i.extra ? ` — ${i.extra}` : ''}`
     case 'DEPOSIT': return `Предоплата ${somText(i.amountSom ?? 0)}${i.detail && METHOD[i.detail] ? ` · ${METHOD[i.detail]}` : ''}`
     case 'ADVANCE_IN': return `Внесли аванс ${somText(i.amountSom ?? 0)}`
     case 'ADVANCE_REFUND': return `Вернули аванс ${somText(i.amountSom ?? 0)}`

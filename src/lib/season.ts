@@ -24,9 +24,6 @@ export function festiveShown(clinicOff: boolean | null | undefined, now: Date = 
   return isNewYearSeason(now) && !clinicOff && !festiveHidden()
 }
 
-/** Снежинок на экран (lib/Festive.tsx): на телефоне меньше — батарея и слабый процессор. */
-export const FLAKES = { phone: 10, desktop: 24 }
-
 // Выбор устройства, как тема и размер текста (lib/theme.ts): удобство, а не данные пациента
 const HIDDEN_KEY = 'dental.festiveHidden'
 /** Событие окна: скрыли или вернули — уже открытое оформление обновляется сразу. */

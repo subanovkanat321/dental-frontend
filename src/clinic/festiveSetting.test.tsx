@@ -26,7 +26,7 @@ test('руководитель выключает новогоднее офор�
     return HttpResponse.json(body satisfies Schemas['FestiveSettingsControllerFestiveView'])
   }))
   const client = renderSetting(true)
-  const box = screen.getByRole('checkbox', { name: 'Гирлянда и снежинки с 1 декабря по 10 января' })
+  const box = screen.getByRole('checkbox', { name: 'Новогодний узор с 1 декабря по 10 января' })
   expect(box).toBeChecked()
   await userEvent.click(box)
   await waitForSlow(() => expect(body).toEqual({ off: true }))
@@ -35,7 +35,7 @@ test('руководитель выключает новогоднее офор�
 
 test('не руководитель — видит, но не меняет', () => {
   renderSetting(false, { ...clinic, festiveOff: true })
-  const box = screen.getByRole('checkbox', { name: 'Гирлянда и снежинки с 1 декабря по 10 января' })
+  const box = screen.getByRole('checkbox', { name: 'Новогодний узор с 1 декабря по 10 января' })
   expect(box).not.toBeChecked()
   expect(box).toBeDisabled()
   expect(screen.getByText(/Меняет руководитель/)).toBeInTheDocument()
@@ -47,21 +47,21 @@ describe('CRM в праздники', () => {
     localStorage.clear()
   })
 
-  test('гирлянда в оболочке; «Я → Оформление» — скрыть у себя, сразу и запоминается', async () => {
+  test('узор в оболочке; «Я → Оформление» — скрыть у себя, сразу и запоминается', async () => {
     fixNow('2026-12-25T10:00:00+06:00')
     server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
     window.location.hash = '/me/appearance'
     renderApp()
     const section = await screen.findByRole('region', { name: 'Новогоднее оформление' })
-    expect(document.querySelector('.festive-garland')).not.toBeNull()
-    const box = within(section).getByRole('checkbox', { name: 'Гирлянда и снежинки с 1 декабря по 10 января' })
+    expect(document.querySelector('.festive-pattern')).not.toBeNull()
+    const box = within(section).getByRole('checkbox', { name: 'Новогодний узор с 1 декабря по 10 января' })
     expect(box).toBeChecked()
     await userEvent.click(box)
     expect(document.querySelector('.festive')).toBeNull()
     expect(localStorage.getItem('dental.festiveHidden')).toBe('1')
   })
 
-  test('клиника выключила — гирлянды нет', async () => {
+  test('клиника выключила — узора нет', async () => {
     fixNow('2026-12-25T10:00:00+06:00')
     server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, clinic: { ...me.clinic!, festiveOff: true } })))
     window.location.hash = '/me/appearance'
