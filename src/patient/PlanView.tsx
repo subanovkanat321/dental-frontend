@@ -28,8 +28,10 @@ const dayOf = (instant: string) => day(dateOf(instant))
  * @param onBook нет — кнопки записи нет (на странице по ссылке записываются в боте или по телефону)
  * @param onBookNext лечение идёт (прогресс с сервера) — «Записаться на следующий шаг» с услугой и врачом этапа вместо
  *        «на 1-й этап»; нет — прогресс без кнопки
+ * @param fileUrl PDF планировщика к этапу (V389) обычной ссылкой — на странице по ссылке (секрет плана в адресе файла)
+ * @param onFile PDF к этапу через вход Mini App (подпись Telegram в заголовке) — когда ссылкой не открыть
  */
-export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = false, error }: {
+export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = false, error, fileUrl, onFile }: {
   plan: Plan
   t: T
   /** variantId — выбранный вариант, если врач прислал несколько (V254) */
@@ -39,6 +41,8 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
   onBookNext?: () => void
   busy?: boolean
   error?: string | null
+  fileUrl?: (fileId: number) => string
+  onFile?: (file: PlanFile) => Promise<void>
 }) {
   const variants = plan.variants ?? []
   const choosing = variants.length > 1 && !plan.agreedAt
@@ -91,6 +95,7 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
       )}
       {total > 0 && discount === 0 && <p className="plan-view-total">{variant ? t('planVariantTotal') : t('planTotal')}: <b className="num">{somText(total)}</b></p>}
       {plan.installments?.length ? <Installments list={plan.installments} t={t} /> : null}
+      {plan.files?.length && (fileUrl || onFile) ? <PlanFiles files={plan.files} t={t} many={stages.length > 1} fileUrl={fileUrl} onFile={onFile} /> : null}
       {plan.duration && <p>{t('planDuration', { d: plan.duration })}</p>}
       {plan.validUntil && <p>{t('planValid', { date: day(plan.validUntil) })}</p>}
       <p className="hint small">{t('planNote')}</p>
@@ -146,6 +151,42 @@ function MemosByStage({ stages, t }: { stages: NonNullable<Plan['stages']>; t: T
           <StageMemos memos={st.memos} t={t} />
         </div>
       ))}
+    </section>
+  )
+}
+
+type PlanFile = NonNullable<Plan['files']>[number]
+
+/**
+ * PDF планировщика к этапам (V389 бэкенда): врач отметил «показать пациенту» — отчёт Blue Sky Plan / coDiagnostiX. Подписи
+ * файла нет (в ней бывает имя), только этап, зуб и название этапа — то, что и так есть в плане.
+ */
+function PlanFiles({ files, t, many, fileUrl, onFile }: {
+  files: PlanFile[]; t: T; many: boolean; fileUrl?: (id: number) => string; onFile?: (file: PlanFile) => Promise<void>
+}) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <section className="plan-view-stage plan-view-files" aria-label={t('planFiles')}>
+      <h2>{t('planFiles')}</h2>
+      <ul>
+        {files.map((f) => (
+          <li key={f.id}>
+            <span className="plan-view-file-icon" aria-hidden="true">PDF</span>
+            <span className="plan-view-file-name">
+              {many && <span className="hint small">{t('planStage', { n: f.stage })} · </span>}
+              {f.tooth ? <b>{f.tooth} · </b> : null}{f.title}
+            </span>
+            {fileUrl ? (
+              <a className="btn small" href={fileUrl(f.id)} target="_blank" rel="noreferrer">{t('planFileOpen')}</a>
+            ) : (
+              <button type="button" className="btn small" onClick={() => { setFailed(false); onFile?.(f).catch(() => setFailed(true)) }}>
+                {t('planFileOpen')}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {failed && <p className="error small" role="alert">{t('planFileError')}</p>}
     </section>
   )
 }

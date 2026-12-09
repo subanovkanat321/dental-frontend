@@ -19,6 +19,8 @@ import { PlanInstallments } from './PlanInstallments'
 import { PlanTemplateSheet } from './PlanTemplateSheet'
 import { PlanRepriceSheet } from './PlanReprice'
 import { PlanStepSheet } from './PlanStepSheet'
+import { StepFiles, StepPdfAttach } from './PlanStepFiles'
+import { usePlanFiles } from './planFiles'
 import { PlanTeethPicker } from './PlanTeethPicker'
 import { PlanVariantBar } from './PlanVariants'
 import { variantsKey } from '../lib/planVariants'
@@ -39,7 +41,7 @@ type Step = Schemas['TreatmentStepView']
  * План лечения пациента — сверху зубная формула (PlanTeethPicker): врач нажимает зубы → «Что сделать» (PlanStepSheet:
  * услуга из прайса или своё описание, цена за зуб) или «＋ Без зуба» (чистка, консультация — «В конце плана»). Ниже этапы:
  * отметка «сделано», у этапа «⋯» (StepMenu): правка, врач и срок (V241; у заголовка «Этап N» — «👤» всей группе),
- * «Выше / Ниже», в лабораторию, удаление, «📄 Из шаблона», «💲 Обновить цены», печать и отправка пациенту. Несколько вариантов плана (V254, PlanVariantBar):
+ * «Выше / Ниже», в лабораторию, «Прикрепить PDF» планировщика (V389: под этапом — «Открыть», «Показать пациенту»), удаление, «📄 Из шаблона», «💲 Обновить цены», печать и отправка пациенту. Несколько вариантов плана (V254, PlanVariantBar):
  * вкладки с итогами, «⧉ Ещё вариант», «Пациент выбрал». Один редактор на медкарту (вкладка «План лечения») и карточку
  * приёма (строка «План лечения ›»). Права — на сервере (ChartService.requireEdit): readOnly — ассистент, он план только смотрит.
  * Скидки (V257): у этапа «~~4 500~~ 4 050 сом (−10 %)», итог «…, скидка −…, к оплате …», «🏷 Скидка на выбранные» (зубы на формуле)
@@ -86,6 +88,10 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
   // «Врач и срок»: один этап (из «⋯») (key — id) или вся группа «Этап N» (key — 'stage-N')
   const [assigning, setAssigning] = useState<string | null>(null)
   const [tool, setTool] = useState<'template' | 'prices' | null>(null)
+  // PDF планировщика у этапа (V389): «⋯ → Прикрепить PDF» открывает форму под этапом
+  const [attaching, setAttaching] = useState<number | null>(null)
+  const stepFiles = usePlanFiles(patientId)
+  const filesOf = (stepId: number) => (stepFiles.data ?? []).filter((f) => f.stepId === stepId)
   // «🏷 Скидка»: на этапы выбранных зубов или на весь план (несделанные этапы открытого варианта)
   const [discounting, setDiscounting] = useState<'picked' | 'all' | null>(null)
   const policy = useDiscountPolicy()
@@ -231,12 +237,19 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
                         { label: 'Выше', icon: '↑', disabled: at <= 0 || move.isPending, onSelect: () => move.mutate({ stepId: s.id, up: true }) },
                         { label: 'Ниже', icon: '↓', disabled: at >= mine.length - 1 || move.isPending, onSelect: () => move.mutate({ stepId: s.id, up: false }) },
                       ] : []),
+                      { label: 'Прикрепить PDF', hint: 'отчёт Blue Sky Plan, coDiagnostiX', icon: '📎', onSelect: () => setAttaching(s.id) },
                       { label: 'Удалить этап', icon: 'trash', danger: true, onSelect: () => void ask(`Удалить этап «${s.title}»?`).then((ok) => ok && remove.mutate(s.id)) },
                     ]} />
                   )}
                 </>
               )}
             </li>
+            {filesOf(s.id).length > 0 && (
+              <li className="plan-files-row"><StepFiles patientId={patientId} files={filesOf(s.id)} readOnly={readOnly} /></li>
+            )}
+            {attaching === s.id && !readOnly && (
+              <li className="plan-files-row"><StepPdfAttach patientId={patientId} step={s} onDone={() => setAttaching(null)} /></li>
+            )}
             </Fragment>
             )
           })}

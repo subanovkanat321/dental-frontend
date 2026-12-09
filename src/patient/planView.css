@@ -88,3 +88,8 @@
 .plan-view-memo { border: 1px solid var(--separator); border-radius: var(--r-md); padding: 8px 10px; }
 .plan-view-memo summary { cursor: pointer; font-weight: 600; }
 .plan-view-memo p { margin: 6px 0 0; line-height: 1.45; }
+/* PDF планировщика к этапам (V389): значок, этап и название, «Открыть PDF» справа */
+.plan-view-files li { align-items: center; justify-content: flex-start; }
+.plan-view-file-icon { flex: none; padding: 4px 8px; border-radius: var(--r-sm); background: var(--bad-bg); color: var(--bad-ink); font-weight: 700; font-size: .8rem; letter-spacing: .04em; }
+.plan-view-file-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan-view-files .btn { flex: none; text-decoration: none; }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -118,4 +118,34 @@ test('страница по ссылке: чужой или истёкший с�
   window.history.replaceState(null, '', '/plan#short')
   render(<PlanPage />)
   expect(screen.getByRole('alert')).toHaveTextContent('План не найден')
+})
+
+test('PDF планировщика к этапу: по ссылке — «Открыть PDF» с секретом плана; в Mini App — через вход приложения', async () => {
+  const files: Plan['files'] = [{ id: 41, stage: 1, title: 'All-on-4: 4 импланта', sizeBytes: 120000 }]
+  window.history.replaceState(null, '', `/plan#${TOKEN}`)
+  server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json({ ...PLAN, files })))
+  const { unmount } = render(<PlanPage />)
+  const block = await screen.findByRole('region', { name: 'Файлы к плану' })
+  expect(block).toHaveTextContent('Этап 1 · All-on-4: 4 импланта')
+  expect(screen.getByRole('link', { name: 'Открыть PDF' })).toHaveAttribute('href', `/web/plan/${TOKEN}/files/41`)
+  unmount()
+
+  fakeTelegram()
+  window.history.replaceState(null, '', '/?screen=plan')
+  const opened: string[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(patient())),
+    http.get('*/api/patient/slots', () => HttpResponse.json({ workingDay: true, starts: [], taken: [], breaks: [] })),
+    http.get('*/api/patient/plans', () => HttpResponse.json([{ ...PLAN, files }])),
+    http.get('*/api/patient/plans/5/files/41', ({ request }) => {
+      opened.push(request.headers.get('Authorization') ?? '')
+      return new HttpResponse('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } })
+    }),
+  )
+  URL.createObjectURL = vi.fn(() => 'blob:plan')
+  URL.revokeObjectURL = vi.fn()
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Открыть PDF' }))
+  await waitFor(() => expect(opened).toHaveLength(1))
+  expect(opened[0]).toMatch(/^tma /)
 })

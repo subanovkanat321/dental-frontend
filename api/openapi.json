@@ -2507,6 +2507,77 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/files/{fileId}" : {
+      "put" : {
+        "tags" : [ "plan-step-file-controller" ],
+        "operationId" : "visibility",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanStepFilesVisibility"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanStepFilesStepFile"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "plan-step-file-controller" ],
+        "operationId" : "delete_12",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/discount" : {
       "put" : {
         "tags" : [ "chart-controller" ],
@@ -3252,7 +3323,7 @@
       },
       "delete" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "delete_12",
+        "operationId" : "delete_13",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3357,7 +3428,7 @@
       },
       "delete" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "delete_13",
+        "operationId" : "delete_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3851,7 +3922,7 @@
       },
       "delete" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "delete_14",
+        "operationId" : "delete_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3986,7 +4057,7 @@
       },
       "delete" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "delete_15",
+        "operationId" : "delete_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4106,7 +4177,7 @@
       },
       "delete" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "delete_16",
+        "operationId" : "delete_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5298,7 +5369,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "delete_17",
+        "operationId" : "delete_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6050,7 +6121,7 @@
       },
       "delete" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "delete_18",
+        "operationId" : "delete_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -11498,6 +11569,64 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/{stepId}/files" : {
+      "post" : {
+        "tags" : [ "plan-step-file-controller" ],
+        "operationId" : "upload",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "stepId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "shownToPatient",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanStepFilesStepFile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/variants" : {
       "get" : {
         "tags" : [ "plan-variant-controller" ],
@@ -12004,7 +12133,7 @@
       },
       "post" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "upload",
+        "operationId" : "upload_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -14212,7 +14341,7 @@
       },
       "post" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "delete_19",
+        "operationId" : "delete_20",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14892,7 +15021,7 @@
     "/api/doctors/{id}/photo" : {
       "post" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "upload_1",
+        "operationId" : "upload_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15646,7 +15775,7 @@
     "/api/clinic/logo" : {
       "post" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "upload_2",
+        "operationId" : "upload_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15678,7 +15807,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "delete_20",
+        "operationId" : "delete_21",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -16138,7 +16267,7 @@
     "/api/clinic/agreement/scans" : {
       "post" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "upload_3",
+        "operationId" : "upload_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16505,7 +16634,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -18738,6 +18867,49 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PlanOffersPatientPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/plan/{token}/files/{fileId}" : {
+      "get" : {
+        "tags" : [ "plan-step-file-controller" ],
+        "operationId" : "byToken",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "download",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
                 }
               }
             }
@@ -21336,6 +21508,36 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/files" : {
+      "get" : {
+        "tags" : [ "plan-step-file-controller" ],
+        "operationId" : "list_18",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlanStepFilesStepFile"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/notes" : {
       "get" : {
         "tags" : [ "chart-controller" ],
@@ -21438,7 +21640,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -22028,6 +22230,50 @@
         }
       }
     },
+    "/api/patient/plans/{id}/files/{fileId}" : {
+      "get" : {
+        "tags" : [ "plan-step-file-controller" ],
+        "operationId" : "inApp",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "download",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/opinions/{id}/photos/{photoId}" : {
       "get" : {
         "tags" : [ "opinion-patient-controller" ],
@@ -22365,7 +22611,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -22597,7 +22843,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -22627,7 +22873,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22732,7 +22978,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -23635,7 +23881,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24025,7 +24271,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24080,7 +24326,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25348,7 +25594,7 @@
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25408,7 +25654,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25465,7 +25711,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25554,7 +25800,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_27",
+        "operationId" : "delete_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25614,7 +25860,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_28",
+        "operationId" : "delete_29",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29231,6 +29477,44 @@
           }
         },
         "required" : [ "paid" ]
+      },
+      "PlanStepFilesVisibility" : {
+        "properties" : {
+          "shownToPatient" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "shownToPatient" ]
+      },
+      "PlanStepFilesStepFile" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stepId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "shownToPatient" : {
+            "type" : "boolean"
+          },
+          "canDelete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "canDelete", "id", "shownToPatient", "sizeBytes", "stepId" ]
       },
       "ChartControllerDiscount" : {
         "properties" : {
@@ -33456,6 +33740,12 @@
             "items" : {
               "$ref" : "#/components/schemas/PlanInstallmentsPatientInstallment"
             }
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanStepFilesPatientFile"
+            }
           }
         },
         "required" : [ "id", "totalSom" ]
@@ -33612,6 +33902,30 @@
           }
         },
         "required" : [ "number" ]
+      },
+      "PlanStepFilesPatientFile" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "sizeBytes", "stage" ]
       },
       "StepPriorityGroup" : {
         "properties" : {

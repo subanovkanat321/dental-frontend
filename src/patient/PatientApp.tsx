@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { api, ApiError, isUpdatingError, logout, type Schemas, unwrap, upload } from '../api/client'
+import { download } from '../lib/download'
 import { Festive } from '../lib/Festive'
 import { dateOf, formatPhone, slotInstant, todayIn } from '../lib/time'
 import { OfflineNotice } from '../layout/OfflineNotice'
@@ -1220,6 +1221,7 @@ function PlanScreen({ ctx, back, id }: { ctx: Ctx; back: Screen; id?: number }) 
       {plan && (
         <PlanView plan={plan} t={t} busy={answer.isPending} onAgree={(variant) => answer.mutate({ kind: 'agree', variant })} onAsk={() => answer.mutate({ kind: 'question' })}
           onBook={() => ctx.go(bookStart())} onBookNext={() => next.mutate(plan)}
+          onFile={(f) => download(`/api/patient/plans/${plan.id}/files/${f.id}`, `plan-etap-${f.stage}.pdf`)}
           error={next.error ? errorText(t, next.error, ctx.me.clinicContact)
             : answer.error ? (answer.error.status === 404 ? t('planGone') : errorText(t, answer.error, ctx.me.clinicContact)) : null} />
       )}
