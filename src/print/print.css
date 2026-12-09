@@ -482,6 +482,9 @@
 
 /* Подписи врача и пациента — внизу A4, с местом для подписи */
 .print-sheet .doc-signs {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px 24px;
   flex-wrap: wrap;
   margin-top: 36px;
 }
