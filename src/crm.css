@@ -3687,6 +3687,10 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .doctor-day-name.link { font: inherit; font-weight: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .patient-waitlist { display: grid; gap: 6px; }
 .patient-waitlist h3, .patient-waitlist p { margin: 0; }
+.no-booking { margin: 6px 0 0; padding: 6px 10px; border-radius: var(--r-md); background: var(--bad-bg); color: var(--bad-ink); font-weight: 600; }
+.no-booking .hint { display: block; font-weight: 400; color: inherit; opacity: .85; }
+.patient-no-booking { display: grid; gap: 6px; }
+.patient-no-booking h3, .patient-no-booking p { margin: 0; }
 /* ServicePicker (multiple): выбранные услуги — чипами с ✕ над полем «＋ Ещё услуга…» */
 .service-picker.multiple { display: grid; gap: 6px; }
 .service-picked { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 
-import { Waiting, waitingText } from './Waiting'
+import { Waiting } from './Waiting'
+import { waitingText } from './waiting'
 
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString()
 

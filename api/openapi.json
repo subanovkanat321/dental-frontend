@@ -2903,6 +2903,43 @@
         }
       }
     },
+    "/api/patients/{id}/no-booking" : {
+      "put" : {
+        "tags" : [ "patient-vip-controller" ],
+        "operationId" : "noBooking",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientVipControllerNoBookingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}/guardian" : {
       "put" : {
         "tags" : [ "patient-controller" ],
@@ -24841,6 +24878,21 @@
           }
         }
       },
+      "NoBooking" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "RUDE", "NO_PAY", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "since" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "PatientView" : {
         "properties" : {
           "id" : {
@@ -24887,6 +24939,9 @@
           "botInvitedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "noBooking" : {
+            "$ref" : "#/components/schemas/NoBooking"
           }
         },
         "required" : [ "fullName", "id", "telegram" ]
@@ -28426,6 +28481,17 @@
           }
         },
         "required" : [ "came", "fullName", "patientId", "referredAt" ]
+      },
+      "PatientVipControllerNoBookingRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "RUDE", "NO_PAY", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
       },
       "PatientControllerGuardianRequest" : {
         "properties" : {

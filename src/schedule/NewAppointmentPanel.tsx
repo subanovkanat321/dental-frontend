@@ -31,6 +31,7 @@ import { HelpHint } from '../help/HelpHint'
 import { nameFromText } from './contactText'
 import { ContactPick } from '../patients/ContactPick'
 import { iosAutofill, useContactButton } from '../patients/contactButton'
+import { NoBookingNote } from '../patients/NoBooking'
 import { BookingContext } from './BookingContext'
 import { Fold } from '../layout/Fold'
 import { shortName } from '../lab/text'
@@ -684,6 +685,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
                   {waitlistId(patient) != null && <span className="hint small">из листа ожидания — после записи уберём из листа</span>}</span>
                 <button type="button" className="btn ghost small" onClick={() => setPatient(null)}>Другой</button>
               </div>
+              {/* «⛔ Не записывать» (V353) — предупреждение; записать можно, решает сотрудник */}
+              <NoBookingNote patient={card.data?.patient?.noBooking ? card.data.patient : patient} booking />
               {/* Уже записан (на этот день — предупреждение), долг, ⚠ аллергия, когда был */}
               {patient.id != null && <BookingContext patientId={patient.id} me={me} date={date} onOpenAppointment={onOpenAppointment} />}
               {/* Метки — сразу при записи: «Друг», «Родственник»… (у найденного в списке меток нет — берём из карточки) */}

@@ -980,6 +980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/no-booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["noBooking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/guardian": {
         parameters: {
             query?: never;
@@ -10964,6 +10980,13 @@ export interface components {
             /** Format: date-time */
             at?: string;
         };
+        NoBooking: {
+            /** @enum {string} */
+            reason?: "RUDE" | "NO_PAY" | "OTHER";
+            note?: string;
+            /** Format: date-time */
+            since?: string;
+        };
         PatientView: {
             /** Format: int64 */
             id: number;
@@ -10982,6 +11005,7 @@ export interface components {
             tagIds?: number[];
             /** Format: date-time */
             botInvitedAt?: string;
+            noBooking?: components["schemas"]["NoBooking"];
         };
         PaymentDiscount: {
             /** Format: int32 */
@@ -12394,6 +12418,11 @@ export interface components {
             /** Format: date-time */
             referredAt: string;
             came: boolean;
+        };
+        PatientVipControllerNoBookingRequest: {
+            /** @enum {string} */
+            reason?: "RUDE" | "NO_PAY" | "OTHER";
+            note?: string;
         };
         PatientControllerGuardianRequest: {
             fullName?: string;
@@ -22023,6 +22052,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientReferralsCard"];
+                };
+            };
+        };
+    };
+    noBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientVipControllerNoBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientView"];
                 };
             };
         };
