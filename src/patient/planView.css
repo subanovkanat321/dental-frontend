@@ -82,3 +82,9 @@
 .plan-view-tooth h3 { margin: 0; font-size: 1rem; }
 .plan-view-tooth .link { min-height: 44px; }
 .plan-view-tooth li:last-child { border-bottom: 0; }
+
+/* Памятки пациенту по этапам (PlanMemos бэкенда): свёрнутые «📝 Памятка: …» под этапом */
+.plan-view-memos { display: grid; gap: 6px; margin-top: 8px; }
+.plan-view-memo { border: 1px solid var(--separator); border-radius: var(--r-md); padding: 8px 10px; }
+.plan-view-memo summary { cursor: pointer; font-weight: 600; }
+.plan-view-memo p { margin: 6px 0 0; line-height: 1.45; }
