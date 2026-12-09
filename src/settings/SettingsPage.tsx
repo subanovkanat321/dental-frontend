@@ -23,6 +23,7 @@ import { ItemChrome, ItemHost, type ItemHostKind } from './itemHost'
 import { ItemTabs } from './ItemTabs'
 import { SubHeader } from './SubHeader'
 import { getWaApp, isAndroid, setWaApp, type WaApp } from '../lib/whatsappApp'
+import { useVisitLayout, VISIT_LAYOUTS } from '../lib/visitLayout'
 
 // Экраны пунктов — своими чанками: список «Настроек» открывается сразу (~10 КБ вместо ~110 КБ),
 // код «Договора» или «Услуг» скачивается, только когда пункт открыли
@@ -287,6 +288,7 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
   const [sound, setSound] = useState(splashSound)
   const [festive, setFestive] = useState(() => !festiveHidden())
   const [wa, setWa] = useState<WaApp>(getWaApp)
+  const [visitLayout, setVisitLayoutState] = useVisitLayout()
   return (
     <div className="settings appearance-page">
       <SubHeader title={title} onBack={onBack}><span className="head-note">Сохраняется на этом устройстве</span></SubHeader>
@@ -374,6 +376,20 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
           </div>
         </section>
       )}
+      {/* «Карточка приёма: всё сразу / по шагам» (2026-12-09, BACKLOG «Удобство как у DentApp», п. 1) — у каждого своё,
+          на этом устройстве; по умолчанию «всё сразу» — у тех, кто не переключал, ничего не меняется */}
+      <section className="settings-group" aria-label="Карточка приёма">
+        <h2>Карточка приёма</h2>
+        <div className="card-block">
+          <div className="segments" role="group" aria-label="Карточка приёма">
+            {VISIT_LAYOUTS.map(([code, label]) => (
+              <button key={code} type="button" aria-pressed={visitLayout === code} onClick={() => setVisitLayoutState(code)}>{label}</button>
+            ))}
+          </div>
+          <p className="hint small">По шагам — когда идёт приём, карточка ведёт полоской «Анамнез → Осмотр → Зубы → Услуги → Итог»:
+            на каждом шаге только его блоки, внизу одна кнопка «Сохранить работу». На «Итоге» она же отметит «Приём состоялся».</p>
+        </div>
+      </section>
       {/* «Чем красить запись» в расписании — тот же выбор, что строкой под сеткой «Дня» (на телефоне — только здесь) */}
       <section className="settings-group" aria-label="Расписание: чем красить запись">
         <h2>Расписание: чем красить запись</h2>
