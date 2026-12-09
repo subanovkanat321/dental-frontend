@@ -68,7 +68,7 @@ export function Login() {
   }
   const config = loginConfig(bot.data)
   const viaTelegram = !!config?.telegramLogin && !telegram()
-  // Праздничное слово под Тишкой — в те же даты, что гирлянда; скрыл оформление у себя — и его нет
+  // Праздничное слово под Тишкой — в те же даты, что новогодний узор; скрыл оформление у себя — и его нет
   const greeting = festiveHidden() ? null : newYearGreeting()
   return (
     <div className="center login staff-login">
@@ -77,7 +77,7 @@ export function Login() {
         {/* Компьютер (от 900px) — две колонки: слева Тишка и о Tish, справа Telegram и форма; телефон — одной колонкой, как был */}
         <div className="login-intro">
           <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="Тишка — талисман Tish" width={147} height={140} />
-          {greeting && <p className="login-festive">🎄 {greeting}</p>}
+          {greeting && <p className="login-festive">{greeting}</p>}
           {loggedOut && <LoggedOutHint onClose={() => setLoggedOut(false)} />}
           <h1>Вход для клиники</h1>
           <p className="login-lead">{LEAD}</p>
