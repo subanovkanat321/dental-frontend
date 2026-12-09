@@ -83,8 +83,10 @@ export function VisitChecklistPage({ me, onBack }: { me: Me; onBack: () => void 
           <ul className="checklist-edit">
             {list.map((title, i) => (
               <li key={`${i}-${title}`} className="checklist-edit-row">
-                <input aria-label={`Пункт ${i + 1}`} value={title} maxLength={80} disabled={!admin || save.isPending}
-                  onChange={(e) => change(list.map((t, j) => (j === i ? e.target.value : t)))} />
+                <label className="field checklist-edit-field">
+                  <input aria-label={`Пункт ${i + 1}`} value={title} maxLength={80} disabled={!admin || save.isPending}
+                    onChange={(e) => change(list.map((t, j) => (j === i ? e.target.value : t)))} />
+                </label>
                 {admin && (
                   <span className="checklist-edit-actions">
                     <button type="button" className="btn small ghost" disabled={i === 0} aria-label={`Выше: ${title}`} onClick={() => move(i, -1)}>↑</button>
@@ -97,8 +99,10 @@ export function VisitChecklistPage({ me, onBack }: { me: Me; onBack: () => void 
           </ul>
           {admin && list.length < MAX_ITEMS && (
             <form className="checklist-edit-row" onSubmit={(e) => { e.preventDefault(); add() }}>
-              <input aria-label="Новый пункт" placeholder="Например: Гигиена полости рта объяснена" value={fresh} maxLength={80}
-                onChange={(e) => setFresh(e.target.value)} />
+              <label className="field checklist-edit-field">
+                <input aria-label="Новый пункт" placeholder="Например: Гигиена полости рта объяснена" value={fresh} maxLength={80}
+                  onChange={(e) => setFresh(e.target.value)} />
+              </label>
               <button type="submit" className="btn small" disabled={!fresh.trim()}>＋ Добавить</button>
             </form>
           )}

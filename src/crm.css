@@ -4071,5 +4071,5 @@ button.history-link:hover .history-text { color: var(--link); }
 /* «Настройки → Приём → Чек-лист приёма»: свои пункты строками с ↑ ↓ ✕ */
 .checklist-edit { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
 .checklist-edit-row { display: flex; gap: 6px; align-items: center; }
-.checklist-edit-row input { flex: 1; min-width: 0; }
+.checklist-edit-field { flex: 1; min-width: 0; margin: 0; }
 .checklist-edit-actions { display: flex; gap: 2px; flex: none; }
