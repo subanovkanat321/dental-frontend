@@ -4500,6 +4500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/medical-extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["extract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/lessons/{topic}/send": {
         parameters: {
             query?: never;
@@ -15072,6 +15088,59 @@ export interface components {
             canals?: {
                 [key: string]: number;
             };
+        };
+        MedicalExtractControllerPeriod: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+        };
+        MedicalExtractsDiagnosis: {
+            /** Format: date */
+            on: string;
+            code?: string;
+            title?: string;
+            /** Format: int32 */
+            tooth?: number;
+            text?: string;
+        };
+        MedicalExtractsExtract: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            patientName: string;
+            /** Format: date */
+            birthDate?: string;
+            doctorName?: string;
+            alerts: string[];
+            diagnoses: components["schemas"]["MedicalExtractsDiagnosis"][];
+            visits: components["schemas"]["MedicalExtractsVisit"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        MedicalExtractsPrescription: {
+            drug: string;
+            dose?: string;
+            how?: string;
+            /** Format: int32 */
+            days?: number;
+        };
+        MedicalExtractsVisit: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: date-time */
+            startAt: string;
+            doctorName?: string;
+            note?: string;
+            services: components["schemas"]["MedicalExtractsVisitService"][];
+            prescriptions: components["schemas"]["MedicalExtractsPrescription"][];
+        };
+        MedicalExtractsVisitService: {
+            name: string;
+            teeth: number[];
+            /** Format: int32 */
+            qty: number;
         };
         FileLinksLink: {
             url?: string;
@@ -29831,6 +29900,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TreatmentStepView"][];
+                };
+            };
+        };
+    };
+    extract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MedicalExtractControllerPeriod"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicalExtractsExtract"];
                 };
             };
         };

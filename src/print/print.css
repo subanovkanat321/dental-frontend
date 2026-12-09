@@ -504,3 +504,11 @@
 
 /* Лист «Назначения» (V369) */
 .print-sheet .rx-table td:nth-child(4) { white-space: normal; }
+
+/* «Выписка из медкарты» (бэкенд MedicalExtracts): разделы, приёмы не рвутся между страницами */
+.print-sheet .extract-h { margin: 14px 0 4px; font-size: 1.05em; }
+.print-sheet .extract-list { margin: 0; padding-left: 18px; }
+.print-sheet .extract-visit { break-inside: avoid; margin: 8px 0; padding-top: 6px; border-top: 1px solid #ddd; }
+.print-sheet .extract-visit h3 { margin: 0 0 4px; font-size: 1em; }
+.print-sheet .extract-visit p { margin: 2px 0; }
+.print-sheet .extract-note { white-space: pre-line; }

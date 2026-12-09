@@ -11731,6 +11731,42 @@
         }
       }
     },
+    "/api/patients/{patientId}/medical-extract" : {
+      "post" : {
+        "tags" : [ "medical-extract-controller" ],
+        "operationId" : "extract",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MedicalExtractControllerPeriod"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MedicalExtractsExtract"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/lessons/{topic}/send" : {
       "post" : {
         "tags" : [ "lesson-controller" ],
@@ -35102,6 +35138,153 @@
             }
           }
         }
+      },
+      "MedicalExtractControllerPeriod" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "MedicalExtractsDiagnosis" : {
+        "properties" : {
+          "on" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "on" ]
+      },
+      "MedicalExtractsExtract" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "diagnoses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsDiagnosis"
+            }
+          },
+          "visits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsVisit"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "alerts", "createdAt", "diagnoses", "from", "patientName", "to", "visits" ]
+      },
+      "MedicalExtractsPrescription" : {
+        "properties" : {
+          "drug" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : "string"
+          },
+          "how" : {
+            "type" : "string"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "drug" ]
+      },
+      "MedicalExtractsVisit" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsVisitService"
+            }
+          },
+          "prescriptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsPrescription"
+            }
+          }
+        },
+        "required" : [ "appointmentId", "prescriptions", "services", "startAt" ]
+      },
+      "MedicalExtractsVisitService" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "qty", "teeth" ]
       },
       "FileLinksLink" : {
         "properties" : {

@@ -31,6 +31,7 @@ import { rowOpen } from '../lib/rowClick'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
 import { revealOnMount } from '../lib/reveal'
+import { MedicalExtractButton } from '../print/MedicalExtract'
 
 type Patient = Schemas['PatientView']
 type Tooth = Schemas['ToothView']
@@ -92,6 +93,8 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
       <header className="toolbar">
         <button type="button" className="btn" onClick={onBack}>{backLabel}</button>
         <h1>Медкарта · {patient.fullName}</h1>
+        {/* Выписка листом за период — права и журнал на сервере (MedicalExtracts) */}
+        {!forbidden && <MedicalExtractButton patientId={id} />}
       </header>
       {forbidden ? (
         <p className="empty">{forbidden}</p>
