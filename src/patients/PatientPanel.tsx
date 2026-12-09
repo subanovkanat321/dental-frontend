@@ -44,6 +44,8 @@ import { PatientTagsLine } from '../tags/TagDots'
 import { NoBookingBox, NoBookingNote } from './NoBooking'
 import { serviceLabel } from '../schedule/lineLabel'
 import { PatientHistory } from './PatientHistory'
+import { useTeethHistory } from '../medical/teethHistory'
+import { visitToothText } from '../medical/toothStates'
 import { DuplicatesLine, MergeWithOther } from './Duplicates'
 import { MoneySummary } from './MoneySummary'
 import { BonusBalance } from './BonusBalance'
@@ -95,6 +97,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   // Компьютер — сразу большой, как карточка приёма (2026-11-23); свернули — запомнится на этом компьютере
   const [editing, setEditing] = useState(false)
   const [allPast, setAllPast] = useState(false)
+  // Отмены и неявки в «Прошлых визитах» свёрнуты: видно, что лечили (владелец 2026-12-09, «история по визитам неудобна»)
+  const [showMissed, setShowMissed] = useState(false)
   // Вкладка карточки: визиты, медкарта, деньги, прочее — одна за раз
   const [tab, setTab] = useState<Tab>('visits')
   // Визит, у которого открыты «Памятка и квитанция» — один за раз
@@ -149,6 +153,9 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
     retry: false,
   })
   const noteOf = new Map((notes.data ?? []).map((n) => [n.appointmentId, n.note]))
+  // Что сделали по зубам на каждом приёме — та же «История по визитам», что в медкарте (медданные: тем, кто видит медкарту)
+  const teethHistory = useTeethHistory(patientId, staff && medicalOk)
+  const teethOf = new Map((teethHistory.data ?? []).map((v) => [v.appointmentId, (v.teeth ?? []).map((t) => visitToothText(t, false)).join('; ')]))
 
   // Плашка из анкеты — только тем, кто видит медкарту (врач и админ); регистратуре сервер не отдаст
   const anamnesis = useAnamnesis(patientId, Boolean(me.admin || me.doctorId != null) && medicalOk)
@@ -163,6 +170,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
         {' '}<span className={`chip small s-${s.kind}`}><span className="ico" aria-hidden="true">{s.icon}</span>{s.label}</span>
         {a.serviceName && <span className="hint"> · {serviceLabel(a)}</span>}
         {many && <span className="hint"> · {doctorName(a.doctorId)}</span>}
+        {teethOf.get(a.id) && <span className="visit-teeth">🦷 {teethOf.get(a.id)}</span>}
         {note && <span className="visit-note">📝 {note}</span>}
       </>
     )
@@ -202,7 +210,11 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   // записанных) — как сервер (PatientAccess); чужого он только смотрит
   const visits = [...upcoming, ...past]
   const mine = !isAssistant(me) || visits.length === 0 || visits.some((a) => a.doctorId != null && me.assistantOf!.includes(a.doctorId))
-  const shownPast = allPast ? past : past.slice(0, PAST)
+  const missed = (a: Appointment) => a.status === 'NO_SHOW' || a.status === 'CANCELLED'
+  const missedCount = past.filter(missed).length
+  // Прошлые без отмен и неявок, если остались состоявшиеся; одни отмены — показываем как есть
+  const pastShown = showMissed || missedCount === past.length ? past : past.filter((a) => !missed(a))
+  const shownPast = allPast ? pastShown : pastShown.slice(0, PAST)
   // Сводка: ближайшая запись и общий долг — с одного взгляда, подробности во вкладках
   const next = upcoming.filter((a) => a.status === 'SCHEDULED' || a.status === 'REQUESTED')
     .sort((x, y) => Date.parse(x.startAt) - Date.parse(y.startAt))[0]
@@ -373,7 +385,12 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
             <section>
               <h3>Прошлые визиты</h3>
               <ul className="visits">{shownPast.map(line)}</ul>
-              {past.length > shownPast.length && <button type="button" className="link" onClick={() => setAllPast(true)}>Показать все ({past.length})</button>}
+              {pastShown.length > shownPast.length && <button type="button" className="link" onClick={() => setAllPast(true)}>Показать все ({pastShown.length})</button>}
+              {missedCount > 0 && missedCount < past.length && (
+                <button type="button" className="link" aria-pressed={showMissed} onClick={() => setShowMissed(!showMissed)}>
+                  {showMissed ? 'Скрыть отмены и неявки' : `Показать отмены и неявки (${missedCount})`}
+                </button>
+              )}
             </section>
           )}
         </>

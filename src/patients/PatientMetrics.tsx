@@ -18,7 +18,7 @@ export function PatientMetrics({ metrics }: { metrics: Metrics | undefined }) {
   ].filter(Boolean)
   return (
     <p className="patient-metrics hint" aria-label="Визиты пациента">
-      <span className="num">{parts.join(' · ')}</span>
+      <span>{parts.join(' · ')}</span>
       {metrics.oftenCancels && (
         <span className="patient-often-cancels" title="Отмены и неявки — 30% и больше (из 3 приёмов и больше)">часто отменяет</span>
       )}
