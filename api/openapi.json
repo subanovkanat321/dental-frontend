@@ -29634,6 +29634,21 @@
           },
           "reason" : {
             "type" : "string"
+          },
+          "wantDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantServiceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "wantTime" : {
+            "type" : "string"
           }
         }
       },
@@ -29715,6 +29730,27 @@
           },
           "mine" : {
             "type" : "boolean"
+          },
+          "wantDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantDoctorName" : {
+            "type" : "string"
+          },
+          "wantServiceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantServiceName" : {
+            "type" : "string"
+          },
+          "wantOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "wantTime" : {
+            "type" : "string"
           }
         },
         "required" : [ "channel", "createdAt", "createdByName", "due", "id", "mine", "overdue", "responsibleId", "responsibleName", "status", "statusTitle", "updatedAt" ]

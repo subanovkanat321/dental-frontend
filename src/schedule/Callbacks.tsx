@@ -4,7 +4,7 @@ import { DateInput } from '../layout/DateInput'
 import { formatPhone, todayIn } from '../lib/time'
 import { callbackText, CHANNEL_TITLE, useLeadStatus, type Lead } from '../patients/leadsApi'
 import { AttentionDialog } from './AttentionDialog'
-import { CALL_REASONS, callbacksOn, defaultCallbackDay, leadLate, leadName, outcome, REASON_TITLE, type Reason } from './callbacksModel'
+import { CALL_REASONS, callbacksOn, defaultCallbackDay, laterText, leadLate, leadName, outcome, REASON_TITLE, type Reason } from './callbacksModel'
 import { WriteButton } from '../patients/MissedWhatsApp'
 import '../patients/leads.css'
 
@@ -71,12 +71,14 @@ export function CallbacksList({ leads, date, onBook }: { leads: readonly Lead[];
                   : <span className="hint small">новое</span>}
               </div>
               {sub && <span className="hint small">{sub}</span>}
+              {laterText(l) && <span className="lead-later small">{laterText(l)}</span>}
               <div className="callback-actions">
                 {l.phone
                   ? <a className="btn small primary" href={`tel:+${l.phone}`} aria-label={`Позвонить: ${who}`} onClick={() => setOpen(l.id)}>Позвонить</a>
                   : <button type="button" className="btn small" disabled title="Номера нет — добавьте его в карточке пациента">Нет номера</button>}
                 {l.channel === 'WHATSAPP' && <WriteButton lead={l} who={who} />}
-                <button type="button" className="btn small" onClick={() => onBook(l)}>Записать</button>
+                <button type="button" className="btn small" onClick={() => onBook(l)}
+                  title={l.wantDoctorId || l.wantServiceId ? 'Врач, услуга и день — из «Записать позже»' : undefined}>Записать</button>
                 <button type="button" className="btn small" aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? null : l.id)}>Не записался</button>
                 <button type="button" className="btn small ghost" disabled={status.isPending} aria-label={`Закрыть: ${who}`}
                   onClick={() => status.mutate({ id: l.id, status: l.status === 'NEW' ? 'THINKING' : l.status })}>Закрыть</button>

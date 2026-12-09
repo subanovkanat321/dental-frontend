@@ -12896,6 +12896,13 @@ export interface components {
             /** @enum {string} */
             status?: "NEW" | "NO_ANSWER" | "THINKING" | "BOOKED" | "REFUSED";
             reason?: string;
+            /** Format: int64 */
+            wantDoctorId?: number;
+            /** Format: int64 */
+            wantServiceId?: number;
+            /** Format: date */
+            wantOn?: string;
+            wantTime?: string;
         };
         LeadView: {
             /** Format: int64 */
@@ -12931,6 +12938,15 @@ export interface components {
             closedAt?: string;
             statusTitle: string;
             mine: boolean;
+            /** Format: int64 */
+            wantDoctorId?: number;
+            wantDoctorName?: string;
+            /** Format: int64 */
+            wantServiceId?: number;
+            wantServiceName?: string;
+            /** Format: date */
+            wantOn?: string;
+            wantTime?: string;
         };
         LabDraft: {
             name: string;
