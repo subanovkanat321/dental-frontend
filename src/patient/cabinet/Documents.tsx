@@ -9,9 +9,10 @@ import type { CT } from './texts'
 
 type Payment = Schemas['PatientDocumentsPayment']
 type Contract = Schemas['PatientDocumentsContract']
+type Prescription = Schemas['PatientDocumentsPrescription']
 
 /**
- * «Оплаты и документы» в кабинете: оплаченные приёмы с квитанцией и подписанный договор (с согласием на лечение) — только
+ * «Оплаты и документы» в кабинете: оплаченные приёмы с квитанцией, подписанный договор и назначения врача (с согласием на лечение) — только
  * свои карточки пациента, во всех клиниках (сервер сам отбирает их по Telegram; id из ответа он только сверяет). Квитанция —
  * текстом, как её присылает клиника; скан договора — файлом, через тот же вход, что весь кабинет (в Telegram — подпись Mini
  * App, в браузере — cookie). Пусто — раздела нет.
@@ -20,16 +21,40 @@ export function Documents({ t, lang }: { t: CT; lang: Lang }) {
   const docs = useQuery({ queryKey: ['patient-documents'], queryFn: () => unwrap(api.GET('/api/patient/documents')) })
   const payments = docs.data?.payments ?? []
   const contracts = docs.data?.contracts ?? []
-  if (!payments.length && !contracts.length) return null
+  const prescriptions = docs.data?.prescriptions ?? []
+  if (!payments.length && !contracts.length && !prescriptions.length) return null
   return (
     <section className="cab-band" id="documents" aria-labelledby="cab-documents">
       <p className="cab-eyebrow">{t('docsEyebrow')}</p>
       <h2 id="cab-documents">{t('docsTitle')}</h2>
       <div className="cab-docs">
+        {prescriptions.map((p) => <PrescriptionItem key={`rx-${p.appointmentId}`} p={p} t={t} lang={lang} />)}
         {contracts.map((c) => <ContractItem key={c.id} c={c} t={t} lang={lang} />)}
         {payments.map((p) => <PaymentItem key={p.appointmentId} p={p} t={t} lang={lang} />)}
       </div>
     </section>
+  )
+}
+
+/** Назначения врача после приёма (V369): что принимать, доза, как и сколько дней — как написал врач, только чтение. */
+function PrescriptionItem({ p, t, lang }: { p: Prescription; t: CT; lang: Lang }) {
+  return (
+    <article className="cab-glass cab-doc">
+      <span className="cab-card-icon" aria-hidden="true">💊</span>
+      <div className="cab-doc-body">
+        <h3>{t('docRx')}</h3>
+        <p className="cab-muted">{[p.startAt && dateYear(lang, dateOf(p.startAt)), p.clinicName, p.doctorName].filter(Boolean).join(' · ')}</p>
+        <ol className="cab-rx" aria-label={t('docRx')}>
+          {(p.items ?? []).map((i, k) => (
+            <li key={k}>
+              <b>{[i.drug, i.dose].filter(Boolean).join(' ')}</b>
+              {(i.how || i.days) && <span className="cab-small">{[i.how, i.days ? t('docRxDays', { n: i.days }) : null].filter(Boolean).join(' · ')}</span>}
+            </li>
+          ))}
+        </ol>
+        <p className="cab-small">{t('docRxHint')}</p>
+      </div>
+    </article>
   )
 }
 
