@@ -10994,6 +10994,7 @@ export interface components {
             whatsapp?: components["schemas"]["MessengerMarksWhatsAppMark"];
             commentByPatient?: boolean;
             viaWhatsApp?: boolean;
+            createdBy?: string;
         };
         FamiliesBooker: {
             fullName?: string;
@@ -19765,6 +19766,20 @@ export interface components {
             paidVisits?: number;
             /** Format: int32 */
             avgCheckSom?: number;
+            creators: components["schemas"]["OwnerReportsCreatorRow"][];
+        };
+        OwnerReportsCreatorRow: {
+            /** @enum {string} */
+            kind: "STAFF" | "SELF" | "UNKNOWN";
+            name?: string;
+            /** Format: int32 */
+            booked: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            cancelled: number;
+            /** Format: int32 */
+            noShow: number;
         };
         ChairOptionView: {
             /** Format: int64 */
