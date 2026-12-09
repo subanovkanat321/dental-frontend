@@ -88,6 +88,7 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
         </div>
       )}
       {total > 0 && discount === 0 && <p className="plan-view-total">{variant ? t('planVariantTotal') : t('planTotal')}: <b className="num">{somText(total)}</b></p>}
+      {plan.installments?.length ? <Installments list={plan.installments} t={t} /> : null}
       {plan.duration && <p>{t('planDuration', { d: plan.duration })}</p>}
       {plan.validUntil && <p>{t('planValid', { date: day(plan.validUntil) })}</p>}
       <p className="hint small">{t('planNote')}</p>
@@ -105,6 +106,28 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
       {error && <p className="error" role="alert">{error}</p>}
       <ContactLinks phones={plan.phones} whatsapp={plan.whatsappPhone} texts={{ call: t('call'), whatsapp: t('writeWhatsapp') }} />
     </div>
+  )
+}
+
+type Installment = NonNullable<Plan['installments']>[number]
+
+/** График платежей (V349 бэкенда): даты и суммы, «оплачено» — с сервера, по кассе клиники. */
+function Installments({ list, t }: { list: Installment[]; t: T }) {
+  return (
+    <section className="plan-view-stage plan-view-installments" aria-label={t('planInstallments')}>
+      <h2>{t('planInstallments')}</h2>
+      <ul>
+        {list.map((i) => (
+          <li key={i.number} className={i.paid ? 'paid' : i.overdue ? 'overdue' : undefined}>
+            <span><span className="num">{day(i.dueOn)}</span> · <span className={i.paid ? 'tone-ok' : 'hint'}>
+              {i.paid ? `✅ ${t('planInstallmentPaid')}` : i.paidSom > 0 ? t('planInstallmentPartly', { som: somText(i.paidSom) })
+                : i.overdue ? t('planInstallmentOverdue') : t('planInstallmentDue')}</span></span>
+            <b className="num nowrap">{somText(i.amountSom)}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="hint small">{t('planInstallmentsHint')}</p>
+    </section>
   )
 }
 

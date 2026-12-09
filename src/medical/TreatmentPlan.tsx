@@ -15,6 +15,7 @@ import { labKindOf } from '../lab/text'
 import { planSaved } from '../lib/planStatus'
 import { PlanStatusBar } from './PlanProgress'
 import { StepAssignForm, StepAssignMeta } from './PlanStepAssign'
+import { PlanInstallments } from './PlanInstallments'
 import { PlanTemplateSheet } from './PlanTemplateSheet'
 import { PlanRepriceSheet } from './PlanReprice'
 import { PlanStepSheet } from './PlanStepSheet'
@@ -275,6 +276,10 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
           onAdded={(fresh) => { saved(fresh); setTool(null); setPicked([]) }} />
       )}
       {tool === 'prices' && <PlanRepriceSheet patientId={patientId} onClose={() => setTool(null)} onSaved={(fresh) => { saved(fresh); setTool(null) }} />}
+      {/* График платежей (V349) — к основному плану; ассистенту (readOnly) не показываем: он денег не видит */}
+      {!readOnly && !multi && loaded && (plan.data?.length ?? 0) > 0 && (
+        <PlanInstallments patientId={patientId} planSom={(plan.data ?? []).reduce((sum, x) => sum + (x.netSom ?? x.priceSom ?? 0), 0)} />
+      )}
       {/* Печать и отправка — и ассистенту (без цен): он отдаёт план пациенту. Варианты не выбраны — на листе все */}
       <PlanDocs patient={patient} steps={plan.data ?? []} variants={multi && !list.some((v) => v.chosenAt) ? list : undefined} sendable={sendable} />
       {loaded && steps.length === 0 && (

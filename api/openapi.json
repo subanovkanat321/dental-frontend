@@ -2326,6 +2326,113 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/installments" : {
+      "get" : {
+        "tags" : [ "plan-installment-controller" ],
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanInstallmentsSchedule"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "plan-installment-controller" ],
+        "operationId" : "save_1",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanInstallmentsFields"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanInstallmentsSchedule"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/plan/installments/{id}/paid" : {
+      "put" : {
+        "tags" : [ "plan-installment-controller" ],
+        "operationId" : "paid",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanInstallmentsPaid"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanInstallmentsSchedule"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/discount" : {
       "put" : {
         "tags" : [ "chart-controller" ],
@@ -3457,7 +3564,7 @@
     "/api/me/email" : {
       "get" : {
         "tags" : [ "my-email-controller" ],
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -3573,7 +3680,7 @@
     "/api/leads/{id}" : {
       "get" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3708,7 +3815,7 @@
     "/api/lab-orders/{id}" : {
       "get" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4044,7 +4151,7 @@
     "/api/doctors/{id}/pay" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4606,7 +4713,7 @@
     "/api/clinic/visit-edit" : {
       "get" : {
         "tags" : [ "visit-edit-controller" ],
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5241,7 +5348,7 @@
     "/api/clinic/discounts" : {
       "get" : {
         "tags" : [ "discount-controller" ],
-        "operationId" : "get_8",
+        "operationId" : "get_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5505,7 +5612,7 @@
       },
       "put" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "save_1",
+        "operationId" : "save_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12488,6 +12595,17 @@
         }
       }
     },
+    "/api/patient/logout-all" : {
+      "post" : {
+        "tags" : [ "web-auth-controller" ],
+        "operationId" : "patientLogoutAll",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/patient/deposit/report" : {
       "post" : {
         "tags" : [ "patient-booking-controller" ],
@@ -13072,7 +13190,7 @@
     "/api/opening-debts/{id}/paid" : {
       "post" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "paid",
+        "operationId" : "paid_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15669,7 +15787,7 @@
     "/api/calendar-feed" : {
       "get" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "get_9",
+        "operationId" : "get_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18897,7 +19015,7 @@
     "/api/salaries/timesheet" : {
       "get" : {
         "tags" : [ "timesheet-controller" ],
-        "operationId" : "get_10",
+        "operationId" : "get_11",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -19183,7 +19301,7 @@
     "/api/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_11",
+        "operationId" : "get_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19210,7 +19328,7 @@
     "/api/platform/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_12",
+        "operationId" : "get_13",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19504,7 +19622,7 @@
     "/api/platform/health" : {
       "get" : {
         "tags" : [ "health-controller" ],
-        "operationId" : "get_13",
+        "operationId" : "get_14",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19903,7 +20021,7 @@
     "/api/platform-info" : {
       "get" : {
         "tags" : [ "platform-info-controller" ],
-        "operationId" : "get_14",
+        "operationId" : "get_15",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20362,7 +20480,7 @@
     "/api/patients/{patientId}/contract" : {
       "get" : {
         "tags" : [ "contract-controller" ],
-        "operationId" : "get_15",
+        "operationId" : "get_16",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -20948,6 +21066,79 @@
         }
       }
     },
+    "/api/patient/documents" : {
+      "get" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "view_8",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientDocumentsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/documents/receipts/{appointmentId}" : {
+      "get" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "receipt",
+        "parameters" : [ {
+          "name" : "appointmentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientDocumentsReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/documents/contracts/{id}/scan" : {
+      "get" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "scan_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/deposit" : {
       "get" : {
         "tags" : [ "patient-booking-controller" ],
@@ -21128,7 +21319,7 @@
     "/api/patient-questions/{id}" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "get_16",
+        "operationId" : "get_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21441,7 +21632,7 @@
     "/api/me/phone" : {
       "get" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "get_17",
+        "operationId" : "get_18",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21540,7 +21731,7 @@
     "/api/me/earnings" : {
       "get" : {
         "tags" : [ "earnings-controller" ],
-        "operationId" : "get_18",
+        "operationId" : "get_19",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -21721,7 +21912,7 @@
     "/api/finance/month-report" : {
       "get" : {
         "tags" : [ "month-report-controller" ],
-        "operationId" : "view_8",
+        "operationId" : "view_9",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -22306,7 +22497,7 @@
     "/api/clinic/pay" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "view_9",
+        "operationId" : "view_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22736,7 +22927,7 @@
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "get_19",
+        "operationId" : "get_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -22906,7 +23097,7 @@
     "/api/appointments/{id}/receipt" : {
       "get" : {
         "tags" : [ "receipt-controller" ],
-        "operationId" : "receipt",
+        "operationId" : "receipt_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -22972,7 +23163,7 @@
     "/api/appointments/{id}/deposit/receipt" : {
       "get" : {
         "tags" : [ "deposit-controller" ],
-        "operationId" : "receipt_1",
+        "operationId" : "receipt_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23043,7 +23234,7 @@
     "/api/appointments/{id}/brave" : {
       "get" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "get_20",
+        "operationId" : "get_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27641,6 +27832,95 @@
         },
         "required" : [ "done", "manualAgreed", "total" ]
       },
+      "PlanInstallmentsFields" : {
+        "properties" : {
+          "installments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanInstallmentsLine"
+            }
+          }
+        }
+      },
+      "PlanInstallmentsLine" : {
+        "properties" : {
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PlanInstallmentsInstallment" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PAID", "PARTLY", "DUE", "OVERDUE" ]
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "manual" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "amountSom", "dueOn", "id", "manual", "number", "paidSom", "status" ]
+      },
+      "PlanInstallmentsSchedule" : {
+        "properties" : {
+          "installments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanInstallmentsInstallment"
+            }
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "planSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "receivedSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "countedFrom" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "installments", "planSom", "receivedSom", "totalSom" ]
+      },
+      "PlanInstallmentsPaid" : {
+        "properties" : {
+          "paid" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "paid" ]
+      },
       "ChartControllerDiscount" : {
         "properties" : {
           "stepIds" : {
@@ -30462,6 +30742,9 @@
           },
           "aftercareTips" : {
             "type" : "boolean"
+          },
+          "twoDays" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "enabled" ]
@@ -30491,9 +30774,12 @@
           },
           "aftercareTips" : {
             "type" : "boolean"
+          },
+          "twoDays" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "aftercareTips", "enabled", "hour", "hours", "minute", "prepTip" ]
+        "required" : [ "aftercareTips", "enabled", "hour", "hours", "minute", "prepTip", "twoDays" ]
       },
       "AuditControllerSettingsChange" : {
         "properties" : {
@@ -31343,6 +31629,33 @@
           }
         }
       },
+      "PlanInstallmentsPatientInstallment" : {
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paid" : {
+            "type" : "boolean"
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "amountSom", "dueOn", "number", "overdue", "paid", "paidSom" ]
+      },
       "PlanOffersItem" : {
         "properties" : {
           "tooth" : {
@@ -31478,6 +31791,12 @@
           },
           "progress" : {
             "$ref" : "#/components/schemas/PlanOffersProgress"
+          },
+          "installments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanInstallmentsPatientInstallment"
+            }
           }
         },
         "required" : [ "id", "totalSom" ]
@@ -43135,6 +43454,120 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "PatientDocumentsContract" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "signedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "scanType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicId", "id" ]
+      },
+      "PatientDocumentsPaid" : {
+        "properties" : {
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          }
+        },
+        "required" : [ "amountSom" ]
+      },
+      "PatientDocumentsPayment" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "chargeSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsPaid"
+            }
+          },
+          "receiptNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "appointmentId", "chargeSom", "clinicId", "debtSom", "paidSom" ]
+      },
+      "PatientDocumentsView" : {
+        "properties" : {
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsPayment"
+            }
+          },
+          "contracts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsContract"
+            }
+          }
+        }
+      },
+      "PatientDocumentsReceipt" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        }
       },
       "DepositsForPatient" : {
         "properties" : {
