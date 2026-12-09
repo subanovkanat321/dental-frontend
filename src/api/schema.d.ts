@@ -14471,6 +14471,7 @@ export interface components {
             audience?: "ALL" | "ADMINS" | "CLINIC";
             /** Format: int64 */
             clinicId?: number;
+            doctorsOnly?: boolean;
         };
         StaffNoticesNotice: {
             /** Format: int64 */
@@ -14481,6 +14482,7 @@ export interface components {
             /** Format: int64 */
             clinicId?: number;
             clinicName?: string;
+            doctorsOnly: boolean;
             sentByMe: boolean;
             /** Format: int32 */
             recipients: number;
@@ -35719,6 +35721,7 @@ export interface operations {
             query: {
                 audience: "ALL" | "ADMINS" | "CLINIC";
                 clinicId?: number;
+                doctorsOnly?: boolean;
             };
             header?: never;
             path?: never;

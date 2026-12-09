@@ -19672,6 +19672,14 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "name" : "doctorsOnly",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -33604,6 +33612,9 @@
           "clinicId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "doctorsOnly" : {
+            "type" : "boolean"
           }
         }
       },
@@ -33626,6 +33637,9 @@
           },
           "clinicName" : {
             "type" : "string"
+          },
+          "doctorsOnly" : {
+            "type" : "boolean"
           },
           "sentByMe" : {
             "type" : "boolean"
@@ -33651,7 +33665,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "app", "audience", "id", "recipients", "sentAt", "sentByMe", "telegram", "text" ]
+        "required" : [ "app", "audience", "doctorsOnly", "id", "recipients", "sentAt", "sentByMe", "telegram", "text" ]
       },
       "PublicReviewControllerReset" : {
         "properties" : {
