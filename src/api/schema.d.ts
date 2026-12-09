@@ -7844,6 +7844,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/slots/nearest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["nearest_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/slots/month": {
         parameters: {
             query?: never;
@@ -10994,6 +11010,7 @@ export interface components {
             whatsapp?: components["schemas"]["MessengerMarksWhatsAppMark"];
             commentByPatient?: boolean;
             viaWhatsApp?: boolean;
+            createdBy?: string;
         };
         FamiliesBooker: {
             fullName?: string;
@@ -17041,6 +17058,17 @@ export interface components {
             /** Format: date-time */
             end: string;
         };
+        SpecialtySlotsDoctorSlot: {
+            /** Format: int64 */
+            doctorId: number;
+            /** Format: date-time */
+            startAt: string;
+            specialty?: string;
+        };
+        SpecialtySlotsView: {
+            specialties: string[];
+            slots: components["schemas"]["SpecialtySlotsDoctorSlot"][];
+        };
         SlotServiceFreeDay: {
             /** Format: date */
             date: string;
@@ -19767,6 +19795,20 @@ export interface components {
             paidVisits?: number;
             /** Format: int32 */
             avgCheckSom?: number;
+            creators: components["schemas"]["OwnerReportsCreatorRow"][];
+        };
+        OwnerReportsCreatorRow: {
+            /** @enum {string} */
+            kind: "STAFF" | "SELF" | "UNKNOWN";
+            name?: string;
+            /** Format: int32 */
+            booked: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            cancelled: number;
+            /** Format: int32 */
+            noShow: number;
         };
         ChairOptionView: {
             /** Format: int64 */
@@ -35260,6 +35302,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SlotsView"];
+                };
+            };
+        };
+    };
+    nearest_2: {
+        parameters: {
+            query?: {
+                specialty?: string;
+                duration?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtySlotsView"];
                 };
             };
         };

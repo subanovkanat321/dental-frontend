@@ -336,7 +336,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const sourceHint = a.bookedBy ? bookedByText(a.bookedBy) : a.source === 'PATIENT' ? 'Запись через бота'
     : a.source === 'WEB' && a.viaWhatsApp ? (a.status === 'REQUESTED' ? '💬 Заявка из WhatsApp, номер подтверждён — подтвердите, пациенту придёт «Вы записаны» в WhatsApp' : '💬 Записался через WhatsApp клиники')
     : a.source === 'WEB' ? (a.status === 'REQUESTED' ? '🌐 Заявка с сайта, без Telegram — подтвердите звонком' : '🌐 С сайта, без Telegram — бот не напомнит')
-      : null
+      // «Кто записал» (V360 бэкенда): сотрудник, который нажал «Записать»; у старых записей автора нет
+      : a.createdBy ? `Записал(а): ${a.createdBy}`
+        : null
 
   // Блоки карточки — одни и те же, меняется только порядок (врач / регистратура)
   // Телефон: «Новая задача» и «Заказ в лабораторию» — в «⋯» (barMenu), здесь их не дублируем (2026-11-30, «просто»)

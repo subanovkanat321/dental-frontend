@@ -61,7 +61,7 @@ export const server = setupServer(
   http.get('*/api/appointments/conversion', ({ request }) => {
     const q = new URL(request.url).searchParams
     return HttpResponse.json({ from: q.get('from')!, to: q.get('to')!, booked: 0, done: 0, cancelled: 0, noShow: 0, waiting: 0, patients: 0, continued: 0,
-      newPatients: 0, returningPatients: 0, money: false } satisfies Schemas['OwnerReportsConversionView'])
+      newPatients: 0, returningPatients: 0, money: false, creators: [] } satisfies Schemas['OwnerReportsConversionView'])
   }),
   // Долги (полоса «Сегодня», карточка приёма): по умолчанию нет. Без обработчика запрос падал бы обрывом
   // сети — а это плашка «Tish обновляется» (api/updating.ts) поверх того, что проверяет тест
