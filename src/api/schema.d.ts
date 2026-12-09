@@ -6772,6 +6772,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/payment/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refund_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/payment/extra": {
         parameters: {
             query?: never;
@@ -8548,6 +8564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/expensive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expensive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/timeline": {
         parameters: {
             query?: never;
@@ -10244,6 +10276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/referral-offers": {
         parameters: {
             query?: never;
@@ -11043,6 +11091,8 @@ export interface components {
             commentByPatient?: boolean;
             viaWhatsApp?: boolean;
             createdBy?: string;
+            /** Format: int32 */
+            refundedSom?: number;
         };
         FamiliesBooker: {
             fullName?: string;
@@ -13539,19 +13589,6 @@ export interface components {
             /** Format: int32 */
             amountSom?: number;
         };
-        AdvancesRefund: {
-            /** Format: int64 */
-            id: number;
-            /** Format: date-time */
-            at?: string;
-            /** Format: int32 */
-            amountSom: number;
-            /** @enum {string} */
-            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
-            reason?: string;
-            patient?: string;
-            by?: string;
-        };
         CashDaysCashExpense: {
             /** Format: int64 */
             id: number;
@@ -13571,6 +13608,23 @@ export interface components {
             by?: string;
             /** Format: date-time */
             at?: string;
+        };
+        CashDaysRefund: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind?: "ADVANCE" | "VISIT";
+            /** Format: date-time */
+            at?: string;
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            reason?: string;
+            patient?: string;
+            by?: string;
+            /** Format: int64 */
+            appointmentId?: number;
         };
         CashDaysView: {
             /** Format: date */
@@ -13604,7 +13658,7 @@ export interface components {
             closedBy?: string;
             /** Format: int64 */
             closedSom?: number;
-            refunds?: components["schemas"]["AdvancesRefund"][];
+            refunds?: components["schemas"]["CashDaysRefund"][];
             /** Format: int64 */
             cashRefundsSom: number;
         };
@@ -14536,6 +14590,7 @@ export interface components {
             audience?: "ALL" | "ADMINS" | "CLINIC";
             /** Format: int64 */
             clinicId?: number;
+            doctorsOnly?: boolean;
         };
         StaffNoticesNotice: {
             /** Format: int64 */
@@ -14546,6 +14601,7 @@ export interface components {
             /** Format: int64 */
             clinicId?: number;
             clinicName?: string;
+            doctorsOnly: boolean;
             sentByMe: boolean;
             /** Format: int32 */
             recipients: number;
@@ -16014,6 +16070,13 @@ export interface components {
             /** @enum {string} */
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
         };
+        AppointmentControllerRefundRequest: {
+            /** Format: int32 */
+            amountSom?: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            reason?: string;
+        };
         AppointmentControllerExtra: {
             /** Format: int32 */
             amountSom?: number;
@@ -16554,6 +16617,7 @@ export interface components {
             evenings?: boolean;
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
+            allOn?: boolean;
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -18077,10 +18141,51 @@ export interface components {
             remindedAt?: string;
             admins?: components["schemas"]["AgreementsAdminChannels"];
         };
+        PlanStatesExpensive: {
+            /** Format: int64 */
+            patientId: number;
+            fullName?: string;
+            /** @enum {string} */
+            status?: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
+            /** Format: int32 */
+            totalSom: number;
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: date-time */
+            lastVisit?: string;
+            /** Format: date-time */
+            invitedAt?: string;
+            /** Format: date-time */
+            lastContact?: string;
+            /** Format: int32 */
+            silentDays: number;
+            booked: boolean;
+            /** Format: int64 */
+            doctorId?: number;
+            doctor?: string;
+            quiet: boolean;
+        };
+        PlanStatesExpensiveBoard: {
+            plans?: components["schemas"]["PlanStatesExpensive"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            totalSom: number;
+            /** Format: int32 */
+            quiet: number;
+            /** Format: int32 */
+            minSom: number;
+            /** Format: int32 */
+            quietDays: number;
+        };
         PatientTimelineItem: {
             key: string;
             /** @enum {string} */
-            kind: "CREATED" | "BOOKED" | "REQUESTED" | "DONE" | "NO_SHOW" | "CANCELLED" | "REMINDED" | "REMINDED_SOON" | "REVIEW_ASKED" | "RATED" | "REVIEW_LINK" | "REVIEW_CLICKED" | "REPORT_SENT" | "PAYMENT" | "DEPOSIT" | "ADVANCE_IN" | "ADVANCE_REFUND" | "ADVANCE_TRANSFER" | "OPENING_DEBT" | "OPENING_DEBT_PAID" | "DEBT_REMINDED" | "WAITLIST_ADDED" | "WAITLIST_OFFERED" | "WAITLIST_DECLINED" | "PLAN_STEPS" | "PLAN_SENT" | "PLAN_AGREED" | "PLAN_ACCEPTED" | "PLAN_REFUSED" | "PLAN_VARIANT_ADDED" | "PLAN_VARIANT_CHOSEN" | "BOT_INVITED" | "BOT_JOINED" | "BIRTHDAY" | "TASK_CREATED" | "TASK_DONE" | "COMEBACK_INVITED" | "QUESTION" | "MERGED" | "LEAD" | "GROUP_MESSAGE" | "GROUP_OPT_OUT";
+            kind: "CREATED" | "BOOKED" | "REQUESTED" | "DONE" | "NO_SHOW" | "CANCELLED" | "REMINDED" | "REMINDED_SOON" | "REVIEW_ASKED" | "RATED" | "REVIEW_LINK" | "REVIEW_CLICKED" | "REPORT_SENT" | "PAYMENT" | "PAYMENT_REFUND" | "DEPOSIT" | "ADVANCE_IN" | "ADVANCE_REFUND" | "ADVANCE_TRANSFER" | "OPENING_DEBT" | "OPENING_DEBT_PAID" | "DEBT_REMINDED" | "WAITLIST_ADDED" | "WAITLIST_OFFERED" | "WAITLIST_DECLINED" | "PLAN_STEPS" | "PLAN_SENT" | "PLAN_AGREED" | "PLAN_ACCEPTED" | "PLAN_REFUSED" | "PLAN_VARIANT_ADDED" | "PLAN_VARIANT_CHOSEN" | "BOT_INVITED" | "BOT_JOINED" | "BIRTHDAY" | "TASK_CREATED" | "TASK_DONE" | "COMEBACK_INVITED" | "QUESTION" | "MERGED" | "LEAD" | "GROUP_MESSAGE" | "GROUP_OPT_OUT";
             /** Format: date-time */
             at: string;
             /** Format: int64 */
@@ -19488,6 +19593,18 @@ export interface components {
             askedAt?: string;
             /** Format: date-time */
             nextAt?: string;
+        };
+        PaymentQueryRefund: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            reason?: string;
+            /** Format: date-time */
+            at?: string;
+            by?: string;
         };
         PatientReferralsOffer: {
             /** @enum {string} */
@@ -33749,6 +33866,32 @@ export interface operations {
             };
         };
     };
+    refund_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentControllerRefundRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
     extra: {
         parameters: {
             query?: never;
@@ -35856,6 +35999,7 @@ export interface operations {
             query: {
                 audience: "ALL" | "ADMINS" | "CLINIC";
                 clinicId?: number;
+                doctorsOnly?: boolean;
             };
             header?: never;
             path?: never;
@@ -36351,6 +36495,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformInfoInfo"];
+                };
+            };
+        };
+    };
+    expensive: {
+        parameters: {
+            query?: {
+                minSom?: number;
+                quietDays?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatesExpensiveBoard"];
                 };
             };
         };
@@ -38729,6 +38897,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceSuppliesItem"][];
+                };
+            };
+        };
+    };
+    refunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentQueryRefund"][];
                 };
             };
         };

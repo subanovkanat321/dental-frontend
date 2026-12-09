@@ -223,7 +223,7 @@ function Screens() {
   return (
     <>
     {/* Вне Suspense: пока грузится кусок кода приложения, приветствие остаётся на экране, а не сменяется «Загрузкой» */}
-    <Welcome name={me.data.fullName} clinic={me.data.clinic?.brandName} />
+    <Welcome name={me.data.fullName} clinic={me.data.clinic?.brandName} clinicOff={me.data.clinic?.festiveOff} />
     <Suspense fallback={<Loading className="screen" />}>
       <Shell me={me.data} page={shown} onNavigate={go} onOpenLink={(q) => {
         // 🔔 Уведомление из колокольчика — тот же адрес, что у кнопки бота и push (lib/deepLink)

@@ -17103,6 +17103,43 @@
         }
       }
     },
+    "/api/appointments/{id}/payment/refund" : {
+      "post" : {
+        "tags" : [ "appointment-controller" ],
+        "operationId" : "refund_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppointmentControllerRefundRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/payment/extra" : {
       "post" : {
         "tags" : [ "appointment-controller" ],
@@ -19738,6 +19775,14 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "name" : "doctorsOnly",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -20339,6 +20384,52 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PlatformInfoInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/expensive" : {
+      "get" : {
+        "tags" : [ "plan-state-controller" ],
+        "operationId" : "expensive",
+        "parameters" : [ {
+          "name" : "minSom",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 150000
+          }
+        }, {
+          "name" : "quietDays",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanStatesExpensiveBoard"
                 }
               }
             }
@@ -23374,6 +23465,36 @@
         }
       }
     },
+    "/api/appointments/{id}/refunds" : {
+      "get" : {
+        "tags" : [ "appointment-controller" ],
+        "operationId" : "refunds",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaymentQueryRefund"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/referral-offers" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
@@ -24983,6 +25104,10 @@
           },
           "createdBy" : {
             "type" : "string"
+          },
+          "refundedSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "chairManual", "debtSom", "doctorId", "endAt", "firstVisit", "id", "lockedForDoctors", "patient", "source", "startAt", "status", "version" ]
@@ -31246,36 +31371,6 @@
           }
         }
       },
-      "AdvancesRefund" : {
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "at" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "amountSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "method" : {
-            "type" : "string",
-            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
-          },
-          "reason" : {
-            "type" : "string"
-          },
-          "patient" : {
-            "type" : "string"
-          },
-          "by" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "amountSom", "id" ]
-      },
       "CashDaysCashExpense" : {
         "properties" : {
           "id" : {
@@ -31318,6 +31413,44 @@
           "at" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        },
+        "required" : [ "amountSom", "id" ]
+      },
+      "CashDaysRefund" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "ADVANCE", "VISIT" ]
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "patient" : {
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "amountSom", "id" ]
@@ -31400,7 +31533,7 @@
           "refunds" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/AdvancesRefund"
+              "$ref" : "#/components/schemas/CashDaysRefund"
             }
           },
           "cashRefundsSom" : {
@@ -33728,6 +33861,9 @@
           "clinicId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "doctorsOnly" : {
+            "type" : "boolean"
           }
         }
       },
@@ -33750,6 +33886,9 @@
           },
           "clinicName" : {
             "type" : "string"
+          },
+          "doctorsOnly" : {
+            "type" : "boolean"
           },
           "sentByMe" : {
             "type" : "boolean"
@@ -33775,7 +33914,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "app", "audience", "id", "recipients", "sentAt", "sentByMe", "telegram", "text" ]
+        "required" : [ "app", "audience", "doctorsOnly", "id", "recipients", "sentAt", "sentByMe", "telegram", "text" ]
       },
       "PublicReviewControllerReset" : {
         "properties" : {
@@ -37375,6 +37514,23 @@
         },
         "required" : [ "amountSom" ]
       },
+      "AppointmentControllerRefundRequest" : {
+        "properties" : {
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
+      },
       "AppointmentControllerExtra" : {
         "properties" : {
           "amountSom" : {
@@ -38820,6 +38976,9 @@
           "audience" : {
             "type" : "string",
             "enum" : [ "MIXED", "KIDS", "ADULTS" ]
+          },
+          "allOn" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -42730,6 +42889,98 @@
         },
         "required" : [ "assigned", "scans", "signed" ]
       },
+      "PlanStatesExpensive" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastVisit" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "invitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastContact" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "silentDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "booked" : {
+            "type" : "boolean"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "quiet" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "booked", "done", "leftSom", "patientId", "quiet", "silentDays", "total", "totalSom" ]
+      },
+      "PlanStatesExpensiveBoard" : {
+        "properties" : {
+          "plans" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanStatesExpensive"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quiet" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quietDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "minSom", "quiet", "quietDays", "total", "totalSom" ]
+      },
       "PatientTimelineItem" : {
         "properties" : {
           "key" : {
@@ -42737,7 +42988,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "CREATED", "BOOKED", "REQUESTED", "DONE", "NO_SHOW", "CANCELLED", "REMINDED", "REMINDED_SOON", "REVIEW_ASKED", "RATED", "REVIEW_LINK", "REVIEW_CLICKED", "REPORT_SENT", "PAYMENT", "DEPOSIT", "ADVANCE_IN", "ADVANCE_REFUND", "ADVANCE_TRANSFER", "OPENING_DEBT", "OPENING_DEBT_PAID", "DEBT_REMINDED", "WAITLIST_ADDED", "WAITLIST_OFFERED", "WAITLIST_DECLINED", "PLAN_STEPS", "PLAN_SENT", "PLAN_AGREED", "PLAN_ACCEPTED", "PLAN_REFUSED", "PLAN_VARIANT_ADDED", "PLAN_VARIANT_CHOSEN", "BOT_INVITED", "BOT_JOINED", "BIRTHDAY", "TASK_CREATED", "TASK_DONE", "COMEBACK_INVITED", "QUESTION", "MERGED", "LEAD", "GROUP_MESSAGE", "GROUP_OPT_OUT" ]
+            "enum" : [ "CREATED", "BOOKED", "REQUESTED", "DONE", "NO_SHOW", "CANCELLED", "REMINDED", "REMINDED_SOON", "REVIEW_ASKED", "RATED", "REVIEW_LINK", "REVIEW_CLICKED", "REPORT_SENT", "PAYMENT", "PAYMENT_REFUND", "DEPOSIT", "ADVANCE_IN", "ADVANCE_REFUND", "ADVANCE_TRANSFER", "OPENING_DEBT", "OPENING_DEBT_PAID", "DEBT_REMINDED", "WAITLIST_ADDED", "WAITLIST_OFFERED", "WAITLIST_DECLINED", "PLAN_STEPS", "PLAN_SENT", "PLAN_AGREED", "PLAN_ACCEPTED", "PLAN_REFUSED", "PLAN_VARIANT_ADDED", "PLAN_VARIANT_CHOSEN", "BOT_INVITED", "BOT_JOINED", "BIRTHDAY", "TASK_CREATED", "TASK_DONE", "COMEBACK_INVITED", "QUESTION", "MERGED", "LEAD", "GROUP_MESSAGE", "GROUP_OPT_OUT" ]
           },
           "at" : {
             "type" : "string",
@@ -46299,6 +46550,33 @@
           }
         },
         "required" : [ "available" ]
+      },
+      "PaymentQueryRefund" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "by" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountSom", "id" ]
       },
       "PatientReferralsOffer" : {
         "properties" : {

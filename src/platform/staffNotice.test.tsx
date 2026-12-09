@@ -14,7 +14,7 @@ const clinic = (id: number, name: string, demo = false) => ({
 }) satisfies Schemas['PlatformServiceClinicRow']
 
 const notice = (extra: Partial<Schemas['StaffNoticesNotice']> = {}): Schemas['StaffNoticesNotice'] => ({
-  id: 1, text: 'В субботу обновление', audience: 'ALL', sentByMe: true, recipients: 42, telegram: 30, app: 5,
+  id: 1, text: 'В субботу обновление', audience: 'ALL', doctorsOnly: false, sentByMe: true, recipients: 42, telegram: 30, app: 5,
   sentAt: '2026-12-08T06:00:00Z', finishedAt: '2026-12-08T06:00:20Z', ...extra,
 })
 
@@ -43,14 +43,17 @@ test('уведомление всем: предпросмотр, число с �
   server.use(
     http.get('*/api/platform/staff-notices/count', ({ request }) => {
       const q = new URL(request.url).searchParams
-      counts.push(`${q.get('audience')}:${q.get('clinicId') ?? ''}`)
-      const body: Schemas['StaffNoticesCount'] = q.get('audience') === 'CLINIC' ? { recipients: 4, telegram: 3 } : { recipients: 57, telegram: 50 }
+      counts.push(`${q.get('audience')}:${q.get('clinicId') ?? ''}:${q.get('doctorsOnly')}`)
+      const body: Schemas['StaffNoticesCount'] = q.get('audience') === 'CLINIC'
+        ? (q.get('doctorsOnly') === 'true' ? { recipients: 2, telegram: 2 } : { recipients: 4, telegram: 3 })
+        : { recipients: 57, telegram: 50 }
       return HttpResponse.json(body)
     }),
-    http.get('*/api/platform/staff-notices', () => HttpResponse.json([notice()])),
+    http.get('*/api/platform/staff-notices', () => HttpResponse.json([notice(),
+      notice({ id: 3, audience: 'CLINIC', clinicId: 1, clinicName: 'Улыбка', doctorsOnly: true, recipients: 2 })])),
     http.post('*/api/platform/staff-notices', async ({ request }) => {
       sent = await request.json()
-      return HttpResponse.json(notice({ id: 2, text: 'Обновление в 22:00', audience: 'CLINIC', clinicId: 2, clinicName: 'Жемчуг', recipients: 4, finishedAt: undefined }))
+      return HttpResponse.json(notice({ id: 2, text: 'Обновление в 22:00', audience: 'CLINIC', clinicId: 2, clinicName: 'Жемчуг', doctorsOnly: true, recipients: 2, finishedAt: undefined }))
     }),
   )
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -62,29 +65,39 @@ test('уведомление всем: предпросмотр, число с �
   // Журнал: когда, кто, кому, сколько дошло
   const log = await screen.findByRole('list', { name: 'Отправленные уведомления' })
   expect(within(log).getByText(/вы · всем сотрудникам · получателей: 42 · в бот: 30, в приложение: 5/)).toBeInTheDocument()
+  expect(within(log).getByText(/вы · врачам: клинике «Улыбка» · получателей: 2/)).toBeInTheDocument()
 
   await user.type(within(form).getByRole('textbox'), 'Обновление в 22:00')
   expect(screen.getByLabelText('Предпросмотр уведомления')).toHaveTextContent('📣 Уведомление от команды Tish Обновление в 22:00')
   expect(await within(form).findByText('57')).toBeInTheDocument()
 
-  // Одна клиника: демо не предлагаем; пока не выбрана — отправить нельзя
+  // Одна клиника: демо не предлагаем; пока не выбрана — отправить нельзя; поиск по названию
   await user.click(within(form).getByRole('button', { name: 'Одной клинике' }))
-  const select = within(form).getByRole('combobox', { name: 'Клиника' })
-  expect(within(select).queryByRole('option', { name: 'Демо' })).not.toBeInTheDocument()
+  const picker = within(form).getByRole('radiogroup', { name: 'Клиника' })
+  expect(within(picker).queryByRole('radio', { name: 'Демо' })).not.toBeInTheDocument()
   expect(within(form).getByRole('button', { name: 'Отправить' })).toBeDisabled()
-  await user.selectOptions(select, 'Жемчуг')
+  // «Только руководителям» — лишь для всех клиник
+  expect(within(form).queryByRole('button', { name: 'Только руководителям' })).not.toBeInTheDocument()
+  await user.type(within(form).getByRole('searchbox'), 'жем')
+  expect(within(picker).queryByRole('radio', { name: 'Улыбка' })).not.toBeInTheDocument()
+  await user.click(within(picker).getByRole('radio', { name: 'Жемчуг' }))
   expect(await within(form).findByText('4')).toBeInTheDocument()
+
+  // Только врачам этой клиники — число пересчитал сервер
+  await user.click(within(form).getByRole('button', { name: 'Только врачам' }))
+  expect(await within(form).findByText('2')).toBeInTheDocument()
+  expect(counts).toContain('CLINIC:2:true')
 
   // Отказались — ничего не ушло
   confirm.mockReturnValueOnce(false)
   await user.click(within(form).getByRole('button', { name: 'Отправить' }))
-  expect(confirm).toHaveBeenLastCalledWith('Отправить 4 сотрудникам?')
+  expect(confirm).toHaveBeenLastCalledWith('Отправить 2 сотрудникам?')
   expect(sent).toBeNull()
 
   await user.click(within(form).getByRole('button', { name: 'Отправить' }))
-  expect(await within(form).findByText('Отправляется 4 сотрудникам — итог появится в журнале')).toBeInTheDocument()
-  expect(sent).toEqual({ text: 'Обновление в 22:00', audience: 'CLINIC', clinicId: 2 })
-  expect(counts).toContain('CLINIC:2')
+  expect(await within(form).findByText('Отправляется 2 сотрудникам — итог появится в журнале')).toBeInTheDocument()
+  expect(sent).toEqual({ text: 'Обновление в 22:00', audience: 'CLINIC', clinicId: 2, doctorsOnly: true })
+  expect(counts).toContain('ALL::false')
   expect(within(form).getByRole('textbox')).toHaveValue('')
 })
 

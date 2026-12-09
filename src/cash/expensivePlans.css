@@ -1,0 +1,9 @@
+/* «Дорогие планы» в «Аналитике»: строка пациента и отметка «молчит» */
+.expensive-plans { display: grid; gap: 6px; margin: 8px 0; }
+.expensive-plans li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; padding: 6px 0;
+  border-top: 1px solid var(--line, var(--done-bg)); }
+.expensive-plans li:first-child { border-top: 0; }
+.expensive-plans .ep-sum { font-weight: 600; white-space: nowrap; }
+.expensive-plans .ep-meta { grid-column: 1 / -1; color: var(--muted, var(--done-ink)); font-size: .85rem; }
+.ep-quiet { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--wait-bg); color: var(--wait-ink);
+  font-size: .8rem; font-weight: 600; white-space: nowrap; }

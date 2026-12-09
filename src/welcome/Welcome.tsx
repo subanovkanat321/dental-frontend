@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { festiveShown } from '../lib/season'
+
 import { playBuzz, unlockSound } from './buzz'
 import './welcome.css'
 import { WelcomeScene } from './Scene'
@@ -17,8 +19,9 @@ const AWAY_MS = 20 * 60 * 1000
  * ниже клиника. Приложение под ним уже грузится — приветствие и есть экран загрузки. Нажатие — сразу в работу.
  * Показываем при каждом открытии и при возврате в приложение после {@link AWAY_MS} в фоне (переключились на WhatsApp
  * на минуту — без приветствия). В автотестах не показываем (закрывало бы экран).
+ * В новогодний сезон врач на сценке — Дед Мороз, если клиника не выключила оформление (clinicOff) и сотрудник не скрыл его у себя.
  */
-export function Welcome({ name, clinic }: { name?: string | null; clinic?: string | null }) {
+export function Welcome({ name, clinic, clinicOff }: { name?: string | null; clinic?: string | null; clinicOff?: boolean | null }) {
   const [shown, setShown] = useState(() => import.meta.env.MODE !== 'test')
   const [leaving, setLeaving] = useState(false)
   // Первое касание — разрешение на звук для следующих заставок
@@ -57,7 +60,7 @@ export function Welcome({ name, clinic }: { name?: string | null; clinic?: strin
         {first && <p className="welcome-name">{first} <span aria-hidden="true">👋</span></p>}
         {clinic && <p className="welcome-clinic">{clinic}</p>}
       </div>
-      <WelcomeScene />
+      <WelcomeScene newYear={festiveShown(clinicOff)} />
       <span className="welcome-logo" aria-hidden="true">Tish</span>
     </div>
   )
