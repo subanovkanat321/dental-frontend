@@ -107,12 +107,12 @@ test('«Касса дня» — только тому, кто видит ден�
   expect(subsOf('cash', { ...me, admin: false, reception: true, doctorId: undefined })).toEqual([])
 })
 
-test('касса дня: возврат аванса наличными — расход ящика, переводом — только для сведения', async () => {
+test('касса дня: возврат аванса и денег за приём наличными — расход ящика, переводом — только для сведения', async () => {
   const current = view({
     cashRefundsSom: 3000,
     refunds: [
-      { id: 1, amountSom: 3000, method: 'CASH', reason: 'Лечение отменили', patient: 'Айгуль Т.', by: 'Айгерим', at: new Date().toISOString() },
-      { id: 2, amountSom: 1000, method: 'TRANSFER', reason: 'Переехали', patient: 'Нурлан Т.', at: new Date().toISOString() },
+      { id: 1, kind: 'ADVANCE', amountSom: 3000, method: 'CASH', reason: 'Лечение отменили', patient: 'Айгуль Т.', by: 'Айгерим', at: new Date().toISOString() },
+      { id: 1, kind: 'VISIT', appointmentId: 7, amountSom: 1000, method: 'TRANSFER', reason: 'Отказался от коронки', patient: 'Нурлан Т.', at: new Date().toISOString() },
     ],
   })
   server.use(http.get('*/api/cash-day', () => HttpResponse.json(current)))
@@ -122,7 +122,7 @@ test('касса дня: возврат аванса наличными — ра
   const block = await screen.findByRole('region', { name: 'Касса дня' })
   // 2 000 + 4 000 − 400 − 3 000
   expect(await within(block).findByRole('definition', { name: 'Остаток на конец' })).toHaveTextContent(/2\s600 сом/)
-  const list = within(block).getByRole('list', { name: 'Возвраты аванса' })
-  expect(list).toHaveTextContent(/Айгуль Т\. · Лечение отменили · Айгерим−3\s000 сом/)
-  expect(list).toHaveTextContent(/Нурлан Т\. · Переехали · переводом, не из ящика−1\s000 сом/)
+  const list = within(block).getByRole('list', { name: 'Возвраты пациентам' })
+  expect(list).toHaveTextContent(/Айгуль Т\. · аванс · Лечение отменили · Айгерим−3\s000 сом/)
+  expect(list).toHaveTextContent(/Нурлан Т\. · за приём · Отказался от коронки · переводом, не из ящика−1\s000 сом/)
 })

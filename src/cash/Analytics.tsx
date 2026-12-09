@@ -12,6 +12,7 @@ import { HBars } from './HBars'
 import { TishChart } from './TishChart'
 import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
+import { ExpensivePlansTile } from './ExpensivePlansTile'
 import { BotTile } from './BotTile'
 import { GroupsTile } from './GroupsTile'
 import { ReferralTile } from '../refer/ReferralTile'
@@ -137,6 +138,8 @@ export function AnalyticsTab({ me, doctorId, seesAll }: { me: Me; doctorId: numb
       {seesAll && doctorId == null && <TishChart month={kind === 'month' ? month : null} />}
       {/* «Бросили лечение» — свои пациенты врача или вся клиника (сервер); выбран другой врач — не показываем */}
       {(doctorId == null || doctorId === me.doctorId) && <DroppedTile />}
+      {/* «Дорогие планы» (All-on-4 и др.) — рядом, те же права: свои пациенты врача или вся клиника */}
+      {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
       {/* Сколько пациентов в боте — вся клиника (ассистенту сервер считает только его врачей); выбран врач — не показываем */}
       {doctorId == null && <BotTile />}
       {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}

@@ -38,7 +38,7 @@ const TEXTS = {
     inAppTop: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или «📲 открыть Telegram» у клиники.', openTg: 'открыть Telegram',
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
     openNow: 'Открыто сейчас', weekends: 'Работают в выходные', kids: 'Детский врач', noPrice: 'цену уточните в клинике',
-    kyrgyz: '🗣 Кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ на месте', kidsZone: '🧸 Детская зона', kidsClinics: '🧸 Детские клиники', kidsClinic: '🧸 Детская клиника', away: (km: string) => `${km} от вас`,
+    kyrgyz: '🗣 Кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ на месте', kidsZone: '🧸 Детская зона', kidsClinics: '🧸 Детские клиники', kidsClinic: '🧸 Детская клиника', allOn: '🦷 All-on-4', away: (km: string) => `${km} от вас`,
     nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
     nearHint: 'Ближе — выше. Где вы, знает только ваш телефон: мы это не сохраняем и никуда не отправляем.',
     menu: 'Разделы страницы', menuTitle: 'На этой странице', ourClinics: 'Наши клиники', finder: 'Подобрать клинику', freeToday: 'Свободно сегодня',
@@ -54,7 +54,7 @@ const TEXTS = {
     inAppTop: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» же клиниканын «📲 Telegram’ды ачуу» баскычын басыңыз.', openTg: 'Telegram’ды ачуу',
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
     openNow: 'Азыр ачык', weekends: 'Дем алыш күндөрү иштейт', kids: 'Балдар дарыгери', noPrice: 'баасын клиникадан сураңыз',
-    kyrgyz: '🗣 Кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция', installments: 'Бөлүп төлөө', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ ушул жерде', kidsZone: '🧸 Балдар бурчу', kidsClinics: '🧸 Балдар клиникалары', kidsClinic: '🧸 Балдар клиникасы', away: (km: string) => `сизден ${km}`,
+    kyrgyz: '🗣 Кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция', installments: 'Бөлүп төлөө', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ ушул жерде', kidsZone: '🧸 Балдар бурчу', kidsClinics: '🧸 Балдар клиникалары', kidsClinic: '🧸 Балдар клиникасы', allOn: '🦷 All-on-4', away: (km: string) => `сизден ${km}`,
     nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
     nearHint: 'Жакыныраагы — жогоруда. Кайда экениңизди телефонуңуз гана билет: сактабайбыз, эч жакка жибербейбиз.',
     // Страницы цен пока по-русски
@@ -71,7 +71,7 @@ const TEXTS = {
     inAppTop: 'Opened from Instagram? If Telegram doesn’t open, tap ⋮ at the top → “Open in browser”, or “📲 open Telegram” on the clinic.', openTg: 'open Telegram',
     filters: 'Filters', price: 'Price', anyPrice: 'Any', upTo: (n: string) => `up to ${n} som`, from: (n: string) => `from ${n} som`,
     openNow: 'Open now', weekends: 'Open at weekends', kids: 'Kids’ dentist', noPrice: 'ask the clinic for the price',
-    kyrgyz: '🗣 Kyrgyz', promos: '🎁 Offers', promo: '🎁 Offer', installments: 'Installments', anesthesia: '😴 Anesthesia/sedation', ct: '🩻 CT on site', kidsZone: '🧸 Kids’ area', kidsClinics: '🧸 Children’s clinics', kidsClinic: '🧸 Children’s clinic', away: (km: string) => `${km} from you`,
+    kyrgyz: '🗣 Kyrgyz', promos: '🎁 Offers', promo: '🎁 Offer', installments: 'Installments', anesthesia: '😴 Anesthesia/sedation', ct: '🩻 CT on site', kidsZone: '🧸 Kids’ area', kidsClinics: '🧸 Children’s clinics', kidsClinic: '🧸 Children’s clinic', allOn: '🦷 All-on-4', away: (km: string) => `${km} from you`,
     nearMe: '📍 Near me', nearAsking: 'Finding your location…', nearDenied: 'Couldn’t find your location — allow location access in your browser.',
     nearHint: 'Closest first. Only your phone knows where you are: we don’t save it or send it anywhere.',
     // Страницы цен пока по-русски
@@ -87,7 +87,7 @@ const base = (c: DirectoryClinic) => [c.name, c.address, c.city, ...c.doctors.ma
 /** Клиника каталога — для фильтров и порядка (lib/catalogFilter, общий с Mini App). */
 const entryOf = (c: DirectoryClinic): CatalogEntry => ({
   base: base(c), services: c.services, openNow: c.openNow, weekends: c.weekends, kids: c.kids, kidsClinic: c.audience === 'KIDS', languages: doctorLanguages(c.doctors),
-  promo: Boolean(c.promos?.length), verified: c.verified, installments: c.installments, ...amenityFlags(c.amenities),
+  promo: Boolean(c.promos?.length), verified: c.verified, installments: c.installments, allOn: c.allOn, ...amenityFlags(c.amenities),
   point: c.lat != null && c.lon != null ? { lat: c.lat, lon: c.lon } : null,
 })
 
@@ -153,7 +153,7 @@ export function Directory() {
   // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки). «Открыто сейчас» и
   // подобные — от двух клиник; «Кыргызча» (V282) и «Акции» (V283) — когда есть хоть у одной
   const labels: Partial<Record<CatalogFlag, string>> = { open: t.openNow, weekend: t.weekends, kids: t.kids, ky: t.kyrgyz, ...LANG_LABELS, promo: t.promos,
-    verified: VERIFIED_TEXTS[lang].filter, installments: t.installments, anesthesia: t.anesthesia, ct: t.ct, kidsZone: t.kidsZone, kidsClinic: t.kidsClinics }
+    verified: VERIFIED_TEXTS[lang].filter, installments: t.installments, anesthesia: t.anesthesia, ct: t.ct, kidsZone: t.kidsZone, kidsClinic: t.kidsClinics, allOn: t.allOn }
   const entries = list.map(entryOf)
   const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
     .filter((f) => flags.has(f) || ((ONE_IS_ENOUGH.has(f) || list.length > 1) && entries.some((e) => hasFlag(e, f))))

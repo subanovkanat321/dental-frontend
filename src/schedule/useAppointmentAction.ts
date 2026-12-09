@@ -10,6 +10,7 @@ type Action =
   | { kind: 'status'; body: Schemas['AppointmentRequestsChangeStatus'] }
   | { kind: 'payment'; body: Schemas['AppointmentControllerPayment'] }
   | { kind: 'extra'; body: Schemas['AppointmentControllerExtra'] }
+  | { kind: 'refund'; body: Schemas['AppointmentControllerRefundRequest'] }
   | { kind: 'bill'; body: Schemas['AppointmentControllerBill'] }
   | { kind: 'charge'; body: Schemas['AppointmentControllerBill'] }
   | { kind: 'reschedule'; body: Schemas['AppointmentRequestsReschedule'] }
@@ -38,6 +39,8 @@ export function sendAppointmentAction(id: number, action: Action): Promise<Appoi
       return unwrap(api.POST('/api/appointments/{id}/payment', { ...path, body: action.body }))
     case 'extra':
       return unwrap(api.POST('/api/appointments/{id}/payment/extra', { ...path, body: action.body }))
+    case 'refund':
+      return unwrap(api.POST('/api/appointments/{id}/payment/refund', { ...path, body: action.body }))
     case 'bill':
       return unwrap(api.POST('/api/appointments/{id}/payment/bill', { ...path, body: action.body }))
     case 'charge':
