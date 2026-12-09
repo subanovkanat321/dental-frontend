@@ -177,3 +177,46 @@ test('кабинет и экраны Mini App держат «Мою улыбку
   await waitFor(() => expect(client.getQueryData(['patient-smile'])).toBeTruthy())
   expect(client.getQueryData(['smile'])).toBeUndefined()
 })
+
+test('«Выйти везде»: после подтверждения сервер гасит все входы в кабинет, браузер — на страницу входа', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  let header: string | null = null
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.post('*/api/patient/logout-all', ({ request }) => {
+      header = request.headers.get('X-Dental-Web')
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const assign = vi.fn()
+  vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign })
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  renderApp()
+  const button = await screen.findByRole('button', { name: /Выйти везде/ })
+  expect(screen.getByText(/во всех браузерах и в приложении Tish — если открывали/)).toBeInTheDocument()
+  await userEvent.click(button)
+  expect(header).toBeNull()
+  await userEvent.click(button)
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('/me'))
+  expect(header).toBe('1')
+  expect(confirm).toHaveBeenCalledTimes(2)
+  vi.restoreAllMocks()
+})
+
+test('«Выйти везде» в Telegram: гаснут входы в браузерах, сам кабинет в Telegram остаётся — «Готово»', async () => {
+  window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {} } }
+  window.history.replaceState(null, '', '/?screen=cabinet')
+  patientData()
+  let called = false
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me({ patientLogin: undefined }))),
+    http.post('*/api/patient/logout-all', () => { called = true; return new HttpResponse(null, { status: 204 }) }),
+  )
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Выйти везде/ }))
+  expect(await screen.findByText('Готово: кабинет закрыт во всех браузерах и в приложении.')).toBeInTheDocument()
+  expect(called).toBe(true)
+  vi.restoreAllMocks()
+})

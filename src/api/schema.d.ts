@@ -4756,6 +4756,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patientLogoutAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/deposit/report": {
         parameters: {
             query?: never;
@@ -29534,6 +29550,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OpinionsChosen"];
                 };
+            };
+        };
+    };
+    patientLogoutAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

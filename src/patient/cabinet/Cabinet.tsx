@@ -204,8 +204,28 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
           {me.patientLogin && (
             <button type="button" className="cab-link" onClick={() => void logout().finally(() => window.location.assign('/me'))}>{t('logout')}</button>
           )}
+          <LogoutEverywhere t={t} web={!!me.patientLogin} />
         </footer>
       </main>
+    </div>
+  )
+}
+
+/**
+ * «Выйти везде»: сервер гасит все пациентские сессии этого Telegram — сайт и приложение Tish (ADR 0011, дополнение 2). Тот
+ * же выход, что кнопка под сообщением бота «Кабинет открыт в браузере…». В браузере после него — страница входа /me; в
+ * Telegram Mini App сам Telegram не выходит — только «Готово».
+ */
+function LogoutEverywhere({ t, web }: { t: CT; web: boolean }) {
+  const out = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/patient/logout-all')),
+    onSuccess: () => { if (web) window.location.assign('/me') },
+  })
+  return (
+    <div className="cab-exit">
+      <button type="button" className="cab-btn small" disabled={out.isPending || out.isSuccess}
+        onClick={() => { if (window.confirm(t('logoutAllConfirm'))) out.mutate() }}>🚪 {t('logoutAll')}</button>
+      <p className="cab-small" role="status">{out.isSuccess ? t('logoutAllDone') : out.isError ? t('logoutAllError') : t('logoutAllHint')}</p>
     </div>
   )
 }

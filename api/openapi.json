@@ -12488,6 +12488,17 @@
         }
       }
     },
+    "/api/patient/logout-all" : {
+      "post" : {
+        "tags" : [ "web-auth-controller" ],
+        "operationId" : "patientLogoutAll",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/patient/deposit/report" : {
       "post" : {
         "tags" : [ "patient-booking-controller" ],
