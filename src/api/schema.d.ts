@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/supplies/{id}/expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["expiry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/supplies/settings": {
         parameters: {
             query?: never;
@@ -8548,6 +8564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/expensive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expensive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/timeline": {
         parameters: {
             query?: never;
@@ -11255,6 +11287,8 @@ export interface components {
             supplierName?: string;
             orderWanted?: boolean;
             dismissed?: boolean;
+            /** Format: date */
+            expiresOn?: string;
         };
         SupplyControllerOwner: {
             /** Format: int64 */
@@ -11270,6 +11304,10 @@ export interface components {
             wanted: boolean;
             /** Format: int32 */
             quantity?: number;
+        };
+        SupplyControllerExpiry: {
+            /** Format: date */
+            expiresOn?: string;
         };
         StockSettingsControllerUpdate: {
             autoSpend?: boolean;
@@ -14317,6 +14355,8 @@ export interface components {
             costSom?: number;
             /** Format: date */
             deliveredOn?: string;
+            /** Format: date */
+            expiresOn?: string;
         };
         SupplyStarterControllerApply: {
             stock?: boolean;
@@ -16553,6 +16593,7 @@ export interface components {
             evenings?: boolean;
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
+            allOn?: boolean;
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -16964,6 +17005,8 @@ export interface components {
             createdAt?: string;
             /** Format: int32 */
             costSom?: number;
+            /** Format: date */
+            expiresOn?: string;
         };
         SupplyStarterLine: {
             name?: string;
@@ -18075,6 +18118,47 @@ export interface components {
             /** Format: date-time */
             remindedAt?: string;
             admins?: components["schemas"]["AgreementsAdminChannels"];
+        };
+        PlanStatesExpensive: {
+            /** Format: int64 */
+            patientId: number;
+            fullName?: string;
+            /** @enum {string} */
+            status?: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
+            /** Format: int32 */
+            totalSom: number;
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: date-time */
+            lastVisit?: string;
+            /** Format: date-time */
+            invitedAt?: string;
+            /** Format: date-time */
+            lastContact?: string;
+            /** Format: int32 */
+            silentDays: number;
+            booked: boolean;
+            /** Format: int64 */
+            doctorId?: number;
+            doctor?: string;
+            quiet: boolean;
+        };
+        PlanStatesExpensiveBoard: {
+            plans?: components["schemas"]["PlanStatesExpensive"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            totalSom: number;
+            /** Format: int32 */
+            quiet: number;
+            /** Format: int32 */
+            minSom: number;
+            /** Format: int32 */
+            quietDays: number;
         };
         PatientTimelineItem: {
             key: string;
@@ -20239,6 +20323,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PurchaseViewsSupplyOrder"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyView"];
+                };
+            };
+        };
+    };
+    expiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyControllerExpiry"];
             };
         };
         responses: {
@@ -36365,6 +36475,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformInfoInfo"];
+                };
+            };
+        };
+    };
+    expensive: {
+        parameters: {
+            query?: {
+                minSom?: number;
+                quietDays?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatesExpensiveBoard"];
                 };
             };
         };

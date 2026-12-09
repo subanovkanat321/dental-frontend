@@ -34,6 +34,8 @@ export function useSupplyMove({ named = false }: { named?: boolean } = {}) {
   const [amount, setAmount] = useState('1')
   const [cost, setCost] = useState('')
   const [deliveredOn, setDeliveredOn] = useState(todayIn())
+  // «Годен до» у поставки (V367) — необязательно; пусто — срок не указали
+  const [expiresOn, setExpiresOn] = useState('')
   const [done, setDone] = useState('')
   const move = useMutation<Supply, ApiError, Vars>({
     mutationFn: ({ supply, delta }) => unwrap(api.POST('/api/supplies/{id}/move', {
@@ -41,6 +43,7 @@ export function useSupplyMove({ named = false }: { named?: boolean } = {}) {
       body: {
         delta, reason: delta < 0 ? 'USE' : 'DELIVERY', costSom: delta > 0 && cost ? Number(cost) : undefined,
         deliveredOn: delta > 0 && deliveredOn !== todayIn() ? deliveredOn : undefined,
+        expiresOn: delta > 0 && expiresOn ? expiresOn : undefined,
       },
     })),
     onSuccess: (_updated, { supply: s, delta }) => {
@@ -49,6 +52,7 @@ export function useSupplyMove({ named = false }: { named?: boolean } = {}) {
         + (delta > 0 && deliveredOn !== todayIn() ? ` · поставка ${shortDate(`${deliveredOn}T12:00:00Z`)}` : ''))
       setCost('')
       setDeliveredOn(todayIn())
+      setExpiresOn('')
       refresh()
     },
   })
@@ -60,8 +64,9 @@ export function useSupplyMove({ named = false }: { named?: boolean } = {}) {
     if (!(n > 0)) return
     move.mutate({ supply, delta: sign * n })
   }
-  const error = move.error && (move.error.fieldErrors.delta ?? move.error.fieldErrors.costSom ?? move.error.fieldErrors.deliveredOn ?? move.error.message)
-  return { amount, setAmount, cost, setCost, deliveredOn, setDeliveredOn, n, done, setDone, move, submit, error }
+  const error = move.error && (move.error.fieldErrors.delta ?? move.error.fieldErrors.costSom ?? move.error.fieldErrors.deliveredOn
+    ?? move.error.fieldErrors.expiresOn ?? move.error.message)
+  return { amount, setAmount, cost, setCost, deliveredOn, setDeliveredOn, expiresOn, setExpiresOn, n, done, setDone, move, submit, error }
 }
 
 export type SupplyMove = ReturnType<typeof useSupplyMove>
