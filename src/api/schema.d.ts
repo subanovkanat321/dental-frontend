@@ -3012,6 +3012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/time-off/pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pattern"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/time-off/block": {
         parameters: {
             query?: never;
@@ -6036,6 +6052,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload_2"];
+        delete: operations["delete_20"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/import": {
         parameters: {
             query?: never;
@@ -6157,7 +6189,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["upload_2"];
+        post: operations["upload_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6334,7 +6366,7 @@ export interface paths {
         get: operations["get_10"];
         put?: never;
         post: operations["rotate"];
-        delete: operations["delete_20"];
+        delete: operations["delete_21"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7572,6 +7604,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/clinic-logo/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["image_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/calendar/{token}.ics": {
         parameters: {
             query?: never;
@@ -8187,7 +8235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["image_2"];
+        get: operations["image_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8203,7 +8251,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["image_3"];
+        get: operations["image_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8734,7 +8782,7 @@ export interface paths {
         get: operations["content"];
         put?: never;
         post?: never;
-        delete: operations["delete_21"];
+        delete: operations["delete_22"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10222,7 +10270,7 @@ export interface paths {
         get: operations["get_20"];
         put?: never;
         post?: never;
-        delete: operations["delete_22"];
+        delete: operations["delete_23"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10814,7 +10862,23 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_23"];
+        delete: operations["delete_24"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/time-off/series/{series}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteSeries"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10846,7 +10910,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_24"];
+        delete: operations["delete_25"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10878,7 +10942,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_25"];
+        delete: operations["delete_26"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10926,7 +10990,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_26"];
+        delete: operations["delete_27"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10974,7 +11038,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_27"];
+        delete: operations["delete_28"];
         options?: never;
         head?: never;
         patch?: never;
@@ -13196,6 +13260,7 @@ export interface components {
             /** Format: int32 */
             kidsRecallMonths?: number;
             festiveOff?: boolean;
+            logoUrl?: string;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -14257,6 +14322,22 @@ export interface components {
             blocking?: boolean;
             /** Format: int64 */
             chairId?: number;
+            /** Format: uuid */
+            series?: string;
+            /** @enum {string} */
+            pattern?: "EVERY_OTHER" | "EVEN" | "ODD";
+        };
+        TimeOffControllerPatternRequest: {
+            /** Format: int64 */
+            doctorId: number;
+            /** @enum {string} */
+            pattern?: "EVERY_OTHER" | "EVEN" | "ODD";
+            /** Format: date */
+            firstDay?: string;
+            /** Format: date */
+            lastDay?: string;
+            title?: string;
+            emoji?: string;
         };
         TimeOffControllerBlockRequest: {
             /** Format: int64 */
@@ -15520,6 +15601,9 @@ export interface components {
             doctorName?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        ClinicLogoControllerLogo: {
+            url?: string;
         };
         DataImportReport: {
             /** @enum {string} */
@@ -26628,6 +26712,30 @@ export interface operations {
             };
         };
     };
+    pattern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeOffControllerPatternRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeOffView"][];
+                };
+            };
+        };
+    };
     block: {
         parameters: {
             query?: never;
@@ -32471,6 +32579,53 @@ export interface operations {
             };
         };
     };
+    upload_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    logo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicLogoControllerLogo"];
+                };
+            };
+        };
+    };
+    delete_20: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicLogoControllerLogo"];
+                };
+            };
+        };
+    };
     apply_4: {
         parameters: {
             query: {
@@ -32716,7 +32871,7 @@ export interface operations {
             };
         };
     };
-    upload_2: {
+    upload_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -33069,7 +33224,7 @@ export interface operations {
             };
         };
     };
-    delete_20: {
+    delete_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -35079,6 +35234,28 @@ export interface operations {
             };
         };
     };
+    image_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     feed: {
         parameters: {
             query?: never;
@@ -35930,7 +36107,7 @@ export interface operations {
             };
         };
     };
-    image_2: {
+    image_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -35952,7 +36129,7 @@ export interface operations {
             };
         };
     };
-    image_3: {
+    image_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -36731,7 +36908,7 @@ export interface operations {
             };
         };
     };
-    delete_21: {
+    delete_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -38793,7 +38970,7 @@ export interface operations {
             };
         };
     };
-    delete_22: {
+    delete_23: {
         parameters: {
             query?: {
                 force?: boolean;
@@ -39629,12 +39806,32 @@ export interface operations {
             };
         };
     };
-    delete_23: {
+    delete_24: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series: string;
             };
             cookie?: never;
         };
@@ -39669,7 +39866,7 @@ export interface operations {
             };
         };
     };
-    delete_24: {
+    delete_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -39715,7 +39912,7 @@ export interface operations {
             };
         };
     };
-    delete_25: {
+    delete_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -39775,7 +39972,7 @@ export interface operations {
             };
         };
     };
-    delete_26: {
+    delete_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -39835,7 +40032,7 @@ export interface operations {
             };
         };
     };
-    delete_27: {
+    delete_28: {
         parameters: {
             query?: never;
             header?: never;

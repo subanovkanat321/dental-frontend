@@ -8029,6 +8029,37 @@
         }
       }
     },
+    "/api/time-off/pattern" : {
+      "post" : {
+        "tags" : [ "time-off-controller" ],
+        "operationId" : "pattern",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimeOffControllerPatternRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TimeOffView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/time-off/block" : {
       "post" : {
         "tags" : [ "time-off-controller" ],
@@ -15229,6 +15260,56 @@
         }
       }
     },
+    "/api/clinic/logo" : {
+      "post" : {
+        "tags" : [ "clinic-logo-controller" ],
+        "operationId" : "upload_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "logo" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "logo" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicLogoControllerLogo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "clinic-logo-controller" ],
+        "operationId" : "delete_20",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicLogoControllerLogo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/import" : {
       "post" : {
         "tags" : [ "import-controller" ],
@@ -15674,7 +15755,7 @@
     "/api/clinic/agreement/scans" : {
       "post" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "upload_2",
+        "operationId" : "upload_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16041,7 +16122,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_20",
+        "operationId" : "delete_21",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -18580,6 +18661,34 @@
         }
       }
     },
+    "/web/clinic-logo/{id}" : {
+      "get" : {
+        "tags" : [ "clinic-logo-controller" ],
+        "operationId" : "image_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/calendar/{token}.ics" : {
       "get" : {
         "tags" : [ "calendar-feed-file-controller" ],
@@ -19708,7 +19817,7 @@
     "/api/platform/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_2",
+        "operationId" : "image_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19736,7 +19845,7 @@
     "/api/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_3",
+        "operationId" : "image_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20772,7 +20881,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -23359,7 +23468,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24634,7 +24743,7 @@
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24642,6 +24751,26 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/time-off/series/{series}" : {
+      "delete" : {
+        "tags" : [ "time-off-controller" ],
+        "operationId" : "deleteSeries",
+        "parameters" : [ {
+          "name" : "series",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {
@@ -24674,7 +24803,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24731,7 +24860,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24790,7 +24919,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24850,7 +24979,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_27",
+        "operationId" : "delete_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30405,6 +30534,9 @@
           },
           "festiveOff" : {
             "type" : "boolean"
+          },
+          "logoUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -33088,9 +33220,44 @@
           "chairId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "series" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pattern" : {
+            "type" : "string",
+            "enum" : [ "EVERY_OTHER", "EVEN", "ODD" ]
           }
         },
         "required" : [ "id" ]
+      },
+      "TimeOffControllerPatternRequest" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pattern" : {
+            "type" : "string",
+            "enum" : [ "EVERY_OTHER", "EVEN", "ODD" ]
+          },
+          "firstDay" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lastDay" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "emoji" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId" ]
       },
       "TimeOffControllerBlockRequest" : {
         "properties" : {
@@ -36126,6 +36293,13 @@
           }
         },
         "required" : [ "priceFromSom" ]
+      },
+      "ClinicLogoControllerLogo" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        }
       },
       "DataImportReport" : {
         "properties" : {
