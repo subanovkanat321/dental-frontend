@@ -144,6 +144,7 @@
 .visit-link { display: block; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .visit-link:hover { color: var(--link); }
 .visit-note { display: block; font-size: .88rem; color: var(--hint); }
+.visit-teeth { display: block; font-size: .92rem; color: var(--text); overflow-wrap: anywhere; }
 .visits li.struck .num { text-decoration: line-through; }
 /* Строка визита со значком «📋 Памятка и квитанция» справа; раскрытые документы — под строкой во всю ширину */
 .visits li.with-docs { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 4px; }
