@@ -72,13 +72,13 @@ function ServicesRow() {
 }
 
 /**
- * «Напоминания пациентам» (V276 бэкенда): один переключатель и время накануне. Сохраняется сразу. Меняет руководитель,
+ * «Напоминания пациентам» (V276 бэкенда): один переключатель и время накануне (и «ещё и за 2 дня», V344). Сохраняется сразу. Меняет руководитель,
  * остальным — как сейчас, словами.
  */
 function AutoReminders({ admin }: { admin: boolean }) {
   const client = useQueryClient()
   const current = useQuery<Auto, ApiError>({ queryKey: AUTO_KEY, queryFn: () => unwrap(api.GET('/api/clinic/auto-reminders')) })
-  const save = useMutation<Auto, ApiError, { enabled: boolean; hour?: number; prepTip?: boolean; aftercareTips?: boolean }>({
+  const save = useMutation<Auto, ApiError, { enabled: boolean; hour?: number; prepTip?: boolean; aftercareTips?: boolean; twoDays?: boolean }>({
     mutationFn: (body) => unwrap(api.PUT('/api/clinic/auto-reminders', { body })),
     onSuccess: (now) => client.setQueryData(AUTO_KEY, now),
   })
@@ -87,6 +87,7 @@ function AutoReminders({ admin }: { admin: boolean }) {
   const hour = save.isPending && save.variables.hour != null ? save.variables.hour : v?.hour
   const prepTip = save.isPending && save.variables.prepTip != null ? save.variables.prepTip : v?.prepTip
   const aftercare = save.isPending && save.variables.aftercareTips != null ? save.variables.aftercareTips : v?.aftercareTips
+  const twoDays = save.isPending && save.variables.twoDays != null ? save.variables.twoDays : v?.twoDays
   const time = (h: number, m = 0) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
   return (
     <section className="settings-group" aria-label="Напоминания пациентам">
@@ -113,6 +114,17 @@ function AutoReminders({ admin }: { admin: boolean }) {
                 </div>
                 {!v.hours.includes(v.hour) && <span className="hint small">Сейчас — в {time(v.hour, v.minute)}</span>}
               </div>
+            )}
+            {/* «Ещё и за 2 дня» (V344 бэкенда): дополнительное короткое напоминание в тот же час; по умолчанию выключено */}
+            {enabled && (
+              <label className="toggle-row">
+                <span className="toggle-row-text">
+                  <strong>Ещё и за 2 дня</strong>
+                  <span className="hint">В то же время, за два дня до приёма — короткое «Напоминаем заранее» с кнопкой «Нужно перенести». Накануне напоминание придёт как обычно.</span>
+                </span>
+                <input type="checkbox" role="switch" className="switch" checked={Boolean(twoDays)} disabled={!admin || save.isPending}
+                  aria-label="Ещё и за 2 дня" onChange={(e) => save.mutate({ enabled: true, twoDays: e.target.checked })} />
+              </label>
             )}
             {/* Памятка первого визита (V293 бэкенда): строка к стандартному тексту, свой текст клиники не меняется */}
             <label className="toggle-row">

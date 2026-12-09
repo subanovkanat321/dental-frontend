@@ -30473,6 +30473,9 @@
           },
           "aftercareTips" : {
             "type" : "boolean"
+          },
+          "twoDays" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "enabled" ]
@@ -30502,9 +30505,12 @@
           },
           "aftercareTips" : {
             "type" : "boolean"
+          },
+          "twoDays" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "aftercareTips", "enabled", "hour", "hours", "minute", "prepTip" ]
+        "required" : [ "aftercareTips", "enabled", "hour", "hours", "minute", "prepTip", "twoDays" ]
       },
       "AuditControllerSettingsChange" : {
         "properties" : {

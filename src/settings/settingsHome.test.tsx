@@ -17,7 +17,7 @@ type Me = Schemas['BookingViewsMe']
 
 afterEach(() => { window.location.hash = '' })
 
-function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19], prepTip: true, aftercareTips: false }) {
+function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: [12, 15, 19], prepTip: true, aftercareTips: false, twoDays: false }) {
   const sent: Schemas['AutoRemindersControllerAutoRemindersRequest'][] = []
   let now = start
   server.use(
@@ -26,7 +26,7 @@ function autoBackend(start: Auto = { enabled: true, hour: 19, minute: 0, hours: 
     http.put('*/api/clinic/auto-reminders', async ({ request }) => {
       const body = await request.json() as Schemas['AutoRemindersControllerAutoRemindersRequest']
       sent.push(body)
-      now = { ...now, enabled: body.enabled, hour: body.hour ?? now.hour, prepTip: body.prepTip ?? now.prepTip, aftercareTips: body.aftercareTips ?? now.aftercareTips }
+      now = { ...now, enabled: body.enabled, hour: body.hour ?? now.hour, prepTip: body.prepTip ?? now.prepTip, aftercareTips: body.aftercareTips ?? now.aftercareTips, twoDays: body.twoDays ?? now.twoDays }
       return HttpResponse.json(now)
     }),
   )
@@ -119,6 +119,21 @@ test('«Советы по уходу после лечения»: выключе
   await userEvent.click(tips)
   await waitFor(() => expect(sent).toEqual([{ enabled: true, aftercareTips: true }]))
   await waitFor(() => expect(within(box).getByRole('switch', { name: 'Советы по уходу после лечения' })).toBeChecked())
+})
+
+test('«Ещё и за 2 дня»: выключено по умолчанию, включается сразу; при выключенных напоминаниях не показываем', async () => {
+  const sent = autoBackend()
+  window.location.hash = '/settings'
+  renderApp()
+  const box = await screen.findByRole('region', { name: 'Напоминания пациентам' })
+  const two = await within(box).findByRole('switch', { name: 'Ещё и за 2 дня' })
+  expect(two).not.toBeChecked()
+  await userEvent.click(two)
+  await waitFor(() => expect(sent).toEqual([{ enabled: true, twoDays: true }]))
+  await waitFor(() => expect(within(box).getByRole('switch', { name: 'Ещё и за 2 дня' })).toBeChecked())
+
+  await userEvent.click(within(box).getByRole('switch', { name: 'Напоминать накануне приёма' }))
+  await waitFor(() => expect(within(box).queryByRole('switch', { name: 'Ещё и за 2 дня' })).not.toBeInTheDocument())
 })
 
 test('«🎁 Бонусы как в супермаркете»: руководителю, пока бонусы выключены; «Не сейчас» — больше не показываем', async () => {

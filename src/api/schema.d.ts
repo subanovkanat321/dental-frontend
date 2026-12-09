@@ -13194,6 +13194,7 @@ export interface components {
             hour?: number;
             prepTip?: boolean;
             aftercareTips?: boolean;
+            twoDays?: boolean;
         };
         AutoRemindersControllerAutoRemindersView: {
             enabled: boolean;
@@ -13204,6 +13205,7 @@ export interface components {
             hours: number[];
             prepTip: boolean;
             aftercareTips: boolean;
+            twoDays: boolean;
         };
         AuditControllerSettingsChange: {
             disabled: string[];
