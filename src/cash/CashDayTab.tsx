@@ -82,6 +82,12 @@ export function CashDayTab({ me }: { me: Me }) {
               <dt><span className="cash-sign" aria-hidden="true">+</span>Оплаты наличными</dt>
               <dd>{somText(d.cashInSom)}</dd>
             </div>
+            {d.cashGoodsSom > 0 && (
+              <div>
+                <dt><span className="cash-sign" aria-hidden="true">+</span>Товары наличными</dt>
+                <dd aria-label="Товары наличными">{somText(d.cashGoodsSom)}</dd>
+              </div>
+            )}
             <div>
               <dt><span className="cash-sign" aria-hidden="true">−</span>Расходы наличными</dt>
               <dd>{somText(d.expensesSom)}</dd>
@@ -203,6 +209,23 @@ export function CashDayTab({ me }: { me: Me }) {
             </>
           )}
 
+          {/* Товары (V380, «＋ Товар» в оплате): не выручка приёмов и не процент врача — своей строкой; в ящик — наличные */}
+          {(d.goods?.length ?? 0) > 0 && (
+            <>
+              <h3>Товары · {somText(d.goodsSom)}</h3>
+              <ul className="cash-day-list" aria-label="Товары">
+                {d.goods!.map((g) => (
+                  <li key={g.id}>
+                    <span className="when num">{g.at ? timeOf(g.at) : ''}</span>
+                    <span className="what">{g.name} × {g.qty}{g.method !== 'CASH' ? <span className="hint"> · {METHOD_TEXT[g.method ?? ''] ?? g.method}, не в ящик</span> : null}
+                      {g.by ? <span className="hint"> · {g.by}</span> : null}</span>
+                    <span className="sum num">+{somText(g.amountSom)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
           <button type="button" className="link" onClick={() => setPrinting(true)}>🖨 Печать отчёта</button>
           {printing && (
             <PrintSheet title="Касса за день" onClose={() => setPrinting(false)}>
@@ -278,6 +301,7 @@ function CashDaySheet({ d }: { d: Day }) {
         <tbody>
           <tr><td>Было утром</td><td className="r">{d.openingSom != null ? signed(d.openingSom) : 'не указано'}</td></tr>
           {METHODS.map(([k, t]) => <tr key={k}><td>Приход: {t.toLowerCase()}{k === 'TRANSFER' ? ' (Mbank и др.)' : ''}</td><td className="r">{somText(d.inByMethod?.[k] ?? 0)}</td></tr>)}
+          {d.goodsSom > 0 && <tr><td>Товары{d.goodsSom > d.cashGoodsSom ? ` (наличными ${somText(d.cashGoodsSom)})` : ''}</td><td className="r">{somText(d.goodsSom)}</td></tr>}
           <tr><td>Расходы наличными</td><td className="r">−{somText(d.expensesSom)}</td></tr>
           {d.cashRefundsSom > 0 && <tr><td>Возвраты пациентам наличными</td><td className="r">−{somText(d.cashRefundsSom)}</td></tr>}
           <tr><td>Положили в кассу</td><td className="r">{somText(d.depositsSom)}</td></tr>

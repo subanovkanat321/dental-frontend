@@ -179,11 +179,11 @@ const REPORT: View = {
   current: {
     month: '2026-11', revenueSom: 130000, debtSom: 2000, costsSom: 21800, profitSom: 31700, rentReceivedSom: 30500, booked: 4, done: 4,
     cancelled: 0, noShow: 0, noShowPercent: 0, newPatients: 1, returningPatients: 3, avgCheckSom: 32500, doctorsLoadPercent: 60,
-    independent: true, incomeSom: 53500, incomeNotReceivedSom: 23000, rentUnpaidDoctors: 1,
+    independent: true, incomeSom: 53500, incomeNotReceivedSom: 23000, rentUnpaidDoctors: 1, goodsSom: 0,
   },
   previous: {
     month: '2026-10', revenueSom: 50000, debtSom: 0, costsSom: 0, profitSom: 47500, rentReceivedSom: 0, booked: 1, done: 1, cancelled: 0,
-    noShow: 0, newPatients: 1, returningPatients: 0, independent: true, incomeSom: 47500, incomeNotReceivedSom: 47500, rentUnpaidDoctors: 2,
+    noShow: 0, newPatients: 1, returningPatients: 0, independent: true, incomeSom: 47500, incomeNotReceivedSom: 47500, rentUnpaidDoctors: 2, goodsSom: 0,
   },
   doctors: [
     { doctorId: 1, name: 'Айгерим Садыкова', revenueSom: 60000, previousRevenueSom: 50000, dueSom: 27500, receivedSom: 27500 },

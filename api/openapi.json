@@ -255,6 +255,43 @@
         }
       }
     },
+    "/api/supplies/{id}/sale-price" : {
+      "put" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "price",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoodsControllerPrice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/supplies/{id}/owner" : {
       "put" : {
         "tags" : [ "supply-controller" ],
@@ -17543,6 +17580,74 @@
         }
       }
     },
+    "/api/appointments/{id}/goods" : {
+      "get" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "sales",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsServiceSaleView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "sell",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoodsControllerSell"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsServiceSaleView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/dictation/parse" : {
       "post" : {
         "tags" : [ "visit-dictation-controller" ],
@@ -23874,6 +23979,36 @@
         }
       }
     },
+    "/api/appointments/{id}/goods/options" : {
+      "get" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "options",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsServiceGoods"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/deposit/receipt" : {
       "get" : {
         "tags" : [ "deposit-controller" ],
@@ -25084,6 +25219,36 @@
         }
       }
     },
+    "/api/goods-sales/{saleId}" : {
+      "delete" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "cancel_2",
+        "parameters" : [ {
+          "name" : "saleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsServiceSaleView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
@@ -25107,7 +25272,7 @@
     "/api/clinic/pay/requests/{id}" : {
       "delete" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "cancel_2",
+        "operationId" : "cancel_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25624,6 +25789,10 @@
           "tooth" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "preliminary" : {
+            "type" : "boolean",
+            "description" : "true — предварительный диагноз; нет — окончательный"
           }
         },
         "required" : [ "code" ]
@@ -25920,9 +26089,21 @@
           "expiresOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "salePriceSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "id", "low", "minQuantity", "quantity" ]
+      },
+      "GoodsControllerPrice" : {
+        "properties" : {
+          "salePriceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "SupplyControllerOwner" : {
         "properties" : {
@@ -29683,6 +29864,21 @@
           },
           "reason" : {
             "type" : "string"
+          },
+          "wantDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantServiceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "wantTime" : {
+            "type" : "string"
           }
         }
       },
@@ -29764,6 +29960,27 @@
           },
           "mine" : {
             "type" : "boolean"
+          },
+          "wantDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantDoctorName" : {
+            "type" : "string"
+          },
+          "wantServiceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wantServiceName" : {
+            "type" : "string"
+          },
+          "wantOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "wantTime" : {
+            "type" : "string"
           }
         },
         "required" : [ "channel", "createdAt", "createdByName", "due", "id", "mine", "overdue", "responsibleId", "responsibleName", "status", "statusTitle", "updatedAt" ]
@@ -31786,6 +32003,41 @@
         },
         "required" : [ "amountSom", "id" ]
       },
+      "CashDaysGoodsLine" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amountSom", "id", "qty" ]
+      },
       "CashDaysMovement" : {
         "properties" : {
           "id" : {
@@ -31935,9 +32187,23 @@
           "cashRefundsSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "goods" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CashDaysGoodsLine"
+            }
+          },
+          "goodsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "cashGoodsSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "cashInSom", "cashRefundsSom", "closed", "closingSom", "depositsSom", "expensesSom", "inSom", "withdrawalsSom" ]
+        "required" : [ "cashGoodsSom", "cashInSom", "cashRefundsSom", "closed", "closingSom", "depositsSom", "expensesSom", "goodsSom", "inSom", "withdrawalsSom" ]
       },
       "CareMemoControllerMemo" : {
         "properties" : {
@@ -38075,6 +38341,60 @@
           }
         },
         "required" : [ "inChair", "version" ]
+      },
+      "GoodsControllerSell" : {
+        "properties" : {
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          }
+        }
+      },
+      "GoodsServiceSaleView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cancellable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "amountSom", "cancellable", "id", "priceSom", "qty" ]
       },
       "VisitDictationControllerText" : {
         "properties" : {
@@ -46197,9 +46517,13 @@
           "rentUnpaidDoctors" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "goodsSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "booked", "cancelled", "debtSom", "done", "independent", "month", "newPatients", "noShow", "rentReceivedSom", "rentUnpaidDoctors", "returningPatients", "revenueSom" ]
+        "required" : [ "booked", "cancelled", "debtSom", "done", "goodsSom", "independent", "month", "newPatients", "noShow", "rentReceivedSom", "rentUnpaidDoctors", "returningPatients", "revenueSom" ]
       },
       "MonthReportView" : {
         "properties" : {
@@ -46477,9 +46801,13 @@
           "patients" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "preliminary" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "code", "count", "patients", "title" ]
+        "required" : [ "code", "count", "patients", "preliminary", "title" ]
       },
       "DemoControllerRoleChoice" : {
         "properties" : {
@@ -47193,6 +47521,29 @@
           }
         },
         "required" : [ "amountSom", "id" ]
+      },
+      "GoodsServiceGoods" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "priceSom", "quantity" ]
       },
       "CareMemosAppointmentMemo" : {
         "properties" : {

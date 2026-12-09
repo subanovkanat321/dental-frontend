@@ -193,6 +193,9 @@ export const server = setupServer(
   http.get('*/api/service-types/popular', () => HttpResponse.json({ ids: [] } satisfies Schemas['ServiceTypeControllerPopular'])),
   http.get('*/api/service-types/group-guess', () => HttpResponse.json({ group: 'OTHER' } satisfies Schemas['ServiceTypeControllerGroupGuess'])),
   http.get('*/api/appointments/:id/payments', () => HttpResponse.json([])),
+  // «＋ Товар» в оплате (V380): по умолчанию ничего не продано и товаров нет
+  http.get('*/api/appointments/:id/goods', () => HttpResponse.json([] satisfies Schemas['GoodsServiceSaleView'][])),
+  http.get('*/api/appointments/:id/goods/options', () => HttpResponse.json([] satisfies Schemas['GoodsServiceGoods'][])),
   http.get('*/api/waitlist', () => HttpResponse.json([])),
   // Шаг 6Б: окна для листа ожидания и кто подходит — по умолчанию никого; именинников нет, авто-поздравление выключено
   http.get('*/api/waitlist/windows', () => HttpResponse.json([] satisfies Schemas['WaitlistWindowsFreeWindow'][])),
