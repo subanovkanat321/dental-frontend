@@ -354,6 +354,14 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .doctor-link-status li { display: flex; gap: 8px; align-items: baseline; }
 .doctor-link-status li > span:first-child { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; }
 .doctor-link-status li.ok > span:first-child { background: var(--ok-bg); color: var(--ok-ink); }
+.rx-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.rx-templates { display: flex; flex-wrap: wrap; gap: 6px; }
+.rx-row { border: 0; margin: 0; padding: 0 0 8px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 64px auto; gap: 6px; align-items: center; }
+.rx-row .rx-how { grid-column: 1 / 4; }
+@media (max-width: 480px) {
+.rx-row { grid-template-columns: minmax(0, 1fr) 72px; }
+.rx-row .rx-how { grid-column: 1 / -1; }
+}
 
 /* ── из ui-v2.css ── */
 .ui-v2 body { background: var(--v2-page); }
