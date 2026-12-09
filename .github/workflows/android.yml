@@ -76,7 +76,7 @@ jobs:
           aab=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$aab"
           ls -l "$aab" android/app/build/outputs/apk/debug/app-debug.apk
-          echo "Пакет kg.tish.app, versionCode ${{ github.run_number }}, versionName $(grep -o 'versionName "[^"]*"' android/app/build.gradle)"
+          echo "Пакет kg.tish.app, versionCode ${{ github.run_number }}, versionName $(grep -o 'versionName "[^"]*"' android/app/build.gradle | cut -d'"' -f2)"
           if jarsigner -verify "$aab" 2>/dev/null | grep -q "jar verified"; then
             echo "AAB подписан ключом загрузки — можно загружать в Google Play"
           else
