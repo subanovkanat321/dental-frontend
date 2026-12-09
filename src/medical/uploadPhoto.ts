@@ -21,3 +21,20 @@ export async function uploadPatientPhoto(patientId: number, file: Blob, { kind, 
   if (takenOn) form.append('takenOn', takenOn)
   return upload<FileView>(`/api/patients/${patientId}/files`, form)
 }
+
+/**
+ * PDF (скан, заключение КТ) — как есть, без уменьшения и без миниатюры: в списке у него значок. Вид «Фото зубов» для PDF не
+ * бывает — тогда «Документ» (фото зубов идут в «до / после»).
+ */
+export async function uploadPatientPdf(patientId: number, file: File, { kind, caption, takenOn }: {
+  kind: NonNullable<FileView['kind']>
+  caption?: string
+  takenOn?: string
+}): Promise<FileView> {
+  const form = new FormData()
+  form.append('file', file, 'document.pdf')
+  form.append('kind', kind === 'PHOTO' ? 'OTHER' : kind)
+  if (caption) form.append('caption', caption)
+  if (takenOn) form.append('takenOn', takenOn)
+  return upload<FileView>(`/api/patients/${patientId}/files`, form)
+}

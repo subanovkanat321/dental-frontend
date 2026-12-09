@@ -23,12 +23,12 @@ function touchScreen(touch: boolean) {
 afterEach(() => vi.unstubAllGlobals())
 
 function backend() {
-  const sent: { kind: FormDataEntryValue | null; name: string }[] = []
+  const sent: { kind: FormDataEntryValue | null; name: string; thumb?: boolean }[] = []
   server.use(
     http.get('*/api/patients/2/files', () => HttpResponse.json([] satisfies Schemas['PatientFilesView'][])),
     http.post('*/api/patients/2/files', async ({ request }) => {
       const form = await request.formData()
-      sent.push({ kind: form.get('kind'), name: (form.get('file') as File).name })
+      sent.push({ kind: form.get('kind'), name: (form.get('file') as File).name, thumb: form.has('thumb') })
       return HttpResponse.json({ id: 99, kind: 'XRAY', canDelete: true, sizeBytes: 3 } satisfies Schemas['PatientFilesView'], { status: 201 })
     }),
     http.get('*/api/clinic/post-ai', () => HttpResponse.json({ available: false, on: false })),
@@ -62,9 +62,9 @@ test('телефон: три кнопки — «Камера» сразу кам
   expect(gallery).not.toHaveAttribute('capture')
   expect(gallery).toHaveAttribute('multiple')
   const file = within(block).getByLabelText('Файлы снимков')
-  // Сервер берёт только картинки — PDF в «Файле» не предлагаем
+  // Сервер берёт картинки и PDF (V353 бэкенда) — PDF только в «Файле», не в камере и галерее
   expect(file.getAttribute('accept')).toContain('image/jpeg')
-  expect(file.getAttribute('accept')).not.toContain('pdf')
+  expect(file.getAttribute('accept')).toContain('application/pdf')
   expect(file).not.toHaveAttribute('capture')
   expect(file).toHaveAttribute('multiple')
   expect(within(block).getByText('📷 Камера')).toBeInTheDocument()
@@ -89,13 +89,13 @@ test('компьютер: без «Камеры» — одна кнопка «В
   expect(within(block).queryByLabelText('Сфотографировать снимок')).not.toBeInTheDocument()
   expect(within(block).queryByLabelText('Фото из галереи')).not.toBeInTheDocument()
   expect(within(block).getByText('📎 Выбрать файлы')).toBeInTheDocument()
-  expect(within(block).getByText('или перетащите снимки сюда')).toBeInTheDocument()
+  expect(within(block).getByText('или перетащите снимки и PDF сюда')).toBeInTheDocument()
 
   await userEvent.upload(within(block).getByLabelText('Файлы снимков'), photo('s-kompyutera.jpg'))
   await waitFor(() => expect(sent).toHaveLength(1))
 
-  // Перетащили два снимка и PDF: PDF сервер не примет — уходят только картинки
-  const files = [photo('pano.jpg'), photo('kt.png', 'image/png'), new File(['%PDF'], 'zakl.pdf', { type: 'application/pdf' })]
+  // Перетащили два снимка и Word: Word сервер не примет — уходят только картинки (PDF — принимает, отдельный тест)
+  const files = [photo('pano.jpg'), photo('kt.png', 'image/png'), new File(['PK'], 'zakl.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })]
   const dataTransfer = { types: ['Files'], files, dropEffect: 'none' }
   const over = createEvent.dragOver(block)
   Object.defineProperty(over, 'dataTransfer', { value: dataTransfer })
@@ -108,8 +108,25 @@ test('компьютер: без «Камеры» — одна кнопка «В
   expect(sent.slice(1).map((s) => s.kind)).toEqual(['XRAY', 'XRAY'])
   expect(await within(block).findByRole('status')).toHaveTextContent('Загружено: 2')
 
-  // Одни PDF — ничего не уходит, подсказка
+  // Один Word — ничего не уходит, подсказка
   fireEvent.drop(block, { dataTransfer: { types: ['Files'], files: [files[2]] } })
   expect(await within(block).findByRole('status')).toHaveTextContent('Нужна картинка')
   expect(sent).toHaveLength(3)
+})
+
+test('PDF: как есть, без миниатюры; «Фото зубов» для PDF — «Документ»; в списке — значок «PDF»', async () => {
+  touchScreen(false)
+  const sent = backend()
+  server.use(http.get('*/api/patients/2/files', () => HttpResponse.json([
+    { id: 7, kind: 'OTHER', caption: 'Заключение КТ', canDelete: true, sizeBytes: 3, contentType: 'application/pdf' },
+  ] satisfies Schemas['PatientFilesView'][])))
+  const block = renderFiles()
+  expect(await within(block).findByRole('button', { name: 'Открыть PDF в новой вкладке: Заключение КТ' })).toHaveTextContent('PDF')
+  // PDF «Отправить пациенту» не предлагаем: бот и страница ссылки показывают картинку
+  expect(within(block).queryByRole('button', { name: /Отправить пациенту/ })).not.toBeInTheDocument()
+
+  await userEvent.click(within(block).getByRole('button', { name: '📷 Фото зубов' }))
+  await userEvent.upload(within(block).getByLabelText('Файлы снимков'), photo('kt.pdf', 'application/pdf'))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ kind: 'OTHER', thumb: false })
 })

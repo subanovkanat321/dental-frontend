@@ -28147,6 +28147,9 @@
           "linkUntil" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "contentType" : {
+            "type" : "string"
           }
         },
         "required" : [ "canDelete", "id", "sizeBytes" ]

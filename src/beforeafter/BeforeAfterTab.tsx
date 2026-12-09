@@ -1,5 +1,6 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { isPdfView } from '../medical/pdf'
 
 import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
 import { DoctorFilter } from '../layout/DoctorFilter'
@@ -273,7 +274,7 @@ function NewWork({ me, patient, onPatient }: { me: Me; patient: Picked | null; o
       </section>
     )
   }
-  const photos = (files.data ?? []).filter((f) => f.kind === 'PHOTO' && !isComposite(f))
+  const photos = (files.data ?? []).filter((f) => f.kind === 'PHOTO' && !isComposite(f) && !isPdfView(f))
   return (
     <section className="card-block" aria-label="Новая работа">
       <div className="ba-drop-head">
