@@ -83,7 +83,7 @@ test('«Задачи»: счётчик просроченных, группы, �
   const { calls } = backend([overdue, today, later])
   renderApp()
   // Число у подраздела — мои просроченные, заметное
-  await userEvent.click(await findSub('Задачи: просрочено — 1'))
+  await userEvent.click(await findSub('Задачи: ждут — 1'))
   const overdueGroup = await screen.findByRole('region', { name: 'Просрочено' })
   expect(overdueGroup).toHaveTextContent('Перезвонить после удаления')
   expect(overdueGroup).toHaveTextContent('пациент: Айгуль Т.')
@@ -169,7 +169,7 @@ test('«Ближайшее: завтра 11:30» у задачи с пациен
       patient: { id: 2, fullName: 'Айгуль Т.', phone: '996700333444', telegram: false } }] satisfies Schemas['TaskSlotsTaskSlot'][])
   }))
   renderApp()
-  await userEvent.click(await findSub('Задачи: просрочено — 1'))
+  await userEvent.click(await findSub('Задачи: ждут — 1'))
   const group = await screen.findByRole('region', { name: 'Просрочено' })
   const link = await within(group).findByRole('button', { name: 'Записать на ближайшее: завтра 11:30 — Перезвонить после удаления' })
   expect(link).toHaveTextContent('Ближайшее: завтра 11:30')

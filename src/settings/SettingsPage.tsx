@@ -55,6 +55,7 @@ const VisitChecklistPage = lazy(() => import('./VisitChecklistPage').then((m) =>
 const VisitEditPage = lazy(() => import('./VisitEditPage').then((m) => ({ default: m.VisitEditPage })))
 const ChairsPage = lazy(() => import('./ChairsPage').then((m) => ({ default: m.ChairsPage })))
 const SettingsHome = lazy(() => import('./SettingsHome').then((m) => ({ default: m.SettingsHome })))
+const BeforeAfterTab = lazy(() => import('../beforeafter/BeforeAfterTab').then((m) => ({ default: m.BeforeAfterTab })))
 const SurveyPage = lazy(() => import('../survey/SurveyPage').then((m) => ({ default: m.SurveyPage })))
 
 type Me = Schemas['BookingViewsMe']
@@ -77,6 +78,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   services: (t) => clinic('services', t),
   hours: () => (me, back) => <WorkTimePage me={me} onBack={back} initial="hours" />,
   chairs: () => (me, back) => <ChairsPage me={me} onBack={back} />,
+  beforeafter: (t) => (me, back) => <div className="settings"><SubHeader title={t} onBack={back} /><BeforeAfterTab me={me} /></div>,
   shifts: () => (me, back) => <WorkTimePage me={me} onBack={back} initial="shifts" />,
   timeoff: () => (me, back) => <WorkTimePage me={me} onBack={back} initial="timeoff" />,
   reminder: () => (me, back) => <ReminderTextPage me={me} onBack={back} />,

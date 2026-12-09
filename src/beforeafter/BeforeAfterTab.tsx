@@ -1,5 +1,5 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { isPdfView } from '../medical/pdf'
 
 import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
@@ -7,6 +7,8 @@ import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading, Spinner } from '../layout/Loading'
+import { PhotoPick } from '../layout/PhotoPick'
+import { usePhonePick } from '../lib/phonePick'
 import { isAssistant, myDoctorDefault } from '../lib/roles'
 import { shortDate, shortDayTitle, timeOf, todayIn } from '../lib/time'
 import { PublicationBlock } from '../medical/BeforeAfter'
@@ -26,7 +28,7 @@ type Part = 'sort' | 'new' | 'works'
 const PARTS: [Part, string][] = [['sort', 'Разложить фото'], ['new', 'Новая работа'], ['works', 'Работы']]
 
 /**
- * «Пациенты → До и после» (2026-12-07): фото с фотоаппарата за день — по пациентам (по времени съёмки и приёмам врача),
+ * «Клиника → До и после» (2026-12-07; до 2026-12-09 — «Пациенты → До и после»): фото с фотоаппарата за день — по пациентам (по времени съёмки и приёмам врача),
  * «Новая работа» — тот же конструктор «до / после», что в медкарте (PublicationBlock), и «Работы» — готовые картинки
  * клиники. Права — как у медкарты: сервер отдаёт только тех пациентов, чью медкарту сотрудник видит.
  */
@@ -101,11 +103,7 @@ function PhotoSorter({ me }: { me: Me }) {
     const read = await Promise.all(fresh.map(async (file) => ({ file, local: await readShotTime(file) })))
     setShots((all) => [...all, ...read])
   }
-  const pick = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])]
-    e.target.value = ''
-    if (files.length) void add(files)
-  }
+  const phone = usePhonePick()
   const withFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files')
   const dragOver = (e: DragEvent) => {
     if (!withFiles(e)) return
@@ -152,19 +150,15 @@ function PhotoSorter({ me }: { me: Me }) {
       <div className="ba-drop-head">
         <div>
           <h2>Разложить фото по пациентам</h2>
-          <p className="hint small">Перетащите сюда фото с фотоаппарата за день (JPEG). По времени съёмки Tish найдёт, кто был у врача, и разложит фото по пациентам.</p>
+          <p className="hint small">{phone ? 'Выберите фото за день (JPEG) или снимите сейчас.' : 'Перетащите сюда фото с фотоаппарата за день (JPEG).'} По
+            времени съёмки Tish найдёт, кто был у врача, и разложит фото по пациентам.</p>
         </div>
         {doctors.length > 1 && (
           <DoctorFilter label="Чьи приёмы" value={doctorId} all={false} onChange={setDoctorId} options={doctorOptions(doctors, { me })} />
         )}
       </div>
-      <div className="upload-pick">
-        <label className="btn primary">
-          📎 Выбрать фото
-          <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple className="sr-only" aria-label="Фото с фотоаппарата" onChange={pick} />
-        </label>
-        <span className="hint small">или перетащите всю пачку сюда</span>
-      </div>
+      <PhotoPick label="Фото с фотоаппарата" cameraLabel="Снять фото камерой" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+        button="Выбрать фото" dropHint="или перетащите всю пачку сюда" onFiles={(files) => void add(files)} />
       {skipped.raw > 0 && <p className="ba-warning" role="alert">{RAW_TEXT}. Пропущено: {skipped.raw}</p>}
       {skipped.other > 0 && <p className="hint">Пропущено не фото: {skipped.other}</p>}
       {doctorId == null && shots.length > 0 && <p className="error">Нет врача для подбора приёмов — выберите пациентов вручную.</p>}

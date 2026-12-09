@@ -9,7 +9,7 @@ import { BookedTab, type BookedFilter } from './BookedTab'
 import { BirthdayList } from './Birthdays'
 import { RecallTab, WaitlistTab } from './WaitlistTab'
 import { ComebackTab, type BookPreset } from './ComebackTab'
-import { QuestionPanel, QuestionsTab } from './QuestionsTab'
+import { QuestionPanel } from './QuestionsTab'
 import { SectionTitle } from '../layout/section'
 import { useSection } from '../layout/useSection'
 import { canEditServices, isAssistant, myDoctorDefault } from '../lib/roles'
@@ -21,7 +21,7 @@ import { isUiV2 } from '../lib/uiVersion'
 import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
 import { Select } from '../layout/Select'
-import { Loading, Spinner } from '../layout/Loading'
+import { Spinner } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
 import { PatientTableHead, PatientTableRow } from './PatientTable'
 import { sortRows, type Sort, type SortBy } from './patientSort'
@@ -30,14 +30,9 @@ import { usePatientTags } from '../tags/tags'
 import { seesPatientMoney } from '../lib/roles'
 import { TasksTab } from '../tasks/TasksTab'
 import { RatingsTab } from './RatingsTab'
-import { OpinionsTab } from './OpinionsTab'
-import { BeforeAfterTab } from '../beforeafter/BeforeAfterTab'
+import { PatientQuestionsTab } from './PatientQuestionsTab'
 import { NoBotTab } from './NoBotTab'
-import { CallbacksList } from '../schedule/Callbacks'
-import { MissedWhatsApp } from './MissedWhatsApp'
 import { DuplicatePairs } from './Duplicates'
-import { useLeads } from './leadsApi'
-import { todayIn } from '../lib/time'
 import { useDismissedPairs, useDuplicatePairs } from './duplicatesModel'
 import { FamiliesList } from './FamiliesList'
 import { useFamilyRows } from './family'
@@ -67,7 +62,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   me: Me
   /** «Записать»: preset — врач и услуга из «Позвать снова → Отменили» */
   onBook: (p: Patient, preset?: BookPreset) => void
-  /** «Перезвонить → Записать»: «Новая запись» в «Расписании» с этим обращением */
+  /** «Задачи → 📞 Перезвонить → Записать»: «Новая запись» в «Расписании» с этим обращением */
   onBookLead?: (leadId: number) => void
   initialPatient?: number
   /** Кнопка уведомления «Открыть вопрос» — вкладка «Вопросы» с этим вопросом */
@@ -92,7 +87,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
   const { sub, subTitle } = useSection('patients', me)
-  const tab = sub as 'all' | 'booked' | 'waitlist' | 'calls' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings' | 'opinions' | 'beforeafter'
+  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings'
   const close = useCallback(() => setSelected(null), [])
   // Вопрос пациента справа (вкладка «Вопросы»); открыли карточку пациента — вопрос закрываем, и наоборот
   const [question, setQuestion] = useState<number | null>(initialQuestion ?? null)
@@ -212,16 +207,14 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         </PageHead>
         {tab === 'booked' && <BookedTab me={me} initial={initialBooked} onOpenAppointment={onOpenAppointment} />}
         {tab === 'waitlist' && <WaitlistTab me={me} onOpen={setSelected} onBook={onBook} />}
-        {tab === 'calls' && <CallsTab onBookLead={onBookLead} />}
         {/* «🎂 Дни рождения» (2026-12-02): подразделом, а не кнопкой «🎂 Сегодня» над списком — число видно в меню */}
         {tab === 'birthdays' && <section className="card-block" aria-label="Дни рождения сегодня"><BirthdayList onOpen={setSelected} /></section>}
         {tab === 'recall' && <RecallTab onOpen={setSelected} onBook={onBook} />}
-        {tab === 'questions' && <QuestionsTab selected={question} onOpen={(id) => { setSelected(null); setQuestion(id) }} />}
-        {tab === 'tasks' && <TasksTab onOpenPatient={setSelected} onBook={onBook} initialTask={initialTask} initialDraft={initialTaskDraft} />}
+        {tab === 'questions' && <PatientQuestionsTab me={me} selected={question} onOpen={(id) => { setSelected(null); setQuestion(id) }} />}
+        {tab === 'tasks' && <TasksTab onOpenPatient={setSelected} onBook={onBook} initialTask={initialTask} initialDraft={initialTaskDraft}
+          onBookLead={isAssistant(me) ? undefined : (id) => onBookLead?.(id)} />}
         {tab === 'ratings' && <RatingsTab me={me} onOpenAppointment={onOpenAppointment} onOpenPatient={setSelected} />}
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
-        {tab === 'opinions' && <OpinionsTab me={me} />}
-        {tab === 'beforeafter' && <BeforeAfterTab me={me} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
         {tab === 'all' && !dupsOnly && !familiesOnly && money && (
           <BalanceChips counts={counts.data} value={balance} onChange={setBalance} />
@@ -286,14 +279,3 @@ function BalanceChips({ counts, value, onChange }: {
 }
 
 /** «Пациенты → Перезвонить» (2026-12-03): обращения «Не записался» и перезвоны на сегодня и просроченные — бывшая строка внизу дня. */
-function CallsTab({ onBookLead }: { onBookLead?: (leadId: number) => void }) {
-  const leads = useLeads(true)
-  if (leads.isPending) return <Loading />
-  if (leads.error) return <p className="error" role="alert">{leads.error.message}</p>
-  return (
-    <section className="card-block" aria-label="Перезвонить">
-      <MissedWhatsApp />
-      <CallbacksList leads={leads.data} date={todayIn()} onBook={(l) => onBookLead?.(l.id)} />
-    </section>
-  )
-}

@@ -15,20 +15,26 @@ import { TaskRow } from './TaskRow'
 import { useSearchIntent } from '../search/intent'
 import type { BookPreset } from '../patients/ComebackTab'
 import { presetAt } from '../lib/nearest'
+import { CallbacksSection } from '../schedule/Callbacks'
 import './tasks.css'
 
 /** Сколько держать «Вернуть» после галочки. */
 export const UNDO_MS = 6000
 
 /**
- * «Пациенты → Задачи»: открытые задачи группами по сроку — «Просрочено» (красным), «Сегодня», «Позже», «Без срока»;
+ * «Пациенты → Задачи»: сверху — кому перезвонить по обращениям (schedule/Callbacks, с 2026-12-09), ниже открытые задачи группами по сроку — «Просрочено» (красным), «Сегодня», «Позже», «Без срока»;
  * внизу свёрнуто «Выполненные» (последние 100). Галочка слева — выполнить, «Вернуть» — несколько секунд после неё
  * и в «Выполненных». «Мои / Все» — чьи задачи; «＋ Задача» — справа в шапке.
  */
-export function TasksTab({ onOpenPatient, onBook, initialTask, initialDraft }: {
+export function TasksTab({ onOpenPatient, onBook, onBookLead, initialTask, initialDraft }: {
   onOpenPatient?: (patientId: number) => void
   /** «Ближайшее: завтра 11:30» у задачи с пациентом — «Новая запись» на это время */
   onBook?: (p: Schemas['PatientView'], preset?: BookPreset) => void
+  /**
+   * Есть — сверху «📞 Перезвонить»: обращения «Не записался» (бывшая вкладка «Перезвонить», 2026-12-09); «Записать» —
+   * «Новая запись» с этим обращением. Нет (ассистент: обращений ему сервер не отдаёт) — только задачи
+   */
+  onBookLead?: (leadId: number) => void
   /** Кнопка «Открыть» под напоминанием в боте — эта задача */
   initialTask?: number
   /** «✏️ Изменить» под карточкой помощника в боте — новая задача с этими полями */
@@ -102,6 +108,7 @@ export function TasksTab({ onOpenPatient, onBook, initialTask, initialDraft }: {
           <button type="button" className="link" onClick={() => { status.mutate({ id: undo.id, done: false }); setUndo(null) }}>Вернуть</button>
         </div>
       )}
+      {onBookLead && <CallbacksSection onBook={(l) => onBookLead(l.id)} />}
       {(status.error ?? remove.error) && <p className="error" role="alert">{(status.error ?? remove.error)!.message}</p>}
       {open.isPending && <Loading />}
       {open.error && <p className="error">{open.error.message}</p>}

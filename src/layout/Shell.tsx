@@ -113,7 +113,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // пока не пришёл — судим по врачам и регистратуре из me. «Задачи» — только если у врача есть открытые
   const team = useAssignees(leanOf(me, null) === 'solo').data?.length
   const lean = leanOf(me, team)
-  const hasTasks = (useTasks({ status: 'OPEN', mine: true }, lean != null).data?.length ?? 0) > 0
+  const openTasks = useTasks({ status: 'OPEN', mine: true }, lean != null).data?.length ?? 0
   const sections = useMemo(() => sectionsOf(me), [me])
   // Демо-клиника (lib/demo.ts): без плашки профиля и опросов — у гостя нет своего профиля
   const [demo] = useState(isDemoSession)
@@ -132,10 +132,10 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   }).data?.length === 0
   // Работы, у которых срок у техника прошёл, — красным у «Лаборатории» (2026-12-03; ушли из «Склада» вместе с разделом)
   const labOverdue = useLabOverdue(Boolean(me.doctor))
-  // Запросы «Второе мнение» города без нашего ответа — красным у «Пациенты → Запросы» (с 2026-12-03; раньше серым)
+  // Запросы «Второе мнение» города без нашего ответа — красным у «Пациенты → Вопросы» (с 2026-12-09; раньше своя вкладка «Запросы»)
   const opinions = useOpinionCount(Boolean(me.doctor)).data?.count ?? 0
-  // Кому перезвонить сегодня (обращения «Не записался») — красным у «Пациенты → Перезвонить» (с 2026-12-03; раньше у «Расписания»)
-  const callbacks = useLeadAttention(Boolean(me.doctor)).data?.attention ?? 0
+  // Кому перезвонить сегодня (обращения «Не записался») — красным у «Пациенты → Задачи» (с 2026-12-09; раньше вкладка «Перезвонить»)
+  const callbacks = useLeadAttention(Boolean(me.doctor) && !isAssistant(me)).data?.attention ?? 0
   // «Платформа»: обращения клиник без ответа, заявки, оплаты на проверке — красным (platform/attention.ts)
   const platformCounts = usePlatformAttention(me)
   // Лист ожидания, дни рождения, «Попросите оценку» — что считается и когда красное: patientsCounts.ts
@@ -145,8 +145,10 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // вкладки и тостом, когда приходит новая (NewRequestToast); то же число — у «Пациенты → Записаны» (patientsCounts.ts)
   const requests = useRequestCount(Boolean(me.doctor)).data?.count
   useRequestsTitle(requests ?? 0)
-  const counts: Counts = { schedule: requests ?? 0, 'patients/questions': questions, 'patients/tasks': overdueTasks, 'stock/purchase': toOrder, 'patients/opinions': opinions,
-    'patients/calls': callbacks, lab: labOverdue, ...patientsCounts.counts, ...platformCounts }
+  // Без команды «Задачи» видны, только когда есть что делать: свои задачи или кому перезвонить (nav.ts hiddenLean)
+  const hasTasks = openTasks > 0 || callbacks > 0
+  const counts: Counts = { schedule: requests ?? 0, 'patients/questions': questions + opinions, 'patients/tasks': overdueTasks + callbacks, 'stock/purchase': toOrder,
+    lab: labOverdue, ...patientsCounts.counts, ...platformCounts }
   const loudKey = patientsCounts.loud.join(' ')
   const loud = useMemo<ReadonlySet<string>>(() => (loudKey ? new Set([...LOUD, ...loudKey.split(' ')]) : LOUD), [loudKey])
   // Открытый подраздел каждого раздела (адрес или последний открытый) и пункт «Настроек»

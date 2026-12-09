@@ -13,7 +13,7 @@ import { exifDateTime, shotTimeOf } from './exif'
 import { bishkekMs, groupShots, isRaw, visitAt, visitsFor, type Visit } from './sorting'
 
 /**
- * «Пациенты → До и после»: время съёмки из EXIF, подбор приёма по времени, группы, RAW, загрузка в файлы пациентов,
+ * «Клиника → До и после» (до 2026-12-09 — в «Пациентах»): время съёмки из EXIF, подбор приёма по времени, группы, RAW, загрузка в файлы пациентов,
  * «Новая работа» и «Работы». Пациенты и фото вымышленные; сжатие (`resizePhoto`) подменено.
  */
 vi.mock('../medical/thumb', () => ({ resizePhoto: (file: Blob) => Promise.resolve(file) }))
@@ -150,6 +150,25 @@ test('пачку с фотоаппарата раскладывает по пр�
   expect(uploads.filter((u) => u.patient === 11).map((u) => u.takenOn)).toEqual([DAY, DAY])
   // Загруженное ушло из списка, пропущенное (Бакыт) осталось
   expect(within(zone).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['15:00 · Бакыт Вымышленный'])
+})
+
+test('телефон: «📷 Снять» и «🖼 Из галереи / файлов» вместо системной кнопки, без «перетащите»; компьютер — «📎 Выбрать фото»', async () => {
+  backend()
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('coarse'), media: query, addEventListener() {}, removeEventListener() {}, onchange: null,
+    addListener() {}, removeListener() {}, dispatchEvent: () => false,
+  }))
+  renderTab({ ...me, admin: false })
+  const zone = screen.getByRole('region', { name: 'Разложить фото по пациентам' })
+  expect(within(zone).getByLabelText('Снять фото камерой')).toHaveAttribute('capture', 'environment')
+  const gallery = within(zone).getByLabelText('Фото с фотоаппарата')
+  expect(gallery).not.toHaveAttribute('capture')
+  expect(gallery).toHaveAttribute('multiple')
+  expect(within(zone).getByText('📷 Снять')).toBeInTheDocument()
+  expect(within(zone).getByText('🖼 Из галереи / файлов')).toBeInTheDocument()
+  expect(zone).not.toHaveTextContent(/перетащите/i)
+  expect(zone).toHaveTextContent('Выберите фото за день (JPEG) или снимите сейчас.')
+  vi.unstubAllGlobals()
 })
 
 test('руководитель без кресла выбирает врача, чьи приёмы смотреть', async () => {

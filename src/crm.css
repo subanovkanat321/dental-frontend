@@ -407,8 +407,9 @@
 .upload .segments { min-width: 260px; }
 /* «Снимки и фото»: телефон — «Камера», «Галерея», «Файл» в одну строку ровными кнопками; компьютер — одна кнопка */
 .upload-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.upload-pick.touch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-.upload-pick.touch .btn { min-height: 44px; padding: 0 6px; white-space: nowrap; }
+/* Телефон (layout/PhotoPick, 2026-12-09): «📷 Снять» по размеру, «🖼 Из галереи / файлов» — остаток строки */
+.upload-pick.touch { display: grid; grid-template-columns: auto minmax(0, 1fr); width: 100%; }
+.upload-pick.touch .btn { min-height: 44px; padding: 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Тащат файлы на блок — пунктирная рамка: «бросайте сюда» */
 .drop-over { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: var(--r-md); }
 @media (max-width: 760px) {
@@ -2831,6 +2832,7 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
   .nav-sheet-item.first > .sub-ico { color: var(--accent-ink); }
   .nav-sheet-check { flex: none; color: var(--accent-ink); font-weight: 700; }
   .nav-sheet-card .nav-group { margin: 10px 12px 2px; }
+  .nav-sheet-end { height: 8px; flex: none; }
   .nav-sheet-row { border-radius: var(--r-md); }
   .nav-sheet-row.first { margin-bottom: 4px; background: var(--accent-soft); }
   .nav-sheet-row.first > .nav-sheet-item.first { margin-bottom: 0; background: none; }

@@ -88,6 +88,11 @@ test('телефон: над страницей — строка «Пациен�
   const lit = within(sheet).getByRole('menuitem', { name: 'Записаны · открыт сейчас' })
   expect(lit).toHaveAttribute('aria-current', 'page')
   expect(lit).toHaveFocus()
+  // Открытый — заливкой и ✓, подсказка остаётся своя (2026-12-09: раньше «Открыт сейчас» заменял описание)
+  expect(lit.querySelector('.nav-sheet-hint')).toHaveTextContent('У кого есть запись')
+  // Две группы по смыслу: списки сверху, «Ответить и сделать» — ниже; запас в конце — над нижним меню
+  expect([...sheet.querySelectorAll('.nav-group')].map((g) => g.textContent)).toEqual(['Списки пациентов', 'Ответить и сделать'])
+  expect(sheet.lastElementChild).toHaveClass('nav-sheet-end')
   expect(await within(sheet).findByRole('menuitem', { name: 'Вопросы: 2 без ответа' })).toBeInTheDocument()
   await userEvent.click(within(sheet).getByRole('menuitem', { name: 'Лист ожидания · 3' }))
   expect(window.location.hash).toBe('#/patients/waitlist')
@@ -99,7 +104,8 @@ test('телефон: над страницей — строка «Пациен�
   expect(rows(sheetOf('Пациенты'))).toEqual(ORDER)
 })
 
-const ORDER = ['Все', 'Записаны', 'Лист ожидания', 'Дни рождения', 'Перезвонить', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Запросы', 'До и после', 'Оценки']
+// 2026-12-09: «Перезвонить» — в «Задачах», «Запросы» — в «Вопросах», «До и после» — в «Клинике»
+const ORDER = ['Все', 'Записаны', 'Лист ожидания', 'Дни рождения', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Оценки']
 
 test('телефон: нажатие на «Касса» внизу — лист подразделов, раздел не меняется до выбора; в следующий раз последний подсвечен на своём месте', async () => {
   window.location.hash = '/schedule'

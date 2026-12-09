@@ -46,6 +46,12 @@ test('запрос без имени и телефона, фото, ответ �
   window.location.hash = '/patients/opinions'
   renderApp()
   const card = await screen.findByRole('article', { name: 'Запрос: 🔩 Имплант' })
+  // С 2026-12-09 «Запросы» — часть «Вопросов»: старый адрес открывает переключатель на «Второе мнение», число — у кнопки
+  expect(window.location.hash).toBe('#/patients/questions/opinions')
+  const kinds = screen.getByRole('group', { name: 'Откуда вопросы' })
+  expect(await within(kinds).findByRole('button', { name: 'Второе мнение: 1 без ответа' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(kinds).getByRole('button', { name: 'Из бота' })).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.queryByRole('link', { name: /^Запросы/ })).toBeNull()
   expect(within(card).getByText('Нет шестого зуба сверху, врач предложил имплант')).toBeInTheDocument()
   expect(within(card).getByText('Ждёт предложений')).toBeInTheDocument()
   expect(await within(card).findByRole('img', { name: 'Фото 1' })).toBeInTheDocument()

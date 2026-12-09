@@ -195,7 +195,7 @@ test('«Клиника» — раздел меню: подразделы о кл
   expect(window.location.hash).toBe('#/clinic')
   // Пункты — вкладками (?ui=v1) или листом «‹» экрана «внутрь» (v2, по умолчанию)
   const clinic = await findSubs('Клиника')
-  expect(clinic.titles()).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время', 'Кресла'])
+  expect(clinic.titles()).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время', 'Кресла', 'До и после'])
   // Без пункта в адресе — первый, «О клинике»
   expect(clinic.get('О клинике')).toHaveAttribute('aria-current', 'page')
   expect(await screen.findByRole('form', { name: 'О клинике' })).toBeInTheDocument()
@@ -295,7 +295,7 @@ test('старый вид (?ui=v1): у «Настроек» и «Клиники�
   const view = renderApp()
   const clinic = await tabs('Клиника')
   expect(clinic).not.toHaveClass('v2-drill')
-  expect(within(clinic).getAllByRole('link').map((a) => a.textContent)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время', 'Кресла'])
+  expect(within(clinic).getAllByRole('link').map((a) => a.textContent)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время', 'Кресла', 'До и после'])
   expect(within(clinic).getByRole('link', { name: 'Персонал' })).toHaveAttribute('aria-current', 'page')
   view.unmount()
 

@@ -15,7 +15,7 @@ type Lead = Schemas['LeadView']
 type Patient = Schemas['PatientView']
 
 /**
- * «Не записался» в «Новой записи» и «📞 Перезвонить» внизу дня (2026-11-30, вместо «Пациенты → Обращения»).
+ * «Не записался» в «Новой записи» и «📞 Перезвонить» сверху «Пациенты → Задачи» (с 2026-12-09; раньше своя вкладка).
  * Люди и номера — вымышленные (+996 700 000 0xx, как в демо).
  */
 
@@ -147,7 +147,7 @@ test('«Записать позже» в списке и «Записать» �
   )
   window.location.hash = '/patients/calls'
   renderApp()
-  const item = within(await screen.findByRole('region', { name: 'Перезвонить' })).getByRole('listitem', { name: 'Нурлан Тестов' })
+  const item = await within(await screen.findByRole('region', { name: 'Перезвонить' })).findByRole('listitem', { name: 'Нурлан Тестов' })
   expect(item).toHaveTextContent('Записать позже: Дастан Т. · Чистка · ~послезавтра, после 18:00')
   await userEvent.click(within(item).getByRole('button', { name: 'Записать' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
@@ -164,7 +164,7 @@ test('ассистенту переключателя «Не записался�
   expect(within(panel).queryByRole('switch', { name: /Не записался/ })).toBeNull()
 })
 
-test('«Пациенты → Перезвонить» → список: «Позвонить», «Не записался» → «Не дозвонились» на завтра, «Закрыть»', async () => {
+test('«Пациенты → Задачи» → «📞 Перезвонить»: «Позвонить», «Не записался» → «Не дозвонились» на завтра, «Закрыть»', async () => {
   const yesterday = slotInstant(addDays(todayIn(), -1), 11 * 60)
   const sent = backend({ leads: [
     lead(1, { patientId: 7, patientName: 'Нурлан Тестов', callbackAt: yesterday, due: true, overdue: true, wish: 'Спросил цену' }),
@@ -172,11 +172,12 @@ test('«Пациенты → Перезвонить» → список: «Поз
     // На послезавтра — сегодня не показываем
     lead(3, { fullName: 'Бакыт', callbackAt: slotInstant(addDays(todayIn(), 2), 600) }),
   ] })
-  window.location.hash = '/patients/calls'
+  window.location.hash = '/patients/tasks'
   renderApp()
-  // С 2026-12-03 — своя вкладка в «Пациентах», в расписании строки нет
+  // С 2026-12-09 — блок сверху «Задач» (раньше своя вкладка «Перезвонить»)
   const dialog = await screen.findByRole('region', { name: 'Перезвонить' })
-  const first = within(dialog).getByRole('listitem', { name: 'Нурлан Тестов' })
+  const first = await within(dialog).findByRole('listitem', { name: 'Нурлан Тестов' })
+  expect(within(dialog).getByRole('heading', { name: /📞 Перезвонить/ })).toHaveTextContent('2')
   expect(first).toHaveTextContent('Спросил цену')
   expect(within(first).getByText(/вчера, 11:00/)).toHaveClass('overdue')
   expect(within(first).getByRole('link', { name: 'Позвонить: Нурлан Тестов' })).toHaveAttribute('href', 'tel:+996700000001')
@@ -220,14 +221,15 @@ test('«Записать» из списка — «Новая запись» н�
   expect(created).toEqual([expect.objectContaining({ patientId: 7, fromLeadId: 5 })])
 })
 
-test('старая закладка #/patients/leads — расписание со списком «📞 Перезвонить»; подраздела «Обращения» нет', async () => {
+test.each(['/patients/leads', '/patients/calls', '/schedule/calls'])('старый адрес %s (вкладка «Перезвонить», окно в расписании) — «Задачи» с обращениями', async (old) => {
   backend({ leads: [lead(1, { fullName: 'Гулина', due: true, callbackAt: new Date().toISOString() })] })
-  window.location.hash = '/patients/leads'
+  window.location.hash = old
   renderApp()
-  const dialog = await screen.findByRole('dialog', { name: '📞 Перезвонить сегодня' })
-  expect(await within(dialog).findByText('Гулина')).toBeInTheDocument()
-  expect(window.location.hash).toBe('#/schedule')
-  expect(screen.queryByRole('link', { name: /Обращения/ })).toBeNull()
+  const block = await screen.findByRole('region', { name: 'Перезвонить' })
+  expect(await within(block).findByText('Гулина')).toBeInTheDocument()
+  expect(window.location.hash).toBe('#/patients/tasks')
+  expect(screen.queryByRole('link', { name: /^Перезвонить/ })).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
 test('кому перезвонить в день: сегодня — сегодня, просроченные и новые без даты; будущий день — его; прошлый — никого', () => {
@@ -270,7 +272,7 @@ test('цепочка фокуса: имя → «Далее» → номер → 
   expect(within(panel).getByRole('button', { name: /^Записать( ·|$)/ })).toHaveFocus()
 })
 
-test('«📞 Пора перезвонить» из бота (?screen=leads) — расписание со списком', () => {
-  expect(readDeepLink('?screen=leads')).toEqual({ page: 'schedule', tab: 'calls' })
-  expect(linkHash({ page: 'schedule', tab: 'calls' })).toBe('schedule/calls')
+test('«📞 Пора перезвонить» из бота (?screen=leads) — «Пациенты → Задачи» (обращения сверху)', () => {
+  expect(readDeepLink('?screen=leads')).toEqual({ page: 'patients', tab: 'tasks' })
+  expect(linkHash({ page: 'patients', tab: 'tasks' })).toBe('patients/tasks')
 })

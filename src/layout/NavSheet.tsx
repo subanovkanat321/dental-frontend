@@ -140,7 +140,9 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
           <SubIcon page={section.key} sub={s.key} />
           <span className="nav-sheet-text">
             <span className="nav-sheet-title">{s.title}</span>
-            {(mark || s.hint) && <span className="nav-sheet-hint">{mark ? `${mark[0]!.toUpperCase()}${mark.slice(1)}` : s.hint}</span>}
+            {/* Подсказка — всегда своя (2026-12-09, владелец: «Открыт сейчас» вместо описания непонятно): открытый отмечен
+                заливкой и ✓, «открыт сейчас» — только для читалок экрана (aria-label) */}
+            {s.hint && <span className="nav-sheet-hint">{s.hint}</span>}
           </span>
           <NavCount n={n} loud={isLoud(loud, section.key, s.key)} />
           {top && <span className="nav-sheet-check" aria-hidden="true">✓</span>}
@@ -185,6 +187,9 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
             {row(s, s.key === on)}
           </Fragment>
         ))}
+        {/* Запас в конце прокрутки — высота нижнего меню (2026-12-09: последние строки уходили под плавающее меню). Отдельным
+            блоком, а не padding-bottom: у прокручиваемого grid Safari нижний отступ не всегда докручивает */}
+        <div className="nav-sheet-end" aria-hidden="true" />
       </div>
     </div>
   )

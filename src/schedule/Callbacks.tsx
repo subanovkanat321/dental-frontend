@@ -2,54 +2,37 @@ import { useState } from 'react'
 
 import { DateInput } from '../layout/DateInput'
 import { formatPhone, todayIn } from '../lib/time'
-import { callbackText, CHANNEL_TITLE, useLeadStatus, type Lead } from '../patients/leadsApi'
-import { AttentionDialog } from './AttentionDialog'
+import { callbackText, CHANNEL_TITLE, useLeads, useLeadStatus, type Lead } from '../patients/leadsApi'
 import { CALL_REASONS, callbacksOn, defaultCallbackDay, laterText, leadLate, leadName, outcome, REASON_TITLE, type Reason } from './callbacksModel'
-import { WriteButton } from '../patients/MissedWhatsApp'
+import { MissedWhatsApp, WriteButton } from '../patients/MissedWhatsApp'
 import '../patients/leads.css'
 
 /**
- * «📞 Перезвонить: N ›» — строка внизу дня (рядом с «Лист ожидания»): кому перезвонить в этот день. Вместо подраздела
- * «Пациенты → Обращения» (2026-11-30): обращения заводят прямо в «Новой записи» («Не записался»), а напоминание —
- * здесь, где регистратура и так смотрит весь день. Никого — строки нет. Есть просроченные (leadLate) — строка красная;
- * число тех же обращений — красным у «Расписания» в меню (2026-12-03).
+ * «📞 Перезвонить» сверху «Пациенты → Задачи» (с 2026-12-09; раньше своя вкладка «Перезвонить», ещё раньше — строка внизу дня
+ * и окно в расписании). Владелец: «врач сразу перезвонит в WhatsApp и не станет карточку создавать; если занят — прямо в
+ * записи или задачку создать» — отдельная вкладка дублировала «Задачи». Обращения «Не записался» (и «Записать позже» с
+ * врачом, услугой и днём) — здесь, одним местом: «Позвонить», «Написать», «Записать», «Не записался», «Закрыть». Нет
+ * никого — блока нет, только «📞 Пропущенный в WhatsApp». Ассистенту обращений нет (сервер — 403): блок не зовут.
  */
-export function CallbacksLine({ count, late = false, onOpen }: { count: number; late?: boolean; onOpen: () => void }) {
-  if (count === 0) return null
+export function CallbacksSection({ onBook }: { onBook: (lead: Lead) => void }) {
+  const leads = useLeads(true)
+  const count = leads.data ? callbacksOn(leads.data, todayIn()).length : 0
   return (
-    <button type="button" className={late ? 'waiting-line callbacks-line late' : 'waiting-line callbacks-line'} onClick={onOpen}
-      aria-label={`Перезвонить: ${count}${late ? ', есть давно ждущие' : ''}`}>
-      <span aria-hidden="true">📞</span> Перезвонить: {count}
-      <span className="waiting-line-go" aria-hidden="true">›</span>
-    </button>
+    <section className="calm-day callbacks-block" aria-label="Перезвонить">
+      {leads.error && <p className="error" role="alert">{leads.error.message}</p>}
+      {count > 0 && (
+        <>
+          <h3>📞 Перезвонить <span className="hint">{count}</span></h3>
+          <CallbacksList leads={leads.data!} date={todayIn()} onBook={onBook} />
+        </>
+      )}
+      <MissedWhatsApp />
+    </section>
   )
 }
 
-/**
- * Список «Перезвонить» нижним листом: у каждого — «Позвонить» (номер набирается), «Записать» («Новая запись» на него;
- * после записи обращение «Записан» само), «Не записался» (что ответил и когда перезвонить) и «Закрыть» (больше не
- * напоминать: обращение остаётся в истории пациента).
- */
-export function CallbacksDialog({ leads, date, onBook, onClose }: {
-  leads: readonly Lead[]
-  date: string
-  onBook: (lead: Lead) => void
-  onClose: () => void
-}) {
-  const today = todayIn()
-  return (
-    <AttentionDialog title={`📞 Перезвонить${date === today ? ' сегодня' : ''}`} labelId="callbacks-title" onClose={onClose}>
-      <CallbacksList leads={leads} date={date} onBook={onBook} />
-    </AttentionDialog>
-  )
-}
-
-/**
- * Список «Перезвонить» на день (и просроченные): позвонить, записать, «Не записался», закрыть. С 2026-12-03 живёт во
- * вкладке «Пациенты → Перезвонить» (владелец: «на главной заявка „Перезвонить“ — убери, пусть будут в своих вкладках»);
- * окно CallbacksDialog — для старой ссылки #/schedule/calls.
- */
-export function CallbacksList({ leads, date, onBook }: { leads: readonly Lead[]; date: string; onBook: (lead: Lead) => void }) {
+/** Список «Перезвонить» на день (и просроченные): позвонить, записать, «Не записался», закрыть. */
+function CallbacksList({ leads, date, onBook }: { leads: readonly Lead[]; date: string; onBook: (lead: Lead) => void }) {
   const list = callbacksOn(leads, date)
   const [open, setOpen] = useState<number | null>(null)
   const status = useLeadStatus()
@@ -57,7 +40,7 @@ export function CallbacksList({ leads, date, onBook }: { leads: readonly Lead[];
     <>
       {list.length === 0 && <p className="tone-ok" role="status">Перезванивать некому ✓</p>}
       {status.error && <p className="error" role="alert">{status.error.message}</p>}
-      <ul className="callbacks attention-scroll">
+      <ul className="callbacks">
         {list.map((l) => {
           const who = leadName(l, formatPhone)
           const fresh = l.channel === 'WHATSAPP' && l.patientId == null ? 'новый' : null

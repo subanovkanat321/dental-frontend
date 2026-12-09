@@ -40,7 +40,7 @@ export function recentItems(index: SearchItem[]): SearchItem[] {
 /** «Часто нужно» — первые дела роли; чего у роли нет, пропускаем. */
 const POPULAR: Record<'admin' | 'reception' | 'doctor' | 'assistant' | 'platform', string[]> = {
   admin: ['a:new-appointment', 's:cash/salary', 's:cash/expenses', 's:clinic/staff', 's:clinic/services', 's:settings/messages/reminder', 's:clinic/hours'],
-  reception: ['a:new-appointment', 's:patients/booked', 's:patients/calls', 'a:pay', 's:patients/waitlist', 's:clinic/hours', 'a:new-patient'],
+  reception: ['a:new-appointment', 's:patients/booked', 's:patients/tasks', 'a:pay', 's:patients/waitlist', 's:clinic/hours', 'a:new-patient'],
   doctor: ['a:new-appointment', 's:patients/all', 's:cash/earnings', 'p:lab', 's:settings/visits/visit-templates', 's:patients/tasks', 's:clinic/hours'],
   assistant: ['p:schedule', 's:patients/all', 's:stock/materials', 'p:lab', 'p:learn', 's:patients/recall'],
   platform: ['s:platform/clinics', 's:platform/feedback', 's:platform/analytics', 's:platform/finance', 's:platform/mailing', 's:platform/health'],

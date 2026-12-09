@@ -62,14 +62,14 @@ export const P = {
 
 /** Рисунок каждого подраздела: раздел → ключ подраздела (как в `subsOf`). Новый подраздел — сюда же (тест `subIcons.test`). */
 export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
-  patients: { all: P.list, booked: P.calendarCheck, waitlist: P.hourglass, calls: P.phoneIn, birthdays: P.gift, comeback: P.comeback, dropped: P.dropped, groups: P.people, nobot: P.plane, recall: P.tooth, questions: P.chat, tasks: P.checkList, ratings: P.star, opinions: P.note, beforeafter: P.image },
+  patients: { all: P.list, booked: P.calendarCheck, waitlist: P.hourglass, birthdays: P.gift, comeback: P.comeback, dropped: P.dropped, groups: P.people, nobot: P.plane, recall: P.tooth, questions: P.chat, tasks: P.checkList, ratings: P.star },
   cash: { money: P.banknote, day: P.coins, earnings: P.wallet, analytics: P.trend, expenses: P.receipt, debtors: P.debtor, salary: P.envelope, stats: P.bars, report: P.doc, month: P.clipCheck },
   stock: { materials: P.box, spending: P.cart, purchase: P.receipt },
   platform: {
     clinics: P.buildings, analytics: P.trend, finance: P.coins, feedback: P.chat, mailing: P.send,
     ai: P.sparkles, health: P.pulse, settings: P.sliders,
   },
-  clinic: { about: P.clinic, staff: P.people, services: P.tag, hours: P.clock, chairs: P.chair },
+  clinic: { about: P.clinic, staff: P.people, services: P.tag, hours: P.clock, chairs: P.chair, beforeafter: P.image },
   // С 2026-11-26 — 6 пунктов с вкладками (settings/items)
   settings: { main: P.checkList, messages: P.bell, attract: P.megaphone, documents: P.clipList, visits: P.layers, patients: P.tag, account: P.sliders },
 }
@@ -82,7 +82,7 @@ export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
  */
 export const SUB_TONES: Partial<Record<Page, Record<string, string>>> = {
   settings: { main: 'clinic', messages: 'stock', attract: 'instagram', documents: 'memo', visits: 'schedule', patients: 'patients', account: 'settings' },
-  clinic: { about: 'clinic', staff: 'patients', services: 'stock', hours: 'schedule', chairs: 'learn' },
+  clinic: { about: 'clinic', staff: 'patients', services: 'stock', hours: 'schedule', chairs: 'learn', beforeafter: 'instagram' },
   platform: {
     clinics: 'platform', analytics: 'patients', finance: 'finance', feedback: 'support', mailing: 'schedule',
     ai: 'ai', health: 'logout', settings: 'settings',

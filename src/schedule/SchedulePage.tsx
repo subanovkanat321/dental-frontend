@@ -33,9 +33,6 @@ import { colorOf as doctorColor, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, NoteToast } from './BookedToast'
 import { RequestsBanner } from './RequestsBanner'
-import { CallbacksDialog } from './Callbacks'
-import { useLeads, type Lead } from '../patients/leadsApi'
-import { itemOf } from '../lib/route'
 import { QuickMenu } from './QuickMenu'
 import { DoctorCalendar } from './DoctorCalendar'
 import { PaintSwitch } from './PaintSwitch'
@@ -172,23 +169,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   // «Не записался» в «Новой записи» — тост «Сохранено: перезвонить завтра»
   const [note, setNote] = useState<string | null>(null)
   const hideNote = useCallback(() => setNote(null), [])
-  // «📞 Перезвонить» (2026-11-30, вместо «Пациенты → Обращения»): кому перезвонить в этот день — строкой внизу дня.
-  // Ассистенту обращений нет (сервер — 403); врачу сервер отдаёт только его обращения
-  const leads = useLeads(!isAssistant(me))
-  const [callsOpen, setCallsOpen] = useState(false)
-  // #/schedule/calls — кнопка «Открыть» под «📞 Пора перезвонить» и старая закладка «Пациенты → Обращения»: сегодня и
-  // список открыт; адрес — обратно на #/schedule (обновление страницы список снова не откроет)
-  useEffect(() => {
-    const check = () => {
-      if (itemOf('schedule') !== 'calls') return
-      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/schedule`)
-      setDate(todayIn())
-      setCallsOpen(true)
-    }
-    check()
-    window.addEventListener('hashchange', check)
-    return () => window.removeEventListener('hashchange', check)
-  }, [])
   // Ассистент видит только своих врачей (V68): чужие расписания ему не нужны
   const clinicDoctors = (me.doctors ?? []).filter((d) => d.active !== false && (!isAssistant(me) || me.assistantOf!.includes(d.id)))
   // Порядок колонок, чипов и выбора врача: свой на устройстве (окно «Порядок врачей»), а если его нет —
@@ -428,21 +408,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   }
   // «Новая запись» из поиска по приложению (src/search)
   useSearchIntent('new-appointment', newHere)
-  // «Записать» из списка «📞 Перезвонить»: «Новая запись» на карточку обращения (или имя и номер); после записи сервер
-  // отметит обращение «Записан» (fromLeadId)
-  const bookLead = (l: Lead) => {
-    const first = firstBookable()
-    if (!first) return
-    setCallsOpen(false)
-    // «Записать позже» (V383): врач, услуга и примерный день из обращения — если к врачу можно записать и день не прошёл
-    const wanted = l.wantDoctorId != null ? bookable.find((d) => d.id === l.wantDoctorId) : undefined
-    const day = l.wantOn && l.wantOn >= today ? l.wantOn : date < today ? today : date
-    const slot: Slot = { doctorId: wanted?.id ?? first.id, date: day, minutes: null, soft: wanted == null, serviceId: l.wantServiceId ?? undefined }
-    if (l.patientId != null) {
-      setSide({ kind: 'new', slot, leadId: l.id, patient: { id: l.patientId, fullName: l.patientName ?? l.fullName ?? '', phone: l.phone, telegram: false } })
-    } else setSide({ kind: 'new', slot, leadId: l.id, contact: { fullName: l.fullName ?? '', phone: l.phone ?? '' } })
-  }
-  // «📞 Перезвонить» с 2026-12-03 — во вкладке «Пациенты → Перезвонить» (владелец: «на главной — убери»); окно — по старой ссылке
 
   // Широкий экран: справа от сетки — сводка дня (кто следующий, что требует внимания, свободное время).
   // Открыли карточку приёма — она встаёт на это место; ноутбук поуже — сводка рядом над сеткой, как была
@@ -894,7 +859,6 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
           onLeadSaved={(text) => { setSide(null); setNote(text) }} />
       )}
       {note && <NoteToast text={note} onClose={hideNote} />}
-      {callsOpen && <CallbacksDialog leads={leads.data ?? []} date={date} onBook={bookLead} onClose={() => setCallsOpen(false)} />}
       {booked && <BookedToast appointment={booked} onClose={hideBooked}
         onOpen={() => { setSide({ kind: 'appointment', id: booked.id, fallback: booked }); setBooked(null) }} />}
       {quick && (

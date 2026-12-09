@@ -16,7 +16,7 @@ import { waitlistAction } from './patientsCounts'
 
 /**
  * Необработанные обращения красными числами (2026-12-03, владелец: «обращения легко забываются, и в платформе тоже»):
- * заявки к подтверждению — у «Записаны», «Запросы» — красным, кому перезвонить — у «Пациенты → Перезвонить», заявки «Подберите
+ * заявки к подтверждению — у «Записаны», «Второе мнение» — у «Вопросов» красным, кому перезвонить — у «Пациенты → Задачи», заявки «Подберите
  * мне время» — в «Лист ожидания»; у «Платформы» — обращения клиник без ответа, заявки и оплаты. Ответили — гаснет.
  * Данные вымышленные.
  */
@@ -43,7 +43,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-test('клиника: заявки у «Записаны», «Запросы» и «Перезвонить» — красные, сумма у «Пациентов»', async () => {
+test('клиника: заявки у «Записаны», «Второе мнение» — у «Вопросов», перезвоны — у «Задач»: красные, сумма у «Пациентов»', async () => {
   server.use(
     http.get('*/api/appointments/requests/count', () => HttpResponse.json({ count: 2 })),
     http.get('*/api/clinic/opinions/count', () => HttpResponse.json({ count: 1 })),
@@ -54,10 +54,12 @@ test('клиника: заявки у «Записаны», «Запросы» �
   const row = await tabs('Пациенты')
   const booked = await within(row).findByRole('link', { name: 'Записаны: заявок ждут подтверждения — 2' })
   expect(within(booked).getByText('2')).not.toHaveClass('quiet')
-  const opinions = await within(row).findByRole('link', { name: 'Запросы: 1 без ответа' })
-  expect(within(opinions).getByText('1')).not.toHaveClass('quiet')
-  const calls = await within(row).findByRole('link', { name: 'Перезвонить: ждут звонка — 3' })
-  expect(within(calls).getByText('3')).not.toHaveClass('quiet')
+  // С 2026-12-09 «Запросы» — часть «Вопросов», «Перезвонить» — блок «Задач»: числа — в их сумме
+  const questions = await within(row).findByRole('link', { name: 'Вопросы: 1 без ответа' })
+  expect(within(questions).getByText('1')).not.toHaveClass('quiet')
+  const tasks = await within(row).findByRole('link', { name: 'Задачи: ждут — 3' })
+  expect(within(tasks).getByText('3')).not.toHaveClass('quiet')
+  expect(within(row).queryByRole('link', { name: /^Запросы|^Перезвонить/ })).toBeNull()
   expect(await within(nav()).findByLabelText('Пациенты: новое — 6')).not.toHaveClass('quiet')
   // «Расписание»: перезвоны — в «Пациентах»; число у раздела — только заявки на запись (2026-12-03), красным
   expect(await within(nav()).findByLabelText('Расписание: заявок ждут подтверждения — 2')).not.toHaveClass('quiet')
@@ -73,7 +75,7 @@ test('подтвердили заявки и перезвонили — числ
   window.location.hash = '/patients/all'
   const client = renderWith(me)
   await within(await tabs('Пациенты')).findByRole('link', { name: 'Записаны: заявок ждут подтверждения — 1' })
-  await within(await tabs('Пациенты')).findByRole('link', { name: 'Перезвонить: ждут звонка — 1' })
+  await within(await tabs('Пациенты')).findByRole('link', { name: 'Задачи: ждут — 1' })
 
   server.use(
     http.get('*/api/appointments/requests/count', () => HttpResponse.json({ count: 0 })),
@@ -91,7 +93,8 @@ test('ничего не ждёт — красных чисел нет', async ()
   renderWith(me)
   const row = await tabs('Пациенты')
   expect(await within(row).findByRole('link', { name: 'Записаны' })).toBeInTheDocument()
-  expect(within(row).getByRole('link', { name: 'Запросы' })).toBeInTheDocument()
+  expect(within(row).getByRole('link', { name: 'Вопросы' })).toBeInTheDocument()
+  expect(within(row).getByRole('link', { name: 'Задачи' })).toBeInTheDocument()
   expect(within(nav()).queryByLabelText(/Расписание:/)).toBeNull()
 })
 

@@ -39,7 +39,12 @@ export const PLATFORM_MOVED: Record<string, string> = {
  * «Бросили лечение» и «Группы» стали карточками вкладки «Позвать снова» (2026-11-24): старые адреса (закладки, плитки
  * «Аналитики», советы) — сюда; карточка — третий кусок адреса ({@link comebackCardInHash}).
  */
-const PATIENTS_MOVED: Record<string, string> = { dropped: 'patients/comeback/dropped', groups: 'patients/comeback' }
+export const PATIENTS_MOVED: Record<string, string> = {
+  dropped: 'patients/comeback/dropped', groups: 'patients/comeback',
+  // 2026-12-09 (владелец: «пройдись по вкладкам и расположи по смыслу», «убери дубли»): «Перезвонить» и старые «Обращения» —
+  // в «Задачи» (обращения сверху списка), «Запросы» — в «Вопросы» на «Второе мнение», «До и после» — в «Клинику»
+  calls: 'patients/tasks', leads: 'patients/tasks', opinions: 'patients/questions/opinions', beforeafter: 'clinic/beforeafter',
+}
 
 /** Совсем старые разделы (закладки до «Настроек»): «Команда», «Аккаунт». */
 const OLD: Record<string, string> = { team: 'clinic/staff', account: 'help/support' }
@@ -59,8 +64,8 @@ export function hashParts(): [string, string | undefined] {
   else if (name === 'clinic' && (item === 'doctors' || item === 'members')) to = 'clinic/staff'
   else if (name === 'platform' && item && PLATFORM_MOVED[item]) to = `platform/${PLATFORM_MOVED[item]}`
   else if (name === 'patients' && item && PATIENTS_MOVED[item]) to = PATIENTS_MOVED[item]
-  // «Пациенты → Обращения» убрали (2026-11-30): старая закладка — расписание со списком «📞 Перезвонить»
-  else if (name === 'patients' && item === 'leads') to = 'schedule/calls'
+  // Окно «📞 Перезвонить» в расписании (кнопка бота «Пора перезвонить», старые закладки) — с 2026-12-09 те же обращения в «Задачах»
+  else if (name === 'schedule' && item === 'calls') to = 'patients/tasks'
   // «Склад → Лаборатория» стала своим разделом (2026-12-03, аудит: под «Складом» её не находили): закладки, руководство
   else if (name === 'stock' && item === 'lab') to = 'lab'
   // «Касса → Статистика» убрали (2026-12-05): неявки — в «Аналитике», оценки — «Пациенты → Оценки»
@@ -166,6 +171,20 @@ export function setSettingsTabInHash(item: string, tab: string): void {
   const [name, sub] = window.location.hash.replace(/^#\/?/, '').split('/')
   if (name !== 'settings' || (sub && sub !== item)) return
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/settings/${item}/${tab}`)
+}
+
+/** «Вопросы»: какие открыты — «Второе мнение» (#/patients/questions/opinions) или из бота (без третьего куска). */
+export function questionsKindInHash(): 'opinions' | null {
+  hashParts()
+  const [name, item, kind] = window.location.hash.replace(/^#\/?/, '').split('/')
+  return name === 'patients' && item === 'questions' && kind === 'opinions' ? 'opinions' : null
+}
+
+/** Переключили «Из бота / Второе мнение» — адрес заменой: обновили страницу — тот же список. */
+export function setQuestionsKindInHash(kind: 'bot' | 'opinions'): void {
+  const [name, item] = window.location.hash.replace(/^#\/?/, '').split('/')
+  if (name !== 'patients' || (item && item !== 'questions')) return
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/patients/questions${kind === 'opinions' ? '/opinions' : ''}`)
 }
 
 /** Карточка «Позвать снова» из адреса: #/patients/comeback/dropped → 'dropped'; нет — null. */

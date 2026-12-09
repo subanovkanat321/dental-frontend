@@ -110,10 +110,11 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'shifts') return { page: 'clinic', tab: 'shifts' }
   // «Для пациента»: 3D-атлас и презентации
   if (screen === 'learn') return { page: 'learn' }
-  // «📞 Пора перезвонить по обращению» (бот или push): сегодня в расписании, список «📞 Перезвонить» открыт
-  if (screen === 'leads') return { page: 'schedule', tab: 'calls' }
+  // «📞 Пора перезвонить по обращению» (бот или push): с 2026-12-09 — «Пациенты → Задачи», обращения сверху списка
+  if (screen === 'leads') return { page: 'patients', tab: 'tasks' }
   // Напоминание о задаче (бот или push): «Пациенты → Задачи»
   // «💬 Новый запрос на второе мнение» (бот или push): «Пациенты → Запросы»
+  // с 2026-12-09 «Запросы» — часть «Вопросов» (переключатель «Второе мнение»): адрес #/patients/opinions ведёт туда (lib/route)
   if (screen === 'opinions') return { page: 'patients', tab: 'opinions' }
   // «Открыть лист ожидания» под заявкой «Подберите мне время» (V289 бэкенда)
   if (screen === 'waitlist') return { page: 'patients', tab: 'waitlist' }

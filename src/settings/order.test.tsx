@@ -58,19 +58,20 @@ test('роли: каждый видит те же пункты, что и ран
   // Врач без прав админа: без сообщений пациентам, меток и скидок, «Клиники в Tish»; внутри пунктов — только его вкладки
   expect(await flat(doctor)).toEqual(['Главное', 'Привлечение пациентов', 'Документы для пациента', 'Приём'])
   document.body.innerHTML = ''
-  expect(await clinicItems(doctor)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время'])
+  expect(await clinicItems(doctor)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время', 'До и после'])
   document.body.innerHTML = ''
-  expect(await clinicItems(me)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время', 'Кресла'])
+  expect(await clinicItems(me)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время', 'Кресла', 'До и после'])
 })
 
 test('роли: ассистенту — без цен услуг и анкеты; регистратуре — услуги без анкеты', async () => {
   const flat = async (who: Me) => (await groups(who)).flatMap(([, items]) => items)
   expect(await flat(assistant)).toEqual(['Главное', 'Привлечение пациентов', 'Документы для пациента'])
   document.body.innerHTML = ''
-  expect(await clinicItems(assistant)).toEqual(['О клинике', 'Персонал', 'Рабочее время'])
+  expect(await clinicItems(assistant)).toEqual(['О клинике', 'Персонал', 'Рабочее время', 'До и после'])
   document.body.innerHTML = ''
   expect(await flat(reception)).toEqual(['Главное', 'Привлечение пациентов', 'Документы для пациента'])
   document.body.innerHTML = ''
+  // «До и после» — тем, кто видит медкарты: регистратуре без кресла — нет (как было в «Пациентах»)
   expect(await clinicItems(reception)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время'])
 })
 

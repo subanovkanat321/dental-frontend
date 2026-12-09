@@ -273,6 +273,9 @@
   }
   /* Лист подразделов — на весь экран, а не «половинкой» снизу (владелец 2026-11-30: «на всю страницу») */
   .ui-v2 .nav-sheet-card.more-card { top: calc(env(safe-area-inset-top) + 8px); max-height: none; overflow-y: auto; align-content: start; }
+  /* Конец списка — над плавающим меню: запас блоком .nav-sheet-end (меню 70px + отступ снизу), сам лист без нижнего отступа */
+  .ui-v2 .nav-sheet-card.more-card { padding-bottom: 0; }
+  .ui-v2 .nav-sheet-end { height: calc(96px + var(--v2-tab-bottom) - var(--nav-drop, 0px)); }
 
   /* Лист «Ещё»: себя — карточкой, разделы — строками с плиткой */
   .ui-v2 .more-who-btn { padding: 14px 16px; margin-bottom: 14px; border: 0; border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: none; }

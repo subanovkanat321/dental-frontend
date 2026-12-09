@@ -9,7 +9,7 @@ import { server } from '../test/server'
 import { PatientFiles } from './PatientFiles'
 
 /**
- * «Снимки и фото»: загрузка. Телефон — «Камера», «Галерея», «Файл»; компьютер — «Выбрать файлы» и перетаскивание.
+ * «Снимки и фото»: загрузка. Телефон — «📷 Снять» и «🖼 Из галереи / файлов» (layout/PhotoPick); компьютер — «Выбрать файлы» и перетаскивание.
  * Пациент вымышленный, «фото» — байты-заглушки: сжатие (`resizePhoto`) подменено.
  */
 vi.mock('./thumb', () => ({ resizePhoto: (file: Blob) => Promise.resolve(file) }))
@@ -48,7 +48,7 @@ function renderFiles() {
 
 const photo = (name = 'snimok.jpg', type = 'image/jpeg') => new File([new Uint8Array([1, 2, 3])], name, { type })
 
-test('телефон: три кнопки — «Камера» сразу камерой, «Галерея» и «Файл» — несколько фото; каждая загружает', async () => {
+test('телефон: две кнопки по-русски — «📷 Снять» сразу камерой, «🖼 Из галереи / файлов» — несколько фото и PDF; без «перетащите»', async () => {
   touchScreen(true)
   const sent = backend()
   const block = renderFiles()
@@ -57,28 +57,24 @@ test('телефон: три кнопки — «Камера» сразу кам
   expect(camera).toHaveAttribute('accept', 'image/*')
   expect(camera).toHaveAttribute('capture', 'environment')
   expect(camera).not.toHaveAttribute('multiple')
-  const gallery = within(block).getByLabelText('Фото из галереи')
-  expect(gallery).toHaveAttribute('accept', 'image/*')
+  const gallery = within(block).getByLabelText('Файлы снимков')
+  // Сервер берёт картинки и PDF (V353 бэкенда) — PDF в «Из галереи / файлов», не в камере
+  expect(gallery.getAttribute('accept')).toContain('image/jpeg')
+  expect(gallery.getAttribute('accept')).toContain('application/pdf')
   expect(gallery).not.toHaveAttribute('capture')
   expect(gallery).toHaveAttribute('multiple')
-  const file = within(block).getByLabelText('Файлы снимков')
-  // Сервер берёт картинки и PDF (V353 бэкенда) — PDF только в «Файле», не в камере и галерее
-  expect(file.getAttribute('accept')).toContain('image/jpeg')
-  expect(file.getAttribute('accept')).toContain('application/pdf')
-  expect(file).not.toHaveAttribute('capture')
-  expect(file).toHaveAttribute('multiple')
-  expect(within(block).getByText('📷 Камера')).toBeInTheDocument()
-  expect(within(block).getByText('🖼 Галерея')).toBeInTheDocument()
-  expect(within(block).getByText('📎 Файл')).toBeInTheDocument()
+  expect(within(block).getByText('📷 Снять')).toBeInTheDocument()
+  expect(within(block).getByText('🖼 Из галереи / файлов')).toBeInTheDocument()
+  // Бывшие три кнопки «Камера / Галерея / Файл» — двумя; на телефоне перетаскивать нечего
+  expect(within(block).queryByText('🖼 Галерея')).toBeNull()
+  expect(within(block).queryByText(/перетащите/)).toBeNull()
 
   await userEvent.upload(camera, photo('kamera.jpg'))
   await waitFor(() => expect(sent).toHaveLength(1))
   await userEvent.upload(gallery, [photo('a.jpg'), photo('b.png', 'image/png')])
   await waitFor(() => expect(sent).toHaveLength(3))
-  await userEvent.upload(file, photo('rentgen.png', 'image/png'))
-  await waitFor(() => expect(sent).toHaveLength(4))
   expect(sent.every((s) => s.kind === 'XRAY')).toBe(true)
-  expect(await within(block).findByRole('status')).toHaveTextContent('Загружено: 1')
+  expect(await within(block).findByRole('status')).toHaveTextContent('Загружено: 2')
 })
 
 test('компьютер: без «Камеры» — одна кнопка «Выбрать файлы» и перетаскивание на блок', async () => {
@@ -87,7 +83,6 @@ test('компьютер: без «Камеры» — одна кнопка «В
   const block = renderFiles()
 
   expect(within(block).queryByLabelText('Сфотографировать снимок')).not.toBeInTheDocument()
-  expect(within(block).queryByLabelText('Фото из галереи')).not.toBeInTheDocument()
   expect(within(block).getByText('📎 Выбрать файлы')).toBeInTheDocument()
   expect(within(block).getByText('или перетащите снимки и PDF сюда')).toBeInTheDocument()
 
