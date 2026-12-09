@@ -2144,6 +2144,7 @@ html:has(.pwa-toast) .workspace { padding-bottom: 76px; }
 .reason-chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: .93rem; cursor: pointer; }
 .reason-chip[aria-checked=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .reason-sheet .field input { font-size: 1rem; }
+.reason-next-label { margin: 4px 0 0; color: var(--hint); font-size: .88rem; font-weight: 600; }
 @media (max-width: 640px) { .reason-chip { min-height: 44px; } }
 .confirm .btn.danger { background: var(--destructive); border-color: var(--destructive); color: #fff; }
 @media (max-width: 640px) {

@@ -27,3 +27,24 @@ export function reasonLine(a: Pick<Schemas['AppointmentView'], 'status' | 'cance
   const reason = REASON_TEXT[a.cancelReason].toLowerCase()
   return `${word} · ${reason}${a.cancelNote ? ` — ${a.cancelNote}` : ''}`
 }
+
+export type NextStep = NonNullable<Schemas['AppointmentRequestsChangeStatus']['next']>
+
+/**
+ * Что дальше после отмены или неявки (2026-12-07) — в том же окне, что и причина. Делает сервер той же транзакцией:
+ * задача «Перезвонить» через 7 дней в 10:00 или строка листа ожидания к тому же врачу.
+ */
+export const NEXT_STEP_TEXT: Record<NextStep, string> = {
+  NONE: 'Ничего',
+  CALL_BACK: 'Перезвонить через 7 дней',
+  WAITLIST: 'В лист ожидания',
+}
+
+export const NEXT_STEPS: NextStep[] = ['NONE', 'CALL_BACK', 'WAITLIST']
+
+/** Подпись под отменой: «Запись отменена · задача «Перезвонить» через 7 дней». */
+export function withNextStep(label: string, next: NextStep): string {
+  if (next === 'CALL_BACK') return `${label} · задача «Перезвонить» через 7 дней`
+  if (next === 'WAITLIST') return `${label} · пациент в листе ожидания`
+  return label
+}

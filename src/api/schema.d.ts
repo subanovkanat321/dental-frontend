@@ -15339,6 +15339,8 @@ export interface components {
             /** @enum {string} */
             reason?: "CHANGED_MIND" | "DUPLICATE" | "ILL" | "OTHER_TIME" | "CLINIC" | "OTHER" | "PATIENT";
             reasonNote?: string;
+            /** @enum {string} */
+            next?: "NONE" | "CALL_BACK" | "WAITLIST";
         };
         AppointmentRequestsAddLine: {
             /** Format: int64 */

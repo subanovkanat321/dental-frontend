@@ -35831,6 +35831,10 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          },
+          "next" : {
+            "type" : "string",
+            "enum" : [ "NONE", "CALL_BACK", "WAITLIST" ]
           }
         },
         "required" : [ "status", "version" ]

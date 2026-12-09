@@ -1,25 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBack } from '../lib/back'
 import { useSwipeDown } from '../layout/useSwipeDown'
-import { CANCEL_CHOICES, NO_SHOW_CHOICES, REASON_TEXT, type CancelReason } from './cancelReasons'
+import { CANCEL_CHOICES, NEXT_STEP_TEXT, NEXT_STEPS, NO_SHOW_CHOICES, REASON_TEXT, type CancelReason, type NextStep } from './cancelReasons'
 
 /**
  * «Отменён» и «Неявка» в пилюле статуса — вместо простого вопроса: та же форма окна (компьютер — по центру,
  * телефон — лист снизу, свайп вниз — «Не отменять»), но с причинами (V235). Причину можно не выбирать — тогда
- * как раньше, просто отмена; «Другое» открывает поле «пара слов».
+ * как раньше, просто отмена; «Другое» открывает поле «пара слов». Ниже — «Что дальше» (2026-12-07): «Ничего»
+ * (по умолчанию), «Перезвонить через 7 дней» (задача) или «В лист ожидания».
  */
 export function ReasonSheet({ kind, question, ok, onPick, onClose }: {
   kind: 'CANCELLED' | 'NO_SHOW'
   question: string
   /** надпись кнопки: «Отменить запись», «Отметить неявку», «Отклонить заявку» */
   ok: string
-  onPick: (reason: CancelReason | null, note: string | null) => void
+  onPick: (reason: CancelReason | null, note: string | null, next: NextStep) => void
   onClose: () => void
 }) {
   const [reason, setReason] = useState<CancelReason | null>(null)
   const [note, setNote] = useState('')
+  const [next, setNext] = useState<NextStep>('NONE')
+  const nextId = useId()
   const box = useRef<HTMLDivElement>(null)
   const okRef = useRef<HTMLButtonElement>(null)
   const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches
@@ -56,10 +59,17 @@ export function ReasonSheet({ kind, question, ok, onPick, onClose }: {
               onChange={(e) => setNote(e.target.value)} />
           </label>
         )}
+        <p className="reason-next-label" id={nextId}>Что дальше</p>
+        <div className="reason-list" role="radiogroup" aria-labelledby={nextId}>
+          {NEXT_STEPS.map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={next === n} className="reason-chip"
+              onClick={() => setNext(n)}>{NEXT_STEP_TEXT[n]}</button>
+          ))}
+        </div>
         <div className="confirm-actions">
           <button type="button" className="btn" onClick={onClose}>{kind === 'CANCELLED' ? 'Не отменять' : 'Отмена'}</button>
           <button ref={okRef} type="button" className="btn danger"
-            onClick={() => onPick(reason, reason === 'OTHER' && note.trim() ? note.trim() : null)}>{ok}</button>
+            onClick={() => onPick(reason, reason === 'OTHER' && note.trim() ? note.trim() : null, next)}>{ok}</button>
         </div>
       </div>
     </div>,

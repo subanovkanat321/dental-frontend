@@ -117,10 +117,10 @@ export function QuickMenu({ appointment: a, me, at, onClose, ...h }: QuickHandle
       {menu && <ActionPopup label={`Действия: ${a.patient.fullName}`} title={`${timeOf(a.startAt)} · ${a.patient.fullName}`} items={items} at={at} onClose={closeMenu} />}
       {reason && (
         <ReasonSheet kind={reason} question={sheet.question} ok={sheet.ok} onClose={() => setReason(null)}
-          onPick={(r, note) => {
+          onPick={(r, note, next) => {
             const kind = reason
             setReason(null)
-            send({ kind: 'status', body: { version: a.version, status: kind, reason: r ?? undefined, reasonNote: note ?? undefined } })
+            send({ kind: 'status', body: { version: a.version, status: kind, reason: r ?? undefined, reasonNote: note ?? undefined, next: next === 'NONE' ? undefined : next } })
           }} />
       )}
       {action.error && (
