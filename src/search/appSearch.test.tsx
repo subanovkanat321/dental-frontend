@@ -66,6 +66,21 @@ test('слова по смыслу: «аренда» → Касса → Зарп
   expect(synonymCount()).toBeGreaterThan(400)
 })
 
+test('после переездов 2026-12-09: старые слова ведут на новые места', () => {
+  for (const q of ['перезвонить', 'звонки']) expect(first(admin, q)?.id, q).toBe('s:patients/tasks')
+  expect(first(admin, 'запросы')?.id).toBe('s:patients/questions')
+  // «Второе мнение» — точное название вкладки настроек (принимать ли запросы); ответы — «Вопросы», сразу следом
+  expect(search(indexOf(admin), 'второе мнение').slice(0, 2).map((r) => r.item.id)).toEqual(expect.arrayContaining(['s:patients/questions']))
+  expect(first(admin, 'до и после')?.id).toBe('s:clinic/beforeafter')
+  expect(first(admin, 'должники')?.id).toBe('s:cash/debtors')
+  // «Долг» — точное название карточки «Позвать снова → Долг»; «Касса → Должники» — рядом, во второй строке
+  expect(search(indexOf(admin), 'долг').slice(0, 2).map((r) => r.item.id)).toEqual(expect.arrayContaining(['s:cash/debtors']))
+  expect(first(admin, 'история визитов')?.title).toBe('Медкарта: анкета и карта зубов')
+  expect(first(admin, 'все разделы')?.title).toBe('Разделы на телефоне')
+  expect(search(indexOf(admin), 'ещё').slice(0, 2).map((r) => r.item.title)).toContain('Разделы на телефоне')
+  expect(first(admin, 'кто когда работает')?.id).toBe('s:clinic/hours')
+})
+
 test('английская раскладка и опечатка: «hfcgbcfybt» → Расписание, «зарпалта» → Зарплата', () => {
   expect(enToRu('hfcgbcfybt')).toBe('расписание')
   expect(first(admin, 'hfcgbcfybt')?.id).toBe('p:schedule')

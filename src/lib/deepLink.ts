@@ -8,7 +8,7 @@ import type { Schemas } from '../api/client'
  * на этого пациента, ?patientCard=ID — карточка пациента, ?question=ID — вопрос пациента, ?supply=ID — материал на складе,
  * ?screen=month-report&month=2026-11 — «Касса → Отчёт за месяц» за этот месяц;
  * ?screen=cash|stats|earnings|support|support-tickets|pay-requests|survey|shifts|learn|agreement — раздел;
- * ?screen=tasks&task=ID — «Пациенты → Задачи» (напоминание о задаче); ?screen=waitlist — «Пациенты → Лист ожидания»; ?screen=birthdays — «Пациенты → Дни рождения» (🔔 «Сегодня день рождения у N»); ?screen=leads — расписание со списком «📞 Перезвонить» (раньше «Пациенты → Обращения»); ?screen=lab&order=ID — «Склад → Лаборатория»,
+ * ?screen=tasks&task=ID — «Пациенты → Задачи» (напоминание о задаче); ?screen=waitlist — «Пациенты → Лист ожидания»; ?screen=birthdays — «Пациенты → Дни рождения» (🔔 «Сегодня день рождения у N»); ?screen=leads — «Пациенты → Задачи», блок «📞 Перезвонить» сверху (раньше расписание и «Обращения»); ?screen=lab&order=ID — «Склад → Лаборатория»,
  * этот заказ (предупреждение «завтра примерка»); ?doctor=ID — «День»
  * этого врача (уведомление о приёмах коллеги), можно вместе с ?day=tomorrow;
  * ?screen=booked&day=today|tomorrow&unconfirmed=1&doctor=ID — «Пациенты → Записаны» на этот день, только

@@ -58,7 +58,14 @@ function fakeTips(who: Me = me, start: Partial<View> = {}, groupUrl?: string) {
       return HttpResponse.json(view)
     }),
   )
-  return { calls, view: () => view }
+  /** Наступил следующий день по Бишкеку: сервер снова разрешает один показ, увиденные помнит. */
+  const nextDay = () => {
+    const d = new Date(`${view.today}T00:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + 1)
+    view = { ...view, today: d.toISOString().slice(0, 10), shownToday: false }
+    recalc()
+  }
+  return { calls, view: () => view, nextDay }
 }
 
 const card = (name: string | RegExp = 'Совет дня') => screen.findByRole('dialog', { name }, { timeout: 5000 })
@@ -93,6 +100,24 @@ test('совет показывается один раз в день: «Пон�
   await new Promise((r) => setTimeout(r, 1300))
   expect(screen.queryByRole('dialog', { name: 'Совет дня' })).not.toBeInTheDocument()
   expect(fake.calls).toEqual(['shown:drag'])
+})
+
+test('каждый день — один новый совет: три дня подряд три разных, увиденный не возвращается', async () => {
+  const fake = fakeTips()
+  const titles: string[] = []
+  for (let day = 0; day < 3; day++) {
+    if (day) fake.nextDay()
+    const app = renderApp()
+    const c = await card()
+    titles.push(within(c).getByRole('heading').textContent ?? '')
+    await userEvent.click(within(c).getByRole('button', { name: 'Понятно' }))
+    app.unmount()
+  }
+  // Сервер получил ровно по одному «показываю» в день, все разные — и запомнил их
+  expect(fake.calls).toHaveLength(3)
+  expect(new Set(fake.calls).size).toBe(3)
+  expect(new Set(titles).size).toBe(3)
+  expect(fake.view().seen).toEqual(fake.calls.map((c) => c.replace('shown:', '')))
 })
 
 test('увиденные не повторяются, чем клиника пользуется — позже; «Показать» ведёт в раздел', async () => {

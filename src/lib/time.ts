@@ -215,3 +215,9 @@ export function workHours(start?: string | null, end?: string | null): { from: n
   const e = minutesOfTime(end)
   return { from: Math.floor(s / 60), to: (Math.ceil(e / 60) + 23) % 24 }
 }
+
+/** Месяц перед этим: '2026-01' → '2025-12'. */
+export function prevMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+}

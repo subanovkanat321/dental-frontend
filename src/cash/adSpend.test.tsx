@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { server } from '../test/server'
+import { prevMonth } from '../lib/time'
 import { AdSpendTile } from './AdSpendTile'
 
 type Report = Schemas['AdSpendReport']
@@ -53,4 +54,78 @@ test('не руководитель (403) — плитки нет', async () => 
   render(<QueryClientProvider client={new QueryClient()}><AdSpendTile initialMonth="2026-11" /></QueryClientProvider>)
   await new Promise((r) => setTimeout(r, 50))
   expect(screen.queryByRole('region', { name: 'Реклама: окупаемость' })).not.toBeInTheDocument()
+})
+
+test('«Как в прошлом месяце» подставляет суммы прошлого месяца в пустые строки; сохраняет только «Сохранить»', async () => {
+  const saved: unknown[] = []
+  const months: string[] = []
+  const prev: Report = { ...report(15_000), month: '2026-10',
+    sources: [report(15_000).sources[0]!, { ...report(0).sources[1]!, spendSom: 5_000 }, report(0).sources[2]!] }
+  server.use(
+    http.get('*/api/ad-spend', ({ request }) => {
+      const month = new URL(request.url).searchParams.get('month')!
+      months.push(month)
+      return HttpResponse.json(month === '2026-10' ? prev : report(0))
+    }),
+    http.put('*/api/ad-spend', async ({ request }) => {
+      saved.push(await request.json())
+      return HttpResponse.json(report(20_000))
+    }),
+  )
+  render(<QueryClientProvider client={new QueryClient()}><AdSpendTile initialMonth="2026-11" /></QueryClientProvider>)
+  const tile = await screen.findByRole('region', { name: 'Реклама: окупаемость' })
+  await userEvent.click(within(tile).getByRole('button', { name: /Как в прошлом месяце/ }))
+  // Суммы октября — в полях, но ничего не сохранено
+  const insta = await within(tile).findByRole('textbox', { name: /Instagram, сом \(из прошлого месяца/ })
+  expect(insta).toHaveValue('15000')
+  expect(within(tile).getByRole('textbox', { name: /2ГИС, сом \(из прошлого месяца/ })).toHaveValue('5000')
+  expect(months).toEqual(['2026-11', '2026-10'])
+  expect(saved).toEqual([])
+  // Поправили одну сумму и сохранили — уходят обе
+  await userEvent.clear(insta)
+  await userEvent.type(insta, '20000')
+  await userEvent.click(within(within(tile).getByRole('group', { name: 'Суммы из прошлого месяца' })).getByRole('button', { name: 'Сохранить' }))
+  expect(await within(tile).findByRole('status')).toHaveTextContent('Затраты сохранены')
+  expect(saved).toEqual([{ month: '2026-11', sourceId: 11, amountSom: 20_000 }, { month: '2026-11', sourceId: 12, amountSom: 5_000 }])
+  expect(within(tile).queryByRole('group', { name: 'Суммы из прошлого месяца' })).not.toBeInTheDocument()
+})
+
+test('в прошлом месяце пусто — подсказка, ничего не сохраняется', async () => {
+  const saved: unknown[] = []
+  server.use(
+    http.get('*/api/ad-spend', () => HttpResponse.json(report(0))),
+    http.put('*/api/ad-spend', async ({ request }) => {
+      saved.push(await request.json())
+      return HttpResponse.json(report(0))
+    }),
+  )
+  render(<QueryClientProvider client={new QueryClient()}><AdSpendTile initialMonth="2026-11" /></QueryClientProvider>)
+  const tile = await screen.findByRole('region', { name: 'Реклама: окупаемость' })
+  await userEvent.click(within(tile).getByRole('button', { name: /Как в прошлом месяце/ }))
+  expect(await within(tile).findByRole('status')).toHaveTextContent('В прошлом месяце затрат на эти источники не вносили')
+  expect(saved).toEqual([])
+})
+
+test('прошлый месяц для января — декабрь прошлого года', () => {
+  expect(prevMonth('2026-01')).toBe('2025-12')
+  expect(prevMonth('2026-11')).toBe('2026-10')
+})
+
+test('«Отменить» убирает подставленные суммы без сохранения', async () => {
+  const saved: unknown[] = []
+  server.use(
+    http.get('*/api/ad-spend', ({ request }) =>
+      HttpResponse.json(new URL(request.url).searchParams.get('month') === '2026-10' ? { ...report(15_000), month: '2026-10' } : report(0))),
+    http.put('*/api/ad-spend', async ({ request }) => {
+      saved.push(await request.json())
+      return HttpResponse.json(report(0))
+    }),
+  )
+  render(<QueryClientProvider client={new QueryClient()}><AdSpendTile initialMonth="2026-11" /></QueryClientProvider>)
+  const tile = await screen.findByRole('region', { name: 'Реклама: окупаемость' })
+  await userEvent.click(within(tile).getByRole('button', { name: /Как в прошлом месяце/ }))
+  await within(tile).findByRole('textbox', { name: /Instagram, сом \(из прошлого месяца/ })
+  await userEvent.click(within(within(tile).getByRole('group', { name: 'Суммы из прошлого месяца' })).getByRole('button', { name: 'Отменить' }))
+  expect(within(tile).getByRole('textbox', { name: 'Затраты: 📱 Instagram, сом' })).toHaveValue('')
+  expect(saved).toEqual([])
 })

@@ -3,3 +3,7 @@
 .ad-spend-input { width: 8.5em; min-height: 32px; padding: 4px 8px; border: 1px solid var(--line-strong, var(--line)); border-radius: var(--r-sm);
   background: var(--surface); color: inherit; font: inherit; text-align: right; }
 .ad-spend-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* «Как в прошлом месяце»: подставленные суммы ещё не сохранены — поле с пунктиром, над таблицей «Сохранить / Отменить» */
+.ad-spend-input.draft { border-style: dashed; border-color: var(--accent); }
+.ad-spend-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 8px 12px;
+  border-radius: var(--r-sm); background: var(--accent-soft, var(--surface-2, var(--surface))); }

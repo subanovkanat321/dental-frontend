@@ -6,9 +6,11 @@ export type Hit = { item: SearchItem; score: number }
 /**
  * Вес места, где совпало (DESIGN поиска: точное название > начало названия > слово «по смыслу» > текст справки):
  * название экрана — до 100 (точно 100, начало 95, слово 76, опечатка ~54), путь «Касса зарплата» — до 85,
- * слово «по смыслу» — до 70, подсказка меню — до 45. Разделы руководства — ниже экранов: название до 40, текст до 18.
+ * слово «по смыслу» — до 70 (запрос целиком равен слову — 80: выше слова внутри чужого названия, аудит 2026-12-09: «долг» —
+ * «Касса → Должники», а не «Напоминание о долге»), подсказка меню — до 45. Разделы руководства — ниже экранов: название до 40,
+ * текст до 18.
  */
-const W = { title: 100, path: 85, synonym: 70, keys: 45, helpTitle: 40, helpText: 18 }
+const W = { title: 100, path: 85, synonymExact: 80, synonym: 70, keys: 45, helpTitle: 40, helpText: 18 }
 
 /** Сколько строк (кроме пациентов) показываем: около восьми — дальше глаз уже не читает. */
 export const MAX_HITS = 8
@@ -20,7 +22,8 @@ function scoreOf(item: SearchItem, tokens: string[]): number {
   let best = phraseMatch(tokens, m.title, true) * (help ? W.helpTitle : W.title)
   if (best >= (help ? W.helpTitle : W.title)) return best
   if (!help && tokens.length > 1) best = Math.max(best, phraseMatch(tokens, m.path, true) * W.path)
-  for (const s of m.synonyms) best = Math.max(best, phraseMatch(tokens, s, true) * W.synonym)
+  const whole = tokens.join(' ')
+  for (const s of m.synonyms) best = Math.max(best, s === whole ? W.synonymExact : phraseMatch(tokens, s, true) * W.synonym)
   if (m.keys) best = Math.max(best, phraseMatch(tokens, m.keys, false) * W.keys)
   // Текст справки — только по словам от трёх букв: «к», «на» нашли бы полкниги
   if (m.text && best < W.helpText && tokens.every((t) => t.length >= 3)) best = Math.max(best, phraseMatch(tokens, m.text, false) * W.helpText)
