@@ -61,6 +61,8 @@ import { addMonths, monthTitle } from './month/monthModel'
 import { useMonthData } from './month/useMonth'
 import { useSearchIntent } from '../search/intent'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
+import { canPrint } from '../print/paper'
+import { DayPrint } from './DayPrint'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -192,6 +194,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   // свой врач первым: третьему врачу на телефоне не листать вбок до своей колонки
   const [doctorOrder, setDoctorOrder] = useDoctorOrder()
   const [ordering, setOrdering] = useState(false)
+  // «🖨 Распечатать день» — лист поверх расписания (адрес не меняется: данных пациентов в URL нет)
+  const [printing, setPrinting] = useState(false)
   const doctors = orderDoctors(clinicDoctors, doctorOrder, me.doctorId)
   // Цвет врача — по списку клиники, не по порядку на экране: поменяли порядок — цвета не перепутались
   const colorOf = (d: (typeof doctors)[number]) => doctorColor(clinicDoctors, d.id)
@@ -581,6 +585,12 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                 оставляет у «Сводки дня» только значок; группа строки не делит. Пришёл без записи — «⚡ Сейчас» в «Новой записи» */}
             <div className="toolbar-actions push">
               {bookable.length > 0 && <button type="button" className="btn primary" data-tour="new-appointment" onClick={newHere}>＋ Новая запись</button>}
+              {!weekMode && !monthMode && shown.length > 0 && canPrint() && (
+                <button type="button" className="btn small toolbar-print" onClick={() => setPrinting(true)} aria-label="Распечатать день"
+                  title="Распечатать расписание дня: время, врач, кресло, пациент, услуга, телефон">
+                  <span aria-hidden="true">🖨</span><span className="toolbar-print-label"> Распечатать день</span>
+                </button>
+              )}
               {/* Открытую сводку закрывает «×» в ней самой — в шапке кнопка только чтобы вернуть */}
               {canSummary && !summary && (
                 <button type="button" className="btn small toolbar-summary" onClick={toggleSummary} aria-label="Сводка дня"
@@ -680,6 +690,10 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                 doctorName={view === 'all' ? (id) => doctors.find((d) => d.id === id)?.fullName ?? '' : undefined} />
             )}
           </div>
+        )}
+        {printing && (
+          <DayPrint date={date} appointments={loaded.filter((a) => shown.some((d) => d.id === a.doctorId))}
+            doctorName={(id) => doctors.find((d) => d.id === id)?.fullName ?? ''} onClose={() => setPrinting(false)} />
         )}
         {ordering && (
           <DoctorOrderDialog doctors={doctors} hidden={hiddenDoctors} myDoctorId={me.doctorId} colorDoctors={clinicDoctors}
