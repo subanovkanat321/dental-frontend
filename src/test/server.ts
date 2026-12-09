@@ -163,6 +163,17 @@ export const server = setupServer(
   http.get('*/api/clinic/starter', () => HttpResponse.json({ services: [], memos: [], questions: [], sources: [] })),
   http.get('*/api/families', () => HttpResponse.json([])),
   http.get('*/api/comebacks', () => HttpResponse.json({ patients: [], planSom: 0, planPatients: 0, noShows: 0, recalls: 0 })),
+  // Воронка планов лечения (волна 2): по умолчанию планов в период нет — плитки нет
+  http.get('*/api/plans/funnel', ({ request }) => {
+    const q = new URL(request.url).searchParams
+    const zero = { count: 0, som: 0, now: 0 }
+    const row = { proposed: zero, agreed: zero, inProgress: zero, completed: zero, refused: zero }
+    return HttpResponse.json({ from: q.get('from') ?? '', to: q.get('to') ?? '', clinic: row, doctors: [] } satisfies Schemas['PlanStatesFunnel'])
+  }),
+  // Прогноз выручки (волна 2): по умолчанию не руководитель — плиток нет
+  http.get('*/api/appointments/month-forecast', () => HttpResponse.json({ status: 403, title: 'Forbidden' }, { status: 403 })),
+  // Окупаемость рекламы (волна 2): по умолчанию не руководитель — плитки нет
+  http.get('*/api/ad-spend', () => HttpResponse.json({ status: 403, title: 'Forbidden' }, { status: 403 })),
   http.get('*/api/dropped', () => HttpResponse.json({ patients: [], total: 0, leftSom: 0, days: 30 } satisfies Schemas['PlanStatesBoard'])),
   // «Пациенты → Группы» (шаг 9А): по умолчанию ничего не делали — плитки в «Аналитике» нет
   // «Позвать снова»: числа карточек групп и группа карточки — пусто, пока тест не задал своё
@@ -193,6 +204,9 @@ export const server = setupServer(
   http.get('*/api/service-types/popular', () => HttpResponse.json({ ids: [] } satisfies Schemas['ServiceTypeControllerPopular'])),
   http.get('*/api/service-types/group-guess', () => HttpResponse.json({ group: 'OTHER' } satisfies Schemas['ServiceTypeControllerGroupGuess'])),
   http.get('*/api/appointments/:id/payments', () => HttpResponse.json([])),
+  // «＋ Товар» в оплате (V380): по умолчанию ничего не продано и товаров нет
+  http.get('*/api/appointments/:id/goods', () => HttpResponse.json([] satisfies Schemas['GoodsServiceSaleView'][])),
+  http.get('*/api/appointments/:id/goods/options', () => HttpResponse.json([] satisfies Schemas['GoodsServiceGoods'][])),
   http.get('*/api/waitlist', () => HttpResponse.json([])),
   // Шаг 6Б: окна для листа ожидания и кто подходит — по умолчанию никого; именинников нет, авто-поздравление выключено
   http.get('*/api/waitlist/windows', () => HttpResponse.json([] satisfies Schemas['WaitlistWindowsFreeWindow'][])),

@@ -13,6 +13,9 @@ import { TishChart } from './TishChart'
 import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
 import { ExpensivePlansTile } from './ExpensivePlansTile'
+import { PlanFunnelTile } from './PlanFunnelTile'
+import { MonthForecastTile } from './MonthForecastTile'
+import { AdSpendTile } from './AdSpendTile'
 import { BotTile } from './BotTile'
 import { GroupsTile } from './GroupsTile'
 import { ReferralTile } from '../refer/ReferralTile'
@@ -99,7 +102,12 @@ function periodNote(p: Period, today: string): string {
   return p.end > p.to ? `${days} · загрузка и конверсия — по ${datesText({ from: p.end, to: p.end })}, с уже записанным` : days
 }
 
-export function AnalyticsTab({ me, doctorId, seesAll }: { me: Me; doctorId: number | null; seesAll: boolean }) {
+export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
+  me: Me
+  doctorId: number | null
+  seesAll: boolean
+  onOpenPatient?: (patientId: number) => void
+}) {
   const today = todayIn()
   const [kind, setKind] = useState<Kind>('days30')
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -131,6 +139,8 @@ export function AnalyticsTab({ me, doctorId, seesAll }: { me: Me; doctorId: numb
         {valid && <span className="head-note" aria-label="Даты периода">{periodNote(period, today)}</span>}
       </HeadTools>
       {!valid && <p className="error">Период — до года, «с» не позже «по».</p>}
+      {/* Выручка месяца и прогноз на конец месяца (волна 2) — первым: главное число руководителя; выручка всей клиники */}
+      {seesAll && doctorId == null && <MonthForecastTile />}
       {/* «Tish принёс» (2026-12-05) — первым: сколько денег дала программа и как считали; руководителю (выручка клиники) */}
       {seesAll && doctorId == null && <TishEffect />}
       {/* «Пациенты от Tish» — одна цифра для руководителя: выручка клиники, только тому, кто видит всех врачей; помесячно —
@@ -140,11 +150,15 @@ export function AnalyticsTab({ me, doctorId, seesAll }: { me: Me; doctorId: numb
       {(doctorId == null || doctorId === me.doctorId) && <DroppedTile />}
       {/* «Дорогие планы» (All-on-4 и др.) — рядом, те же права: свои пациенты врача или вся клиника */}
       {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
+      {/* Воронка планов лечения (волна 2) — рядом, те же права; планы, начатые в период; выбран врач — его воронка */}
+      {valid && <PlanFunnelTile me={me} from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
       {/* Сколько пациентов в боте — вся клиника (ассистенту сервер считает только его врачей); выбран врач — не показываем */}
       {doctorId == null && <BotTile />}
       {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}
       {/* «Приведи друга» (2026-11-24): выручка клиники — тому, кто видит всех врачей */}
       {valid && seesAll && doctorId == null && <ReferralTile from={period.from} to={period.to} />}
+      {/* Затраты на рекламу и окупаемость по источникам (волна 2) — руководителю; свой месяц: затраты помесячные */}
+      {seesAll && doctorId == null && <AdSpendTile initialMonth={kind === 'month' ? month : today.slice(0, 7)} />}
       {/* Загрузка врачей и кресел, конверсия (шаг 5Б) — тот же период, но целиком (с записанным впереди); кто что видит — сервер */}
       {valid && <LoadReports range={{ from: period.from, to: period.end }} label={period.label} doctorId={doctorId}
         leads={(me.admin || me.reception) === true} />}

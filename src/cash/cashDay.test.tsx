@@ -27,9 +27,9 @@ function view(extra: Partial<Day> = {}): Day {
     day: todayIn(), openingSom: 2000, openingSource: 'PREVIOUS', openingFrom: '2026-11-19',
     inByMethod: { CASH: 4000, TRANSFER: 1500, CARD: 700 }, inSom: 6200, cashInSom: 4000,
     expenses: [{ id: 1, category: 'Материалы', comment: 'Перчатки', amountSom: 400 }], expensesSom: 400,
-    movements: [], depositsSom: 0, withdrawalsSom: 0, closingSom: 5600, closed: false, refunds: [], cashRefundsSom: 0, ...extra,
+    movements: [], depositsSom: 0, withdrawalsSom: 0, closingSom: 5600, closed: false, refunds: [], cashRefundsSom: 0, goods: [], goodsSom: 0, cashGoodsSom: 0, ...extra,
   }
-  return { ...v, closingSom: (v.openingSom ?? 0) + v.cashInSom - v.expensesSom - v.cashRefundsSom + v.depositsSom - v.withdrawalsSom }
+  return { ...v, closingSom: (v.openingSom ?? 0) + v.cashInSom + v.cashGoodsSom - v.expensesSom - v.cashRefundsSom + v.depositsSom - v.withdrawalsSom }
 }
 
 test('касса дня: итог столбиком, приход по способам, изъятие с причиной и закрытие дня', async () => {
@@ -125,4 +125,26 @@ test('касса дня: возврат аванса и денег за приё
   const list = within(block).getByRole('list', { name: 'Возвраты пациентам' })
   expect(list).toHaveTextContent(/Айгуль Т\. · аванс · Лечение отменили · Айгерим−3\s000 сом/)
   expect(list).toHaveTextContent(/Нурлан Т\. · за приём · Отказался от коронки · переводом, не из ящика−1\s000 сом/)
+})
+
+test('касса дня: товары — своей строкой, наличные — в ящик, перевод — только для сведения', async () => {
+  const current = view({
+    goodsSom: 7000, cashGoodsSom: 1000,
+    goods: [
+      { id: 1, name: 'Щётка зубная', qty: 2, amountSom: 1000, method: 'CASH', by: 'Айпери', at: new Date().toISOString(), appointmentId: 7 },
+      { id: 2, name: 'Ирригатор', qty: 1, amountSom: 6000, method: 'TRANSFER', at: new Date().toISOString() },
+    ],
+  })
+  server.use(http.get('*/api/cash-day', () => HttpResponse.json(current)))
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Касса дня'))
+  const block = await screen.findByRole('region', { name: 'Касса дня' })
+  // 2 000 + 4 000 + 1 000 − 400
+  expect(await within(block).findByRole('definition', { name: 'Остаток на конец' })).toHaveTextContent(/6\s600 сом/)
+  expect(within(block).getByRole('definition', { name: 'Товары наличными' })).toHaveTextContent(/1\s000 сом/)
+  const list = within(block).getByRole('list', { name: 'Товары' })
+  expect(list).toHaveTextContent(/Щётка зубная × 2 · Айпери\+1\s000 сом/)
+  expect(list).toHaveTextContent(/Ирригатор × 1 · переводом, не в ящик\+6\s000 сом/)
+  expect(within(block).getByRole('heading', { name: /Товары · 7\s000 сом/ })).toBeInTheDocument()
 })

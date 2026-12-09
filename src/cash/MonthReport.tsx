@@ -211,6 +211,10 @@ function ReportBody({ view }: { view: View }) {
     }
     if (cur.avgCheckSom != null) money.push({ label: 'Средний чек', now: cur.avgCheckSom, was: prev?.avgCheckSom ?? null, format: somText })
   }
+  // Товары (V380, «＋ Товар» в оплате) — своей строкой: не выручка приёмов и не процент врача
+  if ((cur.goodsSom ?? 0) > 0 || (prev?.goodsSom ?? 0) > 0) {
+    money.push({ label: 'Товары (продажи пациентам)', now: cur.goodsSom ?? 0, was: prev?.goodsSom ?? null, format: somText })
+  }
   const visits: Row[] = [
     { label: 'Записано', now: cur.booked, was: prev?.booked, format: count },
     { label: 'Состоялось', now: cur.done, was: prev?.done, format: count },

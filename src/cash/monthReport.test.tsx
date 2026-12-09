@@ -17,11 +17,11 @@ const NOVEMBER: View = {
   current: {
     month: '2026-11', revenueSom: 30000, debtSom: 2000, costsSom: 7000, profitSom: 23000, rentReceivedSom: 0, booked: 5, done: 3, cancelled: 1,
     noShow: 1, noShowPercent: 25, newPatients: 2, returningPatients: 1, avgCheckSom: 10000, doctorsLoadPercent: 42, chairsLoadPercent: 38,
-    independent: false, rentUnpaidDoctors: 0,
+    independent: false, rentUnpaidDoctors: 0, goodsSom: 4500,
   },
   previous: {
     month: '2026-10', revenueSom: 15000, debtSom: 0, rentReceivedSom: 0, booked: 3, done: 2, cancelled: 1, noShow: 0, noShowPercent: 0,
-    newPatients: 2, returningPatients: 0, avgCheckSom: 7500, doctorsLoadPercent: 30, independent: false, rentUnpaidDoctors: 0,
+    newPatients: 2, returningPatients: 0, avgCheckSom: 7500, doctorsLoadPercent: 30, independent: false, rentUnpaidDoctors: 0, goodsSom: 0,
   },
   doctors: [
     { doctorId: 1, name: 'Айгерим Садыкова', revenueSom: 24000, previousRevenueSom: 10000, loadPercent: 55 },
@@ -75,6 +75,8 @@ test('руководитель: прошлый месяц — плитки, вы
   const money = screen.getByRole('table', { name: 'Деньги' })
   expect(within(money).getByRole('row', { name: /^Прибыль/ })).toHaveTextContent(/23\s000 сом—/)
   expect(within(money).getByRole('row', { name: /Расходы и материалы/ })).toHaveTextContent(/7\s000 сом/)
+  // Товары (V380) — своей строкой, не в выручке
+  expect(within(money).getByRole('row', { name: /Товары \(продажи пациентам\)/ })).toHaveTextContent(/4\s500 сом/)
   // Неявок больше — это плохо: красным, хотя число выросло
   const noShow = within(screen.getByRole('table', { name: 'Приёмы и пациенты' })).getByRole('row', { name: /Доля неявок/ })
   expect(noShow.querySelector('.tone-bad')).not.toBeNull()

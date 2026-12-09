@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/supplies/{id}/sale-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["price"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/supplies/{id}/owner": {
         parameters: {
             query?: never;
@@ -2452,6 +2468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ad-spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report"];
+        put: operations["save_4"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/signup": {
         parameters: {
             query?: never;
@@ -2877,7 +2909,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["report"];
+        post: operations["report_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6980,6 +7012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/goods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sales"];
+        put?: never;
+        post: operations["sell"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/dictation/parse": {
         parameters: {
             query?: never;
@@ -7085,7 +7133,7 @@ export interface paths {
         };
         get: operations["view_6"];
         put?: never;
-        post: operations["report_1"];
+        post: operations["report_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8155,7 +8203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_2"];
+        get: operations["report_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8651,7 +8699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_3"];
+        get: operations["report_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8700,6 +8748,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_16"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["funnel_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/funnel/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["funnelPatients"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9963,7 +10043,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_4"];
+        get: operations["report_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10484,6 +10564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/goods/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/deposit/receipt": {
         parameters: {
             query?: never;
@@ -10731,7 +10827,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_5"];
+        get: operations["report_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/month-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forecast"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10763,7 +10875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_6"];
+        get: operations["report_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11076,6 +11188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goods-sales/{saleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["cancel_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/doctors/{id}": {
         parameters: {
             query?: never;
@@ -11102,7 +11230,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["cancel_2"];
+        delete: operations["cancel_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -11451,6 +11579,12 @@ export interface components {
             dismissed?: boolean;
             /** Format: date */
             expiresOn?: string;
+            /** Format: int32 */
+            salePriceSom?: number;
+        };
+        GoodsControllerPrice: {
+            /** Format: int32 */
+            salePriceSom?: number;
         };
         SupplyControllerOwner: {
             /** Format: int64 */
@@ -13798,6 +13932,22 @@ export interface components {
             /** Format: int64 */
             amountSom: number;
         };
+        CashDaysGoodsLine: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            at?: string;
+            name?: string;
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            by?: string;
+            /** Format: int64 */
+            appointmentId?: number;
+        };
         CashDaysMovement: {
             /** Format: int64 */
             id: number;
@@ -13862,6 +14012,11 @@ export interface components {
             refunds?: components["schemas"]["CashDaysRefund"][];
             /** Format: int64 */
             cashRefundsSom: number;
+            goods?: components["schemas"]["CashDaysGoodsLine"][];
+            /** Format: int64 */
+            goodsSom: number;
+            /** Format: int64 */
+            cashGoodsSom: number;
         };
         CareMemoControllerMemo: {
             title?: string;
@@ -14037,6 +14192,35 @@ export interface components {
             /** Format: int64 */
             answers: number;
             who?: string;
+        };
+        AdSpendControllerSpendRequest: {
+            month?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: int32 */
+            amountSom?: number;
+        };
+        AdSpendReport: {
+            month: string;
+            sources: components["schemas"]["AdSpendRow"][];
+            total: components["schemas"]["AdSpendRow"];
+        };
+        AdSpendRow: {
+            /** Format: int64 */
+            sourceId?: number;
+            emoji?: string;
+            title?: string;
+            active: boolean;
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int64 */
+            spendSom: number;
+            /** Format: int64 */
+            costPerPatientSom?: number;
+            /** Format: int32 */
+            roiPercent?: number;
         };
         SignupControllerSignupRequest: {
             clinicName?: string;
@@ -16407,6 +16591,31 @@ export interface components {
             version: number;
             inChair: boolean;
         };
+        GoodsControllerSell: {
+            /** Format: int64 */
+            supplyId?: number;
+            /** Format: int32 */
+            qty?: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+        };
+        GoodsServiceSaleView: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            priceSom: number;
+            /** Format: int32 */
+            amountSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            by?: string;
+            /** Format: date-time */
+            at?: string;
+            cancellable: boolean;
+        };
         VisitDictationControllerText: {
             text?: string;
         };
@@ -18476,6 +18685,58 @@ export interface components {
             remindedAt?: string;
             admins?: components["schemas"]["AgreementsAdminChannels"];
         };
+        PlanStatesFunnel: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            clinic: components["schemas"]["PlanStatesFunnelRow"];
+            doctors: components["schemas"]["PlanStatesFunnelRow"][];
+        };
+        PlanStatesFunnelRow: {
+            /** Format: int64 */
+            doctorId?: number;
+            doctor?: string;
+            proposed: components["schemas"]["PlanStatesStage"];
+            agreed: components["schemas"]["PlanStatesStage"];
+            inProgress: components["schemas"]["PlanStatesStage"];
+            completed: components["schemas"]["PlanStatesStage"];
+            refused: components["schemas"]["PlanStatesStage"];
+        };
+        PlanStatesStage: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            som: number;
+            /** Format: int32 */
+            now: number;
+        };
+        PlanStatesDropped: {
+            /** Format: int64 */
+            patientId: number;
+            fullName?: string;
+            phone?: string;
+            contactPhone?: string;
+            telegram: boolean;
+            /** @enum {string} */
+            status?: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            leftSom: number;
+            left?: string[];
+            /** Format: date-time */
+            lastVisit?: string;
+            /** Format: int64 */
+            doctorId?: number;
+            doctor?: string;
+            /** Format: date-time */
+            invitedAt?: string;
+            /** Format: date */
+            overdueOn?: string;
+        };
         PlanStatesExpensive: {
             /** Format: int64 */
             patientId: number;
@@ -19583,6 +19844,8 @@ export interface components {
             incomeNotReceivedSom?: number;
             /** Format: int32 */
             rentUnpaidDoctors: number;
+            /** Format: int64 */
+            goodsSom: number;
         };
         MonthReportView: {
             month: string;
@@ -19634,32 +19897,6 @@ export interface components {
             leftSom: number;
             /** Format: int32 */
             days: number;
-        };
-        PlanStatesDropped: {
-            /** Format: int64 */
-            patientId: number;
-            fullName?: string;
-            phone?: string;
-            contactPhone?: string;
-            telegram: boolean;
-            /** @enum {string} */
-            status?: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
-            /** Format: int32 */
-            done: number;
-            /** Format: int32 */
-            total: number;
-            /** Format: int32 */
-            leftSom: number;
-            left?: string[];
-            /** Format: date-time */
-            lastVisit?: string;
-            /** Format: int64 */
-            doctorId?: number;
-            doctor?: string;
-            /** Format: date-time */
-            invitedAt?: string;
-            /** Format: date */
-            overdueOn?: string;
         };
         DiagnosesFormulation: {
             text: string;
@@ -19983,6 +20220,16 @@ export interface components {
             /** Format: date-time */
             paidAt?: string;
         };
+        GoodsServiceGoods: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            unit?: string;
+            /** Format: int32 */
+            priceSom: number;
+            /** Format: int32 */
+            quantity: number;
+        };
         CareMemosAppointmentMemo: {
             /** Format: int64 */
             memoId?: number;
@@ -20195,6 +20442,35 @@ export interface components {
             newPatients: number;
             /** Format: int64 */
             revenueSom?: number;
+        };
+        MonthForecastView: {
+            month: string;
+            /** Format: date */
+            today: string;
+            /** Format: int64 */
+            soFarSom: number;
+            /** Format: int64 */
+            bookedSom: number;
+            /** Format: int32 */
+            bookedVisits: number;
+            /** Format: int64 */
+            fillSom: number;
+            /** Format: int32 */
+            fillDays: number;
+            /** Format: int64 */
+            avgDaySom: number;
+            /** Format: int64 */
+            avgCheckSom: number;
+            /** Format: int32 */
+            sampleDays: number;
+            /** Format: int32 */
+            workDaysLeft: number;
+            /** Format: int64 */
+            forecastSom: number;
+            /** Format: int64 */
+            lastMonthSom: number;
+            /** Format: int64 */
+            lastMonthToDateSom: number;
         };
         OwnerReportsChairLoad: {
             /** Format: int64 */
@@ -20660,6 +20936,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    price: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsControllerPrice"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyView"];
+                };
             };
         };
     };
@@ -26019,6 +26321,52 @@ export interface operations {
             };
         };
     };
+    report: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdSpendReport"];
+                };
+            };
+        };
+    };
+    save_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdSpendControllerSpendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdSpendReport"];
+                };
+            };
+        };
+    };
     availability: {
         parameters: {
             query?: never;
@@ -26713,7 +27061,7 @@ export interface operations {
             };
         };
     };
-    report: {
+    report_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -34663,6 +35011,54 @@ export interface operations {
             };
         };
     };
+    sales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsServiceSaleView"][];
+                };
+            };
+        };
+    };
+    sell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsControllerSell"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsServiceSaleView"][];
+                };
+            };
+        };
+    };
     parse: {
         parameters: {
             query?: never;
@@ -34834,7 +35230,7 @@ export interface operations {
             };
         };
     };
-    report_1: {
+    report_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -36383,7 +36779,7 @@ export interface operations {
             };
         };
     };
-    report_2: {
+    report_3: {
         parameters: {
             query: {
                 from: string;
@@ -37104,7 +37500,7 @@ export interface operations {
             };
         };
     };
-    report_3: {
+    report_4: {
         parameters: {
             query?: {
                 month?: string;
@@ -37184,6 +37580,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformInfoInfo"];
+                };
+            };
+        };
+    };
+    funnel_1: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                doctorId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatesFunnel"];
+                };
+            };
+        };
+    };
+    funnelPatients: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                stage: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
+                doctorId?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatesDropped"][];
                 };
             };
         };
@@ -38943,7 +39389,7 @@ export interface operations {
             };
         };
     };
-    report_4: {
+    report_5: {
         parameters: {
             query: {
                 from: string;
@@ -39680,6 +40126,28 @@ export interface operations {
             };
         };
     };
+    options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsServiceGoods"][];
+                };
+            };
+        };
+    };
     receipt_2: {
         parameters: {
             query?: never;
@@ -40016,7 +40484,7 @@ export interface operations {
             };
         };
     };
-    report_5: {
+    report_6: {
         parameters: {
             query: {
                 from: string;
@@ -40036,6 +40504,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromoReportControllerPromoReport"];
+                };
+            };
+        };
+    };
+    forecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthForecastView"];
                 };
             };
         };
@@ -40064,7 +40552,7 @@ export interface operations {
             };
         };
     };
-    report_6: {
+    report_7: {
         parameters: {
             query?: {
                 month?: string;
@@ -40504,6 +40992,28 @@ export interface operations {
             };
         };
     };
+    cancel_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                saleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsServiceSaleView"][];
+                };
+            };
+        };
+    };
     delete_27: {
         parameters: {
             query?: never;
@@ -40524,7 +41034,7 @@ export interface operations {
             };
         };
     };
-    cancel_2: {
+    cancel_3: {
         parameters: {
             query?: never;
             header?: never;

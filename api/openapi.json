@@ -255,6 +255,43 @@
         }
       }
     },
+    "/api/supplies/{id}/sale-price" : {
+      "put" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "price",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoodsControllerPrice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/supplies/{id}/owner" : {
       "put" : {
         "tags" : [ "supply-controller" ],
@@ -6835,6 +6872,58 @@
         }
       }
     },
+    "/api/ad-spend" : {
+      "get" : {
+        "tags" : [ "ad-spend-controller" ],
+        "operationId" : "report",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdSpendReport"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "ad-spend-controller" ],
+        "operationId" : "save_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdSpendControllerSpendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdSpendReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/signup" : {
       "get" : {
         "tags" : [ "signup-controller" ],
@@ -7626,7 +7715,7 @@
     "/web/client-error" : {
       "post" : {
         "tags" : [ "client-error-controller" ],
-        "operationId" : "report",
+        "operationId" : "report_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17669,6 +17758,74 @@
         }
       }
     },
+    "/api/appointments/{id}/goods" : {
+      "get" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "sales",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsServiceSaleView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "sell",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoodsControllerSell"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsServiceSaleView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/dictation/parse" : {
       "post" : {
         "tags" : [ "visit-dictation-controller" ],
@@ -17905,7 +18062,7 @@
       },
       "post" : {
         "tags" : [ "report-controller" ],
-        "operationId" : "report_1",
+        "operationId" : "report_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -19813,7 +19970,7 @@
     "/api/reports/referrals" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "report_2",
+        "operationId" : "report_3",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -20720,7 +20877,7 @@
     "/api/platform/ai-usage" : {
       "get" : {
         "tags" : [ "ai-usage-controller" ],
-        "operationId" : "report_3",
+        "operationId" : "report_4",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -20793,6 +20950,112 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PlatformInfoInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/funnel" : {
+      "get" : {
+        "tags" : [ "plan-state-controller" ],
+        "operationId" : "funnel_1",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanStatesFunnel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/funnel/patients" : {
+      "get" : {
+        "tags" : [ "plan-state-controller" ],
+        "operationId" : "funnelPatients",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "stage",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlanStatesDropped"
+                  }
                 }
               }
             }
@@ -23034,7 +23297,7 @@
     "/api/diagnoses/report" : {
       "get" : {
         "tags" : [ "diagnosis-controller" ],
-        "operationId" : "report_4",
+        "operationId" : "report_5",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -24000,6 +24263,36 @@
         }
       }
     },
+    "/api/appointments/{id}/goods/options" : {
+      "get" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "options",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsServiceGoods"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/deposit/receipt" : {
       "get" : {
         "tags" : [ "deposit-controller" ],
@@ -24511,7 +24804,7 @@
     "/api/appointments/promo-codes" : {
       "get" : {
         "tags" : [ "promo-report-controller" ],
-        "operationId" : "report_5",
+        "operationId" : "report_6",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -24544,6 +24837,24 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PromoReportControllerPromoReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/month-forecast" : {
+      "get" : {
+        "tags" : [ "month-forecast-controller" ],
+        "operationId" : "forecast",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthForecastView"
                 }
               }
             }
@@ -24597,7 +24908,7 @@
     "/api/appointments/from-tish" : {
       "get" : {
         "tags" : [ "tish-report-controller" ],
-        "operationId" : "report_6",
+        "operationId" : "report_7",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -25210,6 +25521,36 @@
         }
       }
     },
+    "/api/goods-sales/{saleId}" : {
+      "delete" : {
+        "tags" : [ "goods-controller" ],
+        "operationId" : "cancel_2",
+        "parameters" : [ {
+          "name" : "saleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsServiceSaleView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
@@ -25233,7 +25574,7 @@
     "/api/clinic/pay/requests/{id}" : {
       "delete" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "cancel_2",
+        "operationId" : "cancel_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26050,9 +26391,21 @@
           "expiresOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "salePriceSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "id", "low", "minQuantity", "quantity" ]
+      },
+      "GoodsControllerPrice" : {
+        "properties" : {
+          "salePriceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "SupplyControllerOwner" : {
         "properties" : {
@@ -31952,6 +32305,41 @@
         },
         "required" : [ "amountSom", "id" ]
       },
+      "CashDaysGoodsLine" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amountSom", "id", "qty" ]
+      },
       "CashDaysMovement" : {
         "properties" : {
           "id" : {
@@ -32101,9 +32489,23 @@
           "cashRefundsSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "goods" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CashDaysGoodsLine"
+            }
+          },
+          "goodsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "cashGoodsSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "cashInSom", "cashRefundsSom", "closed", "closingSom", "depositsSom", "expensesSom", "inSom", "withdrawalsSom" ]
+        "required" : [ "cashGoodsSom", "cashInSom", "cashRefundsSom", "closed", "closingSom", "depositsSom", "expensesSom", "goodsSom", "inSom", "withdrawalsSom" ]
       },
       "CareMemoControllerMemo" : {
         "properties" : {
@@ -32571,6 +32973,76 @@
           }
         },
         "required" : [ "active", "alert", "answers", "id", "position" ]
+      },
+      "AdSpendControllerSpendRequest" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AdSpendReport" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "sources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdSpendRow"
+            }
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/AdSpendRow"
+          }
+        },
+        "required" : [ "month", "sources", "total" ]
+      },
+      "AdSpendRow" : {
+        "properties" : {
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "emoji" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "spendSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "costPerPatientSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "roiPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "newPatients", "revenueSom", "spendSom" ]
       },
       "SignupControllerSignupRequest" : {
         "properties" : {
@@ -38438,6 +38910,60 @@
         },
         "required" : [ "inChair", "version" ]
       },
+      "GoodsControllerSell" : {
+        "properties" : {
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          }
+        }
+      },
+      "GoodsServiceSaleView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cancellable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "amountSom", "cancellable", "id", "priceSom", "qty" ]
+      },
       "VisitDictationControllerText" : {
         "properties" : {
           "text" : {
@@ -43817,6 +44343,134 @@
         },
         "required" : [ "assigned", "scans", "signed" ]
       },
+      "PlanStatesFunnel" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "clinic" : {
+            "$ref" : "#/components/schemas/PlanStatesFunnelRow"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanStatesFunnelRow"
+            }
+          }
+        },
+        "required" : [ "clinic", "doctors" ]
+      },
+      "PlanStatesFunnelRow" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "proposed" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          },
+          "agreed" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          },
+          "inProgress" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          },
+          "completed" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          },
+          "refused" : {
+            "$ref" : "#/components/schemas/PlanStatesStage"
+          }
+        },
+        "required" : [ "agreed", "completed", "inProgress", "proposed", "refused" ]
+      },
+      "PlanStatesStage" : {
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "now" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count", "now", "som" ]
+      },
+      "PlanStatesDropped" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "contactPhone" : {
+            "type" : "string"
+          },
+          "telegram" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "left" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "lastVisit" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "invitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "overdueOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "done", "leftSom", "patientId", "telegram", "total" ]
+      },
       "PlanStatesExpensive" : {
         "properties" : {
           "patientId" : {
@@ -46608,9 +47262,13 @@
           "rentUnpaidDoctors" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "goodsSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "booked", "cancelled", "debtSom", "done", "independent", "month", "newPatients", "noShow", "rentReceivedSom", "rentUnpaidDoctors", "returningPatients", "revenueSom" ]
+        "required" : [ "booked", "cancelled", "debtSom", "done", "goodsSom", "independent", "month", "newPatients", "noShow", "rentReceivedSom", "rentUnpaidDoctors", "returningPatients", "revenueSom" ]
       },
       "MonthReportView" : {
         "properties" : {
@@ -46764,68 +47422,6 @@
           }
         },
         "required" : [ "days", "leftSom", "total" ]
-      },
-      "PlanStatesDropped" : {
-        "properties" : {
-          "patientId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "fullName" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          },
-          "contactPhone" : {
-            "type" : "string"
-          },
-          "telegram" : {
-            "type" : "boolean"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
-          },
-          "done" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "total" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "leftSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "left" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "lastVisit" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "doctorId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "doctor" : {
-            "type" : "string"
-          },
-          "invitedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "overdueOn" : {
-            "type" : "string",
-            "format" : "date"
-          }
-        },
-        "required" : [ "done", "leftSom", "patientId", "telegram", "total" ]
       },
       "DiagnosesFormulation" : {
         "properties" : {
@@ -47609,6 +48205,29 @@
         },
         "required" : [ "amountSom", "id" ]
       },
+      "GoodsServiceGoods" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "priceSom", "quantity" ]
+      },
       "CareMemosAppointmentMemo" : {
         "properties" : {
           "memoId" : {
@@ -48119,6 +48738,66 @@
           }
         },
         "required" : [ "active", "bookings", "newPatients", "promoCodeId", "visits" ]
+      },
+      "MonthForecastView" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "today" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "soFarSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookedVisits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fillSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fillDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "avgDaySom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "avgCheckSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sampleDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workDaysLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "forecastSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastMonthSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastMonthToDateSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "avgCheckSom", "avgDaySom", "bookedSom", "bookedVisits", "fillDays", "fillSom", "forecastSom", "lastMonthSom", "lastMonthToDateSom", "month", "sampleDays", "soFarSom", "today", "workDaysLeft" ]
       },
       "OwnerReportsChairLoad" : {
         "properties" : {

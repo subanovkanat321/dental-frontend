@@ -1,0 +1,5 @@
+/* «Реклама: окупаемость» в «Аналитике»: месяц и итог над таблицей, поле затрат в строке */
+.ad-spend-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 8px; }
+.ad-spend-input { width: 8.5em; min-height: 32px; padding: 4px 8px; border: 1px solid var(--line-strong, var(--line)); border-radius: var(--r-sm);
+  background: var(--surface); color: inherit; font: inherit; text-align: right; }
+.ad-spend-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

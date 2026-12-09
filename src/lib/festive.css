@@ -4,20 +4,19 @@
  * по верхнему краю. Поверх страницы, но под окнами и меню (z-index 26: над липкой шапкой сайта клиники (25), но < 30),
  * без нажатий — не мешает работать.
  */
-:root { --festive-ink: rgba(95, 120, 132, .42); }
-:root[data-theme=dark] { --festive-ink: rgba(214, 228, 236, .32); }
+:root { --festive-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cg stroke='%235f7884' stroke-opacity='.42'%3E%3Cpath d='M0 .5H72' stroke-opacity='.6'/%3E%3Cpath d='M36 2.5v7M32.97 4.25l6.06 3.5M32.97 7.75l6.06-3.5' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }
+:root[data-theme=dark] { --festive-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cg stroke='%23d6e4ec' stroke-opacity='.32'%3E%3Cpath d='M0 .5H72' stroke-opacity='.6'/%3E%3Cpath d='M36 2.5v7M32.97 4.25l6.06 3.5M32.97 7.75l6.06-3.5' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --festive-ink: rgba(214, 228, 236, .32); }
+  :root:not([data-theme]) { --festive-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cg stroke='%23d6e4ec' stroke-opacity='.32'%3E%3Cpath d='M0 .5H72' stroke-opacity='.6'/%3E%3Cpath d='M36 2.5v7M32.97 4.25l6.06 3.5M32.97 7.75l6.06-3.5' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }
 }
 
+/*
+ * Только картинка, без background-color и маски: Safari на iPhone (iOS 26) красит строку состояния и полосу
+ * над страницей в цвет фона закреплённого (fixed) элемента у верхнего края — с background-color узора верх
+ * экрана становился серым (владелец, 2026-12-09). Плитка 72px: волосяная линия по краю и одна шестилучевая снежинка.
+ */
 .festive { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 26; pointer-events: none; }
-/* Плитка 72px: волосяная линия по краю и одна шестилучевая снежинка — цвет из --festive-ink через маску */
-.festive-pattern {
-  position: absolute; inset: 0;
-  background-color: var(--festive-ink);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cpath d='M0 .5H72' stroke='%23000' stroke-opacity='.6' stroke-width='1'/%3E%3Cg stroke='%23000' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M36 2.5v7M32.97 4.25l6.06 3.5M32.97 7.75l6.06-3.5'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0 / 72px 12px;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cpath d='M0 .5H72' stroke='%23000' stroke-opacity='.6' stroke-width='1'/%3E%3Cg stroke='%23000' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M36 2.5v7M32.97 4.25l6.06 3.5M32.97 7.75l6.06-3.5'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 0 / 72px 12px;
-}
+.festive-pattern { position: absolute; inset: 0; background: var(--festive-tile) repeat-x 0 0 / 72px 12px; }
 @media print {
   .festive { display: none; }
 }
