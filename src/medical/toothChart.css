@@ -140,3 +140,15 @@
   .canal-ref-add { display: none; }
 }
 .canal-error { grid-column: 1 / -1; margin: 0; }
+
+/* Чипы выбранных зубов «14 ✕ 13 ✕ 12 ✕» и «＋ Услуга на выбранные» (2026-12-09) */
+.tooth-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tooth-chip { gap: 2px; padding: 1px 2px 1px 10px; border: 1px solid var(--accent); background: var(--card); color: var(--text); font-weight: 600; }
+.tooth-chip:not(:has(.chip-x)) { padding-right: 10px; }
+.multi-service { display: grid; gap: 8px; justify-items: start; }
+.teeth-service { display: grid; gap: 8px; width: 100%; }
+.teeth-service-done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
+@media (max-width: 760px) {
+  .multi-service > .btn { width: 100%; min-height: 44px; }
+  .tooth-chip .chip-x { min-width: 36px; min-height: 36px; }
+}

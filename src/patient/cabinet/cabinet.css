@@ -226,3 +226,7 @@ body.cab-body { background: var(--page); }
   background: var(--page); font: inherit; resize: vertical; }
 .cab-rate-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
 .cab-rate-done { margin-top: 10px; font-weight: 600; }
+
+/* Назначения врача (V369): строкой — препарат и доза, ниже как принимать и сколько дней */
+.cab-rx { margin: 6px 0; padding-left: 20px; display: grid; gap: 6px; }
+.cab-rx li { display: grid; gap: 2px; }

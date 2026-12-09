@@ -119,7 +119,13 @@ test('«Несколько»: отметить зубы галочками → �
   expect(screen.queryByRole('form', { name: 'Зуб 36' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Зуб 16: Здоров' })).toHaveAttribute('aria-pressed', 'true')
   const panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
-  expect(panel).toHaveTextContent('Выбрано зубов: 3 · 16, 26, 36')
+  expect(within(panel).getByRole('heading')).toHaveTextContent('Выбрано зубов: 3')
+  // Чипы — по номеру; ✕ убирает один зуб (2026-12-09)
+  const chips = within(panel).getByRole('list', { name: 'Выбранные зубы' })
+  expect(within(chips).getAllByRole('listitem').map((li) => li.textContent?.replace('✕', ''))).toEqual(['16', '26', '36'])
+  await userEvent.click(within(chips).getByRole('button', { name: 'Убрать зуб 36 из выбора' }))
+  expect(screen.getByRole('button', { name: 'Зуб 36: Здоров' })).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 36: Здоров' }))
 
   // «В план лечения» — этап каждому выбранному
   await userEvent.click(within(panel).getByRole('button', { name: 'В план лечения' }))

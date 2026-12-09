@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { TaskDialog } from '../tasks/TaskDialog'
 import { LabOrderDialog } from '../lab/LabOrderDialog'
 import { AppointmentLab } from '../lab/AppointmentLab'
+import { VisitPrescriptions } from './VisitPrescriptions'
 
 import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -505,9 +506,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {doctorView && servicesBlock}
           {/* Регистратуре заметку сервер не отдаёт (403) — не спрашиваем */}
           {canEdit && (visitTools || a.status === 'NO_SHOW') && !desk && <VisitNote appointment={a} me={me} />}
+          {/* Назначения (V369): препарат, доза, как принимать — лист на печать и кабинет пациента; регистратуре сервер не отдаёт */}
+          {canEdit && visitTools && !desk && <VisitPrescriptions appointment={a} />}
           {/* Зубы этого приёма: врач приёма и админ отмечают, ассистент видит; «Карта зубов и план лечения ›» — вся медкарта */}
           {canEdit && visitTools && clinical && a.patient.id != null && (
-            <VisitTeeth appointment={a} onMedical={medical}
+            <VisitTeeth appointment={a} me={me} onMedical={medical}
               readOnly={lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))} />
           )}
           {/* План лечения — сразу после зубов: тот же редактор, что в медкарте — добавить этапы, отметить сделанное */}

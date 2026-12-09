@@ -18,6 +18,7 @@ import { TeethHistory } from './TeethHistory'
 import { ToothHistoryButton } from './ToothHistory'
 import { SurfacePicker } from './SurfaceDiagram'
 import { MultiToothPanel } from './MultiTeeth'
+import { useLongPress } from './longPress'
 import { EndoPicker } from './EndoPicker'
 import { CanalsEditor } from './CanalsEditor'
 import { canalsDetail, draftError, fromDrafts, sameCanals, toDrafts } from './canals'
@@ -214,6 +215,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
     setPicked(add ? [...base, ...numbers.filter((n) => !base.includes(n))] : base.filter((n) => !numbers.includes(n)))
   }
 
+  // Долгое нажатие (телефон) или правая кнопка (компьютер) — сразу «Несколько зубов» с этим зубом
+  const longPress = useLongPress()
   const tooth = (n: number) => {
     const { t, state, label, mark, records, extra } = describe(n)
     const isPicked = picked.includes(n)
@@ -221,7 +224,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state}
         aria-label={`Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`} title={t?.note ? `${label}: ${t.note}` : label}
         aria-pressed={multi ? isPicked : undefined}
-        onClick={() => tapTooth(n)}>
+        {...(readOnly ? {} : longPress(() => sweep([n], !(multi && picked.includes(n)))))} onClick={() => tapTooth(n)}>
         {isPicked ? <span aria-hidden="true" className="tooth-check">✓</span> : <ToothCorners plan={mark} records={records} />}
         <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring />
         {t?.note && <span aria-hidden="true" className="tooth-dot">•</span>}
@@ -279,7 +282,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
       {multi && !readOnly && (
         <MultiToothPanel key={picked.length === 0 ? 'empty' : 'picked'} numbers={picked} states={ALL_STATES} patientId={patientId}
           onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}
-          onClear={() => { setPicked([]); many.reset() }} />
+          onClear={() => { setPicked([]); many.reset() }} onToggle={(n) => setPicked(picked.filter((x) => x !== n))} />
       )}
       {/* Ассистент правку не открывает, но историю зуба видит — как медкарту */}
       {open != null && readOnly && !multi && (

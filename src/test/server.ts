@@ -265,6 +265,7 @@ export const server = setupServer(
   // ❗ «Важно для врача»: по умолчанию ни у кого нет отметок в анкете
   http.post('*/api/anamnesis/alerts', () => HttpResponse.json([] satisfies Schemas['AnamnesisAlert'][])),
   http.get('*/api/appointments/:id/note', () => HttpResponse.json({ note: '' })),
+  http.get('*/api/appointments/:id/prescriptions', () => HttpResponse.json({ items: [], editable: true } satisfies Schemas['VisitPrescriptionsRead'])),
   http.get('*/api/patients/:id/notes', () => HttpResponse.json([])),
   // Шаг 8А: похожих карточек и событий ленты по умолчанию нет
   http.get('*/api/patients/duplicates', () => HttpResponse.json([] satisfies Schemas['PatientDuplicatesPair'][])),

@@ -239,6 +239,10 @@ test('«Оплаты и документы»: оплаты с квитанцие
         { id: 7, clinicId: 1, clinicName: 'Стоматология «Тест»', title: 'Договор и согласие', signedOn: '2026-11-20', scanType: 'application/pdf' },
         { id: 8, clinicId: 2, clinicName: 'Улыбка Б', title: 'Договор Б', signedOn: '2026-10-01' },
       ],
+      prescriptions: [
+        { appointmentId: 41, startAt: '2026-11-20T06:00:00Z', clinicId: 1, clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова',
+          items: [{ drug: 'Тестомицин', dose: '500 мг', how: 'после еды', days: 5 }, { drug: 'Полоскание вымышленное' }] },
+      ],
     } satisfies Schemas['PatientDocumentsView'])),
     http.get('*/api/patient/documents/receipts/41', () => {
       receiptAsked++
@@ -258,6 +262,11 @@ test('«Оплаты и документы»: оплаты с квитанцие
   expect(within(band).getByText('осталось 8 000 сом')).toBeInTheDocument()
   expect(within(band).getByText('оплачено полностью')).toBeInTheDocument()
   expect(within(band).getByText(/бумажный экземпляр хранится в клинике/)).toBeInTheDocument()
+  // Назначения врача (V369) — как написал врач, только чтение
+  const rx = within(band).getByRole('list', { name: 'Назначения врача' })
+  expect(rx).toHaveTextContent('Тестомицин 500 мг')
+  expect(rx).toHaveTextContent('после еды · 5 дн.')
+  expect(rx).toHaveTextContent('Полоскание вымышленное')
   expect(receiptAsked).toBe(0)
 
   await userEvent.click(within(band).getByRole('button', { name: 'Квитанция № 000123' }))
