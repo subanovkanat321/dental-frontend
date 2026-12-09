@@ -9,6 +9,7 @@ import { resizePhoto } from '../medical/thumb'
 import { canPrint } from '../print/paper'
 import { PrintSheet } from '../print/PrintSheet'
 import { SignaturePad } from './SignaturePad'
+import { HomeSignButton } from './HomeSign'
 import './contract.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -125,7 +126,7 @@ export function ContractBox({ patient, me, defaultDoctorId, offerAll = true, ope
   if (!offerAll && opened === 0 && !kept && !c?.signed) return null
   const head = contract.isPending ? <>📄 Договор: <span className="contract-meta">загружаем…</span></>
     : contract.error ? <>📄 Договор: <span className="contract-meta">не загрузился</span></>
-      : c!.signed ? <span className="tone-ok">📄 Договор подписан <span className="num">{day(c!.signedOn!)}</span> ✓</span>
+      : c!.signed ? <span className="tone-ok">📄 Договор подписан{c!.signedHome ? ' дома' : ''} <span className="num">{day(c!.signedOn!)}</span> ✓</span>
         : <>📄 Договор: <b className="tone-wait">не подписан</b></>
   return (
     <section ref={box} className={open ? 'contract-box fold open' : 'contract-box fold'} aria-label="Договор">
@@ -139,7 +140,9 @@ export function ContractBox({ patient, me, defaultDoctorId, offerAll = true, ope
   )
 
   function body(c: Contract) {
-    const by = c.signedBy ? `отметил(а) ${c.signedBy}` : ''
+    // Подписан пациентом дома по ссылке (V384): «кто отметил» — кто отправил ссылку
+    const by = c.signedHome ? `пациент подписал дома по ссылке${c.signedBy ? `, ссылку отправил(а) ${c.signedBy}` : ''}`
+      : c.signedBy ? `отметил(а) ${c.signedBy}` : ''
     return (
       <>
         {c.signed && by && <p className="hint">{by}</p>}
@@ -164,6 +167,7 @@ export function ContractBox({ patient, me, defaultDoctorId, offerAll = true, ope
             {canPrint() && <button type="button" className="btn" onClick={() => setPrinting(true)}>🖨 Распечатать</button>}
             {!c.signed && c.canSign && <button type="button" className="btn" onClick={() => { sign.reset(); setSigning(true) }}>✍️ Подписать на экране</button>}
             {!c.signed && c.canSign && <button type="button" className="btn" onClick={() => { sign.reset(); setMarking(true) }}>Отметить подписанным</button>}
+            {!c.signed && c.canSign && <HomeSignButton patientId={id} kind="CONTRACT" doctorId={doctorId} />}
             {c.signed && c.canSign && (
               <>
                 <button type="button" className="btn" onClick={() => scanInput.current?.click()}>{c.hasScan ? 'Заменить скан' : '📎 Загрузить скан'}</button>
@@ -222,7 +226,7 @@ function ContractPrint({ contract: c, patientId, onClose }: { contract: Contract
             <div>
               <b>Пациент (законный представитель)</b>
               <span className="line">{signature && <img src={signature} alt="Подпись пациента" />}</span>
-              <span className="note">{c.signed ? `подписано ${day(c.signedOn!)}` : 'подпись, расшифровка'}</span>
+              <span className="note">{c.signed ? `подписано${c.signedHome ? ' дома по ссылке' : ''} ${day(c.signedOn!)}` : 'подпись, расшифровка'}</span>
             </div>
           </div>
         </>

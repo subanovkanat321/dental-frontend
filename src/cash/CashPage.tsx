@@ -176,7 +176,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
 
         {tab === 'day' && <CashDayTab me={me} />}
         {tab === 'earnings' && <EarningsTab me={me} />}
-        {tab === 'analytics' && <AnalyticsTab me={me} doctorId={doctorId} seesAll={seesAll} />}
+        {tab === 'analytics' && <AnalyticsTab me={me} doctorId={doctorId} seesAll={seesAll} onOpenPatient={onOpenPatient} />}
         {tab === 'expenses' && <ExpensesTab me={me} doctorId={doctorId} seesAll={seesAll} />}
         {tab === 'debtors' && <DebtorsTab rows={debts.data} pending={debts.isPending} error={debts.error?.message} onOpen={setOpened}
           onOpenPatient={onOpenPatient} />}

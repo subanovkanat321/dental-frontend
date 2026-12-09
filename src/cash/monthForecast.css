@@ -1,0 +1,8 @@
+/* Плитки «Выручка месяца и прогноз»: формула — под ними, по нажатию */
+.forecast-how { margin-top: 8px; }
+.forecast-how summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
+@media (max-width: 760px) {
+  .month-forecast .survey-tiles.tile-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .month-forecast .survey-tile.hero { grid-column: 1 / -1; order: -1; }
+  .month-forecast .survey-tile .hint { overflow-wrap: anywhere; }
+}

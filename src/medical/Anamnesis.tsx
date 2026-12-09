@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { HomeSignButton } from '../contract/HomeSign'
 import { useAnamnesis } from '../api/anamnesis'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { shortDate } from '../lib/time'
@@ -71,6 +72,8 @@ export function AnamnesisBlock({ patientId, readOnly = false }: { patientId: num
       <h2>{an.data?.child ? 'Анкета ребёнка: развитие, привычки, аллергии' : 'Анкета: аллергии, болезни, лекарства'}</h2>
       {an.isPending && <Loading />}
       {an.error && <p className="error">{an.error.message}</p>}
+      {/* «Подписать дома» (V384): пациент заполнит анкету по одноразовой ссылке — ответы придут сюда с пометкой «пациент, дома» */}
+      {an.data && !readOnly && <div className="actions"><HomeSignButton patientId={patientId} kind="ANAMNESIS" /></div>}
       {an.data && <AnamnesisForm patientId={patientId} an={an.data} readOnly={readOnly} />}
     </section>
   )
