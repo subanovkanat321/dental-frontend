@@ -106,7 +106,7 @@ test('телефон: «Ещё» → свой аватар → лист «Я» �
   await screen.findByRole('navigation', { name: 'Разделы' })
   expect(document.querySelector('.me-block')).toBeNull()
   await userEvent.click(screen.getByRole('button', { name: 'Ещё' }))
-  await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: /^Айгерим Садыкова, руководитель/ }))
+  await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: /^Айгерим Садыкова, руководитель/ }))
   expect(screen.queryByRole('dialog', { name: 'Ещё разделы' })).not.toBeInTheDocument()
   const sheet = screen.getByRole('dialog', { name: 'Я: мои настройки' })
   expect(sheet).toHaveClass('menu-sheet')
@@ -117,6 +117,7 @@ test('телефон: «Ещё» → свой аватар → лист «Я» �
   expect(await screen.findByRole('heading', { name: 'Мой профиль' })).toBeInTheDocument()
   // «Ещё» внизу подсвечен: открыт пункт из него
   expect(screen.getByRole('button', { name: 'Ещё' })).toHaveClass('active')
+  // «Назад» — туда, откуда открыли: в «Ещё» (сетка значков, #/more)
   await userEvent.click(screen.getByRole('button', { name: '‹ Назад' }))
-  expect(window.location.hash).toBe('#/schedule')
+  expect(window.location.hash).toBe('#/more')
 })

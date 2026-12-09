@@ -6,10 +6,11 @@ import { SETTINGS_ALIAS } from '../settings/items'
  * Разделы CRM. Адрес — во фрагменте (#/patients): CRM отдаёт nginx одним index.html.
  * «Клиника» (#/clinic/<пункт>) — раздел меню с 2026-11-10 (бывшая группа «Настроек»). «Я» (#/me/<пункт>)
  * и «Помощь» (#/help/<пункт>) в дереве меню не раздел: их открывает блок «Я» и «Помощь» внизу меню.
+ * «Ещё» (#/more, с 2026-12-09) — сетка значков остальных разделов (телефон: кнопка «Ещё» внизу; layout/MoreGrid.tsx).
  */
-export type Page = 'schedule' | 'patients' | 'learn' | 'cash' | 'stock' | 'lab' | 'clinic' | 'settings' | 'platform' | 'me' | 'help'
+export type Page = 'schedule' | 'patients' | 'learn' | 'cash' | 'stock' | 'lab' | 'clinic' | 'settings' | 'platform' | 'me' | 'help' | 'more'
 
-const PAGES: readonly Page[] = ['schedule', 'patients', 'learn', 'cash', 'stock', 'lab', 'clinic', 'settings', 'platform', 'me', 'help']
+const PAGES: readonly Page[] = ['schedule', 'patients', 'learn', 'cash', 'stock', 'lab', 'clinic', 'settings', 'platform', 'me', 'help', 'more']
 
 /**
  * Пункты, переехавшие из «Настроек» (2026-11-10): старый адрес #/settings/<пункт> (закладки, кнопки

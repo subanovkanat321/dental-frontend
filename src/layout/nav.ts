@@ -11,7 +11,17 @@ type Me = Schemas['BookingViewsMe']
  * Подраздел в меню: адрес (#/раздел/key), подпись; у «Настроек» — группа (подзаголовком в листе и панели).
  * Иконка — по разделу и ключу (layout/subIcons.tsx), в оттенке раздела.
  */
-export type Sub = { key: string; title: string; group?: string; hint?: string }
+export type Sub = { key: string; title: string; group?: string; hint?: string; short?: string }
+
+/**
+ * Короткие подписи вкладок раздела, открытого из «Ещё» на телефоне (2026-12-09): там все вкладки на виду в 390px, длинные
+ * («Документы для пациента») растягивали полосу на четыре строки. Полное название — подписью для читалок экрана.
+ */
+const SUB_SHORT: Partial<Record<Page, Record<string, string>>> = {
+  settings: { messages: 'Сообщения', attract: 'Привлечение', documents: 'Документы', patients: 'Метки и скидки' },
+  clinic: { services: 'Услуги' },
+  platform: { mailing: 'Рассылка' },
+}
 
 /**
  * Короткая подсказка под названием подраздела в листе из нижнего меню (телефон, layout/NavSheet.tsx): что там,
@@ -41,7 +51,9 @@ const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
 
 function withHints(page: Page, subs: Sub[]): Sub[] {
   const hints = SUB_HINTS[page]
-  return hints ? subs.map((s) => (s.hint || !hints[s.key] ? s : { ...s, hint: hints[s.key] })) : subs
+  const shorts = SUB_SHORT[page]
+  const hinted = hints ? subs.map((s) => (s.hint || !hints[s.key] ? s : { ...s, hint: hints[s.key] })) : subs
+  return shorts ? hinted.map((s) => (shorts[s.key] ? { ...s, short: shorts[s.key] } : s)) : hinted
 }
 
 /** Числа у подразделов («Вопросы» — ждут ответа, «Лист ожидания» — сколько ждут, «Задачи» — просроченные и кому перезвонить). */

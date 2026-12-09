@@ -52,7 +52,8 @@ export function SectionTitle({ page, title, subTitle, hint }: { page: Page; titl
         {/* Все вкладки на виду — и на телефоне (с 2026-11-30); строка «‹ Пункт» — только экраны «внутрь» UI v2 на компьютере */}
         {/* Телефон — снова строка «Пациенты · Все ▾» (владелец 2026-11-30: «это же было в дропдауне»): нажатие открывает
             список подразделов на весь экран в постоянном порядке (NavSheet); компьютер — все вкладки строками */}
-        {visible && nav.tabsSlot && createPortal((drillPage(page) && !phone) || phone
+        {/* Раздел из «Ещё» на телефоне (2026-12-09, мини-приложение): «‹ Название» — шапка от Shell, подразделы — все вкладками */}
+        {visible && nav.tabsSlot && createPortal(((drillPage(page) && !phone) || phone) && !(phone && nav.mini)
           ? <SubTitleBar nav={nav} page={page} title={title} subTitle={subTitle} hint={hint} />
           : <SubTabs nav={nav} page={page} title={title} hint={hint} />, nav.tabsSlot)}
       </>
@@ -246,9 +247,9 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
           const loud = isLoud(nav.loud, page, s.key)
           return (
             <a key={s.key} className={on ? 'sub-tab active' : 'sub-tab'} href={subHref(page, s.key)} aria-current={on ? 'page' : undefined}
-              aria-label={n ? countLabel(page, s.key, s.title, n) : undefined} data-count={n > 0 ? (loud ? 'loud' : 'quiet') : undefined}
+              aria-label={n ? countLabel(page, s.key, s.title, n) : nav.mini && s.short ? s.title : undefined} data-count={n > 0 ? (loud ? 'loud' : 'quiet') : undefined}
               onClick={(e) => { e.preventDefault(); if (!on) nav.go(page, s.key) }}>
-              {s.title}
+              {nav.mini && s.short ? s.short : s.title}
               <NavCount n={n} loud={loud} />
             </a>
           )

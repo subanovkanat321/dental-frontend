@@ -118,7 +118,7 @@ test('телефон: число на «Ещё», в «Ещё» — «Уведо
   const quick = await screen.findByRole('button', { name: 'Уведомления: непрочитанных 2' })
   expect(quick).toHaveClass('phone-bell')
   await userEvent.click(screen.getByRole('button', { name: /^Ещё/ }))
-  await userEvent.click(await within(screen.getByRole('dialog', { name: 'Ещё разделы' })).findByRole('button', { name: /Уведомления/ }))
+  await userEvent.click(await within(await screen.findByRole('region', { name: 'Ещё разделы' })).findByRole('button', { name: /Уведомления/ }))
   const panel = await screen.findByRole('dialog', { name: 'Уведомления' })
   expect(panel).toHaveClass('more-card')
   expect(await within(panel).findByText('Перезвонить по плану лечения')).toBeInTheDocument()

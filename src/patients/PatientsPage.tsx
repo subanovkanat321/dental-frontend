@@ -42,8 +42,11 @@ import { useSearchIntent } from '../search/intent'
 type Me = Schemas['BookingViewsMe']
 type Row = Schemas['PatientListControllerPatientRow']
 type Patient = Schemas['PatientView']
-/** Кнопка над списком: только должники или только с авансом (параметр balance у /api/patients/recent). */
-type Balance = 'DEBT' | 'ADVANCE'
+/**
+ * Кнопка над списком: только с авансом (параметр balance у /api/patients/recent). «Долг» убран 2026-12-09 (аудит меню:
+ * те же люди, что «Касса → Должники», а там ещё и напоминания); долги в списке — колонкой и порядком «Сначала должники».
+ */
+type Balance = 'ADVANCE'
 
 /**
  * Порядок списка. На телефоне — выпадающим списком (первые четыре), на компьютере — заголовками колонок таблицы; оба
@@ -116,7 +119,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   }, [familyRows.data])
   // «Долг / аванс» — только тем, кому сервер присылает суммы (те же права, что у денег в карточке пациента)
   const money = seesPatientMoney(me)
-  // Кнопки «Все · Долг · Аванс» над списком (2026-12-08): «Долг» — должники всей клиники, а не только из 300 недавних
+  // Кнопки «Все · Аванс» над списком (2026-12-08; «Долг» — с 2026-12-09 только в «Касса → Должники»)
   const [balance, setBalance] = useState<Balance | null>(null)
   const counts = useQuery({
     queryKey: ['patients', 'counts', doctorId],
@@ -224,7 +227,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'all' && !dupsOnly && !familiesOnly && recent.error && <p className="error">{recent.error.message}</p>}
         {tab === 'all' && !dupsOnly && !familiesOnly && recent.isSuccess && sorted.length === 0 && (
           <EmptyState fill title={text ? (remote.isFetching ? 'Ищем по всей клинике…' : `Никого не нашли по «${query.trim()}»`)
-            : balance === 'DEBT' ? 'Должников нет' : balance === 'ADVANCE' ? 'Ни у кого нет аванса' : doctorId != null ? 'У этого врача пока не было пациентов' : 'Пациентов пока нет'}
+            : balance === 'ADVANCE' ? 'Ни у кого нет аванса' : doctorId != null ? 'У этого врача пока не было пациентов' : 'Пациентов пока нет'}
             /* UI v2 (черновик): у пустого списка — своя кнопка-«таблетка», верхняя «Новый пациент» тогда прячется (ui-v2.css) */
             action={isUiV2() && !text && doctorId == null && !balance ? <button type="button" className="btn primary" onClick={() => setSelected('new')}>＋ Добавить пациента</button> : undefined}>
             {text ? (remote.isFetching ? undefined : 'Попробуйте последние цифры телефона.') : balance ? undefined : doctorId == null ? 'Появятся с первой записью.' : undefined}
@@ -252,8 +255,8 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
 }
 
 /**
- * «Все 149 · Долг 10 · Аванс 12» над списком (как у DentApp): числа — по всей клинике (или врачу) с сервера, нажали —
- * в списке только они. Только тем, кто видит деньги пациентов; у клиники нет ни долгов, ни авансов — кнопок нет
+ * «Все 149 · Аванс 12» над списком (как у DentApp): числа — по всей клинике (или врачу) с сервера, нажали —
+ * в списке только они. Только тем, кто видит деньги пациентов; ни у кого нет аванса — кнопок нет
  * (ответ без чисел или неожиданный — тоже нет).
  */
 function BalanceChips({ counts, value, onChange }: {
@@ -262,11 +265,11 @@ function BalanceChips({ counts, value, onChange }: {
   onChange: (b: Balance | null) => void
 }) {
   const all = counts?.all
-  const debt = counts?.debt
   const advance = counts?.advance
-  if (typeof all !== 'number' || typeof debt !== 'number' || typeof advance !== 'number') return null
-  if (!debt && !advance && !value) return null
-  const chips: [Balance | null, string, number][] = [[null, 'Все', all], ['DEBT', 'Долг', debt], ['ADVANCE', 'Аванс', advance]]
+  if (typeof all !== 'number' || typeof advance !== 'number') return null
+  if (!advance && !value) return null
+  // Без «Долга» (2026-12-09): должники — «Касса → Должники» (с напоминаниями), здесь второй путь к тем же людям
+  const chips: [Balance | null, string, number][] = [[null, 'Все', all], ['ADVANCE', 'Аванс', advance]]
   return (
     <div className="chips-pick balance-chips" role="group" aria-label="Кого показать">
       {chips.map(([key, text, n]) => (

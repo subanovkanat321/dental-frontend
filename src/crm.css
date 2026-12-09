@@ -2945,6 +2945,52 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
   .more-who-btn .chev { color: var(--hint); font-size: 1.3rem; }
   .more-who-btn.active strong { color: var(--link); }
 }
+/* «Ещё» — сетка значков (2026-12-09, layout/MoreGrid.tsx, #/more): свой аватар, поиск, значки по четыре в ряд — плитка в
+   оттенке раздела (--ico-*, мягкая заливка, рисунок цветом раздела — читается и в тёмной теме), название под ней, красное
+   число в углу плитки. Компьютер — та же сетка в рабочей области (по шесть в ряд), если открыть #/more */
+.more-grid-page { display: grid; gap: 12px; max-width: 720px; }
+.more-grid-page .more-who-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 4px 12px; border: 0; border-bottom: 1px solid var(--separator);
+  border-radius: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.more-grid-page .more-who { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.more-grid-page .more-who-btn .chev { color: var(--hint); font-size: 1.3rem; }
+.more-search { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong, var(--separator));
+  border-radius: var(--r-md); background: var(--card); color: var(--hint); font: inherit; font-size: 1rem; text-align: left; cursor: pointer; }
+.more-search .icon { width: 20px; height: 20px; }
+.more-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 2px; margin: 4px 0 0; padding: 0; list-style: none; }
+.more-tile { display: grid; justify-items: center; align-content: start; gap: 6px; width: 100%; padding: 6px 2px; border: 0; border-radius: var(--r-md);
+  background: none; color: var(--text); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.more-tile:active { background: var(--sunken); }
+.more-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.more-tile-ico { --tile: var(--ico-settings); position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px;
+  background: color-mix(in srgb, var(--tile) 16%, var(--card)); color: var(--tile); }
+.more-tile-ico .icon, .more-tile-ico svg { width: 28px; height: 28px; }
+.more-tile-ico .nav-badge { position: absolute; top: -6px; right: -8px; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--count-new);
+  color: #fff; font-size: .75rem; font-weight: 600; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px var(--page, #fff); }
+.more-tile-title { max-width: 100%; font-size: .8rem; line-height: 1.2; text-align: center; overflow-wrap: break-word; hyphens: auto; }
+.more-tile.active .more-tile-title { color: var(--accent-ink); font-weight: 600; }
+.more-tile[data-section=stock] .more-tile-ico, .more-tile[data-section=lab] .more-tile-ico { --tile: var(--ico-stock); }
+.more-tile[data-section=learn] .more-tile-ico { --tile: var(--ico-learn); }
+.more-tile[data-section=clinic] .more-tile-ico { --tile: var(--ico-clinic); }
+.more-tile[data-section=settings] .more-tile-ico { --tile: var(--ico-settings); }
+.more-tile[data-section=platform] .more-tile-ico { --tile: var(--ico-platform); }
+.more-tile[data-section=help] .more-tile-ico { --tile: var(--ico-help); }
+.more-tile[data-section=bell] .more-tile-ico { --tile: var(--ico-patients); }
+@media (min-width: 761px) { .more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* Раздел из «Ещё» на телефоне — шапка «‹ Название» (назад в сетку) и лупа; вкладки подразделов — под ней (не прилипают) */
+.mini-head { display: flex; align-items: center; gap: 4px; min-height: 52px; margin: -10px -10px 10px; padding: 4px 6px 4px 2px;
+  background: var(--card); border-bottom: 1px solid var(--separator); }
+.mini-head + .sub-tabs-slot:not(:empty) { margin-top: -10px; }
+.sub-tabs-slot.mini { position: static; }
+.mini-back { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 8px 0 4px; border: 0; border-radius: var(--r-md);
+  background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mini-back:active { background: var(--sunken); }
+.mini-back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mini-back-glyph { width: 28px; color: var(--accent); font-size: 2rem; line-height: 1; text-align: center; }
+.mini-back-title { overflow: hidden; font: 600 1.15rem var(--display); text-overflow: ellipsis; white-space: nowrap; }
+.mini-search { width: 44px; height: 44px; border-radius: 50%; color: var(--hint); }
+.mini-search:active { background: var(--sunken); }
+/* Заголовок раздела без подразделов («Лаборатория», «Для пациента») уже в шапке «‹ Название» — второй раз не показываем */
+.workspace:has(> .mini-head) .section:not([hidden]) .page-head .with-hint > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Компьютер: заголовок подраздела скрыт (он во вкладках) — «?» подраздела первым в строке инструментов, по центру строки */
 @media (min-width: 761px) { .page-head:has(> .sect-h1) > .head-tools > .help-hint { order: -1; margin: 0; align-self: center; } }
 

@@ -91,25 +91,6 @@ test('«⌄» сворачивает и раскрывает вкладки; в�
   expect(window.location.hash).toBe('#/patients/comeback')
 })
 
-test('«Настройки»: пункт с вкладками раскрывается, вкладка ведёт на #/settings/<пункт>/<вкладка>', async () => {
-  window.location.hash = '/settings/messages/debt'
-  renderApp()
-  const sheet = await openSheet('Настройки')
-  // Открытый пункт раскрыт сам, «О долге» подсвечена; другие пункты свёрнуты
-  const messages = tabsOf(sheet, 'Сообщения пациентам')!
-  expect(within(messages).getByRole('menuitem', { name: 'Напоминание о долге' })).toHaveAttribute('aria-current', 'page')
-  expect(tabsOf(sheet, 'Привлечение пациентов')).not.toBeInTheDocument()
-  // У «Главного» вкладок нет
-  expect(within(sheet).queryByRole('button', { name: 'Показать вкладки: Главное' })).not.toBeInTheDocument()
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Показать вкладки: Привлечение пациентов' }))
-  const attract = tabsOf(sheet, 'Привлечение пациентов')!
-  // В другом пункте открытой вкладки нет
-  expect(within(attract).getAllByRole('menuitem').filter((a) => a.getAttribute('aria-current'))).toHaveLength(0)
-  await userEvent.click(within(attract).getByRole('menuitem', { name: 'Дни рождения' }))
-  expect(window.location.hash).toBe('#/settings/attract/birthdays')
-  expect(await screen.findByRole('tab', { name: 'Дни рождения', selected: true })).toBeInTheDocument()
-})
-
 test('вкладки — по тем же правам, что на страницах: роль, ассистент, частная практика', () => {
   const titles = (...a: Parameters<typeof innerTabsOf>) => innerTabsOf(...a).map((t) => t.key)
   // Руководитель — все вкладки

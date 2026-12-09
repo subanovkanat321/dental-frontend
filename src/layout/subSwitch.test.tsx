@@ -189,10 +189,11 @@ test('телефон: «Ещё» и лист подразделов не отк�
   await userEvent.click(await navButton('Касса'))
   await userEvent.click(within(await bottomNav()).getByRole('button', { name: 'Ещё' }))
   noSheet()
-  expect(screen.getByRole('dialog', { name: 'Ещё разделы' })).toBeInTheDocument()
-  await userEvent.click(await navButton('Склад'))
-  expect(screen.queryByRole('dialog', { name: 'Ещё разделы' })).not.toBeInTheDocument()
-  expect(sheetOf('Склад')).toBeInTheDocument()
+  // «Ещё» — страница-сетка (#/more), а не лист поверх раздела
+  expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
+  expect(window.location.hash).toBe('#/more')
+  await userEvent.click(await navButton('Касса'))
+  expect(sheetOf('Касса')).toBeInTheDocument()
 })
 
 test('телефон: у «Кассы» без подразделов (регистратура без денег) — сразу переход, без листа', async () => {
@@ -206,20 +207,19 @@ test('телефон: у «Кассы» без подразделов (реги�
   noSheet()
 })
 
-test('телефон: «Настройки» — строка «Настройки · Главное ▾»; из «Ещё» — лист с группами подзаголовками и иконками', async () => {
-  window.location.hash = '/settings'
+test('телефон: «Настройки» из «Ещё» — мини-приложение: «‹ Настройки» и все пункты вкладками (коротко), без строки «▾»', async () => {
+  window.location.hash = '/schedule'
   renderApp()
-  const row = await tabs('Настройки')
-  expect(within(row).getByRole('button', { name: /^Настройки · Главное: выбрать подраздел/ })).toBeInTheDocument()
   await userEvent.click(within(await bottomNav()).getByRole('button', { name: 'Ещё' }))
-  await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: 'Настройки' }))
-  const sheet = await screen.findByRole('menu', { name: 'Подразделы: Настройки' })
-  expect(rows(sheet)[0]).toBe('Главное')
-  expect([...sheet.querySelectorAll('.nav-group')].map((p) => p.textContent)).toEqual(['Пациентам', 'Работа клиники', 'Аккаунт'])
-  for (const a of within(sheet).getAllByRole('menuitem')) expect(a.querySelector('svg.sub-ico')).toHaveAttribute('aria-hidden', 'true')
-  // Подсказки — из пунктов «Настроек»: что внутри, вкладками
-  expect(within(sheet).getByRole('menuitem', { name: 'Клиника в Tish' })).toHaveTextContent('Коллеги, договор, импорт, ИИ')
-  await userEvent.click(within(sheet).getByRole('menuitem', { name: 'Клиника в Tish' }))
+  await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: 'Настройки' }))
+  expect(window.location.hash).toMatch(/^#\/settings/)
+  expect(await screen.findByRole('button', { name: 'Настройки — назад в «Ещё»' })).toBeInTheDocument()
+  const row = await tabs('Настройки')
+  expect(within(row).queryByRole('button', { name: /выбрать подраздел/ })).toBeNull()
+  expect(names(row)).toEqual(['Главное', 'Сообщения', 'Привлечение', 'Документы', 'Приём', 'Метки и скидки', 'Клиника в Tish'])
+  // Короткая подпись — на экране, полное название — для читалок экрана
+  expect(within(row).getByRole('link', { name: 'Документы для пациента' })).toHaveTextContent('Документы')
+  await userEvent.click(within(row).getByRole('link', { name: 'Клиника в Tish' }))
   expect(window.location.hash).toBe('#/settings/account')
   expect(await screen.findByRole('tab', { name: 'Коллеги' })).toHaveAttribute('aria-selected', 'true')
 })

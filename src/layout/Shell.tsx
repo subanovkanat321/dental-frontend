@@ -22,6 +22,8 @@ import { ProfileNotice } from './ProfileNotice'
 import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
 import { NavSheet } from './NavSheet'
+import { MiniHead, MoreGrid, type MoreTile } from './MoreGrid'
+import { PhoneSearchButton } from '../search/PhoneSearchButton'
 import { Avatar, HelpMenuItems, MeMenuItems, MenuPanel } from './MeMenu'
 import { useWhoAmI } from './me'
 import { useFitPanels } from './fitPanels'
@@ -70,11 +72,14 @@ const AppSearch = lazy(() => import('../search/AppSearch').then((m) => ({ defaul
 const HELP_PAGES: Page[] = ['schedule', 'patients', 'cash', 'stock']
 
 /**
- * Телефон сотрудника клиники: внизу расписание, пациенты, касса, склад и «Ещё» — в нём свой аватар
- * (лист «Я»), «Для пациента», «Лаборатория», «Клиника», «Настройки», «Платформа» и «Помощь».
- * Порядок в «Ещё» — тот же, что в меню компьютера (CLINIC_SECTIONS), и не меняется.
+ * Телефон сотрудника клиники: внизу то, чем работают каждый день, — расписание, пациенты, касса — и «Ещё»: сетка значков
+ * остальных разделов (layout/MoreGrid.tsx, #/more), свой аватар (лист «Я»), поиск, уведомления и «Помощь».
+ * «Склад» с 2026-12-09 — в «Ещё» (заходят раз в неделю: поставка, заказ; списание идёт из приёма), кроме ассистента:
+ * у него нет «Кассы», а склад — его ежедневная работа. Порядок значков — тот же, что в меню компьютера (CLINIC_SECTIONS).
  */
-const PHONE_MAIN: readonly Page[] = ['schedule', 'patients', 'cash', 'stock']
+function phoneMain(me: Me): readonly Page[] {
+  return isAssistant(me) ? ['schedule', 'patients', 'stock'] : ['schedule', 'patients', 'cash']
+}
 
 /** На телефоне внизу помещается 4 раздела и «Ещё»: остальное — в выезжающем меню. */
 const MOBILE_MAIN = 4
@@ -171,10 +176,10 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // На виду: те же по тому же порядку, без спрятанных без команды (открытый — всегда на своём месте)
   const subsBy = Object.fromEntries(sections.map((s) => [s.key,
     visibleSubs(s.key, allSubs[s.key] ?? [], { active: activeSub(s.key), lean, hasTasks, emptyStock })])) as Record<Page, Sub[]>
-  // Телефон: внизу четыре раздела и «Ещё» (в нём остальные разделы, свой аватар и «Помощь»)
-  const extra = me.doctor ? sections.filter((x) => !PHONE_MAIN.includes(x.key)) : sections.slice(MOBILE_MAIN)
-  const [more, setMore] = useState(false)
-  // Красные числа разделов из «Ещё» (телефон: «Платформа» — обращения клиник без ответа) — в число на «Ещё» и у пункта
+  // Телефон: внизу ежедневные разделы и «Ещё» (сетка значков остальных разделов, свой аватар и «Помощь»)
+  const main = phoneMain(me)
+  const extra = me.doctor ? sections.filter((x) => !main.includes(x.key)) : sections.slice(MOBILE_MAIN)
+  // Красные числа разделов из «Ещё» (телефон: «Платформа» — обращения клиник без ответа) — в число на «Ещё» и у значка
   const extraSum = (key: Page) => {
     const sum = sumOf(counts, key, subsBy[key] ?? [], loud)
     return sum.loud ? sum.total : 0
@@ -196,7 +201,6 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     setSearchUsed(true)
     setMenu(null)
     setBell(false)
-    setMore(false)
     setSearch(true)
   }, [])
   const toggleSearch = useCallback(() => {
@@ -206,15 +210,11 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const closeSearch = useCallback(() => setSearch(false), [])
   const helpButton = useRef<HTMLButtonElement>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
-  // «Ещё» снизу — тоже слой: «назад» телефона закрывает его, а не уводит из раздела
-  useBack(more ? () => setMore(false) : null)
   // Лист подразделов (телефон): «назад» закрывает его
   const [sheet, setSheet] = useState<Page | null>(null)
   useBack(sheet ? () => setSheet(null) : null)
-  // Листы «Ещё» и подразделов — потянуть вниз, закрыть (как остальные нижние листы)
-  const moreCard = useRef<HTMLDivElement>(null)
+  // Лист подразделов — потянуть вниз, закрыть (как остальные нижние листы)
   const subCard = useRef<HTMLDivElement>(null)
-  useSwipeDown(moreCard, more ? () => setMore(false) : null)
   useSwipeDown(subCard, sheet ? () => setSheet(null) : null)
   // Место панели вкладок подразделов (телефон): раздел кладёт её туда порталом
   const [tabsSlot, setTabsSlot] = useState<HTMLElement | null>(null)
@@ -315,7 +315,6 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     setTip({ text, top: r.top + r.height / 2, left: r.right + 8 })
   }
   const go = (key: Page) => {
-    setMore(false)
     setSheet(null)
     setTip(null)
     setMenu(null)
@@ -325,7 +324,6 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const goSub = (key: Page, sub: string, tab?: string | null) => {
     // Пункты «Клиники» и «Настроек» — формы: из пункта с несохранёнными правками сначала спросим
     if ((key === 'clinic' || key === 'settings') && key === page && !confirmLeave()) return
-    setMore(false)
     setFly(null)
     // Из листа подразделов — сначала лист закрывается и снимает свой шаг из истории, потом переход (lib/back)
     if (sheet) {
@@ -333,17 +331,27 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       whenHistorySettled(() => openSub(key, sub, tab))
     } else openSub(key, sub, tab)
   }
-  /** «Ещё» на телефоне: раздел с подразделами (Клиника, Настройки…) — сразу лист его подразделов, как у вкладок
-   *  внизу (2026-11-21). Лист «Ещё» сначала закрывается и снимает свой шаг из истории, потом открывается лист. */
+  /**
+   * Раздел, открытый значком из «Ещё» (мини-приложение): «‹ Название» в его шапке — шаг назад по истории, ровно в сетку
+   * (подразделы внутри раздела меняют адрес заменой — lib/sub, — лишних шагов нет). Открыли по ссылке (кнопка бота,
+   * закладка) или ушли в другой раздел — «‹» заменяет адрес на #/more: сетка, без шага «вперёд» обратно.
+   */
+  const [fromGrid, setFromGrid] = useState<Page | null>(null)
+  if (fromGrid && fromGrid !== page && page !== 'more') setFromGrid(null)
   const fromMore = (key: Page) => {
-    if (!sheetable(key)) {
-      go(key)
-      return
-    }
-    setMore(false)
-    setMenu(null)
-    whenHistorySettled(() => setSheet(key))
+    setFromGrid(key)
+    go(key)
   }
+  const backToGrid = () => {
+    // Формы «Клиники» и «Настроек»: несохранённые правки — сначала спросим, как при смене подраздела
+    if ((page === 'clinic' || page === 'settings') && !confirmLeave()) return
+    if (fromGrid === page) {
+      setFromGrid(null)
+      window.history.back()
+    } else window.location.replace(`${window.location.pathname}${window.location.search}#/more`)
+  }
+  // Раздел из «Ещё» на телефоне — своя шапка «‹ Название» и вкладки подразделов (layout/section.tsx)
+  const mini = phone && Boolean(me.doctor) && extra.some((s) => s.key === page)
   const showFly = (key: Page, el: HTMLElement) => {
     const r = el.getBoundingClientRect()
     setFly({ key, top: r.top, left: r.right + 6 })
@@ -379,7 +387,6 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     // Телефон (с 2026-11-20): раздел с подразделами — сразу лист выбора, и из другого раздела, и изнутри
     // своего; тот же раздел ещё раз — закрыть. Один подраздел (или нет) — обычный переход
     if (sheetable(key) && matches('(max-width: 760px)')) {
-      setMore(false)
       setMenu(null)
       setSheet((s) => (s === key ? null : key))
       return
@@ -418,15 +425,32 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   }
   const closeSheet = useCallback(() => setSheet(null), [])
   const nav: NavApi = { openSheet: setSheet, sheet, subs: (key) => subsBy[key] ?? [], active: activeSub, go: goSub, counts, loud, tabsSlot, helpSlot, setHelpSlot,
-    openBell: () => { setMore(false); setBell(true) }, unread, openSearch }
+    openBell: () => setBell(true), unread, openSearch, mini }
   const sheetSection = sheet ? sections.find((s) => s.key === sheet) : undefined
   const { name } = useWhoAmI(me)
   const meHead = <><Avatar me={me} size="lg" /><p className="menu-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></p></>
   const openMenu = (which: 'me' | 'help') => {
-    setMore(false)
     setFly(null)
     setMenu((m) => (m === which ? null : which))
   }
+  // «Ещё» (#/more): свой аватар, поиск и значки — разделы по правам роли (те же, что в меню компьютера), уведомления, «Помощь»
+  const tiles: MoreTile[] = [
+    ...extra.map((s) => ({ key: s.key, title: s.title, icon: <Icon name={s.key} />, count: extraSum(s.key),
+      countLabel: countLabel(s.key, null, s.title, extraSum(s.key)).slice(s.title.length + 2), onOpen: () => fromMore(s.key) })),
+    ...(me.doctor ? [
+      { key: 'bell', title: 'Уведомления', icon: <BellIcon />, count: unread, countLabel: `непрочитанных — ${unread}`, onOpen: () => setBell(true) },
+      { key: 'help', title: 'Помощь', icon: <Icon name="help" />, count: 0, active: page === 'help', onOpen: () => openMenu('help') },
+    ] : []),
+  ]
+  const moreGrid = (
+    <MoreGrid onSearch={openSearch} tiles={tiles} who={(
+      <button type="button" className="more-who-btn" aria-label={`${name}, ${role}: профиль, оформление, выход`} onClick={() => openMenu('me')}>
+        <Avatar me={me} size="lg" />
+        <span className="more-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></span>
+        <span className="chev" aria-hidden="true">›</span>
+      </button>
+    )} />
+  )
   return (
     <div className={narrow ? 'shell narrow' : 'shell'}>
       {/* Новогоднее оформление с 1.12 по 10.01 (lib/Festive); клиника может выключить, сотрудник — скрыть у себя */}
@@ -514,18 +538,18 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
               </div>
             )
           })}
-          {/* Телефон: «Ещё» — остальные разделы, свой аватар и «Помощь» (на компьютере кнопки нет) */}
-          <button type="button" className={extra.some((s) => s.key === page) || page === 'me' || page === 'help' || more ? 'nav more active' : 'nav more'}
-            aria-expanded={more} data-tour="more" onClick={() => {
+          {/* Телефон: «Ещё» — сетка значков остальных разделов, свой аватар и «Помощь» (на компьютере кнопки нет) */}
+          <button type="button" className={extra.some((s) => s.key === page) || page === 'me' || page === 'help' || page === 'more' ? 'nav more active' : 'nav more'}
+            aria-current={page === 'more' ? 'page' : undefined} data-tour="more" onClick={() => {
               setMenu(null)
               setSheet(null)
-              // Открыт лист «Уведомлений» (он из «Ещё») — «Ещё» просто закрывает его
+              // Открыт лист «Уведомлений» или поиск (их открывают из «Ещё») — «Ещё» просто закрывает его
               if ((bell || search) && phone) {
                 setBell(false)
                 setSearch(false)
                 return
               }
-              setMore(!more)
+              if (page !== 'more') go('more')
             }}>
             <Icon name="more" filled={filled} /> <span>Ещё</span>
             <NavCount badge n={unread + extraTotal} loud
@@ -550,40 +574,6 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       </aside>
       {tip && narrow && createPortal(
         <div className="nav-tip" role="tooltip" style={{ top: tip.top, left: tip.left }}>{tip.text}</div>, document.body)}
-      {more && (
-        <div className="more-sheet" role="dialog" aria-label="Ещё разделы" onClick={() => setMore(false)}>
-          <div ref={moreCard} className="more-card" onClick={(e) => e.stopPropagation()}>
-            {/* Свой аватар — лист «Я»: профиль, оформление, уведомления, выход */}
-            <button type="button" className={page === 'me' ? 'more-who-btn active' : 'more-who-btn'} aria-label={`${name}, ${role}: профиль, оформление, выход`}
-              onClick={() => openMenu('me')}>
-              <Avatar me={me} size="lg" />
-              <span className="more-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></span>
-              <span className="chev" aria-hidden="true">›</span>
-            </button>
-            <button type="button" className="more-item" data-section="search" onClick={() => { setMore(false); whenHistorySettled(openSearch) }}>
-              {/* SearchIcon сам — svg.icon: в обёртке span.icon плитка рисовалась дважды */}
-              <SearchIcon /> <span>Поиск</span>
-            </button>
-            {me.doctor && (
-              <button type="button" className="more-item" data-section="bell" onClick={() => { setMore(false); whenHistorySettled(() => setBell(true)) }}>
-                <span className="icon" aria-hidden="true"><BellIcon /></span> <span>Уведомления</span>
-                <NavCount n={unread} loud />
-              </button>
-            )}
-            {extra.map((s) => (
-              <button key={s.key} type="button" className={s.key === page ? 'more-item active' : 'more-item'} data-section={s.key} onClick={() => fromMore(s.key)}>
-                <Icon name={s.key} /> <span>{s.title}</span>
-                <NavCount n={extraSum(s.key)} loud />
-              </button>
-            ))}
-            {me.doctor && (
-              <button type="button" className={page === 'help' ? 'more-item active' : 'more-item'} data-section="help" onClick={() => openMenu('help')}>
-                <Icon name="help" /> <span>Помощь</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
       {menu === 'me' && (
         <MenuPanel label="Я: мои настройки" anchor={meButton} phone={phone} head={meHead} onClose={closeMenu}>
           <MeMenuItems me={me} onPick={closeMenu} />
@@ -596,7 +586,6 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {bell && (
         <BellPanel anchor={bellButton} phone={phone} onClose={closeBell} onOpen={(link) => {
-          setMore(false)
           setSheet(null)
           // Лист закрылся и снял свой шаг из истории — тогда переход (lib/back)
           whenHistorySettled(() => onOpenLink?.(link))
@@ -620,7 +609,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
           «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}
-      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner /><div className="sub-tabs-slot" ref={setTabsSlot} /><OfflineNotice />{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider><PanelModal area={workspace} /></main>
+      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{mini && <MiniHead title={sections.find((x) => x.key === page)?.title ?? ''} onBack={backToGrid}><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} /><OfflineNotice />{page === 'more' && moreGrid}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider><PanelModal area={workspace} /></main>
       {/* «💬 Помощь» — спросить помощника Tish, не уходя с экрана (ИИ по базе знаний; не знает — команде Tish). С 2026-11-30
           и на компьютере — внизу справа (владелец: «в ноуте нету помощи внизу справа»), пункт в меню остаётся */}
       {me.doctor && HELP_PAGES.includes(page) && !help && (

@@ -36,6 +36,8 @@ export type NavApi = {
   /** Открыть поиск по приложению (src/search) — лупа в шапке телефона */
   openSearch?: () => void
   unread?: number
+  /** Телефон: открыт раздел из «Ещё» (мини-приложение) — шапка «‹ Название» от Shell, подразделы — вкладками (SubTabs) */
+  mini?: boolean
 }
 export const NavContext = createContext<NavApi | null>(null)
 

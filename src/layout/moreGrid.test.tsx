@@ -1,0 +1,145 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+
+import type { Schemas } from '../api/client'
+import { me, renderApp } from '../test/fixtures'
+import { server } from '../test/server'
+
+/**
+ * «Ещё» — сетка значков, как в приложении «О!» (2026-12-09): внизу ежедневные разделы, остальные — значками в «Ещё» по
+ * правам роли; значок открывает раздел на весь экран — «‹ Название» и свои вкладки; «‹» возвращает в сетку, и по ссылке
+ * из бота тоже. Данные вымышленные.
+ */
+
+type Me = Schemas['BookingViewsMe']
+const reception: Me = { ...me, admin: false, reception: true, doctorId: undefined, hasReception: true }
+const assistant: Me = { ...me, admin: false, doctorId: undefined, assistantOf: [1] }
+
+function phone() {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
+}
+
+function as(who: Me, unread = 0) {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(who)),
+    http.get('*/api/me/notifications/unread', () => HttpResponse.json({ unread })),
+  )
+}
+
+const nav = () => screen.getByRole('navigation', { name: 'Разделы' })
+/** Кнопки нижнего меню, видимые на телефоне (остальные разделы — «extra», скрыты стилем). */
+const bottom = () => [...nav().querySelectorAll<HTMLElement>('.nav-item:not(.extra) > .nav-row > .nav, .nav.more')].map((b) => b.textContent?.replace(/\d+$/, '').trim())
+const tiles = (grid: HTMLElement) => [...grid.querySelectorAll('.more-tile-title')].map((t) => t.textContent)
+
+async function openGrid() {
+  await userEvent.click(within(await screen.findByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /^Ещё/ }))
+  return screen.findByRole('region', { name: 'Ещё разделы' })
+}
+
+beforeEach(phone)
+
+afterEach(() => {
+  localStorage.clear()
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+})
+
+test('руководитель: внизу три ежедневных раздела и «Ещё»; в сетке — разделы по правам, «Уведомления» с числом, «Помощь»', async () => {
+  as(me, 3)
+  window.location.hash = '/schedule'
+  renderApp()
+  await screen.findByRole('navigation', { name: 'Разделы' })
+  expect(bottom()).toEqual(['Расписание', 'Пациенты', 'Касса', 'Ещё'])
+  // Число на «Ещё» — сумма чисел значков
+  expect(await within(nav()).findByLabelText('Ещё: непрочитанных уведомлений — 3')).toBeInTheDocument()
+  const grid = await openGrid()
+  expect(window.location.hash).toBe('#/more')
+  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
+  const bell = within(grid).getByRole('button', { name: 'Уведомления · непрочитанных — 3' })
+  expect(bell.querySelector('.nav-badge')).toHaveTextContent('3')
+  // Без числа — без кружка
+  expect(within(grid).getByRole('button', { name: 'Склад' }).querySelector('.nav-badge')).toBeNull()
+  // Свой аватар — лист «Я», поиск — сверху
+  expect(within(grid).getByRole('button', { name: /^Айгерим Садыкова, руководитель/ })).toBeInTheDocument()
+  expect(within(grid).getByRole('button', { name: 'Поиск по Tish' })).toBeInTheDocument()
+})
+
+test('регистратура: «Касса» внизу; в сетке те же разделы, внутри — по её правам (без «Кресел» и «До и после»)', async () => {
+  as(reception)
+  window.location.hash = '/schedule'
+  renderApp()
+  await screen.findByRole('navigation', { name: 'Разделы' })
+  expect(bottom()).toEqual(['Расписание', 'Пациенты', 'Касса', 'Ещё'])
+  const grid = await openGrid()
+  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
+  // «Клиника» регистратуры — без «Кресел» и «До и после» (права те же, что в меню)
+  await userEvent.click(within(grid).getByRole('button', { name: 'Клиника' }))
+  const bar = await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })
+  expect(within(bar).getAllByRole('link').map((a) => a.textContent)).toEqual(['О клинике', 'Персонал', 'Услуги', 'Рабочее время'])
+})
+
+test('ассистент: «Кассы» нет — внизу «Склад» (его ежедневная работа), в сетке склада нет', async () => {
+  as(assistant)
+  window.location.hash = '/schedule'
+  renderApp()
+  await screen.findByRole('navigation', { name: 'Разделы' })
+  expect(bottom()).toEqual(['Расписание', 'Пациенты', 'Склад', 'Ещё'])
+  const grid = await openGrid()
+  expect(tiles(grid)).not.toContain('Склад')
+  expect(tiles(grid)).not.toContain('Касса')
+  expect(tiles(grid)).toContain('Лаборатория')
+})
+
+test('значок открывает раздел на весь экран: «‹ Склад» и вкладки; «‹» — шаг назад, ровно в сетку', async () => {
+  as(me)
+  window.location.hash = '/schedule'
+  renderApp()
+  const grid = await openGrid()
+  const length = window.history.length
+  await userEvent.click(within(grid).getByRole('button', { name: 'Склад' }))
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/stock/))
+  const bar = await screen.findByRole('navigation', { name: 'Подразделы: Склад' })
+  // Подразделы — вкладками (переключение — заменой адреса, без шагов «назад»)
+  await userEvent.click(within(bar).getByRole('link', { name: 'Заказ' }))
+  await waitFor(() => expect(window.location.hash).toBe('#/stock/purchase'))
+  expect(screen.queryByRole('region', { name: 'Ещё разделы' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Склад — назад в «Ещё»' }))
+  await waitFor(() => expect(window.location.hash).toBe('#/more'))
+  expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
+  // Назад по истории, а не новая запись: «назад» телефона из сетки не вернёт в склад
+  expect(window.history.length).toBeLessThanOrEqual(length + 1)
+})
+
+test('по ссылке (кнопка бота #/clinic/hours): «‹ Клиника» ведёт в сетку заменой адреса', async () => {
+  as(me)
+  window.location.hash = '/clinic/hours'
+  renderApp()
+  const back = await screen.findByRole('button', { name: 'Клиника — назад в «Ещё»' })
+  const length = window.history.length
+  await userEvent.click(back)
+  await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')) })
+  await waitFor(() => expect(window.location.hash).toBe('#/more'))
+  expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
+  expect(window.history.length).toBe(length)
+})
+
+test('разделы внизу — без шапки «‹»: «Пациенты» как раньше, строкой «Пациенты · Все ▾»', async () => {
+  as(me)
+  window.location.hash = '/patients'
+  renderApp()
+  const bar = await screen.findByRole('navigation', { name: 'Подразделы: Пациенты' })
+  expect(within(bar).getByRole('button', { name: /^Пациенты · Все: выбрать подраздел/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /назад в «Ещё»/ })).not.toBeInTheDocument()
+})
+
+test('платформа: красное число «Платформы» — на её значке и в сумме на «Ещё»', async () => {
+  as({ ...me, owner: true, platform: true })
+  server.use(http.get('*/api/platform/attention', () => HttpResponse.json({ tickets: 1, applications: 1, payments: 0 })))
+  window.location.hash = '/schedule'
+  renderApp()
+  expect(await within(await screen.findByRole('navigation', { name: 'Разделы' })).findByLabelText('Ещё: новое — 2')).toBeInTheDocument()
+  const grid = await openGrid()
+  const platform = within(grid).getByRole('button', { name: /^Платформа · / })
+  expect(platform.querySelector('.nav-badge')).toHaveTextContent('2')
+})

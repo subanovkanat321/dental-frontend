@@ -81,7 +81,7 @@ test('телефон: «Ещё → Помощь» — тот же список �
   )
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: 'Ещё' }))
-  await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: 'Помощь' }))
+  await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: 'Помощь' }))
   const sheet = screen.getByRole('dialog', { name: 'Помощь' })
   expect(sheet).toHaveClass('menu-sheet')
   // У каждого пункта свой оттенок иконки (data-icon → --ico-*, crm.css) и линейный значок: без эмодзи 🎬 и ↗

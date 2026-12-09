@@ -82,24 +82,20 @@ const current = async (title: string) => {
   return within(bar).getAllByRole('link').find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 }
 
-/** Лист подразделов из нижнего меню: «Касса» — кнопкой внизу, «Настройки» — из «Ещё». */
+/** Лист подразделов из нижнего меню: «Касса», «Пациенты» — кнопкой внизу (разделы из «Ещё» — мини-приложения со вкладками, без листа). */
 async function openSheet(title: string) {
   return waitForSlow(async () => {
     const open = screen.queryByRole('menu', { name: `Подразделы: ${title}` })
     if (open) return open
     const nav = await screen.findByRole('navigation', { name: 'Разделы' })
     const direct = within(nav).queryAllByRole('button', { name: new RegExp(`^${title}`) }).find((b) => !b.closest('.extra'))
-    if (direct) await userEvent.click(direct)
-    else {
-      if (!screen.queryByRole('dialog', { name: 'Ещё разделы' })) await userEvent.click(within(nav).getByRole('button', { name: 'Ещё' }))
-      await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: title }))
-    }
+    await userEvent.click(direct!)
     return await screen.findByRole('menu', { name: `Подразделы: ${title}` })
   })
 }
 
 test.each([
-  ['settings', 'Настройки', 'Главное', 'Клиника в Tish', '#/settings/account'],
+  ['patients', 'Пациенты', 'Все', 'Без бота', '#/patients/nobot'],
   ['cash', 'Касса', 'Деньги', 'Должники', '#/cash/debtors'],
 ])('%s: пункт из листа подразделов открывается; сначала лист снимает свою запись истории, потом переход', async (page, title, first, pick, hash) => {
   window.location.hash = `/${page}`
@@ -126,7 +122,7 @@ test.each([
   expect(window.history.length).toBe(length + 1)
 })
 
-test('Настройки: вкладка и экран — из одного источника; закрыли лист без выбора — пункт тот же', async () => {
+test('Настройки: вкладка и экран — из одного источника; адрес без пункта — последний открытый', async () => {
   window.location.hash = '/settings/plan'
   renderApp()
   expect(await screen.findByRole('heading', { name: 'Клиника в Tish' })).toBeInTheDocument()
@@ -135,14 +131,6 @@ test('Настройки: вкладка и экран — из одного и�
   // Вернулись на адрес раздела без пункта (назад, ссылка) — и вкладка, и экран: последний открытый пункт
   window.location.hash = '/settings'
   await new Promise((r) => setTimeout(r, 50))
-  expect(await current('Настройки')).toBe('Клиника в Tish')
-  expect(screen.getByRole('heading', { name: 'Клиника в Tish' })).toBeInTheDocument()
-
-  const sheet = await openSheet('Настройки')
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Закрыть' }))
-  expect(screen.queryByRole('menu', { name: 'Подразделы: Настройки' })).not.toBeInTheDocument()
-  await waitForSlow(() => expect(depth()).toBe(0))
-  expect(window.location.hash).toBe('#/settings')
   expect(await current('Настройки')).toBe('Клиника в Tish')
   expect(screen.getByRole('heading', { name: 'Клиника в Tish' })).toBeInTheDocument()
 })

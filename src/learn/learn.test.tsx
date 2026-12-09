@@ -409,7 +409,7 @@ test('телефон: «Для пациента» — в «Ещё» (в нижн
     window.location.hash = '/schedule'
     renderApp()
     await userEvent.click(await screen.findByRole('button', { name: 'Ещё' }))
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Ещё разделы' })).getByRole('button', { name: 'Для пациента' }))
+    await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: 'Для пациента' }))
     expect(await screen.findByRole('heading', { name: 'Для пациента' })).toBeInTheDocument()
   } finally {
     vi.unstubAllGlobals()

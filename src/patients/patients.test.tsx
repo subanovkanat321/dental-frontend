@@ -235,21 +235,21 @@ test('ассистенту колонки «Долг / аванс» нет', asy
   expect(screen.queryByRole('button', { name: /^Сортировать: Долг/ })).toBeNull()
   expect(document.querySelector('.pl-money')).toBeNull()
   expect(row('Бакыт М.').querySelector('.pl-doctor')).toHaveTextContent('Дастан Т.')
-  // Кнопок «Долг» и «Аванс» нет: деньги пациентов ассистенту не показываем (и числа не спрашиваем)
+  // Кнопки «Аванс» нет: деньги пациентов ассистенту не показываем (и числа не спрашиваем)
   expect(screen.queryByRole('group', { name: 'Кого показать' })).toBeNull()
 })
 
-test('кнопки «Все · Долг · Аванс»: числа по всей клинике, «Долг» — должники всей клиники с сервера', async () => {
+test('кнопки «Все · Аванс»: числа по всей клинике; «Долга» нет — должники в «Касса → Должники» (2026-12-09)', async () => {
   const asked: (string | null)[] = []
-  const debtor: Row = { id: 7, fullName: 'Давний Должник', phone: '996700000307', telegram: false, lastVisit: '2025-02-01T04:00:00Z',
-    debtSom: 4500, advanceSom: 0, tagIds: [] }
+  const prepaid: Row = { id: 8, fullName: 'Вымышленный Аванс', phone: '996700000308', telegram: false, lastVisit: '2025-02-01T04:00:00Z',
+    debtSom: 0, advanceSom: 2000, tagIds: [] }
   backend()
   server.use(
     http.get('*/api/patients/recent/counts', () => HttpResponse.json({ all: 149, debt: 10, advance: 12 } satisfies Schemas['PatientListControllerCounts'])),
     http.get('*/api/patients/recent', ({ request }) => {
       const balance = new URL(request.url).searchParams.get('balance')
       asked.push(balance)
-      return HttpResponse.json(balance === 'DEBT' ? [wide[0]!, debtor] : balance === 'ADVANCE' ? [] : wide)
+      return HttpResponse.json(balance === 'ADVANCE' ? [prepaid] : wide)
     }),
   )
   renderApp()
@@ -257,16 +257,27 @@ test('кнопки «Все · Долг · Аванс»: числа по все�
   const chips = await screen.findByRole('group', { name: 'Кого показать' })
   const all = within(chips).getByRole('button', { name: 'Все 149' })
   expect(all).toHaveAttribute('aria-pressed', 'true')
-  await userEvent.click(within(chips).getByRole('button', { name: 'Долг 10' }))
-  // Должник, которого нет среди недавних, — тоже в списке: сервер ищет по всей клинике
-  expect(await screen.findByText('Давний Должник')).toBeInTheDocument()
-  expect(names()).toEqual(['Бакыт М.', 'Давний Должник'])
-  expect(within(chips).getByRole('button', { name: 'Долг 10' })).toHaveAttribute('aria-pressed', 'true')
+  // Второго пути к должникам нет: только «Все» и «Аванс»
+  expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Все 149', 'Аванс 12'])
+  expect(within(chips).queryByRole('button', { name: /Долг/ })).toBeNull()
   await userEvent.click(within(chips).getByRole('button', { name: 'Аванс 12' }))
-  expect(await screen.findByText('Ни у кого нет аванса')).toBeInTheDocument()
+  expect(await screen.findByText('Вымышленный Аванс')).toBeInTheDocument()
+  expect(within(chips).getByRole('button', { name: 'Аванс 12' })).toHaveAttribute('aria-pressed', 'true')
   await userEvent.click(all)
   expect(await screen.findByText('Айгуль Т.')).toBeInTheDocument()
-  expect(asked.slice(0, 3)).toEqual([null, 'DEBT', 'ADVANCE'])
+  expect(asked.slice(0, 2)).toEqual([null, 'ADVANCE'])
+  expect(asked).not.toContain('DEBT')
+})
+
+test('долги есть, авансов нет — кнопок нет (кнопка «Долг» убрана)', async () => {
+  backend()
+  server.use(
+    http.get('*/api/patients/recent', () => HttpResponse.json(wide)),
+    http.get('*/api/patients/recent/counts', () => HttpResponse.json({ all: 3, debt: 5, advance: 0 } satisfies Schemas['PatientListControllerCounts'])),
+  )
+  renderApp()
+  await screen.findByText('Айгуль Т.')
+  expect(screen.queryByRole('group', { name: 'Кого показать' })).toBeNull()
 })
 
 test('нет ни долгов, ни авансов — или ответ без чисел — кнопок нет', async () => {

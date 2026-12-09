@@ -219,32 +219,36 @@ test('старые адреса пунктов «Клиники»: #/settings/st
   }
 })
 
-test('телефон: внизу четыре раздела и «Ещё»; в «Ещё» — свой аватар, «Поиск», «🔔 Уведомления», «Для пациента», «Лаборатория», «Клиника», «Настройки», «Помощь»; «Клиника» — лист подразделов', async () => {
+test('телефон: внизу «Расписание», «Пациенты», «Касса» и «Ещё»; «Ещё» — сетка значков; «Клиника» — мини-приложение «‹ Клиника» со вкладками', async () => {
   phone()
   server.use(http.get('*/api/clinic', () => HttpResponse.json({ brandName: 'Стоматология «Тест»', workDays: [] })))
   window.location.hash = '/schedule'
   renderApp()
   await screen.findByRole('navigation', { name: 'Разделы' })
-  // Видимые кнопки внизу (остальные — «extra», скрыты стилем на телефоне)
+  // Видимые кнопки внизу (остальные — «extra», скрыты стилем на телефоне). «Склад» — в «Ещё» (2026-12-09)
   const bottom = [...nav().querySelectorAll<HTMLElement>('.nav-item:not(.extra) > .nav-row > .nav, .nav.more')].map((b) => b.textContent?.trim())
-  expect(bottom).toEqual(['Расписание', 'Пациенты', 'Касса', 'Склад', 'Ещё'])
+  expect(bottom).toEqual(['Расписание', 'Пациенты', 'Касса', 'Ещё'])
   await userEvent.click(within(nav()).getByRole('button', { name: 'Ещё' }))
-  const more = screen.getByRole('dialog', { name: 'Ещё разделы' })
+  expect(window.location.hash).toBe('#/more')
+  const more = await screen.findByRole('region', { name: 'Ещё разделы' })
   expect(within(more).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
-    expect.stringContaining('Айгерим Садыкова'), 'Поиск', 'Уведомления', 'Для пациента', 'Лаборатория', 'Клиника', 'Настройки', 'Помощь',
+    expect.stringContaining('Айгерим Садыкова'), 'Поиск по Tish', 'Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Уведомления', 'Помощь',
   ])
-  // «Клиника» в «Ещё» — сразу лист её подразделов, как у вкладок внизу (2026-11-21), а не переход в первый пункт
   await userEvent.click(within(more).getByRole('button', { name: 'Клиника' }))
-  expect(window.location.hash).toBe('#/schedule')
-  await userEvent.click(within(await screen.findByRole('menu', { name: 'Подразделы: Клиника' })).getByRole('menuitem', { name: /^Рабочее время/ }))
-  await waitFor(() => expect(window.location.hash).toBe('#/clinic/hours'))
-  expect(screen.queryByRole('dialog', { name: 'Ещё разделы' })).not.toBeInTheDocument()
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/clinic/))
+  const back = await screen.findByRole('button', { name: 'Клиника — назад в «Ещё»' })
   const bar = await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })
-  await userEvent.click(within(bar).getByRole('button', { name: /^Клиника · Рабочее время: выбрать подраздел/ }))
-  await userEvent.click(within(await screen.findByRole('menu', { name: 'Подразделы: Клиника' })).getByRole('menuitem', { name: /^О клинике/ }))
-  await waitFor(() => expect(window.location.hash).toBe('#/clinic/about'))
-  go('/clinic/hours')
-  expect(within(await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })).getByRole('button', { name: /^Клиника · Рабочее время: выбрать подраздел/ })).toBeInTheDocument()
+  // Все подразделы — вкладками, без строки «▾» и листа
+  expect(within(bar).queryByRole('button', { name: /выбрать подраздел/ })).toBeNull()
+  await userEvent.click(within(bar).getByRole('link', { name: 'Рабочее время' }))
+  await waitFor(() => expect(window.location.hash).toBe('#/clinic/hours'))
+  expect(screen.queryByRole('menu', { name: 'Подразделы: Клиника' })).not.toBeInTheDocument()
+  // «Ещё» внизу подсвечен: раздел из него
+  expect(within(nav()).getByRole('button', { name: 'Ещё' })).toHaveClass('active')
+  await userEvent.click(back)
+  await waitFor(() => expect(window.location.hash).toBe('#/more'))
+  expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Клиника — назад в «Ещё»' })).not.toBeInTheDocument()
 })
 
 test('«Настройки» — пунктами над страницей (вкладки, в v2 — лист «‹»): #/settings — первый пункт роли, старый адрес пункта — его пункт, «‹ Настройки» нет', async () => {
