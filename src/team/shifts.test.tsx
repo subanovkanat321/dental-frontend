@@ -144,7 +144,7 @@ test('ассистент: график только для чтения', async 
   )
   renderApp()
   const table = await screen.findByRole('table', { name: 'График на неделю' })
-  expect(screen.getByText(/Серым — обычная неделя, поверх — смены и выходные на дату/)).toBeInTheDocument()
+  expect(screen.getByText(/Серым — обычные часы, поверх — отгулы, перерывы и смены на конкретный день/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Подсказка: Неделя по датам' }))
   expect(screen.getByText(/График ведёт руководитель клиники\. Ваша строка подсвечена/)).toBeInTheDocument()
   expect(within(table).queryAllByRole('button')).toHaveLength(0)
@@ -367,4 +367,30 @@ test('«На смене»: смены нет — свой недельный г�
   const block = await screen.findByRole('region', { name: 'На смене' })
   expect(block).toHaveTextContent('Айпери 10–14')
   expect(block).not.toHaveTextContent('Бермет')
+})
+
+test('телефон, неделя по датам: день кнопками, люди этого дня строками, «＋ Отгул или перерыв» и «＋ Смена на этот день» словами', async () => {
+  const before = window.matchMedia
+  window.matchMedia = ((query: string) => ({ matches: query.includes('max-width'), media: query, onchange: null,
+    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+  try {
+    server.use(
+      http.get('*/api/patient/me', () => HttpResponse.json(me)),
+      http.get('*/api/shifts', () => HttpResponse.json(schedule(true, 111))),
+    )
+    window.location.hash = '/clinic/hours'
+    renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: /По датам/ }))
+    const days = await screen.findByRole('group', { name: 'День недели' })
+    expect(within(days).getAllByRole('button')).toHaveLength(7)
+    expect(screen.queryByRole('table', { name: 'График на неделю' })).not.toBeInTheDocument()
+    const list = screen.getByRole('list', { name: /^График: / })
+    expect(within(list).getAllByRole('button', { name: /^Перерыв или выходной: / }).length).toBeGreaterThan(0)
+    expect(within(list).getAllByText('＋ Отгул или перерыв').length).toBeGreaterThan(0)
+    await userEvent.click(within(days).getAllByRole('button')[1]!)
+    expect(within(days).getAllByRole('button')[1]).toHaveAttribute('aria-pressed', 'true')
+  } finally {
+    window.matchMedia = before
+    window.location.hash = ''
+  }
 })

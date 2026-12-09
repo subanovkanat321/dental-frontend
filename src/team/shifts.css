@@ -121,3 +121,14 @@ button.shift-line { cursor: pointer; }
   .clinic-hours-line .weekdays { flex: 1 1 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
   .clinic-hours-line .weekdays .day { min-width: 0; padding: 0; height: 40px; }
 }
+
+/* «Неделя по датам» на телефоне: день кнопками, люди этого дня строками (WorkSchedule WeekGrid) */
+.sched-phone { display: grid; gap: 10px; }
+.sched-phone-days .chip.today { box-shadow: inset 0 0 0 1px var(--accent); }
+.sched-phone-title { margin: 4px 0 0; font-size: 1rem; }
+.sched-phone-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sched-phone-list > li { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.sched-phone-list > li.mine { background: var(--accent-soft); }
+.sched-phone-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sched-phone-cell .shift-chip { font-size: .95rem; }
+.sched-phone-cell .shift-add { width: auto; padding: 8px 12px; opacity: 1; color: var(--link); font: inherit; font-size: .92rem; }

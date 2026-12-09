@@ -159,12 +159,14 @@ export function WorkSchedule({ me, mode, onMode, onTimeOff, title, onBack, tabs 
         ) : data && (
           <>
             <p className="hint sched-legend">
-              {people.some((p) => p.canEdit) ? 'Серым — обычная неделя, поверх — исключения на дату. Нажмите на ячейку, чтобы изменить' : 'Серым — обычная неделя, поверх — смены и выходные на дату'}
+              {people.some((p) => p.canEdit)
+                ? 'Изменения на конкретный день: отгул, отпуск, перерыв, другая смена. Серым — обычные часы из «Обычной недели»'
+                : 'Серым — обычные часы, поверх — отгулы, перерывы и смены на конкретный день'}
               <HelpHint title="Неделя по датам">{people.some((p) => p.canEdit)
                 ? 'У сотрудников исключения — смены на дату, у врачей — перерывы и выходные на дату. Обычная неделя каждого — в «Обычной неделе», обед и отпуск — в «Перерывах и выходных».'
                 : 'График ведёт руководитель клиники. Ваша строка подсвечена.'}</HelpHint>
             </p>
-            <WeekGrid people={people} data={data} days={days}
+            <WeekGrid people={people} data={data} days={days} phone={phone}
               onShift={(e) => { setDayOff(null); setShift(e) }} onDayOff={(e) => { setShift(null); setDayOff(e) }} />
             {shift && (
               <ShiftForm key={`${shift.shift?.id ?? 'new'}-${shift.telegramId}-${shift.day}`} editing={shift} people={data.people ?? []} onDone={() => setShift(null)} />
@@ -304,11 +306,39 @@ function PeopleList({ people, open, onOpen, onTimeOff }: ListProps) {
  * прежние «Смены персонала»). Врач — серым его часы, поверх — перерыв или выходной на эту дату. На
  * телефоне таблица листается вбок внутри себя, страница не шире экрана.
  */
-function WeekGrid({ people, data, days, onShift, onDayOff }: {
-  people: Person[]; data: Schedule; days: string[]; onShift: (e: Editing) => void; onDayOff: (e: DayOffEditing) => void
+function WeekGrid({ people, data, days, phone, onShift, onDayOff }: {
+  people: Person[]; data: Schedule; days: string[]; phone: boolean; onShift: (e: Editing) => void; onDayOff: (e: DayOffEditing) => void
 }) {
   const today = todayIn()
   const timeOff = useTimeOff().data
+  const [picked, setPicked] = useState<string | null>(null)
+  if (phone) {
+    // Телефон (владелец 2026-12-09: «что это и как работает?» — таблица уезжала вбок, «+» без слов): день кнопками,
+    // под ним — люди этого дня крупными строками и подписанная кнопка изменения
+    const day = picked && days.includes(picked) ? picked : days.includes(today) ? today : days[0]!
+    return (
+      <div className="sched-phone">
+        <div className="chips-pick sched-phone-days" role="group" aria-label="День недели">
+          {days.map((d) => (
+            <button key={d} type="button" className={`chip${d === today ? ' today' : ''}`} aria-pressed={d === day} onClick={() => setPicked(d)}>{dayShort(d)}</button>
+          ))}
+        </div>
+        <h3 className="sched-phone-title">{dayLong(day)}{day === today ? ' · сегодня' : ''}</h3>
+        <ul className="sched-phone-list" aria-label={`График: ${dayLong(day)}`}>
+          {people.map((p) => (
+            <li key={p.key} className={p.mine ? 'mine' : undefined} aria-current={p.mine ? 'true' : undefined}>
+              <span className="shift-person"><span className="strong">{p.who.name}{p.mine ? ' (вы)' : ''}</span><span className="hint small">{p.role}</span></span>
+              <div className="sched-phone-cell">
+                {p.who.kind === 'staff'
+                  ? <StaffDay p={p} telegramId={p.who.telegramId} data={data} day={day} onOpen={p.canEdit ? onShift : undefined} labeled />
+                  : <DoctorDay p={p} doctorId={p.who.id} day={day} timeOff={timeOff} onOpen={p.canEdit ? onDayOff : undefined} labeled />}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
   return (
     <div className="sched-scroll">
       <table className="sched-grid" aria-label="График на неделю">
@@ -339,8 +369,8 @@ function WeekGrid({ people, data, days, onShift, onDayOff }: {
   )
 }
 
-function StaffDay({ p, telegramId, data, day, onOpen }: {
-  p: Person; telegramId: number; data: Schedule; day: string; onOpen?: (e: Editing) => void
+function StaffDay({ p, telegramId, data, day, onOpen, labeled = false }: {
+  p: Person; telegramId: number; data: Schedule; day: string; onOpen?: (e: Editing) => void; labeled?: boolean
 }) {
   const list = (data.shifts ?? []).filter((s) => s.telegramId === telegramId && s.day === day)
   const planned = plannedOn(data, telegramId, day)
@@ -358,14 +388,14 @@ function StaffDay({ p, telegramId, data, day, onOpen }: {
       ))}
       {onOpen && (
         <button type="button" className="shift-add" aria-label={`Добавить смену: ${p.who.name}, ${dayLong(day)}`}
-          onClick={() => onOpen({ telegramId, day })}>+</button>
+          onClick={() => onOpen({ telegramId, day })}>{labeled ? '＋ Смена на этот день' : '+'}</button>
       )}
     </>
   )
 }
 
-function DoctorDay({ p, doctorId, day, timeOff, onOpen }: {
-  p: Person; doctorId: number; day: string; timeOff: Schemas['TimeOffView'][] | undefined; onOpen?: (e: DayOffEditing) => void
+function DoctorDay({ p, doctorId, day, timeOff, onOpen, labeled = false }: {
+  p: Person; doctorId: number; day: string; timeOff: Schemas['TimeOffView'][] | undefined; onOpen?: (e: DayOffEditing) => void; labeled?: boolean
 }) {
   const offs = offOnDate(timeOff, doctorId, day)
   const planned = p.hours?.[weekdayOf(day)]
@@ -388,7 +418,7 @@ function DoctorDay({ p, doctorId, day, timeOff, onOpen }: {
       })}
       {onOpen && (
         <button type="button" className="shift-add" aria-label={`Перерыв или выходной: ${name}, ${dayLong(day)}`}
-          onClick={() => onOpen({ doctorId, name, day })}>+</button>
+          onClick={() => onOpen({ doctorId, name, day })}>{labeled ? '＋ Отгул или перерыв' : '+'}</button>
       )}
     </>
   )
