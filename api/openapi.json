@@ -7098,10 +7098,63 @@
         }
       }
     },
+    "/web/sign/{token}" : {
+      "get" : {
+        "tags" : [ "home-sign-controller" ],
+        "operationId" : "page",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HomeSignsPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "home-sign-controller" ],
+        "operationId" : "submit",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HomeSignsSubmit"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/web/review/{token}" : {
       "get" : {
         "tags" : [ "review-link-controller" ],
-        "operationId" : "page",
+        "operationId" : "page_1",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -7604,7 +7657,7 @@
     "/web/clinic-applications" : {
       "post" : {
         "tags" : [ "join-controller" ],
-        "operationId" : "submit",
+        "operationId" : "submit_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11783,6 +11836,42 @@
         }
       }
     },
+    "/api/patients/{patientId}/medical-extract" : {
+      "post" : {
+        "tags" : [ "medical-extract-controller" ],
+        "operationId" : "extract",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MedicalExtractControllerPeriod"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MedicalExtractsExtract"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/lessons/{topic}/send" : {
       "post" : {
         "tags" : [ "lesson-controller" ],
@@ -11806,6 +11895,43 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/home-sign" : {
+      "post" : {
+        "tags" : [ "home-sign-controller" ],
+        "operationId" : "create_14",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HomeSignControllerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HomeSignsLink"
+                }
+              }
+            }
           }
         }
       }
@@ -12895,7 +13021,7 @@
       },
       "post" : {
         "tags" : [ "opinion-patient-controller" ],
-        "operationId" : "create_14",
+        "operationId" : "create_15",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -13426,7 +13552,7 @@
       },
       "post" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "create_15",
+        "operationId" : "create_16",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14089,7 +14215,7 @@
       },
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "create_16",
+        "operationId" : "create_17",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14297,7 +14423,7 @@
       },
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "create_17",
+        "operationId" : "create_18",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14701,7 +14827,7 @@
       },
       "post" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "create_18",
+        "operationId" : "create_19",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15123,7 +15249,7 @@
     "/api/clinic/whatsapp/templates" : {
       "post" : {
         "tags" : [ "whats-app-controller" ],
-        "operationId" : "submit_1",
+        "operationId" : "submit_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -15384,7 +15510,7 @@
     "/api/clinic/pay/requests" : {
       "post" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "create_19",
+        "operationId" : "create_20",
         "parameters" : [ {
           "name" : "months",
           "in" : "query",
@@ -16086,7 +16212,7 @@
       },
       "post" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "create_20",
+        "operationId" : "create_21",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16217,7 +16343,7 @@
       },
       "post" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "create_21",
+        "operationId" : "create_22",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16462,7 +16588,7 @@
       },
       "post" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "create_22",
+        "operationId" : "create_23",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18001,7 +18127,7 @@
     "/web/o/{token}" : {
       "get" : {
         "tags" : [ "supplier-order-controller" ],
-        "operationId" : "page_1",
+        "operationId" : "page_2",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -18061,7 +18187,7 @@
     "/web/l/{token}" : {
       "get" : {
         "tags" : [ "lab-link-controller" ],
-        "operationId" : "page_2",
+        "operationId" : "page_3",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -18121,7 +18247,7 @@
     "/web/x/{token}" : {
       "get" : {
         "tags" : [ "file-page-controller" ],
-        "operationId" : "page_3",
+        "operationId" : "page_4",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -18236,7 +18362,7 @@
     "/web/t/{token}" : {
       "get" : {
         "tags" : [ "tooth-history-controller" ],
-        "operationId" : "page_4",
+        "operationId" : "page_5",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -18429,7 +18555,7 @@
     "/web/prices/{slug}" : {
       "get" : {
         "tags" : [ "price-controller" ],
-        "operationId" : "page_5",
+        "operationId" : "page_6",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -18517,7 +18643,7 @@
     "/web/pay/{token}" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "page_6",
+        "operationId" : "page_7",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -18713,7 +18839,7 @@
     "/web/doctor" : {
       "get" : {
         "tags" : [ "doctor-page-controller" ],
-        "operationId" : "page_7",
+        "operationId" : "page_8",
         "parameters" : [ {
           "name" : "code",
           "in" : "query",
@@ -18747,7 +18873,7 @@
     "/web/doc/{token}" : {
       "get" : {
         "tags" : [ "doc-page-controller" ],
-        "operationId" : "page_8",
+        "operationId" : "page_9",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -19133,7 +19259,7 @@
     "/web/articles/{slug}" : {
       "get" : {
         "tags" : [ "article-controller" ],
-        "operationId" : "page_9",
+        "operationId" : "page_10",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -32867,6 +32993,19 @@
         },
         "required" : [ "emailMasked", "resendSeconds", "secondsLeft" ]
       },
+      "HomeSignsSubmit" : {
+        "properties" : {
+          "signature" : {
+            "type" : "string"
+          },
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AnamnesisAnswer"
+            }
+          }
+        }
+      },
       "ReviewLinkControllerRate" : {
         "properties" : {
           "rating" : {
@@ -35353,6 +35492,186 @@
           }
         }
       },
+      "MedicalExtractControllerPeriod" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "MedicalExtractsDiagnosis" : {
+        "properties" : {
+          "on" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "on" ]
+      },
+      "MedicalExtractsExtract" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "diagnoses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsDiagnosis"
+            }
+          },
+          "visits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsVisit"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "alerts", "createdAt", "diagnoses", "from", "patientName", "to", "visits" ]
+      },
+      "MedicalExtractsPrescription" : {
+        "properties" : {
+          "drug" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : "string"
+          },
+          "how" : {
+            "type" : "string"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "drug" ]
+      },
+      "MedicalExtractsVisit" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsVisitService"
+            }
+          },
+          "prescriptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsPrescription"
+            }
+          }
+        },
+        "required" : [ "appointmentId", "prescriptions", "services", "startAt" ]
+      },
+      "MedicalExtractsVisitService" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "qty", "teeth" ]
+      },
+      "HomeSignControllerRequest" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "CONTRACT", "ANAMNESIS" ]
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bot" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "HomeSignsLink" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sent" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "expiresAt", "sent", "text", "url" ]
+      },
       "FileLinksLink" : {
         "properties" : {
           "url" : {
@@ -35432,9 +35751,12 @@
           },
           "canSign" : {
             "type" : "boolean"
+          },
+          "signedHome" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "canSign", "hasScan", "hasSignature", "signed" ]
+        "required" : [ "canSign", "hasScan", "hasSignature", "signed", "signedHome" ]
       },
       "BeforeAfterAiTextRequest" : {
         "properties" : {
@@ -38930,6 +39252,55 @@
           }
         },
         "required" : [ "secondsLeft", "state" ]
+      },
+      "HomeSignsPage" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "CONTRACT", "ANAMNESIS" ]
+          },
+          "clinic" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HomeSignsQuestion"
+            }
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "clinic", "expiresAt", "kind", "questions", "title" ]
+      },
+      "HomeSignsQuestion" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "section" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "hint" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "kind", "section", "title" ]
       },
       "PublicResultsControllerClinicResult" : {
         "properties" : {

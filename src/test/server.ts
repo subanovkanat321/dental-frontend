@@ -301,7 +301,7 @@ export const server = setupServer(
   // Согласие на публикацию фото (V139): по умолчанию его нет — «До / после» выключена
   http.get('*/api/patients/:id/files', () => HttpResponse.json([] satisfies Schemas['PatientFilesView'][])),
   // Договор с пациентом (V181): по умолчанию не подписан
-  http.get('*/api/patients/:id/contract', () => HttpResponse.json({ signed: false, title: 'Договор', text: 'Текст договора', canSign: true, hasSignature: false, hasScan: false } satisfies Schemas['PatientContractsView'])),
+  http.get('*/api/patients/:id/contract', () => HttpResponse.json({ signed: false, title: 'Договор', text: 'Текст договора', canSign: true, hasSignature: false, hasScan: false, signedHome: false } satisfies Schemas['PatientContractsView'])),
   http.get('*/api/patients/:id/publication-consent', () => HttpResponse.json({} satisfies Schemas['PublicationConsentsView'])),
   // Опрос команды Tish (src/survey): по умолчанию ответа никто не ждёт — приглашения нет
   http.get('*/api/surveys/current', () => HttpResponse.json({} satisfies Schemas['SurveyAnswersCurrent'])),

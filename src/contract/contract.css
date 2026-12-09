@@ -40,3 +40,7 @@
 .more-actions .pop-menu.more-actions-menu { position: absolute; z-index: 60; top: calc(100% + 4px); right: 0; width: 240px; }
 .contract-box { scroll-margin-top: 96px; }
 .contract-offer { margin-bottom: 12px; }
+
+/* «📲 Подписать дома» (V384): выбор «В бот / Скопировать ссылку» под кнопкой */
+.home-sign { display: grid; gap: 6px; width: 100%; padding: 8px 10px; border-radius: var(--radius); background: var(--sunken); }
+.home-sign p { margin: 0; }
