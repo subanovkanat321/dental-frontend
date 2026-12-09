@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
+import { Festive } from '../lib/Festive'
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { ClinicPicker } from './ClinicPicker'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
@@ -170,6 +171,7 @@ export function Home() {
   return (
     <div className={`home${HOME_COLOR_CLASS}`} ref={root}>
       <SiteBg />
+      <Festive />
       <header className={scrolled ? 'home-top scrolled' : 'home-top'}>
         <div className="home-wrap home-top-row">
           <a className="home-brand" href="/" aria-label="Tish — на главную">

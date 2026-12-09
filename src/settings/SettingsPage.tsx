@@ -4,6 +4,7 @@ import { PaintSwitch } from '../schedule/PaintSwitch'
 import type { AccountTab } from '../account/AccountPage'
 import { logout, logoutEverywhere, type Schemas } from '../api/client'
 import type { ClinicTab } from '../clinic/ClinicPage'
+import { festiveHidden, setFestiveHidden } from '../lib/season'
 import { backFromMine, itemOf, setSettingsTabInHash, settingsTabInHash } from '../lib/route'
 import { ask, notify } from '../lib/confirm'
 import { telegram } from '../lib/telegram'
@@ -282,6 +283,7 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
   const [accent, setAccent] = useState(accentChoice)
   const [size, setSize] = useState(textSize)
   const [sound, setSound] = useState(splashSound)
+  const [festive, setFestive] = useState(() => !festiveHidden())
   const [wa, setWa] = useState<WaApp>(getWaApp)
   return (
     <div className="settings appearance-page">
@@ -344,6 +346,15 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
           <label className="check"><input type="checkbox" checked={sound} onChange={(e) => { setSplashSound(e.target.checked); setSound(e.target.checked) }} />
             «З-з-з» бормашины, когда открываете Tish</label>
           <p className="hint small">Телефон включает звук только после касания экрана — при первом открытии может промолчать.</p>
+        </div>
+      </section>
+      {/* Новогоднее оформление (2026-12-09): скрыть только у себя — на этом устройстве; для всей клиники — «О клинике» */}
+      <section className="settings-group" aria-label="Новогоднее оформление">
+        <h2>Новогоднее оформление</h2>
+        <div className="card-block">
+          <label className="check"><input type="checkbox" checked={festive} onChange={(e) => { setFestiveHidden(!e.target.checked); setFestive(e.target.checked) }} />
+            Гирлянда и снежинки с 20 декабря по 10 января</label>
+          <p className="hint small">Только на этом устройстве. Выключить для всей клиники может руководитель: «Клиника → О клинике».</p>
         </div>
       </section>
       {/* Два WhatsApp на телефоне (обычный и Business) — какой открывать для напоминаний и сообщений; только Android */}

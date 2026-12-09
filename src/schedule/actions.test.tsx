@@ -110,6 +110,35 @@ test('отменить запись — только после подтверж
   expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'CANCELLED', reason: 'CHANGED_MIND' } }])
 })
 
+test('отмена с «Что дальше»: по умолчанию «Ничего», «Перезвонить через 7 дней» уходит вместе со статусом', async () => {
+  const sent = backend([appointment(10, 1, '10:00', 'Бакыт М.')])
+  renderApp()
+  const panel = await open(/Бакыт М\./)
+
+  await pickStatus(panel, 'Отменён')
+  const sheet = screen.getByRole('dialog', { name: 'Причина отмены' })
+  const next = within(sheet).getByRole('radiogroup', { name: 'Что дальше' })
+  expect(within(next).getByRole('radio', { name: 'Ничего' })).toHaveAttribute('aria-checked', 'true')
+  await userEvent.click(within(next).getByRole('radio', { name: 'Перезвонить через 7 дней' }))
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Отменить запись' }))
+  expect(await within(panel).findByText('Запись отменена · задача «Перезвонить» через 7 дней')).toBeInTheDocument()
+  expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'CANCELLED', next: 'CALL_BACK' } }])
+})
+
+test('неявка «В лист ожидания» — шаг уходит на сервер', async () => {
+  // Утро (07:00) — приём в 06:00 уже начался: «Неявка» есть в статусе
+  const sent = backend([appointment(10, 1, '06:00', 'Бакыт М.')])
+  renderApp()
+  const panel = await open(/Бакыт М\./)
+
+  await pickStatus(panel, 'Неявка')
+  const sheet = screen.getByRole('dialog', { name: 'Причина неявки' })
+  await userEvent.click(within(sheet).getByRole('radio', { name: 'В лист ожидания' }))
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Отметить неявку' }))
+  expect(await within(panel).findByText('Отмечено: неявка · пациент в листе ожидания')).toBeInTheDocument()
+  expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'NO_SHOW', next: 'WAITLIST' } }])
+})
+
 test('нажать на пустое место у врача — «Новая запись»: найти пациента, записать на это время', async () => {
   backend([])
   let created: unknown

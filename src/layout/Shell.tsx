@@ -3,6 +3,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useM
 import { createPortal } from 'react-dom'
 
 import { api, unwrap, type Schemas } from '../api/client'
+import { Festive } from '../lib/Festive'
 import { useBack, whenHistorySettled } from '../lib/back'
 import { closeHelpChat, openHelpChat, useHelpChat } from '../lib/helpChat'
 import type { Page } from '../lib/route'
@@ -422,6 +423,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   }
   return (
     <div className={narrow ? 'shell narrow' : 'shell'}>
+      {/* Новогоднее оформление с 20.12 по 10.01 (lib/Festive); клиника может выключить, сотрудник — скрыть у себя */}
+      <Festive clinicOff={me.clinic?.festiveOff} />
       <aside ref={sidebar} className="sidebar">
         <div className="brand-row">
           {/* Логотип — на главную (расписание), как на любом сайте */}

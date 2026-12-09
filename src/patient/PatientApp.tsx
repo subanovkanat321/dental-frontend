@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { api, ApiError, isUpdatingError, logout, type Schemas, unwrap, upload } from '../api/client'
+import { Festive } from '../lib/Festive'
 import { dateOf, formatPhone, slotInstant, todayIn } from '../lib/time'
 import { OfflineNotice } from '../layout/OfflineNotice'
 import { updateAtSafeMoment } from '../pwa/version'
@@ -233,6 +234,8 @@ export default function PatientApp({ me }: { me: Me }) {
 
   return (
     <div className="patient with-tabs">
+      {/* Новогоднее оформление с 20.12 по 10.01 (lib/Festive); клиника может выключить в «О клинике» */}
+      <Festive clinicOff={me.clinic?.festiveOff} />
       {current.name !== 'privacy' && <LangSwitch lang={lang} onChange={setLang} />}
       <OfflineNotice text={t('offline')} updatingText={t('updatingNotice')} />
       {notice && <p className="notice tone-ok" role="status">{notice}</p>}
