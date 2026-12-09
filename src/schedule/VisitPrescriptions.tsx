@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Fold } from '../layout/Fold'
+import { useWorkSave } from '../lib/workSave'
 import { PrescriptionPaper } from '../print/PrescriptionPaper'
 import { PrintSheet } from '../print/PrintSheet'
 import { prescriptionLine, PRESCRIPTION_TEMPLATES } from './prescriptions'
@@ -51,6 +52,8 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
       setRows(null)
     },
   })
+  // «Сохранить работу» (по шагам): открытая форма назначений — тем же PUT, что её «Сохранить»
+  useWorkSave('prescriptions', rows == null ? null : () => save.mutateAsync(rows.filter(filled).map(itemOf)))
 
   if (read.isPending || read.error) return null
   const items = read.data.items ?? []

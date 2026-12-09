@@ -13,7 +13,9 @@ import { VisitPrescriptions } from './VisitPrescriptions'
 import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useAnamnesis } from '../api/anamnesis'
-import { MedAlertPill } from '../medical/Anamnesis'
+import { AnamnesisBlock, MedAlertPill } from '../medical/Anamnesis'
+import { useVisitLayout } from '../lib/visitLayout'
+import { VisitSteps } from './VisitSteps'
 import { PatientFiles } from '../medical/PatientFiles'
 import { WaitlistBox } from '../patients/WaitlistTab'
 import { FreedHere } from './FreeWindows'
@@ -322,6 +324,10 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     (a.status === 'SCHEDULED' && started && Boolean(a.arrivedAt || a.inChairAt)) || (a.status === 'DONE' && date === todayIn()))
   // Регистратура на чужом приёме: без материалов и «В лабораторию» на виду, в кресле — ждёт врача (главной кнопки нет)
   const desk = Boolean(me.reception) && !seesAllMoney(me) && !ownVisit
+  // «Карточка приёма: по шагам» (выбор сотрудника в «Я → Оформление», по умолчанию «всё сразу») — когда идёт работа врача:
+  // те же блоки «Приёма», только полоской шагов «Анамнез → Осмотр → Зубы → Услуги → Итог» (VisitSteps)
+  const [visitLayout] = useVisitLayout()
+  const stepMode = visitLayout === 'steps' && canEdit && visitTools && clinical && !desk && a.patient.id != null && a.status !== 'CANCELLED'
   const afterVisit = a.status === 'DONE' || a.status === 'NO_SHOW' || a.status === 'CANCELLED'
   // До прихода — ответ пациента («Подтвердил / Перенос / Нет ответа»); пришёл — уже не нужно
   const beforeArrival = a.status === 'SCHEDULED' && !a.arrivedAt && !a.inChairAt
@@ -489,15 +495,43 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           )}
           {/* «Записать на следующий визит»: главная — внизу (телефон) или здесь залитой (компьютер); при оплате или
               долге — обычной кнопкой, главная у них — оплата */}
-          {a.status === 'DONE' && canBook && !(phone && kind === 'next-visit') && (
-            <button type="button" className={!phone && kind === 'next-visit' ? 'btn primary' : 'btn'} onClick={() => bookAgain(nextVisitDay())}>Записать на следующий визит</button>
+          {a.status === 'DONE' && canBook && !(phone && !stepMode && kind === 'next-visit') && (
+            <button type="button" className={!phone && !stepMode && kind === 'next-visit' ? 'btn primary' : 'btn'} onClick={() => bookAgain(nextVisitDay())}>Записать на следующий визит</button>
           )}
         </>
       )}
 
     </>
   )
-  const visitSection = (
+  const patientId = a.patient.id
+  const teethReadOnly = lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))
+  const stepSection = stepMode && (
+    <VisitSteps appointment={a} prices={!isAssistant(me)} phone={phone}
+      canFinish={a.status === 'SCHEDULED' && started} finishing={action.isPending} onFinish={() => void setStatus('DONE')}
+      before={{ summary: <ContinueTreatment appointment={a} open={a.status === 'SCHEDULED'} onMedical={medical} /> }}
+      note={(part) => <VisitNote appointment={a} me={me} part={part} />}
+      after={{
+        anamnesis: <AnamnesisBlock patientId={patientId} readOnly={isAssistant(me)} />,
+        exam: <PatientFiles patientId={patientId} readOnly={isAssistant(me)} compact defaultKind="PHOTO" takenOn={date} phone={contactPhone(a.patient)} />,
+        teeth: (
+          <>
+            <VisitTeeth appointment={a} me={me} onMedical={medical} readOnly={teethReadOnly} open />
+            <VisitPlan appointment={a} me={me} />
+          </>
+        ),
+        services: (
+          <>
+            {servicesBlock}
+            <VisitPrescriptions appointment={a} />
+            <Supplies appointment={a} me={me} />
+            {seesMoney && (me.admin || me.doctorId != null) && <PatientExpensesFold patient={a.patient} me={me} doctorId={a.doctorId} />}
+            <AppointmentLab appointment={a} me={me} />
+          </>
+        ),
+        summary: <VisitChecklist appointment={a} />,
+      }} />
+  )
+  const visitSection = stepSection ? <section className="appt-visit appt-steps" aria-label="Приём">{stepSection}</section> : (
     <>
       {/* «Приём» — работа врача, по приоритету: продолжение лечения, заметка (диктовка — в её строке), зубы, план
           лечения, снимки, материалы, расход (техник, лаборатория), лаборатория на этот приём. Раскрывашками со счётчиками */}
@@ -514,7 +548,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {/* Зубы этого приёма: врач приёма и админ отмечают, ассистент видит; «Карта зубов и план лечения ›» — вся медкарта */}
           {canEdit && visitTools && clinical && a.patient.id != null && (
             <VisitTeeth appointment={a} me={me} onMedical={medical}
-              readOnly={lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))} />
+              readOnly={teethReadOnly} />
           )}
           {/* План лечения — сразу после зубов: тот же редактор, что в медкарте — добавить этапы, отметить сделанное */}
           {visitTools && clinical && a.patient.id != null && <VisitPlan appointment={a} me={me} />}
@@ -558,9 +592,12 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   }[kind]
   // Оплата — вся в своём блоке и на телефоне (2026-11-21, владелец: «Принять оплату» внизу казалась последней кнопкой,
   // а «Бесплатно» — отдельно сверху): в нижней панели её нет, там следующий шаг и «⋯»
-  const barMain = main && !payMain ? main : null
+  // По шагам на телефоне внизу — «Сохранить работу»; следующий шаг статуса — у пилюли, как на компьютере
+  const barMain = main && !payMain && !stepMode ? main : null
   // Компьютер: шаг, «Напомнить», «Подтвердил», «Записать снова» — у пилюли; оплата и следующий визит — в ленте
-  const statusMain = !phone && main && kind !== 'pay' && kind !== 'extra' && kind !== 'next-visit' ? main : null
+  // По шагам «Приём состоялся» — «Сохранить работу» на «Итоге», отдельной кнопки у пилюли нет
+  const statusMain = (!phone || stepMode) && main && kind !== 'pay' && kind !== 'extra' && kind !== 'next-visit'
+    && !(stepMode && kind === 'step' && step?.kind === 'done') ? main : null
   const noShowButton = (
     <button type="button" className="link appt-noshow" disabled={action.isPending} onClick={() => setReasonFor('NO_SHOW')}>🚷 Неявка</button>
   )
@@ -674,8 +711,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {/* Статус пилюлей и рядом главное действие (компьютер; телефон — внизу) */}
       <div className="appt-status-row">
         <StatusPill appointment={a} options={statusMenu} disabled={action.isPending} />
-        {statusMain && <button type="button" className="btn primary" disabled={action.isPending || statusMain.disabled} onClick={statusMain.run}>{statusMain.label}</button>}
-        {statusMain && kind === 'step' && noShowLink && noShowButton}
+        {statusMain && <button type="button" className={stepMode ? 'btn' : 'btn primary'} disabled={action.isPending || statusMain.disabled} onClick={statusMain.run}>{statusMain.label}</button>}
+        {(statusMain || stepMode) && kind === 'step' && noShowLink && noShowButton}
       </div>
       {reasonFor && (
         <ReasonSheet kind={reasonFor} question={reasonSheet.question} ok={reasonSheet.ok} onClose={() => setReasonFor(null)}

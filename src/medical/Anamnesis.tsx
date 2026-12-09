@@ -6,6 +6,7 @@ import { useAnamnesis } from '../api/anamnesis'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { shortDate } from '../lib/time'
 import { Loading } from '../layout/Loading'
+import { useInWorkSave, useWorkSave } from '../lib/workSave'
 
 type Anamnesis = Schemas['AnamnesisView']
 type Item = Schemas['AnamnesisItem']
@@ -84,6 +85,8 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
   const items = an.items ?? []
   const [answers, setAnswers] = useState<Record<number, Answer>>(() =>
     Object.fromEntries(items.map((i) => [i.questionId, { yes: Boolean(i.yes), text: i.text ?? '' }])))
+  // Что-то поменяли и не сохранили — «Сохранить работу» карточки приёма по шагам сохранит тем же PUT
+  const [touched, setTouched] = useState(false)
   const save = useMutation<Anamnesis, ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/patients/{patientId}/anamnesis', {
       params: { path: { patientId } },
@@ -95,12 +98,17 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
       },
     })),
     onSuccess: (saved) => {
+      setTouched(false)
       client.setQueryData(['anamnesis', patientId], saved)
       // ❗ на записях в расписании — заново по свежей анкете
       void client.invalidateQueries({ queryKey: ['med-alert', patientId] })
     },
   })
+  useWorkSave('anamnesis', touched && !readOnly ? save.mutateAsync : null)
+  // В карточке приёма по шагам своей кнопки нет — сохраняет общая «Сохранить работу»
+  const shared = useInWorkSave()
   const set = (id: number, patch: Partial<Answer>) => {
+    setTouched(true)
     save.reset()
     setAnswers({ ...answers, [id]: { ...answers[id]!, ...patch } })
   }
@@ -154,7 +162,7 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
       {an.updatedAt && <p className="hint">Обновлено {shortDate(an.updatedAt)}{an.updatedBy ? ` · ${an.updatedBy}` : ''}</p>}
       {save.error && <p className="error" role="alert">{Object.values(save.error.fieldErrors)[0] ?? save.error.message}</p>}
       {save.isSuccess && <p className="tone-ok" role="status">Анкета сохранена</p>}
-      {!readOnly && <button type="submit" className="btn primary" disabled={save.isPending}>Сохранить анкету</button>}
+      {!readOnly && !shared && <button type="submit" className="btn primary" disabled={save.isPending}>Сохранить анкету</button>}
     </form>
   )
 }

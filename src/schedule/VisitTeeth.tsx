@@ -38,7 +38,8 @@ const STATES: ToothState[] = ['TREATING', 'FILLING', 'CROWN', 'MISSING', 'IMPLAN
  * приёма много всего, а зубы отмечают раз-другой за визит. Здесь же — «Карта зубов и план лечения ›»
  * (вся медкарта): одна точка входа к зубам из приёма.
  */
-export function VisitTeeth({ appointment: a, me, readOnly, onMedical }: { appointment: Appointment; me?: Me; readOnly: boolean; onMedical?: () => void }) {
+/** @param open раскрыть сразу — шаг «Зубы» карточки по шагам: на этом шаге зубы и есть главное */
+export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: openFold = false }: { appointment: Appointment; me?: Me; readOnly: boolean; onMedical?: () => void; open?: boolean }) {
   const client = useQueryClient()
   const patientId = a.patient.id
   const teeth = useQuery({
@@ -46,7 +47,8 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical }: { appoin
     queryFn: () => unwrap(api.GET('/api/appointments/{id}/teeth', { params: { path: { id: a.id } } })),
     retry: false,
   })
-  const [picking, setPicking] = useState(false)
+  // Шаг «Зубы» (по шагам) — формула сразу, без «＋ Отметить зуб»
+  const [picking, setPicking] = useState(openFold && !readOnly)
   const [open, setOpen] = useState<number | null>(null)
   // «Несколько»: отметить сразу несколько зубов одним действием
   const [multi, setMulti] = useState(false)
@@ -132,7 +134,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical }: { appoin
 
   return (
     // Зубов ещё нет — нажали «Зубы · не отмечены» затем, чтобы отметить: сразу формула (как «＋ Отметить зуб»), без второго нажатия
-    <Fold title="Зубы" label="Зубы этого приёма" meta={marked.length ? marked.map((t) => t.number).join(', ') : 'не отмечены'}
+    <Fold title="Зубы" label="Зубы этого приёма" meta={marked.length ? marked.map((t) => t.number).join(', ') : 'не отмечены'} defaultOpen={openFold}
       onToggle={(opened) => { if (opened && !readOnly && marked.length === 0 && open == null) setPicking(true) }}>
     <div className="visit-teeth">
       {patientId != null && (
