@@ -1876,6 +1876,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/festive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateFestive"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/discounts": {
         parameters: {
             query?: never;
@@ -3572,6 +3588,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/staff-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post: operations["send_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/reviews/{id}/rating/reset": {
         parameters: {
             query?: never;
@@ -4237,7 +4269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_1"];
+        post: operations["send_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4285,7 +4317,7 @@ export interface paths {
         };
         get: operations["offers"];
         put?: never;
-        post: operations["send_2"];
+        post: operations["send_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4317,7 +4349,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_3"];
+        post: operations["send_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4349,7 +4381,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_4"];
+        post: operations["send_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4957,7 +4989,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_5"];
+        post: operations["send_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5437,7 +5469,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_6"];
+        post: operations["send_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6237,7 +6269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_7"];
+        post: operations["send_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6413,7 +6445,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_8"];
+        post: operations["send_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6445,7 +6477,7 @@ export interface paths {
         };
         get: operations["draft_5"];
         put?: never;
-        post: operations["send_9"];
+        post: operations["send_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6541,7 +6573,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_10"];
+        post: operations["send_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6717,7 +6749,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_11"];
+        post: operations["send_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6733,7 +6765,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send_12"];
+        post: operations["send_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7611,7 +7643,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["history"];
+        get: operations["history_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7964,6 +7996,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["image_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/staff-notices/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["count_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8379,7 +8427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["history_1"];
+        get: operations["history_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9003,7 +9051,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["count_2"];
+        get: operations["count_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9707,7 +9755,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["count_3"];
+        get: operations["count_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12790,6 +12838,7 @@ export interface components {
             instagram?: string;
             /** Format: int32 */
             kidsRecallMonths?: number;
+            festiveOff?: boolean;
         };
         WhatsAppControllerKinds: {
             confirmation?: boolean;
@@ -12983,6 +13032,9 @@ export interface components {
         };
         ChartControllerSectionsSetting: {
             on: boolean;
+        };
+        FestiveSettingsControllerFestiveView: {
+            off?: boolean;
         };
         DiscountControllerRequest: {
             /** @enum {string} */
@@ -14090,6 +14142,34 @@ export interface components {
         WhatsAppControllerDisconnect: {
             /** Format: int64 */
             clinicId: number;
+        };
+        StaffNoticeControllerNoticeRequest: {
+            text?: string;
+            /** @enum {string} */
+            audience?: "ALL" | "ADMINS" | "CLINIC";
+            /** Format: int64 */
+            clinicId?: number;
+        };
+        StaffNoticesNotice: {
+            /** Format: int64 */
+            id: number;
+            text: string;
+            /** @enum {string} */
+            audience: "ALL" | "ADMINS" | "CLINIC";
+            /** Format: int64 */
+            clinicId?: number;
+            clinicName?: string;
+            sentByMe: boolean;
+            /** Format: int32 */
+            recipients: number;
+            /** Format: int32 */
+            telegram: number;
+            /** Format: int32 */
+            app: number;
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            finishedAt?: string;
         };
         PublicReviewControllerReset: {
             reason?: string;
@@ -15339,6 +15419,8 @@ export interface components {
             /** @enum {string} */
             reason?: "CHANGED_MIND" | "DUPLICATE" | "ILL" | "OTHER_TIME" | "CLINIC" | "OTHER" | "PATIENT";
             reasonNote?: string;
+            /** @enum {string} */
+            next?: "NONE" | "CALL_BACK" | "WAITLIST";
         };
         AppointmentRequestsAddLine: {
             /** Format: int64 */
@@ -16145,6 +16227,7 @@ export interface components {
             visitsDone?: number;
             defaults?: components["schemas"]["ClinicPageControllerDefaults"];
             instagram?: string;
+            festiveOff?: boolean;
         };
         ClinicPageControllerService: {
             name: string;
@@ -16820,6 +16903,12 @@ export interface components {
             roles?: ("ADMIN" | "DOCTOR" | "RECEPTION" | "ASSISTANT")[];
             /** Format: date-time */
             createdAt?: string;
+        };
+        StaffNoticesCount: {
+            /** Format: int32 */
+            recipients: number;
+            /** Format: int32 */
+            telegram: number;
         };
         PublicReviewControllerPlatformList: {
             items: components["schemas"]["PublicReviewQueryPlatformRow"][];
@@ -23596,6 +23685,30 @@ export interface operations {
             };
         };
     };
+    updateFestive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FestiveSettingsControllerFestiveView"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FestiveSettingsControllerFestiveView"];
+                };
+            };
+        };
+    };
     get_8: {
         parameters: {
             query?: never;
@@ -27066,6 +27179,50 @@ export interface operations {
             };
         };
     };
+    history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffNoticesNotice"][];
+                };
+            };
+        };
+    };
+    send_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffNoticeControllerNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffNoticesNotice"];
+                };
+            };
+        };
+    };
     reset: {
         parameters: {
             query?: never;
@@ -28303,7 +28460,7 @@ export interface operations {
             };
         };
     };
-    send_1: {
+    send_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -28416,7 +28573,7 @@ export interface operations {
             };
         };
     };
-    send_2: {
+    send_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -28470,7 +28627,7 @@ export interface operations {
             };
         };
     };
-    send_3: {
+    send_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -28549,7 +28706,7 @@ export interface operations {
             };
         };
     };
-    send_4: {
+    send_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -29753,7 +29910,7 @@ export interface operations {
             };
         };
     };
-    send_5: {
+    send_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -30590,7 +30747,7 @@ export interface operations {
             };
         };
     };
-    send_6: {
+    send_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -32157,7 +32314,7 @@ export interface operations {
             };
         };
     };
-    send_7: {
+    send_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -32461,7 +32618,7 @@ export interface operations {
             };
         };
     };
-    send_8: {
+    send_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -32535,7 +32692,7 @@ export interface operations {
             };
         };
     };
-    send_9: {
+    send_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -32693,7 +32850,7 @@ export interface operations {
             };
         };
     };
-    send_10: {
+    send_11: {
         parameters: {
             query?: {
                 kind?: "RECEIPT" | "ACT";
@@ -32973,7 +33130,7 @@ export interface operations {
             };
         };
     };
-    send_11: {
+    send_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -32997,7 +33154,7 @@ export interface operations {
             };
         };
     };
-    send_12: {
+    send_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -34305,7 +34462,7 @@ export interface operations {
             };
         };
     };
-    history: {
+    history_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -34823,6 +34980,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    count_2: {
+        parameters: {
+            query: {
+                audience: "ALL" | "ADMINS" | "CLINIC";
+                clinicId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffNoticesCount"];
                 };
             };
         };
@@ -35401,7 +35581,7 @@ export interface operations {
             };
         };
     };
-    history_1: {
+    history_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -36291,7 +36471,7 @@ export interface operations {
             };
         };
     };
-    count_2: {
+    count_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -37258,7 +37438,7 @@ export interface operations {
             };
         };
     };
-    count_3: {
+    count_4: {
         parameters: {
             query?: never;
             header?: never;
