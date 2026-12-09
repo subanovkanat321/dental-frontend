@@ -2903,6 +2903,43 @@
         }
       }
     },
+    "/api/patients/{id}/no-booking" : {
+      "put" : {
+        "tags" : [ "patient-vip-controller" ],
+        "operationId" : "noBooking",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientVipControllerNoBookingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}/guardian" : {
       "put" : {
         "tags" : [ "patient-controller" ],
@@ -8574,6 +8611,34 @@
         }
       }
     },
+    "/api/supplies/recount" : {
+      "post" : {
+        "tags" : [ "supply-controller" ],
+        "operationId" : "recount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyControllerRecount"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyServiceRecounted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/suppliers" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
@@ -14094,6 +14159,68 @@
         }
       }
     },
+    "/api/lab-orders/{id}/bill" : {
+      "get" : {
+        "tags" : [ "lab-billing-controller" ],
+        "operationId" : "offer_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabBillingOffer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-billing-controller" ],
+        "operationId" : "bill",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabBillingControllerBill"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabBillingBilled"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/finance/month-report/send" : {
       "post" : {
         "tags" : [ "month-report-controller" ],
@@ -15031,7 +15158,7 @@
     "/api/clinic/opinions/{id}/offer" : {
       "post" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "offer_1",
+        "operationId" : "offer_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17022,7 +17149,7 @@
     "/api/appointments/{id}/payment/bill" : {
       "post" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "bill",
+        "operationId" : "bill_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24751,6 +24878,21 @@
           }
         }
       },
+      "NoBooking" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "RUDE", "NO_PAY", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "since" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "PatientView" : {
         "properties" : {
           "id" : {
@@ -24797,6 +24939,9 @@
           "botInvitedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "noBooking" : {
+            "$ref" : "#/components/schemas/NoBooking"
           }
         },
         "required" : [ "fullName", "id", "telegram" ]
@@ -28064,6 +28209,9 @@
           "linkUntil" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "contentType" : {
+            "type" : "string"
           }
         },
         "required" : [ "canDelete", "id", "sizeBytes" ]
@@ -28336,6 +28484,17 @@
           }
         },
         "required" : [ "came", "fullName", "patientId", "referredAt" ]
+      },
+      "PatientVipControllerNoBookingRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "RUDE", "NO_PAY", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
       },
       "PatientControllerGuardianRequest" : {
         "properties" : {
@@ -32944,6 +33103,54 @@
         },
         "required" : [ "created", "services" ]
       },
+      "SupplyControllerRecount" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyServiceCount"
+            }
+          }
+        }
+      },
+      "SupplyServiceCount" : {
+        "properties" : {
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "actual" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "actual", "expected", "supplyId" ]
+      },
+      "SupplyServiceRecounted" : {
+        "properties" : {
+          "checked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "changed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lost" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "found" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "changed", "checked", "found", "lost" ]
+      },
       "StaffControllerAddRequest" : {
         "properties" : {
           "fullName" : {
@@ -35236,6 +35443,54 @@
           }
         },
         "required" : [ "expiresAt", "url" ]
+      },
+      "LabBillingControllerBill" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabBillingPick"
+            }
+          }
+        },
+        "required" : [ "appointmentId" ]
+      },
+      "LabBillingPick" : {
+        "properties" : {
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "serviceTypeId" ]
+      },
+      "LabBillingBilled" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "added" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "added", "appointmentId" ]
       },
       "MonthReportControllerSendRequest" : {
         "properties" : {
@@ -44410,6 +44665,69 @@
             "format" : "int64"
           }
         }
+      },
+      "LabBillingLine" : {
+        "properties" : {
+          "work" : {
+            "type" : "string"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabBillingOption"
+            }
+          }
+        },
+        "required" : [ "options", "qty", "teeth", "work" ]
+      },
+      "LabBillingOffer" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "appointmentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabBillingLine"
+            }
+          }
+        },
+        "required" : [ "lines" ]
+      },
+      "LabBillingOption" : {
+        "properties" : {
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "serviceTypeId" ]
       },
       "LabControllerVisit" : {
         "properties" : {

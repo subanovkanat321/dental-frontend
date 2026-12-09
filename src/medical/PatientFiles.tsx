@@ -10,7 +10,8 @@ import { useMedia } from '../lib/useMedia'
 import { PublicationBlock } from './BeforeAfter'
 import { FileSend } from './FileSend'
 import { isComposite } from './composite'
-import { uploadPatientPhoto } from './uploadPhoto'
+import { uploadPatientPdf, uploadPatientPhoto } from './uploadPhoto'
+import { isPdfFile, isPdfView, MAX_PDF_BYTES } from './pdf'
 import { Thumb } from './Thumb'
 
 type FileView = Schemas['PatientFilesView']
@@ -21,17 +22,19 @@ const KINDS: [Kind, string][] = [['XRAY', '🩻 Рентген'], ['PHOTO', '�
 const KIND_HINT: Record<Kind, string> = {
   XRAY: 'Прицельный снимок, панорама, КТ — для лечения.',
   PHOTO: 'Фото зубов и улыбки во рту — для медкарты. Из них же собирается «до / после» для Instagram.',
-  OTHER: 'Анализы, заключения, направления, согласия — фото или скан.',
+  OTHER: 'Анализы, заключения, направления, согласия — фото, скан или PDF.',
 }
 /** Палец (телефон, планшет): три кнопки — камера, галерея, файл. Мышь — одна кнопка и перетаскивание. */
 const TOUCH = '(pointer: coarse)'
 /**
- * «Файл» — то, что примет сервер: JPEG, PNG, WebP (PDF — нет). Без HEIC в списке iPhone сам отдаёт фото в JPEG.
+ * «Файл» — то, что примет сервер: JPEG, PNG, WebP и PDF (V353 бэкенда: сканы, заключения КТ). Без HEIC в списке iPhone сам
+ * отдаёт фото в JPEG.
  * «Галерея» — `image/*`. Пропустить системное меню iOS («Медиатека / Снять фото / Выбрать файл») атрибутами
  * нельзя: сразу без меню Safari открывает только камеру (`capture`).
  */
-const FILE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'
+const FILE_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf'
 const isImage = (f: File) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)
+const accepted = (f: File) => isImage(f) || isPdfFile(f)
 
 const kindName = (k?: Kind) => KINDS.find(([x]) => x === k)?.[1].replace(/^\S+ /, '')
 
@@ -68,8 +71,13 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
     let done = 0
     for (const file of picked) {
       setStatus(`Загружаем ${done + 1} из ${picked.length}…`)
+      const options = { kind, caption: caption.trim() || undefined, takenOn: takenOn || undefined }
+      if (isPdfFile(file) && file.size > MAX_PDF_BYTES) {
+        setStatus(`«${file.name}» больше 10 МБ — сохраните PDF поменьше`)
+        break
+      }
       try {
-        await uploadPatientPhoto(patientId, file, { kind, caption: caption.trim() || undefined, takenOn: takenOn || undefined })
+        await (isPdfFile(file) ? uploadPatientPdf(patientId, file, options) : uploadPatientPhoto(patientId, file, options))
         done++
       }
       catch (e) {
@@ -90,7 +98,7 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
     e.target.value = ''
     if (picked.length) void send(picked)
   }
-  // Перетаскивание на блок (компьютер): только картинки, PDF и прочее сервер не примет
+  // Перетаскивание на блок (компьютер): картинки и PDF, прочее сервер не примет
   const withFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files')
   const dragOver = (e: DragEvent) => {
     if (!withFiles(e)) return
@@ -106,15 +114,16 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
     e.preventDefault()
     setDragging(false)
     const dropped = [...e.dataTransfer.files]
-    const images = dropped.filter(isImage)
+    const images = dropped.filter(accepted)
     if (images.length) void send(images)
-    else if (dropped.length) setStatus('Нужна картинка: фото или снимок JPEG, PNG')
+    else if (dropped.length) setStatus('Нужна картинка (JPEG, PNG) или PDF')
   }
 
   const remove = useMutation<unknown, ApiError, number>({
     mutationFn: (fileId) => unwrap(api.DELETE('/api/patients/{patientId}/files/{fileId}', { params: { path: { patientId, fileId } } })),
     onSuccess: () => client.invalidateQueries({ queryKey: ['files', patientId] }),
   })
+  // Открыть в новой вкладке: снимок — картинкой, PDF — встроенным просмотром браузера (тип blob — из ответа сервера)
   const view = async (f: FileView) => {
     const blob = await fetchBlob(`/api/patients/${patientId}/files/${f.id}`)
     window.open(URL.createObjectURL(blob), '_blank', 'noopener')
@@ -144,13 +153,16 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
         <ul className="files">
           {shown.map((f) => (
             <li key={f.id}>
-              <button type="button" className="file" onClick={() => void view(f)} aria-label={`Открыть: ${f.caption ?? kindName(f.kind)}`}>
-                <Thumb path={`/api/patients/${patientId}/files/${f.id}?thumb=true`} alt="" />
+              <button type="button" className={`file${isPdfView(f) ? ' file-pdf' : ''}`} onClick={() => void view(f)}
+                aria-label={`Открыть${isPdfView(f) ? ' PDF в новой вкладке' : ''}: ${f.caption ?? kindName(f.kind)}`}>
+                {isPdfView(f) ? <span className="file-pdf-icon" aria-hidden="true">PDF</span>
+                  : <Thumb path={`/api/patients/${patientId}/files/${f.id}?thumb=true`} alt="" />}
               </button>
               <span>{f.caption ?? kindName(f.kind)}</span>
               <span className="hint">{f.takenOn ? shortDate(`${f.takenOn}T12:00:00Z`) : ''}{f.createdBy ? ` · ${f.createdBy}` : ''}</span>
               {f.postText && <PostTextCopy text={f.postText} />}
-              <FileSend patientId={patientId} file={f} phone={phone} />
+              {/* PDF пациенту не отправляем: страница ссылки и бот показывают снимок картинкой */}
+              {!isPdfView(f) && <FileSend patientId={patientId} file={f} phone={phone} />}
               {f.canDelete && (
                 <button type="button" className="link danger-link" onClick={() => void ask('Удалить снимок?').then((ok) => ok && remove.mutate(f.id))}>Удалить</button>
               )}
@@ -186,7 +198,7 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
               📎 Выбрать файлы
               <input type="file" accept={FILE_ACCEPT} multiple className="sr-only" aria-label="Файлы снимков" onChange={pick} />
             </label>
-            <span className="hint small">или перетащите снимки сюда</span>
+            <span className="hint small">или перетащите снимки и PDF сюда</span>
           </div>
         )}
       </div>

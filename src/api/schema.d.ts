@@ -980,6 +980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/no-booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["noBooking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/guardian": {
         parameters: {
             query?: never;
@@ -3198,6 +3214,22 @@ export interface paths {
         get: operations["startRows"];
         put?: never;
         post: operations["start_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplies/recount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5540,6 +5572,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab-orders/{id}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["offer_1"];
+        put?: never;
+        post: operations["bill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finance/month-report/send": {
         parameters: {
             query?: never;
@@ -5965,7 +6013,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["offer_1"];
+        post: operations["offer_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6749,7 +6797,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["bill"];
+        post: operations["bill_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10932,6 +10980,13 @@ export interface components {
             /** Format: date-time */
             at?: string;
         };
+        NoBooking: {
+            /** @enum {string} */
+            reason?: "RUDE" | "NO_PAY" | "OTHER";
+            note?: string;
+            /** Format: date-time */
+            since?: string;
+        };
         PatientView: {
             /** Format: int64 */
             id: number;
@@ -10950,6 +11005,7 @@ export interface components {
             tagIds?: number[];
             /** Format: date-time */
             botInvitedAt?: string;
+            noBooking?: components["schemas"]["NoBooking"];
         };
         PaymentDiscount: {
             /** Format: int32 */
@@ -12253,6 +12309,7 @@ export interface components {
             postText?: string;
             /** Format: date-time */
             linkUntil?: string;
+            contentType?: string;
         };
         ChartControllerDentitionRequest: {
             /** @enum {string} */
@@ -12362,6 +12419,11 @@ export interface components {
             /** Format: date-time */
             referredAt: string;
             came: boolean;
+        };
+        PatientVipControllerNoBookingRequest: {
+            /** @enum {string} */
+            reason?: "RUDE" | "NO_PAY" | "OTHER";
+            note?: string;
         };
         PatientControllerGuardianRequest: {
             fullName?: string;
@@ -14194,6 +14256,27 @@ export interface components {
             /** Format: int32 */
             services: number;
         };
+        SupplyControllerRecount: {
+            items?: components["schemas"]["SupplyServiceCount"][];
+        };
+        SupplyServiceCount: {
+            /** Format: int64 */
+            supplyId: number;
+            /** Format: int32 */
+            expected: number;
+            /** Format: int32 */
+            actual: number;
+        };
+        SupplyServiceRecounted: {
+            /** Format: int32 */
+            checked: number;
+            /** Format: int32 */
+            changed: number;
+            /** Format: int32 */
+            lost: number;
+            /** Format: int32 */
+            found: number;
+        };
         StaffControllerAddRequest: {
             fullName?: string;
             /** @enum {string} */
@@ -15149,6 +15232,24 @@ export interface components {
             url: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        LabBillingControllerBill: {
+            /** Format: int64 */
+            appointmentId: number;
+            lines?: components["schemas"]["LabBillingPick"][];
+        };
+        LabBillingPick: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            /** Format: int32 */
+            qty?: number;
+            teeth?: number[];
+        };
+        LabBillingBilled: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: int32 */
+            added: number;
         };
         MonthReportControllerSendRequest: {
             month?: string;
@@ -18696,6 +18797,28 @@ export interface components {
             /** Format: int64 */
             labId?: number;
         };
+        LabBillingLine: {
+            work: string;
+            /** Format: int32 */
+            qty: number;
+            teeth: number[];
+            options: components["schemas"]["LabBillingOption"][];
+        };
+        LabBillingOffer: {
+            /** Format: int64 */
+            appointmentId?: number;
+            /** Format: date-time */
+            appointmentAt?: string;
+            doctorName?: string;
+            lines: components["schemas"]["LabBillingLine"][];
+        };
+        LabBillingOption: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            name: string;
+            /** Format: int32 */
+            priceSom?: number;
+        };
         LabControllerVisit: {
             /** Format: int64 */
             appointmentId: number;
@@ -21930,6 +22053,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientReferralsCard"];
+                };
+            };
+        };
+    };
+    noBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientVipControllerNoBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientView"];
                 };
             };
         };
@@ -26722,6 +26871,30 @@ export interface operations {
             };
         };
     };
+    recount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyControllerRecount"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyServiceRecounted"];
+                };
+            };
+        };
+    };
     suppliers: {
         parameters: {
             query?: {
@@ -31160,6 +31333,54 @@ export interface operations {
             };
         };
     };
+    offer_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabBillingOffer"];
+                };
+            };
+        };
+    };
+    bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabBillingControllerBill"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabBillingBilled"];
+                };
+            };
+        };
+    };
     send_7: {
         parameters: {
             query?: never;
@@ -31960,7 +32181,7 @@ export interface operations {
             };
         };
     };
-    offer_1: {
+    offer_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -33413,7 +33634,7 @@ export interface operations {
             };
         };
     };
-    bill: {
+    bill_1: {
         parameters: {
             query?: never;
             header?: never;

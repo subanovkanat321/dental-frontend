@@ -328,6 +328,8 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
   --tag-red: #D64545; --tag-orange: #E07B2E; --tag-yellow: #D9A21B; --tag-green: #2E9E5B;
   --tag-blue: #3A72D6; --tag-violet: #8857C9; --tag-brown: #96643A; --tag-gray: #8A9AA0; }
 .doctor-day-name.link { font: inherit; font-weight: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.no-booking { margin: 6px 0 0; padding: 6px 10px; border-radius: var(--r-md); background: var(--bad-bg); color: var(--bad-ink); font-weight: 600; }
+.no-booking .hint { display: block; font-weight: 400; color: inherit; opacity: .85; }
 .doctor-site { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--separator); }
 .doctor-site-profile fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .doctor-site-profile legend { padding: 0; margin-bottom: 4px; }
