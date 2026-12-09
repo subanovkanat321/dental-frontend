@@ -35,7 +35,7 @@ test('в сезон — гирлянда и снег; вне сезона и у 
   expect(container.querySelector('canvas')).toHaveAttribute('data-flakes', String(FLAKES.desktop))
   rerender(<Festive clinicOff />)
   expect(screen.queryByTestId('festive')).toBeNull()
-  fixNow('2026-12-19T12:00:00+06:00')
+  fixNow('2026-11-30T12:00:00+06:00')
   rerender(<Festive />)
   expect(screen.queryByTestId('festive')).toBeNull()
 })
