@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package kg.tish.app;
 
 import static org.junit.Assert.*;
 
