@@ -13,7 +13,7 @@ import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
 import { serviceOptions, usePopularServices } from '../clinic/serviceOptions'
 import { useEarnings } from '../earnings/earnings'
-import { canEditDoctor, seesAdvance, seesOwnEarnings } from '../lib/roles'
+import { canEditDoctor, refundsAdvance, seesAdvance, seesOwnEarnings } from '../lib/roles'
 import { useAdvance } from '../patients/advance'
 import { FamilyPayLine } from '../patients/FamilyView'
 import { BonusNote } from './BonusNote'
@@ -91,6 +91,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   if (view === 'unpaid') return <Unpaid a={a} onPay={mainOutside ? undefined : () => setView('edit')} primary={!quiet} />
   if (view === 'extra') return <div className="payment"><ExtraForm a={a} me={me} onCancel={back} /></div>
   if (view === 'rest') return <div className="payment"><RestForm a={a} onCancel={back} /></div>
+  if (view === 'refund') return <div className="payment"><RefundForm a={a} refundable={refundableOf(history.data ?? [], a)} onCancel={back} /></div>
   if (view === 'edit' || view === 'bill') {
     // «Изменить» оплату частями — подставить части; ждём историю, чтобы форма открылась уже заполненной
     const needParts = view === 'edit' && a.paidSom != null && a.chargeSom == null
@@ -127,17 +128,21 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   const allInDebt = a.paidSom === 0 && (a.chargeSom ?? 0) > 0
   // Оплачено полностью — одной строкой «✅ Оплачено 6 000 сом · наличные», без «6 000 из 6 000» и второй строки
   const fullyPaid = !debt && a.chargeSom != null && (a.paidSom ?? 0) > 0 && (a.paidSom ?? 0) >= a.chargeSom
-  const changed = servicesChanged(a)
+  // После возврата (V366) оплата и стоимость уже меньше: «Услуги изменились» и «Изменить оплату» только сбили бы с толку
+  const refunded = (a.refundedSom ?? 0) > 0
+  const changed = refunded ? null : servicesChanged(a)
+  const refundable = refundableOf(list, a)
   return (
     <div className="payment">
       <p className="payment-done">
-        <span>{a.paidSom === 0 && !a.chargeSom ? (a.freeReason === 'PREPAID' ? '✅ Оплачено заранее' : '🎁 Бесплатно')
+        <span>{refunded && a.paidSom === 0 && !a.chargeSom ? '↩ Деньги возвращены'
+          : a.paidSom === 0 && !a.chargeSom ? (a.freeReason === 'PREPAID' ? '✅ Оплачено заранее' : '🎁 Бесплатно')
           : allInDebt ? `Всё в долг · ${somText(a.chargeSom ?? 0)}`
           : fullyPaid ? `✅ Оплачено ${somText(a.paidSom ?? 0)}${split || !a.paymentMethod ? '' : ` · ${methodName(a.paymentMethod)}`}`
           : a.chargeSom != null && !(a.discount && (a.paidSom ?? 0) >= a.chargeSom) ? `${somText(a.paidSom ?? 0)} из ${somText(a.chargeSom)}`
           : split ? somText(a.paidSom ?? 0) : `${somText(a.paidSom ?? 0)} · ${methodName(a.paymentMethod)}`}</span>
         {a.promoCode && <span className="hint payment-promo"> · {`🎟 ${a.promoCode}`}</span>}
-        {!installments && <EditButton label="Изменить оплату" onClick={() => setView('edit')} />}
+        {!installments && !refunded && <EditButton label="Изменить оплату" onClick={() => setView('edit')} />}
       </p>
       {a.paidSom === 0 && !allInDebt && a.freeComment && <p className="hint small payment-note">{a.freeComment}</p>}
       {a.discount && (
@@ -163,6 +168,10 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
           {split ? shown.map((e) => `${methodName(e.method)} ${somText(e.amountSom)}`).join(' + ')
             : shown.map((e) => `${e.paidAt ? shortDate(e.paidAt) : ''} — ${somText(e.amountSom)}, ${methodName(e.method)}`).join(' · ')}
         </p>
+      )}
+      {refunded && <Refunds a={a} />}
+      {refundsAdvance(me) && refundable > 0 && !mainOutside && (
+        <button type="button" className="link" onClick={() => setView('refund')}>Вернуть деньги</button>
       )}
       {a.depositStatus === 'RECEIVED' && a.chargeSom == null && (
         <button type="button" className={mainClass} onClick={() => setView('rest')}>Указать стоимость и принять остаток</button>
@@ -698,6 +707,62 @@ function RestForm({ a, onCancel }: { a: Appointment; onCancel: () => void }) {
         <input type="number" min={a.paidSom} inputMode="numeric" autoFocus value={cost} onChange={(e) => setCost(e.target.value)} /></label>
       {action.error && <p className="error" role="alert">{fieldError(action.error)}</p>}
       <button type="submit" className="btn primary" disabled={action.isPending}>Дальше — остаток</button>
+      <button type="button" className="link" onClick={onCancel}>Отмена</button>
+    </form>
+  )
+}
+
+/**
+ * Сколько можно вернуть (V366): пришедшее деньгами (без «С аванса» — его снимают отметкой) минус уже возвращённое и не
+ * больше оплаты. Сервер проверяет то же.
+ */
+function refundableOf(entries: Entry[], a: Appointment): number {
+  const money = entries.filter((e) => e.method !== 'ADVANCE').reduce((sum, e) => sum + e.amountSom, 0)
+  return Math.max(0, Math.min(money - (a.refundedSom ?? 0), a.paidSom ?? 0))
+}
+
+/** Возвраты денег за приём: «↩ 12.12 — вернули 4 000 сом, наличные · Отказался от коронки». */
+function Refunds({ a }: { a: Appointment }) {
+  const refunds = useQuery({
+    queryKey: ['refunds', a.id, a.refundedSom],
+    queryFn: () => unwrap(api.GET('/api/appointments/{id}/refunds', { params: { path: { id: a.id } } })),
+  })
+  const list = refunds.data ?? []
+  if (list.length === 0) return <p className="hint small payment-refund">↩ Вернули {somText(a.refundedSom ?? 0)}</p>
+  return (
+    <ul className="hint small payment-refund" aria-label="Возвраты">
+      {list.map((r) => (
+        <li key={r.id}>↩ {r.at ? shortDate(r.at) : ''} — вернули {somText(r.amountSom)}, {methodName(r.method)} · {r.reason}{r.by ? ` · ${r.by}` : ''}</li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * «Вернуть деньги» (V366, руководитель): сумма, как вернули, причина. Оплата и стоимость приёма станут меньше (долг тот же),
+ * выручка и процент врача — тоже; расход — в «Кассе дня» сегодня.
+ */
+function RefundForm({ a, refundable, onCancel }: { a: Appointment; refundable: number; onCancel: () => void }) {
+  const action = useAppointmentAction(a)
+  const [amount, setAmount] = useState(String(refundable))
+  const [method, setMethod] = useState<Method>(a.paymentMethod && a.paymentMethod !== 'ADVANCE' ? a.paymentMethod : 'CASH')
+  const [reason, setReason] = useState('')
+  return (
+    <form className="pay-form" aria-label="Вернуть деньги" onSubmit={async (e) => {
+      e.preventDefault()
+      const som = Number(amount)
+      if (!(await ask(`Вернуть пациенту ${somText(som)}? Оплата и выручка приёма станут меньше на эту сумму.`))) return
+      action.mutate({ kind: 'refund', body: { amountSom: amount === '' ? undefined : som, method, reason: reason.trim() } })
+    }}>
+      <label className="field"><span>Сколько вернуть (можно до {somText(refundable)})</span>
+        <input type="number" min={1} max={refundable} inputMode="numeric" aria-label="Сумма возврата, сом" autoFocus
+          value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <MethodButtons value={method} onChange={setMethod} label="Как вернули" />
+      <label className="field"><span>Причина</span>
+        <input type="text" maxLength={200} required placeholder="Отказался от коронки" value={reason}
+          onChange={(e) => setReason(e.target.value)} /></label>
+      {action.error && <p className="error" role="alert">{fieldError(action.error)}</p>}
+      <button type="submit" className="btn primary" disabled={action.isPending || reason.trim() === '' || !(Number(amount) > 0)}>Вернуть деньги</button>
       <button type="button" className="link" onClick={onCancel}>Отмена</button>
     </form>
   )
