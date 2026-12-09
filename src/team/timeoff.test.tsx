@@ -160,7 +160,7 @@ test('«＋ Выходной день» → «Одна дата / праздни
   expect(within(list).getByText('🎉 Нооруз')).toBeInTheDocument()
 })
 
-test('«＋ Выходной день» → «Через день / чёт-нечет»: график одним запросом, одна строка списка, удаляется целиком', async () => {
+test('«＋ Выходной день» → «Через день»: график одним запросом, одна строка списка, удаляется целиком', async () => {
   const state = backend()
   const asked: Schemas['TimeOffControllerPatternRequest'][] = []
   const deleted: string[] = []
@@ -182,7 +182,7 @@ test('«＋ Выходной день» → «Через день / чёт-не�
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   const user = await openTab()
   await user.click(screen.getByRole('button', { name: '＋ Выходной день' }))
-  await user.click(within(screen.getByRole('form', { name: 'Новый выходной день' })).getByRole('button', { name: 'Через день / чёт-нечет' }))
+  await user.click(within(screen.getByRole('form', { name: 'Новый выходной день' })).getByRole('button', { name: 'Через день' }))
   const form = screen.getByRole('form', { name: 'Новый выходной день' })
   await user.click(within(form).getByRole('button', { name: 'Нечётные числа' }))
   expect(within(form).getByRole('note')).toHaveTextContent(/^Рабочие дни: /)

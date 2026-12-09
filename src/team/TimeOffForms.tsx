@@ -188,7 +188,8 @@ function firstWorkDays(pattern: Pattern, from: string, to: string): string {
   }
   const fmt = (d: string, month: boolean) => new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', ...(month ? { month: 'short' } : {}) })
     .format(new Date(`${d}T00:00:00Z`))
-  return out.map((d, i) => fmt(d, i === out.length - 1 || d.slice(5, 7) !== out[i + 1]!.slice(5, 7))).join(', ') + (out.length === 5 ? '…' : '')
+  const text = out.map((d, i) => fmt(d, i === out.length - 1 || d.slice(5, 7) !== out[i + 1]!.slice(5, 7))).join(', ')
+  return out.length === 5 ? `${text.replace(/\.$/, '')}…` : text
 }
 
 /**
@@ -265,7 +266,7 @@ export function NewDayOff({ me, onDone, onCancel }: { me: Me; onDone: Done; onCa
       <div className="segments" role="group" aria-label="Когда">
         <button type="button" aria-pressed={weekly && !byPattern} onClick={() => { setByPattern(false); setWeekly(true) }}>Каждую неделю</button>
         <button type="button" aria-pressed={!weekly && !byPattern} onClick={() => { setByPattern(false); setWeekly(false); if (kind === DAY_OFF_KINDS[0]) setKind(DAY_OFF_KINDS[1]!) }}>Одна дата / праздник</button>
-        <button type="button" aria-pressed={byPattern} onClick={() => setByPattern(true)}>Через день / чёт-нечет</button>
+        <button type="button" aria-pressed={byPattern} onClick={() => setByPattern(true)}>Через день</button>
       </div>
     </>
   )
