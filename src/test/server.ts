@@ -172,6 +172,8 @@ export const server = setupServer(
   }),
   // Прогноз выручки (волна 2): по умолчанию не руководитель — плиток нет
   http.get('*/api/appointments/month-forecast', () => HttpResponse.json({ status: 403, title: 'Forbidden' }, { status: 403 })),
+  // Окупаемость рекламы (волна 2): по умолчанию не руководитель — плитки нет
+  http.get('*/api/ad-spend', () => HttpResponse.json({ status: 403, title: 'Forbidden' }, { status: 403 })),
   http.get('*/api/dropped', () => HttpResponse.json({ patients: [], total: 0, leftSom: 0, days: 30 } satisfies Schemas['PlanStatesBoard'])),
   // «Пациенты → Группы» (шаг 9А): по умолчанию ничего не делали — плитки в «Аналитике» нет
   // «Позвать снова»: числа карточек групп и группа карточки — пусто, пока тест не задал своё

@@ -6835,6 +6835,58 @@
         }
       }
     },
+    "/api/ad-spend" : {
+      "get" : {
+        "tags" : [ "ad-spend-controller" ],
+        "operationId" : "report",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdSpendReport"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "ad-spend-controller" ],
+        "operationId" : "save_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdSpendControllerSpendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdSpendReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/signup" : {
       "get" : {
         "tags" : [ "signup-controller" ],
@@ -7573,7 +7625,7 @@
     "/web/client-error" : {
       "post" : {
         "tags" : [ "client-error-controller" ],
-        "operationId" : "report",
+        "operationId" : "report_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17779,7 +17831,7 @@
       },
       "post" : {
         "tags" : [ "report-controller" ],
-        "operationId" : "report_1",
+        "operationId" : "report_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -19687,7 +19739,7 @@
     "/api/reports/referrals" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "report_2",
+        "operationId" : "report_3",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -20594,7 +20646,7 @@
     "/api/platform/ai-usage" : {
       "get" : {
         "tags" : [ "ai-usage-controller" ],
-        "operationId" : "report_3",
+        "operationId" : "report_4",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -23014,7 +23066,7 @@
     "/api/diagnoses/report" : {
       "get" : {
         "tags" : [ "diagnosis-controller" ],
-        "operationId" : "report_4",
+        "operationId" : "report_5",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -24491,7 +24543,7 @@
     "/api/appointments/promo-codes" : {
       "get" : {
         "tags" : [ "promo-report-controller" ],
-        "operationId" : "report_5",
+        "operationId" : "report_6",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -24595,7 +24647,7 @@
     "/api/appointments/from-tish" : {
       "get" : {
         "tags" : [ "tish-report-controller" ],
-        "operationId" : "report_6",
+        "operationId" : "report_7",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -32480,6 +32532,76 @@
           }
         },
         "required" : [ "active", "alert", "answers", "id", "position" ]
+      },
+      "AdSpendControllerSpendRequest" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AdSpendReport" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "sources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdSpendRow"
+            }
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/AdSpendRow"
+          }
+        },
+        "required" : [ "month", "sources", "total" ]
+      },
+      "AdSpendRow" : {
+        "properties" : {
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "emoji" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "spendSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "costPerPatientSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "roiPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "newPatients", "revenueSom", "spendSom" ]
       },
       "SignupControllerSignupRequest" : {
         "properties" : {

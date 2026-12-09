@@ -15,6 +15,7 @@ import { DroppedTile } from './DroppedTile'
 import { ExpensivePlansTile } from './ExpensivePlansTile'
 import { PlanFunnelTile } from './PlanFunnelTile'
 import { MonthForecastTile } from './MonthForecastTile'
+import { AdSpendTile } from './AdSpendTile'
 import { BotTile } from './BotTile'
 import { GroupsTile } from './GroupsTile'
 import { ReferralTile } from '../refer/ReferralTile'
@@ -156,6 +157,8 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}
       {/* «Приведи друга» (2026-11-24): выручка клиники — тому, кто видит всех врачей */}
       {valid && seesAll && doctorId == null && <ReferralTile from={period.from} to={period.to} />}
+      {/* Затраты на рекламу и окупаемость по источникам (волна 2) — руководителю; свой месяц: затраты помесячные */}
+      {seesAll && doctorId == null && <AdSpendTile initialMonth={kind === 'month' ? month : today.slice(0, 7)} />}
       {/* Загрузка врачей и кресел, конверсия (шаг 5Б) — тот же период, но целиком (с записанным впереди); кто что видит — сервер */}
       {valid && <LoadReports range={{ from: period.from, to: period.end }} label={period.label} doctorId={doctorId}
         leads={(me.admin || me.reception) === true} />}

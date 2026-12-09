@@ -2452,6 +2452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ad-spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report"];
+        put: operations["save_4"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/signup": {
         parameters: {
             query?: never;
@@ -2861,7 +2877,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["report"];
+        post: operations["report_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7037,7 +7053,7 @@ export interface paths {
         };
         get: operations["view_6"];
         put?: never;
-        post: operations["report_1"];
+        post: operations["report_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8107,7 +8123,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_2"];
+        get: operations["report_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8603,7 +8619,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_3"];
+        get: operations["report_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9947,7 +9963,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_4"];
+        get: operations["report_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10715,7 +10731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_5"];
+        get: operations["report_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10763,7 +10779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_6"];
+        get: operations["report_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14001,6 +14017,35 @@ export interface components {
             /** Format: int64 */
             answers: number;
             who?: string;
+        };
+        AdSpendControllerSpendRequest: {
+            month?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: int32 */
+            amountSom?: number;
+        };
+        AdSpendReport: {
+            month: string;
+            sources: components["schemas"]["AdSpendRow"][];
+            total: components["schemas"]["AdSpendRow"];
+        };
+        AdSpendRow: {
+            /** Format: int64 */
+            sourceId?: number;
+            emoji?: string;
+            title?: string;
+            active: boolean;
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int64 */
+            spendSom: number;
+            /** Format: int64 */
+            costPerPatientSom?: number;
+            /** Format: int32 */
+            roiPercent?: number;
         };
         SignupControllerSignupRequest: {
             clinicName?: string;
@@ -25946,6 +25991,52 @@ export interface operations {
             };
         };
     };
+    report: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdSpendReport"];
+                };
+            };
+        };
+    };
+    save_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdSpendControllerSpendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdSpendReport"];
+                };
+            };
+        };
+    };
     availability: {
         parameters: {
             query?: never;
@@ -26594,7 +26685,7 @@ export interface operations {
             };
         };
     };
-    report: {
+    report_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -34663,7 +34754,7 @@ export interface operations {
             };
         };
     };
-    report_1: {
+    report_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -36212,7 +36303,7 @@ export interface operations {
             };
         };
     };
-    report_2: {
+    report_3: {
         parameters: {
             query: {
                 from: string;
@@ -36933,7 +37024,7 @@ export interface operations {
             };
         };
     };
-    report_3: {
+    report_4: {
         parameters: {
             query?: {
                 month?: string;
@@ -38822,7 +38913,7 @@ export interface operations {
             };
         };
     };
-    report_4: {
+    report_5: {
         parameters: {
             query: {
                 from: string;
@@ -39895,7 +39986,7 @@ export interface operations {
             };
         };
     };
-    report_5: {
+    report_6: {
         parameters: {
             query: {
                 from: string;
@@ -39963,7 +40054,7 @@ export interface operations {
             };
         };
     };
-    report_6: {
+    report_7: {
         parameters: {
             query?: {
                 month?: string;
