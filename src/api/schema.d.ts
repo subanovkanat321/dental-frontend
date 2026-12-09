@@ -19329,10 +19329,22 @@ export interface components {
             paidSom?: number;
             access: components["schemas"]["PatientCardAccess"];
             money?: components["schemas"]["PatientCardMoney"];
+            metrics: components["schemas"]["PatientCardMetrics"];
         };
         PatientCardAccess: {
             medical: boolean;
             money: boolean;
+        };
+        PatientCardMetrics: {
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            counted: number;
+            /** Format: int32 */
+            missedPercent?: number;
+            /** Format: date-time */
+            lastVisitAt?: string;
+            oftenCancels: boolean;
         };
         PatientCardMoney: {
             /** Format: int64 */

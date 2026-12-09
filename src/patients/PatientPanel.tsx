@@ -9,6 +9,7 @@ import { canEditDoctor, isAssistant, seesAdvance, seesMoneyOf, seesAllMoney } fr
 import { debtLine, remindedText, seesDebts } from '../lib/debt'
 import { DebtPromiseForm, DebtRemindForm } from '../cash/DebtRemind'
 import { formatPhone, shortDate, somText } from '../lib/time'
+import { PatientMetrics } from './PatientMetrics'
 import { ageYears, childText, yearsText } from '../lib/age'
 import { ContactMenu } from '../schedule/ContactMenu'
 import { talkItems, type ContactItem } from '../schedule/contactItems'
@@ -280,8 +281,10 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           {patient && <DuplicatesLine patient={patient} me={me} onOpenPatient={onOpenPatient} />}
           {/* «🎁 Бонусы: X» (V288) — бонусы клиники включены и остаток больше нуля; ассистент денег не видит */}
           {patient?.id != null && seesAdvance(me) && <BonusBalance patientId={patient.id} />}
-          {(moneyLine || treatingName || next || (noShow ?? 0) > 0) && (
+          {(moneyLine || treatingName || next || (noShow ?? 0) > 0 || (card.data.metrics?.visits ?? 0) + (card.data.metrics?.counted ?? 0) > 0) && (
             <div className="patient-facts">
+              {/* Визиты, % отмен и неявок, последний визит, «часто отменяет» — одной строкой (считает сервер) */}
+              <PatientMetrics metrics={card.data.metrics} />
               {moneyLine && (
                 <p className="patient-money-line num">
                   {debtTotal > 0 && (

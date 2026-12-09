@@ -45998,9 +45998,12 @@
           },
           "money" : {
             "$ref" : "#/components/schemas/PatientCardMoney"
+          },
+          "metrics" : {
+            "$ref" : "#/components/schemas/PatientCardMetrics"
           }
         },
-        "required" : [ "access", "cancelled", "done", "noShow" ]
+        "required" : [ "access", "cancelled", "done", "metrics", "noShow" ]
       },
       "PatientCardAccess" : {
         "properties" : {
@@ -46012,6 +46015,30 @@
           }
         },
         "required" : [ "medical", "money" ]
+      },
+      "PatientCardMetrics" : {
+        "properties" : {
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "counted" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missedPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastVisitAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "oftenCancels" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "counted", "oftenCancels", "visits" ]
       },
       "PatientCardMoney" : {
         "properties" : {

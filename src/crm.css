@@ -4016,3 +4016,6 @@ button.history-link:hover .history-text { color: var(--link); }
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: baseline;
   margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--text);
 }
+/* Строка-метрики в шапке карточки пациента (2026-12-07): визиты, % отмен и неявок, последний визит */
+.patient-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.patient-often-cancels { padding: 1px 8px; border-radius: 999px; background: var(--bad-bg); color: var(--bad-ink); font-size: .8rem; font-weight: 600; white-space: nowrap; }

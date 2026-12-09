@@ -14,7 +14,7 @@ import { timelineSub, timelineText, timelineWho, type TimelineItem } from './tim
 
 type Card = Schemas['PatientCard']
 
-const card: Card = { patient: { id: 7, fullName: 'Айжан Тестова', phone: '996700000011', telegram: false }, done: 1, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] }
+const card: Card = { patient: { id: 7, fullName: 'Айжан Тестова', phone: '996700000011', telegram: false }, done: 1, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] }
 
 function backend(extra: Parameters<typeof server.use> = []) {
   server.use(

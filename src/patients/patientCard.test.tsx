@@ -41,7 +41,7 @@ const openCard = async (name: string) => {
 }
 
 test('новый пациент: одно пустое состояние «Ещё не был в клинике» и «Пригласить в бот», без плиток и пустых разделов', async () => {
-  backend({ patient: { id: 3, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] })
+  backend({ patient: { id: 3, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] })
   renderApp()
   const panel = await openCard('Нурлан К.')
   expect(await within(panel).findByText('Ещё не был в клинике')).toBeInTheDocument()
@@ -55,7 +55,7 @@ test('ребёнок без своего номера: шапка «Ребёно
   const birth = `${Number(todayIn().slice(0, 4)) - 7}-01-15`
   backend({
     patient: { id: 4, fullName: 'Алия Тестова', birthDate: birth, telegram: false, guardian: { fullName: 'Гульнара Тестова', relation: 'MOTHER', phone: '996777222333' } },
-    done: 1, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [],
+    done: 1, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [],
   })
   renderApp()
   const panel = await openCard('Алия Тестова')
@@ -73,7 +73,7 @@ test('аллергия — пилюлей в шапке (как в карточ�
   }
   const start = new Date(`${addDays(todayIn(), -10)}T10:00:00+06:00`).toISOString()
   backend({
-    patient: { id: 2, fullName: 'Айгуль Т.', phone: '996700333444', telegram: true }, done: 1, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [],
+    patient: { id: 2, fullName: 'Айгуль Т.', phone: '996700333444', telegram: true }, done: 1, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [],
     past: [{ id: 50, doctorId: 1, startAt: start, endAt: start, status: 'DONE', version: 0, source: 'DOCTOR', debtSom: 0, firstVisit: false, chairManual: false, lockedForDoctors: false,
       patient: { id: 2, fullName: 'Айгуль Т.', telegram: true } }],
   }, me, [
@@ -97,7 +97,7 @@ test('аллергия — пилюлей в шапке (как в карточ�
 })
 
 test('«⋯» шапки: задача и лаборатория; регистратуре — без «Заказа в лабораторию»; строки ссылок под сводкой нет', async () => {
-  backend({ patient: { id: 3, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] },
+  backend({ patient: { id: 3, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] },
     { ...me, admin: false, reception: true, doctorId: undefined })
   const user = userEvent.setup()
   renderApp()
@@ -113,7 +113,7 @@ test('«⋯» шапки: задача и лаборатория; регистр
 })
 
 test('P2: номер в шапке — «Связаться ▾», рядом с «＋ Записать» — значок 📞; «Прочее»: лист ожидания с подписью', async () => {
-  backend({ patient: { id: 4, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] },
+  backend({ patient: { id: 4, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] },
     me, [http.get('*/api/waitlist', () => HttpResponse.json([])), http.get('*/api/patients/:id/family', () => new HttpResponse(null, { status: 204 }))])
   renderApp()
   const panel = await openCard('Нурлан К.')
@@ -129,7 +129,7 @@ test('P2: номер в шапке — «Связаться ▾», рядом с
 })
 
 test('«Прочее»: «Приведи друга» и «Договор» — без предупреждения React о двух детях с одним key (QA 2026-11-25)', async () => {
-  backend({ patient: { id: 3, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] })
+  backend({ patient: { id: 3, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] })
   const errors = vi.spyOn(console, 'error')
   renderApp()
   const panel = await openCard('Нурлан К.')
@@ -146,7 +146,7 @@ test('чужой пациент врача (access.medical = false): анкет�
     asked.push(new URL(request.url).pathname)
     return HttpResponse.json({ type: 'about:blank', status: 403, title: 'Forbidden', detail: 'нет' }, { status: 403 })
   })
-  backend({ patient: { id: 8, fullName: 'Бакыт Вымышленный', phone: '996700000088', telegram: false }, done: 1, noShow: 0, cancelled: 0,
+  backend({ patient: { id: 8, fullName: 'Бакыт Вымышленный', phone: '996700000088', telegram: false }, done: 1, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false },
     access: { medical: false, money: false }, upcoming: [], past: [] }, doctor, [
     track('*/api/patients/8/anamnesis'), track('*/api/patients/8/notes'), track('*/api/patients/8/plan/status'),
     track('*/api/patients/8/teeth'), track('*/api/opening-debts'),
@@ -160,7 +160,7 @@ test('чужой пациент врача (access.medical = false): анкет�
 })
 
 test('«🎁 Бонусы: X» в шапке — только когда бонусы клиники включены и остаток больше нуля', async () => {
-  backend({ patient: { id: 6, fullName: 'Бермет Бонусова', phone: '996777555600', telegram: true }, done: 2, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] },
+  backend({ patient: { id: 6, fullName: 'Бермет Бонусова', phone: '996777555600', telegram: true }, done: 2, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] },
     me, [http.get('*/api/patients/6/cashback', () => HttpResponse.json({ enabled: true, balanceSom: 1250, earnPercent: 5, spendPercent: 30, entries: [] } satisfies Schemas['CashbackAccount']))])
   renderApp()
   const panel = await openCard('Бермет Бонусова')
@@ -168,9 +168,31 @@ test('«🎁 Бонусы: X» в шапке — только когда бон�
 })
 
 test('бонусы выключены — строки бонусов в шапке нет', async () => {
-  backend({ patient: { id: 7, fullName: 'Без Бонусов', phone: '996777555601', telegram: true }, done: 2, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [] })
+  backend({ patient: { id: 7, fullName: 'Без Бонусов', phone: '996777555601', telegram: true }, done: 2, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] })
   renderApp()
   const panel = await openCard('Без Бонусов')
   await within(panel).findByText(/в боте/)
   expect(panel).not.toHaveTextContent('🎁 Бонусы')
+})
+
+test('строка-метрики: визиты, % отмен и неявок, последний визит и «часто отменяет» — как прислал сервер', async () => {
+  backend({ patient: { id: 9, fullName: 'Эрмек Вымышленный', phone: '996700000099', telegram: false }, done: 2, noShow: 1, cancelled: 1,
+    metrics: { visits: 2, counted: 4, missedPercent: 50, lastVisitAt: '2026-11-12T04:00:00Z', oftenCancels: true },
+    access: { medical: true, money: true }, upcoming: [], past: [] })
+  renderApp()
+  const panel = await openCard('Эрмек Вымышленный')
+  const line = await within(panel).findByLabelText('Визиты пациента')
+  expect(line).toHaveTextContent('2 визита · отмены и неявки 50% · последний визит 12 нояб 2026')
+  expect(within(line).getByText('часто отменяет')).toBeInTheDocument()
+})
+
+test('строка-метрики без значка, когда отменяет редко', async () => {
+  backend({ patient: { id: 10, fullName: 'Жылдыз Вымышленная', phone: '996700000010', telegram: false }, done: 5, noShow: 0, cancelled: 1,
+    metrics: { visits: 5, counted: 6, missedPercent: 17, lastVisitAt: '2026-11-12T04:00:00Z', oftenCancels: false },
+    access: { medical: true, money: true }, upcoming: [], past: [] })
+  renderApp()
+  const panel = await openCard('Жылдыз Вымышленная')
+  const line = await within(panel).findByLabelText('Визиты пациента')
+  expect(line).toHaveTextContent('5 визитов · отмены и неявки 17%')
+  expect(within(line).queryByText('часто отменяет')).toBeNull()
 })

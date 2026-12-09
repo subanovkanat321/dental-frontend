@@ -18,7 +18,7 @@ type Money = Schemas['PatientCardMoney']
 function backend(money: Money | undefined, who: Schemas['BookingViewsMe'] = me) {
   const card: Card = {
     patient: { id: 7, fullName: 'Самат Вымышленный', phone: '996777000111', telegram: false },
-    done: 2, noShow: 0, cancelled: 0, access: { medical: true, money: true }, upcoming: [], past: [], paidSom: money?.paidSom, money,
+    done: 2, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [], paidSom: money?.paidSom, money,
   }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
