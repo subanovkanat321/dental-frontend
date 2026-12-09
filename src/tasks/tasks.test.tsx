@@ -158,3 +158,25 @@ test('«✏️ Изменить» под карточкой задачи пом�
   expect(window.location.search).toBe('')
   expect(readDeepLink('?assist=AbCdEfGhIjKlMnOpQrStUv')).toEqual({ page: 'schedule', assistToken: 'AbCdEfGhIjKlMnOpQrStUv' })
 })
+
+test('«Ближайшее: завтра 11:30» у задачи с пациентом — одним запросом на список; нажали — «Новая запись» на это время', async () => {
+  window.location.hash = '/patients'
+  backend([overdue, today])
+  const asked: string[] = []
+  server.use(http.get('*/api/tasks/nearest', ({ request }) => {
+    asked.push(new URL(request.url).search)
+    return HttpResponse.json([{ taskId: 1, doctorId: 1, startAt: '2026-11-12T05:30:00Z', durationMinutes: 45, serviceTypeId: 3,
+      patient: { id: 2, fullName: 'Айгуль Т.', phone: '996700333444', telegram: false } }] satisfies Schemas['TaskSlotsTaskSlot'][])
+  }))
+  renderApp()
+  await userEvent.click(await findSub('Задачи: просрочено — 1'))
+  const group = await screen.findByRole('region', { name: 'Просрочено' })
+  const link = await within(group).findByRole('button', { name: 'Записать на ближайшее: завтра 11:30 — Перезвонить после удаления' })
+  expect(link).toHaveTextContent('Ближайшее: завтра 11:30')
+  // У задачи без пациента подсказки нет
+  expect(within(screen.getByRole('region', { name: 'Сегодня' })).queryByRole('button', { name: /Записать на ближайшее/ })).toBeNull()
+  expect(asked).toEqual(['?mine=true'])
+
+  await userEvent.click(link)
+  await waitForSlow(() => expect(window.location.hash).toContain('schedule'))
+})
