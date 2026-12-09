@@ -75,6 +75,8 @@ export function AdSpendTile({ initialMonth }: { initialMonth: string }) {
         </table>
       </div>
       {save.error && <p className="error" role="alert">{save.error.message}</p>}
+      {/* Поле сохраняется само, при уходе из него — без отметки руководитель не знает, записалось ли */}
+      {save.isSuccess && <p className="tone-ok small" role="status">Затраты сохранены — окупаемость пересчитана</p>}
       <p className="hint small">Новые — первый приём в клинике в этом месяце, источник — «Откуда узнал о клинике» в карточке. «Их оплаты» — всё,
         что они заплатили с первого визита по сегодня (за вычетом возвратов). Окупаемость = (оплаты − затраты) / затраты.</p>
     </section>

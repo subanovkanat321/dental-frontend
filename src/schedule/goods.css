@@ -1,6 +1,9 @@
 /* «＋ Товар» в оплате приёма (GoodsBox.tsx): проданные товары списком под оплатой, форма — как форма оплаты */
 .goods-box { display: grid; gap: 6px; padding-top: 8px; }
 .goods-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.goods-box li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.goods-box li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Текст переносится сам, ✕ остаётся справа в строке (на телефоне не уезжает на свою строку) */
+.goods-box li > span { flex: 1; min-width: 0; }
+.goods-box li > button { flex: none; }
 .goods-box > .link { justify-self: start; }
 .goods-qty { width: 96px; }

@@ -50,6 +50,8 @@ test('процент по разделам прайса: задать свой �
   await choose(within(field).getByLabelText('Добавить раздел'), 'Терапия')
   await user.type(within(card).getByLabelText('Процент: Терапия'), '30')
   await choose(within(field).getByLabelText('Добавить раздел'), 'Ортопедия')
+  // Новый раздел — сразу курсор в его процент
+  expect(within(card).getByLabelText('Процент: Ортопедия')).toHaveFocus()
   await user.type(within(card).getByLabelText('Процент: Ортопедия'), '20')
   expect(within(card).getByLabelText('Пример расчёта')).toHaveTextContent('по разделам — своим процентом')
   await user.click(within(card).getByRole('button', { name: 'Сохранить' }))
@@ -64,7 +66,7 @@ test('процент по разделам прайса: задать свой �
   // Снова открыли — свои разделы на месте; убрали терапию — уходит только ортопедия
   await user.click(within(card).getByRole('button', { name: '⚙️ Изменить условия' }))
   expect(within(card).getByLabelText('Процент: Терапия')).toHaveValue('30')
-  await user.click(within(card).getAllByRole('button', { name: 'Убрать раздел' })[0]!)
+  await user.click(within(card).getByRole('button', { name: 'Убрать раздел: Терапия' }))
   await user.click(within(card).getByRole('button', { name: 'Сохранить' }))
   expect(sent[1]).toMatchObject({ sections: [{ group: 'PROSTHETICS', percent: 20 }] })
 })

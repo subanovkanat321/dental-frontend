@@ -110,7 +110,7 @@ export function StepPdfAttach({ patientId, step, onDone }: { patientId: number; 
       </label>
       {error && <p className="error small" role="alert">{error}</p>}
       <div className="actions">
-        <button type="submit" className="btn primary" disabled={!file || save.isPending}>Прикрепить</button>
+        <button type="submit" className="btn primary" disabled={!file || save.isPending}>{save.isPending ? 'Загружаем…' : 'Прикрепить'}</button>
         <button type="button" className="btn" onClick={onDone}>Отмена</button>
       </div>
     </form>

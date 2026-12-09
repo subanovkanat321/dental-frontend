@@ -23,13 +23,18 @@ export function SalePriceField({ supply: s }: { supply: Supply }) {
       refresh()
     },
   })
+  const open = () => { setValue(s.salePriceSom ? String(s.salePriceSom) : ''); setEditing(true) }
   if (!editing) {
-    return (
+    // Не продаётся — словами, а не одним карандашом: так руководитель находит, где включить продажу щётки
+    return s.salePriceSom ? (
       <p className="supply-expiry-line" aria-label="Продажа пациентам">
-        {s.salePriceSom ? <span>🛍 Продаётся пациентам: {somText(s.salePriceSom)} за {s.unit}</span>
-          : <span className="hint">Не продаётся пациентам</span>}
-        <EditButton label={s.salePriceSom ? 'Изменить цену продажи' : 'Продавать пациентам'}
-          onClick={() => { setValue(s.salePriceSom ? String(s.salePriceSom) : ''); setEditing(true) }} />
+        <span>🛍 Продаётся пациентам: {somText(s.salePriceSom)} за {s.unit}</span>
+        <EditButton label="Изменить цену продажи" onClick={open} />
+      </p>
+    ) : (
+      <p className="supply-expiry-line" aria-label="Продажа пациентам">
+        <button type="button" className="link" onClick={open}>🛍 Продавать пациентам</button>
+        <span className="hint small">щётки, пасты — в оплате приёма</span>
       </p>
     )
   }

@@ -141,6 +141,25 @@ test('медкарта: «История по визитам» — дата · �
   expect(items[1]).toHaveTextContent(/Дастан.*36 · Пломба · светоотверждаемая/)
 })
 
+test('история по визитам: фильтр «только зуб» и история зуба по нажатию', async () => {
+  server.use(
+    http.get('*/api/patients/:id/teeth/history', () => HttpResponse.json([
+      { appointmentId: 9, startAt: '2026-10-27T04:00:00Z', doctorName: 'Айгерим', teeth: [{ number: 46, state: 'CROWN' }, { number: 11, state: 'FILLING' }] },
+      { appointmentId: 8, startAt: '2026-10-20T04:00:00Z', doctorName: 'Дастан', teeth: [{ number: 11, state: 'CARIES' }] },
+    ] satisfies Schemas['VisitTeethView'][])),
+    http.get('*/api/patients/:id/teeth/:n/history', () => HttpResponse.json({ number: 46, events: [], files: [] } satisfies Schemas['ToothHistoryCard'])),
+  )
+  render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><TeethHistory patientId={5} /></QueryClientProvider>)
+  const block = await screen.findByRole('region', { name: 'История по визитам' })
+  await userEvent.click(within(block).getByRole('button', { name: '46' }))
+  expect(within(block).getAllByRole('listitem')).toHaveLength(1)
+  expect(within(block).queryByText(/11 · /)).not.toBeInTheDocument()
+  await userEvent.click(within(block).getByRole('button', { name: '46 · Коронка' }))
+  expect(await within(block).findByRole('region', { name: 'История зуба 46' })).toBeInTheDocument()
+  await userEvent.click(within(block).getByRole('button', { name: 'Все зубы' }))
+  expect(within(block).getAllByRole('listitem')).toHaveLength(2)
+})
+
 test('«Несколько» в приёме: галочки → «Пломба МО» всем одним запросом; история — с поверхностями', async () => {
   backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const batch: unknown[] = []

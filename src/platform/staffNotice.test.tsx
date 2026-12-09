@@ -76,6 +76,7 @@ test('уведомление всем: предпросмотр, число с �
   const picker = within(form).getByRole('radiogroup', { name: 'Клиника' })
   expect(within(picker).queryByRole('radio', { name: 'Демо' })).not.toBeInTheDocument()
   expect(within(form).getByRole('button', { name: 'Отправить' })).toBeDisabled()
+  expect(within(form).getByText('Выберите клинику — тогда можно отправить')).toBeInTheDocument()
   // «Только руководителям» — лишь для всех клиник
   expect(within(form).queryByRole('button', { name: 'Только руководителям' })).not.toBeInTheDocument()
   await user.type(within(form).getByRole('searchbox'), 'жем')
@@ -91,7 +92,7 @@ test('уведомление всем: предпросмотр, число с �
   // Отказались — ничего не ушло
   confirm.mockReturnValueOnce(false)
   await user.click(within(form).getByRole('button', { name: 'Отправить' }))
-  expect(confirm).toHaveBeenLastCalledWith('Отправить 2 сотрудникам?')
+  expect(confirm).toHaveBeenLastCalledWith('Отправить 2 сотрудникам клиники «Жемчуг»?')
   expect(sent).toBeNull()
 
   await user.click(within(form).getByRole('button', { name: 'Отправить' }))
@@ -120,4 +121,23 @@ test('чаще раза в 2 минуты — текст сервера (429)', 
   await within(form).findByText('3')
   await user.click(within(form).getByRole('button', { name: 'Отправить' }))
   expect(await within(form).findByRole('alert')).toHaveTextContent('не раньше чем через 2 минуты')
+})
+
+test('много клиник: без поиска — первые 8 и «ещё N», поиск находит остальные', async () => {
+  server.use(
+    http.get('*/api/platform/clinics', () => HttpResponse.json(Array.from({ length: 11 }, (_, i) => clinic(i + 1, `Клиника ${i + 1}`)))),
+    http.get('*/api/platform/staff-notices/count', () => HttpResponse.json({ recipients: 3, telegram: 3 } satisfies Schemas['StaffNoticesCount'])),
+    http.get('*/api/platform/staff-notices', () => HttpResponse.json([])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await openPlatform('Рассылка клиникам', 'Уведомление всем', user)
+  const form = await screen.findByRole('form', { name: 'Уведомление всем' })
+  await user.click(within(form).getByRole('button', { name: 'Одной клинике' }))
+  const picker = within(form).getByRole('radiogroup', { name: 'Клиника' })
+  await within(picker).findByRole('radio', { name: 'Клиника 1' })
+  expect(within(picker).getAllByRole('radio')).toHaveLength(8)
+  expect(within(picker).getByText('Ещё 3 — начните вводить название')).toBeInTheDocument()
+  await user.type(within(form).getByRole('searchbox'), '11')
+  expect(within(picker).getAllByRole('radio').map((r) => r.parentElement?.textContent?.trim())).toEqual(['Клиника 11'])
 })

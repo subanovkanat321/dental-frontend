@@ -41,6 +41,9 @@ test('«＋ Товар»: выбрать щётку, 2 шт., итог — по�
 
   await user.click(await screen.findByRole('button', { name: '＋ Товар' }))
   const form = await screen.findByRole('form', { name: 'Продать товар' })
+  // В наличии одна щётка — она уже выбрана, сумма — на кнопке
+  expect(await within(form).findByLabelText('Сумма товара')).toHaveTextContent(/Щётка зубная × 1 = 500 сом/)
+  expect(within(form).getByRole('button', { name: 'Продать — 500 сом' })).toBeEnabled()
   await choose(within(form).getByLabelText('Товар'), '7')
   await user.clear(within(form).getByLabelText('Сколько, шт'))
   await user.type(within(form).getByLabelText('Сколько, шт'), '2')
@@ -48,7 +51,7 @@ test('«＋ Товар»: выбрать щётку, 2 шт., итог — по�
   expect(within(form).getByRole('button', { name: 'Карта' })).toHaveAttribute('aria-pressed', 'true')
   expect(within(form).getByLabelText('Сумма товара')).toHaveTextContent(/Щётка зубная × 2 = 1\s000 сом/)
   expect(within(form).getByLabelText('Сумма товара')).toHaveTextContent('в процент врача не входит')
-  await user.click(within(form).getByRole('button', { name: 'Продать' }))
+  await user.click(within(form).getByRole('button', { name: /^Продать — 1\s000 сом$/ }))
 
   const list = await screen.findByRole('list', { name: 'Проданные товары' })
   expect(list).toHaveTextContent(/Щётка зубная × 2 — 1\s000 сом · карта · Айпери/)

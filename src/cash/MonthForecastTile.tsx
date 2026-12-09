@@ -49,6 +49,10 @@ export function MonthForecastTile() {
           note={<><span className={`tone-${vsLast.tone}`}>{vsLast.text}</span> к прошлому месяцу</>} />
         <Tile title={`Прошлый месяц (${prev})`} value={somText(f.lastMonthSom)} note="весь месяц" />
       </ul>
+      {/* Прогноз ниже прошлого месяца — сразу куда нажать, чтобы заполнить пустые дни, а не только цифра */}
+      {f.forecastSom < f.lastMonthSom && f.fillDays > 0 && (
+        <p className="small forecast-act">Впереди дней с пустыми окнами: {f.fillDays}. <a href="#/patients/comeback">Позвать пациентов снова ›</a></p>
+      )}
       <details className="forecast-how">
         <summary>Как считали прогноз</summary>
         <p className="hint small" aria-label="Формула прогноза">

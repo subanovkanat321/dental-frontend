@@ -123,11 +123,14 @@ test('«Записать позже»: врач и услуга из формы,
   await choose(within(later).getByRole('combobox', { name: 'Врач' }), 'Дастан Т.')
   await choose(within(later).getByRole('combobox', { name: 'Услуга' }), 'Чистка')
   await userEvent.type(within(later).getByRole('textbox', { name: /Время/ }), 'после 18:00')
+  // Срок — чипом, без календаря
+  await userEvent.click(within(later).getByRole('button', { name: 'Через месяц' }))
+  expect(within(later).getByRole('button', { name: 'Через месяц' })).toHaveAttribute('aria-pressed', 'true')
   await userEvent.click(within(panel).getByRole('button', { name: 'Сохранить обращение' }))
-  expect(await screen.findByRole('status')).toHaveTextContent('Сохранено: записать позже, напомним завтра')
-  const tomorrow = addDays(todayIn(), 1)
+  expect(await screen.findByRole('status')).toHaveTextContent('Сохранено: записать позже, напомним')
+  const inMonth = addDays(todayIn(), 30)
   expect(sent).toEqual([{ url: 'lead', body: { patientId: 7, fullName: 'Нурлан Тестов', channel: 'CALL', status: 'THINKING',
-    callbackAt: slotInstant(tomorrow, 600), wantDoctorId: 2, wantServiceId: 4, wantOn: tomorrow, wantTime: 'после 18:00' } }])
+    callbackAt: slotInstant(inMonth, 600), wantDoctorId: 2, wantServiceId: 4, wantOn: inMonth, wantTime: 'после 18:00' } }])
 })
 
 test('«Записать позже» в списке и «Записать» — врач, услуга и день из обращения', async () => {

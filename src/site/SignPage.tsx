@@ -84,7 +84,7 @@ export function SignPage() {
 
   return (
     <main className="site-page review-page sign-page">
-      {state === 'loading' && <p className="hint">…</p>}
+      {state === 'loading' && <p className="hint" role="status">Открываем…</p>}
       {state === 'gone' && <p role="alert" className="xray-gone">Ссылка устарела или уже использована — попросите клинику прислать новую.</p>}
       {state === 'offline' && <p role="alert">Нет связи — проверьте интернет и обновите страницу.</p>}
       {state === 'done' && (

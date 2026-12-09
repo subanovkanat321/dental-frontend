@@ -41,9 +41,9 @@ export function SectionPercentsField({ value, onChange, basePercent }: {
         <div key={s.group} className="section-percents-row">
           <span>{SERVICE_GROUPS.find(([code]) => code === s.group)?.[1]}</span>
           <input inputMode="decimal" aria-label={`Процент: ${SERVICE_GROUPS.find(([code]) => code === s.group)?.[1]}`} value={s.percent}
-            placeholder={basePercent || '0'} onChange={(e) => set(i, { percent: e.target.value.replace(/[^\d.,]/g, '') })} />
+            placeholder={basePercent || '0'} autoFocus={s.percent === ''} onChange={(e) => set(i, { percent: e.target.value.replace(/[^\d.,]/g, '') })} />
           <span>%</span>
-          <button type="button" className="btn quiet" aria-label="Убрать раздел" onClick={() => onChange(value.filter((_, j) => j !== i))}>✕</button>
+          <button type="button" className="btn quiet" aria-label={`Убрать раздел: ${SERVICE_GROUPS.find(([code]) => code === s.group)?.[1]}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>✕</button>
         </div>
       ))}
       {free.length > 0 && (

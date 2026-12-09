@@ -72,6 +72,9 @@ function durationText(minutes: number): string {
 
 export type Slot = { doctorId: number; date: string; minutes: number | null; duration?: number; serviceId?: number; soft?: boolean; next?: boolean; plan?: boolean }
 
+/** «Записать позже»: частые сроки чипами — «Через неделю», «Через месяц» */
+const LATER_DAYS: [number, string][] = [[7, 'Через неделю'], [14, 'Через 2 недели'], [30, 'Через месяц']]
+
 const UNTOUCHED = { doctor: false, time: false, service: false, duration: false }
 
 /**
@@ -823,6 +826,13 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
                   </Select></label>
                 <label className="field"><span>Примерно когда <span className="hint">— в этот день напомним в 10:00</span></span>
                   <DateInput weekday aria-label="Примерно когда" value={callbackDay} min={todayIn()} onChange={(e) => e.target.value && setCallbackDay(e.target.value)} /></label>
+                {/* «Через месяц» одним нажатием — без листания календаря на телефоне */}
+                <div className="chips-pick" role="group" aria-label="Быстро выбрать день">
+                  {LATER_DAYS.map(([days, title]) => {
+                    const day = addDays(todayIn(), days)
+                    return <button key={days} type="button" className="chip" aria-pressed={callbackDay === day} onClick={() => setCallbackDay(day)}>{title}</button>
+                  })}
+                </div>
                 <label className="field"><span>Время <span className="hint">— необязательно</span></span>
                   <input maxLength={80} placeholder="Например: после 18:00" value={laterTime} onChange={(e) => setLaterTime(e.target.value)} /></label>
               </fieldset>

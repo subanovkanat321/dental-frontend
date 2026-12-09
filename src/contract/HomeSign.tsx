@@ -15,6 +15,7 @@ type Link = Schemas['HomeSignsLink']
 export function HomeSignButton({ patientId, kind, doctorId }: { patientId: number; kind: 'CONTRACT' | 'ANAMNESIS'; doctorId?: number }) {
   const [open, setOpen] = useState(false)
   const [done, setDone] = useState<string | null>(null)
+  const [noBot, setNoBot] = useState(false)
   const make = useMutation<Link, ApiError, boolean>({
     mutationFn: (bot) => unwrap(api.POST('/api/patients/{patientId}/home-sign', { params: { path: { patientId } }, body: { kind, doctorId, bot } })),
     onSuccess: async (link, bot) => {
@@ -22,12 +23,20 @@ export function HomeSignButton({ patientId, kind, doctorId }: { patientId: numbe
       if (bot) setDone(`Ссылка ушла пациенту в бот — действует до ${until}`)
       else setDone(await copyText(link.text) ? `Ссылка скопирована — вставьте в WhatsApp. Действует до ${until}` : link.url)
     },
+    // Пациента нет в боте — сразу готовим ссылку для WhatsApp, без второго нажатия
+    onError: (e, bot) => {
+      if (bot && e.code === 'not-delivered') {
+        setNoBot(true)
+        make.mutate(false)
+      }
+    },
   })
   const what = kind === 'CONTRACT' ? 'договор' : 'анкету'
-  const noBot = make.error?.code === 'not-delivered'
+  // Анкету не подписывают, а заполняют — подпись кнопки по делу
+  const title = kind === 'CONTRACT' ? '📲 Подписать дома' : '📲 Заполнить дома'
   return (
     <>
-      <button type="button" className="btn" aria-expanded={open} onClick={() => { setOpen(!open); setDone(null); make.reset() }}>📲 Подписать дома</button>
+      <button type="button" className="btn" aria-expanded={open} onClick={() => { setOpen(!open); setDone(null); setNoBot(false); make.reset() }}>{title}</button>
       {open && (
         <div className="home-sign" role="group" aria-label={`Отправить ${what} пациенту`}>
           <p className="hint small">Пациент откроет ссылку на телефоне и {kind === 'CONTRACT' ? 'подпишет договор пальцем' : 'заполнит анкету'}. Ссылка одноразовая, 7 дней.</p>
@@ -35,8 +44,8 @@ export function HomeSignButton({ patientId, kind, doctorId }: { patientId: numbe
             <button type="button" className="btn primary" disabled={make.isPending} onClick={() => make.mutate(true)}>В бот пациенту</button>
             <button type="button" className="btn" disabled={make.isPending} onClick={() => make.mutate(false)}>📋 Скопировать ссылку</button>
           </div>
-          {done && <p className="tone-ok small" role="status">{done}</p>}
-          {make.error && <p className="error" role="alert">{noBot ? 'Пациента нет в боте — нажмите «Скопировать ссылку» и отправьте её в WhatsApp' : make.error.message}</p>}
+          {done && <p className="tone-ok small" role="status">{noBot ? `Пациента нет в боте. ${done}` : done}</p>}
+          {make.error && make.error.code !== 'not-delivered' && <p className="error" role="alert">{make.error.message}</p>}
         </div>
       )}
     </>

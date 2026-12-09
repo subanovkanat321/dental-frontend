@@ -196,3 +196,25 @@ test('строка-метрики без значка, когда отменяе
   expect(line).toHaveTextContent('5 визитов · отмены и неявки 17%')
   expect(within(line).queryByText('часто отменяет')).toBeNull()
 })
+
+test('«Прошлые визиты»: что сделали по зубам — в строке приёма; отмены и неявки свёрнуты под ссылку', async () => {
+  const at = (days: number) => new Date(`${addDays(todayIn(), -days)}T10:00:00+06:00`).toISOString()
+  const visit = (id: number, days: number, status: Schemas['AppointmentView']['status']) => ({
+    id, doctorId: 1, startAt: at(days), endAt: at(days), status, version: 0, source: 'DOCTOR' as const, debtSom: 0, firstVisit: false,
+    chairManual: false, lockedForDoctors: false, patient: { id: 12, fullName: 'Бакыт Вымышленный', telegram: true } })
+  backend({
+    patient: { id: 12, fullName: 'Бакыт Вымышленный', phone: '996700000012', telegram: true }, done: 1, noShow: 0, cancelled: 1,
+    metrics: { visits: 1, counted: 2, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [],
+    past: [visit(61, 3, 'CANCELLED'), visit(60, 10, 'DONE')],
+  }, me, [
+    http.get('*/api/patients/12/teeth/history', () => HttpResponse.json([
+      { appointmentId: 60, startAt: at(10), doctorName: 'Айгерим', teeth: [{ number: 11, state: 'FILLING' }, { number: 21, state: 'FILLING' }] },
+    ] satisfies Schemas['VisitTeethView'][])),
+  ])
+  renderApp()
+  const panel = await openCard('Бакыт Вымышленный')
+  expect(await within(panel).findByText('🦷 11 · Пломба; 21 · Пломба')).toBeInTheDocument()
+  expect(within(panel).queryByText('Отменён')).toBeNull()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Показать отмены и неявки (1)' }))
+  expect(within(panel).getByText('Отменён')).toBeInTheDocument()
+})

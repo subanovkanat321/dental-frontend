@@ -55,3 +55,16 @@ test('нет прав (регистратура) — текст сервера �
   await userEvent.click(screen.getByRole('button', { name: '🖨 Распечатать' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Карту зубов видят врачи')
 })
+
+test('период чипом: «3 года» — без календаря', async () => {
+  const asked: unknown[] = []
+  server.use(http.post('*/api/patients/5/medical-extract', async ({ request }) => {
+    asked.push(await request.json())
+    return HttpResponse.json(extract)
+  }))
+  render(<QueryClientProvider client={new QueryClient()}><MedicalExtractButton patientId={5} /></QueryClientProvider>)
+  await userEvent.click(screen.getByRole('button', { name: '🖨 Выписка' }))
+  await userEvent.click(screen.getByRole('button', { name: '3 года' }))
+  await userEvent.click(screen.getByRole('button', { name: '🖨 Распечатать' }))
+  expect(asked).toEqual([{ from: addDays(todayIn(), -365 * 3), to: todayIn() }])
+})
