@@ -5556,6 +5556,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab-orders/{id}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["offer_1"];
+        put?: never;
+        post: operations["bill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finance/month-report/send": {
         parameters: {
             query?: never;
@@ -5981,7 +5997,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["offer_1"];
+        post: operations["offer_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6765,7 +6781,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["bill"];
+        post: operations["bill_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15187,6 +15203,24 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
+        LabBillingControllerBill: {
+            /** Format: int64 */
+            appointmentId: number;
+            lines?: components["schemas"]["LabBillingPick"][];
+        };
+        LabBillingPick: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            /** Format: int32 */
+            qty?: number;
+            teeth?: number[];
+        };
+        LabBillingBilled: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: int32 */
+            added: number;
+        };
         MonthReportControllerSendRequest: {
             month?: string;
         };
@@ -18732,6 +18766,28 @@ export interface components {
         LabControllerRecentLab: {
             /** Format: int64 */
             labId?: number;
+        };
+        LabBillingLine: {
+            work: string;
+            /** Format: int32 */
+            qty: number;
+            teeth: number[];
+            options: components["schemas"]["LabBillingOption"][];
+        };
+        LabBillingOffer: {
+            /** Format: int64 */
+            appointmentId?: number;
+            /** Format: date-time */
+            appointmentAt?: string;
+            doctorName?: string;
+            lines: components["schemas"]["LabBillingLine"][];
+        };
+        LabBillingOption: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            name: string;
+            /** Format: int32 */
+            priceSom?: number;
         };
         LabControllerVisit: {
             /** Format: int64 */
@@ -31221,6 +31277,54 @@ export interface operations {
             };
         };
     };
+    offer_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabBillingOffer"];
+                };
+            };
+        };
+    };
+    bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabBillingControllerBill"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabBillingBilled"];
+                };
+            };
+        };
+    };
     send_7: {
         parameters: {
             query?: never;
@@ -32021,7 +32125,7 @@ export interface operations {
             };
         };
     };
-    offer_1: {
+    offer_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -33474,7 +33578,7 @@ export interface operations {
             };
         };
     };
-    bill: {
+    bill_1: {
         parameters: {
             query?: never;
             header?: never;

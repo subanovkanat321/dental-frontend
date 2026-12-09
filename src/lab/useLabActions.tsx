@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { ask } from '../lib/confirm'
@@ -7,6 +7,7 @@ import { PayDialog, ReworkDialog } from './LabDialogs'
 import { LabOrderDialog } from './LabOrderDialog'
 import type { LabActions } from './LabRow'
 import { FittingPrompt, SendDialog } from './LabSend'
+import { BillPrompt } from './LabBill'
 import { hasFutureFitting } from './text'
 
 type Me = Schemas['BookingViewsMe']
@@ -15,6 +16,7 @@ type Me = Schemas['BookingViewsMe']
  * Действия со строкой заказа и их окна (изменить, переделка, оплата) — одни для раздела «Лаборатория» и карточки
  * пациента. Возвращает обработчики для LabRow, окна (`dialogs`) и ошибку последнего действия.
  * «Пришла» без будущей примерки — окно «Работа пришла — записать на примерку?» (FittingPrompt; onBook — новая запись).
+ * «Установлено» — «Добавить в оплату: Коронка, 12 000 сом?» (BillPrompt), если серверу есть что предложить.
  */
 export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => void, onBook?: (patientId: number, doctorId: number) => void) {
   const status = useOrderStatus()
@@ -25,12 +27,18 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
   const [paying, setPaying] = useState<{ order: LabOrder; fromLab: boolean } | null>(null)
   const [sending, setSending] = useState<{ order: LabOrder; mode: 'wa' | 'link' } | null>(null)
   const [arrived, setArrived] = useState<LabOrder | null>(null)
+  const [fitted, setFitted] = useState<LabOrder | null>(null)
+  const closeBill = useCallback(() => setFitted(null), [])
 
   const actions: LabActions = {
     onEdit: setEditing,
     onStatus: (o, s) => status.mutate({ id: o.id, status: s }, {
       // Из ожидания в «Готово»: примерки впереди нет — предложить записать или привязать будущий приём
-      onSuccess: (saved) => { if (s === 'READY' && o.status !== 'FITTED' && !hasFutureFitting(saved)) setArrived(saved) },
+      onSuccess: (saved) => {
+        if (s === 'READY' && o.status !== 'FITTED' && !hasFutureFitting(saved)) setArrived(saved)
+        // Установили — предложить услугу в оплату приёма (сервер решит, есть ли что и куда)
+        if (s === 'FITTED') setFitted(saved)
+      },
     }),
     onSend: (o) => setSending({ order: o, mode: 'wa' }),
     onLink: (o) => setSending({ order: o, mode: 'link' }),
@@ -55,6 +63,7 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
       {paying && <PayDialog order={paying.order} fromLab={paying.fromLab} onClose={() => setPaying(null)} />}
       {sending && <SendDialog order={sending.order} mode={sending.mode} me={me} onClose={() => setSending(null)} />}
       {arrived && <FittingPrompt order={arrived} onBook={onBook} onClose={() => setArrived(null)} />}
+      {fitted && <BillPrompt key={fitted.id} order={fitted} onClose={closeBill} />}
     </>
   )
   return { actions, dialogs, error, busyId: status.isPending ? status.variables?.id : undefined }
