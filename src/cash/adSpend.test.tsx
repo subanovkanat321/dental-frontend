@@ -46,6 +46,7 @@ test('затраты вносят в строке — цена пациента 
   const after = within(within(tile).getByRole('table', { name: 'Окупаемость по источникам' })).getAllByRole('row')
   expect(after[1]).toHaveTextContent(/5\s000 сом\+200%/)
   expect(within(tile).getByLabelText('Итог рекламы')).toHaveTextContent(/затраты 20\s000 сом · новых 7 · окупаемость \+215%/)
+  expect(within(tile).getByRole('status')).toHaveTextContent('Затраты сохранены')
 })
 
 test('не руководитель (403) — плитки нет', async () => {

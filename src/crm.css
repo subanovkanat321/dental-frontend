@@ -4111,7 +4111,9 @@ button.history-link:hover .history-text { color: var(--link); }
 .visit-summary dd { margin: 0; }
 .visit-save { position: sticky; bottom: 0; z-index: 4; display: grid; justify-items: center; gap: 4px; padding: 10px 14px 12px;
   border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); box-shadow: 0 -4px 12px rgba(15, 42, 48, .06); }
-.visit-save-main { width: min(100%, 520px); min-height: 48px; font-size: 1rem; }
+.visit-save-row { display: flex; gap: 8px; width: min(100%, 520px); }
+.visit-save-main { flex: 1; min-height: 48px; font-size: 1rem; }
+.visit-save-next { flex: none; min-height: 48px; }
 .visit-save-hint { margin: 0; text-align: center; }
 .appt-card .appt-bar.visit-save { display: grid; bottom: auto; border-width: 1px 0 0; border-radius: 0; }
 .appt-card:has(.appt-bar.visit-save) { padding-bottom: calc(110px + env(safe-area-inset-bottom)); scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
@@ -4119,6 +4121,7 @@ button.history-link:hover .history-text { color: var(--link); }
   /* Телефон: у невыбранных шагов — только номер или ✓, подпись — у текущего */
   .visit-step:not(.current) .visit-step-label { display: none; }
   .visit-step:not(.current) { padding: 4px 6px; }
+  .visit-step-arrow { display: none; }
   .visit-steps ol { justify-content: space-between; }
   .visit-step-body { padding: 12px; }
 }

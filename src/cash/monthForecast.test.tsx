@@ -22,9 +22,19 @@ test('плитки: уже получено, прогноз, прошлый ме
   expect(tiles[0]).toHaveTextContent(/Уже получено120\s000 сом▲ 20% · ноябрь по 9-е: 100\s000 сом/)
   expect(tiles[1]).toHaveTextContent(/Прогноз на конец месяца410\s000 сом▲ 3% к прошлому месяцу/)
   expect(tiles[2]).toHaveTextContent(/Прошлый месяц \(ноябрь\)400\s000 сом/)
+  // Прогноз выше прошлого месяца — звать некого
+  expect(within(tile).queryByRole('link', { name: /Позвать пациентов/ })).toBeNull()
   await userEvent.click(within(tile).getByText('Как считали прогноз'))
   expect(within(tile).getByLabelText('Формула прогноза')).toHaveTextContent(
     /120\s000 сом уже получено \+ 80\s000 сом записано вперёд \(12 приёмов по сумме услуг\) \+ 210\s000 сом — средняя выручка дня 15\s000 сом в 14 дней, где записано меньше = 410\s000 сом/)
+})
+
+test('прогноз ниже прошлого месяца — ссылка «Позвать пациентов снова»', async () => {
+  server.use(http.get('*/api/appointments/month-forecast', () => HttpResponse.json({ ...forecast, lastMonthSom: 600_000 })))
+  render(<QueryClientProvider client={new QueryClient()}><MonthForecastTile /></QueryClientProvider>)
+  const tile = await screen.findByRole('region', { name: 'Выручка месяца и прогноз' })
+  expect(within(tile).getByText(/дней с пустыми окнами: 14/)).toBeInTheDocument()
+  expect(within(tile).getByRole('link', { name: 'Позвать пациентов снова ›' })).toHaveAttribute('href', '#/patients/comeback')
 })
 
 test('не руководитель (403) — плиток нет', async () => {

@@ -16,6 +16,9 @@ function day(d: string): string {
   return `${dd}.${m}.${y}`
 }
 
+/** Частые периоды выписки: страховой обычно нужен год, другой клинике — всё лечение за несколько лет */
+const PERIODS: [number, string][] = [[182, 'Полгода'], [365, 'Год'], [365 * 3, '3 года']]
+
 /**
  * «🖨 Выписка» в медкарте (бэкенд MedicalExtracts): период (по умолчанию — год), «Распечатать» — лист с шапкой клиники.
  * Сервер проверяет права (как у медкарты) и пишет каждую выписку в журнал клиники, поэтому запрос — только по кнопке.
@@ -38,6 +41,14 @@ export function MedicalExtractButton({ patientId }: { patientId: number }) {
       <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>🖨 Выписка</button>
       {open && (
         <form className="extract-form" aria-label="Выписка из медкарты" onSubmit={(e) => { e.preventDefault(); make.mutate() }}>
+          {/* Частые периоды — одним нажатием, без двух календарей */}
+          <div className="chips-pick" role="group" aria-label="Период">
+            {PERIODS.map(([days, title]) => {
+              const start = addDays(today, -days)
+              return <button key={days} type="button" className="chip" aria-pressed={from === start && to === today}
+                onClick={() => { setFrom(start); setTo(today) }}>{title}</button>
+            })}
+          </div>
           <label className="field"><span>С</span>
             <DateInput aria-label="С какого дня" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
           <label className="field"><span>По</span>
