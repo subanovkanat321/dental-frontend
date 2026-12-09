@@ -16,7 +16,7 @@ function validTooth(n: number): boolean {
 
 /**
  * Раздел «Диагноз» (шаг 3, опыт Dentist Plus): чипы диагнозов МКБ-10 («K02.1 Кариес дентина · 36», зуб — в чипе,
- * ✕ — убрать), поиск с подсказками — МКБ-10 из списка сервера (K00–K14) и свои формулировки клиники (что врачи уже
+ * «предв.» — предварительный диагноз до снимка, нажали ещё раз — окончательный, ✕ — убрать), поиск с подсказками — МКБ-10 из списка сервера (K00–K14) и свои формулировки клиники (что врачи уже
  * писали, частые сверху) — и текст своими словами. Подсказки — с сервера (/api/diagnoses/suggest): код проверяет он.
  * Медданные в URL не попадают: в запросе только то, что врач ищет («пульп»), без пациента.
  */
@@ -55,6 +55,8 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
     const n = Number(digits)
     onCodes(codes.map((d, j) => (j === i ? { ...d, tooth: digits.length === 2 && validTooth(n) ? n : undefined } : d)))
   }
+  const togglePreliminary = (i: number) =>
+    onCodes(codes.map((d, j) => (j === i ? { ...d, preliminary: d.preliminary ? undefined : true } : d)))
   const shown = open && (icd.length > 0 || own.length > 0)
 
   return (
@@ -62,10 +64,14 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
       {codes.length > 0 && (
         <ul className="dx-chips" aria-label="Диагнозы МКБ-10">
           {codes.map((d, i) => (
-            <li key={`${d.code}-${i}`} className="chip dx-chip">
+            <li key={`${d.code}-${i}`} className={`chip dx-chip${d.preliminary ? ' dx-prelim' : ''}`}>
               <span className="dx-code num">{d.code}</span>
               <span className="dx-title">{d.title}</span>
               {!noTooth && <ToothInput value={d.tooth} label={`Зуб к диагнозу ${d.code}`} onChange={(v) => setTooth(i, v)} />}
+              <button type="button" className="dx-prelim-toggle" aria-pressed={!!d.preliminary}
+                aria-label={`Предварительный диагноз ${d.code}`}
+                title={d.preliminary ? 'Предварительный — нажмите, когда подтвердится' : 'Отметить как предварительный (до снимка или осмотра)'}
+                onClick={() => togglePreliminary(i)}>предв.</button>
               <button type="button" className="dx-remove" aria-label={`Убрать диагноз ${dxLabel(d)}`}
                 onClick={() => onCodes(codes.filter((_, j) => j !== i))}>✕</button>
             </li>

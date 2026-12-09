@@ -9,7 +9,7 @@ import type { Schemas } from './api/client'
 import { DownloadPage } from './pwa/DownloadPage'
 import { ErrorBoundary } from './layout/ErrorBoundary'
 import { launchSearch, linkHash, readDeepLink, rememberLaunch, type DeepLink } from './lib/deepLink'
-import { dateOf, minutesOf } from './lib/time'
+import { dateOf, minutesOf, todayIn } from './lib/time'
 import { isCabinetPath, isDemoPath, isDownloadPath, isInstagramPath, isInvitePath, isLoginPath, isMyPath, takeCabinetToken, isSignupConfirmPath, isSignupPath, usePage, type Page } from './lib/route'
 import { SectionActive } from './lib/section'
 import { INSTAGRAM_SIGNUP } from './lib/brand'
@@ -400,5 +400,11 @@ function LinkedSchedule({ link, me, onNavigate, onOpenPatient }: {
   const leadContact = lead.data && lead.data.patientId == null ? { fullName: lead.data.fullName ?? '', phone: lead.data.phone ?? '' } : null
   return <SchedulePage me={me} openAppointment={appointment.data} bookPatient={patient.data?.patient ?? null} bookContact={contact.data ?? leadContact}
     bookLeadId={lead.data && lead.data.status !== 'BOOKED' ? lead.data.id : undefined}
-    bookPreset={{ doctorId: link.bookDoctorId, serviceId: link.bookServiceId, duration: link.bookDuration, date: link.bookDate, minutes: link.bookMinutes }} onNavigate={onNavigate} onOpenPatient={onOpenPatient} />
+    bookPreset={{ doctorId: link.bookDoctorId ?? lead.data?.wantDoctorId ?? undefined, serviceId: link.bookServiceId ?? lead.data?.wantServiceId ?? undefined,
+      duration: link.bookDuration, date: link.bookDate ?? laterDay(lead.data?.wantOn), minutes: link.bookMinutes }} onNavigate={onNavigate} onOpenPatient={onOpenPatient} />
+}
+
+/** «Записать позже» (V383): примерный день обращения — если он ещё не прошёл. */
+function laterDay(day: string | null | undefined): string | undefined {
+  return day && day >= todayIn() ? day : undefined
 }

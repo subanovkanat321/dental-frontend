@@ -28,3 +28,8 @@
 .missed-wa { margin-bottom: 12px; }
 .missed-wa.form { padding: 12px; border: 1px solid var(--separator); border-radius: 10px; background: var(--card); display: grid; gap: 8px; max-width: 520px; }
 .missed-wa-done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ok-ink); }
+
+/* «Записать позже» (V383): пожелание врача, услуги и времени — строкой под обращением и блоком в «Новой записи» */
+.lead-later { display: block; color: var(--text); }
+.book-later { border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 8px 12px 12px; margin: 0; display: grid; gap: 8px; }
+.book-later legend { font-weight: 600; padding: 0 4px; }

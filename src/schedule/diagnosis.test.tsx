@@ -116,3 +116,35 @@ test('полный текст — как у сервера: коды, затем
   expect(renderSections({ complaints: 'Болит', diagnosisCodes: [{ code: 'K02.1', title: 'Кариес дентина', tooth: 36 }, { code: 'K05.1', title: 'Хронический гингивит' }], diagnosis: 'глубокий' }))
     .toBe('Жалобы: Болит\nДиагноз: K02.1 Кариес дентина, зуб 36; K05.1 Хронический гингивит — глубокий')
 })
+
+test('«Диагноз»: «предв.» отмечает предварительный — в запросе preliminary и пометка в тексте; ещё раз — окончательный', async () => {
+  const calls = backend({ editable: true, sectionsOn: true })
+  const user = userEvent.setup()
+  renderWith(<VisitNote appointment={visit} me={me} />)
+  await user.click(await screen.findByRole('button', { name: '＋ Диагноз' }))
+  await user.type(screen.getByRole('combobox', { name: 'Диагноз по МКБ-10' }), 'пульп')
+  await user.click(await screen.findByRole('option', { name: /K04\.0 Пульпит/ }))
+  const chips = screen.getByRole('list', { name: 'Диагнозы МКБ-10' })
+  const toggle = within(chips).getByRole('button', { name: 'Предварительный диагноз K04.0' })
+  expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await user.click(toggle)
+  expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await user.type(within(chips).getByRole('textbox', { name: 'Зуб к диагнозу K04.0' }), '36')
+  await user.click(screen.getByRole('button', { name: 'Сохранить заметку' }))
+  expect(calls.put[0]!.sections).toEqual({ diagnosisCodes: [{ code: 'K04.0', title: 'Пульпит', tooth: 36, preliminary: true }] })
+  expect(calls.put[0]!.note).toBe('Диагноз: K04.0 Пульпит, зуб 36 (предварительный)')
+})
+
+test('«Диагноз»: предварительный снимают — в запросе без preliminary', async () => {
+  const calls = backend({
+    editable: true, sectionsOn: true, note: 'Диагноз: K04.0 Пульпит (предварительный)',
+    sections: { diagnosisCodes: [{ code: 'K04.0', title: 'Пульпит', preliminary: true }] },
+  })
+  const user = userEvent.setup()
+  renderWith(<VisitNote appointment={visit} me={me} />)
+  const toggle = await screen.findByRole('button', { name: 'Предварительный диагноз K04.0' })
+  expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await user.click(toggle)
+  await user.click(screen.getByRole('button', { name: 'Сохранить заметку' }))
+  expect(calls.put[0]!.sections).toEqual({ diagnosisCodes: [{ code: 'K04.0', title: 'Пульпит' }] })
+})
