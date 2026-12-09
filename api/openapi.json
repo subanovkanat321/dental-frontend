@@ -24531,6 +24531,24 @@
         }
       }
     },
+    "/api/appointments/month-forecast" : {
+      "get" : {
+        "tags" : [ "month-forecast-controller" ],
+        "operationId" : "forecast",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthForecastView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/load" : {
       "get" : {
         "tags" : [ "owner-reports-controller" ],
@@ -47827,6 +47845,66 @@
           }
         },
         "required" : [ "active", "bookings", "newPatients", "promoCodeId", "visits" ]
+      },
+      "MonthForecastView" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "today" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "soFarSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookedVisits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fillSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fillDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "avgDaySom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "avgCheckSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sampleDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workDaysLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "forecastSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastMonthSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastMonthToDateSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "avgCheckSom", "avgDaySom", "bookedSom", "bookedVisits", "fillDays", "fillSom", "forecastSom", "lastMonthSom", "lastMonthToDateSom", "month", "sampleDays", "soFarSom", "today", "workDaysLeft" ]
       },
       "OwnerReportsChairLoad" : {
         "properties" : {

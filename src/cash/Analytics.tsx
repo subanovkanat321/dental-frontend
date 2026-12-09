@@ -14,6 +14,7 @@ import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
 import { ExpensivePlansTile } from './ExpensivePlansTile'
 import { PlanFunnelTile } from './PlanFunnelTile'
+import { MonthForecastTile } from './MonthForecastTile'
 import { BotTile } from './BotTile'
 import { GroupsTile } from './GroupsTile'
 import { ReferralTile } from '../refer/ReferralTile'
@@ -137,6 +138,8 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
         {valid && <span className="head-note" aria-label="Даты периода">{periodNote(period, today)}</span>}
       </HeadTools>
       {!valid && <p className="error">Период — до года, «с» не позже «по».</p>}
+      {/* Выручка месяца и прогноз на конец месяца (волна 2) — первым: главное число руководителя; выручка всей клиники */}
+      {seesAll && doctorId == null && <MonthForecastTile />}
       {/* «Tish принёс» (2026-12-05) — первым: сколько денег дала программа и как считали; руководителю (выручка клиники) */}
       {seesAll && doctorId == null && <TishEffect />}
       {/* «Пациенты от Tish» — одна цифра для руководителя: выручка клиники, только тому, кто видит всех врачей; помесячно —

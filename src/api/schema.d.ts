@@ -10724,6 +10724,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/month-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/load": {
         parameters: {
             query?: never;
@@ -20077,6 +20093,35 @@ export interface components {
             newPatients: number;
             /** Format: int64 */
             revenueSom?: number;
+        };
+        MonthForecastView: {
+            month: string;
+            /** Format: date */
+            today: string;
+            /** Format: int64 */
+            soFarSom: number;
+            /** Format: int64 */
+            bookedSom: number;
+            /** Format: int32 */
+            bookedVisits: number;
+            /** Format: int64 */
+            fillSom: number;
+            /** Format: int32 */
+            fillDays: number;
+            /** Format: int64 */
+            avgDaySom: number;
+            /** Format: int64 */
+            avgCheckSom: number;
+            /** Format: int32 */
+            sampleDays: number;
+            /** Format: int32 */
+            workDaysLeft: number;
+            /** Format: int64 */
+            forecastSom: number;
+            /** Format: int64 */
+            lastMonthSom: number;
+            /** Format: int64 */
+            lastMonthToDateSom: number;
         };
         OwnerReportsChairLoad: {
             /** Format: int64 */
@@ -39870,6 +39915,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromoReportControllerPromoReport"];
+                };
+            };
+        };
+    };
+    forecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthForecastView"];
                 };
             };
         };
