@@ -11988,6 +11988,8 @@ export interface components {
             perTooth?: boolean;
             /** Format: int32 */
             days?: number;
+            /** Format: int32 */
+            recallMonths?: number;
         };
         PlanTemplatesStepView: {
             title: string;
@@ -12003,6 +12005,8 @@ export interface components {
             perCanal?: boolean;
             /** Format: int32 */
             days?: number;
+            /** Format: int32 */
+            recallMonths?: number;
         };
         PlanTemplatesView: {
             /** Format: int64 */
@@ -13766,6 +13770,7 @@ export interface components {
             totalSom: number;
             /** Format: int32 */
             discountSom?: number;
+            memos?: ("EXAM" | "SURGERY" | "HEALING" | "PROSTHESIS" | "CHECKUP")[];
         };
         PlanOffersVariantPlan: {
             /** Format: int64 */

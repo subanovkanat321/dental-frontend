@@ -142,6 +142,7 @@ function ApplyTemplate({ patientId, steps, variantId, teeth: chosen, template: t
             {s.priceSom != null ? <span className="nowrap num"> · {somText(s.priceSom)}{s.perCanal ? ' за канал' : ''}</span>
               : <span className="hint small"> · уточните цену</span>}
             {s.days != null && <span className="hint small"> · {daysText(s.days)}</span>}
+            {s.recallMonths != null && <span className="hint small"> · потом профосмотр раз в {s.recallMonths} мес.</span>}
           </li>
         ))}
       </ol>

@@ -11,7 +11,7 @@ import '../medical/plan.css'
 
 type Me = Schemas['BookingViewsMe']
 type Template = Schemas['PlanTemplatesView']
-type Row = { title: string; service: string; stage: string; perTooth: boolean; days: string }
+type Row = { title: string; service: string; stage: string; perTooth: boolean; days: string; recallMonths?: number }
 
 const STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
@@ -93,9 +93,9 @@ function TemplateForm({ me, template: t, onDone }: { me: Me; template?: Template
   const services = useQuery({ queryKey: ['service-types'], queryFn: () => unwrap(api.GET('/api/service-types')), staleTime: 5 * 60_000 })
   const onlyShared = !!me.admin && me.doctorId == null
   const [title, setTitle] = useState(t?.title ?? '')
-  const [rows, setRows] = useState<Row[]>(() => (t?.steps ?? []).map((s) => ({
+  const [rows, setRows] = useState<Row[]>(() => (t?.steps ?? []).map((s): Row => ({
     title: s.title, service: s.serviceTypeId != null ? String(s.serviceTypeId) : '', stage: String(s.stage), perTooth: s.perTooth,
-    days: s.days != null ? String(s.days) : '',
+    days: s.days != null ? String(s.days) : '', recallMonths: s.recallMonths ?? undefined,
   })).concat(t ? [] : [{ title: '', service: '', stage: '1', perTooth: false, days: '' }]))
   const [shared, setShared] = useState(t ? t.shared : onlyShared)
   const offered = (services.data ?? []).filter((s) => s.active !== false || rows.some((r) => r.service === String(s.id)))
@@ -106,6 +106,8 @@ function TemplateForm({ me, template: t, onDone }: { me: Me; template?: Template
         steps: rows.filter((r) => r.title.trim()).map((r) => ({
           title: r.title.trim(), serviceTypeId: r.service ? Number(r.service) : undefined, stage: Number(r.stage), perTooth: r.perTooth,
           days: r.days.trim() ? Number(r.days) : undefined,
+          // Профосмотр после этапа (протез All-on) — правка шаблона его не теряет
+          recallMonths: r.recallMonths,
         })),
         shared: shared || onlyShared,
       }

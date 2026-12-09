@@ -12,7 +12,7 @@ import { PlanTemplatesPage } from './PlanTemplatesPage'
 /** «Настройки → Приём → Шаблоны плана» (шаг 4А): свои и общие, новый шаблон с шагами, изменить, удалить. */
 const templates: Schemas['PlanTemplatesView'][] = [
   { id: 5, title: 'Санация', shared: true, editable: true, usesTeeth: true, steps: [
-    { title: 'Профгигиена', stage: 1, perTooth: false, days: 180 }, { title: 'Лечение кариеса', stage: 2, perTooth: true },
+    { title: 'Профгигиена', stage: 1, perTooth: false, days: 180, recallMonths: 6 }, { title: 'Лечение кариеса', stage: 2, perTooth: true },
   ] },
 ]
 
@@ -76,7 +76,7 @@ test('шаблоны плана: новый со шагами и услугой,
   const edit = screen.getByRole('form', { name: 'Шаблон «Санация»' })
   await userEvent.click(within(edit).getByRole('button', { name: 'Убрать шаг 2' }))
   await userEvent.click(within(edit).getByRole('button', { name: 'Сохранить' }))
-  expect(calls.put[0]).toMatchObject({ id: 5, title: 'Санация', shared: true, steps: [{ title: 'Профгигиена', stage: 1, perTooth: false, days: 180 }] })
+  expect(calls.put[0]).toMatchObject({ id: 5, title: 'Санация', shared: true, steps: [{ title: 'Профгигиена', stage: 1, perTooth: false, days: 180, recallMonths: 6 }] })
 
   await userEvent.click(await screen.findByRole('button', { name: 'Удалить: Санация' }))
   await waitFor(() => expect(calls.deleted).toEqual([5]))

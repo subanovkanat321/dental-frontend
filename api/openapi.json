@@ -27445,6 +27445,10 @@
           "days" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "recallMonths" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -27478,6 +27482,10 @@
             "type" : "boolean"
           },
           "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recallMonths" : {
             "type" : "integer",
             "format" : "int32"
           }
@@ -31882,6 +31890,13 @@
           "discountSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "memos" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "EXAM", "SURGERY", "HEALING", "PROSTHESIS", "CHECKUP" ]
+            }
           }
         },
         "required" : [ "stage", "totalSom" ]

@@ -162,6 +162,7 @@ const ALL_ON: Template = {
     { title: 'Консультация хирурга и ортопеда, КТ челюсти', stage: 1, perTooth: false, serviceTypeId: 5, serviceName: 'КТ', priceSom: 3000 },
     { title: 'День операции: 4 импланта', stage: 3, perTooth: false, days: 14 },
     { title: 'Приживление имплантов: 3–6 мес. (с костной пластикой — 6–9 мес.)', stage: 4, perTooth: false, days: 90 },
+    { title: 'Постоянный протез на имплантах', stage: 5, perTooth: false, days: 30, recallMonths: 6 },
     { title: 'Контроль, снятие и чистка протеза — раз в 6–12 мес.', stage: 6, perTooth: false, days: 180 },
   ],
 }
@@ -177,7 +178,9 @@ test('«All-on-4»: у этапов шаблона — сроки («через 
   expect(items[0]).not.toHaveTextContent('уточните цену')
   expect(items[1]).toHaveTextContent('День операции: 4 импланта · уточните цену · через 2 нед.')
   expect(items[2]).toHaveTextContent('через 3 мес.')
-  expect(items[3]).toHaveTextContent('через 6 мес.')
+  // Сделают протез — пациента позовут на профосмотр раз в 6 месяцев (V350)
+  expect(items[3]).toHaveTextContent('через 1 мес. · потом профосмотр раз в 6 мес.')
+  expect(items[4]).toHaveTextContent('через 6 мес.')
   expect(within(form).queryByLabelText('Зубы для шаблона')).not.toBeInTheDocument()
   await choose(within(form).getByRole('combobox', { name: 'Начать с этапа' }), 'Этап 1')
   await userEvent.click(within(form).getByRole('button', { name: 'Добавить в план' }))
