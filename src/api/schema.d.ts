@@ -980,6 +980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/no-booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["noBooking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/guardian": {
         parameters: {
             query?: never;
@@ -3198,6 +3214,22 @@ export interface paths {
         get: operations["startRows"];
         put?: never;
         post: operations["start_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplies/recount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10932,6 +10964,13 @@ export interface components {
             /** Format: date-time */
             at?: string;
         };
+        NoBooking: {
+            /** @enum {string} */
+            reason?: "RUDE" | "NO_PAY" | "OTHER";
+            note?: string;
+            /** Format: date-time */
+            since?: string;
+        };
         PatientView: {
             /** Format: int64 */
             id: number;
@@ -10950,6 +10989,7 @@ export interface components {
             tagIds?: number[];
             /** Format: date-time */
             botInvitedAt?: string;
+            noBooking?: components["schemas"]["NoBooking"];
         };
         PaymentDiscount: {
             /** Format: int32 */
@@ -12362,6 +12402,11 @@ export interface components {
             /** Format: date-time */
             referredAt: string;
             came: boolean;
+        };
+        PatientVipControllerNoBookingRequest: {
+            /** @enum {string} */
+            reason?: "RUDE" | "NO_PAY" | "OTHER";
+            note?: string;
         };
         PatientControllerGuardianRequest: {
             fullName?: string;
@@ -14193,6 +14238,27 @@ export interface components {
             created: number;
             /** Format: int32 */
             services: number;
+        };
+        SupplyControllerRecount: {
+            items?: components["schemas"]["SupplyServiceCount"][];
+        };
+        SupplyServiceCount: {
+            /** Format: int64 */
+            supplyId: number;
+            /** Format: int32 */
+            expected: number;
+            /** Format: int32 */
+            actual: number;
+        };
+        SupplyServiceRecounted: {
+            /** Format: int32 */
+            checked: number;
+            /** Format: int32 */
+            changed: number;
+            /** Format: int32 */
+            lost: number;
+            /** Format: int32 */
+            found: number;
         };
         StaffControllerAddRequest: {
             fullName?: string;
@@ -21934,6 +22000,32 @@ export interface operations {
             };
         };
     };
+    noBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientVipControllerNoBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientView"];
+                };
+            };
+        };
+    };
     guardian: {
         parameters: {
             query?: never;
@@ -26718,6 +26810,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplyStarterStarted"];
+                };
+            };
+        };
+    };
+    recount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyControllerRecount"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyServiceRecounted"];
                 };
             };
         };

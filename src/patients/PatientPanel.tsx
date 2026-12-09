@@ -41,6 +41,7 @@ import { ActionMenu, type ActionItem } from '../layout/ActionMenu'
 import { CloseButton } from '../layout/SheetHead'
 import { PlanProgressLine } from '../medical/PlanProgress'
 import { PatientTagsLine } from '../tags/TagDots'
+import { NoBookingBox, NoBookingNote } from './NoBooking'
 import { serviceLabel } from '../schedule/lineLabel'
 import { PatientHistory } from './PatientHistory'
 import { DuplicatesLine, MergeWithOther } from './Duplicates'
@@ -277,6 +278,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           <KidInfo patient={patient} />
           {/* Свои метки клиники (V239): чипы; руководитель и регистратура нажимают — список с ✓ */}
           {patient && <PatientTagsLine patient={patient} me={me} />}
+          {/* «Не записывать» (V353): причина — только сотрудникам */}
+          <NoBookingNote patient={patient} />
           {/* «Похожие карточки: 1» — возможный дубль (шаг 8А); руководитель объединяет из окна */}
           {patient && <DuplicatesLine patient={patient} me={me} onOpenPatient={onOpenPatient} />}
           {/* «🎁 Бонусы: X» (V288) — бонусы клиники включены и остаток больше нуля; ассистент денег не видит */}
@@ -421,6 +424,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
             </section>
           )}
           {patient && <GuardianBox patient={patient} canEdit={Boolean(mine)} />}
+          {patient && <NoBookingBox patient={patient} me={me} />}
           {patient && mine && <FamilyBox patient={patient} me={me} onOpenPatient={onOpenPatient} />}
           {/* Договор и согласие на лечение: печать, подпись на экране, отметка и скан */}
           {patient && mine && <ContractBox key={`contract-${patient.id}`} patient={patient} me={me} defaultDoctorId={(next ?? past[0])?.doctorId}

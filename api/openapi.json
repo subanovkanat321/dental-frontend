@@ -2903,6 +2903,43 @@
         }
       }
     },
+    "/api/patients/{id}/no-booking" : {
+      "put" : {
+        "tags" : [ "patient-vip-controller" ],
+        "operationId" : "noBooking",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientVipControllerNoBookingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}/guardian" : {
       "put" : {
         "tags" : [ "patient-controller" ],
@@ -8567,6 +8604,34 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SupplyStarterStarted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/supplies/recount" : {
+      "post" : {
+        "tags" : [ "supply-controller" ],
+        "operationId" : "recount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyControllerRecount"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyServiceRecounted"
                 }
               }
             }
@@ -24751,6 +24816,21 @@
           }
         }
       },
+      "NoBooking" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "RUDE", "NO_PAY", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "since" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "PatientView" : {
         "properties" : {
           "id" : {
@@ -24797,6 +24877,9 @@
           "botInvitedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "noBooking" : {
+            "$ref" : "#/components/schemas/NoBooking"
           }
         },
         "required" : [ "fullName", "id", "telegram" ]
@@ -28336,6 +28419,17 @@
           }
         },
         "required" : [ "came", "fullName", "patientId", "referredAt" ]
+      },
+      "PatientVipControllerNoBookingRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "RUDE", "NO_PAY", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
       },
       "PatientControllerGuardianRequest" : {
         "properties" : {
@@ -32943,6 +33037,54 @@
           }
         },
         "required" : [ "created", "services" ]
+      },
+      "SupplyControllerRecount" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyServiceCount"
+            }
+          }
+        }
+      },
+      "SupplyServiceCount" : {
+        "properties" : {
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "actual" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "actual", "expected", "supplyId" ]
+      },
+      "SupplyServiceRecounted" : {
+        "properties" : {
+          "checked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "changed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lost" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "found" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "changed", "checked", "found", "lost" ]
       },
       "StaffControllerAddRequest" : {
         "properties" : {
