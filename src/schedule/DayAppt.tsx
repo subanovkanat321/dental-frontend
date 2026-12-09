@@ -13,6 +13,7 @@ import type { useApptHover } from './useApptHover'
 import type { DragBind } from './useDayDrag'
 import { apptSpan, fromYesterday, untilTomorrow } from './workSpans'
 import { serviceLabel } from './lineLabel'
+import { Waiting } from './Waiting'
 
 type Appointment = Schemas['AppointmentView']
 
@@ -81,7 +82,7 @@ export const DayAppt = memo(function DayAppt({ a, date, from, limit, room = 0, a
         <span className="appt-name"><TagDots patient={a.patient} />{a.patient.fullName}</span>
         <ApptBadges appointment={a} money={money} chair={colleagueTimeOf(a, chairTime)} max={narrowAppt(a) ? 1 : MAX_BADGES} />
         {/* Статус словом и у короткого приёма: цвет без слова не читается (FINDING-002) */}
-        <span className={`appt-state${short || h > 56 ? '' : ' wide-only'}`}><span className="ico" aria-hidden="true">{s.icon}</span> {s.label}</span>
+        <span className={`appt-state${short || h > 56 ? '' : ' wide-only'}`}><span className="ico" aria-hidden="true">{s.icon}</span> {s.label}<Waiting a={a} /></span>
         <span className="appt-sub">
           {a.serviceName && <span className={`appt-note${!short && h > 66 ? '' : ' wide-only'}`}>{serviceLabel(a)}</span>}
           {a.comment && <span className={`appt-note${!short && h > 88 ? '' : ' wide-only'}`}>{a.comment}</span>}

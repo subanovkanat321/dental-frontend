@@ -207,3 +207,36 @@ test('«Неделя»: отменённые не в сетке, но под н�
   expect(within(screen.getByRole('list', { name: 'Отменённые записи' })).getByRole('button'))
     .toHaveTextContent(`${dayTitle(thursday)}, 11:00Асель Т.отменил пациент в боте · вчера 14:20`)
 })
+
+test('меню быстрых действий в «Неделе»: «⋯» у записи и правая кнопка — те же пункты, что в «Дне»; «Отменить запись» спрашивает причину', async () => {
+  backend([visit(10, tuesday, 600, 'Бакыт М.'), visit(11, thursday, 660, 'Айпери К.')])
+  const sent: { action: string; body: unknown }[] = []
+  server.use(http.post('*/api/appointments/:id/:action', async ({ request, params }) => {
+    sent.push({ action: String(params.action), body: await request.json() })
+    return HttpResponse.json(visit(Number(params.id), tuesday, 600, 'Бакыт М.', { status: 'CANCELLED', version: 5 }))
+  }))
+  await openWeek()
+  const tue = await screen.findByRole('group', { name: dayTitle(tuesday) })
+  const block = await within(tue).findByRole('button', { name: /10:00–10:30, Бакыт М\./ })
+  const more = block.nextElementSibling as HTMLElement
+  expect(more).toHaveAccessibleName('Быстрые действия с записью')
+
+  await userEvent.click(more)
+  const menu = screen.getByRole('menu', { name: 'Действия: Бакыт М.' })
+  const items = within(menu).getAllByRole('menuitem').map((i) => i.textContent ?? '')
+  expect(items.some((t) => t.includes('Перенести'))).toBe(true)
+  expect(items.some((t) => t.includes('Отменить запись'))).toBe(true)
+  // Меню — не карточка и не «Новая запись» (колонка недели нажатие не получила)
+  expect(screen.queryByRole('complementary', { name: 'Карточка приёма' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('complementary', { name: 'Новая запись' })).not.toBeInTheDocument()
+
+  await userEvent.click(within(menu).getByRole('menuitem', { name: /Отменить запись/ }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
+
+  // Правая кнопка на другой записи — её меню
+  await userEvent.keyboard('{Escape}')
+  const thu = screen.getByRole('group', { name: dayTitle(thursday) })
+  fireEvent.contextMenu(within(thu).getByRole('button', { name: /11:00–11:30, Айпери К\./ }), { clientX: 300, clientY: 200 })
+  expect(await screen.findByRole('menu', { name: 'Действия: Айпери К.' })).toBeInTheDocument()
+  expect(sent).toEqual([])
+})

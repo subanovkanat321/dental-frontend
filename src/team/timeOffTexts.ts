@@ -34,10 +34,16 @@ export function titleFor(kind: Kind, own: string, fallback: string): string {
 // Значки отпусков: по ним дневная запись «по датам» — отпуск, а не праздник
 const LEAVE_EMOJI = new Set(LEAVE_KINDS.map((k) => k.emoji))
 
-export type Group = 'break' | 'dayOff' | 'leave'
+/** «Занять время» (V352 бэкенда): причина чипом — собрание, ремонт кресла, учёба. */
+export const BLOCK_KINDS: Kind[] = [
+  { title: 'Собрание', emoji: '👥' }, { title: 'Ремонт', emoji: '🔧' }, { title: 'Учёба', emoji: '📚' }, { title: OTHER, emoji: '🚧' },
+]
 
-/** В какой список: с временем — перерыв; весь день каждую неделю — выходной; по датам — по значку. */
+export type Group = 'block' | 'break' | 'dayOff' | 'leave'
+
+/** В какой список: «занято» разово — своё; с временем — перерыв; весь день каждую неделю — выходной; по датам — по значку. */
 export function groupOf(t: TimeOff): Group {
+  if (t.blocking) return 'block'
   if (t.startTime) return 'break'
   if (t.weekday) return 'dayOff'
   return LEAVE_EMOJI.has(t.emoji ?? '') ? 'leave' : 'dayOff'

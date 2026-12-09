@@ -7955,6 +7955,34 @@
         }
       }
     },
+    "/api/time-off/block" : {
+      "post" : {
+        "tags" : [ "time-off-controller" ],
+        "operationId" : "block",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimeOffControllerBlockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimeOffView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tasks" : {
       "get" : {
         "tags" : [ "task-controller" ],
@@ -32615,9 +32643,46 @@
           },
           "emoji" : {
             "type" : "string"
+          },
+          "blocking" : {
+            "type" : "boolean"
+          },
+          "chairId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "id" ]
+      },
+      "TimeOffControllerBlockRequest" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "chairId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "startTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "endTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "emoji" : {
+            "type" : "string"
+          }
+        }
       },
       "SurveyAnswersAnswer" : {
         "properties" : {
