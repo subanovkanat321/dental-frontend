@@ -59,6 +59,15 @@
 .ws-bubble text { font: 800 12px/1 var(--display); fill: var(--accent-ink); text-anchor: middle; }
 .ws-bubble { opacity: 0; animation: ws-bubble .8s ease-out both; }
 .ws-bubble.b1 { animation-delay: .68s; } .ws-bubble.b2 { animation-delay: .85s; } .ws-bubble.b3 { animation-delay: 1.02s; }
+/* Новогодний сезон: врач — Дед Мороз (Scene.tsx, newYear). Красная шуба и шапка, белый мех и борода; классы и анимация те же */
+.welcome-scene.ny .ws-scrubs { fill: #D63C3C; }
+.welcome-scene.ny .ws-arm { stroke: #C53333; }
+.ws-hat { fill: #D63C3C; }
+.ws-hat-shine { fill: none; stroke: #F06A6A; stroke-width: 2.5; stroke-linecap: round; }
+.ws-fur, .ws-beard { fill: #FFFFFF; stroke: #D3DEE1; stroke-width: 1; }
+.ws-beard-line { fill: none; stroke: #D3DEE1; stroke-width: 1.4; stroke-linecap: round; }
+.ws-nose { fill: #F0837E; }
+.ws-cheek { fill: #FF9DB0; opacity: .8; }
 .e-dot-l, .e-sq-l, .e-dot-r, .e-sq-r, .e-wink-r { animation: 2.2s steps(1) both; }
 .e-dot-l { animation-name: ws-eye-open; }
 .e-sq-l, .e-sq-r { opacity: 0; animation-name: ws-eye-squint; }

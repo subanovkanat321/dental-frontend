@@ -9,10 +9,16 @@ const STAR = 'M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'
  * врач склоняется, глаза улыбаются → наконечник жужжит, пузыри «З-з-з!», голова пациента подрагивает, «!» и капелька →
  * рука пациента с «классом» из-за кресла, искорки, врач подмигивает. Базовые стили — последний кадр (его видно
  * при reduced motion), ключевые кадры начинаются с начального состояния.
+ *
+ * newYear — новогодний сезон (владелец 2026-12-09: «текущую анимацию … на деда мороза поменять»): та же сценка и та же
+ * анимация, врач — Дед Мороз: высокая круглая красная шапка с белым меховым околышем вместо шапочки, маска снята —
+ * красный нос, белые усы и длинная борода поверх шубы; халат — красная шуба с белой опушкой по борту и на манжетах.
+ * Лупы, перчатки и инструменты те же; классы глаз те же — подмигивание работает.
  */
-export function WelcomeScene() {
+export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
   return (
-    <svg className="welcome-scene" viewBox="40 0 224 220" role="img" aria-label="Врач лечит зуб пациенту в кресле под лампой">
+    <svg className={newYear ? 'welcome-scene ny' : 'welcome-scene'} viewBox="40 0 224 220" role="img"
+      aria-label={newYear ? 'Дед Мороз лечит зуб пациенту в кресле под лампой' : 'Врач лечит зуб пациенту в кресле под лампой'}>
       <defs>
         <linearGradient id="welcome-cone" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFE7A0" stopOpacity=".9" />
@@ -25,14 +31,31 @@ export function WelcomeScene() {
       <g className="ws-dentist">
         {/* Врач лицом к нам: халат, голова, шапочка, маска, лупы */}
         <path className="ws-scrubs" d="M116 204v-74q0-32 36-32t36 32v74z" />
-        <path className="ws-vneck" d="M141 99l11 13 11-13" />
+        {newYear ? <path className="ws-fur" d="M148 101h8v103h-8z" /> : <path className="ws-vneck" d="M141 99l11 13 11-13" />}
         <circle className="ws-skin" cx="133" cy="74" r="4" />
         <circle className="ws-skin" cx="171" cy="74" r="4" />
         <circle className="ws-skin" cx="152" cy="72" r="19" />
-        <path className="ws-cap" d="M132 70a20 20 0 0 1 40 0q-20-7-40 0z" />
-        <circle className="ws-cap-dot" cx="152" cy="58" r="2.6" />
-        <path className="ws-mask" d="M135 75q17-4 34 0v5q0 12-17 12t-17-12z" />
-        <path className="ws-mask-fold" d="M140 81q12-2.4 24 0M141 86q11-2 22 0" />
+        {newYear ? (
+          <>
+            {/* Дед Мороз: борода до пояса, усы, красный нос; высокая круглая шапка с меховым околышем (не колпак Санты) */}
+            <path className="ws-beard" d="M133 76q-4 30 6 46q6 10 13 13q7-3 13-13q10-16 6-46q-6 9-19 9t-19-9z" />
+            <path className="ws-beard-line" d="M146 100q-2 8 0 16M158 100q2 8 0 16M152 106v14" />
+            <circle className="ws-cheek" cx="139" cy="78" r="3.2" />
+            <circle className="ws-cheek" cx="165" cy="78" r="3.2" />
+            <path className="ws-beard" d="M152 81q-6-3-12 0q-6 3-9-1q1 7 9 7q8 0 12-4q4 4 12 4q8 0 9-7q-3 4-9 1q-6-3-12 0z" />
+            <circle className="ws-nose" cx="152" cy="78.5" r="3.4" />
+            <path className="ws-hat" d="M133 62c0-13 8-21 19-21s19 8 19 21z" />
+            <path className="ws-hat-shine" d="M140 54q1-6 6-8" />
+            <rect className="ws-fur" x="129" y="55" width="46" height="11" rx="5.5" />
+          </>
+        ) : (
+          <>
+            <path className="ws-cap" d="M132 70a20 20 0 0 1 40 0q-20-7-40 0z" />
+            <circle className="ws-cap-dot" cx="152" cy="58" r="2.6" />
+            <path className="ws-mask" d="M135 75q17-4 34 0v5q0 12-17 12t-17-12z" />
+            <path className="ws-mask-fold" d="M140 81q12-2.4 24 0M141 86q11-2 22 0" />
+          </>
+        )}
         <circle className="ws-loupe" cx="144.5" cy="68" r="6" />
         <circle className="ws-loupe" cx="159.5" cy="68" r="6" />
         <path className="ws-loupe-bridge" d="M150.5 68h3" />
@@ -47,6 +70,7 @@ export function WelcomeScene() {
         <path className="ws-arm" d="M182 109q12 9 15 24" />
         <path className="ws-forearm" d="M107 134q12-1 25-13" />
         <path className="ws-forearm" d="M197 134q-13-4-24-22" />
+        {newYear && <><circle className="ws-fur" cx="108" cy="133" r="6.5" /><circle className="ws-fur" cx="196" cy="133" r="6.5" /></>}
         <path className="ws-mirror" d="M133 119l14 22" />
         <g className="ws-tool">
           <path className="ws-handpiece" d="M173 106l-18 30" />
