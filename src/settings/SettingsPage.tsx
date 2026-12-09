@@ -50,6 +50,7 @@ const AiPage = lazy(() => import('./AiPage').then((m) => ({ default: m.AiPage })
 const ContractTemplatePage = lazy(() => import('../contract/ContractTemplatePage').then((m) => ({ default: m.ContractTemplatePage })))
 const TagsPage = lazy(() => import('./TagsPage').then((m) => ({ default: m.TagsPage })))
 const DiscountsPage = lazy(() => import('./DiscountsPage').then((m) => ({ default: m.DiscountsPage })))
+const VisitChecklistPage = lazy(() => import('./VisitChecklistPage').then((m) => ({ default: m.VisitChecklistPage })))
 const VisitEditPage = lazy(() => import('./VisitEditPage').then((m) => ({ default: m.VisitEditPage })))
 const ChairsPage = lazy(() => import('./ChairsPage').then((m) => ({ default: m.ChairsPage })))
 const SettingsHome = lazy(() => import('./SettingsHome').then((m) => ({ default: m.SettingsHome })))
@@ -97,6 +98,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   tags: () => (me, back) => <TagsPage me={me} onBack={back} />,
   discounts: () => (me, back) => <DiscountsPage me={me} onBack={back} />,
   'visit-edit': () => (me, back) => <VisitEditPage me={me} onBack={back} />,
+  'visit-checklist': () => (me, back) => <VisitChecklistPage me={me} onBack={back} />,
   plan: (t) => account('plan', t),
   agreement: (t) => account('agreement', t),
   data: (t) => account('data', t),

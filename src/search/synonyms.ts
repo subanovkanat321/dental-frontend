@@ -88,6 +88,7 @@ export const SYNONYMS: readonly (readonly [target: string, words: string])[] = [
   ['s:settings/documents/memos', 'памятка, памятки, после удаления, рекомендации пациенту'],
   ['s:settings/visits/visit-templates', 'шаблон, шаблоны, шаблоны приема, заметка приема, протокол, диагноз, мкб'],
   ['s:settings/visits/plan-templates', 'шаблон плана, имплант под ключ, санация'],
+  ['s:settings/visits/visit-checklist', 'чек-лист, чеклист, чек лист приема, список приема, не забыть на приеме'],
   ['s:settings/visits/visit-edit', 'правка приема, изменить прошедший прием, редактировать прием'],
   ['s:settings/patients/tags', 'метка, метки, вип, vip, теги, тег'],
   ['s:settings/patients/discounts', 'скидка, скидки, кто дает скидку'],

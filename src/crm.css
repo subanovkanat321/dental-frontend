@@ -4048,3 +4048,18 @@ button.history-link:hover .history-text { color: var(--link); }
 /* Строка-метрики в шапке карточки пациента (2026-12-07): визиты, % отмен и неявок, последний визит */
 .patient-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .patient-often-cancels { padding: 1px 8px; border-radius: 999px; background: var(--bad-bg); color: var(--bad-ink); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+
+/* Чек-лист приёма (V374): в карточке приёма — галочки строками; «по данным» — серая галочка и откуда отметка */
+.visit-checklist { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.visit-check label { display: flex; align-items: flex-start; gap: 10px; min-height: 40px; padding: 6px 0; cursor: pointer; }
+.visit-check input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.visit-check input:disabled { cursor: default; }
+.visit-check > label > span { display: grid; gap: 1px; }
+.visit-check.done .visit-check-title { color: var(--hint); }
+.visit-check-note { line-height: 1.3; }
+.appt-check-hint { margin: 0; }
+/* «Настройки → Приём → Чек-лист приёма»: свои пункты строками с ↑ ↓ ✕ */
+.checklist-edit { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.checklist-edit-row { display: flex; gap: 6px; align-items: center; }
+.checklist-edit-row input { flex: 1; min-width: 0; }
+.checklist-edit-actions { display: flex; gap: 2px; flex: none; }

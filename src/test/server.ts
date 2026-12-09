@@ -273,6 +273,8 @@ export const server = setupServer(
   http.get('*/api/patients/:id/timeline', () => HttpResponse.json({ items: [] } satisfies Schemas['PatientTimelinePage'])),
   // «Зубы этого приёма» и история зубов по визитам (V155): по умолчанию ничего не отмечено
   http.get('*/api/appointments/:id/teeth', () => HttpResponse.json([] satisfies Schemas['VisitToothView'][])),
+  // Чек-лист приёма (V374): по умолчанию пунктов нет — блока в карточке нет (свои тесты — visitChecklist.test.tsx)
+  http.get('*/api/appointments/:id/checklist', () => HttpResponse.json({ items: [], editable: true, unchecked: 0 } satisfies Schemas['VisitChecklistsView'])),
   // Карта зубов — у формулы в плане лечения (план с зубов); по умолчанию все здоровы
   http.get('*/api/patients/:id/teeth', () => HttpResponse.json([] satisfies Schemas['ToothView'][])),
   http.get('*/api/patients/:id/teeth/history', () => HttpResponse.json([] satisfies Schemas['VisitTeethView'][])),

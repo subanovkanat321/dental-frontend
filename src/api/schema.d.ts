@@ -1716,6 +1716,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/visit-checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["visitChecklistSettings"];
+        put: operations["saveVisitChecklistSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/review-timing": {
         parameters: {
             query?: never;
@@ -2365,6 +2381,22 @@ export interface paths {
         };
         get?: never;
         put: operations["comment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{id}/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["visitChecklist"];
+        put: operations["checkVisitItem"];
         post?: never;
         delete?: never;
         options?: never;
@@ -10884,22 +10916,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-off/series/{series}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteSeries"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/platform/managers/{telegramId}": {
         parameters: {
             query?: never;
@@ -13357,6 +13373,20 @@ export interface components {
             /** @enum {string} */
             doctorWindow?: "ALWAYS" | "SAME_DAY";
         };
+        VisitChecklistControllerUpdate: {
+            auto?: ("ANAMNESIS" | "CONSENT" | "PHOTO" | "NEXT_VISIT")[];
+            manual?: string[];
+        };
+        VisitChecklistsAutoOption: {
+            /** @enum {string} */
+            code: "ANAMNESIS" | "CONSENT" | "PHOTO" | "NEXT_VISIT";
+            title: string;
+            on: boolean;
+        };
+        VisitChecklistsSettings: {
+            auto: components["schemas"]["VisitChecklistsAutoOption"][];
+            manual: string[];
+        };
         ReviewSettingsControllerReviewTimingView: {
             /** @enum {string} */
             timing?: "TWO_HOURS" | "EVENING" | "NEXT_DAY";
@@ -13837,6 +13867,26 @@ export interface components {
         };
         AppointmentRequestsComment: {
             comment?: string;
+        };
+        VisitChecklistControllerCheck: {
+            kind?: string;
+            key?: string;
+            checked: boolean;
+        };
+        VisitChecklistsItem: {
+            kind: string;
+            key: string;
+            title: string;
+            checked: boolean;
+            auto: boolean;
+            note?: string;
+            listed: boolean;
+        };
+        VisitChecklistsView: {
+            items: components["schemas"]["VisitChecklistsItem"][];
+            editable: boolean;
+            /** Format: int32 */
+            unchecked: number;
         };
         AppointmentRequestsChair: {
             /** Format: int64 */
@@ -24025,6 +24075,50 @@ export interface operations {
             };
         };
     };
+    visitChecklistSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitChecklistsSettings"];
+                };
+            };
+        };
+    };
+    saveVisitChecklistSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitChecklistControllerUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitChecklistsSettings"];
+                };
+            };
+        };
+    };
     timing: {
         parameters: {
             query?: never;
@@ -25523,6 +25617,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
+    visitChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitChecklistsView"];
+                };
+            };
+        };
+    };
+    checkVisitItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitChecklistControllerCheck"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitChecklistsView"];
                 };
             };
         };

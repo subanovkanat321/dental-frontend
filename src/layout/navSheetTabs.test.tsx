@@ -126,7 +126,7 @@ test('вкладки — по тем же правам, что на страни
   // Частная практика: без «Скидок» и «Правки приёмов»; открытая по ссылке — на месте
   expect(titles('settings', 'patients', me, { lean: 'solo' })).toEqual([])
   expect(titles('settings', 'patients', me, { lean: 'solo', active: 'discounts' })).toEqual(['tags', 'discounts'])
-  expect(titles('settings', 'visits', me, { lean: 'solo' })).toEqual(['visit-templates', 'plan-templates'])
+  expect(titles('settings', 'visits', me, { lean: 'solo' })).toEqual(['visit-templates', 'plan-templates', 'visit-checklist'])
   // Рабочее время — три вида; у остальных подразделов вкладок нет
   expect(titles('clinic', 'hours', me)).toEqual(['template', 'week', 'timeoff'])
   expect(titles('cash', 'money', me)).toEqual([])

@@ -4828,6 +4828,50 @@
         }
       }
     },
+    "/api/clinic/visit-checklist" : {
+      "get" : {
+        "tags" : [ "visit-checklist-controller" ],
+        "operationId" : "visitChecklistSettings",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitChecklistsSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "visit-checklist-controller" ],
+        "operationId" : "saveVisitChecklistSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitChecklistControllerUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitChecklistsSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/review-timing" : {
       "get" : {
         "tags" : [ "review-settings-controller" ],
@@ -6555,6 +6599,68 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/checklist" : {
+      "get" : {
+        "tags" : [ "visit-checklist-controller" ],
+        "operationId" : "visitChecklist",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitChecklistsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "visit-checklist-controller" ],
+        "operationId" : "checkVisitItem",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitChecklistControllerCheck"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitChecklistsView"
                 }
               }
             }
@@ -30756,6 +30862,55 @@
           }
         }
       },
+      "VisitChecklistControllerUpdate" : {
+        "properties" : {
+          "auto" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ANAMNESIS", "CONSENT", "PHOTO", "NEXT_VISIT" ]
+            }
+          },
+          "manual" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "VisitChecklistsAutoOption" : {
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "enum" : [ "ANAMNESIS", "CONSENT", "PHOTO", "NEXT_VISIT" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "on" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "on", "title" ]
+      },
+      "VisitChecklistsSettings" : {
+        "properties" : {
+          "auto" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitChecklistsAutoOption"
+            }
+          },
+          "manual" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "auto", "manual" ]
+      },
       "ReviewSettingsControllerReviewTimingView" : {
         "properties" : {
           "timing" : {
@@ -31948,6 +32103,64 @@
             "minLength" : 0
           }
         }
+      },
+      "VisitChecklistControllerCheck" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "checked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "checked" ]
+      },
+      "VisitChecklistsItem" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "checked" : {
+            "type" : "boolean"
+          },
+          "auto" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "listed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "auto", "checked", "key", "kind", "listed", "title" ]
+      },
+      "VisitChecklistsView" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitChecklistsItem"
+            }
+          },
+          "editable" : {
+            "type" : "boolean"
+          },
+          "unchecked" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "editable", "items", "unchecked" ]
       },
       "AppointmentRequestsChair" : {
         "properties" : {

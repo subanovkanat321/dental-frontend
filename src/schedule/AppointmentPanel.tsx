@@ -67,6 +67,8 @@ import { PlanDone } from './PlanDone'
 import { VisitPlan } from './VisitPlan'
 import { askPlanDone } from './planDoneStore'
 import { usePhoneCard } from './usePhoneCard'
+import { VisitChecklist } from './VisitChecklist'
+import { uncheckedOf, uncheckedText } from './checklistText'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -127,6 +129,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   }, [intent])
   // Только что отметили неявку или отмену — «Вернуть», как было (сервер проверит версию)
   const [undo, setUndo] = useState<{ label: string; previous: Status } | null>(null)
+  // После «Приём состоялся» — мягкая подсказка, что в чек-листе не отмечено (V374): не запрет, ничего не держит
+  const [checkHint, setCheckHint] = useState('')
   const close = () => setEditing(null)
   // После переноса или передачи — что сделать дальше (напомнить заново)
   const [moved, setMoved] = useState('')
@@ -220,6 +224,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         setUndo(opts.undo ? { label: opts.undo, previous } : null)
         // «Состоялся» — спросить, что из плана лечения сделали сегодня (блок ниже, если есть несделанные этапы)
         if (status === 'DONE') askPlanDone(a.id)
+        const unchecked = status === 'DONE' ? uncheckedOf(client, a.id) : []
+        setCheckHint(unchecked.length ? uncheckedText(unchecked) : '')
       },
     })
   }
@@ -422,6 +428,13 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           <button type="button" className="btn small" disabled={action.isPending} onClick={() => back(a)}>Вернуть</button>
         </div>
       )}
+      {checkHint && a.status === 'DONE' && (
+        <p className="hint small appt-check-hint" role="status">☑ {checkHint}.{' '}
+          <button type="button" className="link" onClick={() => {
+            setCheckHint('')
+            requestAnimationFrame(() => document.querySelector<HTMLElement>('.appt-card section[aria-label="Чек-лист приёма"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }))
+          }}>К чек-листу</button></p>
+      )}
 
       {!canEdit ? (
         <>
@@ -487,6 +500,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {(clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED' && (
         <section className="appt-visit" aria-label="Приём">
           {clinical && <ContinueTreatment appointment={a} open={visitTools && a.status === 'SCHEDULED'} onMedical={medical} />}
+          {/* Чек-лист приёма (V374): врач, его ассистент и руководитель; пункты «по данным» Tish отмечает сам */}
+          {canEdit && visitTools && clinical && a.patient.id != null && <VisitChecklist appointment={a} />}
           {doctorView && servicesBlock}
           {/* Регистратуре заметку сервер не отдаёт (403) — не спрашиваем */}
           {canEdit && (visitTools || a.status === 'NO_SHOW') && !desk && <VisitNote appointment={a} me={me} />}
