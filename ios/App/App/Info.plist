@@ -5,7 +5,7 @@
     <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>ru</string>
 	<key>CFBundleDisplayName</key>
         <string>Tish</string>
 	<key>CFBundleExecutable</key>
@@ -28,18 +28,30 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<!-- Тексты разрешений: iPhone показывает их в окне «Разрешить?». Без строки приложение падает при первом обращении
+	     к камере, микрофону и т. п., а App Review отклоняет расплывчатые тексты — пишем, зачем именно -->
 	<key>NSCameraUsageDescription</key>
 	<string>Камера нужна, чтобы сфотографировать снимок, документ или чек и прикрепить его в Tish.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Фото из галереи можно прикрепить в Tish: снимок, документ или чек.</string>
+	<!-- Долгое нажатие на картинку → «Сохранить в Фото» (WebView) -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Tish сохранит картинку в «Фото», когда вы нажмёте «Сохранить» — например, план лечения или бонусную карту.</string>
+	<!-- «🎙 Диктовка» заметки к приёму (src/schedule/Dictation.tsx): речь в текст средствами iPhone -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Микрофон нужен, если вы снимаете видео, чтобы прикрепить его в Tish.</string>
+	<string>Микрофон нужен для диктовки: вы говорите заметку к приёму, Tish записывает её текстом.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Распознавание речи превращает вашу диктовку в текст заметки к приёму.</string>
+	<!-- «📍 Рядом со мной» в поиске клиник (src/lib/nearMe.ts): место остаётся в телефоне, на сервер не уходит -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Чтобы показать клиники рядом с вами. Место остаётся в телефоне и никуда не отправляется.</string>
 	<!-- Только HTTPS — своего шифрования нет: App Store Connect не спрашивает про экспорт шифрования -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- iOS 15+ бывает только на 64-битных iPhone: arm64, а не старый armv7 из шаблона Capacitor -->
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

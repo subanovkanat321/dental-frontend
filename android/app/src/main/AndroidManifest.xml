@@ -62,4 +62,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Уведомления (Android 13+): разрешение спрашивает приложение, когда сотрудник включает «В приложение» -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- «📍 Рядом со мной» в поиске клиник: место спрашивает WebView только при нажатии кнопки. Точка остаётся в телефоне,
+         на сервер не уходит (src/lib/nearMe.ts). Capacitor просит оба разрешения сразу; на Android 12+ человек может дать
+         только примерное, а на Android 7–11 без FINE в списке геопозиция не работает совсем -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- GPS и камера не обязательны: Google Play не прячет приложение от планшетов и телефонов без них -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Камера не нужна в списке: «📷 Снять» открывает системную камеру через выбор файла (без прямого доступа) -->
 </manifest>

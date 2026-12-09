@@ -218,6 +218,8 @@ test('«Выйти везде» в Telegram: гаснут входы в брау
   await userEvent.click(await screen.findByRole('button', { name: /Выйти везде/ }))
   expect(await screen.findByText('Готово: кабинет закрыт во всех браузерах и в приложении.')).toBeInTheDocument()
   expect(called).toBe(true)
+  // Удаление данных (App Store 5.1.1(v), Google Play) — ссылка на объяснение, в Telegram тоже
+  expect(screen.getByRole('link', { name: 'Как удалить мои данные' })).toHaveAttribute('href', '/account-delete?lang=ru#patient')
   vi.restoreAllMocks()
 })
 

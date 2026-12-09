@@ -209,6 +209,8 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
             <button type="button" className="cab-link" onClick={() => void logout().finally(() => window.location.assign('/me'))}>{t('logout')}</button>
           )}
           <LogoutEverywhere t={t} web={!!me.patientLogin} />
+          {/* Удаление данных (App Store 5.1.1(v), Google Play): медкарту хранит клиника — страница объясняет, куда обратиться */}
+          <a className="cab-link" href={`/account-delete?lang=${lang}#patient`} target="_blank" rel="noopener">{t('deleteData')}</a>
         </footer>
       </main>
     </div>
