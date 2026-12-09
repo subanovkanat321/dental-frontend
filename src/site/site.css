@@ -499,3 +499,11 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-toc-links { margin-top: 6px !important; padding-top: 6px !important; border-top: 1px solid var(--separator); }
 .site-toc-links a { font-weight: 500; color: var(--hint); }
 #finder-title, #free-today-title, #catalog-prices { scroll-margin-top: 12px; }
+
+/* «Подписать дома» (/s#…, бэкенд V384): текст договора читается с телефона, вопросы анкеты — карточками */
+.sign-page { max-width: 640px; }
+.sign-text { white-space: pre-line; max-height: 55vh; overflow-y: auto; padding: 12px; border-radius: 12px; background: var(--page); border: 1px solid var(--separator); font-size: 15px; line-height: 1.5; }
+.sign-form { display: grid; gap: 12px; }
+.sign-question { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 12px; }
+.sign-question legend { padding: 0 4px; font-weight: 600; }
+.sign-question input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 10px; background: var(--page); }
