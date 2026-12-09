@@ -2980,6 +2980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/time-off/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["block"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tasks": {
         parameters: {
             query?: never;
@@ -14045,6 +14061,23 @@ export interface components {
             firstDay?: string;
             /** Format: date */
             lastDay?: string;
+            /** Format: time-local */
+            startTime?: string;
+            /** Format: time-local */
+            endTime?: string;
+            title?: string;
+            emoji?: string;
+            blocking?: boolean;
+            /** Format: int64 */
+            chairId?: number;
+        };
+        TimeOffControllerBlockRequest: {
+            /** Format: int64 */
+            doctorId?: number;
+            /** Format: int64 */
+            chairId?: number;
+            /** Format: date */
+            day?: string;
             /** Format: time-local */
             startTime?: string;
             /** Format: time-local */
@@ -26168,6 +26201,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TimeOffControllerRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeOffView"];
+                };
+            };
+        };
+    };
+    block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeOffControllerBlockRequest"];
             };
         };
         responses: {

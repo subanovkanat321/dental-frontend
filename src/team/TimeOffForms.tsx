@@ -8,7 +8,8 @@ import { TimeInput } from '../layout/TimeInput'
 import { Select } from '../layout/Select'
 import { WEEK, type Weekday } from './texts'
 import { DAYS, onWeekday } from './dayOffHours'
-import { BREAK_KINDS, DAY_OFF_KINDS, LEAVE_KINDS, OTHER, titleFor, toRanges, type Kind } from './timeOffTexts'
+import type { Chair } from './chairs'
+import { BLOCK_KINDS, BREAK_KINDS, DAY_OFF_KINDS, LEAVE_KINDS, OTHER, titleFor, toRanges, type Kind } from './timeOffTexts'
 
 type Me = Schemas['BookingViewsMe']
 type Body = Schemas['TimeOffControllerRequest']
@@ -254,6 +255,71 @@ export function NewLeave({ me, onDone, onCancel }: { me: Me; onDone: Done; onCan
         </label>
       </div>
       <TitleField kind={kind} own={own} onOwn={setOwn} fallback="Отпуск" />
+    </FormCard>
+  )
+}
+
+/**
+ * «＋ Занять время» (V352 бэкенда): один день, с–до, причина — собрание врача или ремонт кресла. В отличие от перерыва
+ * поверх не запишет и сотрудник; если в это время уже есть записи — сервер ответит 409, их сначала переносят.
+ * Кресло занимают руководитель и регистратура (кресло общее у врачей).
+ */
+export function NewBlock({ me, chairs, onDone, onCancel }: { me: Me; chairs: Chair[]; onDone: Done; onCancel: () => void }) {
+  const client = useQueryClient()
+  const who = useWho(me)
+  const chairChoice = (me.admin || me.reception) && chairs.length > 0
+  const [target, setTarget] = useState<'doctor' | 'chair'>('doctor')
+  const [chairId, setChairId] = useState<number | null>(chairs[0]?.id ?? null)
+  const [day, setDay] = useState(todayIn())
+  const [startTime, setStartTime] = useState('10:00')
+  const [endTime, setEndTime] = useState('11:00')
+  const [kind, setKind] = useState(BLOCK_KINDS[0]!)
+  const [own, setOwn] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const onChair = chairChoice && target === 'chair'
+  const save = useMutation<Schemas['TimeOffView'], ApiError, Schemas['TimeOffControllerBlockRequest']>({
+    mutationFn: (body) => unwrap(api.POST('/api/time-off/block', { body })),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['slots'] })
+      onDone('Время занято — записать на него нельзя')
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ['time-off'] }),
+  })
+  const submit = () => {
+    if (endTime <= startTime) return setError('Конец — позже начала')
+    setError(null)
+    const title = titleFor(kind, own, 'Занято')
+    save.mutate(onChair ? { chairId: chairId ?? chairs[0]?.id, day, startTime, endTime, title, emoji: kind.emoji }
+      : { doctorId: who.doctorId, day, startTime, endTime, title, emoji: kind.emoji })
+  }
+  return (
+    <FormCard title="Занять время" submit="Занять" onSubmit={submit} onCancel={onCancel}
+      error={error ?? errorText(save.error)} pending={save.isPending}>
+      {chairChoice && (
+        <div className="segments" role="group" aria-label="Что занять">
+          <button type="button" aria-pressed={target === 'doctor'} onClick={() => setTarget('doctor')}>Время врача</button>
+          <button type="button" aria-pressed={target === 'chair'} onClick={() => setTarget('chair')}>Кресло</button>
+        </div>
+      )}
+      {onChair ? (
+        <label className="field"><span>Кресло</span>
+          <Select value={chairId ?? chairs[0]?.id ?? ''} onChange={(e) => setChairId(Number(e.target.value))}>
+            {chairs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </label>
+      ) : who.field}
+      <label className="field"><span>Дата</span>
+        <DateInput weekday value={day} min={todayIn()} required onChange={(e) => setDay(e.target.value)} />
+      </label>
+      <div className="row">
+        <label className="field"><span>С</span><TimeInput step={15} value={startTime} required onChange={setStartTime} /></label>
+        <label className="field"><span>До</span><TimeInput step={15} value={endTime} required onChange={setEndTime} /></label>
+      </div>
+      <KindChips label="Причина" kinds={BLOCK_KINDS} kind={kind} onKind={setKind} />
+      <label className="field"><span>{kind.title === OTHER ? 'Своя причина' : 'Причина — можно уточнить'}</span>
+        <input value={own} maxLength={60} placeholder={kind.title === OTHER ? 'Занято' : kind.title} onChange={(e) => setOwn(e.target.value)} />
+      </label>
+      <p className="hint">{onChair ? 'У всех врачей этого кресла' : 'В расписании'} — штриховкой «{kind.emoji} {titleFor(kind, own, 'Занято')}». Поверх не запишет никто.</p>
     </FormCard>
   )
 }
