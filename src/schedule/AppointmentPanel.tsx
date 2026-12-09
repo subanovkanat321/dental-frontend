@@ -62,6 +62,7 @@ import { BraveDocs } from '../print/BraveCertificate'
 import { LessonPicker } from '../learn/LessonButton'
 import { Fold } from '../layout/Fold'
 import { canEditDoctor, editableDoctors, isAssistant, seesMoneyOf, seesAllMoney } from '../lib/roles'
+import { GoodsBox } from './GoodsBox'
 import { cancelledWhen } from './cancelled'
 import { HelpHint } from '../help/HelpHint'
 import { PlanDone } from './PlanDone'
@@ -482,6 +483,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             <div ref={payRef} className="appt-pay appt-pay-anchor">
               <PaymentBox key={`${payKey}-${openNow ?? ''}`} appointment={a} me={me} open={openNow}
                 quiet={!payMain} />
+              {/* «＋ Товар» (шаг 9Б): продажа щётки или ирригатора — отдельно от оплаты приёма; ассистент оплату не принимает */}
+              {!isAssistant(me) && <GoodsBox appointment={a} />}
             </div>
           )}
           {/* «Записать на следующий визит»: главная — внизу (телефон) или здесь залитой (компьютер); при оплате или

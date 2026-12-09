@@ -16,7 +16,7 @@ const PATIENT: Patient = { id: 9, fullName: 'Айжан Вымышленная',
 
 const UNSIGNED: Contract = {
   signed: false, canSign: true, title: 'Договор на оказание стоматологических услуг',
-  text: 'Айжан Вымышленная, дата рождения 15.04.1990, телефон +996 700 181 009. Врач Айгерим Садыкова.', hasSignature: false, hasScan: false
+  text: 'Айжан Вымышленная, дата рождения 15.04.1990, телефон +996 700 181 009. Врач Айгерим Садыкова.', hasSignature: false, hasScan: false, signedHome: false
 }
 
 function backend(start: Contract = UNSIGNED) {
@@ -308,4 +308,27 @@ test('«Настройки → Документы для пациента → Д
   await user.click(toggle)
   await waitForSlow(() => expect(toggle).toBeChecked())
   expect(sent).toEqual([{ patientContracts: true }])
+})
+
+test('«📲 Подписать дома»: «В бот» — ссылку шлёт сервер; нет бота — подсказка про WhatsApp; подписанный дома — отметка', async () => {
+  backend()
+  const bodies: unknown[] = []
+  server.use(http.post('*/api/patients/:id/home-sign', async ({ request }) => {
+    const body = await request.json() as { bot: boolean }
+    bodies.push(body)
+    return body.bot
+      ? HttpResponse.json({ type: 'about:blank', title: 'Conflict', status: 409, detail: 'Пациента нет в боте', code: 'not-delivered' }, { status: 409 })
+      : HttpResponse.json({ url: 'https://tish.kg/s#x', text: 'Клиника просит подписать документ: https://tish.kg/s#x', expiresAt: '2026-12-16T06:00:00Z', sent: false } satisfies Schemas['HomeSignsLink'])
+  }))
+  const { user, box } = await openContract()
+  await user.click(within(box).getByRole('button', { name: '📲 Подписать дома' }))
+  await user.click(within(box).getByRole('button', { name: 'В бот пациенту' }))
+  expect(await within(box).findByRole('alert')).toHaveTextContent('Пациента нет в боте — нажмите «Скопировать ссылку»')
+  expect(bodies[0]).toMatchObject({ kind: 'CONTRACT', bot: true })
+})
+
+test('подписанный дома — «📄 Договор подписан дома 08.12.2026 ✓»', async () => {
+  backend({ ...UNSIGNED, signed: true, signedHome: true, signedOn: '2026-12-08', signedBy: 'Айпери' })
+  const { box } = await openContract({ expand: false })
+  expect(await within(box).findByRole('button', { name: '📄 Договор подписан дома 08.12.2026 ✓' })).toBeInTheDocument()
 })

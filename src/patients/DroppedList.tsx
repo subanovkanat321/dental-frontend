@@ -8,14 +8,14 @@ import { Segments } from '../layout/Segments'
 import { ask } from '../lib/confirm'
 import { PLAN_STATUS, progressText } from '../lib/planStatus'
 import { dueText } from '../lib/planSteps'
-import { haptic, openLink } from '../lib/telegram'
-import { agoText, whatsappUrl } from '../lib/texts'
+import { haptic } from '../lib/telegram'
+import { agoText } from '../lib/texts'
 import { shortDate, somText } from '../lib/time'
 import { ContactMenu } from '../schedule/ContactMenu'
-import { talkItems, type ContactItem } from '../schedule/contactItems'
 import { TaskDialog } from '../tasks/TaskDialog'
 import { CalmRow, RowMenu } from './CalmList'
-import { continueText, patientsWord } from './dropped'
+import { patientsWord } from './dropped'
+import { planContacts } from './droppedContacts'
 import { GROUPS } from './groupsModel'
 
 type Me = Schemas['BookingViewsMe']
@@ -73,15 +73,6 @@ export function DroppedList({ me, onOpen, onBook, callAll }: {
   const rows = board.data.patients ?? []
   const total = board.data.total
 
-  const contacts = (r: Row): ContactItem[] => {
-    const talk = talkItems({ phone: r.contactPhone }, { whatsapp: false })
-    const phone = r.contactPhone
-    return [...talk, ...(phone ? [{
-      label: 'WhatsApp: продолжить лечение', group: 'contact' as const, icon: 'whatsapp', hint: 'готовый вежливый текст',
-      onSelect: () => openLink(whatsappUrl(phone, continueText(r, clinic))),
-    }] : [])]
-  }
-
   return (
     <>
       <div className="cb-tools">
@@ -119,7 +110,7 @@ export function DroppedList({ me, onOpen, onBook, callAll }: {
                     <span>{r.lastVisit ? `был ${shortDate(r.lastVisit)}` : 'ещё не был'}</span>
                   </>
                 )}
-                action={<ContactMenu items={contacts(r)} />}
+                action={<ContactMenu items={planContacts(r, clinic)} />}
                 menu={(
                   <RowMenu label={`Ещё: ${r.fullName ?? 'пациент'}`} items={[
                     { label: '＋ Записать', onSelect: () => onBook({ id: r.patientId, fullName: r.fullName ?? '', phone: r.phone, telegram: r.telegram }) },

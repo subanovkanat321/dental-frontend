@@ -16,11 +16,12 @@ import { OrderFold } from './purchase/OrderFold'
 import { DateInput } from '../layout/DateInput'
 import { EditButton } from '../layout/EditButton'
 import { expiryDate, expiryOf } from './expiry'
+import { SalePriceField } from './SalePriceField'
 
 type Me = Schemas['BookingViewsMe']
 type Supply = Schemas['SupplyView']
 
-const REASONS: Record<string, string> = { USE: 'списали', DELIVERY: 'поставка', CORRECTION: 'пересчёт', START: 'начальный остаток' }
+const REASONS: Record<string, string> = { USE: 'списали', DELIVERY: 'поставка', CORRECTION: 'пересчёт', START: 'начальный остаток', SALE: 'продажа' }
 
 /** Цена за единицу в истории: «по 250 сом/шт». */
 function unitPrice(costSom: number, delta: number, unit?: string): string {
@@ -102,6 +103,7 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
         ? <p className="hint">Убран из списка заказа {shortDate(s.orderedAt)} — вернётся, когда пополните и он снова закончится</p>
         : <p className="hint">Заказан {shortDate(s.orderedAt)}{s.orderedBy ? ` · ${s.orderedBy}` : ''}</p>)}
       <ExpiryField supply={s} />
+      {!isAssistant(me) && <SalePriceField supply={s} />}
 
       <div className="form">
         {/* Что делаем — списание или поставка: у поставки свои поля (сумма, дата), у списания их нет */}
