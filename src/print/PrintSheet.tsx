@@ -76,7 +76,7 @@ export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a
 }
 
 /**
- * Сам лист: шапка клиники из «О клинике» (название, юрлицо, адрес, телефон), содержимое и внизу — дата. Один и тот же
+ * Сам лист: шапка клиники из «О клинике» (логотип, название, юрлицо, адрес, телефон), содержимое и внизу — дата. Один и тот же
  * в окне печати (PrintSheet) и в «🔍 Просмотре» (DocPreview) — что видно в просмотре, то и выйдет на бумаге.
  */
 export function PaperSheet({ format, sheetRef, children }: { format: PaperFormat; sheetRef?: Ref<HTMLElement>; children: ReactNode }) {
@@ -86,7 +86,9 @@ export function PaperSheet({ format, sheetRef, children }: { format: PaperFormat
   const now = new Date().toISOString()
   return (
     <article ref={sheetRef} className={format === 'receipt' ? 'print-sheet narrow' : 'print-sheet'}>
-      <header className="doc-head">
+      <header className={clinic?.logoUrl ? 'doc-head with-logo' : 'doc-head'}>
+        {/* Логотип клиники (V368) — «Настройки → О клинике → Логотип» */}
+        {clinic?.logoUrl && <img className="doc-logo" src={clinic.logoUrl} alt="" />}
         <div>
           {name && <b>{name}</b>}
           {clinic?.legalName && clinic.legalName !== name && <span>{clinic.legalName}</span>}

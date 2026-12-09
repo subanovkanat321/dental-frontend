@@ -298,3 +298,30 @@ test('«Профиль клиники»: по умолчанию «Взросл�
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toMatchObject({ audience: 'KIDS', siteColor: 'KIDS' })
 })
+
+test('логотип: загрузить (картинка уходит как есть), он в «О клинике»; убрать', async () => {
+  let current: string | undefined
+  let sent: FormDataEntryValue | null = null
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, clinic: { ...me.clinic!, logoUrl: current } })),
+    http.get('*/api/clinic/profile', () => HttpResponse.json(empty)),
+    http.get('*/api/clinic/photos', () => HttpResponse.json([])),
+    http.post('*/api/clinic/logo', async ({ request }) => {
+      sent = (await request.formData()).get('logo')
+      current = '/web/clinic-logo/5'
+      return HttpResponse.json({ url: current })
+    }),
+    http.delete('*/api/clinic/logo', () => {
+      current = undefined
+      return HttpResponse.json({})
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  expect(await screen.findByText(/Логотипа нет/)).toBeInTheDocument()
+  await user.upload(screen.getByLabelText('Логотип клиники'), new File([new Uint8Array([137, 80, 78, 71])], 'logo.png', { type: 'image/png' }))
+  expect(await screen.findByRole('img', { name: 'Логотип клиники' })).toHaveAttribute('src', '/web/clinic-logo/5')
+  expect(sent).toMatchObject({ type: 'image/png', size: 4 })
+  await user.click(screen.getByRole('button', { name: 'Убрать' }))
+  expect(await screen.findByText(/Логотипа нет/)).toBeInTheDocument()
+})

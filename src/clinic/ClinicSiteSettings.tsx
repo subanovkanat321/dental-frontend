@@ -7,6 +7,7 @@ import { SaveBar } from '../layout/SaveBar'
 import { AMENITIES, autoAbout, FAQ_TEMPLATES, nextVariant, siteAbout, siteColorClass, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
 import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
+import { useMe } from '../api/me'
 import { openClinic } from '../lib/route'
 import { channelLink } from '../lib/channels'
 import { QrBlock } from './BookingLinks'
@@ -48,6 +49,7 @@ export function ClinicSiteSettings({ canEdit, page, code }: { canEdit: boolean; 
       {profile.isPending || (code && site.isPending) ? <Loading /> : profile.error ? <p className="error">{profile.error.message}</p>
         // Профиль или стандартные тексты сменились (сохранили «Только детская») — форма заново, с новыми стандартными текстами
         : <ProfileForm key={`${profile.data.audience ?? 'MIXED'}:${standard?.slogan ?? ''}`} saved={profile.data} standard={standard} canEdit={canEdit} page={page} />}
+      <ClinicLogo canEdit={canEdit} />
       <ClinicPhotos canEdit={canEdit} />
     </>
   )
@@ -322,6 +324,54 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
       {canEdit && <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Страница клиники сохранена" label="Сохранить страницу"
         error={save.error && (Object.values(errors)[0] ?? save.error.message)} />}
     </form>
+  )
+}
+
+/**
+ * «Логотип» (V368): в шапке чека, договора, плана и листа приёма — всего, что печатается и отправляется листом. PNG и WebP
+ * до 500 КБ уходят как есть (прозрачный фон не портим), больше — сжимаем до 600 px.
+ */
+function ClinicLogo({ canEdit }: { canEdit: boolean }) {
+  const client = useQueryClient()
+  const me = useMe()
+  const logo = me.data?.clinic?.logoUrl
+  const [error, setError] = useState('')
+  const refresh = () => {
+    setError('')
+    void client.invalidateQueries({ queryKey: ['me'] })
+  }
+  const fail = (e: unknown) => setError(e instanceof ApiError ? Object.values(e.fieldErrors)[0] ?? e.message : 'Не получилось открыть картинку — выберите другую')
+  const add = useMutation<unknown, Error, File>({
+    mutationFn: async (file) => {
+      const body = new FormData()
+      if (file.size <= 500_000 && /^image\/(png|webp|jpeg)$/.test(file.type)) body.append('logo', file, file.name || 'logo')
+      else body.append('logo', await resizePhoto(file, 600, 0.9), 'logo.jpg')
+      return upload('/api/clinic/logo', body)
+    },
+    onSuccess: refresh, onError: fail,
+  })
+  const remove = useMutation<unknown, ApiError>({
+    mutationFn: () => unwrap(api.DELETE('/api/clinic/logo')), onSuccess: refresh, onError: fail,
+  })
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) add.mutate(file)
+  }
+  return (
+    <Group id="cs-field-logo" title="Логотип" hint="В шапке документов: чек, договор, план лечения, лист приёма.">
+      {logo ? <img className="cs-logo" src={logo} alt="Логотип клиники" /> : <p className="hint">Логотипа нет — в шапке только название, адрес и телефон.</p>}
+      {canEdit && (
+        <div className="cs-photo-add">
+          <label className="btn">
+            {add.isPending ? <><Spinner />Загружаем…</> : logo ? '🖼 Заменить логотип' : '🖼 Загрузить логотип'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Логотип клиники" disabled={add.isPending} onChange={pick} />
+          </label>
+          {logo && <button type="button" className="btn ghost danger" disabled={remove.isPending} onClick={() => remove.mutate()}>Убрать</button>}
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </Group>
   )
 }
 

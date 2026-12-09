@@ -495,3 +495,9 @@
 .print-sheet .day-print-table .nowrap { white-space: nowrap; }
 .print-sheet .day-print-table tr { break-inside: avoid; }
 .print-sheet .day-print-count { margin: 4px 0 0; color: #555; font-size: .9em; }
+
+/* Логотип клиники (V368) слева в шапке; в узком чеке — над названием */
+.print-sheet .doc-head.with-logo { align-items: center; }
+.print-sheet .doc-logo { max-height: 56px; max-width: 160px; object-fit: contain; flex: none; }
+.print-sheet .doc-head.with-logo > div:nth-child(2) { margin-right: auto; }
+.print-sheet.narrow .doc-logo { display: block; margin: 0 auto 4px; max-height: 40px; }
