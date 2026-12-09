@@ -51,7 +51,7 @@ import { marksArrival, nextStep, statusOptions, type Reply } from './statusOptio
 import { NOWHERE_TEXT, useRemind } from './useRemind'
 import { confirmRemind } from './remindAgain'
 import { ReasonSheet } from './ReasonSheet'
-import { REASON_TEXT, reasonLine, type CancelReason } from './cancelReasons'
+import { REASON_TEXT, reasonLine, withNextStep, type CancelReason, type NextStep } from './cancelReasons'
 import { colleagueMarkText, colleagueTimeOf } from './chairTime'
 import { refreshAppointmentData, useAppointmentAction } from './useAppointmentAction'
 import { RatingTools } from '../platform/RatingEdit'
@@ -211,10 +211,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     })
   }
 
-  const setStatus = async (status: Status, opts: { question?: string; undo?: string; reason?: CancelReason | null; note?: string | null } = {}) => {
+  const setStatus = async (status: Status, opts: { question?: string; undo?: string; reason?: CancelReason | null; note?: string | null; next?: NextStep } = {}) => {
     if (opts.question && !await ask(opts.question)) return
     const previous = a.status as Status
-    action.mutate({ kind: 'status', body: { version: a.version, status, reason: opts.reason ?? undefined, reasonNote: opts.note ?? undefined } }, {
+    const next = opts.next && opts.next !== 'NONE' ? opts.next : undefined
+    action.mutate({ kind: 'status', body: { version: a.version, status, reason: opts.reason ?? undefined, reasonNote: opts.note ?? undefined, next } }, {
       onSuccess: () => {
         setUndo(opts.undo ? { label: opts.undo, previous } : null)
         // «Состоялся» — спросить, что из плана лечения сделали сегодня (блок ниже, если есть несделанные этапы)
@@ -655,9 +656,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       </div>
       {reasonFor && (
         <ReasonSheet kind={reasonFor} question={reasonSheet.question} ok={reasonSheet.ok} onClose={() => setReasonFor(null)}
-          onPick={(reason, note) => {
+          onPick={(reason, note, next) => {
             setReasonFor(null)
-            void setStatus(reasonFor, { undo: reasonSheet.undo, reason, note })
+            void setStatus(reasonFor, { undo: withNextStep(reasonSheet.undo, next), reason, note, next })
           }} />
       )}
       {contacts.inviteSheet}

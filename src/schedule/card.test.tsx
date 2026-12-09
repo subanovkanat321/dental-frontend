@@ -79,7 +79,7 @@ test('неявка — окно с причиной; причина в карт�
   const sheet = screen.getByRole('dialog', { name: 'Причина неявки' })
   expect(sheet).toHaveTextContent('Отметить неявку: Бакыт М. не пришёл(ла) на приём?')
   // У неявки «Клиника отменила» не предлагаем
-  expect(within(sheet).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Передумал', 'Заболел', 'Перенёс на другое время', 'Дубль записи', 'Другое'])
+  expect(within(within(sheet).getByRole('radiogroup', { name: 'Причина неявки' })).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Передумал', 'Заболел', 'Перенёс на другое время', 'Дубль записи', 'Другое'])
   await userEvent.click(within(sheet).getByRole('radio', { name: 'Заболел' }))
   expect(within(sheet).getByRole('radio', { name: 'Заболел' })).toHaveAttribute('aria-checked', 'true')
   await userEvent.click(within(sheet).getByRole('button', { name: 'Отметить неявку' }))
@@ -304,7 +304,7 @@ test('приём на завтра — «Пришёл», «В кресле», «
   await userEvent.click(screen.getByRole('menuitemradio', { name: /^Отменён/ }))
   const sheet = screen.getByRole('dialog', { name: 'Причина отмены' })
   expect(sheet).toHaveTextContent('Отменить запись Бакыт М.? Время освободится.')
-  expect(within(sheet).getAllByRole('radio')).toHaveLength(6)
+  expect(within(within(sheet).getByRole('radiogroup', { name: 'Причина отмены' })).getAllByRole('radio')).toHaveLength(6)
   await userEvent.click(within(sheet).getByRole('radio', { name: 'Дубль записи' }))
   await userEvent.click(within(sheet).getByRole('button', { name: 'Отменить запись' }))
   expect(await within(panel).findByText('Запись отменена')).toBeInTheDocument()

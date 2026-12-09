@@ -88,7 +88,9 @@ export function sendAppointmentAction(id: number, action: Action): Promise<Appoi
  */
 const APPOINTMENT_DATA = ['appointments', 'slots', 'counts', 'to-pay', 'debts', 'revenue', 'report', 'stats', 'sources', 'cancel-reasons', 'promo-report', 'salaries', 'earnings', 'patient-card', 'advance', 'waitlist-windows', 'waitlist-fits',
   // Красное число у «Пациенты → Записаны»: заявки к подтверждению (patients/requestCount.ts)
-  'appointment-requests']
+  'appointment-requests',
+  // «Что дальше» при отмене (2026-12-07): задача «Перезвонить» и строка листа ожидания
+  'tasks', 'waitlist']
 
 export function refreshAppointmentData(client: QueryClient, extra: string[] = []): void {
   for (const key of [...APPOINTMENT_DATA, ...extra]) void client.invalidateQueries({ queryKey: [key] })
