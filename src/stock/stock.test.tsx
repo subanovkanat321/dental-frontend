@@ -380,3 +380,45 @@ test('«Удалить материал»: врач — только свой (�
   await waitForSlow(() => expect(removed).toEqual([String(own.id)]))
   vi.restoreAllMocks()
 })
+
+test('«Пересчитать склад»: список с «по учёту», вводят «насчитали», разница видна; на сервер — только заполненные строки', async () => {
+  backend([glove, anesthetic, cotton])
+  const sent: Schemas['SupplyControllerRecount'][] = []
+  server.use(http.post('*/api/supplies/recount', async ({ request }) => {
+    sent.push((await request.json()) as Schemas['SupplyControllerRecount'])
+    return HttpResponse.json({ checked: 2, changed: 1, lost: 2, found: 0 } satisfies Schemas['SupplyServiceRecounted'])
+  }))
+  renderApp()
+  await screen.findByRole('table', { name: 'Материалы' })
+  await userEvent.click(screen.getByRole('button', { name: 'Пересчитать склад' }))
+  const box = screen.getByRole('region', { name: 'Пересчитать склад' })
+  expect(screen.queryByRole('table', { name: 'Материалы' })).not.toBeInTheDocument()
+  const table = within(box).getByRole('table', { name: 'Пересчёт материалов' })
+  expect(within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1]!.textContent))
+    .toEqual(['2 карп.', '0 уп', '12 уп'])
+
+  await userEvent.type(within(box).getByLabelText('Насчитали: Перчатки'), '10')
+  await userEvent.type(within(box).getByLabelText('Насчитали: Анестетик'), '2')
+  expect(table).toHaveTextContent('−2 уп')
+  expect(table).toHaveTextContent('сошлось')
+  await userEvent.click(within(box).getByRole('button', { name: 'Сохранить · 2, разница у 1' }))
+  await waitForSlow(() => expect(sent).toEqual([{ items: [
+    { supplyId: 2, expected: 2, actual: 2 },
+    { supplyId: 1, expected: 12, actual: 10 },
+  ] }]))
+  expect(await within(box).findByRole('status')).toHaveTextContent('Пересчитано: 2. Поправлено: 1 · не нашли 2.')
+})
+
+test('«Пересчитать склад»: пока считали, остаток изменился — 409, текст сервера и «Обновить остатки»', async () => {
+  backend([glove])
+  server.use(http.post('*/api/supplies/recount', () => HttpResponse.json(
+    { status: 409, code: 'recount-changed', detail: 'Пока считали, остаток изменился — «Перчатки»: было 12, стало 11 уп. Обновите список и проверьте эти строки' },
+    { status: 409, headers: { 'Content-Type': 'application/problem+json' } })))
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Пересчитать склад' }))
+  await userEvent.type(screen.getByLabelText('Насчитали: Перчатки'), '9')
+  await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }))
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('было 12, стало 11 уп')
+  expect(within(alert).getByRole('button', { name: 'Обновить остатки' })).toBeInTheDocument()
+})

@@ -8574,6 +8574,34 @@
         }
       }
     },
+    "/api/supplies/recount" : {
+      "post" : {
+        "tags" : [ "supply-controller" ],
+        "operationId" : "recount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyControllerRecount"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyServiceRecounted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/suppliers" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
@@ -32943,6 +32971,54 @@
           }
         },
         "required" : [ "created", "services" ]
+      },
+      "SupplyControllerRecount" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplyServiceCount"
+            }
+          }
+        }
+      },
+      "SupplyServiceCount" : {
+        "properties" : {
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "actual" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "actual", "expected", "supplyId" ]
+      },
+      "SupplyServiceRecounted" : {
+        "properties" : {
+          "checked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "changed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lost" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "found" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "changed", "checked", "found", "lost" ]
       },
       "StaffControllerAddRequest" : {
         "properties" : {

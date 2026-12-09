@@ -27,3 +27,17 @@
 @media (max-width: 760px) {
   .stock-start-actions { bottom: calc(70px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }
 }
+/* «Пересчитать склад» списком (2026-12-09): по учёту, насчитали, разница — та же таблица, что «Заполнить склад» */
+.stock-recount h2 { margin: 0 0 4px; font-size: 1.1rem; }
+.stock-recount-table input { width: 72px; text-align: right; }
+.stock-recount-table td { vertical-align: middle; }
+.stock-recount-table .stock-recount-in, .stock-recount-table .stock-recount-diff { text-align: right; }
+.stock-recount-table td.tone-ok { color: var(--ok-ink); } .stock-recount-table td.tone-bad { color: var(--bad-ink); }
+@media (max-width: 760px) {
+  .card-block .table.stock-recount-table tr { grid-template-columns: auto auto auto; justify-content: start; column-gap: 16px; }
+  .table.stock-recount-table td:first-child { grid-column: 1 / -1; }
+  .table.stock-recount-table td:not(:first-child) { display: flex; align-items: center; gap: 6px; text-align: left; }
+  .table.stock-recount-table td:not(:first-child)::before { float: none; margin: 0; content: attr(data-label); }
+  .table.stock-recount-table td:not(:first-child)::after { content: none; }
+  .stock-recount-table input { width: 64px; }
+}

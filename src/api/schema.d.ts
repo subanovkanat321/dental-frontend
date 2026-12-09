@@ -3204,6 +3204,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/supplies/recount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/suppliers": {
         parameters: {
             query?: never;
@@ -14193,6 +14209,27 @@ export interface components {
             created: number;
             /** Format: int32 */
             services: number;
+        };
+        SupplyControllerRecount: {
+            items?: components["schemas"]["SupplyServiceCount"][];
+        };
+        SupplyServiceCount: {
+            /** Format: int64 */
+            supplyId: number;
+            /** Format: int32 */
+            expected: number;
+            /** Format: int32 */
+            actual: number;
+        };
+        SupplyServiceRecounted: {
+            /** Format: int32 */
+            checked: number;
+            /** Format: int32 */
+            changed: number;
+            /** Format: int32 */
+            lost: number;
+            /** Format: int32 */
+            found: number;
         };
         StaffControllerAddRequest: {
             fullName?: string;
@@ -26718,6 +26755,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplyStarterStarted"];
+                };
+            };
+        };
+    };
+    recount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyControllerRecount"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyServiceRecounted"];
                 };
             };
         };

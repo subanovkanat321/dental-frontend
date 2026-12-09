@@ -13,6 +13,7 @@ import { useHeadSlot } from '../layout/headSlot'
 import { EmptyState } from '../layout/EmptyState'
 import { StockStart } from './StockStart'
 import { StockSettings } from './StockSettings'
+import { StockRecount } from './StockRecount'
 import { takeSupplyToOpen } from '../lib/openSupply'
 import { Select } from '../layout/Select'
 import { Loading } from '../layout/Loading'
@@ -91,6 +92,8 @@ export function StockPage({ me, initialSupply }: {
     return () => window.removeEventListener('hashchange', open)
   }, [])
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // «Пересчитать склад» списком — вместо таблицы материалов, по тому же фильтру «Чей склад»
+  const [recount, setRecount] = useState(false)
 
   const all = supplies.data ?? []
   const text = query.trim().toLowerCase()
@@ -165,6 +168,10 @@ export function StockPage({ me, initialSupply }: {
             <button type="button" className="btn ghost" aria-expanded={settingsOpen} aria-label="Настройки склада"
               title="Настройки склада" onClick={() => setSettingsOpen(!settingsOpen)}>⚙ Настройки</button>
           )}
+          {all.length > 0 && (
+            <button type="button" className="btn" aria-pressed={recount} onClick={() => setRecount(!recount)}
+              title="Посчитать всё на полках и вписать — разница с учётом запишется поправкой «пересчёт»">Пересчитать склад</button>
+          )}
           <button type="button" className="btn primary push" onClick={() => setSide({ kind: 'new' })}
             title="Новая позиция на складе: материал или инструмент, которого ещё нет в списке. Пришла поставка — нажмите на материал в списке → «＋ Пришла поставка»">＋ Новый материал</button>
         </PageHead>
@@ -176,7 +183,10 @@ export function StockPage({ me, initialSupply }: {
         {supplies.error && <p className="error">{supplies.error.message}</p>}
         {/* Пустой склад — «Заполнить склад за минуту» (вместо «типового набора» с выдуманными поставками, 2026-12-03) */}
         {supplies.isSuccess && all.length === 0 && <StockStart me={me} onNew={() => setSide({ kind: 'new' })} />}
-        {all.length > 0 && shown.length === 0 && <EmptyState compact title="Ничего не нашли" />}
+        {recount && all.length > 0 && (
+          <StockRecount supplies={all.filter((s) => owner !== 'shared' || s.doctorId == null)} onClose={() => setRecount(false)} />
+        )}
+        {!recount && all.length > 0 && shown.length === 0 && <EmptyState compact title="Ничего не нашли" />}
         {take.error && <p className="error" role="alert">{take.error.fieldErrors.delta ?? take.error.message}</p>}
         {taken && (
           <div className="undo" role="status">
@@ -185,7 +195,7 @@ export function StockPage({ me, initialSupply }: {
           </div>
         )}
         {giveBack.error && <p className="error" role="alert">{giveBack.error.message}</p>}
-        {shown.length > 0 && (
+        {!recount && shown.length > 0 && (
           <table className="table" aria-label="Материалы">
             <thead>
               <tr>
