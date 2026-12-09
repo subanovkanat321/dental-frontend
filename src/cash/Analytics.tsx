@@ -627,8 +627,8 @@ function CancelReasonsChart({ period, scope }: { period: Period; scope: { doctor
 }
 
 /**
- * «Диагнозы за период» (шаг 3): какие диагнозы МКБ-10 ставили в разделе «Диагноз» заметки — сколько раз и скольким
- * пациентам. Врач видит свои приёмы, руководитель — всю клинику (решает сервер).
+ * «Диагнозы за период» (шаг 3): какие диагнозы МКБ-10 ставили в разделе «Диагноз» заметки — сколько раз, скольким
+ * пациентам и сколько из них предварительных (до снимка, ещё не подтверждены). Врач видит свои приёмы, руководитель — всю клинику (решает сервер).
  */
 function DiagnosesChart({ period, scope }: { period: Period; scope: { doctorId?: number } }) {
   const data = useQuery({
@@ -636,8 +636,12 @@ function DiagnosesChart({ period, scope }: { period: Period; scope: { doctorId?:
     queryFn: () => unwrap(api.GET('/api/diagnoses/report', { params: { query: { from: period.from, to: period.to, ...scope } } })),
   })
   const list = data.data ?? []
-  const rows = list.slice(0, 12).map((r) => ({ name: `${r.code} ${r.title}`, value: r.count, note: `пациентов: ${r.patients}` }))
+  const rows = list.slice(0, 12).map((r) => ({
+    name: `${r.code} ${r.title}`, value: r.count,
+    note: `пациентов: ${r.patients}${r.preliminary ? `, предварительных: ${r.preliminary}` : ''}`,
+  }))
   const total = list.reduce((s, r) => s + r.count, 0)
+  const preliminary = list.reduce((s, r) => s + r.preliminary, 0)
   return (
     <section className="card-block chart" aria-label="Диагнозы за период">
       <h2>Диагнозы {period.label}</h2>
@@ -646,7 +650,7 @@ function DiagnosesChart({ period, scope }: { period: Period; scope: { doctorId?:
           : !rows.length ? <EmptyState compact title="Диагнозов по МКБ-10 за этот период нет">Диагноз ставят в заметке о приёме: раздел «Диагноз» → поиск по МКБ-10.</EmptyState>
             : (
               <>
-                <p className="chart-headline"><b className="num">{total}</b> диагнозов<span className="hint"> · кодов {list.length}</span></p>
+                <p className="chart-headline"><b className="num">{total}</b> диагнозов<span className="hint"> · кодов {list.length}{preliminary > 0 && ` · предварительных ${preliminary}`}</span></p>
                 <HBars rows={rows} label="Диагнозы по МКБ-10" format={(n) => String(n)} />
               </>
             )}

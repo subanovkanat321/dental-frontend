@@ -11287,6 +11287,8 @@ export interface components {
             title?: string;
             /** Format: int32 */
             tooth?: number;
+            /** @description true — предварительный диагноз; нет — окончательный */
+            preliminary?: boolean;
         };
         NoteSections: {
             complaints?: string;
@@ -19509,6 +19511,8 @@ export interface components {
             count: number;
             /** Format: int32 */
             patients: number;
+            /** Format: int32 */
+            preliminary: number;
         };
         DemoControllerRoleChoice: {
             /** @enum {string} */

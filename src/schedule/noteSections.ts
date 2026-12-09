@@ -1,7 +1,7 @@
 import type { Schemas } from '../api/client'
 
 export type Sections = Schemas['NoteSections']
-/** Диагноз по МКБ-10 (шаг 3): код, название из списка, зуб (необязательно). */
+/** Диагноз по МКБ-10 (шаг 3): код, название из списка, зуб (необязательно), «предварительный» (true; нет — окончательный). */
 export type Dx = Schemas['DiagnosisCode']
 
 /** Разделы заметки (V238) по порядку; other — текст вне разделов (прежняя заметка), подпись «Заметка». */
@@ -26,9 +26,9 @@ export function hasText(s: Sections | null | undefined): boolean {
   return !!s && (KEYS.some((k) => (s[k] ?? '').trim() !== '') || (s.diagnosisCodes ?? []).length > 0)
 }
 
-/** «K02.1 Кариес дентина · 36» — чип диагноза. */
+/** «K02.1 Кариес дентина · 36 · предв.» — чип диагноза. */
 export function dxLabel(d: Dx): string {
-  return `${d.code}${d.title ? ` ${d.title}` : ''}${d.tooth != null ? ` · ${d.tooth}` : ''}`
+  return `${d.code}${d.title ? ` ${d.title}` : ''}${d.tooth != null ? ` · ${d.tooth}` : ''}${d.preliminary ? ' · предв.' : ''}`
 }
 
 const dxKey = (d: Dx) => `${d.code}|${d.tooth ?? ''}`
@@ -40,9 +40,10 @@ export function mergeCodes(a: Dx[] | null | undefined, b: Dx[] | null | undefine
   return out
 }
 
-/** «Диагноз: K02.1 Кариес дентина, зуб 36 — текст» — как собирает сервер (NoteSections.diagnosisText). */
+/** «Диагноз: K02.1 Кариес дентина, зуб 36 (предварительный) — текст» — как собирает сервер (NoteSections.diagnosisText). */
 function diagnosisLine(s: Sections): string {
-  const codes = (s.diagnosisCodes ?? []).map((d) => `${d.code}${d.title ? ` ${d.title}` : ''}${d.tooth != null ? `, зуб ${d.tooth}` : ''}`).join('; ')
+  const codes = (s.diagnosisCodes ?? [])
+    .map((d) => `${d.code}${d.title ? ` ${d.title}` : ''}${d.tooth != null ? `, зуб ${d.tooth}` : ''}${d.preliminary ? ' (предварительный)' : ''}`).join('; ')
   const text = (s.diagnosis ?? '').trim()
   return codes && text ? `${codes} — ${text}` : codes || text
 }
@@ -76,7 +77,7 @@ export function cleanSections(s: Sections): Sections {
     if (v) out[k] = v
   }
   const codes = mergeCodes(s.diagnosisCodes, [])
-  if (codes.length) out.diagnosisCodes = codes.map((d) => ({ code: d.code, title: d.title, tooth: d.tooth ?? undefined }))
+  if (codes.length) out.diagnosisCodes = codes.map((d) => ({ code: d.code, title: d.title, tooth: d.tooth ?? undefined, ...(d.preliminary ? { preliminary: true } : {}) }))
   return out
 }
 
@@ -96,6 +97,7 @@ export function asSections(note: string | null | undefined, sections: Sections |
 }
 
 export function sameSections(a: Sections, b: Sections): boolean {
-  const codes = (s: Sections) => (s.diagnosisCodes ?? []).map(dxKey).join(',')
+  // «предв.» тоже правка: сняли отметку — есть что сохранить
+  const codes = (s: Sections) => (s.diagnosisCodes ?? []).map((d) => `${dxKey(d)}|${d.preliminary ? 'p' : ''}`).join(',')
   return KEYS.every((k) => (a[k] ?? '').trim() === (b[k] ?? '').trim()) && codes(a) === codes(b)
 }

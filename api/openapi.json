@@ -25624,6 +25624,10 @@
           "tooth" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "preliminary" : {
+            "type" : "boolean",
+            "description" : "true — предварительный диагноз; нет — окончательный"
           }
         },
         "required" : [ "code" ]
@@ -46428,9 +46432,13 @@
           "patients" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "preliminary" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "code", "count", "patients", "title" ]
+        "required" : [ "code", "count", "patients", "preliminary", "title" ]
       },
       "DemoControllerRoleChoice" : {
         "properties" : {
