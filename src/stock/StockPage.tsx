@@ -21,6 +21,7 @@ import { HelpHint } from '../help/HelpHint'
 import { SectionTitle } from '../layout/section'
 import { useSection } from '../layout/useSection'
 import { rowOpen } from '../lib/rowClick'
+import { expiryOf } from './expiry'
 
 type Me = Schemas['BookingViewsMe']
 type Supply = Schemas['SupplyView']
@@ -48,6 +49,8 @@ export function StockPage({ me, initialSupply }: {
   const { sub, subTitle } = useSection('stock', me)
   const [query, setQuery] = useState('')
   const [lowOnly, setLowOnly] = useState(false)
+  // «Срок годности»: просроченные и истекающие в ближайшие 30 дней (V367)
+  const [expiringOnly, setExpiringOnly] = useState(false)
   const [side, setSide] = useState<Side>(initialSupply ? { kind: 'supply', id: initialSupply } : null)
   const close = useCallback(() => setSide(null), [setSide])
 
@@ -98,10 +101,11 @@ export function StockPage({ me, initialSupply }: {
   const all = supplies.data ?? []
   const text = query.trim().toLowerCase()
   const shown = all
-    .filter((s) => (!lowOnly || s.low) && (!text || s.name?.toLowerCase().includes(text)) && (owner !== 'shared' || s.doctorId == null))
+    .filter((s) => (!lowOnly || s.low) && (!expiringOnly || expiryOf(s.expiresOn)?.soon) && (!text || s.name?.toLowerCase().includes(text)) && (owner !== 'shared' || s.doctorId == null))
     // Заканчивается — сверху: это то, что надо заказать сегодня
     .sort((a, b) => Number(b.low) - Number(a.low) || (a.name ?? '').localeCompare(b.name ?? '', 'ru'))
   const low = all.filter((s) => s.low).length
+  const expiring = all.filter((s) => expiryOf(s.expiresOn)?.soon).length
   const selected = side?.kind === 'supply' ? all.find((s) => s.id === side.id) ?? null : null
 
   const [slot, setSlot] = useHeadSlot()
@@ -163,6 +167,13 @@ export function StockPage({ me, initialSupply }: {
             <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
             Только заканчивается{low ? ` (${low})` : ''}
           </label>
+          {/* Фильтр — когда хоть у одного материала срок близко или прошёл; включён — не прячем, чтобы снять */}
+          {(expiring > 0 || expiringOnly) && (
+            <label className="check">
+              <input type="checkbox" checked={expiringOnly} onChange={(e) => setExpiringOnly(e.target.checked)} />
+              Срок годности{expiring ? ` (${expiring})` : ''}
+            </label>
+          )}
           {/* Один склад / свой у врача, «списывать по норме» и «кто ведёт закупки» — в «⚙ Настройки склада» (2026-12-03) */}
           {me.admin && (
             <button type="button" className="btn ghost" aria-expanded={settingsOpen} aria-label="Настройки склада"
@@ -210,7 +221,8 @@ export function StockPage({ me, initialSupply }: {
             <tbody>
               {shown.map((s: Supply) => (
                 <tr key={s.id} {...rowOpen(() => setSide({ kind: 'supply', id: s.id }), selected?.id === s.id && 'active')}>
-                  <td><button type="button" className="row-link" onClick={() => setSide({ kind: 'supply', id: s.id })}>{s.name}</button></td>
+                  <td><button type="button" className="row-link" onClick={() => setSide({ kind: 'supply', id: s.id })}>{s.name}</button>
+                    <ExpiryNote expiresOn={s.expiresOn} /></td>
                   {/* Остаток 0 и не «заканчивается» — материал из стартового набора, остаток ещё не вносили (сервер: fresh) */}
                   <td className={`nowrap strong ${s.quantity === 0 && !s.low ? 'hint' : s.quantity === 0 ? 'tone-bad' : s.low ? 'tone-wait' : ''}`}>
                     {s.quantity === 0 && !s.low ? 'не внесён' : s.quantity === 0 ? 'закончился' : `${s.quantity} ${s.unit}${s.low ? ' · мало' : ''}`}
@@ -239,4 +251,11 @@ export function StockPage({ me, initialSupply }: {
       )}
     </div>
   )
+}
+
+/** Под названием материала: «просрочен» / «истекает через 12 дней»; далёкий срок в списке не показываем. */
+function ExpiryNote({ expiresOn }: { expiresOn?: string }) {
+  const e = expiryOf(expiresOn)
+  if (!e?.soon) return null
+  return <span className={`supply-expiry small tone-${e.tone}`}>{e.text}</span>
 }

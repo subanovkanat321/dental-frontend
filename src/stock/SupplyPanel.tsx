@@ -13,6 +13,9 @@ import { Fold } from '../layout/Fold'
 import { MoveFields } from './MoveFields'
 import { useStockRefresh as useRefresh, useSupplyMove } from './supplyMove'
 import { OrderFold } from './purchase/OrderFold'
+import { DateInput } from '../layout/DateInput'
+import { EditButton } from '../layout/EditButton'
+import { expiryDate, expiryOf } from './expiry'
 
 type Me = Schemas['BookingViewsMe']
 type Supply = Schemas['SupplyView']
@@ -98,6 +101,7 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
       {s.orderedAt && (s.dismissed
         ? <p className="hint">Убран из списка заказа {shortDate(s.orderedAt)} — вернётся, когда пополните и он снова закончится</p>
         : <p className="hint">Заказан {shortDate(s.orderedAt)}{s.orderedBy ? ` · ${s.orderedBy}` : ''}</p>)}
+      <ExpiryField supply={s} />
 
       <div className="form">
         {/* Что делаем — списание или поставка: у поставки свои поля (сумма, дата), у списания их нет */}
@@ -152,6 +156,7 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
                 <b className={m.delta < 0 ? 'tone-bad' : 'tone-ok'}>{m.delta > 0 ? '+' : '−'}{Math.abs(m.delta)}</b>
                 {' '}{REASONS[m.reason ?? ''] ?? ''}{m.doctorName ? ` · ${m.doctorName}` : ''}
                 {m.costSom != null && !isAssistant(me) && <span> · {somText(m.costSom)}<span className="hint">{unitPrice(m.costSom, m.delta, s.unit)}</span></span>}
+                {m.expiresOn && <span className="hint"> · годен до {expiryDate(m.expiresOn)}</span>}
                 {m.createdAt && <span className="hint"> · {shortDate(m.createdAt, true)}</span>}
               </li>
             ))}
@@ -289,5 +294,45 @@ export function NewSupplyPanel({ me, doctorId, onClose, onCreated }: {
         <button type="submit" className="btn primary" disabled={create.isPending}>Добавить</button>
       </form>
     </aside>
+  )
+}
+
+/**
+ * «Годен до» материала (V367): ближайший срок того, что на полке. Ставит поставка со сроком; здесь — поправить или
+ * снять (партию с ближним сроком израсходовали — впишите срок следующей).
+ */
+function ExpiryField({ supply: s }: { supply: Supply }) {
+  const refresh = useRefresh()
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(s.expiresOn ?? '')
+  const save = useMutation<Supply, ApiError, string | undefined>({
+    mutationFn: (expiresOn) => unwrap(api.PUT('/api/supplies/{id}/expiry', { params: { path: { id: s.id } }, body: { expiresOn } })),
+    onSuccess: () => {
+      setEditing(false)
+      refresh()
+    },
+  })
+  const e = expiryOf(s.expiresOn)
+  if (!editing) {
+    return (
+      <p className="supply-expiry-line">
+        {e ? <span className={`tone-${e.tone}`}>{s.expiresOn && e.soon ? `Годен до ${expiryDate(s.expiresOn)} — ${e.text}` : `Годен до ${expiryDate(s.expiresOn!)}`}</span>
+          : <span className="hint">Срок годности не указан</span>}
+        <EditButton label="Изменить срок годности" onClick={() => { setValue(s.expiresOn ?? ''); setEditing(true) }} />
+      </p>
+    )
+  }
+  return (
+    <form className="form" aria-label="Срок годности" onSubmit={(ev) => { ev.preventDefault(); save.mutate(value || undefined) }}>
+      <label className="field"><span>Годен до</span>
+        <DateInput value={value} onChange={(ev) => setValue(ev.target.value)} />
+      </label>
+      {save.error && <p className="error" role="alert">{save.error.fieldErrors.expiresOn ?? save.error.message}</p>}
+      <div className="row">
+        <button type="submit" className="btn primary" disabled={save.isPending}>Сохранить</button>
+        {s.expiresOn && <button type="button" className="btn" disabled={save.isPending} onClick={() => save.mutate(undefined)}>Снять срок</button>}
+        <button type="button" className="link" onClick={() => setEditing(false)}>Отмена</button>
+      </div>
+    </form>
   )
 }

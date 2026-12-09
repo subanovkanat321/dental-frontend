@@ -41,3 +41,7 @@
   .table.stock-recount-table td:not(:first-child)::after { content: none; }
   .stock-recount-table input { width: 64px; }
 }
+
+/* «Годен до» (V367): под названием в списке и строкой в карточке материала */
+.supply-expiry { display: block; font-weight: 500; }
+.supply-expiry-line { display: flex; align-items: center; gap: 6px; margin: 4px 0; }

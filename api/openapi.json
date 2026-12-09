@@ -329,6 +329,43 @@
         }
       }
     },
+    "/api/supplies/{id}/expiry" : {
+      "put" : {
+        "tags" : [ "supply-controller" ],
+        "operationId" : "expiry",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplyControllerExpiry"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/supplies/settings" : {
       "get" : {
         "tags" : [ "stock-settings-controller" ],
@@ -25633,6 +25670,10 @@
           },
           "dismissed" : {
             "type" : "boolean"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         },
         "required" : [ "id", "low", "minQuantity", "quantity" ]
@@ -25673,6 +25714,14 @@
           }
         },
         "required" : [ "wanted" ]
+      },
+      "SupplyControllerExpiry" : {
+        "properties" : {
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
       },
       "StockSettingsControllerUpdate" : {
         "properties" : {
@@ -33357,6 +33406,10 @@
           "deliveredOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         },
         "required" : [ "delta" ]
@@ -40079,6 +40132,10 @@
           "costSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         },
         "required" : [ "delta" ]
