@@ -1,0 +1,10 @@
+/* Процент врача по разделам прайса (SalarySections.tsx): разбивка в карточке «Зарплаты» и поля в условиях */
+.salary-sections { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); }
+.salary-sections h3 { margin: 0 0 2px; font-size: .9rem; font-weight: 600; }
+.salary-sections ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.salary-sections li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: .9rem; }
+.salary-sections li .hint { font-size: .85rem; }
+.section-percents { display: grid; gap: 8px; }
+.section-percents-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.section-percents-row > span:first-child { flex: 1 1 160px; min-width: 0; }
+.section-percents-row input { width: 88px; }

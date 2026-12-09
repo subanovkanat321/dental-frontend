@@ -11550,6 +11550,11 @@ export interface components {
             doctorId?: number;
             doctorName?: string;
         };
+        SalaryControllerSectionPercent: {
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            percent?: number;
+        };
         SalaryControllerTerms: {
             percent?: number;
             /** Format: int64 */
@@ -11563,6 +11568,7 @@ export interface components {
             /** Format: int32 */
             rentDay?: number;
             percentAfterCosts?: boolean;
+            sections?: components["schemas"]["SalaryControllerSectionPercent"][];
         };
         SalaryControllerSalaryRow: {
             /** Format: int64 */
@@ -11615,6 +11621,18 @@ export interface components {
             materialsSom: number;
             /** Format: int64 */
             percentBaseSom: number;
+            sections?: components["schemas"]["SalaryControllerSection"][];
+        };
+        SalaryControllerSection: {
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            label?: string;
+            percent?: number;
+            own: boolean;
+            /** Format: int64 */
+            revenueSom: number;
+            /** Format: int64 */
+            earnedSom: number;
         };
         TimesheetControllerNormRequest: {
             /** Format: int64 */
