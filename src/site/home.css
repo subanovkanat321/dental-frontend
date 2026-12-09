@@ -75,6 +75,11 @@
 .home-nav-link:hover { color: var(--link) !important; }
 /* «Для клиник» — кнопкой, как «Подключить клинику» (владелец, 2026-11-26) */
 .home-btn.home-nav-link { padding: 0 18px; }
+/* Instagram в шапке — круглая кнопка-значок 44px (палец), цвет текста, наведение — ссылка */
+.home-insta { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none;
+  border-radius: 999px; border: 1px solid var(--separator); background: var(--card); color: var(--text) !important; }
+.home-insta:hover { color: var(--link) !important; }
+.home-insta svg { width: 20px; height: 20px; }
 .home-lang { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--card); border: 1px solid var(--separator); }
 .home-lang button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--hint);
   font: 600 .82rem/1 var(--ui); cursor: pointer; }
@@ -89,6 +94,7 @@
   .home-top-row { gap: 8px; }
   .home-nav { gap: 6px; }
   .home .home-btn.home-nav-link, .home .home-login { min-height: 40px; padding: 0 12px; font-size: .85rem; }
+  .home-insta { width: 40px; height: 40px; }
   .home-lang button { padding: 0 8px; }
 }
 /* Телефон — «Вход» вместо «Вход для клиник»; совсем узкий — знак без подписи «Tish» */
@@ -97,6 +103,8 @@
   .home-narrow { display: inline; }
 }
 @media (max-width: 370px) { .home-brand span { display: none; } }
+/* Совсем узкий телефон: значку Instagram в шапке места нет — он в подвале «Связаться» */
+@media (max-width: 420px) { .home-insta { display: none; } }
 
 /* Первый экран: метка, большой заголовок, поиск; справа — как выглядит выбор времени */
 .home-hero { padding: 28px 0 8px; }
