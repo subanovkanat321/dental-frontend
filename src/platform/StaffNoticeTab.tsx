@@ -17,21 +17,40 @@ export const NOTICE_HEAD = '📣 Уведомление от команды Tish
 /** Сервер принимает не длиннее (StaffNotices.MAX_LENGTH). */
 export const NOTICE_MAX = 1000
 
-const AUDIENCES: { value: Audience; label: string }[] = [
-  { value: 'ALL', label: 'Всем сотрудникам' },
-  { value: 'ADMINS', label: 'Только руководителям' },
+/** Какие клиники: все или одна (её выбирают поиском). */
+type Scope = 'ALL' | 'CLINIC'
+/** Кто в клинике: все сотрудники, только врачи (V370) или только руководители (только для всех клиник). */
+type Who = 'STAFF' | 'DOCTORS' | 'ADMINS'
+
+const SCOPES: { value: Scope; label: string }[] = [
+  { value: 'ALL', label: 'Всем клиникам' },
   { value: 'CLINIC', label: 'Одной клинике' },
 ]
 
+const WHO: { value: Who; label: string }[] = [
+  { value: 'STAFF', label: 'Всем сотрудникам' },
+  { value: 'DOCTORS', label: 'Только врачам' },
+  { value: 'ADMINS', label: 'Только руководителям' },
+]
+
+/** Два выбора на экране → запрос сервера: audience и doctorsOnly. */
+function toRequest(scope: Scope, who: Who): { audience: Audience; doctorsOnly: boolean } {
+  if (who === 'ADMINS') return { audience: 'ADMINS', doctorsOnly: false }
+  return { audience: scope, doctorsOnly: who === 'DOCTORS' }
+}
+
 function audienceText(n: Notice): string {
   if (n.audience === 'ADMINS') return 'руководителям'
-  if (n.audience === 'CLINIC') return n.clinicName ? `клинике «${n.clinicName}»` : 'одной клинике'
-  return 'всем сотрудникам'
+  if (n.audience === 'CLINIC') {
+    const clinic = n.clinicName ? `клинике «${n.clinicName}»` : 'одной клинике'
+    return n.doctorsOnly ? `врачам: ${clinic}` : clinic
+  }
+  return n.doctorsOnly ? 'врачам всех клиник' : 'всем сотрудникам'
 }
 
 /**
- * «Рассылка клиникам → Уведомление всем» (владелец, V342): любой текст сотрудникам клиник — всем, руководителям или
- * одной клинике. Приходит в 🔔 колокольчик CRM и в выбранный сотрудником канал (бот или приложение); пациентам —
+ * «Рассылка клиникам → Уведомление всем» (владелец, V342): любой текст сотрудникам клиник — всем клиникам или одной
+ * (поиск по названию); всем сотрудникам, только врачам (V370) или только руководителям. Приходит в 🔔 колокольчик CRM и в выбранный сотрудником канал (бот или приложение); пациентам —
  * никогда. Сколько получат — считает сервер (подтверждение «Отправить N сотрудникам?»); чаще раза в 2 минуты сервер
  * не даст (429). Справа — как увидит сотрудник и журнал отправленных.
  */
@@ -39,13 +58,16 @@ export function StaffNoticeTab() {
   const client = useQueryClient()
   const clinics = useQuery({ queryKey: ['platform-clinics'], queryFn: () => unwrap(api.GET('/api/platform/clinics')) })
   const [text, setText] = useState('')
-  const [audience, setAudience] = useState<Audience>('ALL')
+  const [scope, setScope] = useState<Scope>('ALL')
+  const [who, setWho] = useState<Who>('STAFF')
   const [clinicId, setClinicId] = useState<number | null>(null)
+  const [query, setQuery] = useState('')
+  const { audience, doctorsOnly } = toRequest(scope, who)
   const ready = audience !== 'CLINIC' || clinicId != null
   const count = useQuery({
-    queryKey: ['staff-notice-count', audience, audience === 'CLINIC' ? clinicId : null],
+    queryKey: ['staff-notice-count', audience, doctorsOnly, audience === 'CLINIC' ? clinicId : null],
     queryFn: () => unwrap(api.GET('/api/platform/staff-notices/count', {
-      params: { query: { audience, clinicId: audience === 'CLINIC' ? clinicId ?? undefined : undefined } },
+      params: { query: { audience, doctorsOnly, clinicId: audience === 'CLINIC' ? clinicId ?? undefined : undefined } },
     })),
     enabled: ready,
   })
@@ -57,7 +79,7 @@ export function StaffNoticeTab() {
   })
   const send = useMutation<Notice, ApiError>({
     mutationFn: () => unwrap(api.POST('/api/platform/staff-notices', {
-      body: { text, audience, clinicId: audience === 'CLINIC' ? clinicId ?? undefined : undefined },
+      body: { text, audience, doctorsOnly, clinicId: audience === 'CLINIC' ? clinicId ?? undefined : undefined },
     })),
     onSuccess: () => {
       setText('')
@@ -66,6 +88,15 @@ export function StaffNoticeTab() {
   })
   // Демо-клинике сервер не шлёт — её и не предлагаем
   const list = (clinics.data ?? []).filter((c) => !c.demo)
+  const q = query.trim().toLowerCase()
+  const shown = q ? list.filter((c) => (c.name ?? '').toLowerCase().includes(q)) : list
+  const chosen = list.find((c) => c.id === clinicId)
+  const pickScope = (next: Scope) => {
+    send.reset()
+    setScope(next)
+    // Руководителей одной клиники сервер отдельно не выбирает — тогда всем её сотрудникам
+    if (next === 'CLINIC' && who === 'ADMINS') setWho('STAFF')
+  }
   const n = count.data?.recipients
   const submit = async () => {
     // Число — свежее, с сервера: за время набора текста сотрудники могли добавиться
@@ -77,7 +108,8 @@ export function StaffNoticeTab() {
   const fieldError = send.error?.fieldErrors.text ?? send.error?.fieldErrors.audience ?? send.error?.fieldErrors.clinicId
   return (
     <>
-      <SubHelp title="Уведомление всем">Придёт сотрудникам клиник — врачам, руководителям, регистратуре, ассистентам — в колокольчик в приложении
+      <SubHelp title="Уведомление всем">Придёт сотрудникам всех клиник или одной — всем (врачам, руководителям, регистратуре, ассистентам)
+        или только врачам — в колокольчик в приложении
         и в бот Tish (или уведомлением в приложение, если сотрудник так выбрал). Пациентам не приходит. Отменить нельзя; не чаще раза в 2 минуты.
         Не пишите сюда данные пациентов.</SubHelp>
       <div className="page-grid broadcast-grid">
@@ -88,17 +120,28 @@ export function StaffNoticeTab() {
               <textarea rows={6} maxLength={NOTICE_MAX} required value={text} placeholder="Например: сегодня в 22:00 обновление, приложение не откроется 5 минут"
                 onChange={(e) => { send.reset(); setText(e.target.value) }} /></label>
             <div className="segments" role="group" aria-label="Кому">
-              {AUDIENCES.map((a) => (
-                <button key={a.value} type="button" aria-pressed={audience === a.value} onClick={() => { send.reset(); setAudience(a.value) }}>{a.label}</button>
+              {SCOPES.map((a) => (
+                <button key={a.value} type="button" aria-pressed={scope === a.value} onClick={() => pickScope(a.value)}>{a.label}</button>
               ))}
             </div>
-            {audience === 'CLINIC' && (
-              <label className="field"><span>Клиника</span>
-                <select value={clinicId ?? ''} onChange={(e) => setClinicId(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">Выберите клинику</option>
-                  {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select></label>
+            {scope === 'CLINIC' && (
+              <>
+                <label className="field"><span>Найти клинику{chosen ? <> · выбрана «{chosen.name}»</> : null}</span>
+                  <input type="search" value={query} placeholder="Название клиники" onChange={(e) => setQuery(e.target.value)} /></label>
+                <div className="checks" role="radiogroup" aria-label="Клиника">
+                  {shown.map((c) => (
+                    <label key={c.id} className="check"><input type="radio" name="notice-clinic" checked={clinicId === c.id}
+                      onChange={() => { send.reset(); setClinicId(c.id) }} /> {c.name}</label>
+                  ))}
+                  {!shown.length && <p className="hint">Ничего не нашлось</p>}
+                </div>
+              </>
             )}
+            <div className="segments" role="group" aria-label="Кто получит">
+              {WHO.filter((w) => scope === 'ALL' || w.value !== 'ADMINS').map((w) => (
+                <button key={w.value} type="button" aria-pressed={who === w.value} onClick={() => { send.reset(); setWho(w.value) }}>{w.label}</button>
+              ))}
+            </div>
             {clinics.error && <p className="error" role="alert">Клиники не загрузились: {clinics.error.message}</p>}
             {count.error && <p className="error" role="alert">{count.error.message}</p>}
             {ready && n != null && (

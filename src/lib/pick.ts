@@ -303,6 +303,7 @@ export const TOPIC_LABELS: [string, string, string][] = [
   ['udalenie-zuba', 'Удаление зуба', 'Тиш жулдуруу'],
   ['lechenie-kanalov', 'Лечение каналов', 'Каналдарды дарылоо'],
   ['implantaciya', 'Имплантация', 'Имплантация'],
+  ['all-on-4', 'All-on-4', 'All-on-4'],
   ['brekety', 'Брекеты', 'Брекеттер'],
   ['detskiy-stomatolog', 'Детский врач', 'Балдар дарыгери'],
   ['koronka-na-zub', 'Коронка', 'Таажы (коронка)'],
@@ -318,7 +319,7 @@ const TOPIC_LABELS_EN: Record<string, string> = {
   'lechenie-kariesa': 'Cavity and filling', 'chistka-zubov': 'Teeth cleaning', 'udalenie-zuba': 'Tooth extraction',
   'lechenie-kanalov': 'Root canal', implantaciya: 'Implants', brekety: 'Braces', 'detskiy-stomatolog': 'Kids’ dentist',
   'koronka-na-zub': 'Crown', 'udalenie-zuba-mudrosti': 'Wisdom tooth', 'otbelivanie-zubov': 'Whitening', viniry: 'Veneers',
-  'snimok-zuba': 'X-ray and CT', 'konsultaciya-stomatologa': 'Consultation',
+  'snimok-zuba': 'X-ray and CT', 'konsultaciya-stomatologa': 'Consultation', 'all-on-4': 'All-on-4',
 }
 
 /** Короткое название услуги на языке страницы; неизвестная — как есть. */

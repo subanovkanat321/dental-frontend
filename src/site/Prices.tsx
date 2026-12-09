@@ -210,5 +210,5 @@ function genitiveOf(page: PricePage): string {
 const GENITIVE: Record<string, string> = {
   'chistka-zubov': 'профессиональную чистку зубов', 'lechenie-kariesa': 'лечение кариеса и пломбу', 'implantaciya': 'имплантацию зубов',
   'koronka-na-zub': 'коронку на зуб', 'konsultaciya-stomatologa': 'консультацию стоматолога', 'detskiy-stomatolog': 'приём детского стоматолога',
-  'lechenie-kanalov': 'лечение каналов зуба',
+  'lechenie-kanalov': 'лечение каналов зуба', 'all-on-4': 'All-on-4 и All-on-6',
 }
