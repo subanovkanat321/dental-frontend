@@ -9,7 +9,7 @@ import { Select } from '../layout/Select'
 import { WEEK, type Weekday } from './texts'
 import { DAYS, onWeekday } from './dayOffHours'
 import type { Chair } from './chairs'
-import { BLOCK_KINDS, BREAK_KINDS, DAY_OFF_KINDS, LEAVE_KINDS, OTHER, titleFor, toRanges, type Kind } from './timeOffTexts'
+import { BLOCK_KINDS, BREAK_KINDS, DAY_OFF_KINDS, LEAVE_KINDS, OTHER, PATTERNS, titleFor, toRanges, worksOn, type Kind } from './timeOffTexts'
 
 type Me = Schemas['BookingViewsMe']
 type Body = Schemas['TimeOffControllerRequest']
@@ -175,9 +175,69 @@ export function NewBreak({ me, onDone, onCancel }: { me: Me; onDone: Done; onCan
   )
 }
 
-/** «＋ Выходной день»: весь день — каждую неделю (каждое воскресенье) или в выбранные даты (праздник). */
+type Pattern = NonNullable<Schemas['TimeOffView']['pattern']>
+
+/** На сколько дней вперёд шаблон графика по умолчанию: три месяца — дальше график обычно пересматривают. */
+const PATTERN_DAYS = 90
+
+/** «10, 12, 14 дек…» — первые рабочие дни по шаблону: проверить глазами, что график тот. */
+function firstWorkDays(pattern: Pattern, from: string, to: string): string {
+  const out: string[] = []
+  for (let d = from; d <= to && out.length < 5; d = addDays(d, 1)) {
+    if (worksOn(pattern, d, from)) out.push(d)
+  }
+  const fmt = (d: string, month: boolean) => new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', ...(month ? { month: 'short' } : {}) })
+    .format(new Date(`${d}T00:00:00Z`))
+  return out.map((d, i) => fmt(d, i === out.length - 1 || d.slice(5, 7) !== out[i + 1]!.slice(5, 7))).join(', ') + (out.length === 5 ? '…' : '')
+}
+
+/**
+ * «Через день / чёт-нечет» (V361 бэкенда): врач работает по шаблону с–по, остальные дни — выходные одной строкой списка
+ * (сервер создаёт их разом, уже закрытые дни пропускает; удаляются тоже разом).
+ */
+function DayOffPattern({ doctorId, onDone, onCancel, segments }: { doctorId?: number; onDone: Done; onCancel: () => void; segments: ReactNode }) {
+  const client = useQueryClient()
+  const [pattern, setPattern] = useState<Pattern>('EVERY_OTHER')
+  const [from, setFrom] = useState(todayIn())
+  const [to, setTo] = useState(addDays(todayIn(), PATTERN_DAYS))
+  const [error, setError] = useState<string | null>(null)
+  const save = useMutation<Schemas['TimeOffView'][], ApiError, void>({
+    mutationFn: () => unwrap(api.POST('/api/time-off/pattern', { body: { doctorId: doctorId!, pattern, firstDay: from, lastDay: to } })),
+    onSuccess: (list) => onDone(`График сохранён: ${list.length} выходных до ${new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' })
+      .format(new Date(`${to}T00:00:00Z`))}`),
+    onSettled: () => client.invalidateQueries({ queryKey: ['time-off'] }),
+  })
+  const submit = () => {
+    if (doctorId == null) return setError('График — у одного врача: выберите, для кого')
+    if (to < from) return setError('«По» — не раньше «с»')
+    setError(null)
+    save.mutate()
+  }
+  return (
+    <FormCard title="Новый выходной день" submit="Сохранить график" onSubmit={submit} onCancel={onCancel}
+      error={error ?? errorText(save.error)} pending={save.isPending}>
+      {segments}
+      <div className="field"><span>Работает</span>
+        <div className="chips-pick" role="group" aria-label="График">
+          {PATTERNS.map(([p, name]) => (
+            <button key={p} type="button" className="chip" aria-pressed={p === pattern} onClick={() => setPattern(p)}>{name}</button>
+          ))}
+        </div>
+      </div>
+      <div className="row">
+        <label className="field"><span>С</span>
+          <DateInput weekday value={from} required onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(addDays(e.target.value, PATTERN_DAYS)) }} /></label>
+        <label className="field"><span>По</span><DateInput weekday value={to} min={from} required onChange={(e) => setTo(e.target.value)} /></label>
+      </div>
+      <p className="hint" role="note">Рабочие дни: {firstWorkDays(pattern, from, to)} — остальные выходные («🗓️ Не по графику»). Часы в рабочие дни — из «Часов работы».</p>
+    </FormCard>
+  )
+}
+
+/** «＋ Выходной день»: весь день — каждую неделю (каждое воскресенье), в выбранные даты (праздник) или по графику через день. */
 export function NewDayOff({ me, onDone, onCancel }: { me: Me; onDone: Done; onCancel: () => void }) {
   const who = useWho(me)
+  const [byPattern, setByPattern] = useState(false)
   const [weekly, setWeekly] = useState(true)
   const [days, setDays] = useState<Weekday[]>(['SUNDAY'])
   const [dates, setDates] = useState<string[]>([todayIn()])
@@ -199,14 +259,21 @@ export function NewDayOff({ me, onDone, onCancel }: { me: Me; onDone: Done; onCa
     setError(null)
     save.mutate(bodies)
   }
+  const segments = (
+    <>
+      {who.field}
+      <div className="segments" role="group" aria-label="Когда">
+        <button type="button" aria-pressed={weekly && !byPattern} onClick={() => { setByPattern(false); setWeekly(true) }}>Каждую неделю</button>
+        <button type="button" aria-pressed={!weekly && !byPattern} onClick={() => { setByPattern(false); setWeekly(false); if (kind === DAY_OFF_KINDS[0]) setKind(DAY_OFF_KINDS[1]!) }}>Одна дата / праздник</button>
+        <button type="button" aria-pressed={byPattern} onClick={() => setByPattern(true)}>Через день / чёт-нечет</button>
+      </div>
+    </>
+  )
+  if (byPattern) return <DayOffPattern doctorId={who.doctorId} onDone={onDone} onCancel={onCancel} segments={segments} />
   return (
     <FormCard title="Новый выходной день" submit="Добавить выходной" onSubmit={submit} onCancel={onCancel}
       error={error ?? errorText(save.error)} pending={save.isPending || (weekly && days.length > 0 && !useful.length)}>
-      {who.field}
-      <div className="segments" role="group" aria-label="Когда">
-        <button type="button" aria-pressed={weekly} onClick={() => setWeekly(true)}>Каждую неделю</button>
-        <button type="button" aria-pressed={!weekly} onClick={() => { setWeekly(false); if (kind === DAY_OFF_KINDS[0]) setKind(DAY_OFF_KINDS[1]!) }}>Одна дата / праздник</button>
-      </div>
+      {segments}
       {weekly && <Weekdays value={days} onChange={(d) => { setError(null); setDays(d) }} />}
       {idle.map((d) => (
         <p key={d} className="hint" role="note">{onWeekday(d)} {who.name ?? 'клиника'} и так не работает ({who.name ? 'часы работы' : 'часы клиники'}){useful.length ? ' — этот день пропустим' : ''}</p>

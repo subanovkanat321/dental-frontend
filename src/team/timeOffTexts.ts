@@ -83,9 +83,30 @@ export function datesText(first?: string, last?: string): string {
   return a.month === b.month ? `${a.day}–${b.dayMonth}` : `${a.dayMonth} – ${b.dayMonth}`
 }
 
+/** Шаблоны графика врача (V361 бэкенда): по каким дням работает — остальные дни периода выходные. */
+export const PATTERNS: [NonNullable<TimeOff['pattern']>, string, string][] = [
+  ['EVERY_OTHER', 'Через день', 'через день'],
+  ['EVEN', 'Чётные числа', 'по чётным числам'],
+  ['ODD', 'Нечётные числа', 'по нечётным числам'],
+]
+
+/** Рабочий ли день по шаблону: «через день» — от первого дня периода (он рабочий). */
+export function worksOn(pattern: NonNullable<TimeOff['pattern']>, day: string, from: string): boolean {
+  const n = Number(day.slice(8, 10))
+  if (pattern === 'EVEN') return n % 2 === 0
+  if (pattern === 'ODD') return n % 2 === 1
+  return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) % 2 === 0
+}
+
 /** «Каждую пятницу, 12:00–14:00», «Каждое воскресенье, весь день», «12–20 ноября». */
 function whenOf(items: TimeOff[]): string {
   const t = items[0]!
+  // Шаблон графика: «Работает через день, выходные 2–30 апреля»
+  if (t.series) {
+    const days = items.map((i) => i.firstDay ?? '').sort()
+    const how = PATTERNS.find(([p]) => p === t.pattern)?.[2] ?? 'по графику'
+    return `Работает ${how}, выходные ${datesText(days[0], days.at(-1))}`
+  }
   const hours = t.startTime && t.endTime ? `${t.startTime.slice(0, 5)}–${t.endTime.slice(0, 5)}` : 'весь день'
   if (t.weekday) return `${weekdaysText(items.map((i) => i.weekday!))}, ${hours}`
   const days = datesText(t.firstDay, t.lastDay)
@@ -98,19 +119,21 @@ export function timeOffWhen(t: TimeOff): string {
 }
 
 /** Строка списка: записи с разными днями недели, но одним временем и названием — вместе (обед пн–пт — пять записей). */
-export type Row = { ids: number[]; first: TimeOff; when: string; weekdays: Weekday[] }
+export type Row = { ids: number[]; first: TimeOff; when: string; weekdays: Weekday[]; series?: string }
 
 export function rowsOf(list: TimeOff[]): Row[] {
   const groups = new Map<string, TimeOff[]>()
   for (const t of list) {
-    const key = t.weekday ? ['w', t.doctorId ?? '', t.startTime ?? '', t.endTime ?? '', t.title ?? '', t.emoji ?? ''].join('|') : `id|${t.id}`
+    const key = t.series ? `s|${t.series}`
+      : t.weekday ? ['w', t.doctorId ?? '', t.startTime ?? '', t.endTime ?? '', t.title ?? '', t.emoji ?? ''].join('|') : `id|${t.id}`
     groups.set(key, [...(groups.get(key) ?? []), t])
   }
   // Сначала еженедельные (по первому дню недели и времени), потом по датам
   const sortKey = (t: TimeOff) => t.weekday ? `0|${t.startTime ?? ''}|${ORDER.indexOf(t.weekday)}` : `1|${t.firstDay ?? ''}|${t.startTime ?? ''}`
   return [...groups.values()].map((items) => {
-    const sorted = [...items].sort((a, b) => byWeek(a.weekday, b.weekday))
-    return { ids: sorted.map((i) => i.id), first: sorted[0]!, when: whenOf(sorted), weekdays: sorted.flatMap((i) => (i.weekday ? [i.weekday] : [])) }
+    const sorted = [...items].sort((a, b) => byWeek(a.weekday, b.weekday) || (a.firstDay ?? '').localeCompare(b.firstDay ?? ''))
+    return { ids: sorted.map((i) => i.id), first: sorted[0]!, when: whenOf(sorted), weekdays: sorted.flatMap((i) => (i.weekday ? [i.weekday] : [])),
+      series: sorted[0]!.series ?? undefined }
   }).sort((a, b) => sortKey(a.first).localeCompare(sortKey(b.first)))
 }
 

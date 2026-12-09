@@ -160,6 +160,43 @@ test('«＋ Выходной день» → «Одна дата / праздни
   expect(within(list).getByText('🎉 Нооруз')).toBeInTheDocument()
 })
 
+test('«＋ Выходной день» → «Через день / чёт-нечет»: график одним запросом, одна строка списка, удаляется целиком', async () => {
+  const state = backend()
+  const asked: Schemas['TimeOffControllerPatternRequest'][] = []
+  const deleted: string[] = []
+  server.use(
+    http.post('*/api/time-off/pattern', async ({ request }) => {
+      const body = (await request.json()) as Schemas['TimeOffControllerPatternRequest']
+      asked.push(body)
+      const made: TimeOff[] = ['2099-05-02', '2099-05-04'].map((d, i) => ({ id: 200 + i, doctorId: body.doctorId, firstDay: d, lastDay: d,
+        title: 'Не по графику', emoji: '🗓️', series: 'a1b2c3d4-0000-4000-8000-000000000001', pattern: body.pattern }))
+      state.list = [...state.list, ...made]
+      return HttpResponse.json(made, { status: 201 })
+    }),
+    http.delete('*/api/time-off/series/:series', ({ params }) => {
+      deleted.push(String(params.series))
+      state.list = state.list.filter((t) => t.series !== params.series)
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const user = await openTab()
+  await user.click(screen.getByRole('button', { name: '＋ Выходной день' }))
+  await user.click(within(screen.getByRole('form', { name: 'Новый выходной день' })).getByRole('button', { name: 'Через день / чёт-нечет' }))
+  const form = screen.getByRole('form', { name: 'Новый выходной день' })
+  await user.click(within(form).getByRole('button', { name: 'Нечётные числа' }))
+  expect(within(form).getByRole('note')).toHaveTextContent(/^Рабочие дни: /)
+  await user.click(within(form).getByRole('button', { name: 'Сохранить график' }))
+  expect(await screen.findByText(/График сохранён: 2 выходных/)).toBeInTheDocument()
+  expect(asked).toEqual([{ doctorId: 1, pattern: 'ODD', firstDay: todayIn(), lastDay: addDays(todayIn(), 90) }])
+  const list = await screen.findByRole('list', { name: 'Выходные дни' })
+  expect(lines(list)).toEqual(['Работает по нечётным числам, выходные 2–4 мая — 🗓️ Не по графику'])
+
+  await user.click(within(list).getByRole('button', { name: 'Удалить: Не по графику' }))
+  await waitForSlow(() => expect(deleted).toEqual(['a1b2c3d4-0000-4000-8000-000000000001']))
+  expect(state.deleted).toEqual([])
+})
+
 test('«＋ Отпуск / больничный»: период дат, тип чипом = название, без времени', async () => {
   const state = backend()
   const user = await openTab()
