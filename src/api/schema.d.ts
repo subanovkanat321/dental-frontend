@@ -2996,6 +2996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/time-off/pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pattern"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/time-off/block": {
         parameters: {
             query?: never;
@@ -10756,6 +10772,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/time-off/series/{series}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteSeries"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/managers/{telegramId}": {
         parameters: {
             query?: never;
@@ -14181,6 +14213,22 @@ export interface components {
             blocking?: boolean;
             /** Format: int64 */
             chairId?: number;
+            /** Format: uuid */
+            series?: string;
+            /** @enum {string} */
+            pattern?: "EVERY_OTHER" | "EVEN" | "ODD";
+        };
+        TimeOffControllerPatternRequest: {
+            /** Format: int64 */
+            doctorId: number;
+            /** @enum {string} */
+            pattern?: "EVERY_OTHER" | "EVEN" | "ODD";
+            /** Format: date */
+            firstDay?: string;
+            /** Format: date */
+            lastDay?: string;
+            title?: string;
+            emoji?: string;
         };
         TimeOffControllerBlockRequest: {
             /** Format: int64 */
@@ -26455,6 +26503,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimeOffView"];
+                };
+            };
+        };
+    };
+    pattern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeOffControllerPatternRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeOffView"][];
                 };
             };
         };
@@ -39393,6 +39465,26 @@ export interface operations {
             header?: never;
             path: {
                 id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series: string;
             };
             cookie?: never;
         };

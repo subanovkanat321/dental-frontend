@@ -44,9 +44,11 @@ export function TimeOffTab({ me }: { me: Me }) {
   // Кресло — общее у врачей: занимают и освобождают его руководитель и регистратура
   const canDelete = (t: Schemas['TimeOffView']) => Boolean(me.admin || (t.chairId != null ? me.reception
     : t.doctorId != null && (me.reception || t.doctorId === me.doctorId)))
-  const remove = useMutation<unknown, ApiError, number[]>({
-    mutationFn: async (ids) => {
-      for (const id of ids) await unwrap(api.DELETE('/api/time-off/{id}', { params: { path: { id } } }))
+  const remove = useMutation<unknown, ApiError, Row>({
+    mutationFn: async (r) => {
+      // Шаблон графика (V361 бэкенда) — одним запросом, сколько бы в нём ни было выходных
+      if (r.series) return unwrap(api.DELETE('/api/time-off/series/{series}', { params: { path: { series: r.series } } }))
+      for (const id of r.ids) await unwrap(api.DELETE('/api/time-off/{id}', { params: { path: { id } } }))
     },
     onSettled: () => client.invalidateQueries({ queryKey: ['time-off'] }),
   })
@@ -70,7 +72,7 @@ export function TimeOffTab({ me }: { me: Me }) {
         </div>
         {editor && canDelete(t) && (
           <button type="button" className="btn small ghost" aria-label={`Удалить: ${t.title}`} disabled={remove.isPending}
-            onClick={() => void ask(`Удалить «${t.title}» (${r.when})?`).then((ok) => ok && remove.mutate(r.ids))}>Удалить</button>
+            onClick={() => void ask(`Удалить «${t.title}» (${r.when})?`).then((ok) => ok && remove.mutate(r))}>Удалить</button>
         )}
       </li>
     )

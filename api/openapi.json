@@ -7992,6 +7992,37 @@
         }
       }
     },
+    "/api/time-off/pattern" : {
+      "post" : {
+        "tags" : [ "time-off-controller" ],
+        "operationId" : "pattern",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimeOffControllerPatternRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TimeOffView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/time-off/block" : {
       "post" : {
         "tags" : [ "time-off-controller" ],
@@ -24493,6 +24524,26 @@
         }
       }
     },
+    "/api/time-off/series/{series}" : {
+      "delete" : {
+        "tags" : [ "time-off-controller" ],
+        "operationId" : "deleteSeries",
+        "parameters" : [ {
+          "name" : "series",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/platform/managers/{telegramId}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
@@ -32906,9 +32957,44 @@
           "chairId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "series" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pattern" : {
+            "type" : "string",
+            "enum" : [ "EVERY_OTHER", "EVEN", "ODD" ]
           }
         },
         "required" : [ "id" ]
+      },
+      "TimeOffControllerPatternRequest" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pattern" : {
+            "type" : "string",
+            "enum" : [ "EVERY_OTHER", "EVEN", "ODD" ]
+          },
+          "firstDay" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lastDay" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "emoji" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId" ]
       },
       "TimeOffControllerBlockRequest" : {
         "properties" : {
