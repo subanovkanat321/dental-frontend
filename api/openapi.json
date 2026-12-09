@@ -20280,6 +20280,52 @@
         }
       }
     },
+    "/api/plans/expensive" : {
+      "get" : {
+        "tags" : [ "plan-state-controller" ],
+        "operationId" : "expensive",
+        "parameters" : [ {
+          "name" : "minSom",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 150000
+          }
+        }, {
+          "name" : "quietDays",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanStatesExpensiveBoard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/timeline" : {
       "get" : {
         "tags" : [ "timeline-controller" ],
@@ -42575,6 +42621,98 @@
           }
         },
         "required" : [ "assigned", "scans", "signed" ]
+      },
+      "PlanStatesExpensive" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastVisit" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "invitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastContact" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "silentDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "booked" : {
+            "type" : "boolean"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "quiet" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "booked", "done", "leftSom", "patientId", "quiet", "silentDays", "total", "totalSom" ]
+      },
+      "PlanStatesExpensiveBoard" : {
+        "properties" : {
+          "plans" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanStatesExpensive"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quiet" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quietDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "minSom", "quiet", "quietDays", "total", "totalSom" ]
       },
       "PatientTimelineItem" : {
         "properties" : {

@@ -8516,6 +8516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/expensive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expensive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/timeline": {
         parameters: {
             query?: never;
@@ -18001,6 +18017,47 @@ export interface components {
             /** Format: date-time */
             remindedAt?: string;
             admins?: components["schemas"]["AgreementsAdminChannels"];
+        };
+        PlanStatesExpensive: {
+            /** Format: int64 */
+            patientId: number;
+            fullName?: string;
+            /** @enum {string} */
+            status?: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
+            /** Format: int32 */
+            totalSom: number;
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: date-time */
+            lastVisit?: string;
+            /** Format: date-time */
+            invitedAt?: string;
+            /** Format: date-time */
+            lastContact?: string;
+            /** Format: int32 */
+            silentDays: number;
+            booked: boolean;
+            /** Format: int64 */
+            doctorId?: number;
+            doctor?: string;
+            quiet: boolean;
+        };
+        PlanStatesExpensiveBoard: {
+            plans?: components["schemas"]["PlanStatesExpensive"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            totalSom: number;
+            /** Format: int32 */
+            quiet: number;
+            /** Format: int32 */
+            minSom: number;
+            /** Format: int32 */
+            quietDays: number;
         };
         PatientTimelineItem: {
             key: string;
@@ -36215,6 +36272,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformInfoInfo"];
+                };
+            };
+        };
+    };
+    expensive: {
+        parameters: {
+            query?: {
+                minSom?: number;
+                quietDays?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatesExpensiveBoard"];
                 };
             };
         };
