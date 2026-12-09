@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { api, unwrap } from '../api/client'
 import { changeOf } from '../lib/compare'
 import { somText } from '../lib/time'
+import { MonthGoal } from './MonthGoal'
 import './monthForecast.css'
 
 const MONTH = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'long' })
@@ -49,6 +50,11 @@ export function MonthForecastTile() {
           note={<><span className={`tone-${vsLast.tone}`}>{vsLast.text}</span> к прошлому месяцу</>} />
         <Tile title={`Прошлый месяц (${prev})`} value={somText(f.lastMonthSom)} note="весь месяц" />
       </ul>
+      <MonthGoal f={f} />
+      {/* Прогноз ниже прошлого месяца — сразу куда нажать, чтобы заполнить пустые дни, а не только цифра */}
+      {f.forecastSom < f.lastMonthSom && f.fillDays > 0 && (
+        <p className="small forecast-act">Впереди дней с пустыми окнами: {f.fillDays}. <a href="#/patients/comeback">Позвать пациентов снова ›</a></p>
+      )}
       <details className="forecast-how">
         <summary>Как считали прогноз</summary>
         <p className="hint small" aria-label="Формула прогноза">

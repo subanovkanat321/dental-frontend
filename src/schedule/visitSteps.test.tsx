@@ -79,6 +79,13 @@ test('по шагам: полоска из пяти шагов, «Анамнез
   expect(within(bar).getByRole('button', { name: /^3\. Зубы/ })).toHaveAttribute('aria-current', 'step')
   expect(within(panel).getByRole('region', { name: 'Зубы этого приёма' })).toBeVisible()
   expect(within(panel).queryByRole('textbox', { name: 'Жалобы' })).toBeNull()
+
+  // «Услуги ›» внизу — к следующему шагу без прокрутки к полоске; на «Итоге» кнопки «дальше» нет
+  await userEvent.click(within(panel).getByRole('button', { name: 'Услуги ›' }))
+  expect(within(bar).getByRole('button', { name: /^4\. Услуги/ })).toHaveAttribute('aria-current', 'step')
+  await userEvent.click(within(panel).getByRole('button', { name: 'Итог ›' }))
+  expect(within(bar).getByRole('button', { name: /^5\. Итог/ })).toHaveAttribute('aria-current', 'step')
+  expect(within(panel).queryByRole('button', { name: /^(Анамнез|Осмотр|Зубы|Услуги|Итог) ›$/ })).toBeNull()
 })
 
 test('«Сохранить работу» сохраняет черновик заметки тем же PUT; на «Итоге» — ещё и «Приём состоялся»', async () => {

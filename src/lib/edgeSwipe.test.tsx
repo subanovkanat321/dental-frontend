@@ -130,7 +130,20 @@ test('Telegram: свайп от края — на iPhone, на Android — не�
   }
 })
 
-test('без открытых слоёв жест ничего не делает', async () => {
-  render(<p>Расписание</p>)
-  expect(() => swipe(screen.getByText('Расписание'), 5, 300, 100)).not.toThrow()
+test('без открытых слоёв и без истории (первый экран приложения) жест ничего не делает', async () => {
+  vi.spyOn(window.history, 'length', 'get').mockReturnValue(1)
+  const back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+  render(<main><p>Расписание</p></main>)
+  swipe(screen.getByText('Расписание'), 5, 300, 100)
+  await settle()
+  expect(back).not.toHaveBeenCalled()
+})
+
+test('без открытых слоёв, но с историей (подраздел «Клиника → Рабочее время») — назад по истории адресов', async () => {
+  vi.spyOn(window.history, 'length', 'get').mockReturnValue(3)
+  const back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+  render(<main><p>Рабочее время</p></main>)
+  swipe(screen.getByText('Рабочее время'), 24, 300, 100)
+  await settle()
+  expect(back).toHaveBeenCalledTimes(1)
 })

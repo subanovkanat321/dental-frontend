@@ -54,6 +54,14 @@ button.shift-line { cursor: pointer; }
 .sched-line { display: grid; gap: 2px; padding: 10px 4px; border-radius: var(--r-sm); }
 .sched-list > li.mine .sched-line { background: var(--accent-soft); }
 .sched-sum { font-size: .92rem; }
+/* Телефон: неделя полоской из 7 дней (WorkSchedule PeopleList) */
+.sched-days { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.sched-days > li { display: grid; justify-items: center; gap: 1px; padding: 4px 0 5px; border-radius: 8px; background: var(--accent-soft);
+  color: var(--text); font-size: .82rem; line-height: 1.15; }
+.sched-days > li.off { background: var(--sunken); color: var(--faint); }
+.sched-days > li.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.sched-days .sched-day { font-size: .7rem; color: var(--hint); font-weight: 600; }
+.sched-line.by-clinic .sched-days > li:not(.off) { background: var(--sunken); color: var(--hint); font-style: italic; }
 .sched-line.by-clinic .sched-sum { color: var(--faint); font-style: italic; }
 .sched-list .sched-edit { padding: 4px 0 14px; }
 /* Неделя по датам: прокрутка вбок — только у таблицы; первая колонка (кто) прилипает слева */
@@ -113,3 +121,14 @@ button.shift-line { cursor: pointer; }
   .clinic-hours-line .weekdays { flex: 1 1 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
   .clinic-hours-line .weekdays .day { min-width: 0; padding: 0; height: 40px; }
 }
+
+/* «Неделя по датам» на телефоне: день кнопками, люди этого дня строками (WorkSchedule WeekGrid) */
+.sched-phone { display: grid; gap: 10px; }
+.sched-phone-days .chip.today { box-shadow: inset 0 0 0 1px var(--accent); }
+.sched-phone-title { margin: 4px 0 0; font-size: 1rem; }
+.sched-phone-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sched-phone-list > li { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.sched-phone-list > li.mine { background: var(--accent-soft); }
+.sched-phone-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sched-phone-cell .shift-chip { font-size: .95rem; }
+.sched-phone-cell .shift-add { width: auto; padding: 8px 12px; opacity: 1; color: var(--link); font: inherit; font-size: .92rem; }

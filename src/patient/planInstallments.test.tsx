@@ -39,3 +39,12 @@ test('план по ссылке: «График платежей» — даты
   await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(await screen.findByRole('region', { name: 'Төлөм графиги' })).toHaveTextContent('төлөндү')
 })
+
+test('план по ссылке: «Что это за лечение» — объяснение врача первым блоком; нет текста — блока нет', async () => {
+  window.history.replaceState(null, '', `/plan#${TOKEN}`)
+  server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json({ ...PLAN, explanation: 'Сначала импланты — опора, через 3–4 месяца постоянный протез.' })))
+  render(<PlanPage />)
+  expect(await screen.findByRole('region', { name: 'Что это за лечение' })).toHaveTextContent('через 3–4 месяца постоянный протез')
+  await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  expect(await screen.findByRole('region', { name: 'Бул кандай дарылоо' })).toBeInTheDocument()
+})

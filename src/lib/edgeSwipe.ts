@@ -11,7 +11,8 @@ import { telegram } from './telegram'
  * Жест: палец лёг не дальше EDGE от левого края и пошёл вправо (больше, чем по вертикали). Слой
  * едет за пальцем, под ним затемнение; отпустили дальше порога — слой закрывается, раньше — возвращается.
  */
-const EDGE = 20
+// 28, а не 20: у края iPhone с чехлом палец редко ложится в первые 20 px (владелец 2026-12-09: «свайп назад не работает»)
+const EDGE = 28
 /** Порог закрытия: 70 px или 35% ширины экрана — что меньше */
 const CLOSE_PX = 70
 const CLOSE_PART = 0.35
@@ -66,17 +67,30 @@ function clear(el: HTMLElement | null) {
   el.style.boxShadow = ''
 }
 
+/**
+ * Открытых слоёв нет (раздел, подраздел: «Клиника → Рабочее время», «Пациенты → Без бота») — назад по истории
+ * адресов приложения, как в Safari. На первом экране приложения шага назад нет — жест не начинаем.
+ */
+function canGoBack(): boolean {
+  return backDepth() > 0 || window.history.length > 1
+}
+
+function back() {
+  if (backDepth() > 0) closeTopLayer()
+  else window.history.back()
+}
+
 function settle(el: HTMLElement | null, close: boolean) {
   if (!el || reducedMotion()) {
     clear(el)
-    if (close) closeTopLayer()
+    if (close) back()
     return
   }
   el.style.transition = 'transform .18s ease-out, box-shadow .18s ease-out'
   el.style.transform = close ? 'translateX(100%)' : 'translateX(0)'
   el.style.boxShadow = close ? '0 0 0 100vmax rgba(0, 0, 0, 0)' : ''
   setTimeout(() => {
-    if (close) closeTopLayer()
+    if (close) back()
     // Слой закрыт и убран — стили уйдут вместе с ним; остался (общая рабочая область, «не выходить») — на место
     requestAnimationFrame(() => clear(el))
   }, 180)
@@ -89,7 +103,7 @@ function touchOf(e: TouchEvent, id: number): Touch | undefined {
 
 function onStart(e: TouchEvent) {
   g = null
-  if (e.touches.length !== 1 || backDepth() === 0 || !edgeSwipeWanted()) return
+  if (e.touches.length !== 1 || !canGoBack() || !edgeSwipeWanted()) return
   const t = e.touches[0]!
   if (t.clientX > EDGE) return
   const target = e.target instanceof Element ? e.target : null

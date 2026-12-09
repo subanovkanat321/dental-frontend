@@ -54,6 +54,9 @@ function audienceText(n: Notice): string {
  * никогда. Сколько получат — считает сервер (подтверждение «Отправить N сотрудникам?»); чаще раза в 2 минуты сервер
  * не даст (429). Справа — как увидит сотрудник и журнал отправленных.
  */
+/** Сколько клиник показать без поиска */
+const CLINICS_SHOWN = 8
+
 export function StaffNoticeTab() {
   const client = useQueryClient()
   const clinics = useQuery({ queryKey: ['platform-clinics'], queryFn: () => unwrap(api.GET('/api/platform/clinics')) })
@@ -89,8 +92,10 @@ export function StaffNoticeTab() {
   // Демо-клинике сервер не шлёт — её и не предлагаем
   const list = (clinics.data ?? []).filter((c) => !c.demo)
   const q = query.trim().toLowerCase()
-  const shown = q ? list.filter((c) => (c.name ?? '').toLowerCase().includes(q)) : list
+  const found = q ? list.filter((c) => (c.name ?? '').toLowerCase().includes(q)) : list
   const chosen = list.find((c) => c.id === clinicId)
+  // Клиник много — без поиска не стена радиокнопок: первые, а выбранная — всегда на виду
+  const shown = found.length > CLINICS_SHOWN ? [...found.slice(0, CLINICS_SHOWN), ...(chosen && !found.slice(0, CLINICS_SHOWN).includes(chosen) ? [chosen] : [])] : found
   const pickScope = (next: Scope) => {
     send.reset()
     setScope(next)
@@ -102,7 +107,9 @@ export function StaffNoticeTab() {
     // Число — свежее, с сервера: за время набора текста сотрудники могли добавиться
     const fresh = (await count.refetch()).data?.recipients ?? n
     if (fresh == null) return
-    if (await ask(`Отправить ${staffDative(fresh)}?`, { ok: 'Отправить' })) send.mutate()
+    // Одной клинике — с её названием: в списке похожих имён легко промахнуться
+    const where = audience === 'CLINIC' && chosen ? ` клиники «${chosen.name}»` : ''
+    if (await ask(`Отправить ${staffDative(fresh)}${where}?`, { ok: 'Отправить' })) send.mutate()
   }
   const sent = history.data ?? []
   const fieldError = send.error?.fieldErrors.text ?? send.error?.fieldErrors.audience ?? send.error?.fieldErrors.clinicId
@@ -134,7 +141,9 @@ export function StaffNoticeTab() {
                       onChange={() => { send.reset(); setClinicId(c.id) }} /> {c.name}</label>
                   ))}
                   {!shown.length && <p className="hint">Ничего не нашлось</p>}
+                  {found.length > CLINICS_SHOWN && <p className="hint small">Ещё {found.length - CLINICS_SHOWN} — начните вводить название</p>}
                 </div>
+                {clinicId == null && <p className="hint small">Выберите клинику — тогда можно отправить</p>}
               </>
             )}
             <div className="segments" role="group" aria-label="Кто получит">

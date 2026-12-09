@@ -1,8 +1,29 @@
 /* Плитки «Выручка месяца и прогноз»: формула — под ними, по нажатию */
 .forecast-how { margin-top: 8px; }
+.forecast-act { margin: 8px 0 0; }
 .forecast-how summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
 @media (max-width: 760px) {
   .month-forecast .survey-tiles.tile-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .month-forecast .survey-tile.hero { grid-column: 1 / -1; order: -1; }
   .month-forecast .survey-tile .hint { overflow-wrap: anywhere; }
+  /* «1 180 000 сом» в половине ширины телефона не вылезает за плитку */
+  .month-forecast .survey-tile:not(.hero) > b.num { font-size: clamp(1.05rem, 5.2vw, 1.5rem); }
+}
+
+/* «Цель месяца» под плитками (MonthGoal): полоса — получено, засечка — прогноз */
+.month-goal { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--separator); }
+.month-goal.empty { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.month-goal-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; flex-wrap: wrap; }
+.month-goal-line .btn { white-space: nowrap; }
+.month-goal-bar { position: relative; height: 10px; border-radius: 5px; background: var(--sunken); }
+.month-goal-fill { display: block; height: 100%; border-radius: 5px; background: var(--chart-1); }
+.month-goal-forecast { position: absolute; top: -3px; width: 2px; height: 16px; margin-left: -1px; background: var(--text); }
+.month-goal-verdict { margin: 6px 0 0; font-size: .92rem; }
+.month-goal.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.month-goal.form label { display: grid; gap: 4px; }
+.month-goal.form input { width: 100%; }
+.month-goal-buttons { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.month-goal.form .error { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 480px) {
+  .month-goal.form { grid-template-columns: 1fr; }
 }

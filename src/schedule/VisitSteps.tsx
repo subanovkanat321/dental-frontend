@@ -79,6 +79,7 @@ export function VisitSteps({ appointment: a, before, note, after, prices, phone,
     : 'Заметка, анкета и назначения — одной кнопкой; зубы и услуги сохраняются сразу'
   const part = NOTE_PART[step]
   const index = STEPS.findIndex(([k]) => k === step)
+  const next = STEPS[index + 1]
 
   return (
     <WorkSaveContext.Provider value={registry}>
@@ -108,8 +109,12 @@ export function VisitSteps({ appointment: a, before, note, after, prices, phone,
         {STEPS.map(([key]) => after[key] != null && <div key={key} className="visit-step-part" hidden={key !== step}>{after[key]}</div>)}
       </section>
       <div className={phone ? 'appt-bar visit-save' : 'visit-save'} role="group" aria-label="Сохранить работу">
-        <button type="button" className="btn primary visit-save-main" disabled={saving || finishing} onClick={() => void save()}>
-          {saving ? 'Сохраняем…' : 'Сохранить работу'}</button>
+        <div className="visit-save-row">
+          <button type="button" className="btn primary visit-save-main" disabled={saving || finishing} onClick={() => void save()}>
+            {saving ? 'Сохраняем…' : 'Сохранить работу'}</button>
+          {/* Дальше — без прокрутки к полоске шагов наверху (на телефоне она уезжает за экран); черновики шагов не теряются */}
+          {next && <button type="button" className="btn visit-save-next" onClick={() => go(next[0])}>{next[1]} ›</button>}
+        </div>
         {message
           ? <p className={message.ok ? 'tone-ok small visit-save-hint' : 'error small visit-save-hint'} role={message.ok ? 'status' : 'alert'}>{message.text}</p>
           : <p className="hint small visit-save-hint">{hint}</p>}

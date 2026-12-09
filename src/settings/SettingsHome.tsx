@@ -78,7 +78,7 @@ function ServicesRow() {
 function AutoReminders({ admin }: { admin: boolean }) {
   const client = useQueryClient()
   const current = useQuery<Auto, ApiError>({ queryKey: AUTO_KEY, queryFn: () => unwrap(api.GET('/api/clinic/auto-reminders')) })
-  const save = useMutation<Auto, ApiError, { enabled: boolean; hour?: number; prepTip?: boolean; aftercareTips?: boolean; twoDays?: boolean }>({
+  const save = useMutation<Auto, ApiError, { enabled: boolean; hour?: number; prepTip?: boolean; aftercareTips?: boolean; twoDays?: boolean; anamnesis?: boolean; installmentReminders?: boolean }>({
     mutationFn: (body) => unwrap(api.PUT('/api/clinic/auto-reminders', { body })),
     onSuccess: (now) => client.setQueryData(AUTO_KEY, now),
   })
@@ -88,6 +88,8 @@ function AutoReminders({ admin }: { admin: boolean }) {
   const prepTip = save.isPending && save.variables.prepTip != null ? save.variables.prepTip : v?.prepTip
   const aftercare = save.isPending && save.variables.aftercareTips != null ? save.variables.aftercareTips : v?.aftercareTips
   const twoDays = save.isPending && save.variables.twoDays != null ? save.variables.twoDays : v?.twoDays
+  const anamnesis = save.isPending && save.variables.anamnesis != null ? save.variables.anamnesis : v?.anamnesis
+  const installments = save.isPending && save.variables.installmentReminders != null ? save.variables.installmentReminders : v?.installmentReminders
   const time = (h: number, m = 0) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
   return (
     <section className="settings-group" aria-label="Напоминания пациентам">
@@ -143,6 +145,24 @@ function AutoReminders({ admin }: { admin: boolean }) {
               </span>
               <input type="checkbox" role="switch" className="switch" checked={Boolean(aftercare)} disabled={!admin || save.isPending}
                 aria-label="Советы по уходу после лечения" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), aftercareTips: e.target.checked })} />
+            </label>
+            {/* «Анкета до визита» (V390 бэкенда): ссылка «Подписать дома» на анкету сама после подтверждения онлайн-записи */}
+            <label className="toggle-row">
+              <span className="toggle-row-text">
+                <strong>Анкета до визита</strong>
+                <span className="hint">После подтверждения онлайн-записи бот пришлёт пациенту ссылку на анкету о здоровье — он заполнит её дома, ответы будут в карточке. Кто заполнял анкету за последний год, не получит.</span>
+              </span>
+              <input type="checkbox" role="switch" className="switch" checked={Boolean(anamnesis)} disabled={!admin || save.isPending}
+                aria-label="Анкета до визита" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), anamnesis: e.target.checked })} />
+            </label>
+            {/* Платёж по рассрочке (V393 бэкенда): накануне даты из графика в плане — только сумма и дата */}
+            <label className="toggle-row">
+              <span className="toggle-row-text">
+                <strong>Напоминать о платеже по рассрочке</strong>
+                <span className="hint">Накануне даты из графика платежей бот пишет пациенту сумму и дату — без услуг и диагнозов. Один раз на платёж, только пациентам в боте.</span>
+              </span>
+              <input type="checkbox" role="switch" className="switch" checked={Boolean(installments)} disabled={!admin || save.isPending}
+                aria-label="Напоминать о платеже по рассрочке" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), installmentReminders: e.target.checked })} />
             </label>
             {!enabled && <p className="reminder-warning" role="status">Бот сам не напоминает — нажимайте «Напомнить» в карточке приёма.</p>}
             {!admin && <p className="hint small">Меняет руководитель клиники.</p>}

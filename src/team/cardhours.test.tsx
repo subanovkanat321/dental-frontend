@@ -142,3 +142,24 @@ test('«Услуги врача» → «Только выбранные»: га�
   await user.click(label)
   expect(tooth).toBeChecked()
 })
+
+test('телефон: «Кто когда работает» — полоска из 7 дней под именем (часы столбиком, выходной — «—»)', async () => {
+  const before = window.matchMedia
+  window.matchMedia = ((query: string) => ({ matches: query.includes('max-width'), media: query, onchange: null,
+    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+  try {
+    backend()
+    window.location.hash = '/clinic/hours'
+    renderApp()
+    const list = await screen.findByRole('list', { name: 'Обычная неделя' })
+    const days = await within(list).findByRole('list', { name: 'Пн–Чт, Сб 9–22' })
+    const cells = days.querySelectorAll(':scope > li')
+    expect(cells).toHaveLength(7)
+    expect(cells[0]).toHaveTextContent('Пн922')
+    expect(cells[4]).toHaveClass('off')
+    expect(cells[4]).toHaveTextContent('Пт—')
+  } finally {
+    window.matchMedia = before
+    window.location.hash = ''
+  }
+})

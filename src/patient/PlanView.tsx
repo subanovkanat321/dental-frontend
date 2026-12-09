@@ -65,6 +65,13 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
       <h1>{t('planTitle')}</h1>
       {plan.forName && <p className="hint">{t('planFor', { name: plan.forName })}</p>}
       <p className="hint">{[plan.clinicName, plan.doctorName ? t('planDoctor', { name: plan.doctorName }) : null].filter(Boolean).join(' · ')}</p>
+      {/* «Что это за лечение» (V390): объяснение простыми словами — врач проверил и сохранил его с «показать пациенту» */}
+      {plan.explanation && (
+        <section className="plan-view-explain" aria-label={t('planExplain')}>
+          <h2>💬 {t('planExplain')}</h2>
+          <p>{plan.explanation}</p>
+        </section>
+      )}
       {choosing && (
         <>
           <p className="plan-view-intro">{t('planVariants')}</p>

@@ -68,10 +68,13 @@ function SellForm({ a, onDone, onCancel }: { a: Appointment; onDone: (list: Sale
     queryKey: ['goods-options', a.id],
     queryFn: () => unwrap(api.GET('/api/appointments/{id}/goods/options', { params: { path: { id: a.id } } })),
   })
-  const [supplyId, setSupplyId] = useState<number | null>(null)
+  const [chosenId, setSupplyId] = useState<number | null>(null)
   const [qty, setQty] = useState('1')
   const [method, setMethod] = useState<Method>(a.paymentMethod === 'TRANSFER' || a.paymentMethod === 'CARD' ? a.paymentMethod : 'CASH')
   const goods = options.data ?? []
+  // Один товар в наличии — он и выбран: на стойке не надо открывать список ради одной строки
+  const inStock = goods.filter((g) => g.quantity > 0)
+  const supplyId = chosenId ?? (inStock.length === 1 ? inStock[0]!.id : null)
   const picked = goods.find((g) => g.id === supplyId)
   const n = Number(qty || 0)
   const sell = useMutation<Sale[], ApiError>({
@@ -103,7 +106,7 @@ function SellForm({ a, onDone, onCancel }: { a: Appointment; onDone: (list: Sale
       {picked && n > 0 && <p className="salary-preview" aria-label="Сумма товара">{picked.name} × {n} = <b className="num">{somText(picked.priceSom * n)}</b>
         <span className="hint small"> — отдельно от оплаты приёма, в процент врача не входит</span></p>}
       {sell.error && <p className="error" role="alert">{Object.values(sell.error.fieldErrors)[0] ?? sell.error.message}</p>}
-      <button type="submit" className="btn primary" disabled={sell.isPending || !picked || n < 1}>Продать</button>
+      <button type="submit" className="btn primary" disabled={sell.isPending || !picked || n < 1}>{picked && n > 0 ? `Продать — ${somText(picked.priceSom * n)}` : 'Продать'}</button>
       <button type="button" className="link" onClick={onCancel}>Отмена</button>
     </form>
   )
