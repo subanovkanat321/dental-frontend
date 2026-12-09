@@ -5210,6 +5210,34 @@
         }
       }
     },
+    "/api/clinic/festive" : {
+      "put" : {
+        "tags" : [ "festive-settings-controller" ],
+        "operationId" : "updateFestive",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FestiveSettingsControllerFestiveView"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FestiveSettingsControllerFestiveView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/discounts" : {
       "get" : {
         "tags" : [ "discount-controller" ],
@@ -9442,6 +9470,53 @@
         }
       }
     },
+    "/api/platform/staff-notices" : {
+      "get" : {
+        "tags" : [ "staff-notice-controller" ],
+        "operationId" : "history",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StaffNoticesNotice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "staff-notice-controller" ],
+        "operationId" : "send_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffNoticeControllerNoticeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffNoticesNotice"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/reviews/{id}/rating/reset" : {
       "post" : {
         "tags" : [ "public-review-controller" ],
@@ -10999,7 +11074,7 @@
     "/api/patients/{patientId}/plan/send" : {
       "post" : {
         "tags" : [ "plan-message-controller" ],
-        "operationId" : "send_1",
+        "operationId" : "send_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -11138,7 +11213,7 @@
       },
       "post" : {
         "tags" : [ "plan-offer-controller" ],
-        "operationId" : "send_2",
+        "operationId" : "send_3",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -11223,7 +11298,7 @@
     "/api/patients/{patientId}/lessons/{topic}/send" : {
       "post" : {
         "tags" : [ "lesson-controller" ],
-        "operationId" : "send_3",
+        "operationId" : "send_4",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -11354,7 +11429,7 @@
     "/api/patients/{patientId}/files/{fileId}/send" : {
       "post" : {
         "tags" : [ "file-link-controller" ],
-        "operationId" : "send_4",
+        "operationId" : "send_5",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -12878,7 +12953,7 @@
     "/api/patient-groups/send" : {
       "post" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "send_5",
+        "operationId" : "send_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13846,7 +13921,7 @@
     "/api/finance/month-report/send" : {
       "post" : {
         "tags" : [ "month-report-controller" ],
-        "operationId" : "send_6",
+        "operationId" : "send_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15818,7 +15893,7 @@
     "/api/appointments/{id}/visit-report/send" : {
       "post" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "send_7",
+        "operationId" : "send_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16263,7 +16338,7 @@
     "/api/appointments/{id}/send-bundle" : {
       "post" : {
         "tags" : [ "visit-bundle-controller" ],
-        "operationId" : "send_8",
+        "operationId" : "send_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16362,7 +16437,7 @@
       },
       "post" : {
         "tags" : [ "review-link-controller" ],
-        "operationId" : "send_9",
+        "operationId" : "send_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16555,7 +16630,7 @@
     "/api/appointments/{id}/receipt/send" : {
       "post" : {
         "tags" : [ "receipt-controller" ],
-        "operationId" : "send_10",
+        "operationId" : "send_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16956,7 +17031,7 @@
     "/api/appointments/{id}/care-memo/send" : {
       "post" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "send_11",
+        "operationId" : "send_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16986,7 +17061,7 @@
     "/api/appointments/{id}/brave/send" : {
       "post" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "send_12",
+        "operationId" : "send_13",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18548,7 +18623,7 @@
     "/api/supplies/{id}/history" : {
       "get" : {
         "tags" : [ "supply-controller" ],
-        "operationId" : "history",
+        "operationId" : "history_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19208,6 +19283,41 @@
                 "schema" : {
                   "type" : "string",
                   "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/staff-notices/count" : {
+      "get" : {
+        "tags" : [ "staff-notice-controller" ],
+        "operationId" : "count_2",
+        "parameters" : [ {
+          "name" : "audience",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ALL", "ADMINS", "CLINIC" ]
+          }
+        }, {
+          "name" : "clinicId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffNoticesCount"
                 }
               }
             }
@@ -19954,7 +20064,7 @@
     "/api/patients/{patientId}/teeth/history" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "history_1",
+        "operationId" : "history_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -21081,7 +21191,7 @@
     "/api/patient-questions/new-count" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "count_2",
+        "operationId" : "count_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22315,7 +22425,7 @@
     "/api/clinic/opinions/count" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "count_3",
+        "operationId" : "count_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -29508,6 +29618,9 @@
           "kidsRecallMonths" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "festiveOff" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -30005,6 +30118,13 @@
           }
         },
         "required" : [ "on" ]
+      },
+      "FestiveSettingsControllerFestiveView" : {
+        "properties" : {
+          "off" : {
+            "type" : "boolean"
+          }
+        }
       },
       "DiscountControllerRequest" : {
         "properties" : {
@@ -32768,6 +32888,67 @@
           }
         },
         "required" : [ "clinicId" ]
+      },
+      "StaffNoticeControllerNoticeRequest" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "audience" : {
+            "type" : "string",
+            "enum" : [ "ALL", "ADMINS", "CLINIC" ]
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "StaffNoticesNotice" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "audience" : {
+            "type" : "string",
+            "enum" : [ "ALL", "ADMINS", "CLINIC" ]
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "sentByMe" : {
+            "type" : "boolean"
+          },
+          "recipients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "telegram" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "app" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "app", "audience", "id", "recipients", "sentAt", "sentByMe", "telegram", "text" ]
       },
       "PublicReviewControllerReset" : {
         "properties" : {
@@ -38010,6 +38191,9 @@
           },
           "instagram" : {
             "type" : "string"
+          },
+          "festiveOff" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]
@@ -39777,6 +39961,19 @@
             "format" : "date-time"
           }
         }
+      },
+      "StaffNoticesCount" : {
+        "properties" : {
+          "recipients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "telegram" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "recipients", "telegram" ]
       },
       "PublicReviewControllerPlatformList" : {
         "properties" : {

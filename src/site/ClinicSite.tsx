@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { LangSwitch } from './LangSwitch'
 import { SiteHeader } from './SiteHeader'
+import { Festive } from '../lib/Festive'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { clinicCode, getJson, initials, channelSlug, promoCode, useSiteLang, withChannel, withPromo, type ClinicPage, type SiteDoctor, type SiteLang } from './web'
 import { cityName } from '../lib/clinicSearch'
@@ -268,6 +269,8 @@ export function ClinicSite() {
   const contact = { name, whatsapp: d.whatsapp, telegramUrl: d.settingUp ? null : telegramUrl, phones: d.phones, hours: d.hours, instagram: d.instagram, mapUrl: d.mapUrl }
   return (
     <main className={`site-page clinic-site${siteColorSuffix(d.profile?.siteColor)}`} ref={pageRef}>
+      {/* Новогоднее оформление с 20.12 по 10.01; руководитель может выключить для сайта клиники («О клинике») */}
+      <Festive clinicOff={d.festiveOff} />
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cs-header">
         <div className="cs-wrap cs-header-row">

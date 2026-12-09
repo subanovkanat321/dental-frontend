@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
 import { LOGGED_OUT, loginConfig, WEB_CONFIG_KEY, webConfig } from '../api/client'
+import { Festive } from '../lib/Festive'
+import { festiveHidden, newYearGreeting } from '../lib/season'
 import { isLoginPath } from '../lib/route'
 import { telegram } from '../lib/telegram'
 import { InstallHint } from '../pwa/InstallHint'
@@ -66,12 +68,16 @@ export function Login() {
   }
   const config = loginConfig(bot.data)
   const viaTelegram = !!config?.telegramLogin && !telegram()
+  // Праздничное слово под Тишкой — в те же даты, что гирлянда; скрыл оформление у себя — и его нет
+  const greeting = festiveHidden() ? null : newYearGreeting()
   return (
     <div className="center login staff-login">
+      <Festive />
       <div className="login-card">
         {/* Компьютер (от 900px) — две колонки: слева Тишка и о Tish, справа Telegram и форма; телефон — одной колонкой, как был */}
         <div className="login-intro">
           <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="Тишка — талисман Tish" width={147} height={140} />
+          {greeting && <p className="login-festive">🎄 {greeting}</p>}
           {loggedOut && <LoggedOutHint onClose={() => setLoggedOut(false)} />}
           <h1>Вход для клиники</h1>
           <p className="login-lead">{LEAD}</p>

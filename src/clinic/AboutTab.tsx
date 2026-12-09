@@ -16,6 +16,7 @@ import { BookingLinks } from './BookingLinks'
 import { ClinicSiteSettings, MySite } from './ClinicSiteSettings'
 import { PhoneInput } from './PhoneInput'
 import { PhoneListInput } from './PhoneListInput'
+import { FestiveSetting } from './FestiveSetting'
 import { SetupChecklist } from './SetupChecklist'
 import { hoursText } from './setupSteps'
 import { phoneText } from '../team/texts'
@@ -49,6 +50,7 @@ export function AboutTab({ me }: { me: Me }) {
       <ClinicSiteSettings canEdit={canEditPrices(me)} code={clinic.data.code ?? null} page={clinic.data.code ? `${window.location.origin}/c/${clinic.data.code}` : null} />
       {clinic.data.code && <BookingLinks clinicCode={clinic.data.code} />}
       {me.admin && <DepositSettings />}
+      <FestiveSetting canEdit={me.admin} clinic={clinic.data} />
     </>
   )
 }
