@@ -1,6 +1,8 @@
 import type { Dentition } from './dentition'
 import { ToothFormula } from './ToothFormula'
 import { ToothFigure, ToothLegendItem } from './ToothGlyph'
+import type { PlanWorkTexts, ToothWork } from './planKinds'
+import { PlanWorkLegend } from './PlanWorkLegend'
 import type { Surface, ToothEndo, ToothState } from './toothStates'
 
 /** Зуб на рисунке плана: номер, состояние с карты и поверхности. */
@@ -20,6 +22,8 @@ export type PlanFormulaTexts = {
   endo?: (e: Exclude<ToothEndo, 'NONE'>) => string
   /** Подпись зуба для скринридера сверх номера и состояния: этапы плана */
   extra?: (n: number) => string | null
+  /** Легенда работы по плану (пациенту — ru/ky); нет — по-русски */
+  work?: PlanWorkTexts
 }
 
 /**
@@ -32,8 +36,10 @@ export type PlanFormulaTexts = {
  * @param chartTeeth что отмечено на карте — сменному прикусу решить, где ещё молочный; по умолчанию {@code teeth}
  * @param onSelect есть — зубы в рамке становятся кнопками (план пациента: нажал — подсветить этапы)
  * @param selectable какие ещё зубы — кнопки, кроме зубов в рамке («Мои зубы» пациента: у зуба есть история визитов)
+ * @param work работа по плану по зубам (planKinds): есть — зуб рисуется «каким станет» (план красным, сделанное с ✓),
+ *   легенда — виды работы вместо «в плане лечения»
  */
-export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, texts, selected, onSelect, selectable, className = '' }: {
+export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, texts, selected, onSelect, selectable, className = '', work }: {
   dentition: Dentition
   teeth: readonly PlanTooth[]
   chartTeeth?: readonly PlanTooth[]
@@ -43,9 +49,11 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
   onSelect?: (n: number) => void
   selectable?: ReadonlySet<number>
   className?: string
+  work?: ReadonlyMap<number, ToothWork>
 }) {
   const byNumber = new Map(teeth.map((t) => [t.number, t]))
-  const used = [...new Set(teeth.map((t) => t.state).filter((s): s is ToothState => !!s && s !== 'HEALTHY'))]
+  // Состояния в легенде — у зубов, нарисованных «как есть»: зуб плана нарисован по лечению, его объясняет легенда работы
+  const used = [...new Set(teeth.filter((t) => !work?.has(t.number)).map((t) => t.state).filter((s): s is ToothState => !!s && s !== 'HEALTHY'))]
   const charted = chartTeeth.map((t) => ({ number: t.number, state: t.state ?? undefined }))
   return (
     <section className={`plan-chart ${className}`.trim()} aria-label={texts.title}>
@@ -56,7 +64,7 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
         const label = [String(n), state !== 'HEALTHY' ? texts.state(state) : null, inPlan ? (texts.plannedLabel ?? texts.planned) : null, texts.extra?.(n) ?? null]
           .filter(Boolean).join(' · ')
         const cls = `tooth plan-chart-tooth${inPlan ? ' planned' : ''}${selected === n ? ' selected' : ''}`
-        const figure = <ToothFigure number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} endo={t?.endo} />
+        const figure = <ToothFigure number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} endo={t?.endo} work={work?.get(n)} />
         return onSelect && (inPlan || selectable?.has(n)) ? (
           <button key={n} type="button" className={cls} data-state={state} aria-label={label} aria-pressed={selected === n}
             onClick={() => onSelect(n)}>{figure}</button>
@@ -69,8 +77,9 @@ export function PlanFormula({ dentition, teeth, chartTeeth = teeth, planned, tex
         {texts.endo && (['PULP_REMOVED', 'CANALS_FILLED'] as const).filter((e) => teeth.some((t) => t.endo === e)).map((e) => (
           <ToothLegendItem key={e} state="HEALTHY" endo={e} label={texts.endo!(e)} />
         ))}
-        {planned.size > 0 && <span className="plan-chart-key"><span className="plan-chart-box" aria-hidden="true" /> {texts.planned}</span>}
+        {planned.size > 0 && !work && <span className="plan-chart-key"><span className="plan-chart-box" aria-hidden="true" /> {texts.planned}</span>}
       </p>
+      {work && <PlanWorkLegend work={work} texts={texts.work} />}
     </section>
   )
 }

@@ -8,7 +8,9 @@ import { dateOf, somText } from '../lib/time'
 import type { T } from './i18n'
 import { PlanProgress } from './care/PlanProgress'
 import { showsProgress } from './care/progress'
+import { PlanWorkLegend } from '../medical/PlanWorkLegend'
 import { PatientArch, PatientViewSwitch } from './PlanArch'
+import { patientWork, planWorkTexts } from './planWork'
 import './planView.css'
 
 type Plan = Schemas['PlanOffersPatientPlan']
@@ -320,6 +322,9 @@ function PlanTeeth({ chart, stages, t, selected, onSelect }: {
   const charted = [...teeth, ...(chart.permanent ?? []).map((number) => ({ number }))]
   const dentition = chart.dentition ?? 'PERMANENT'
   const many = stages.length > 1
+  // Зуб нарисован «каким станет»: коронка, имплант, каналы, пломба — красным цветом плана
+  const work = patientWork(stages)
+  const workTexts = planWorkTexts(t)
   const extra = (n: number) => (stagesOf.get(n)?.length ? stagesOf.get(n)!.map((st) => t('planChartStages', { n: st })).join(', ') : null)
   return (
     <div className="plan-view-teeth">
@@ -335,15 +340,18 @@ function PlanTeeth({ chart, stages, t, selected, onSelect }: {
               const inPlan = planned.has(n)
               const st = stagesOf.get(n) ?? []
               const label = [t('planTooth', { n }), inPlan ? t('planChartPlanned') : null, inPlan ? extra(n) : null].filter(Boolean).join(' · ')
-              return { label, planned: inPlan, stage: inPlan && many && st.length ? Math.min(...st) : null, tappable: inPlan }
+              return { label, planned: inPlan, stage: inPlan && many && st.length ? Math.min(...st) : null, tappable: inPlan, work: work.get(n) }
             }} />
-          <p className="plan-chart-legend">
-            <span className="plan-chart-key"><span className={many ? 'plan-arch-dot' : 'plan-arch-square'} aria-hidden="true">{many ? '1' : ''}</span> {many ? t('planArchStage') : t('planChartPlanned')}</span>
-          </p>
+          <PlanWorkLegend work={work} texts={workTexts} />
+          {many && (
+            <p className="plan-chart-legend">
+              <span className="plan-chart-key"><span className="plan-arch-dot" aria-hidden="true">1</span> {t('planArchStage')}</span>
+            </p>
+          )}
         </section>
       ) : (
         <PlanFormula dentition={dentition} teeth={teeth} chartTeeth={charted} planned={planned}
-          selected={selected} onSelect={onSelect}
+          selected={selected} onSelect={onSelect} work={work}
           texts={{
             title: t('planChart'),
             planned: t('planChartPlanned'),
@@ -351,6 +359,7 @@ function PlanTeeth({ chart, stages, t, selected, onSelect }: {
             endo: (e) => t(`tooth${e}`),
             jaws: [t('planChartUpper'), t('planChartLower')],
             extra,
+            work: workTexts,
           }} />
       )}
       {selected != null && planned.has(selected) ? <ToothSteps n={selected} stages={stages} t={t} onClose={() => onSelect(selected)} />

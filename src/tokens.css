@@ -270,6 +270,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   --tooth-selected: #2F6BD8; --tooth-selected-soft: #EAF1FD;
   --tooth-crown: #F3D9A4; --tooth-crown-line: #9A6A12;
   --tooth-metal: #C5D0D3; --tooth-metal-line: #5F7378; --tooth-treat: #C77700;
+  --tooth-work: #D3301F; --tooth-done: #1E8A4C;
 }
 :root[data-theme=dark] {
   --tooth-enamel: #DDE7E6; --tooth-root: #A9BABB; --tooth-line: #DDE7E6;
@@ -278,7 +279,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   --tooth-endo: #B394F0; --tooth-plan: #D9A55A; --tooth-progress: #F2B04D; --tooth-record: #5EA2F2;
   --tooth-selected: #6FA0F5; --tooth-selected-soft: #172C4A;
   --tooth-crown: #E9C47A; --tooth-crown-line: #FFD58A;
-  --tooth-metal: #8FA2A7; --tooth-metal-line: #C9D6D8; --tooth-treat: #F2C46D;
+  --tooth-metal: #8FA2A7; --tooth-metal-line: #C9D6D8; --tooth-treat: #F2C46D; --tooth-work: #FF7B6B; --tooth-done: #4CC67E;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
@@ -288,7 +289,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   --tooth-endo: #B394F0; --tooth-plan: #D9A55A; --tooth-progress: #F2B04D; --tooth-record: #5EA2F2;
   --tooth-selected: #6FA0F5; --tooth-selected-soft: #172C4A;
     --tooth-crown: #E9C47A; --tooth-crown-line: #FFD58A;
-    --tooth-metal: #8FA2A7; --tooth-metal-line: #C9D6D8; --tooth-treat: #F2C46D;
+    --tooth-metal: #8FA2A7; --tooth-metal-line: #C9D6D8; --tooth-treat: #F2C46D; --tooth-work: #FF7B6B; --tooth-done: #4CC67E;
   }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

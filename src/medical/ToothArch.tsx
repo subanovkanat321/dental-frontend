@@ -3,6 +3,7 @@ import { memo, useCallback, useId, useMemo, useRef, useState, type KeyboardEvent
 import { hapticTick } from '../lib/telegram'
 import { layoutJaw, TOP_BOX, type ArchJaw, type ArchTooth } from './archLayout'
 import { isPrimaryTooth, LOWER_ROW, toothAt, UPPER_ROW, type Dentition } from './dentition'
+import { afterPlan, type PlanPart, type ToothWork } from './planKinds'
 import { useTeethView } from './teethView'
 import { hasCanals, hasSurfaces, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import { isUpperJaw, spriteIndex, spriteShape, SPRITE_COUNT, TOP_CELL, TOP_URL, useSpritesOk } from './toothSprites'
@@ -40,6 +41,8 @@ export type ArchInfo = {
   highlight?: boolean
   /** нельзя нажать (план только для просмотра — зуб без этапов) */
   disabled?: boolean
+  /** работа по плану (planKinds): зуб рисуем «каким станет» — несделанное красным, сделанное обычным цветом и ✓ */
+  work?: ToothWork | null
 }
 
 export type ArchJawView = 'upper' | 'lower' | 'both'
@@ -321,6 +324,7 @@ function ArchToothView({ t, info, picked, active, photo, pressed, tabbable, setR
   onClick: () => void; onPointerDown: (e: ReactPointerEvent) => void; onKeyDown: (e: KeyboardEvent) => void; onFocus: () => void
 }) {
   const state = info.state ?? 'HEALTHY'
+  const drawn = info.work ? afterPlan(state, info.endo, info.work) : null
   // Касательная вдоль дуги — пометки плана и записей по бокам номера
   const tx = -t.ny, ty = t.nx
   return (
@@ -332,7 +336,8 @@ function ArchToothView({ t, info, picked, active, photo, pressed, tabbable, setR
       <g transform={`translate(${t.x} ${t.y}) rotate(${t.angle})`}>
         {(picked || active) && <ellipse className="arch-halo" rx={t.w / 2 + 1.5} ry={t.d / 2 + 1.5} />}
         <g transform={t.mirror ? 'scale(-1 1)' : undefined}>
-          <ArchGlyph n={t.n} w={t.w} d={t.d} state={state} surfaces={info.surfaces} endo={info.endo} photo={photo} />
+          <ArchGlyph n={t.n} w={t.w} d={t.d} state={drawn?.state ?? state} surfaces={info.surfaces} endo={drawn ? drawn.endo : info.endo}
+            photo={photo} plan={drawn?.parts} />
         </g>
       </g>
       {(picked || active) && <rect className="arch-num-pill" x={t.lx - 3} y={t.ly - 2.05} width={6} height={4.1} rx={2.05} />}
@@ -341,6 +346,12 @@ function ArchToothView({ t, info, picked, active, photo, pressed, tabbable, setR
         <rect className={`arch-plan ${info.plan}`} data-plan={info.plan} x={t.lx - tx * 3.3 - 0.9} y={t.ly - ty * 3.3 - 0.9} width={1.8} height={1.8} rx={0.35} />
       )}
       {info.records && <circle className="arch-records" cx={t.lx + tx * 3.3} cy={t.ly + ty * 3.3} r={0.8} />}
+      {drawn?.done && (
+        <g className="arch-done" data-part="done" aria-hidden="true">
+          <circle cx={t.lx + t.nx * 3} cy={t.ly + t.ny * 3} r={1.2} />
+          <path d={`M${t.lx + t.nx * 3 - 0.6} ${t.ly + t.ny * 3}l.45 .5.85-.95`} />
+        </g>
+      )}
       {info.note && <circle className="arch-note" cx={t.lx + t.nx * 2.8} cy={t.ly + t.ny * 2.8} r={0.7} />}
       {info.count ? (
         <g className="arch-count-badge" aria-hidden="true">
@@ -412,8 +423,10 @@ function SchemaTooth({ n, w, d, outlineOnly }: { n: number; w: number; d: number
  * Зуб сверху с пометками состояния — в «родной» системе картинки: у верхнего зуба щёчная сторона вверху и
  * мезиальная справа, у нижнего щёчная внизу и мезиальная слева (поворот и зеркало — снаружи, у группы).
  */
-const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, photo }: {
+const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, photo, plan }: {
   n: number; w: number; d: number; state: ToothState; surfaces?: readonly Surface[]; endo?: ToothEndo | null; photo: boolean
+  /** что из плана — красным (data-plan="crown endo") */
+  plan?: readonly PlanPart[]
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const upper = isUpperJaw(n)
@@ -448,7 +461,7 @@ const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, phot
   if (state === 'CROWN') marks.push(<rect key="k" className="arch-crown-tint" data-part="crown-cap" x={-hw - 2} y={-hd - 2} width={w + 4} height={d + 4} />)
   const missing = state === 'MISSING'
   return (
-    <g className="arch-glyph" data-state={state} data-shape={spriteShape(n)} data-primary={isPrimaryTooth(n) || undefined}>
+    <g className="arch-glyph" data-state={state} data-plan={plan?.length ? plan.join(' ') : undefined} data-shape={spriteShape(n)} data-primary={isPrimaryTooth(n) || undefined}>
       {marks.length > 0 && (
         <defs>
           <mask id={`am${uid}`} maskUnits="userSpaceOnUse" x={-w} y={-d} width={2 * w} height={2 * d} style={{ maskType: 'alpha' }}>
@@ -468,6 +481,10 @@ const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, phot
       )}
       {state === 'TREATING' && !parts && <circle className="arch-treat" data-part="treating" r={Math.min(w, d) * 0.16} />}
       {canals && <Orifices n={n} w={w} d={d} endo={canals} />}
+      {plan?.includes('other') && <circle className="arch-plan-other" data-part="plan-other" r={Math.min(w, d) * 0.3} />}
+      {plan?.includes('extract') && (
+        <path className="arch-plan-extract" data-part="plan-extract" d={`M${-hw * 0.8} ${-hd * 0.8}L${hw * 0.8} ${hd * 0.8}M${hw * 0.8} ${-hd * 0.8}L${-hw * 0.8} ${hd * 0.8}`} />
+      )}
     </g>
   )
 })

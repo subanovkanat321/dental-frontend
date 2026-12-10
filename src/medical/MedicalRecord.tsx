@@ -23,7 +23,9 @@ import { useLongPress } from './longPress'
 import { EndoPicker } from './EndoPicker'
 import { CanalsEditor } from './CanalsEditor'
 import { canalsDetail, draftError, fromDrafts, sameCanals, toDrafts } from './canals'
-import { planMarks, type Step } from './planMarks'
+import type { Step } from './planMarks'
+import { toothWork } from './planKinds'
+import { PlanWorkLegend } from './PlanWorkLegend'
 import { ToothFullscreen } from './ToothFullscreen'
 import { TeethViewSwitch, ToothArch, type ArchInfo } from './ToothArch'
 import { useTeethView } from './teethView'
@@ -172,7 +174,10 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   // Уголки клетки: план (из вкладки «План лечения») и «есть записи» — та же история, что под картой (один запрос на оба)
   const history = useTeethHistory(patientId)
   const withRecords = new Set((history.data ?? []).flatMap((v) => (v.teeth ?? []).map((t) => t.number)))
-  const marks = planMarks(plan, teeth)
+  // Зубы в плане нарисованы по лечению (planKinds): пломба, каналы, коронка, имплант, удаление — красным, сделанное с ✓.
+  // Услуга из прайса уточняет вид работы (за канал, работа с каналами); ассистенту прайс не нужен — хватает названия этапа
+  const services = useQuery({ queryKey: ['service-types'], queryFn: () => unwrap(api.GET('/api/service-types')), enabled: !readOnly, staleTime: 5 * 60_000 })
+  const work = toothWork(plan, (id) => (id == null ? undefined : services.data?.find((x) => x.id === id)))
   // Отмеченные зубы списком — заметки видно сразу, без нажатия на каждый (на телефоне подсказки нет)
   const marked = (teeth ?? []).filter((t) => t.state !== 'HEALTHY' || t.note || (t.endo && t.endo !== 'NONE') || t.canals?.length).sort((x, y) => x.number - y.number)
   const counts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.state!]: (acc[t.state!] ?? 0) + 1 }), {})
@@ -200,17 +205,17 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
     const t = byNumber.get(n)
     const state = t?.state ?? 'HEALTHY'
     const label = withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals)
-    const mark = marks.get(n)
+    const w = work.get(n)
     const records = withRecords.has(n)
-    const extra = [mark === 'planned' ? 'по плану' : mark === 'progress' ? 'в процессе' : '', records ? 'есть записи' : '',
+    const extra = [w?.plan.length ? 'по плану' : w?.done.length ? 'этап плана сделан' : '', records ? 'есть записи' : '',
       t?.note ? 'есть заметка' : ''].filter(Boolean).join(', ')
-    return { t, state, label, mark, records, extra }
+    return { t, state, label, w, records, extra }
   }
   const archInfo = (n: number): ArchInfo => {
-    const { t, state, label, mark, records, extra } = describe(n)
+    const { t, state, label, w, records, extra } = describe(n)
     return {
       state, surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`,
-      title: t?.note ? `${label}: ${t.note}` : label, plan: mark, records, note: Boolean(t?.note),
+      title: t?.note ? `${label}: ${t.note}` : label, work: w, records, note: Boolean(t?.note),
     }
   }
   const tapTooth = (n: number) => (multi ? setPicked(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n]) : setOpen(open === n ? null : n))
@@ -226,15 +231,15 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
   // Долгое нажатие (телефон) или правая кнопка (компьютер) — сразу «Несколько зубов» с этим зубом
   const longPress = useLongPress()
   const tooth = (n: number) => {
-    const { t, state, label, mark, records, extra } = describe(n)
+    const { t, state, label, w, records, extra } = describe(n)
     const isPicked = picked.includes(n)
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state}
         aria-label={`Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`} title={t?.note ? `${label}: ${t.note}` : label}
         aria-pressed={multi ? isPicked : undefined}
         {...(readOnly ? {} : longPress(() => sweep([n], !(multi && picked.includes(n)))))} onClick={() => tapTooth(n)}>
-        {isPicked ? <span aria-hidden="true" className="tooth-check">✓</span> : <ToothCorners plan={mark} records={records} />}
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring />
+        {isPicked ? <span aria-hidden="true" className="tooth-check">✓</span> : <ToothCorners records={records} />}
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring work={w} />
         {t?.note && <span aria-hidden="true" className="tooth-dot">•</span>}
       </button>
     )
@@ -284,9 +289,9 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
         <ToothKeyItem kind="canals" label={`Каналы запломбированы${endoCounts.CANALS_FILLED ? ` · ${endoCounts.CANALS_FILLED}` : ''}`} />
         <ToothKeyItem kind="rdz" label={`Каналы по РДЗ${canalTeeth ? ` · ${canalTeeth}` : ''}`}
           title="Каналы с рабочей длиной: линия в своём корне, длина — по РДЗ; пунктир — РДЗ не измерена" />
-        <ToothKeyItem kind="planned" label="По плану" />
-        <ToothKeyItem kind="progress" label="В процессе" />
       </p>
+      {/* Виды работы по плану — только те, что есть в плане; «✓ сделано» */}
+      <PlanWorkLegend work={work} className="hint" title="По плану:" />
       {multi && !readOnly && (
         <MultiToothPanel key={picked.length === 0 ? 'empty' : 'picked'} numbers={picked} states={ALL_STATES} patientId={patientId}
           onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}

@@ -51,14 +51,12 @@ test('страница /plan: обе челюсти, зубы плана в ра
   const t36 = within(chart).getByRole('button', { name: '36 · кариес · в плане лечения · этап 1, этап 2' })
   expect(within(chart).getByRole('button', { name: '46 · нет зуба · в плане лечения · этап 2' })).toBeInTheDocument()
   expect(within(chart).getAllByRole('button')).toHaveLength(2)
-  // Поверхности кариеса — на рисунке
-  expect(t36.querySelector('[data-surface="M"]')).not.toBeNull()
-  // Легенда: только встречающиеся состояния и рамка «в плане»
-  const legend = chart.querySelector('.plan-chart-legend')!
-  expect(legend).toHaveTextContent('кариес')
-  expect(legend).toHaveTextContent('нет зуба')
-  expect(legend).toHaveTextContent('в плане лечения')
-  expect(legend).not.toHaveTextContent('пломба')
+  // Зуб нарисован «каким станет»: 36 — каналы и коронка красным, 46 — имплант
+  expect(t36.querySelector('svg.tooth-glyph')).toHaveAttribute('data-plan', 'crown endo')
+  // Легенда: виды работы из плана (состояния «как сейчас» у зубов плана не нужны — зуб нарисован по лечению)
+  const legend = within(chart).getByTestId('plan-work-legend')
+  expect([...legend.querySelectorAll('.plan-work-key')].map((k) => k.textContent)).toEqual(['Каналы', 'Коронка', 'Имплант'])
+  expect(chart.querySelector('.plan-chart-legend')).not.toHaveTextContent('кариес')
 
   await userEvent.click(t36)
   expect(t36).toHaveAttribute('aria-pressed', 'true')
@@ -73,7 +71,7 @@ test('страница /plan: обе челюсти, зубы плана в ра
   const ky = screen.getByRole('region', { name: 'Пландагы тиштер' })
   expect(within(ky).getByRole('group', { name: 'Үстүңкү жаак' })).toBeInTheDocument()
   expect(within(ky).getByRole('button', { name: '46 · тиш жок · дарылоо планында · 2-этап' })).toBeInTheDocument()
-  expect(ky.querySelector('.plan-chart-legend')).toHaveTextContent('дарылоо планында')
+  expect(within(ky).getByTestId('plan-work-legend')).toHaveTextContent(/Каналдар.*Таажы.*Имплант/)
 })
 
 test('/plan: каналы на рисунке — и в легенде (ru/ky), только встречающиеся', async () => {

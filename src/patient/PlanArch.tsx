@@ -1,5 +1,6 @@
 import { ToothArch, type ArchInfo, type ArchJawView } from '../medical/ToothArch'
 import type { Dentition } from '../medical/dentition'
+import type { ToothWork } from '../medical/planKinds'
 import { usePatientTeethView } from '../medical/teethView'
 import type { Surface, ToothEndo, ToothState } from '../medical/toothStates'
 import type { T } from './i18n'
@@ -41,7 +42,7 @@ export function PatientArch({ dentition, teeth, t, selected, onSelect, focus, hi
   focus: Iterable<number>
   /** подсказка внутри дуги */
   hint: string
-  info: (n: number) => { label: string; stage?: number | null; planned: boolean; records?: boolean; tappable: boolean }
+  info: (n: number) => { label: string; stage?: number | null; planned: boolean; records?: boolean; tappable: boolean; work?: ToothWork | null }
 }) {
   const byNumber = new Map(teeth.map((x) => [x.number, x]))
   const charted = teeth.map((x) => ({ number: x.number, state: x.state ?? undefined }))
@@ -51,7 +52,9 @@ export function PatientArch({ dentition, teeth, t, selected, onSelect, focus, hi
     return {
       state: x?.state ?? 'HEALTHY', surfaces: x?.surfaces ?? undefined, endo: x?.endo,
       label: i.label, title: i.label,
-      count: i.stage ?? undefined, highlight: i.planned, plan: i.planned && i.stage == null ? 'planned' : null,
+      count: i.stage ?? undefined, highlight: i.planned,
+      // Зуб нарисован по лечению (work) — квадратик не нужен; работы не знаем — квадратик «в плане»
+      plan: i.planned && i.stage == null && !i.work ? 'planned' : null, work: i.work,
       records: i.records, disabled: !i.tappable,
     }
   }
@@ -75,3 +78,4 @@ export function PatientViewSwitch({ t }: { t: T }) {
     </div>
   )
 }
+
