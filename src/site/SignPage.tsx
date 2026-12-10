@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import type { Schemas } from '../api/client'
 import { SignaturePad } from '../contract/SignaturePad'
 import { dateOf } from '../lib/time'
-import { getJson } from './web'
+import { linkTranslator } from '../patient/linkTexts'
+import { getJson, usePatientLinkLang } from './web'
 import '../contract/contract.css'
 import { xrayToken } from './xrayToken'
 
@@ -28,6 +29,9 @@ function dataUrl(png: Blob): Promise<string> {
  * расписаться пальцем (тот же холст, что на планшете в клинике); анкета — ответить на вопросы. Секрет — во фрагменте адреса:
  * не уходит ни в журнал nginx, ни в Referer. Прежних ответов анкеты страница не показывает — пересланная ссылка ничего
  * не раскроет. Истёкшая, использованная и неизвестная — одно «Ссылка устарела».
+ *
+ * Язык (2026-12-10): подписи и кнопки — на языке пациента из ответа сервера (ru/ky, как самозапись), переключатель
+ * «Русский / Кыргызча» сверху — как на /x и /r. Текст договора и вопросы анкеты — как их заполнила клиника.
  */
 export function SignPage() {
   const token = xrayToken()
@@ -38,6 +42,8 @@ export function SignPage() {
   const [signing, setSigning] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [lang, setLang] = usePatientLinkLang(page?.lang)
+  const t = linkTranslator(lang)
 
   useEffect(() => {
     if (!token) return
@@ -63,9 +69,10 @@ export function SignPage() {
         return
       }
       const problem = (await response.json().catch(() => ({}))) as { detail?: string }
-      setError(problem.detail ?? 'Не получилось — попробуйте ещё раз')
+      // Пояснения сервера — по-русски: по-кыргызски — общее «не получилось»
+      setError(lang === 'ru' && problem.detail ? problem.detail : t('signFailed'))
     } catch {
-      setError('Нет связи — проверьте интернет и попробуйте ещё раз')
+      setError(t('signNoNet'))
     } finally {
       setSaving(false)
     }
@@ -84,25 +91,30 @@ export function SignPage() {
 
   return (
     <main className="site-page review-page sign-page">
-      {state === 'loading' && <p className="hint" role="status">Открываем…</p>}
-      {state === 'gone' && <p role="alert" className="xray-gone">Ссылка устарела или уже использована — попросите клинику прислать новую.</p>}
-      {state === 'offline' && <p role="alert">Нет связи — проверьте интернет и обновите страницу.</p>}
+      <div className="lang-switch" role="group" aria-label="Тил / Язык">
+        <button type="button" aria-pressed={lang === 'ru'} onClick={() => setLang('ru')}>Русский</button>
+        <button type="button" aria-pressed={lang === 'ky'} onClick={() => setLang('ky')}>Кыргызча</button>
+      </div>
+      {state === 'loading' && <p className="hint" role="status">{t('signOpening')}</p>}
+      {state === 'gone' && <p role="alert" className="xray-gone">{t('signGone')}</p>}
+      {state === 'offline' && <p role="alert">{t('signOffline')}</p>}
       {state === 'done' && (
         <section className="review-done" role="status">
-          <h1>Спасибо!</h1>
-          <p>{page?.kind === 'CONTRACT' ? 'Договор подписан — клиника его уже видит.' : 'Анкета отправлена — врач увидит её перед приёмом.'}</p>
+          <h1>{t('signThanks')}</h1>
+          <p>{page?.kind === 'CONTRACT' ? t('signDoneContract') : t('signDoneAnamnesis')}</p>
         </section>
       )}
       {state === 'ok' && page && (
         <>
           <header className="review-head"><p className="review-clinic">{page.clinic}</p></header>
           <section className="review-ask" aria-labelledby="sign-title">
-            <h1 id="sign-title">{page.title}</h1>
+            {/* У анкеты заголовок — наш («Анкета пациента»), его переводим; у договора — как назвала клиника */}
+            <h1 id="sign-title">{page.kind === 'ANAMNESIS' && lang === 'ky' ? t('signAnamnesisTitle') : page.title}</h1>
             {page.kind === 'CONTRACT' ? (
               <>
                 <div className="sign-text">{page.text}</div>
-                <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> Я прочитал(а) договор и согласен(на)</label>
-                <button type="button" className="btn primary" disabled={!agree} onClick={() => setSigning(true)}>✍️ Подписать</button>
+                <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> {t('signAgree')}</label>
+                <button type="button" className="btn primary" disabled={!agree} onClick={() => setSigning(true)}>{t('signButton')}</button>
               </>
             ) : (
               <form className="sign-form" onSubmit={(e) => { e.preventDefault(); sendAnswers() }}>
@@ -113,26 +125,26 @@ export function SignPage() {
                       <legend>{q.title}</legend>
                       {q.kind !== 'TEXT' && (
                         <div className="segments" role="group" aria-label={q.title}>
-                          <button type="button" aria-pressed={a?.yes === false || a == null} onClick={() => set(q.id, { yes: false })}>Нет</button>
-                          <button type="button" aria-pressed={a?.yes === true} onClick={() => set(q.id, { yes: true })}>Да</button>
+                          <button type="button" aria-pressed={a?.yes === false || a == null} onClick={() => set(q.id, { yes: false })}>{t('signNo')}</button>
+                          <button type="button" aria-pressed={a?.yes === true} onClick={() => set(q.id, { yes: true })}>{t('signYes')}</button>
                         </div>
                       )}
                       {(q.kind === 'TEXT' || (q.kind === 'CHECK_TEXT' && a?.yes)) && (
-                        <input aria-label={q.kind === 'TEXT' ? q.title : `${q.title} — что именно`} maxLength={500} placeholder={q.hint ?? ''}
+                        <input aria-label={q.kind === 'TEXT' ? q.title : t('signWhat', { question: q.title })} maxLength={500} placeholder={q.hint ?? ''}
                           value={a?.text ?? ''} onChange={(e) => set(q.id, { text: e.target.value })} />
                       )}
                     </fieldset>
                   )
                 })}
                 {error && <p className="error" role="alert">{error}</p>}
-                <button type="submit" className="btn primary" disabled={saving}>{saving ? 'Отправляем…' : 'Отправить анкету'}</button>
+                <button type="submit" className="btn primary" disabled={saving}>{saving ? t('signSending') : t('signSend')}</button>
               </form>
             )}
-            <p className="hint small">Ссылка одноразовая, действует до {dmy(dateOf(page.expiresAt))}.</p>
+            <p className="hint small">{t('signUntil', { date: dmy(dateOf(page.expiresAt)) })}</p>
           </section>
           {signing && (
-            <SignaturePad title="Подпись" saving={saving} error={error} doneLabel="Подписать"
-              hint="Распишитесь пальцем в рамке — как на бумаге. Подпись сохранится к договору в клинике."
+            <SignaturePad title={t('signPadTitle')} saving={saving} error={error} doneLabel={t('signPadDone')} hint={t('signPadHint')}
+              labels={{ cancel: t('signPadCancel'), clear: t('signPadClear'), saving: t('signPadSaving'), field: t('signPadField') }}
               onCancel={() => setSigning(false)} onDone={(png) => void dataUrl(png).then((signature) => send({ signature }))} />
           )}
         </>
