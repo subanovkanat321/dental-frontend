@@ -319,6 +319,8 @@ test('логотип: загрузить (картинка уходит как �
   const user = userEvent.setup()
   renderApp()
   expect(await screen.findByText(/Логотипа нет/)).toBeInTheDocument()
+  // Подсказка: логотип не только в документах, но и на сайте клиники
+  expect(screen.getByText(/На сайте клиники — рядом с названием вместо буквы/)).toBeInTheDocument()
   await user.upload(screen.getByLabelText('Логотип клиники'), new File([new Uint8Array([137, 80, 78, 71])], 'logo.png', { type: 'image/png' }))
   expect(await screen.findByRole('img', { name: 'Логотип клиники' })).toHaveAttribute('src', '/web/clinic-logo/5')
   expect(sent).toMatchObject({ type: 'image/png', size: 4 })
