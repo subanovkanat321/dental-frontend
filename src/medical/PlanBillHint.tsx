@@ -33,10 +33,10 @@ export function PlanBillHint({ appointmentId, me, here, onPay }: {
   return (
     <div className="plan-bill" role="status">
       <span className="tone-ok">✓ Добавлено в счёт {here ? 'этого приёма' : `приёма ${a.startAt ? timeOf(a.startAt) : ''}`.trim()}</span>
-      {money && <span className="num"> · К оплате: <b>{somText(a.servicesTotalSom ?? 0)}</b></span>}
+      {money && <span className="num bill-sep">К оплате: <b>{somText(a.servicesTotalSom ?? 0)}</b></span>}
       {here ? (money && <span className="hint"> — оплата ниже, в этой карточке</span>)
         : canPay ? <button type="button" className="btn small" onClick={() => onPay(a.id)}>Принять оплату</button>
-          : <span className="hint"> · передано на кассу</span>}
+          : <span className="hint bill-sep">передано на кассу</span>}
     </div>
   )
 }
