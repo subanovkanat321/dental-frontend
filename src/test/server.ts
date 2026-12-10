@@ -48,6 +48,9 @@ export const server = setupServer(
     webhookPath: '/api/whatsapp/webhook', secretsKey: false, connections: [], last24h: {}, failures: [],
     signupReady: false, appWebhookReady: false } satisfies Schemas['WhatsAppAdminPlatformView'])),
   // «Кто может давать скидку» (форма оплаты): по умолчанию — только руководитель, и он же вошёл (fixtures.me — админ)
+  // «QR на оплату»: по умолчанию QR банка не добавлен — кнопки нет (тесты оплаты не меняются)
+  http.get('*/api/clinic/bank-qr', () => HttpResponse.json({ doctorIds: [] } satisfies Schemas['PayRequisitesControllerClinicBankQr'])),
+  http.get('*/api/doctors/:id/pay/bank-qr', () => HttpResponse.json({} satisfies Schemas['PayRequisitesBankQrSettings'])),
   http.get('*/api/clinic/discounts', () => HttpResponse.json(
     { who: 'ADMIN', maxPercent: 10, canGive: true, myMaxPercent: 100 } satisfies Schemas['DiscountPoliciesPolicy'])),
   // Диагнозы (шаг 3): подсказки в «Диагнозе» и «Аналитика → Диагнозы за период» — по умолчанию пусто

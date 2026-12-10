@@ -4491,6 +4491,68 @@
         }
       }
     },
+    "/api/doctors/{id}/pay/bank-qr" : {
+      "get" : {
+        "tags" : [ "pay-requisites-controller" ],
+        "operationId" : "doctorBankQr",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayRequisitesBankQrSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "pay-requisites-controller" ],
+        "operationId" : "setDoctorBankQr",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PayRequisitesControllerBankQrRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayRequisitesBankQrSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/doctors/{id}/patient-phone" : {
       "get" : {
         "tags" : [ "doctor-controller" ],
@@ -6087,6 +6149,50 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/BirthdaysGift"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/bank-qr" : {
+      "get" : {
+        "tags" : [ "pay-requisites-controller" ],
+        "operationId" : "clinicBankQr",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayRequisitesControllerClinicBankQr"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "pay-requisites-controller" ],
+        "operationId" : "setClinicBankQr",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PayRequisitesControllerBankQrRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayRequisitesControllerClinicBankQr"
                 }
               }
             }
@@ -18046,6 +18152,53 @@
         }
       }
     },
+    "/api/appointments/{id}/pay-qr/telegram" : {
+      "post" : {
+        "tags" : [ "pay-qr-controller" ],
+        "operationId" : "telegram_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/pay-qr/link" : {
+      "post" : {
+        "tags" : [ "pay-qr-controller" ],
+        "operationId" : "link_5",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayQrServicePayQrLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/in-chair" : {
       "post" : {
         "tags" : [ "appointment-controller" ],
@@ -22077,7 +22230,7 @@
     "/api/patients/{id}/referral/link" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "link_5",
+        "operationId" : "link_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24716,6 +24869,33 @@
                   "items" : {
                     "$ref" : "#/components/schemas/PaymentQueryEntry"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/pay-qr" : {
+      "get" : {
+        "tags" : [ "pay-qr-controller" ],
+        "operationId" : "view_11",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayQrServicePayQrView"
                 }
               }
             }
@@ -31539,6 +31719,26 @@
         },
         "required" : [ "hasQr", "ownRevenue" ]
       },
+      "PayRequisitesControllerBankQrRequest" : {
+        "properties" : {
+          "bankQr" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PayRequisitesBankQrSettings" : {
+        "properties" : {
+          "link" : {
+            "type" : "string"
+          },
+          "bankName" : {
+            "type" : "string"
+          },
+          "recipient" : {
+            "type" : "string"
+          }
+        }
+      },
       "DoctorControllerPatientPhoneRequest" : {
         "properties" : {
           "phone" : {
@@ -32763,6 +32963,27 @@
           }
         },
         "required" : [ "active", "preset", "previewKy", "previewRu", "validDays", "validUntil" ]
+      },
+      "PayRequisitesControllerClinicBankQr" : {
+        "properties" : {
+          "link" : {
+            "type" : "string"
+          },
+          "bankName" : {
+            "type" : "string"
+          },
+          "recipient" : {
+            "type" : "string"
+          },
+          "doctorIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "doctorIds" ]
       },
       "AutoRemindersControllerAutoRemindersRequest" : {
         "properties" : {
@@ -39602,6 +39823,20 @@
           }
         }
       },
+      "PayQrServicePayQrLink" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "telegram" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "telegram" ]
+      },
       "AppointmentRequestsInChair" : {
         "properties" : {
           "version" : {
@@ -40731,8 +40966,26 @@
           },
           "details" : {
             "type" : "string"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "bankQr" : {
+            "type" : "string"
+          },
+          "bankName" : {
+            "type" : "string"
+          },
+          "paid" : {
+            "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "paid" ]
       },
       "TelegramLoginControllerStatus" : {
         "properties" : {
@@ -48921,6 +49174,34 @@
           }
         },
         "required" : [ "amountSom", "id" ]
+      },
+      "PayQrServicePayQrView" : {
+        "properties" : {
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "qr" : {
+            "type" : "string"
+          },
+          "bankName" : {
+            "type" : "string"
+          },
+          "recipient" : {
+            "type" : "string"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "visitDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "amountSom" ]
       },
       "GoodsServiceGoods" : {
         "properties" : {

@@ -1572,6 +1572,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/doctors/{id}/pay/bank-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["doctorBankQr"];
+        put: operations["setDoctorBankQr"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/doctors/{id}/patient-phone": {
         parameters: {
             query?: never;
@@ -2189,6 +2205,22 @@ export interface paths {
         };
         get: operations["gift"];
         put: operations["updateGift"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/bank-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinicBankQr"];
+        put: operations["setClinicBankQr"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7092,6 +7124,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/pay-qr/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["telegram_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{id}/pay-qr/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["link_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/in-chair": {
         parameters: {
             query?: never;
@@ -9211,7 +9275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["link_5"];
+        get: operations["link_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10716,6 +10780,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{id}/pay-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13624,6 +13704,14 @@ export interface components {
             payUrl?: string;
             ownRevenue: boolean;
         };
+        PayRequisitesControllerBankQrRequest: {
+            bankQr?: string;
+        };
+        PayRequisitesBankQrSettings: {
+            link?: string;
+            bankName?: string;
+            recipient?: string;
+        };
         DoctorControllerPatientPhoneRequest: {
             phone?: string;
         };
@@ -14098,6 +14186,12 @@ export interface components {
             label?: string;
             previewRu: string;
             previewKy: string;
+        };
+        PayRequisitesControllerClinicBankQr: {
+            link?: string;
+            bankName?: string;
+            recipient?: string;
+            doctorIds: number[];
         };
         AutoRemindersControllerAutoRemindersRequest: {
             enabled: boolean;
@@ -16849,6 +16943,11 @@ export interface components {
             /** Format: int32 */
             chargeSom?: number;
         };
+        PayQrServicePayQrLink: {
+            url?: string;
+            text?: string;
+            telegram: boolean;
+        };
         AppointmentRequestsInChair: {
             /** Format: int64 */
             version: number;
@@ -17276,6 +17375,13 @@ export interface components {
             clinicName?: string;
             doctorName?: string;
             details?: string;
+            /** Format: int32 */
+            amountSom?: number;
+            /** Format: date */
+            visitDate?: string;
+            bankQr?: string;
+            bankName?: string;
+            paid: boolean;
         };
         TelegramLoginControllerStatus: {
             /** @enum {string} */
@@ -20486,6 +20592,17 @@ export interface components {
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
             /** Format: date-time */
             paidAt?: string;
+        };
+        PayQrServicePayQrView: {
+            /** Format: int32 */
+            amountSom: number;
+            qr?: string;
+            bankName?: string;
+            recipient?: string;
+            clinicName?: string;
+            doctorName?: string;
+            /** Format: date */
+            visitDate?: string;
         };
         GoodsServiceGoods: {
             /** Format: int64 */
@@ -24534,6 +24651,54 @@ export interface operations {
             };
         };
     };
+    doctorBankQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRequisitesBankQrSettings"];
+                };
+            };
+        };
+    };
+    setDoctorBankQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequisitesControllerBankQrRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRequisitesBankQrSettings"];
+                };
+            };
+        };
+    };
     patientPhone: {
         parameters: {
             query?: never;
@@ -26004,6 +26169,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BirthdaysGift"];
+                };
+            };
+        };
+    };
+    clinicBankQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRequisitesControllerClinicBankQr"];
+                };
+            };
+        };
+    };
+    setClinicBankQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequisitesControllerBankQrRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRequisitesControllerClinicBankQr"];
                 };
             };
         };
@@ -35486,6 +35695,48 @@ export interface operations {
             };
         };
     };
+    telegram_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayQrServicePayQrLink"];
+                };
+            };
+        };
+    };
     inChair: {
         parameters: {
             query?: never;
@@ -38629,7 +38880,7 @@ export interface operations {
             };
         };
     };
-    link_5: {
+    link_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -40715,6 +40966,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentQueryEntry"][];
+                };
+            };
+        };
+    };
+    view_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayQrServicePayQrView"];
                 };
             };
         };
