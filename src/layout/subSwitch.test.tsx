@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -131,21 +131,25 @@ test('телефон: плитки — по правам роли: ассист�
 // 2026-12-09: «Перезвонить» — в «Задачах», «Запросы» — в «Вопросах», «До и после» — в «Клинике»
 const ORDER = ['Все', 'Записаны', 'Лист ожидания', 'Дни рождения', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Оценки']
 
-test('телефон: нажатие на «Касса» внизу — лист подразделов, раздел не меняется до выбора; в следующий раз последний подсвечен на своём месте', async () => {
+test('телефон: нажатие на «Касса» внизу — сразу экран раздела (последний подраздел); повторное — лист подразделов, последний подсвечен на своём месте', async () => {
   window.location.hash = '/schedule'
   renderApp()
   // «Расписание» без подразделов — обычная кнопка, без меню
   expect(await navButton('Расписание')).not.toHaveAttribute('aria-haspopup')
   const cash = await navButton('Касса')
+  // Из другого раздела — обычный переход (2026-12-10, владелец): кнопка не меню
+  expect(cash).not.toHaveAttribute('aria-haspopup')
+  await userEvent.click(cash)
+  expect(window.location.hash).toMatch(/^#\/cash/)
+  noSheet()
+  expect(await screen.findByRole('heading', { name: 'Деньги' })).toBeInTheDocument()
+  // Раздел открыт — повторное нажатие открывает лист подразделов
   expect(cash).toHaveAttribute('aria-haspopup', 'menu')
   expect(cash).toHaveAttribute('aria-expanded', 'false')
   await userEvent.click(cash)
   expect(cash).toHaveAttribute('aria-expanded', 'true')
-  expect(window.location.hash).toBe('#/schedule')
   const sheet = sheetOf('Касса')
-  // Ещё не выбирали — первым подраздел по умолчанию, без отметки «в прошлый раз»
   expect(rows(sheet)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц'])
-  expect(within(sheet).getAllByRole('menuitem')[0]).toHaveAccessibleName('Деньги')
   // У каждой плитки свой значок (украшение) и подсказка
   const items = within(sheet).getAllByRole('menuitem')
   for (const a of items) {
@@ -160,23 +164,20 @@ test('телефон: нажатие на «Касса» внизу — лист
   // Запомнено и на устройстве — только ключи подразделов
   expect(JSON.parse(localStorage.getItem(LAST_SUB_KEY) ?? '{}')).toMatchObject({ cash: 'debtors' })
 
-  // Ушли в «Расписание» (сразу переход) и снова «Касса» — порядок прежний, «Должники» подсвечены на месте, «в прошлый раз»
+  // Ушли в «Расписание» и снова «Касса» — сразу «Должники», без листа; повторное — лист, «Должники» на своём месте
   await userEvent.click(await navButton('Расписание'))
   expect(window.location.hash).toBe('#/schedule')
+  await userEvent.click(await navButton('Касса'))
   noSheet()
+  expect(await screen.findByRole('heading', { name: 'Должники' })).toBeInTheDocument()
   await userEvent.click(await navButton('Касса'))
   const again = sheetOf('Касса')
   expect(rows(again)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц'])
-  const lit = within(again).getByRole('menuitem', { name: 'Должники · в прошлый раз' })
-  expect(lit).toHaveClass('first')
+  const lit = within(again).getByRole('menuitem', { name: 'Должники · открыт сейчас' })
   expect(lit).toHaveFocus()
-  expect(lit).not.toHaveAttribute('aria-current')
-  await userEvent.click(lit)
-  expect(window.location.hash).toBe('#/cash/debtors')
 })
-
-test('телефон: лист закрывают тот же раздел ещё раз, Esc, ✕ и нажатие мимо; другой раздел — его подразделы', async () => {
-  window.location.hash = '/schedule'
+test('телефон: лист закрывают тот же раздел ещё раз, Esc, ✕ и нажатие мимо; другой раздел — сразу его экран', async () => {
+  window.location.hash = '/stock'
   renderApp()
   const stock = await navButton('Склад')
   await userEvent.click(stock)
@@ -184,42 +185,43 @@ test('телефон: лист закрывают тот же раздел ещ�
   // Тот же раздел ещё раз — закрыть (меню под листом не закрыто фоном)
   await userEvent.click(stock)
   noSheet()
-  expect(window.location.hash).toBe('#/schedule')
+  expect(window.location.hash).toMatch(/^#\/stock/)
 
   await userEvent.click(stock)
-  // Другой раздел — сразу его лист, без закрытия
+  // Другой раздел — лист закрывается, сразу экран раздела
   await userEvent.click(await navButton('Пациенты'))
-  expect(screen.queryByRole('menu', { name: 'Подразделы: Склад' })).not.toBeInTheDocument()
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/patients/))
+  noSheet()
+  // Теперь «Пациенты» открыты: повторное нажатие — их лист; Esc — закрыть, фокус обратно на кнопку раздела
+  await userEvent.click(await navButton('Пациенты'))
   expect(sheetOf('Пациенты')).toBeInTheDocument()
-  expect(stock).toHaveAttribute('aria-expanded', 'false')
-  // Esc — закрыть, фокус обратно на кнопку раздела
   await userEvent.keyboard('{Escape}')
   noSheet()
   expect(await navButton('Пациенты')).toHaveFocus()
 
-  await userEvent.click(stock)
-  await userEvent.click(within(sheetOf('Склад')).getByRole('button', { name: 'Закрыть' }))
+  await userEvent.click(await navButton('Пациенты'))
+  await userEvent.click(within(sheetOf('Пациенты')).getByRole('button', { name: 'Закрыть' }))
   noSheet()
 
-  await userEvent.click(stock)
-  await userEvent.click(sheetOf('Склад').parentElement!)
+  await userEvent.click(await navButton('Пациенты'))
+  await userEvent.click(sheetOf('Пациенты').parentElement!)
   noSheet()
-  expect(window.location.hash).toBe('#/schedule')
+  expect(window.location.hash).toMatch(/^#\/patients/)
 })
-
 test('телефон: «Ещё» и лист подразделов не открыты вместе', async () => {
-  window.location.hash = '/schedule'
+  window.location.hash = '/cash'
   renderApp()
   await userEvent.click(await navButton('Касса'))
+  expect(sheetOf('Касса')).toBeInTheDocument()
   await userEvent.click(within(await bottomNav()).getByRole('button', { name: 'Ещё' }))
   noSheet()
   // «Ещё» — страница-сетка (#/more), а не лист поверх раздела
   expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
   expect(window.location.hash).toBe('#/more')
   await userEvent.click(await navButton('Касса'))
-  expect(sheetOf('Касса')).toBeInTheDocument()
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/cash/))
+  noSheet()
 })
-
 test('телефон: у «Кассы» без подразделов (регистратура без денег) — сразу переход, без листа', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined })))
   window.location.hash = '/schedule'

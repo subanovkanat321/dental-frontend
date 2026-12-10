@@ -36,7 +36,7 @@ export const SIZES: Record<string, [number, number]> = {
   'pamyatki.webp': [1172, 879],
   'perenos.webp': [924, 373],
   'pereryvy.webp': [1172, 1048],
-  'plan-otpravit.webp': [1151, 656],
+  'plan-otpravit.webp': [468, 871],
   'plan-pechat.webp': [845, 1279],
   'plan.webp': [1168, 864],
   'pomoshnik.webp': [449, 360],

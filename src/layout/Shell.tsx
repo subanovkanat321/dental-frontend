@@ -107,8 +107,8 @@ const NARROW_BY_DEFAULT = '(min-width: 761px) and (max-width: 1366px)'
  * уведомления, календарь, установить приложение, «Выйти» (DESIGN.md → Layout).
  *
  * Телефон: меню — полоса внизу (расписание, пациенты, касса, склад и «Ещё» — остальные разделы, свой
- * аватар и «Помощь»). Нажатие на раздел с подразделами (Пациенты, Касса, Склад) — сразу лист его подразделов над
- * меню (layout/NavSheet.tsx, с 2026-11-20), первым — последний открытый; один подраздел — сразу переход. Над
+ * аватар и «Помощь»). Нажатие на раздел — сразу его экран (последний открытый подраздел, с 2026-12-10); повторное
+ * нажатие на открытый раздел с подразделами (Пациенты, Касса, Склад) — лист его подразделов над меню (layout/NavSheet.tsx). Над
  * страницей — заголовок «Склад · Материалы ▾» (layout/section.tsx, место — `tabsSlot`), он открывает тот же лист.
  * «Я», «Уведомления» и «Помощь» из «Ещё» — страницами на весь экран, как разделы (с 2026-12-10; до того — листом).
  */
@@ -405,14 +405,23 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     flyFrom.current = button
     showFly(key, button.closest('.nav-item') as HTMLElement)
   }
-  /** Телефон: у раздела два подраздела и больше — нажатие внизу открывает их лист (а не переход). */
+  /** Телефон: у раздела два подраздела и больше — повторное нажатие внизу (раздел уже открыт) открывает их лист. */
   const sheetable = (key: Page) => phone && (subsBy[key]?.length ?? 0) > 1
   const clickSection = (key: Page, e: React.MouseEvent<HTMLButtonElement>) => {
-    // Телефон (с 2026-11-20): раздел с подразделами — сразу лист выбора, и из другого раздела, и изнутри
-    // своего; тот же раздел ещё раз — закрыть. Один подраздел (или нет) — обычный переход
+    // Телефон (2026-12-10, владелец): нажатие на раздел — сразу его экран (последний открытый подраздел, как на
+    // компьютере), не плитки. Плитки подразделов — заголовок «Пациенты · Все ⌄» или повторное нажатие на уже
+    // открытый раздел; ещё раз — закрыть. До того (с 2026-11-20) нажатие всегда открывало лист
     if (sheetable(key) && matches('(max-width: 760px)')) {
       setMenu(null)
-      setSheet((s) => (s === key ? null : key))
+      if (key === page) {
+        setSheet((s) => (s === key ? null : key))
+        return
+      }
+      // Открыт лист другого раздела — сначала он снимает свой шаг из истории, потом переход (lib/back)
+      if (sheet) {
+        setSheet(null)
+        whenHistorySettled(() => go(key))
+      } else go(key)
       return
     }
     // Свёрнутое меню и палец (сенсорный ноутбук): наведения нет — нажатие показывает подразделы
@@ -538,7 +547,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
                     aria-current={s.key === page ? 'page' : undefined}
                     aria-label={narrow ? (total > 0 ? `${s.title} · ${countLabel(s.key, null, s.title, total).slice(s.title.length + 2)}` : s.title) : undefined}
                     {...(subs.length ? {} : tipOn(s.title))}
-                    {...(sheetable(s.key) ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': sheet === s.key } : {})}
+                    {...(sheetable(s.key) && s.key === page ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': sheet === s.key } : {})}
                     onPointerDown={(e) => { pointer.current = e.pointerType }}
                     onKeyDown={(e) => flyKey(s.key, e)}
                     onClick={(e) => {

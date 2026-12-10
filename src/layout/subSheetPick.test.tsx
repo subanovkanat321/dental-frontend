@@ -136,13 +136,14 @@ test('Настройки: вкладка и экран — из одного и�
 })
 
 test('«назад» (история браузера) закрывает лист из нижнего меню — раздел не меняется', async () => {
-  window.location.hash = '/schedule'
+  window.location.hash = '/stock'
   renderApp()
   const nav = await screen.findByRole('navigation', { name: 'Разделы' })
+  // Лист из нижнего меню — повторное нажатие на уже открытый раздел (с 2026-12-10)
   await userEvent.click(within(nav).getByRole('button', { name: /^Склад/ }))
   expect(screen.getByRole('menu', { name: 'Подразделы: Склад' })).toBeInTheDocument()
   await waitForSlow(() => expect(depth()).toBe(1))
   window.history.back()
   await waitForSlow(() => expect(screen.queryByRole('menu', { name: 'Подразделы: Склад' })).not.toBeInTheDocument())
-  expect(window.location.hash).toBe('#/schedule')
+  expect(window.location.hash).toBe('#/stock')
 })

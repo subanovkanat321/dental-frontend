@@ -82,7 +82,7 @@ export function howtoSets(me: Me): StorySet[] {
         { key: 'teeth', title: 'План — с зубов', text: 'В медкарте пациента нажмите зубы → «Что сделать» → услуга из прайса. Цена подставится за зуб.',
           image: guideImage('plan.webp'), imageAlt: 'План лечения: зубная формула и этапы', action: { label: 'Открыть пациентов', run: go('patients') } },
         { key: 'send', title: 'Отправить план пациенту', text: '«Отправить план пациенту» → Telegram или WhatsApp. Пациент соглашается одной кнопкой — вам придёт уведомление.',
-          image: guideImage('plan-otpravit.webp'), imageAlt: 'Предпросмотр плана для пациента', action: { label: 'Открыть пациентов', run: go('patients') } },
+          image: guideImage('plan-otpravit.webp'), imageAlt: 'Окно «Отправить план пациенту»', action: { label: 'Открыть пациентов', run: go('patients') } },
       ] : [],
     },
     {
