@@ -120,6 +120,8 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   // Отборы карточки «План есть»: врач (кто видит всю клинику), давно ли был, звали ли, остаток плана
   // Врач у «План есть» — по умолчанию вся клиника (руководитель видит, сколько стоит вернуть всем; врачу сервер и так даёт своих)
   const [planDoctor, setPlanDoctor] = useState<number | null>(null)
+  // «📨 Отправлен» внутри «План есть» (2026-12-10: бывшая карточка «План отправлен») — только кому отправили план
+  const [planSent, setPlanSent] = useState(false)
   const [limit, setLimit] = useState(PAGE)
   // Врач в своих группах — по умолчанию свой (руководитель-врач), «Все врачи» — выбором
   const myDoctor = me.admin || me.reception ? myDoctorDefault(me) : null
@@ -170,11 +172,12 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     // Сменили отбор или «Показать ещё» — прежний список на экране, пока грузится новый
     placeholderData: keepPreviousData,
   })
-  const plans = usePlanBoard({ doctorId: planDoctor, limit },
+  const plans = usePlanBoard({ doctorId: planDoctor, limit, sent: planSent },
     source === 'plans' && seesPlans(me))
   const groups = useGroups()
   // Группа карточки: у «Не были 6+», «Долга», «Дня рождения» и своих — сам список; у остальных — число и тексты для «Позвать всех»
-  const members = useMembers(ref, doctorId, source === 'group' ? limit : 0)
+  // У «План есть» — врач её отбора: «Позвать всех» зовёт тех же, кого видно (без «Отправлен» — группа шире, это видно по числу)
+  const members = useMembers(ref, source === 'plans' ? planDoctor : doctorId, source === 'group' ? limit : 0)
   const tags = usePatientTags()
   // «Не звать» — только в группе «Отменили и не записались»: убрать до новой отмены
   const skip = useMutation<unknown, ApiError, number>({
@@ -200,10 +203,9 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const num = (n: number | undefined) => (n == null ? {} : { n, count: String(n) })
   // Значки и названия — COMEBACK_CARDS (их же показывает лист подразделов); здесь — пояснения и числа
   const extra: Record<FixedCard, Pick<Card, 'hint' | 'count' | 'n' | 'keep'>> = {
-    PLAN: { hint: 'Были на осмотре, получили план лечения — и не записались. Дороже остаток — выше', ...num(planned || undefined) },
+    PLAN: { hint: 'План лечения не закончен, не записались: давно не были или план отправлен. Дороже остаток — выше', ...num(planned || undefined) },
     ALL: { hint: b.planSom > 0 ? `Все, кого стоит позвать · в планах ${somText(b.planSom)}` : 'Все, кого стоит позвать', ...num(everyone), keep: true },
     DROPPED: { hint: READY_HINT.DROPPED, ...num(ready('DROPPED')) },
-    SENT: { hint: READY_HINT.PLAN_SENT, ...num(b.sent) },
     CANCELLED: { hint: READY_HINT.CANCELLED, ...num(b.cancelled) },
     NO_SHOW: { hint: READY_HINT.NO_SHOW, ...num(b.noShows) },
     RECALL: { hint: READY_HINT.RECALL, ...num(b.recalls) },
@@ -238,7 +240,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
 
   return (
     <div className="comeback calm-stack">
-      <SubHelp title="Позвать снова">Кого стоит позвать — карточками: бросили лечение, отменили или не пришли и не перезаписались, кому
+      <SubHelp title="Позвать снова">Кого стоит позвать — карточками: план есть, а не записались (у кого план отправлен — с датой), бросили лечение, отменили или не пришли и не перезаписались, кому
         пора на осмотр, давно не были, долг и ваши группы. «Пригласить» — готовый текст в Telegram или WhatsApp; записать,
         задача и «Не звать» — в «⋯». «Позвать всех» — задачи на обзвон или сообщение сразу всем (одному пациенту — не чаще раза в неделю).</SubHelp>
       {phone ? (
@@ -291,17 +293,23 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
             {pickDoctor && (
               <DoctorFilter label="Врач" value={planDoctor} onChange={(id) => { setPlanDoctor(id); setLimit(PAGE) }} options={doctorOptions(doctors, { me })} />
             )}
+            {p && (p.sent > 0 || planSent) && (
+              <button type="button" className="chip cb-sent-chip" aria-pressed={planSent} title="Только кому отправили план с ценами"
+                onClick={() => { setPlanSent(!planSent); setLimit(PAGE) }}>📨 Отправлен <span className="num">{p.sent}</span></button>
+            )}
             {p && p.total > 0 && (
               <span className="head-note" aria-label="В отборе">
                 <b className="num">{planPatients(p.total)}</b> · в планах <b className="num">{somText(p.totalSom)}</b>
               </span>
             )}
+            {!planSent && callAll}
           </div>
           {plans.isPending && <Loading />}
           {plans.error && <p className="error">{plans.error.message}</p>}
           {p && p.total === 0 && (
             <EmptyState fill title={p.allPatients === 0 ? 'Все с планом записаны' : 'Никого'}>
-              {p.allPatients === 0 ? 'Здесь появятся те, кто получил план лечения и не записался больше 30 дней.' : 'У этого врача таких нет.'}
+              {p.allPatients === 0 ? 'Здесь появятся те, кто получил план лечения и не записался: не был больше 30 дней или ему отправили план.'
+                : planSent ? 'Отправленных планов без записи здесь нет.' : 'У этого врача таких нет.'}
             </EmptyState>
           )}
           {p && (p.patients ?? []).length > 0 && <BoardRows rows={p.patients ?? []} onOpen={onOpen} onBook={book} skip={skip} plan />}
@@ -378,7 +386,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
       )}
 
       {calling && m && ref && (
-        <GroupCall group={{ ...ref, doctorId: source === 'group' ? doctorId ?? undefined : undefined }} members={m} onClose={() => setCalling(false)} />
+        <GroupCall group={{ ...ref, doctorId: (source === 'group' ? doctorId : source === 'plans' ? planDoctor : null) ?? undefined }} members={m} onClose={() => setCalling(false)} />
       )}
       {message != null && (
         <Sheet label="Сообщение группе" title="Сообщение группе" onClose={() => setMessage(null)} wide>
@@ -416,10 +424,12 @@ function BoardRows({ rows, onOpen, onBook, skip, plan = false }: {
     <ul className="calm-list" aria-label="Кого вернуть">
       {rows.map((c) => (
         <CalmRow key={c.patientId} open={inviting !== c.patientId && (() => onOpen(c.patientId))} name={c.fullName}
-          flags={(c.planAgreedAt || (c.urgent ?? 0) > 0) && (
+          flags={(c.planAgreedAt || (c.urgent ?? 0) > 0 || (plan && c.planSentAt)) && (
             <>
               {/* Срочность (V267): в плане остались «🔴 Срочно» — такие пациенты сверху (сортирует сервер) */}
               {(c.urgent ?? 0) > 0 && <span className="chip calm-flag s-bad" title="В плане несделанные срочные этапы — их лучше не откладывать">🔴 есть срочное</span>}
+              {/* «План есть»: кому отправили план — дата (2026-12-10, бывшая карточка «📨 План отправлен») */}
+              {plan && c.planSentAt && <span className="chip calm-flag s-quiet">{sentText(c.planSentAt)}</span>}
               {c.planAgreedAt && <span className="chip calm-flag s-ok">План согласован</span>}
             </>
           )}
@@ -452,7 +462,15 @@ function invitedSinceVisit(c: Candidate): boolean {
   return Boolean(c.invitedAt && (!c.lastVisit || new Date(c.invitedAt).getTime() > new Date(c.lastVisit).getTime()))
 }
 
-/** Справа в строке «План есть»: остаток плана (главное), сколько дней не был, звали ли после визита. */
+/** «8 дек» — день отправки плана, без года. */
+const SENT_DAY = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Bishkek', day: 'numeric', month: 'short' })
+
+/** «📨 план отправлен 8 дек» — то, что раньше показывала карточка «План отправлен» (2026-12-10, одна карточка). */
+function sentText(iso: string): string {
+  return `📨 план отправлен ${SENT_DAY.format(new Date(iso)).replace(/\./g, '')}`
+}
+
+/** Справа в строке «План есть»: остаток плана (главное), сколько дней не был, звали ли после визита (дата плана — значком у имени). */
 function PlanMeta({ c }: { c: Candidate }) {
   const invited = invitedSinceVisit(c) && c.invitedAt
   return (

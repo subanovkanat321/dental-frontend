@@ -14,11 +14,25 @@ const rows: Schemas['ComebacksCandidate'][] = [
     invitedAuto: false, plan: ['зуб 14 — Пломба'], lastVisit: '2026-08-01T04:00:00Z', invitedAt: '2026-09-01T04:00:00Z', doctorId: 2 },
 ]
 
+/** Бывшая карточка «📨 План отправлен» (2026-12-10 — внутри «План есть»): Чолпон был недавно, но план ему отправили. */
+const sentRow: Schemas['ComebacksCandidate'] = { patientId: 23, fullName: 'Вымышленный Чолпон', phone: '996700100202', telegram: true,
+  reason: 'PLAN', planSom: 9000, invites: 0, urgent: 0, invitedAuto: false, plan: ['зуб 21 — Винир'], lastVisit: '2026-12-01T04:00:00Z',
+  planSentAt: '2026-12-08T05:00:00Z', planAgreedAt: '2026-12-09T05:00:00Z', doctorId: 1 }
+
+/** Как сервер: все или только кому отправили план (sent=true); итоги карточки — по всем. */
+const merged = (q: URLSearchParams): Schemas['ComebacksPlanBoard'] => {
+  const all = [...rows, sentRow]
+  const shown = q.get('sent') === 'true' ? all.filter((r) => r.planSentAt) : all
+  return { patients: shown.slice(0, Number(q.get('limit') ?? 50)), total: shown.length, totalSom: shown.reduce((a, r) => a + r.planSom, 0),
+    allPatients: 3, allSom: 79000, days: 30, doctors: [], sent: 1 }
+}
+
 const board = (q: URLSearchParams): Schemas['ComebacksPlanBoard'] => {
   const limit = Number(q.get('limit') ?? 50)
   const shown = rows
   return { patients: shown.slice(0, limit), total: shown.length, totalSom: shown.reduce((a, r) => a + r.planSom, 0), allPatients: 2,
-    allSom: 70000, days: Number(q.get('days') ?? 30), doctors: [{ doctorId: 1, patients: 1, som: 52000 }, { doctorId: 2, patients: 1, som: 18000 }] }
+    allSom: 70000, days: Number(q.get('days') ?? 30), doctors: [{ doctorId: 1, patients: 1, som: 52000 }, { doctorId: 2, patients: 1, som: 18000 }],
+    sent: 0 }
 }
 
 beforeEach(() => {
@@ -111,4 +125,55 @@ test('ассистенту — ни запроса: суммы плана он �
   await screen.findByRole('navigation', { name: 'Разделы' })
   await new Promise((r) => setTimeout(r, 50))
   expect(asked).toBe(0)
+})
+
+test('одна карточка вместо «План отправлен»: пометка «📨 план отправлен 8 дек», отбор «📨 Отправлен», «Позвать всех» — PLAN_SENT', async () => {
+  const asked: URLSearchParams[] = []
+  const groups: (string | null)[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+    http.get('*/api/comebacks/plans', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      asked.push(q)
+      return HttpResponse.json(merged(q))
+    }),
+    http.get('*/api/patient-groups/members', ({ request }) => {
+      groups.push(new URL(request.url).searchParams.get('ready'))
+      return HttpResponse.json({ name: 'План есть, не записались', total: 3, inBot: 2, optedOut: 0, patients: [],
+        taskTitle: 'Позвонить: обсудить план лечения — записать', messageText: 'Здравствуйте, {имя}!', history: [] } satisfies Schemas['SegmentServiceMembers'])
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub(/^Позвать снова/))
+  const cards = await screen.findByRole('group', { name: 'Кого позвать' })
+  expect(within(cards).getByRole('button', { name: /План есть/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(cards).queryByRole('button', { name: /План отправлен/ })).not.toBeInTheDocument()
+  const list = await screen.findByRole('list', { name: 'Кого вернуть' })
+  const row = within(list).getAllByRole('listitem').find((li) => li.textContent?.includes('Вымышленный Чолпон'))!
+  expect(row).toHaveTextContent('📨 план отправлен 8 дек')
+  expect(within(row).getByText('План согласован')).toBeInTheDocument()
+  expect(within(list).getAllByRole('listitem')[0]).not.toHaveTextContent('план отправлен')
+  // «Позвать всех» — группа с правилом этой же карточки
+  expect(await screen.findByRole('button', { name: 'Позвать всех 3' })).toBeInTheDocument()
+  expect(groups).toContain('PLAN_SENT')
+
+  await user.click(screen.getByRole('button', { name: /📨 Отправлен/ }))
+  await waitFor(() => expect(within(screen.getByRole('list', { name: 'Кого вернуть' })).getAllByRole('listitem')).toHaveLength(1))
+  expect(asked.at(-1)?.get('sent')).toBe('true')
+  expect(screen.getByRole('button', { name: /📨 Отправлен/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('старая ссылка на «План отправлен» (…/comeback/sent) открывает «💎 План есть, не записались»', async () => {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+    http.get('*/api/comebacks/plans', ({ request }) => HttpResponse.json(merged(new URL(request.url).searchParams))),
+  )
+  window.location.hash = '/patients/comeback/sent'
+  renderApp()
+  const cards = await screen.findByRole('group', { name: 'Кого позвать' })
+  await waitFor(() => expect(within(cards).getByRole('button', { name: /План есть/ })).toHaveAttribute('aria-pressed', 'true'))
+  expect(await screen.findByRole('list', { name: 'Кого вернуть' })).toHaveTextContent('Вымышленный Чолпон')
 })

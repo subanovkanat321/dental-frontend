@@ -24372,6 +24372,14 @@
             "default" : 0
           }
         }, {
+          "name" : "sent",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
           "name" : "offset",
           "in" : "query",
           "required" : false,
@@ -49174,9 +49182,13 @@
             "items" : {
               "$ref" : "#/components/schemas/ComebacksPlanDoctor"
             }
+          },
+          "sent" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "allPatients", "allSom", "days", "total", "totalSom" ]
+        "required" : [ "allPatients", "allSom", "days", "sent", "total", "totalSom" ]
       },
       "ComebacksPlanDoctor" : {
         "properties" : {

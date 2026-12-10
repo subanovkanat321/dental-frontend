@@ -49,7 +49,7 @@ test('«Пациенты → Позвать снова ⌄»: открытый �
   expect(expand).toHaveAttribute('aria-expanded', 'true')
   const group = tabsOf(sheet, 'Позвать снова')!
   const names = within(group).getAllByRole('menuitem').map((a) => a.textContent)
-  expect(names).toEqual(['План есть, не записались', 'Все', 'Бросили лечение', 'План отправлен', 'Отменили', 'Не пришли', 'Пора на осмотр', 'Не были 6+ месяцев', 'Долг✓'])
+  expect(names).toEqual(['План есть, не записались', 'Все', 'Бросили лечение', 'Отменили', 'Не пришли', 'Пора на осмотр', 'Не были 6+ месяцев', 'Долг✓'])
   expect(within(group).getByRole('menuitem', { name: 'Долг' })).toHaveAttribute('aria-current', 'page')
   expect(within(group).getByRole('menuitem', { name: 'Отменили' })).toHaveAttribute('href', '#/patients/comeback/cancelled')
   // У «Все» свой адрес (2026-12-05): без карточки открывается «План есть, не записались», когда там кто-то есть
@@ -103,7 +103,7 @@ test('вкладки — по тем же правам, что на страни
   const assistant: typeof me = { ...me, admin: false, doctorId: undefined, assistantOf: [1] }
   expect(titles('settings', 'attract', assistant)).toEqual([])
   expect(titles('patients', 'comeback', assistant)).toEqual([])
-  expect(titles('patients', 'comeback', me)).toHaveLength(9)
+  expect(titles('patients', 'comeback', me)).toHaveLength(8)
   // Частная практика: без «Скидок» и «Правки приёмов»; открытая по ссылке — на месте
   expect(titles('settings', 'patients', me, { lean: 'solo' })).toEqual([])
   expect(titles('settings', 'patients', me, { lean: 'solo', active: 'discounts' })).toEqual(['tags', 'discounts'])

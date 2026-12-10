@@ -41,3 +41,9 @@
 
 /* «План есть»: «ещё не звали» в строке — цветом программы */
 .cb-not-invited { color: var(--accent-ink); font-weight: 500; }
+
+/* «📨 Отправлен» у «План есть» (2026-12-10: бывшая карточка «План отправлен») */
+.cb-sent-chip { min-height: 36px; padding: 0 12px; cursor: pointer; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit; font-size: .85rem; }
+.cb-sent-chip .num { margin-left: 4px; color: var(--hint); font-weight: 600; }
+.cb-sent-chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
+.cb-sent-chip[aria-pressed=true] .num { color: inherit; }
