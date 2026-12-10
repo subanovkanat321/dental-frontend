@@ -23,8 +23,8 @@ import { ItemChrome, ItemHost, type ItemHostKind } from './itemHost'
 import { ItemTabs } from './ItemTabs'
 import { SubHeader } from './SubHeader'
 import { MineList } from '../layout/MeMenu'
-import { SectionHub } from '../layout/SectionHub'
-import { useHubList } from '../layout/hub'
+import { ItemsList } from '../layout/ItemsList'
+import { useItemsList } from '../layout/itemPages'
 import { getWaApp, isAndroid, setWaApp, type WaApp } from '../lib/whatsappApp'
 import { useVisitLayout, VISIT_LAYOUTS } from '../lib/visitLayout'
 
@@ -202,13 +202,13 @@ function useItem(page: 'me' | 'help'): string | null {
  */
 export function ClinicSection({ me }: { me: Me }) {
   const chosen = useSub('clinic')
-  // Телефон, из «Ещё» без пункта в адресе — сначала список пунктов (layout/SectionHub)
-  const hub = useHubList('clinic')
+  // Телефон, из «Ещё» без пункта в адресе — сначала список пунктов (layout/ItemsList)
+  const listed = useItemsList('clinic')
   const visible = CLINIC_ITEMS.filter((i) => !i.hidden && i.show(me))
   // Старые #/clinic/shifts и /timeoff — тот же экран «Рабочего времени» (вид он берёт из адреса, settings/workViews):
   // один ключ экрана — переход между видами по адресу не пересоздаёт страницу
   const found = findItem(CLINIC_ITEMS, (chosen && CLINIC_ALIAS[chosen]) ?? chosen, me) ?? visible[0]
-  if (hub) return <SectionHub page="clinic" title="Клиника" />
+  if (listed) return <ItemsList page="clinic" title="Клиника" />
   if (!found) return null
   return <ItemScreen host="clinic" item={found} me={me} back={() => {}} />
 }
@@ -234,19 +234,19 @@ export function MineSection({ me, page, initialTicket }: { me: Me; page: 'me' | 
  * «Настройки» (#/settings/<пункт>) — с 2026-11-13 раздел с подразделами, как «Клиника»: весь список группами — в листе
  * «‹» и в панели у меню. С 2026-11-26 пункты — с вкладками (#/settings/<пункт>/<вкладка>, TabbedItem). Без пункта
  * в адресе (или пункт не для этой роли) — первый пункт роли, а на телефоне (из «Ещё», с 2026-12-10) — список пунктов
- * (layout/SectionHub); прежние пункты (#/settings/reminder) — вкладками своего пункта (SETTINGS_ALIAS). Остальное, что было здесь до 2026-11-10:
+ * (layout/ItemsList); прежние пункты (#/settings/reminder) — вкладками своего пункта (SETTINGS_ALIAS). Остальное, что было здесь до 2026-11-10:
  * «Клиника» — раздел меню, своё — блок «Я» внизу меню, «Помощь» — внизу меню.
  */
 export function SettingsPage({ me }: { me: Me }) {
   // Тот же источник, что у вкладок (Shell, lib/sub), — а не свой слушатель адреса: иначе вкладка и экран могли
   // разойтись (вкладка — выбранный пункт, экран — первый; 2026-11-13, лист «⌄» на iPhone)
   const current = useSub('settings')
-  const hub = useHubList('settings')
+  const listed = useItemsList('settings')
   // Прежний пункт, ставший вкладкой (запомненный последним до 2026-11-26), — его пункт на этой вкладке
   const merged = current ? SETTINGS_ALIAS[current] : undefined
   const items = SETTINGS_GROUPS.flatMap(([, list]) => list)
   const found = findItem(items, merged ?? current, me) ?? items.find((i) => !i.hidden && i.show(me) && (i.tabs || RENDER[i.key]))
-  if (hub) return <SectionHub page="settings" title="Настройки" />
+  if (listed) return <ItemsList page="settings" title="Настройки" />
   if (!found) return null
   return <ItemScreen host="settings" item={found} me={me} back={() => {}} tab={merged ? current! : undefined} />
 }

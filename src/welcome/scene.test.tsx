@@ -15,6 +15,15 @@ test('сценка заставки: картинка с подписью для
   expect(container.querySelector('.ws-chair-back')).not.toBeNull()
   expect(container.querySelector('.ws-chair-head')).not.toBeNull()
   expect(container.querySelector('.ws-thumb')).not.toBeNull()
+  // Ноги пациента (владелец 2026-12-10): обе — штанина и ботинок, дальняя темнее
+  expect(container.querySelectorAll('.ws-patient-legs .ws-trousers')).toHaveLength(2)
+  expect(container.querySelectorAll('.ws-patient-legs .ws-boot')).toHaveLength(2)
+  expect(container.querySelectorAll('.ws-patient-legs .ws-far')).toHaveLength(3)
+  // Руки врача: рукав от плеча, обе кисти в перчатках с пальцами; «класс» — кулак с большим пальцем вверх
+  expect(container.querySelector('.ws-hands .ws-sleeve')).not.toBeNull()
+  expect(container.querySelectorAll('.ws-hands .ws-palm')).toHaveLength(2)
+  expect(container.querySelector('.ws-thumb .ws-thumb-up')).not.toBeNull()
+  expect(container.querySelector('.ws-cuff')).toBeNull()
   // Свет лампы — конус и пятно на лице
   expect(container.querySelectorAll('.ws-cone')).toHaveLength(2)
   // Атрибут transform у фигур сцены ломается CSS-правилом transform-box: fill-box — не используем (кроме искорок в обёртках)
@@ -35,6 +44,8 @@ test('новогодний сезон (newYear): врач — Дед Мороз:
   // Врач в профиль, лицом к пациенту (2026-12-10): видно одно стекло лупы
   expect(container.querySelectorAll('.ws-loupe')).toHaveLength(1)
   expect(container.querySelector('.ws-tool .ws-handpiece')).not.toBeNull()
+  // Белая опушка рукавов шубы — на обоих запястьях
+  expect(container.querySelectorAll('.ws-hands .ws-cuff')).toHaveLength(2)
 })
 
 test('вне сезона — обычный врач в шапочке и маске, без Деда Мороза', () => {

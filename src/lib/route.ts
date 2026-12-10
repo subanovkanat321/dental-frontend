@@ -103,8 +103,8 @@ export function openMoreItem(item: string): void {
   window.location.hash = `/more/${item}`
 }
 
-/** Разделы, у которых на телефоне без пункта в адресе — страница-список пунктов (layout/SectionHub.tsx). */
-const HUB_LISTS = ['settings', 'clinic', 'platform']
+/** Разделы, у которых на телефоне без пункта в адресе — страница-список пунктов (layout/ItemsList.tsx). */
+const ITEMS_LISTS = ['settings', 'clinic', 'platform']
 
 /** Запись истории — пункт, открытый из приложения (список «Настроек», блок «Я», «Помощь»): назад — шаг по истории. */
 type FromApp = { tishFromSettings?: boolean }
@@ -114,8 +114,8 @@ function fromSettingsList(): boolean {
 }
 
 /** Перейти и пометить новую запись (тот же адрес, только state), если открыли из приложения: из списка «Настроек»,
- *  «Клиники» или «Платформы» (#/settings без пункта — телефон, layout/SectionHub). */
-function go(hash: string, mark = HUB_LISTS.includes(window.location.hash.replace(/^#\/?/, ''))): void {
+ *  «Клиники» или «Платформы» (#/settings без пункта — телефон, layout/ItemsList). */
+function go(hash: string, mark = ITEMS_LISTS.includes(window.location.hash.replace(/^#\/?/, ''))): void {
   window.location.hash = hash
   if (mark) window.history.replaceState({ ...(window.history.state as object | null), tishFromSettings: true }, '')
 }
@@ -133,10 +133,10 @@ export function openSettings(item: string | null): void {
 }
 
 /**
- * Пункт из списка раздела на телефоне (layout/SectionHub: «Настройки», «Клиника», «Платформа») — новой записью: «‹ Пункт» в
+ * Пункт из списка раздела на телефоне (layout/ItemsList: «Настройки», «Клиника», «Платформа») — новой записью: «‹ Пункт» в
  * шапке и «назад» телефона вернут в список.
  */
-export function openHubItem(page: Page, item: string): void {
+export function openListItem(page: Page, item: string): void {
   go(`/${page}/${item}`, true)
 }
 
@@ -144,7 +144,7 @@ export function openHubItem(page: Page, item: string): void {
  * «‹ Пункт» в шапке пункта на телефоне — в список раздела: открыли из списка — шагом назад по истории (иначе «назад»
  * телефона потом снова открыл бы пункт), по ссылке (поиск, кнопка бота, закладка) — заменой адреса на список.
  */
-export function backToHub(page: Page): void {
+export function backToList(page: Page): void {
   if (fromSettingsList()) window.history.back()
   else window.location.replace(`${window.location.pathname}${window.location.search}#/${page}`)
 }

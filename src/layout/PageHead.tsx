@@ -60,7 +60,7 @@ export function SubHelp({ title, children }: { title: string; children: ReactNod
   // Скрытый раздел (App держит открытые живыми) не кладёт «?» в полосу видимого
   const visible = useSectionActive()
   const hint = <HelpHint title={title}>{children}</HelpHint>
-  // Пункт «Настроек», «Клиники», «Платформы» из «Ещё» на телефоне (без полосы вкладок, layout/SectionHub) — «?» в шапку «‹ Пункт»
+  // Пункт «Настроек», «Клиники», «Платформы» из «Ещё» на телефоне (без полосы вкладок, layout/ItemsList) — «?» в шапку «‹ Пункт»
   const slot = nav?.helpSlot ?? (nav?.mini ? nav.miniHelpSlot : null)
   if (slot) return visible ? createPortal(hint, slot) : null
   return <HeadTools>{hint}</HeadTools>

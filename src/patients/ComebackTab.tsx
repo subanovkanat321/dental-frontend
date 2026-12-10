@@ -247,7 +247,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
         <HeadTools>
           {/* Телефон: одна строка с выбранной карточкой, нажали — лист со всеми (layout/Segments → ChoicePick) */}
           <Segments className="comeback-filter" label="Кого позвать" value={filter as string} onChange={pick}
-            options={[...shown.map((c): SegmentOption<string> => ({ value: c.key, label: c.name, text: c.name, icon: c.icon, name: c.name, hint: c.hint, count: c.count })),
+            options={[...phoneOrder(shown).map((c): SegmentOption<string> => ({ value: c.key, label: c.name, text: c.name, icon: c.icon, name: c.name, hint: c.hint, count: c.count })),
               { value: NEW_GROUP, label: 'Своя группа', icon: '＋', name: 'Своя группа', hint: 'Свои условия: врач, метка, услуга, давность визита' }]} />
         </HeadTools>
       ) : (
@@ -598,4 +598,12 @@ function InviteForm({ candidate: c, onDone }: { candidate: Candidate; onDone: ()
       {send.error && <p className="error" role="alert">{errorText(send.error)}</p>}
     </form>
   )
+}
+
+/**
+ * Лист «Кого позвать» на телефоне: «Все» — первой строкой (2026-12-10, владелец: её искали ниже «План есть»). Остальной
+ * порядок — как у карточек компьютера (COMEBACK_CARDS), где «План есть» — первая.
+ */
+function phoneOrder<T extends { key: string }>(cards: T[]): T[] {
+  return [...cards.filter((c) => c.key === 'ALL'), ...cards.filter((c) => c.key !== 'ALL')]
 }

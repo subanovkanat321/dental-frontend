@@ -1,116 +1,122 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
+import type { Schemas } from '../api/client'
+import { newsInSection, tipInSection } from '../more/sectionMatch'
+import { sectionHowto } from '../stories/howto'
+import { TIPS } from '../tips/catalog'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { warmSections } from '../test/wait'
+import { SUB_HINT_KEY } from './section'
 
 /**
- * «Настройки», «Клиника», «Платформа» на телефоне (2026-12-10, владелец: таблетки вкладок «трудно заметить», «сначала открыть
- * их, а потом уже перейти к выбранному»): из «Ещё» — сначала список пунктов, ничего не открыто; пункт — на весь экран с
- * «‹ Пункт», назад — в список; ссылка на пункт открывает его сразу. Компьютер — как раньше. Данные вымышленные.
+ * Страница раздела на телефоне (layout/SectionHub.tsx, 2026-12-10): второе нажатие на открытый раздел внизу — «‹ Пациенты»,
+ * истории «как сделать» раздела по правам роли, подразделы строками, «Совет по разделу» и «Что нового в разделе».
+ * Данные вымышленные.
  */
 
-function media(phone: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
-}
+type Me = Schemas['BookingViewsMe']
+const assistant: Me = { ...me, admin: false, reception: false, doctorId: undefined, assistantOf: [1] }
+const reception: Me = { ...me, admin: false, reception: true, doctorId: undefined }
+/** Врач без руководства: своя касса и «Мой заработок», без «Аналитики» клиники и настройки QR */
+const doctor: Me = { ...me, admin: false }
+
+const NEWS: Schemas['TishNewsControllerView'] = { news: [
+  { id: 'n-1', sentAt: '2026-12-10T04:00:00Z', title: '📲 QR на оплату — пациент платит с телефона', text: 'Кнопка в карточке приёма.' },
+  { id: 'n-2', sentAt: '2026-12-09T04:00:00Z', title: '💎 «Позвать снова»: план есть, не записались', text: 'Первой карточкой.' },
+  { id: 'n-3', sentAt: '2026-12-08T04:00:00Z', title: '🗓 Рабочее время по неделям', text: '' },
+] }
+
+beforeAll(warmSections, 60_000)
+
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
+  localStorage.setItem(SUB_HINT_KEY, 'seen')
+})
 
 afterEach(() => {
+  localStorage.clear()
   vi.unstubAllGlobals()
   window.history.replaceState(null, '', '/')
 })
 
-async function openSettingsFromMore() {
-  await userEvent.click(within(await screen.findByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: /^Ещё/ }))
-  const grid = await screen.findByRole('region', { name: 'Ещё разделы' })
-  await userEvent.click(within(grid).getByRole('button', { name: 'Настройки' }))
+function as(who: Me, news = NEWS) {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(who)),
+    http.get('*/api/tish-news', () => HttpResponse.json(news)),
+  )
 }
 
-const hub = (name: string) => screen.findByRole('region', { name })
-
-test('телефон: «Настройки» из «Ещё» — список пунктов группами, ничего не открыто, полосы вкладок нет', async () => {
-  media(true)
-  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
-  window.location.hash = '/schedule'
+/** Открыть раздел и второе нажатие на него внизу — его страница */
+async function openHub(page: string, title: string) {
+  window.location.hash = `/${page}`
   renderApp()
-  await openSettingsFromMore()
-  const list = await hub('Настройки')
-  expect(window.location.hash).toBe('#/settings')
-  const rows = within(list).getAllByRole('link')
-  expect(rows[0]).toHaveAccessibleName(/^Главное — Часы, цены/)
-  expect(within(list).getByRole('link', { name: /^Сообщения пациентам — Напоминания, оценка, WhatsApp/ })).toBeInTheDocument()
-  expect(within(list).getByRole('heading', { name: 'Пациентам' })).toBeInTheDocument()
-  expect(within(list).getByRole('heading', { name: 'Работа клиники' })).toBeInTheDocument()
-  // Ни один пункт не открыт: ни вкладок пункта, ни полосы подразделов
-  expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-  expect(screen.queryByRole('navigation', { name: 'Подразделы: Настройки' })).not.toBeInTheDocument()
+  const nav = await screen.findByRole('navigation', { name: 'Разделы' })
+  await screen.findByRole('navigation', { name: `Подразделы: ${title}` })
+  await userEvent.click(within(nav).getAllByRole('button', { name: new RegExp(`^${title}`) }).find((b) => !b.closest('.extra'))!)
+  return screen.getByRole('region', { name: `Раздел «${title}»` })
+}
+
+const storyTitles = (hub: HTMLElement, title: string) => within(within(hub).getByRole('list', { name: `Как сделать: ${title}` }))
+  .getAllByRole('button').map((b) => b.querySelector('.story-label')?.textContent)
+
+test('руководитель, «Пациенты»: истории раздела, совет только про «Пациентов», новости раздела; история открывается и ведёт куда надо', async () => {
+  as(me)
+  const hub = await openHub('patients', 'Пациенты')
+  expect(storyTitles(hub, 'Пациенты')).toEqual(['Позвать снова', 'Напоминания', 'Дни рождения', 'Без бота → в бот', 'Лист ожидания', 'План лечения'])
+  // Совет — про этот раздел: «Показать» ведёт в «Пациентов» или «Подробнее» — в главу «Пациенты» руководства
+  const tip = hub.querySelector<HTMLElement>('.tip-block')!
+  expect(within(tip).getByText('Совет по разделу')).toBeInTheDocument()
+  const tipId = TIPS.find((t) => t.title === within(tip).getByRole('heading', { level: 2 }).textContent)!
+  expect(tipInSection(tipId, 'patients')).toBe(true)
+  // «Что нового в разделе» — только новости со словами раздела: «Позвать снова» — да, «QR на оплату — пациент…» — нет
+  const news = within(hub).getByRole('region', { name: 'Что нового в разделе' })
+  expect(within(news).getAllByRole('button').map((b) => b.querySelector('.news-title')?.textContent)).toEqual(['💎 «Позвать снова»: план есть, не записались'])
+
+  await userEvent.click(within(hub).getByRole('button', { name: /^Позвать снова/ }))
+  const story = await screen.findByRole('dialog')
+  expect(within(story).getByRole('heading', { name: 'Кого позвать — считает Tish' })).toBeInTheDocument()
+  await userEvent.click(within(story).getByRole('button', { name: 'Открыть «Позвать снова»' }))
+  expect(window.location.hash).toBe('#/patients/comeback')
 })
 
-test('телефон: нажали пункт — он на весь экран с «‹ Пункт», вкладки одной строкой; «‹» — снова список', async () => {
-  media(true)
-  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
-  window.location.hash = '/schedule'
-  renderApp()
-  await openSettingsFromMore()
-  await userEvent.click(within(await hub('Настройки')).getByRole('link', { name: /^Сообщения пациентам/ }))
-  await waitFor(() => expect(window.location.hash).toMatch(/^#\/settings\/messages/))
-  const back = await screen.findByRole('button', { name: 'Сообщения пациентам — назад в список «Настройки»' })
-  expect(screen.queryByRole('region', { name: 'Настройки' })).not.toBeInTheDocument()
-  // Вкладки пункта — строкой с прокруткой (без «▾ Все вкладки»)
-  const tabs = await screen.findByRole('tablist', { name: 'Сообщения пациентам' })
-  expect(tabs.closest('.item-strip')).not.toBeNull()
-  expect(screen.queryByRole('button', { name: /^Все вкладки/ })).not.toBeInTheDocument()
-  await userEvent.click(back)
-  await hub('Настройки')
-  await waitFor(() => expect(window.location.hash).toBe('#/settings'))
+test('руководитель, «Касса»: истории про деньги; новостей раздела нет — блока нет', async () => {
+  as(me, { news: [NEWS.news![2]!] })
+  const hub = await openHub('cash', 'Касса')
+  expect(storyTitles(hub, 'Касса')).toEqual(['Принять оплату', 'QR на оплату', 'Рассрочка', 'Цель месяца', 'Должники'])
+  expect(within(hub).queryByRole('region', { name: 'Что нового в разделе' })).not.toBeInTheDocument()
 })
 
-test('телефон: ссылка на пункт (#/clinic/about) открывает его сразу, «‹ О клинике» — в список «Клиники»', async () => {
-  media(true)
-  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
-  window.location.hash = '/clinic/about'
-  renderApp()
-  const back = await screen.findByRole('button', { name: 'О клинике — назад в список «Клиника»' })
-  expect(screen.queryByRole('region', { name: 'Клиника' })).not.toBeInTheDocument()
-  await userEvent.click(back)
-  const list = await hub('Клиника')
-  expect(window.location.hash).toBe('#/clinic')
-  expect(within(list).getAllByRole('link').map((a) => a.querySelector('.menu-title')?.textContent))
-    .toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время', 'Кресла', 'До и после'])
+test('истории по правам: ассистенту — без «Позвать снова» и без денег; регистратуре — без плана лечения; врачу — своя цель, без настройки QR', () => {
+  const titles = (who: Me, page: 'patients' | 'cash') => sectionHowto(who, page).map((s) => s.title)
+  expect(titles(assistant, 'patients')).toEqual(['Напоминания', 'Дни рождения', 'Без бота → в бот', 'Лист ожидания', 'План лечения'])
+  expect(titles(assistant, 'cash')).toEqual([])
+  expect(titles(reception, 'patients')).not.toContain('План лечения')
+  // Регистратура без кресла: у «Кассы» нет подразделов — нет и страницы с историями
+  expect(titles(reception, 'cash')).toEqual([])
+  const cash = sectionHowto(doctor, 'cash')
+  expect(cash.find((s) => s.id === 'hub-c-goal')?.slides.map((s) => s.key)).toEqual(['mine'])
+  expect(cash.find((s) => s.id === 'hub-c-qr')?.slides.map((s) => s.key)).toEqual(['scan'])
+  expect(cash.find((s) => s.id === 'hub-c-installments')?.slides.map((s) => s.key)).toEqual(['plan'])
+  // Где набор уже есть в «Ещё» — тот же id: посмотрели в одном месте — серое кольцо и в другом
+  expect(sectionHowto(me, 'patients').map((s) => s.id)).toContain('howto-napominaniya')
 })
 
-test('телефон: роли — у ассистента в «Клинике» нет «Услуг и цен» и «Кресел»', async () => {
-  media(true)
-  const assistant = { ...me, admin: false, doctorId: undefined, assistantOf: [1] }
-  server.use(http.get('*/api/patient/me', () => HttpResponse.json(assistant)))
-  window.location.hash = '/clinic'
-  renderApp()
-  const list = await hub('Клиника')
-  const titles = within(list).getAllByRole('link').map((a) => a.querySelector('.menu-title')?.textContent)
-  expect(titles).toContain('Персонал')
-  expect(titles).not.toContain('Услуги и цены')
-  expect(titles).not.toContain('Кресла')
-})
-
-test('телефон: «Платформа» — список с числами того, что ждёт («Обратная связь», «Клиники»)', async () => {
-  media(true)
-  server.use(
-    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, platform: true, owner: true })),
-    http.get('*/api/platform/attention', () => HttpResponse.json({ tickets: 2, applications: 1, payments: 0 })),
-  )
-  window.location.hash = '/platform'
-  renderApp()
-  const list = await hub('Платформа')
-  expect(await within(list).findByRole('link', { name: /^Обратная связь.*2/ })).toBeInTheDocument()
-  expect(within(list).getByRole('link', { name: /^Клиники.*1/ })).toBeInTheDocument()
-  expect(within(list).getAllByRole('link')).toHaveLength(8)
-})
-
-test('компьютер — как раньше: #/settings открывает первый пункт, списка нет', async () => {
-  media(false)
-  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
-  window.location.hash = '/settings'
-  renderApp()
-  await waitFor(() => expect(document.querySelector('.settings-item')).not.toBeNull())
-  expect(screen.queryByRole('region', { name: 'Настройки' })).not.toBeInTheDocument()
+test('совет и новости раздела: по адресу «Показать» / главе руководства и по словам заголовка с начала слова', () => {
+  const cash = TIPS.filter((t) => tipInSection(t, 'cash'))
+  expect(cash.length).toBeGreaterThan(0)
+  for (const t of cash) {
+    const a = t.action
+    expect('show' in a ? a.show.startsWith('cash') : 'guide' in a && a.guide.startsWith('kassa/')).toBe(true)
+  }
+  expect(TIPS.filter((t) => tipInSection(t, 'patients')).every((t) => !('show' in t.action) || t.action.show.startsWith('patients'))).toBe(true)
+  const n = (title: string) => ({ id: 'x', title })
+  expect(newsInSection(n('Рассрочка: кто просрочил платёж'), 'cash')).toBe(true)
+  expect(newsInSection(n('Напоминание ботом о долге'), 'cash')).toBe(true)
+  expect(newsInSection(n('Пригласить в бот одной ссылкой'), 'patients')).toBe(true)
+  // «бот» — с начала слова: «работа» не в счёт
+  expect(newsInSection(n('Работа с графиком смен'), 'patients')).toBe(false)
+  expect(newsInSection(n('Склад: материалы и товары'), 'cash')).toBe(false)
 })

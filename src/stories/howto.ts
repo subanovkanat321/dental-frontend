@@ -1,7 +1,7 @@
 import type { Schemas } from '../api/client'
 import { subsOf } from '../layout/nav'
 import type { Page } from '../lib/route'
-import { isAssistant } from '../lib/roles'
+import { isAssistant, seesAllMoney, seesOwnEarnings } from '../lib/roles'
 import { guideImage, type StorySet } from './types'
 
 type Me = Schemas['BookingViewsMe']
@@ -109,4 +109,132 @@ export function howtoSets(me: Me): StorySet[] {
     },
   ]
   return sets.filter((s) => s.slides.length > 0)
+}
+
+/**
+ * Истории страницы раздела на телефоне (layout/SectionHub.tsx, 2026-12-10): «как сделать» именно в этом разделе — коротко,
+ * 1–3 слайда, кнопка ведёт туда, где это делается. Где набор уже есть в «Ещё» (напоминания, лист ожидания, план, склад), —
+ * тот же набор с тем же id: посмотрели в одном месте — кольцо серое и в другом. Права — те же, что у меню: денег — только
+ * тем, кто видит деньги (у остальных страницы «Кассы» и нет), медкарты — не регистратуре, настройки — тем, у кого пункт есть.
+ */
+export function sectionHowto(me: Me, page: Page): StorySet[] {
+  const common = howtoSets(me)
+  const reuse = (id: string) => common.filter((s) => s.id === id)
+  const attract = has(me, 'settings', 'attract')
+  if (page === 'patients') {
+    const sets: StorySet[] = [
+      {
+        id: 'hub-p-comeback',
+        title: 'Позвать снова',
+        icon: '📣',
+        tone: 'var(--ico-patients)',
+        slides: has(me, 'patients', 'comeback') ? [
+          { key: 'who', title: 'Кого позвать — считает Tish', text: '«Пациенты → Позвать снова»: план есть, а не записались, бросили лечение, отменили, пора на осмотр. Нажмите строку вверху — выберите, кого звать.',
+            image: guideImage('vernut.webp'), imageAlt: '«Позвать снова»: кого звать и приглашение', action: { label: 'Открыть «Позвать снова»', run: go('patients/comeback') } },
+          { key: 'invite', title: '«Пригласить» — текст уже готов', text: 'По плану лечения или от ИИ: поправьте и отправьте в Telegram с кнопкой «Записаться» или в WhatsApp. Сразу многим — «Позвать всех».',
+            action: { label: 'Открыть «Позвать снова»', run: go('patients/comeback') } },
+          ...(attract ? [{ key: 'auto', title: 'Звать автоматически', text: '«Настройки → Привлечение пациентов → Позвать снова»: раз в день бот сам пригласит тех, кто в боте. Одному пациенту — не чаще раза в 30 дней.',
+            action: { label: 'Открыть настройку', run: go('settings/attract') } }] : []),
+        ] : [],
+      },
+      ...reuse('howto-napominaniya'),
+      {
+        id: 'hub-p-birthdays',
+        title: 'Дни рождения',
+        icon: '🎂',
+        tone: 'var(--ico-appearance)',
+        slides: has(me, 'patients', 'birthdays') ? [
+          { key: 'today', title: 'Кого поздравить сегодня', text: '«Пациенты → Дни рождения»: «Поздравить в бот» или «💬 WhatsApp» — готовый текст с названием клиники, по-русски или по-кыргызски.',
+            action: { label: 'Открыть дни рождения', run: go('patients/birthdays') } },
+          ...(attract ? [{ key: 'auto', title: 'Бот поздравит сам — с подарком', text: '«Настройки → Привлечение пациентов → Дни рождения»: поздравлять утром автоматически и «🎁 Подарок» — скидка или профчистка, промокод Tish заведёт сам.',
+            action: { label: 'Открыть настройку', run: go('settings/attract') } }] : []),
+        ] : [],
+      },
+      {
+        id: 'hub-p-nobot',
+        // Неразрывные пробелы: подпись в две строки — «Без бота» / «→ в бот», а не «Без бота → в» / «бот»
+        title: 'Без бота →\u00a0в\u00a0бот',
+        icon: '📲',
+        tone: 'var(--ico-learn)',
+        slides: has(me, 'patients', 'nobot') ? [
+          { key: 'why', title: 'В боте — меньше звонков', text: 'Пациенту в боте напоминания уходят сами и бесплатно: он отвечает «Приду» или переносит приём, получает отчёт о визите.' },
+          { key: 'invite', title: 'Пригласить одной ссылкой', text: '«Пациенты → Без бота» — сначала те, у кого скоро приём. «📲 Пригласить» → WhatsApp или SMS: пациент нажимает «Старт» — и он в боте, номер вводить не нужно.',
+            action: { label: 'Открыть «Без бота»', run: go('patients/nobot') } },
+        ] : [],
+      },
+      ...reuse('howto-ozhidanie'),
+      ...reuse('howto-plan'),
+    ]
+    return sets.filter((s) => s.slides.length > 0)
+  }
+  if (page === 'cash') {
+    // Страница «Кассы» есть только у тех, кто видит деньги (nav.ts: без денег у «Кассы» нет подразделов); ассистенту — нет
+    if (!has(me, 'cash') || subsOf('cash', me).length === 0) return []
+    const all = seesAllMoney(me)
+    const sets: StorySet[] = [
+      {
+        id: 'hub-c-pay',
+        title: 'Принять оплату',
+        icon: '💳',
+        tone: 'var(--ico-cash)',
+        slides: [
+          { key: 'pay', title: 'Оплата после приёма', text: '«Приём состоялся» → «Принять оплату»: сумма кнопками цен, «Всё сразу» или «Часть, остальное потом», чем заплатил → «Сохранить оплату».',
+            image: guideImage('oplata.webp'), imageAlt: 'Форма оплаты приёма', action: { label: 'Открыть расписание', run: go('schedule') } },
+          { key: 'discount', title: 'Скидка — в той же форме', text: '«＋ Скидка» — процент или сумма и причина: итог посчитает Tish. Остаток после «Часть» станет долгом пациента.' },
+        ],
+      },
+      {
+        id: 'hub-c-qr',
+        title: 'QR на оплату',
+        icon: '📱',
+        tone: 'var(--ico-learn)',
+        slides: [
+          { key: 'scan', title: 'QR с суммой приёма', text: 'В карточке приёма — «📱 QR на оплату»: пациент сканирует его в приложении любого банка, сумма уже вписана. Пришли деньги — «✅ Оплатил — отметить».' },
+          ...(me.admin ? [{ key: 'setup', title: 'Добавить QR банка', text: '«Клиника → О клинике»: ссылка или картинка QR, которую дал ваш банк. Без неё кнопки «QR на оплату» нет.',
+            image: guideImage('o-klinike.webp'), imageAlt: '«Клиника → О клинике»', action: { label: 'Открыть «О клинике»', run: go('clinic/about') } }] : []),
+        ],
+      },
+      {
+        id: 'hub-c-installments',
+        title: 'Рассрочка',
+        icon: '🗓',
+        tone: 'var(--ico-schedule)',
+        slides: [
+          { key: 'plan', title: 'Дорогой план — частями', text: 'В плане лечения — «💳 График платежей»: даты и суммы, в сумме — ровно план. Пациент видит график в своём плане, оплату по кассе Tish отметит сам.',
+            image: guideImage('plan.webp'), imageAlt: 'План лечения пациента', action: { label: 'Открыть пациентов', run: go('patients') } },
+          ...(all && has(me, 'cash', 'debtors') ? [{ key: 'due', title: 'Кто просрочил платёж', text: '«Касса → Должники», сверху — «Платежи по рассрочке»: просрочили и у кого платёж в ближайшие 7 дней. «Связаться» — WhatsApp с суммой и датой.',
+            action: { label: 'Открыть должников', run: go('cash/debtors') } }] : []),
+        ],
+      },
+      {
+        id: 'hub-c-goal',
+        title: 'Цель месяца',
+        icon: '🎯',
+        tone: 'var(--ico-stock)',
+        slides: all && has(me, 'cash', 'analytics') ? [
+          { key: 'set', title: 'Поставьте цель месяца', text: '«Касса → Аналитика» → «🎯 Поставить цель месяца»: выручка и, по желанию, новые пациенты. Tish подскажет: прошлый месяц + 10 %.',
+            image: guideImage('analitika.webp'), imageAlt: '«Касса → Аналитика»', action: { label: 'Открыть аналитику', run: go('cash/analytics') } },
+          { key: 'see', title: 'Успеваем или нет', text: 'Полоса — сколько уже получено; ниже — дотягивает ли прогноз и сколько нужно в рабочий день. Та же полоса — в сводке «Касса сегодня».' },
+        ] : seesOwnEarnings(me) && has(me, 'cash', 'earnings') ? [
+          { key: 'mine', title: 'Своя цель на месяц', text: '«Касса → Мой заработок»: сколько заработали сегодня и за месяц и цель, которую вы ставите себе сами.',
+            image: guideImage('zarabotok.webp'), imageAlt: '«Мой заработок»', action: { label: 'Открыть «Мой заработок»', run: go('cash/earnings') } },
+        ] : [],
+      },
+      {
+        id: 'hub-c-debtors',
+        title: 'Должники',
+        icon: '💸',
+        tone: 'var(--ico-cash)',
+        slides: has(me, 'cash', 'debtors') ? [
+          { key: 'list', title: 'Кто должен клинике', text: '«Касса → Должники»: сумма, последний визит и врач. «По сумме» или «По давности» — кого звать первым.',
+            image: guideImage('dolzhniki.webp'), imageAlt: 'Список должников', action: { label: 'Открыть должников', run: go('cash/debtors') } },
+          { key: 'remind', title: 'Напомнить вежливо', text: '«Напомнить» — сообщение с суммой от бота клиники или в WhatsApp; реквизиты и QR для перевода уйдут следом.',
+            action: { label: 'Открыть должников', run: go('cash/debtors') } },
+        ] : [],
+      },
+    ]
+    return sets.filter((s) => s.slides.length > 0)
+  }
+  if (page === 'stock') return reuse('howto-sklad')
+  return []
 }

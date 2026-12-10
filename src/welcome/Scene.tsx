@@ -2,6 +2,24 @@
 const STAR = 'M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'
 
 /**
+ * Нога пациента сбоку: штанина (бедро по сиденью → колено → голень вдоль подножки) и ботинок носком вверх с подошвой.
+ * Сдвиг (dx, dy) — для дальней ноги: атрибут transform у фигур сцены нельзя (его ломает transform-box: fill-box в CSS).
+ */
+function Leg({ dx = 0, dy = 0, far = false }: { dx?: number; dy?: number; far?: boolean }) {
+  const at = (x: number, y: number) => `${x + dx} ${y + dy}`
+  const cls = far ? ' ws-far' : ''
+  return (
+    <>
+      <path className={'ws-shoe ws-boot' + cls}
+        d={`M${at(253.5, 183)}L${at(258.6, 189.6)}Q${at(259.6, 190.4)} ${at(260.6, 189.6)}L${at(271.2, 179.8)}Q${at(274.4, 175.6)} ${at(268.6, 173.4)}Q${at(263, 173.4)} ${at(258, 177.6)}z`} />
+      <path className={'ws-sole' + cls} d={`M${at(260.4, 189)}L${at(271, 179.2)}`} />
+      <path className={'ws-trousers' + cls}
+        d={`M${at(192, 152)}C${at(210, 147)} ${at(226, 148)} ${at(234, 150)}Q${at(244, 151)} ${at(243.5, 157.5)}L${at(260.5, 178)}L${at(255, 183.5)}Q${at(243.5, 175.5)} ${at(234, 165)}L${at(192, 165)}z`} />
+    </>
+  )
+}
+
+/**
  * Сценка заставки (владелец 2026-11-30: «врач на своём кресле под лампой лечит пациента, со звуком „ззз“»).
  * Поза врача — по образцу владельца (2026-12-10): стоит слева от изголовья, склонился к пациенту, одной рукой держит
  * зеркальце, другой — наконечник у рта (лампу руками не держит — владелец 2026-12-10). Вид сбоку (владелец 2026-12-10: раньше пациент сидел спиной к врачу — голова закрывала грудь врача, инструменты
@@ -33,7 +51,7 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
           стоит у изголовья, склонился вперёд, голова опущена к рту пациента; руки — к рту (наконечник и зеркальце).
           Дальние нога и рука темнее — так читается объём. Фигура нарисована сразу с наклоном, без CSS-поворотов. */}
       <g className="ws-dentist">
-        <path className="ws-arm ws-far" d="M103 103q2 15 9 23" />
+        <path className="ws-arm ws-far" d="M103 103q2 12 8 18" />
         <path className="ws-leg ws-far" d="M80 160l-3 46" />
         <path className="ws-leg" d="M92 160l6 46" />
         <ellipse className="ws-shoe" cx="81" cy="209" rx="10" ry="4.5" />
@@ -84,8 +102,12 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       <path className="ws-chair-seam" d="M144 150L188 164h42" />
       <path className="ws-chair-head" d="M122 150l26 6" />
       {/* Пациент полулежит лицом вверх: ноги на подножке, туловище по спинке, голова на подголовнике */}
-      <path className="ws-patient-legs" d="M206 160h24l26 26" />
-      <ellipse className="ws-shoe" cx="263" cy="191" rx="6" ry="8" />
+      {/* Ноги (владелец 2026-12-10: «ногу сделать для пациента»): бедро по сиденью, колено, голень вдоль подножки, ботинок
+          носком вверх. Обе ноги; дальняя — темнее и чуть выше, как дальние рука и нога врача */}
+      <g className="ws-patient-legs">
+        <Leg dx={4} dy={-4} far />
+        <Leg />
+      </g>
       <path className="ws-patient-body" d="M158 146L204 159" />
       {/* Свет лампы — на лицо: конус от плафона и пятно света вокруг лица (под головой — лицо не тонет в свете) */}
       <polygon className="ws-cone" points="150,64 166,64 172,124 138,124" fill="url(#welcome-cone)" />
@@ -101,31 +123,42 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
         <ellipse className="ws-mouth" cx="155.5" cy="127" rx="3.4" ry="3" />
         <circle className="ws-cheek" cx="148" cy="133" r="2.6" />
       </g>
-      {/* Руки врача (в перчатках): дальняя — зеркальце, ближняя — наконечник; обе у рта пациента */}
+      {/* Руки врача (владелец 2026-12-10: «руки нормальные»): от плеча — рукав костюма, ниже локтя — предплечье, кисть в
+          перчатке — варежка с большим пальцем. Дальняя рука (темнее) держит зеркальце, ближняя — наконечник «как ручку»:
+          ладонь под ним, указательный и большой пальцы поверх. Локоть дальней руки спрятан за ближним рукавом */}
       <g className="ws-dentist ws-hands">
-        <path className="ws-forearm ws-far" d="M112 126q16-6 36-21" />
+        <path className="ws-forearm ws-far" d="M119.5 120Q131 116 143.5 108.5" />
         <path className="ws-mirror" d="M150 106l6 14" />
         <circle className="ws-mirror-head" cx="156.8" cy="122" r="2.6" />
-        {newYear && <circle className="ws-fur" cx="144" cy="107.5" r="4.6" />}
-        <ellipse className="ws-glove ws-far" cx="149" cy="104" rx="5.5" ry="5" />
-        <path className="ws-arm" d="M110 104q2 14 8 22" />
-        <path className="ws-forearm" d="M118 126q12-2 19-15" />
+        <path className="ws-palm ws-far" d="M144 108l5.5-3.6" />
+        <path className="ws-finger ws-far" d="M147.6 106.6l3.6 5.4" />
+        {newYear && <path className="ws-cuff" d="M138.2 106.4l3.6 7.2" />}
+        <path className="ws-forearm" d="M114.5 117L118 124.5L132.5 113.5" />
+        <path className="ws-sleeve" d="M106 98C110 94.5 114.5 96 116 101L120.5 116.5Q115 121.5 109 118.5L104.6 103Q104 99.8 106 98z" />
+        <path className="ws-sleeve-hem" d="M109.6 118.4Q115 120.6 120.2 116.4" />
+        <path className="ws-palm" d="M133 112.4l5.6-4.2" />
+        {newYear && <path className="ws-cuff" d="M126.4 112l5.2 7" />}
         <g className="ws-tool">
           <path className="ws-handpiece" d="M138 106l12 14" />
-          <path className="ws-handpiece-ring" d="M143.5 112.4l2.6 3" />
+          <path className="ws-handpiece-ring" d="M145.8 115.2l2.2 2.6" />
           <path className="ws-bur" d="M150 120l4 6" />
         </g>
-        {newYear && <circle className="ws-fur" cx="132" cy="114" r="5" />}
-        <ellipse className="ws-glove" cx="137" cy="110" rx="6.5" ry="5.5" />
-        <circle className="ws-glove" cx="141" cy="106" r="2.6" />
+        <path className="ws-finger" d="M137.4 106.2l5.6 6.6" />
+        <path className="ws-finger" d="M136.4 112.6l5 3.4" />
       </g>
       {/* Пациент из кресла показывает «класс»: рука от груди вверх */}
-      {/* 👍 — кулак, большой палец сбоку вверх, пальцы видны (2026-11-30: прежняя рука читалась как неприличный жест) */}
+      {/* 👍 — кулак боком: четыре согнутых пальца видны рядком справа, большой палец слева вверх, чуть наклонён
+          (2026-11-30: прежняя рука читалась как неприличный жест) */}
       <g className="ws-thumb">
         <path className="ws-patient-sleeve" d="M186 155q8-6 10-20" />
-        <rect className="ws-skin" x="188" y="119" width="20" height="15" rx="5" />
-        <rect className="ws-skin" x="188.5" y="109" width="6.5" height="14" rx="3.25" />
-        <path className="ws-knuckles" d="M195 123h10M195 127h10M195 131h9" />
+        <path className="ws-skin" d="M190.5 121.5h9v15.5h-6a5 5 0 0 1-5-5v-8.5a2 2 0 0 1 2-2z" />
+        <rect className="ws-skin" x="195" y="120.5" width="11.5" height="4.6" rx="2.3" />
+        <rect className="ws-skin" x="195" y="124.6" width="12" height="4.6" rx="2.3" />
+        <rect className="ws-skin" x="195" y="128.7" width="11.5" height="4.6" rx="2.3" />
+        <rect className="ws-skin" x="195" y="132.8" width="10" height="4.4" rx="2.2" />
+        <path className="ws-knuckles" d="M199 124.9h5.6M199 129h6M199 133.1h5" />
+        <path className="ws-thumb-up" d="M191.8 123.5L193.4 113.6" />
+        <path className="ws-knuckles" d="M193.2 119.6q2.2 .8 3.4 2.6" />
       </g>
       <path className="ws-sweat" d="M134 106q-5 8 0 10.5q5-2.5 0-10.5z" />
       <text className="ws-bang" x="166" y="112">!</text>

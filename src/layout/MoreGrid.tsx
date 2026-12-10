@@ -72,16 +72,16 @@ export function MoreGrid({ who, onSearch, tiles, stories, today, bottom }: {
  * Шапка раздела, открытого из «Ещё» (телефон): «‹ Клиника» — назад в сетку, справа лупа. Подразделы — вкладками под ней
  * (layout/section.tsx, SubTabs), как на компьютере: все на виду, без выпадающего списка.
  */
-export function MiniHead({ title, onBack, to = '«Ещё»', children }: {
+export function MiniHead({ title, backLabel, onBack, children }: {
   title: string
+  /** Подпись «‹» для читалок экрана; нет — «назад в «Ещё»» (страница раздела телефона — «назад к разделу») */
+  backLabel?: string
   onBack: () => void
-  /** Куда ведёт «‹» — для читалок экрана: «Ещё» или список раздела (пункт «Настроек», layout/SectionHub) */
-  to?: string
   children?: ReactNode
 }) {
   return (
     <div className="mini-head">
-      <button type="button" className="mini-back" aria-label={`${title} — назад в ${to}`} onClick={onBack}>
+      <button type="button" className="mini-back" aria-label={backLabel ?? `${title} — назад в «Ещё»`} onClick={onBack}>
         <span className="mini-back-glyph" aria-hidden="true">‹</span>
         <span className="mini-back-title">{title}</span>
       </button>

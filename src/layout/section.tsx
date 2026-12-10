@@ -14,7 +14,7 @@ import { useFitRow } from './fitRow'
 import { Icon } from './Icon'
 import { NavContext, type NavApi } from './useSection'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
-import { useHubTabsHidden } from './hub'
+import { useItemTabsHidden } from './itemPages'
 
 /** Подсказку «здесь переключаются разделы» показали и закрыли (или про вкладки рассказал тур — tour/Tour.tsx) — только флаг, без данных. */
 export const SUB_HINT_KEY = 'crm.subSwitchHint'
@@ -48,9 +48,9 @@ export function SectionTitle({ page, title, subTitle, hint }: { page: Page; titl
   // Разделы, где уже были, остаются на странице скрытыми (App): вкладки — только у видимого
   const visible = useSectionActive()
   const phone = useMedia('(max-width: 760px)')
-  // «Настройки», «Клиника», «Платформа» из «Ещё» на телефоне: пункты — списком (SectionHub), шапка «‹ Пункт» — от Shell,
+  // «Настройки», «Клиника», «Платформа» из «Ещё» на телефоне: пункты — списком (layout/ItemsList), шапка «‹ Пункт» — от Shell,
   // полосы вкладок подразделов нет (2026-12-10, владелец: серые таблетки «трудно заметить»)
-  const hubbed = useHubTabsHidden(page)
+  const listed = useItemTabsHidden(page)
   if (!subTitle) return <div className="with-hint"><h1>{title}</h1>{hint}</div>
   if (nav && nav.subs(page).length > 1) {
     return (
@@ -60,7 +60,7 @@ export function SectionTitle({ page, title, subTitle, hint }: { page: Page; titl
         {/* Телефон — снова строка «Пациенты · Все ▾» (владелец 2026-11-30: «это же было в дропдауне»): нажатие открывает
             список подразделов на весь экран в постоянном порядке (NavSheet); компьютер — все вкладки строками */}
         {/* Раздел из «Ещё» на телефоне (2026-12-09, мини-приложение): «‹ Название» — шапка от Shell, подразделы — все вкладками */}
-        {visible && nav.tabsSlot && !hubbed && createPortal(((drillPage(page) && !phone) || phone) && !(phone && nav.mini)
+        {visible && nav.tabsSlot && !listed && createPortal(((drillPage(page) && !phone) || phone) && !(phone && nav.mini)
           ? <SubTitleBar nav={nav} page={page} title={title} subTitle={subTitle} hint={hint} />
           : <SubTabs nav={nav} page={page} title={title} hint={hint} />, nav.tabsSlot)}
       </>

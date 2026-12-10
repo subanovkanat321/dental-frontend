@@ -41,8 +41,14 @@
 .ws-eye { fill: var(--ws-ink); }
 .ws-eye-line { fill: none; stroke: var(--ws-ink); stroke-width: 2; stroke-linecap: round; }
 .ws-arm { fill: none; stroke: #0E7F76; stroke-width: 12; stroke-linecap: round; }
-.ws-forearm { fill: none; stroke: var(--ws-skin); stroke-width: 10; stroke-linecap: round; }
-.ws-glove { fill: #B8C9F2; }
+.ws-forearm { fill: none; stroke: var(--ws-skin); stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round; }
+/* Руки врача: рукав от плеча (темнее костюма — рука видна на его фоне), подгиб рукава, перчатка — ладонь и пальцы */
+.ws-sleeve { fill: #0B746B; }
+.ws-sleeve-hem { fill: none; stroke: #095C55; stroke-width: 2; stroke-linecap: round; }
+.ws-palm { fill: none; stroke: #B8C9F2; stroke-width: 9; stroke-linecap: round; }
+.ws-finger { fill: none; stroke: #B8C9F2; stroke-width: 3.4; stroke-linecap: round; }
+.ws-palm.ws-far, .ws-finger.ws-far { stroke: #9FB3E6; }
+.ws-thumb-up { fill: none; stroke: var(--ws-skin); stroke-width: 6.8; stroke-linecap: round; }
 .ws-mirror { stroke: var(--ws-metal); stroke-width: 3; stroke-linecap: round; }
 .ws-mirror-head { fill: #DDE6EA; stroke: var(--ws-metal); stroke-width: 1.5; }
 .ws-handpiece { stroke: #E3EAED; stroke-width: 6; stroke-linecap: round; }
@@ -61,7 +67,6 @@
 .ws-leg.ws-far { stroke: #08524C; }
 .ws-arm.ws-far { stroke: #0A6A62; }
 .ws-forearm.ws-far { stroke: #DDB08D; }
-.ws-glove.ws-far { fill: #9FB3E6; }
 .welcome-scene.ny .ws-leg { stroke: #8E2424; }
 .welcome-scene.ny .ws-leg.ws-far { stroke: #6E1A1A; }
 .welcome-scene.ny .ws-arm.ws-far { stroke: #A52929; }
@@ -72,7 +77,13 @@
 .ws-bur { stroke: var(--ws-metal); stroke-width: 2.4; stroke-linecap: round; }
 .welcome-scene.ny .ws-pants { fill: #8E2424; }
 .ws-patient-body { fill: none; stroke: #8FB3E0; stroke-width: 22; stroke-linecap: round; }
-.ws-patient-legs { fill: none; stroke: #4F6D9A; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+/* Ноги пациента: брюки, дальняя нога темнее; подошва ботинка светлее */
+.ws-trousers { fill: #4F6D9A; }
+.ws-trousers.ws-far { fill: #3D5880; }
+.ws-boot { fill: #6E4A33; }
+.ws-boot.ws-far { fill: #553828; }
+.ws-sole { fill: none; stroke: #C8D3D5; stroke-width: 2; stroke-linecap: round; }
+.ws-sole.ws-far { stroke: #7D8C92; }
 .ws-mouth { fill: #8A2F3B; }
 .ws-chair-seam { fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; }
 .ws-knuckles { fill: none; stroke: #C99A78; stroke-width: 1.4; stroke-linecap: round; }
@@ -92,6 +103,10 @@
 /* Новогодний сезон: врач — Дед Мороз (Scene.tsx, newYear). Красная шуба и шапка, белый мех и борода; классы и анимация те же */
 .welcome-scene.ny .ws-scrubs { fill: #D63C3C; }
 .welcome-scene.ny .ws-arm { stroke: #C53333; }
+.welcome-scene.ny .ws-sleeve { fill: #C53333; }
+.welcome-scene.ny .ws-sleeve-hem { display: none; }
+/* Белая опушка рукава шубы на запястье — над перчаткой */
+.ws-cuff { fill: none; stroke: #FFFFFF; stroke-width: 4.6; stroke-linecap: round; }
 .ws-hat { fill: #D63C3C; }
 .ws-hat-shine { fill: none; stroke: #F06A6A; stroke-width: 2.5; stroke-linecap: round; }
 .ws-fur, .ws-beard { fill: #FFFFFF; stroke: #D3DEE1; stroke-width: 1; }

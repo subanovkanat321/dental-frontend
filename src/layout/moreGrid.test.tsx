@@ -79,7 +79,7 @@ test('регистратура: «Касса» внизу; в сетке те ж
   await userEvent.click(within(grid).getByRole('button', { name: 'Клиника' }))
   // Сначала — список пунктов (layout/SectionHub), по её правам
   const list = await screen.findByRole('region', { name: 'Клиника' })
-  expect(within(list).getAllByRole('link').map((a) => a.querySelector('.menu-title')?.textContent)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время'])
+  expect(within(list).getAllByRole('link').map((a) => a.querySelector('.hub-title')?.textContent)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время'])
 })
 
 test('ассистент: «Кассы» нет — внизу «Склад» (его ежедневная работа), в сетке склада нет', async () => {

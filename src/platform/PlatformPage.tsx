@@ -19,8 +19,8 @@ import { HeadSlotProvider, PageHead } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
 import { SectionTitle } from '../layout/section'
 import { useSection } from '../layout/useSection'
-import { SectionHub } from '../layout/SectionHub'
-import { useHubList } from '../layout/hub'
+import { ItemsList } from '../layout/ItemsList'
+import { useItemsList } from '../layout/itemPages'
 
 type Me = Schemas['BookingViewsMe']
 type Tab = 'clinics' | 'analytics' | 'finance' | 'feedback' | 'mailing' | 'health' | 'ai' | 'settings'
@@ -38,8 +38,8 @@ export function PlatformPage({ me }: { me: Me }) {
   // Подраздел — вкладкой над страницей, адрес #/platform/<подраздел>[/<режим>]; права — layout/nav.ts
   const { sub, subTitle } = useSection('platform', me)
   const tab = (sub ?? 'clinics') as Tab
-  // Телефон, из «Ещё» без подраздела в адресе — сначала список подразделов (layout/SectionHub)
-  const hub = useHubList('platform')
+  // Телефон, из «Ещё» без подраздела в адресе — сначала список подразделов (layout/ItemsList)
+  const listed = useItemsList('platform')
   const [slot, setSlot] = useHeadSlot()
   const [panel, setPanel] = useState(false)
   // «Обращения» — с красным числом, пока клиники ждут ответа (platform/attention.ts)
@@ -68,7 +68,7 @@ export function PlatformPage({ me }: { me: Me }) {
       {modes}
     </>
   )
-  if (hub) return <SectionHub page="platform" title="Платформа" />
+  if (listed) return <ItemsList page="platform" title="Платформа" />
   const inMain = (body: ReactNode) => <section className="schedule-main">{header}{body}</section>
   return (
     <HeadSlotProvider slot={slot}>

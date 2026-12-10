@@ -3044,17 +3044,7 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .more-tile[data-section=help] .more-tile-ico { --tile: var(--ico-help); }
 .more-tile[data-section=bell] .more-tile-ico { --tile: var(--ico-patients); }
 @media (min-width: 761px) { .more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-/* Подразделы плитками в листе «Пациентов», «Кассы» и «Склада» (телефон, 2026-12-10; layout/NavSheet.tsx, tiles): те же
-   плитки, что в «Ещё», значок — в оттенке раздела. Открытый подраздел — обводкой значка и цветом подписи (на своём месте,
-   порядок не меняется). Серое число — «сколько всего» (лист ожидания, «Позвать снова»), красное — ждёт действия */
-.nav-tiles { margin: 0; }
-.nav-tiles .more-tile { min-height: 96px; color: var(--text); text-decoration: none; }
-.nav-tiles .more-tile-ico { --tile: var(--nav-tile, var(--accent)); }
-.nav-tiles .more-tile.first .more-tile-ico { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--tile); }
-@media (max-width: 760px) { .nav-tiles-card.more-card { top: auto; max-height: calc(100dvh - 60px - env(safe-area-inset-bottom) - 24px); } }
-.nav-tiles .more-tile.first .more-tile-title { color: var(--accent-ink); font-weight: 600; }
 .more-tile-ico .nav-badge.quiet { background: var(--sunken); color: var(--hint); }
-.nav-tiles .more-tile:focus-visible { outline-offset: -2px; }
 /* Раздел из «Ещё» на телефоне — шапка «‹ Название» (назад в сетку), «?» и лупа; вкладки подразделов — под ней (не прилипают).
    Без своего фона и линии — прямо на фоне страницы, как строка «Пациенты · Все ▾» у разделов нижнего меню (2026-12-10):
    белая шапка с полями 6px оставляла над собой серую полосу, а iPhone (iOS 26) красит строку состояния в цвет фона
@@ -4343,13 +4333,3 @@ button.history-link:hover .history-text { color: var(--link); }
 .mine-me .mine-logout .menu-ico { display: none; }
 .mine-me .mine-logout .menu-text { flex: none; }
 .mine-me .mine-logout .menu-title { font-weight: 600; }
-/* «Настройки», «Клиника», «Платформа» из «Ещё» на телефоне — сначала список пунктов (2026-12-10, layout/SectionHub.tsx):
-   те же строки, что «Мои настройки» (значок в плашке, название, подсказка, «›»), группы — мелким подзаголовком над карточкой,
-   число — справа перед «›» (как в меню: красное — ждёт ответа) */
-.section-hub { gap: 10px; }
-.section-hub .hub-group { margin: 10px 4px -2px; color: var(--hint); font: 600 .78rem / 1.2 var(--font, inherit); letter-spacing: .04em; text-transform: uppercase; }
-.section-hub .hub-row { color: inherit; }
-.section-hub .hub-row .menu-title { font-weight: 600; }
-.section-hub .hub-row > .nav-count { flex: none; margin-left: 4px; }
-.section-hub .hub-row > .nav-count + .menu-chev { margin-left: 4px; }
-.section-hub .menu-ico .sub-ico { width: 22px; height: 22px; color: inherit; }
