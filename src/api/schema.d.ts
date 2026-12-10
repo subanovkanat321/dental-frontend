@@ -20596,6 +20596,8 @@ export interface components {
             /** Format: int32 */
             days: number;
             doctors?: components["schemas"]["ComebacksPlanDoctor"][];
+            /** Format: int32 */
+            sent: number;
         };
         ComebacksPlanDoctor: {
             /** Format: int64 */
@@ -40740,6 +40742,7 @@ export interface operations {
                 days?: number;
                 invited?: "ANY" | "NOT_INVITED" | "INVITED";
                 minSom?: number;
+                sent?: boolean;
                 offset?: number;
                 limit?: number;
             };

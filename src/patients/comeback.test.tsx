@@ -144,11 +144,8 @@ test('«Позвать снова»: отправили план с ценами
   await userEvent.click(within(row).getByRole('button', { name: 'Ещё: Айгуль Т.' }))
   expect(within(row).getByRole('menuitem', { name: 'Записать на первый этап' })).toBeInTheDocument()
   await userEvent.keyboard('{Escape}')
-  const filter = within(screen.getByRole('group', { name: 'Кого позвать' })).getByRole('button', { name: /План отправлен/ })
-  expect(filter).toHaveTextContent(/План отправлен\s*1/)
-  await userEvent.click(filter)
-  expect(within(list).getAllByRole('listitem')).toHaveLength(1)
-  expect(filter).toHaveAttribute('aria-pressed', 'true')
+  // Карточки «📨 План отправлен» больше нет (2026-12-10): отправленные — в «💎 План есть, не записались» (planWaiting.test)
+  expect(within(screen.getByRole('group', { name: 'Кого позвать' })).queryByRole('button', { name: /План отправлен/ })).not.toBeInTheDocument()
 })
 
 test('«Позвать снова»: по 50 за раз — «Показать ещё» догружает остальных', async () => {

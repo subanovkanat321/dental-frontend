@@ -9,10 +9,10 @@ export type PlanBoard = Schemas['ComebacksPlanBoard']
 
 /**
  * «💎 План есть, не записались» (бэкенд /api/comebacks/plans, 2026-12-05): кто был на осмотре, получил план лечения, но не
- * записан и не был 30+ дней. Список, итоги и права считает сервер (врач — свои пациенты, руководитель и регистратура — все,
+ * записан и не был 30+ дней или ему отправили план с ценами (2026-12-10: сюда влилась «📨 План отправлен»). Список, итоги и права считает сервер (врач — свои пациенты, руководитель и регистратура — все,
  * ассистенту — 403: там суммы). Ключ — под «comebacks»: позвали пациента — числа обновились вместе со списком.
  */
-export type PlanQuery = { doctorId: number | null; limit: number }
+export type PlanQuery = { doctorId: number | null; limit: number; sent?: boolean }
 
 /** Видит ли человек список (и число): сотрудник клиники, не ассистент. */
 export function seesPlans(me: Me): boolean {
@@ -24,7 +24,7 @@ export function usePlanBoard(q: PlanQuery, enabled = true) {
     queryKey: ['comebacks', 'plans', q],
     queryFn: () => unwrap(api.GET('/api/comebacks/plans', {
       params: { query: { days: 30, limit: q.limit,
-        ...(q.doctorId != null ? { doctorId: q.doctorId } : {}) } },
+        ...(q.doctorId != null ? { doctorId: q.doctorId } : {}), ...(q.sent ? { sent: true } : {}) } },
     })),
     placeholderData: keepPreviousData,
     enabled,
