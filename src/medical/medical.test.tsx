@@ -118,7 +118,7 @@ test('медкарта: зуб 16 — кариес с заметкой; отме
   expect(other).toHaveTextContent('Врач: Бекболот Асанов')
   expect(screen.getByText('Жалобы на холодное').closest('li')).not.toHaveTextContent('Врач:')
 
-  await userEvent.click(screen.getByRole('button', { name: '← К списку' }))
+  await userEvent.click(screen.getByRole('button', { name: 'К списку' }))
   expect(await screen.findByRole('complementary', { name: 'Карточка пациента' })).toBeInTheDocument()
 })
 
