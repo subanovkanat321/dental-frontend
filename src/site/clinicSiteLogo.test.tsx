@@ -9,7 +9,7 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 
 // Вымышленная клиника
 const page: ClinicPage = {
-  name: 'Жемчуг', city: 'Бишкек', address: 'ул. Тестовая 7', settingUp: false, bookingUrl: null,
+  name: 'Жемчуг', city: 'Бишкек', address: 'ул. Тестовая 7', settingUp: false,
   hours: { days: ['MONDAY'], start: '09:00', end: '18:00' }, doctors: [], services: [],
 }
 
