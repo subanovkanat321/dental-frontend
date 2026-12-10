@@ -35,6 +35,7 @@ import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
 import { revealOnMount } from '../lib/reveal'
 import { MedicalExtractButton } from '../print/MedicalExtract'
+import { hasDiagnosis } from '../print/hasDiagnosis'
 
 type Patient = Schemas['PatientView']
 type Tooth = Schemas['ToothView']
@@ -81,6 +82,14 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
     retry: false,
   })
   const anamnesis = useAnamnesis(id, !forbidden)
+  // «🖨 Выписка» — только когда у пациента есть диагноз (решение владельца 2026-12-10); тот же запрос, что «📝 Заметки»
+  const notes = useQuery({
+    queryKey: ['notes', id],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/notes', { params: { path: { patientId: id } } })),
+    enabled: !forbidden,
+    retry: false,
+  })
+  const extractable = hasDiagnosis(notes.data)
   const visits = useTeethHistory(id, !forbidden).data?.length ?? 0
   const marked = (teeth.data ?? []).filter((t) => t.state && t.state !== 'HEALTHY').length
   const left = (plan.data ?? []).filter((s) => !s.doneAt).length
@@ -99,7 +108,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
         <button type="button" className="btn" onClick={onBack}>{backLabel}</button>
         <h1>Медкарта · {patient.fullName}</h1>
         {/* Выписка листом за период — права и журнал на сервере (MedicalExtracts) */}
-        {!forbidden && <MedicalExtractButton patientId={id} />}
+        {!forbidden && extractable && <MedicalExtractButton patientId={id} />}
       </header>
       {forbidden ? (
         <p className="empty">{forbidden}</p>

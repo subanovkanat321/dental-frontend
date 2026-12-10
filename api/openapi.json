@@ -37113,6 +37113,9 @@
           },
           "text" : {
             "type" : "string"
+          },
+          "preliminary" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "on" ]
@@ -37155,12 +37158,16 @@
               "$ref" : "#/components/schemas/MedicalExtractsVisit"
             }
           },
+          "visitCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
           }
         },
-        "required" : [ "alerts", "createdAt", "diagnoses", "from", "patientName", "to", "visits" ]
+        "required" : [ "alerts", "createdAt", "diagnoses", "from", "patientName", "to", "visitCount", "visits" ]
       },
       "MedicalExtractsPrescription" : {
         "properties" : {
@@ -37193,6 +37200,15 @@
           "doctorName" : {
             "type" : "string"
           },
+          "diagnoses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MedicalExtractsDiagnosis"
+            }
+          },
+          "treatment" : {
+            "type" : "string"
+          },
           "note" : {
             "type" : "string"
           },
@@ -37209,7 +37225,7 @@
             }
           }
         },
-        "required" : [ "appointmentId", "prescriptions", "services", "startAt" ]
+        "required" : [ "appointmentId", "diagnoses", "prescriptions", "services", "startAt" ]
       },
       "MedicalExtractsVisitService" : {
         "properties" : {

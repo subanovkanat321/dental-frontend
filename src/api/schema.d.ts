@@ -15865,6 +15865,7 @@ export interface components {
             /** Format: int32 */
             tooth?: number;
             text?: string;
+            preliminary?: boolean;
         };
         MedicalExtractsExtract: {
             /** Format: date */
@@ -15878,6 +15879,8 @@ export interface components {
             alerts: string[];
             diagnoses: components["schemas"]["MedicalExtractsDiagnosis"][];
             visits: components["schemas"]["MedicalExtractsVisit"][];
+            /** Format: int32 */
+            visitCount: number;
             /** Format: date-time */
             createdAt: string;
         };
@@ -15894,6 +15897,8 @@ export interface components {
             /** Format: date-time */
             startAt: string;
             doctorName?: string;
+            diagnoses: components["schemas"]["MedicalExtractsDiagnosis"][];
+            treatment?: string;
             note?: string;
             services: components["schemas"]["MedicalExtractsVisitService"][];
             prescriptions: components["schemas"]["MedicalExtractsPrescription"][];
