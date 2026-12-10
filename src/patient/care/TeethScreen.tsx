@@ -12,7 +12,9 @@ import { usePatientTeethView } from '../../medical/teethView'
 import type { ToothState } from '../../medical/toothStates'
 import { toothTitle } from '../../atlas/fdi'
 import { dateYear, serviceEmoji, type Lang, type T } from '../i18n'
+import { PlanWorkLegend } from '../../medical/PlanWorkLegend'
 import { PatientArch, PatientViewSwitch } from '../PlanArch'
+import { patientWork, planWorkTexts } from '../planWork'
 import { asState, hasTeeth, mouthsOf, stateNow, type Mouth, type PlanTooth } from './mouths'
 import '../planView.css'
 import './care.css'
@@ -76,6 +78,7 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
   const numbers = [...new Set([...m.history.keys(), ...planTeeth.keys()])]
   const teeth = numbers.map((n) => ({ number: n, state: stateNow(m, n, planTeeth), surfaces: planTeeth.get(n)?.surfaces, endo: planTeeth.get(n)?.endo }))
   const planned = new Set(planTeeth.keys())
+  const work = patientWork(m.plan?.stages)
   const manyStages = (m.plan?.stages?.length ?? 0) > 1
   const anyPrimary = numbers.some((n) => n >= 51)
   const dentition: Dentition = chart?.dentition ?? (anyPrimary ? (numbers.some((n) => n < 51) ? 'MIXED' : 'PRIMARY') : 'PERMANENT')
@@ -101,11 +104,12 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
                 const label = [toothName(n, lang, t), state && state !== 'HEALTHY' ? t(`tooth${state}`) : null, inPlan ? t('planChartPlanned') : null,
                   inPlan && st.length ? st.map((x) => t('planChartStages', { n: x })).join(', ') : null].filter(Boolean).join(' · ')
                 return { label, planned: inPlan, stage: inPlan && manyStages && st.length ? Math.min(...st) : null, records: m.history.has(n),
-                  tappable: inPlan || m.history.has(n) }
+                  tappable: inPlan || m.history.has(n), work: inPlan ? work.get(n) : null }
               }} />
+            <PlanWorkLegend work={work} texts={planWorkTexts(t)} />
           </section>
         ) : (
-          <PlanFormula dentition={dentition} teeth={teeth} chartTeeth={charted} planned={planned} selectable={new Set(m.history.keys())}
+          <PlanFormula dentition={dentition} teeth={teeth} chartTeeth={charted} planned={planned} selectable={new Set(m.history.keys())} work={work}
             selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
             texts={{
               title: t('teethChart'),
@@ -113,6 +117,7 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
               state: (s) => t(`tooth${s}`),
               endo: (e) => t(`tooth${e}`),
               jaws: [t('planChartUpper'), t('planChartLower')],
+              work: planWorkTexts(t),
             }} />
         )}
       </div>

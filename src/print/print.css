@@ -236,6 +236,7 @@
   --tooth-endo: #7446C4; --tooth-plan: #A8742A; --tooth-progress: #E0952B; --tooth-record: #1C6FD1;
   --tooth-crown: #F3D9A4; --tooth-crown-line: #9A6A12;
   --tooth-metal: #C5D0D3; --tooth-metal-line: #5F7378; --tooth-treat: #C77700;
+  --tooth-work: #D3301F; --tooth-done: #1E8A4C;
   --separator: #C9CFD1; --hint: #555;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;

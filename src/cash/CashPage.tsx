@@ -7,7 +7,7 @@ import { EarningsTab } from '../earnings/EarningsTab'
 import { api, unwrap, type Schemas } from '../api/client'
 import { changeOf, datesText, periodText, previousRange } from '../lib/compare'
 import { addDays, dateOf, periodOf, shortDate, somText, todayIn } from '../lib/time'
-import { AppointmentPanel } from '../schedule/AppointmentPanel'
+import { OpenedAppointment } from '../schedule/OpenedAppointment'
 import { AnalyticsTab } from './Analytics'
 import { MonthReportTab } from './MonthReport'
 import { SalaryTab } from './SalaryTab'
@@ -420,15 +420,4 @@ function DebtTable({ rows, pending, error, empty, money, onOpen, active, label }
       {!sorted.length && <EmptyState compact title="По поиску никого" />}
     </>
   )
-}
-
-/** Приём из строки таблицы — с сервера, и карточка с оплатой справа. */
-function OpenedAppointment({ id, me, onClose, onOpenPatient }: { id: number; me: Me; onClose: () => void; onOpenPatient?: (patientId: number) => void }) {
-  const a = useQuery({
-    queryKey: ['appointment', id],
-    queryFn: () => unwrap(api.GET('/api/appointments/{id}', { params: { path: { id } } })),
-  })
-  if (a.isPending) return <aside className="panel panel-full appt-card" aria-label="Карточка приёма"><Loading /></aside>
-  if (a.error) return <aside className="panel panel-full appt-card" aria-label="Карточка приёма"><p className="error">{a.error.message}</p></aside>
-  return <AppointmentPanel key={a.data.id} appointment={a.data} me={me} onClose={onClose} onOpenPatient={onOpenPatient} />
 }

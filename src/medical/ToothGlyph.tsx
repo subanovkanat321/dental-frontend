@@ -2,6 +2,7 @@ import { memo, useId, type ReactNode } from 'react'
 
 import { canalDepth, formatMm, layoutCanals, type Canal, type RootRole } from './canals'
 import { isPrimaryTooth } from './dentition'
+import { afterPlan, type ToothWork } from './planKinds'
 import { SurfaceDiagram } from './SurfaceDiagram'
 import { ToothSchematic } from './ToothSchematic'
 import { hasCanals, hasSurfaces, type Surface, type ToothEndo, type ToothState } from './toothStates'
@@ -262,7 +263,7 @@ function CanalLabels({ lines, upper, at }: { lines: readonly CanalLine[]; upper:
   )
 }
 
-export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', surfaces, endo, canals: named, labels = false, className }: {
+export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEALTHY', surfaces, endo: baseEndo, canals: named, labels = false, className, work }: {
   number: number
   state?: ToothState
   surfaces?: readonly Surface[]
@@ -273,8 +274,14 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', 
   /** Подписи каналов «МВ 20,5» — у крупного зуба в окне зуба */
   labels?: boolean
   className?: string
+  /** Работа по плану (planKinds): зуб рисуем «каким станет» — несделанное цветом плана, сделанное обычным цветом и ✓ */
+  work?: ToothWork | null
 }) {
   const ok = useSpritesOk()
+  const drawn = work ? afterPlan(base, baseEndo, work) : null
+  const state = drawn?.state ?? base
+  const endo = drawn ? drawn.endo : baseEndo
+  const planParts = drawn?.parts.length ? drawn.parts.join(' ') : undefined
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const canals = endo && endo !== 'NONE' && hasCanals(state) ? endo : null
   const lines = named?.length && hasCanals(state) && ok ? canalLines(number, spriteShape(number), named) : null
@@ -316,7 +323,7 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', 
   return (
     <svg className={`tooth-glyph real${withLabels ? ' labeled' : ''}${className ? ` ${className}` : ''}`}
       viewBox={withLabels ? `-10 ${upper ? -27 : 0} ${W + 20} ${H + 27}` : `0 0 ${W} ${H}`} data-state={state} data-endo={canals ?? undefined}
-      data-canals={lines?.length || undefined}
+      data-canals={lines?.length || undefined} data-plan={planParts} data-done={drawn?.done || undefined}
       data-shape={shape} data-primary={isPrimaryTooth(number) || undefined} aria-hidden="true" focusable="false">
       <defs>
         {masked && (
@@ -348,7 +355,18 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', 
           <path className="tg-crown-margin" d={`M${m.cx - m.hw * 1.05} ${m.neck}Q${m.cx} ${m.neck + (upper ? 2.4 : -2.4)} ${m.cx + m.hw * 1.05} ${m.neck}`} />
         )}
         {state === 'TREATING' && !parts && <circle className="tg-mark" data-part="treating" cx={m.cx} cy={along(m, 0.55)} r="3.4" />}
+        {drawn?.parts.includes('other') && <circle className="tg-plan-other" data-part="plan-other" cx={m.cx} cy={along(m, 0.55)} r="4" />}
       </g>
+      {/* Удаление по плану — красный крест поверх бледного зуба (не зеркалим: крест симметричен) */}
+      {drawn?.parts.includes('extract') && (
+        <path className="tg-plan-extract" data-part="plan-extract" d={`M7 ${crownTop}L33 ${crownTop + crownH}M33 ${crownTop}L7 ${crownTop + crownH}`} />
+      )}
+      {drawn?.done && (
+        <g className="tg-done" data-part="done">
+          <circle cx={34} cy={upper ? 66 : 6} r={5.2} />
+          <path d={`M31.6 ${upper ? 66 : 6}l1.7 1.8 3.2-3.6`} />
+        </g>
+      )}
       {withLabels && <CanalLabels lines={lines} upper={upper} at={at} />}
     </svg>
   )
@@ -361,16 +379,19 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state = 'HEALTHY', 
  * @param ring кружок поверхностей под рисунком (медкарта, «На весь экран»): у каждого зуба, чтобы ряды
  *   стояли ровно; закрашен — где отмечены поверхности
  */
-export function ToothFigure({ number, state, surfaces, endo, canals, ring = false, schematic = false }: {
+export function ToothFigure({ number, state, surfaces, endo, canals, ring = false, schematic = false, work }: {
   number: number; state?: ToothState; surfaces?: readonly Surface[]; endo?: ToothEndo | null; ring?: boolean
   /** Каналы с РДЗ (V332) — линиями в корнях */
   canals?: readonly Canal[] | null
   /** Прежний схематичный рисунок вместо «живого» — в плане лечения (владелец 2026-12-02: «в плане зубы были нормальные — верни») */
   schematic?: boolean
+  /** Работа по плану: зуб «каким станет» (planKinds) */
+  work?: ToothWork | null
 }) {
+  const drawn = schematic && work ? afterPlan(state, endo, work) : null
   const glyph = schematic
-    ? <ToothSchematic number={number} state={state} surfaces={surfaces} endo={endo} />
-    : <ToothGlyph number={number} state={state} surfaces={surfaces} endo={endo} canals={canals} />
+    ? <ToothSchematic number={number} state={drawn?.state ?? state} surfaces={surfaces} endo={drawn ? drawn.endo : endo} />
+    : <ToothGlyph number={number} state={state} surfaces={surfaces} endo={endo} canals={canals} work={work} />
   const label = <span className="tooth-number">{number}</span>
   const circle = ring && (
     <SurfaceDiagram className="tooth-ring" number={number} value={hasSurfaces(state) ? (surfaces ?? []) : []} state={state} />

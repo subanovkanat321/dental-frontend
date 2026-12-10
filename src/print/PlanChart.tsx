@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client'
 import { dentitionOf } from '../medical/dentition'
 import { PlanFormula } from '../medical/PlanFormula'
+import { toothWork } from '../medical/planKinds'
 import { TOOTH_ENDO, TOOTH_STATES } from '../medical/toothStates'
 
 type Step = Schemas['TreatmentStepView']
@@ -31,5 +32,6 @@ export function PlanChart({ patient, steps }: { patient: Patient; steps: Step[] 
   })
   if (!teeth.data) return null
   const planned = new Set(steps.filter((s) => !s.doneAt && s.tooth != null).map((s) => s.tooth!))
-  return <PlanFormula dentition={dentitionOf(patient)} teeth={teeth.data} planned={planned} texts={TEXTS} />
+  // Зуб нарисован по лечению: план красным, сделанное — обычными цветами с ✓
+  return <PlanFormula dentition={dentitionOf(patient)} teeth={teeth.data} planned={planned} texts={TEXTS} work={toothWork(steps)} />
 }

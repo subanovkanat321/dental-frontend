@@ -12,6 +12,7 @@ import { matches } from '../lib/useMedia'
 import { useDirty } from '../lib/unsaved'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { canEditPrices } from '../lib/roles'
+import { BankQrField } from './BankQrField'
 import { BookingLinks } from './BookingLinks'
 import { ClinicSiteSettings, MySite } from './ClinicSiteSettings'
 import { PhoneInput } from './PhoneInput'
@@ -336,6 +337,7 @@ function DepositSettings() {
 }
 
 function DepositForm({ st, onSaved }: { st: Deposit; onSaved: (d: Deposit) => void }) {
+  const client = useQueryClient()
   const [mode, setMode] = useState(st.mode ?? 'OFF')
   const [amount, setAmount] = useState(st.amountSom == null ? '' : String(st.amountSom))
   const [details, setDetails] = useState(st.details ?? '')
@@ -362,6 +364,8 @@ function DepositForm({ st, onSaved }: { st: Deposit; onSaved: (d: Deposit) => vo
       setDone('QR загружен')
       setQrVersion((v) => v + 1)
       onSaved(d)
+      // Сервер сам читает ссылку из картинки QR банка — блок «QR банка с суммой» перечитать
+      void client.invalidateQueries({ queryKey: ['clinic-bank-qr'] })
     },
   })
   const removeQr = useMutation<Deposit, ApiError>({
@@ -397,6 +401,7 @@ function DepositForm({ st, onSaved }: { st: Deposit; onSaved: (d: Deposit) => vo
         </div>
         {(qr.error || removeQr.error) && <p className="error" role="alert">{errorText(qr.error ?? removeQr.error)}</p>}
         {done && <p className="tone-ok" role="status">{done}</p>}
+        <BankQrField />
         <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} error={errorText(save.error)}
           label="Сохранить предоплату" savedText="Предоплата сохранена" onSave={() => save.mutate()} />
       </div>

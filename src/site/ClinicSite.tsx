@@ -282,7 +282,7 @@ export function ClinicSite() {
             </span>
           </SiteHeader>
         </div>
-        <SectionNav sections={sections} label={t.sections} active={heroVisible ? null : active} name={name} />
+        <SectionNav sections={sections} label={t.sections} active={heroVisible ? null : active} name={name} logo={d.logoUrl} />
       </header>
       <section className={`cs-hero${webBooking ? ' with-form' : ''}`} ref={heroRef} aria-labelledby="cs-name">
         <div className="cs-hero-glow" aria-hidden="true" />
@@ -290,7 +290,7 @@ export function ClinicSite() {
           <div className="cs-hero-intro cs-reveal">
             <p className="cs-kicker">{kidsOnly ? t.kidsKicker(d.city) : t.kicker(d.city)}{d.verified && <> · <VerifiedBadge lang={lang} className="cs-verified" /></>}</p>
             <div className={`cs-title size-${nameSize(name)}`}>
-              <span className="cs-monogram" aria-hidden="true">{brandInitial(name)}</span>
+              <BrandMark className="cs-monogram" logo={d.logoUrl} name={name} />
               <h1 id="cs-name"><NameText name={name} /></h1>
             </div>
             {d.settingUp ? <p role="status" className="cs-slogan">{t.settingUp}</p> : texts.slogan && <Slogan text={texts.slogan} />}
@@ -440,8 +440,22 @@ function NearestSlot({ slot, t }: { slot: FreeWindow; t: Texts }) {
   )
 }
 
+/**
+ * Знак клиники: её логотип (загружает руководитель в «Настройки → сайт и документы», тот же, что в шапке документов), нет
+ * логотипа или картинка не открылась — первая буква названия на цвете сайта. Логотип — как есть, без обрезки: высота знака,
+ * ширина по пропорциям (не шире трёх высот), на белой «плашке» — читается на любом цвете сайта. Рядом всегда название
+ * текстом, поэтому alt пустой.
+ */
+function BrandMark({ className, logo, name }: { className: string; logo?: string | null; name: string }) {
+  const [broken, setBroken] = useState<string | null>(null)
+  if (logo && broken !== logo) {
+    return <img className={`${className} is-logo`} src={logo} alt="" decoding="async" onError={() => setBroken(logo)} />
+  }
+  return <span className={className} aria-hidden="true">{brandInitial(name)}</span>
+}
+
 /** Разделы в липкой шапке: текущий подсвечен; на телефоне — лента с прокруткой вбок. */
-function SectionNav({ sections, label, active, name }: { sections: [string, string][]; label: string; active: string | null; name: string }) {
+function SectionNav({ sections, label, active, name, logo }: { sections: [string, string][]; label: string; active: string | null; name: string; logo?: string | null }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // Активный пункт — в видимую часть ленты (телефон: лента листается вбок)
@@ -455,7 +469,7 @@ function SectionNav({ sections, label, active, name }: { sections: [string, stri
         <a className="cs-nav-name" href="#cs-name" onClick={(e) => {
           e.preventDefault()
           window.scrollTo?.({ top: 0, behavior: 'smooth' })
-        }}><span className="cs-nav-logo" aria-hidden="true">{brandInitial(name)}</span>{name}</a>
+        }}><BrandMark className="cs-nav-logo" logo={logo} name={name} />{name}</a>
         <div className="cs-nav-links" ref={ref}>
           {sections.map(([id, text]) => (
             <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={(e) => {

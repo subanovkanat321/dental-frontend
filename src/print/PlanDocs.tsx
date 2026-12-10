@@ -87,10 +87,14 @@ function PlainPlanDocs({ patient, steps, variants, sendable }: { patient: Patien
  * лечение (если есть), «ознакомлен(а)» и подписи с датой. «С ценами» — кто видит деньги (ассистенту цены сервер не
  * присылает, долг не запрашиваем); снять галочку — экземпляр пациенту без цен. «📤 Пациенту» — ссылка на план в WhatsApp
  * или план в бот (PlanSendSheet) — у тех, кто ведёт план. «📷 Отправить листом» — этот же лист картинкой (SheetSend): фото
- * в бот, «Поделиться» в WhatsApp или «Скачать картинку». В Telegram (Mini App) лист открывается без печати — ради этой кнопки.
+ * в бот, «Поделиться» в WhatsApp или «Скачать картинку», и рядом «📄 PDF» — тот же лист, собранный сервером (с теми же видом,
+ * ценами и примечанием): картинка не вышла (iPhone) — PDF первым. В Telegram (Mini App) лист открывается без печати — ради этой кнопки.
  * Срочность (V267): есть этап не «Желательно» — вид «По срочности» (группы «🔴 Срочно» с итогом) и он по умолчанию.
  */
 type View = 'stages' | 'teeth' | 'priority'
+
+/** Вид листа → вид PDF на сервере. */
+const VIEW_PDF = { stages: 'STAGES', teeth: 'TEETH', priority: 'PRIORITY' } as const
 
 function PlanPrint({ patient, steps, variants, image = false, sendable = true, onClose }: {
   patient: Patient; steps: Step[]; variants?: Variant[]; image?: boolean; sendable?: boolean; onClose: () => void
@@ -125,7 +129,9 @@ function PlanPrint({ patient, steps, variants, image = false, sendable = true, o
             value={note} onChange={(e) => setNote(e.target.value)} />
           {sending && <PlanSendSheet patient={patient} onClose={() => setSending(false)} />}
           {imaging && (
-            <SheetSend label="план лечения" image={planImage(patient.id)} sheet={() => sheet.current} telegram={Boolean(patient.telegram)}
+            <SheetSend label="план лечения" sheet={() => sheet.current} telegram={Boolean(patient.telegram)}
+              // PDF — с теми же переключателями, что лист: вид, «С ценами» (у кого есть деньги), примечание
+              image={planImage(patient.id, { view: VIEW_PDF[view], prices: money ? withPrices : undefined, note: note.trim() || undefined })}
               phone={contactPhone(patient)} onClose={() => setImaging(false)}
               onPrint={() => { setImaging(false); window.print() }}
               onText={textable ? () => { setImaging(false); setSending(true) } : undefined} />

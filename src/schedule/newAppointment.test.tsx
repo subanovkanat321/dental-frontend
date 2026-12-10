@@ -357,10 +357,9 @@ test('пустой поиск — недавние; найденные — с в
   renderApp()
   await user.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
-  // Ничего не ввели — недавние, с «был …»
-  const recentList = await within(form).findByRole('list', { name: 'Недавние пациенты' })
-  expect(within(recentList).getAllByRole('button')).toHaveLength(2)
-  expect(recentList).toHaveTextContent(`был ${shortDate(lastVisit, true).replace(/,.*$/, '')}`)
+  // Ничего не ввели — списка недавних нет (владелец 2026-12-10): сразу вставить номер
+  expect(within(form).getByRole('button', { name: '📋 Вставить номер' })).toBeInTheDocument()
+  expect(within(form).queryByRole('list', { name: 'Недавние пациенты' })).not.toBeInTheDocument()
   // Ввели — тёзки различаются: возраст, «был …» (из недавних), у ребёнка — мама
   await user.type(within(form).getByLabelText('Имя или номер'), 'Бакыт')
   const found = await within(form).findByRole('list', { name: 'Найденные пациенты' })

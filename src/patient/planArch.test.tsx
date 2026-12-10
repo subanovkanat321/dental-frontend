@@ -62,14 +62,40 @@ test('/plan: по умолчанию дуга с челюстью, где зуб
   expect(t36).toHaveClass('planned')
   expect(badge(t36)).toBe('1')
   expect(badge(t46)).toBe('2')
-  // Поверхности кариеса — на рисунке, как у врача
-  expect(t36.querySelector('[data-surface="M"]')).not.toBeNull()
+  // Зуб нарисован «каким станет»: кариес (МО) под будущей коронкой — коронка
+  expect(t36.querySelector('[data-part=crown]')).not.toBeNull()
   // Здоровый зуб не в плане — приглушён и не нажимается
   const t41 = within(chart).getByRole('button', { name: 'Зуб 41' })
   expect(t41).toHaveAttribute('aria-disabled', 'true')
   await userEvent.click(t41)
   expect(screen.queryByRole('region', { name: 'Зуб 41' })).not.toBeInTheDocument()
   expect(chart).toHaveTextContent('цифра на зубе — этап лечения')
+})
+
+test('/plan: зубы нарисованы по лечению — 36 каналы и коронка, 46 имплант вместо отсутствующего; легенда только с этими видами', async () => {
+  openPlan()
+  const chart = await screen.findByRole('region', { name: 'Зубы в плане' })
+  const glyph = (name: RegExp) => within(chart).getByRole('button', { name }).querySelector('.arch-glyph')!
+  const g36 = glyph(/^Зуб 36 ·/)
+  expect(g36).toHaveAttribute('data-state', 'CROWN')
+  expect(g36).toHaveAttribute('data-plan', 'crown endo')
+  expect(g36.querySelector('[data-part=crown]')).not.toBeNull()
+  expect(g36.querySelector('[data-part=canals-filled]')).not.toBeNull()
+  const g46 = glyph(/^Зуб 46 ·/)
+  expect(g46).toHaveAttribute('data-state', 'IMPLANT')
+  expect(g46).toHaveAttribute('data-plan', 'implant')
+  expect(g46.querySelector('[data-part=implant]')).not.toBeNull()
+  // Квадратиков плана больше нет — сам зуб показывает лечение
+  expect(chart.querySelector('.arch-plan')).toBeNull()
+  const legend = within(chart).getByTestId('plan-work-legend')
+  expect([...legend.querySelectorAll('.plan-work-key')].map((k) => k.textContent)).toEqual(['Каналы', 'Коронка', 'Имплант'])
+  // Пациенту — только несделанное: «сделано» не показываем
+  expect(legend).not.toHaveTextContent('сделано')
+  // «Ряды» — тот же рисунок по лечению
+  await userEvent.click(screen.getByRole('button', { name: 'Ряды' }))
+  const rows = screen.getByRole('region', { name: 'Зубы в плане' })
+  expect(within(rows).getByRole('button', { name: /^46 ·/ }).querySelector('svg.tooth-glyph')).toHaveAttribute('data-plan', 'implant')
+  expect(within(rows).getByTestId('plan-work-legend')).toHaveTextContent('Имплант')
 })
 
 test('/plan: нажал зуб на дуге — карточка: процедуры, этапы, цены (со скидкой); строки плана подсвечены; «Закрыть»', async () => {
@@ -105,6 +131,7 @@ test('/plan кыргызча: подписи дуги, зуб и карточк�
   expect(within(chart).getByRole('group', { name: 'Астыңкы жаак' })).toBeInTheDocument()
   expect(chart).toHaveTextContent('Белгиленген тишти басыңыз')
   expect(chart).toHaveTextContent('тиштеги сан — дарылоо этабы')
+  expect(within(chart).getByTestId('plan-work-legend')).toHaveTextContent(/Каналдар.*Таажы.*Имплант/)
   await userEvent.click(within(chart).getByRole('button', { name: '46-тиш · дарылоо планында · 2-этап' }))
   const card = screen.getByRole('region', { name: '46-тиш' })
   expect(card).toHaveTextContent('Имплант · 2-этап')
@@ -120,7 +147,7 @@ test('/plan кыргызча: подписи дуги, зуб и карточк�
   expect(JSON.stringify({ ...localStorage })).not.toMatch(/36|46|Имплант/)
 })
 
-test('/plan ребёнку: сменный прикус на дуге, один этап — без цифры, квадратик плана', async () => {
+test('/plan ребёнку: сменный прикус на дуге, один этап — без цифры, зуб нарисован по лечению', async () => {
   openPlan({
     ...PLAN,
     stages: [{ stage: 1, totalSom: 3000, items: [{ tooth: 85, title: 'Лечение кариеса', priceSom: 3000 }, { tooth: 54, title: 'Герметизация', priceSom: 1500 }] }],
@@ -135,13 +162,15 @@ test('/plan ребёнку: сменный прикус на дуге, один 
   const t85 = within(chart).getByRole('button', { name: 'Зуб 85 · в плане лечения · этап 1' })
   expect(t85).toHaveClass('planned')
   expect(badge(t85)).toBeNull()
-  expect(t85.querySelector('[data-plan="planned"]')).not.toBeNull()
+  // Лечение кариеса — пломба цветом плана; герметизация — «другое лечение» меткой
+  expect(t85.querySelector('.arch-glyph')).toHaveAttribute('data-plan', 'filling')
+  expect(within(chart).getByRole('button', { name: /^Зуб 54 ·/ }).querySelector('[data-part=plan-other]')).not.toBeNull()
   // Пришли постоянные 11, 21 — на их месте не молочные; 52 ещё молочный; моляры 6 — постоянные
   expect(within(chart).getByRole('button', { name: 'Зуб 11' })).toBeInTheDocument()
   expect(within(chart).queryByRole('button', { name: 'Зуб 51' })).not.toBeInTheDocument()
   expect(within(chart).getByRole('button', { name: 'Зуб 52' })).toBeInTheDocument()
   expect(within(chart).getByRole('button', { name: 'Зуб 16' })).toBeInTheDocument()
-  expect(chart).toHaveTextContent('в плане лечения')
+  expect(within(chart).getByTestId('plan-work-legend')).toHaveTextContent(/Пломба.*Другое лечение/)
   await userEvent.click(t85)
   expect(screen.getByRole('region', { name: 'Зуб 85' })).toHaveTextContent('Лечение кариеса')
   expect(screen.getByRole('region', { name: 'Зуб 85' })).not.toHaveTextContent('этап')

@@ -117,6 +117,35 @@ export function useSiteLang(withEnglish = false): [SiteLang, (l: SiteLang) => vo
   }]
 }
 
+/**
+ * Язык страницы по личной ссылке пациента (/s — «Подписать дома», /x — снимок или PDF): сервер отдаёт язык пациента из Tish
+ * (бот, Mini App, приглашение), страница говорит на нём. Пока ответа нет (и у устаревшей ссылки) — как остальные страницы
+ * сайта: выбор на телефоне или язык браузера. Пациент переключил сам — его выбор в адресе (?lang=ky, фрагмент с секретом
+ * цел): переживёт перезагрузку, но не меняет язык других страниц. Язык — не личные данные, но в localStorage его тут не
+ * пишем: это выбор на один документ.
+ */
+export function usePatientLinkLang(patientLang: string | null | undefined): ['ru' | 'ky', (l: 'ru' | 'ky') => void] {
+  const [picked, setPicked] = useState<'ru' | 'ky' | null>(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('lang')
+    return fromUrl === 'ru' || fromUrl === 'ky' ? fromUrl : null
+  })
+  const [fallback] = useState<'ru' | 'ky'>(() => (initialSiteLang() === 'ky' ? 'ky' : 'ru'))
+  const lang = picked ?? (patientLang === 'ky' || patientLang === 'ru' ? patientLang : fallback)
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+  return [lang, (next) => {
+    setPicked(next)
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.set('lang', next)
+      window.history.replaceState(window.history.state, '', url)
+    } catch {
+      // адрес не поменять (фрейм) — язык всё равно сменится до перезагрузки
+    }
+  }]
+}
+
 /** «Айгерим Сапарова Бакытовна» → «Айгерим Сапарова»: в карточке — коротко. */
 export function shortName(fullName: string): string {
   return fullName.trim().split(/\s+/).slice(0, 2).join(' ')

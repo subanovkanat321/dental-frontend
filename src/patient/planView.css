@@ -76,7 +76,6 @@
 .plan-view .plan-arch .tooth-arch { margin: 0; }
 .plan-view .plan-arch-dot { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--tooth-plan);
   color: #FFFFFF; font-size: .66rem; font-weight: 700; }
-.plan-view .plan-arch-square { display: inline-block; width: 10px; height: 10px; border: 1.5px solid var(--tooth-plan); border-radius: 2px; }
 .plan-view-tooth { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--accent-soft); }
 .plan-view-tooth-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .plan-view-tooth h3 { margin: 0; font-size: 1rem; }

@@ -98,3 +98,16 @@
 .tooth-arch > * { min-width: 0; max-width: 100%; }
 .tooth-arch .segments { flex-wrap: nowrap; }
 .tooth-arch .segments > button { min-width: 0; padding-inline: 10px; }
+
+/* Зуб «каким станет после плана» (planKinds): несделанное — красным --tooth-work, сделанное — обычными цветами и ✓ */
+.arch-glyph[data-plan~=filling] .arch-filling, .arch-glyph[data-plan~=filling] .arch-surf { fill: var(--tooth-work); opacity: .85; }
+.arch-glyph[data-plan~=crown] .arch-crown-tint { fill: var(--tooth-work); mix-blend-mode: normal; opacity: .4; }
+.arch-glyph[data-plan~=crown] .arch-crown-line { stroke: var(--tooth-work); stroke-width: .6; }
+.arch-glyph[data-plan~=implant] .arch-implant circle { fill: color-mix(in srgb, var(--tooth-work) 30%, var(--tooth-enamel)); stroke: var(--tooth-work); stroke-width: .45; }
+.arch-glyph[data-plan~=implant] .arch-implant path { stroke: var(--tooth-work); }
+.arch-glyph[data-plan~=endo] .arch-endo circle { fill: var(--tooth-work); stroke: #FFFFFF; }
+.arch-glyph[data-plan~=extract] .arch-body { opacity: .4; }
+.arch-plan-extract { fill: none; stroke: var(--tooth-work); stroke-width: .7; stroke-linecap: round; }
+.arch-plan-other { fill: none; stroke: var(--tooth-work); stroke-width: .5; stroke-dasharray: .9 .6; }
+.arch-done circle { fill: var(--tooth-done); }
+.arch-done path { fill: none; stroke: #FFFFFF; stroke-width: .4; stroke-linecap: round; stroke-linejoin: round; }

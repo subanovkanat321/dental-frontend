@@ -1,7 +1,5 @@
 import { act, render } from '@testing-library/react'
 
-import type { Schemas } from '../api/client'
-import { planMarks } from './planMarks'
 import { ToothCorners, ToothGlyph } from './ToothGlyph'
 import { stateText, visitToothText } from './toothStates'
 import { setSpriteStatusForTest } from './toothSprites'
@@ -49,16 +47,7 @@ test('текст: каналы после состояния; здоровый �
     .toBe('16 · Лечится, пульпа удалена · временная')
 })
 
-test('уголки: этап не начат — пустой квадрат, часть сделана или «лечится» — в процессе, всё сделано — нет', () => {
-  const step = (id: number, tooth: number | undefined, done?: boolean): Schemas['TreatmentStepView'] =>
-    ({ id, stage: 1, tooth, title: 'Этап', doneAt: done ? '2026-11-10T05:00:00Z' : undefined })
-  const marks = planMarks([step(1, 16), step(2, 24), step(3, 24, true), step(4, 26), step(5, 36, true), step(6, undefined)],
-    [{ number: 26, state: 'TREATING' }])
-  expect(marks.get(16)).toBe('planned')
-  expect(marks.get(24)).toBe('progress')
-  expect(marks.get(26)).toBe('progress')
-  expect(marks.has(36)).toBe(false)
-
+test('уголки: точка «есть записи»', () => {
   const { container } = render(<div><ToothCorners plan="progress" records /></div>)
   expect(container.querySelector('[data-plan=progress]')).not.toBeNull()
   expect(container.querySelector('.tooth-corner-records')).not.toBeNull()

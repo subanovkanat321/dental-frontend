@@ -92,12 +92,14 @@ test('«Поделиться» закрыли — не ошибка', async () =
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
-test('компьютер без «Поделиться» — «Скачать картинку» и подсказка прикрепить в WhatsApp и про PDF', async () => {
+test('компьютер без «Поделиться» — «Скачать картинку» и подсказка прикрепить в WhatsApp; PDF — «⬇ Скачать PDF»', async () => {
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   renderSend()
   const download = await screen.findByRole('button', { name: '⬇ Скачать картинку' })
   expect(screen.queryByRole('button', { name: /Поделиться/ })).not.toBeInTheDocument()
-  expect(screen.getByText(/скачайте её и прикрепите в чате пациента/)).toHaveTextContent('«🖨 Печать» → «Сохранить как PDF»')
+  // У плана PDF собирает сервер — подсказка про «Сохранить как PDF» не нужна
+  expect(screen.getByText(/скачайте её и прикрепите в чате пациента/)).not.toHaveTextContent('Сохранить как PDF')
+  expect(await screen.findByRole('button', { name: '⬇ Скачать PDF' })).toBeInTheDocument()
   await userEvent.click(download)
   expect(click).toHaveBeenCalledTimes(1)
   expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('plan-lecheniya.png')
@@ -114,11 +116,11 @@ test('Telegram (Mini App) без «Поделиться»: скачать нел
   expect(screen.getByText(/из Tish в браузере телефона или на компьютере/)).toBeInTheDocument()
 })
 
-test('не нарисовалось — понятная ошибка и запасные пути: текстом или печать / PDF', async () => {
+test('не нарисовалось (лист без PDF) — понятная ошибка и запасные пути: текстом или печать / PDF', async () => {
   draw.mockRejectedValueOnce(new Error('canvas'))
   const onText = vi.fn()
   const onPrint = vi.fn()
-  renderSend({ onText, onPrint })
+  renderSend({ onText, onPrint, image: { fileName: 'kvitanciya.png' } })
   expect(await screen.findByRole('alert')).toHaveTextContent('Не получилось сделать картинку листа')
   await userEvent.click(screen.getByRole('button', { name: '📤 Отправить текстом' }))
   expect(onText).toHaveBeenCalledTimes(1)
@@ -186,4 +188,53 @@ test('«WhatsApp пациенту»: картинка в буфер обмена
   vi.unstubAllGlobals()
   if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
   else delete (navigator as { clipboard?: unknown }).clipboard
+})
+
+test('план: картинка не вышла — «отправьте PDF», кнопки PDF первыми, «Поделиться PDF» — файл application/pdf', async () => {
+  draw.mockRejectedValueOnce(new Error('Долго рисуется'))
+  let body: unknown = null
+  server.use(http.post('*/api/patients/7/plan/pdf', async ({ request }) => {
+    body = await request.json()
+    return new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]), { headers: { 'Content-Type': 'application/pdf' } })
+  }))
+  const share = vi.fn(async () => {})
+  nav.canShare = vi.fn(() => true)
+  nav.share = share
+  renderSend({ onText: vi.fn(), onPrint: vi.fn(), image: planImage(7, { view: 'TEETH', prices: false, note: 'Контроль через месяц' }) })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Не получилось сделать картинку — отправьте PDF')
+  const sharePdf = await screen.findByRole('button', { name: '📄 Поделиться PDF' })
+  expect(sharePdf).toHaveClass('primary')
+  // PDF — раньше «Отправить текстом»
+  const text = screen.getByRole('button', { name: '📤 Отправить текстом' })
+  expect(sharePdf.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(text).not.toHaveClass('primary')
+  // Переключатели листа — в теле запроса, не в адресе
+  expect(body).toEqual({ view: 'TEETH', prices: false, note: 'Контроль через месяц' })
+
+  await userEvent.click(sharePdf)
+  expect(share).toHaveBeenCalledTimes(1)
+  const [data] = share.mock.calls[0] as unknown as [{ files: File[] }]
+  expect(data.files[0]!.type).toBe('application/pdf')
+  expect(data.files[0]!.name).toBe('plan-lecheniya.pdf')
+  expect(await screen.findByText('Готово — PDF отправлен')).toBeInTheDocument()
+})
+
+test('план: «📄 PDF в Telegram-бот» — сервер сам отправляет PDF (…/plan/pdf/send), пока картинка ещё рисуется', async () => {
+  draw.mockImplementationOnce(() => new Promise<Blob>(() => {}))
+  let sent = false
+  server.use(http.post('*/api/patients/7/plan/pdf/send', () => {
+    sent = true
+    return new HttpResponse(null, { status: 204 })
+  }))
+  renderSend({ telegram: true })
+  expect(screen.getByRole('status')).toHaveTextContent('Готовим картинку листа')
+  await userEvent.click(await screen.findByRole('button', { name: '📄 PDF в Telegram-бот' }))
+  expect(await screen.findByText('Отправлено в Telegram — пациенту пришёл PDF')).toBeInTheDocument()
+  expect(sent).toBe(true)
+})
+
+test('пациент не в боте — кнопки «PDF в Telegram-бот» нет', async () => {
+  renderSend({ telegram: false })
+  expect(await screen.findByRole('button', { name: '⬇ Скачать PDF' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '📄 PDF в Telegram-бот' })).not.toBeInTheDocument()
 })
