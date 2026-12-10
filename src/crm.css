@@ -592,6 +592,7 @@ p.hours-off { margin: 4px 0 0; font-size: .9rem; }
 /* Долг пациента по другим визитам в форме оплаты (2026-12-10): строка, «＋ Принять и его» и «куда ляжет» */
 .pay-other-debt { display: grid; gap: 6px; justify-items: start; margin: 0; padding: 6px 10px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); font-size: .92rem; }
 .pay-other-debt p { margin: 0; }
+p.pay-other-debt { display: block; }
 .pay-other-debt .chip { min-height: 36px; padding: 0 12px; cursor: pointer; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit; font-size: .85rem; }
 .pay-other-debt .chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 .pay-spread { margin: 0; }
