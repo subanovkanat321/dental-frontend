@@ -4316,3 +4316,31 @@ button.history-link:hover .history-text { color: var(--link); }
 .bell-page-actions { display: flex; justify-content: flex-end; }
 .bell-page .bell-body { overflow: hidden; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--separator); }
 .mine-rows .menu-ico .icon { width: 22px; height: 22px; }
+/* «Мои настройки» (2026-12-10): «кто я» карточкой со «›» в профиль, пункты — значок в плашке, подпись и подсказка,
+   строки через тонкую линию; «Выйти» — своей карточкой, красным. Радиус и тень — как карточки «Ещё» (more.css) */
+.mine-me { gap: 14px; }
+.mine-me .mine-card { gap: 0; padding: 4px 0; border-radius: var(--v2-r-card, 16px); box-shadow: var(--v2-shadow, 0 0 0 1px var(--separator)); }
+.mine-me .mine-card .menu-item { gap: 14px; min-height: 64px; padding: 8px 16px; border-radius: 0; text-align: left; }
+.mine-me .mine-card .menu-item { position: relative; }
+.mine-me .mine-card .menu-item + .menu-item::before { content: ''; position: absolute; top: 0; right: 0; left: 68px; border-top: 1px solid var(--separator); }
+.mine-me .mine-card .menu-ico { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px;
+  background: color-mix(in srgb, currentColor 12%, transparent); }
+.mine-me .mine-card .menu-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.mine-me .mine-card .menu-title { font-weight: 500; }
+.mine-me .mine-card .menu-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-chev { flex: none; margin-left: auto; color: var(--hint); font-size: 1.35rem; line-height: 1; }
+.mine-who-card {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; border: 0; border-radius: var(--v2-r-card, 16px);
+  background: var(--v2-card, var(--card)); box-shadow: var(--v2-shadow, 0 0 0 1px var(--separator)); color: inherit; font: inherit;
+  text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mine-who-card:active, .mine-me .mine-card .menu-item:active { background: var(--sunken); }
+.mine-who-text { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.mine-who-text strong { font: 700 1.15rem / 1.25 var(--display); }
+.mine-who-text .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mine-who-ask { color: var(--link); }
+.mine-who-why { color: var(--hint); font-size: .8rem; line-height: 1.3; }
+.mine-me .mine-logout { justify-content: center; color: var(--destructive); }
+.mine-me .mine-logout .menu-ico { display: none; }
+.mine-me .mine-logout .menu-text { flex: none; }
+.mine-me .mine-logout .menu-title { font-weight: 600; }

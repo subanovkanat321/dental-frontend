@@ -22,7 +22,7 @@ export function Avatar({ me, size = 'md' }: { me: Me; size?: 'md' | 'lg' }) {
   const { name, photo } = useWhoAmI(me)
   return photo
     ? <img className={`me-avatar ${size}`} src={photo} alt="" />
-    : <span className={`me-avatar ${size}`} aria-hidden="true">{initials(name)}</span>
+    : <span className={`me-avatar ${size}`} aria-hidden="true">{name === 'Без имени' ? <MiniIcon d={ME_ICON_PERSON} /> : initials(name)}</span>
 }
 
 /**
@@ -94,13 +94,14 @@ export function MenuPanel({ label, anchor, phone, head, onClose, children }: {
 }
 
 /** Пункт меню «Я» / «Помощи»: значок или эмодзи, подпись, мелкая подсказка. */
-function Item({ icon, title, hint, external, tone, onClick }: { icon: ReactNode; title: string; hint?: string; external?: boolean; tone?: string; onClick: () => void }) {
+function Item({ icon, title, hint, external, tone, chevron, onClick }: { icon: ReactNode; title: string; hint?: string; external?: boolean; tone?: string; chevron?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className="menu-item" data-icon={tone} onClick={onClick}>
+    <button type="button" className="menu-item" data-icon={tone} aria-label={chevron && hint ? `${title} — ${hint}` : undefined} onClick={onClick}>
       <span className="menu-ico" aria-hidden="true">{icon}</span>
       <span className="menu-text"><span className="menu-title">{title}</span>{hint && <span className="menu-hint">{hint}</span>}</span>
       {/* «Внешняя ссылка» — линией и серым: эмодзи ↗ на iPhone рисовался синей плашкой */}
       {external && <span className="menu-out" aria-hidden="true"><MiniIcon d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></span>}
+      {chevron && !external && <span className="menu-chev" aria-hidden="true">›</span>}
     </button>
   )
 }
@@ -125,6 +126,9 @@ const ME_ICON: Record<string, ReactNode> = {
   // «👥» — линией, как остальные значки меню
   group: <MiniIcon d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2" />,
 }
+
+/** Человек — в кружке, пока имени нет (вместо «БИ» от «Без имени») */
+const ME_ICON_PERSON = 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c.9-4 4-6 8-6s7.1 2 8 6'
 
 function MiniIcon({ d }: { d: string }) {
   return (
@@ -210,20 +214,56 @@ export function MineList({ me, page }: { me: Me; page: 'me' | 'help' }) {
   const { name } = useWhoAmI(me)
   const { role, clinic } = roleAndClinic(me)
   const title = page === 'me' ? 'Мои настройки' : 'Помощь'
+  if (page === 'help') {
+    return (
+      <section className="mine-list" aria-label={title}>
+        <h1 className="sr-only">{title}</h1>
+        <div className="mine-rows"><HelpMenuItems me={me} onChat={() => openHelpChat()} onPick={noop} /></div>
+      </section>
+    )
+  }
+  // «Мои настройки» (2026-12-10, владелец: «не очень выглядит»): карточка «кто я» — нажатием в профиль (имени нет —
+  // «Укажите своё имя»), пункты карточкой с подсказкой и «›», «Выйти» — отдельной карточкой внизу
+  const unnamed = name === 'Без имени'
+  const items = ME_ITEMS.filter((i) => !i.hidden && i.show(me))
   return (
-    <section className="mine-list" aria-label={title}>
+    <section className="mine-list mine-me" aria-label={title}>
       <h1 className="sr-only">{title}</h1>
-      {page === 'me' && (
-        <div className="mine-who">
-          <Avatar me={me} size="lg" />
-          <p className="menu-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></p>
+      <button type="button" className="mine-who-card" aria-label={unnamed ? 'Укажите своё имя — мой профиль' : `${name} — мой профиль`}
+        onClick={() => openMine('me', 'profile')}>
+        <Avatar me={me} size="lg" />
+        <span className="mine-who-text">
+          {unnamed ? <strong className="mine-who-ask">Укажите своё имя</strong> : <strong>{name}</strong>}
+          <span className="hint">{role} · {clinic}</span>
+          {unnamed && <span className="mine-who-why">Его видят коллеги и пациенты в сообщениях клиники</span>}
+        </span>
+        <span className="menu-chev" aria-hidden="true">›</span>
+      </button>
+      <div className="mine-rows mine-card">
+        {items.map((i) => (
+          <Item key={i.key} icon={ME_ICON[i.key]} tone={i.key} title={i.title} hint={MINE_HINT[i.key] ?? i.hint} chevron
+            onClick={() => openMine('me', i.key)} />
+        ))}
+      </div>
+      {!telegram() && (
+        <div className="mine-rows mine-card">
+          <button type="button" className="menu-item mine-logout" onClick={() => void logout()}>
+            <span className="menu-ico" aria-hidden="true">{ME_ICON.logout}</span>
+            <span className="menu-text"><span className="menu-title">Выйти</span></span>
+          </button>
         </div>
       )}
-      <div className="mine-rows">
-        {page === 'me' ? <MeMenuItems me={me} onPick={noop} /> : <HelpMenuItems me={me} onChat={() => openHelpChat()} onPick={noop} />}
-      </div>
     </section>
   )
+}
+
+/** Короткие подсказки строк «Моих настроек» на телефоне — одной строкой (полные — в ME_ITEMS, для поиска и компьютера). */
+const MINE_HINT: Record<string, string> = {
+  profile: 'Имя, телефон, фото',
+  appearance: 'Тема, цвет, размер текста',
+  notifications: 'Telegram и уведомления приложения',
+  calendar: 'Приёмы в Google или Apple Календаре',
+  install: 'Значок Tish на экране телефона',
 }
 
 function noop() {}

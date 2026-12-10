@@ -114,7 +114,9 @@ test('телефон: «Ещё» → свой аватар → страница 
   const page = await screen.findByRole('region', { name: 'Мои настройки' })
   expect(within(page).getByText('Айгерим Садыкова')).toBeInTheDocument()
   expect(within(page).getByRole('button', { name: 'Выйти' })).toBeInTheDocument()
-  await userEvent.click(within(page).getByRole('button', { name: 'Мой профиль' }))
+  // Карточка «кто я» — тоже в профиль; строки — с подсказкой
+  expect(within(page).getByRole('button', { name: 'Айгерим Садыкова — мой профиль' })).toBeInTheDocument()
+  await userEvent.click(within(page).getByRole('button', { name: 'Мой профиль — Имя, телефон, фото' }))
   expect(window.location.hash).toBe('#/me/profile')
   expect(await screen.findByRole('heading', { name: 'Мой профиль' })).toBeInTheDocument()
   // «Ещё» внизу подсвечен: открыт пункт из него
