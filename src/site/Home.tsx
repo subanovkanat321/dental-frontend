@@ -98,11 +98,12 @@ const TEXTS = {
 }
 
 /**
- * Цвет главной: 'blue' (по умолчанию с 2026-12-03, владелец: «синий как будто лучше смотрится»), 'kids' или 'turquoise' —
+ * Цвет главной: 'turquoise' (по умолчанию с 2026-12-10, владелец: «все по умолчанию бирюзовое / и сайт и прила»; с 2026-12-03
+ * по 2026-12-09 был 'blue'), 'blue' или 'kids' — запасные;
  * один класс на .home, токены — home.css («Цвет главной»). Переключателя на странице нет: цвет — решение бренда, а не посетителя.
  */
 type HomeColor = 'blue' | 'turquoise' | 'kids'
-const HOME_COLOR = 'blue' as HomeColor
+const HOME_COLOR = 'turquoise' as HomeColor
 const HOME_COLOR_CLASS = HOME_COLOR === 'turquoise' ? '' : ` home-color-${HOME_COLOR}`
 
 /** Сколько врачей показать именами на карточке; остальные — «ещё N». */

@@ -134,11 +134,13 @@ test('глава «Для клиник»: «Начать» — /start, демо 
   expect(screen.getByRole('tab', { name: 'Кампа жана лаборатория' })).toBeInTheDocument()
 })
 
-test('главная — синяя по умолчанию: один класс палитры на корне, токены — в home.css', async () => {
+test('главная — бирюзовая по умолчанию: без класса палитры на корне (синий и детский — запасные классы home.css)', async () => {
   server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(CLINICS)))
   renderApp()
   await screen.findByRole('heading', { level: 1, name: 'Запишитесь к стоматологу без звонков' })
-  expect(document.querySelector('.home')).toHaveClass('home-color-blue')
+  const home = document.querySelector('.home')
+  expect(home).not.toHaveClass('home-color-blue')
+  expect(home).not.toHaveClass('home-color-kids')
 })
 
 test('пример записи в шапке — с меткой «Пример»: день и время выбираются, «Записаться» ведёт к списку клиник', async () => {
