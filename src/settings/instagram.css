@@ -1,0 +1,8 @@
+/* «Instagram: Директ и ссылка» (InstagramPage): шаги, готовые тексты и частые вопросы — читаемо на 390px */
+.ig-memo .booking-link a { overflow-wrap: anywhere; }
+.ig-steps { margin: 8px 0 10px; padding-left: 20px; display: grid; gap: 4px; }
+.ig-text { margin: 0 0 6px; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ig-faq { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 14px; }
+.ig-faq li { display: grid; gap: 6px; }
+.ig-q { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.ig-faq .actions { margin: 0; }

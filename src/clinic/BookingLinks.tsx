@@ -41,6 +41,7 @@ export function BookingLinks({ clinicCode }: { clinicCode: string }) {
               ? <p className="tone-ok small" role="status">Ссылка «{title}» скопирована</p>
               : <p className="hint small" role="status">Скопировать не получилось — нажмите на ссылку и удерживайте, затем «Копировать»</p>)}
             {slug === 'qr' && <QrBlock link={link} />}
+            {slug === 'instagram' && <a className="small" href="#/settings/attract/instagram">Автоответ в Директ и частые вопросы со ссылкой →</a>}
           </div>
         )
       })}

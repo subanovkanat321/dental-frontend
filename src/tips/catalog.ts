@@ -185,6 +185,14 @@ export const TIPS: Tip[] = [
     feature: 'links',
   },
   {
+    // Вместо «Статусы проще» (visit-marks: новость о смене кнопок — уже привычно): Директ — откуда пишут чаще всего
+    id: 'insta-direct',
+    title: 'Пишут в Директ? Пусть сразу получают ссылку',
+    text: 'Готовые приветствие и частые вопросы для Instagram — уже с вашей ссылкой записи. Скопировать и вставить — 5 минут.',
+    action: { show: 'settings/instagram' },
+    show: (me) => hasSub(me, 'settings', 'instagram'),
+  },
+  {
     id: 'from-tish',
     title: '«Пациенты от Tish»',
     text: 'В «Аналитике» — сколько новых пациентов записалось через Tish в этом месяце, по каждой ссылке.',
@@ -357,13 +365,6 @@ export const TIPS: Tip[] = [
     text: 'Наведите на приём в расписании и нажмите «⋯» (или правой кнопкой мыши; на телефоне — долгое нажатие): «Приём состоялся», «Неявка», оплата, позвонить, перенести, записать повторно.',
     action: { guide: 'raspisanie/den-na-kompyutere' },
     show: (me) => Boolean(me.admin || me.reception || me.doctorId != null || isAssistant(me)),
-  },
-  {
-    id: 'visit-marks',
-    title: 'Статусы проще: «Приём состоялся» или «Неявка»',
-    text: 'Отмечать «Пришёл» не нужно: в день приёма главная кнопка — «Приём состоялся», «Неявка» — рядом. Ответ пациента («Подтвердил», «Просит перенести», «Нет ответа») — в списке статуса.',
-    action: { guide: 'raspisanie/den-na-kompyutere' },
-    show: (me) => Boolean(me.admin || me.reception || me.doctorId != null),
   },
   {
     id: 'patient-tags',

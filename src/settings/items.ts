@@ -113,6 +113,8 @@ export const SETTINGS_GROUPS: [string, SettingsItem[]][] = [
       tab('maps', 'Запись из 2ГИС и Google Карт', (me) => !isAssistant(me), 'Карты'),
       // «Запись с вашего сайта»: кнопка-виджет tish.kg/widget.js на собственный сайт клиники, ссылки для Instagram и Linktree (канал WIDGET)
       tab('site-widget', 'Запись с вашего сайта', (me) => !isAssistant(me), 'Сайт'),
+      // «Instagram Direct», шаг 0 (2026-12-10): памятка — приветствие в Директ, частые вопросы и шапка профиля со ссылкой записи (?from=instagram)
+      tab('instagram', 'Instagram: Директ и ссылка', (me) => !isAssistant(me), 'Instagram'),
       // «Приведи друга» (V260): бонусы от имени клиники
       tab('referral', 'Приведи друга', admin, 'Друзья'),
       // Шаг 6Б: поздравление именинникам и 🎁 подарок
