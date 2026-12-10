@@ -12484,6 +12484,43 @@
         }
       }
     },
+    "/api/patients/{patientId}/pay" : {
+      "post" : {
+        "tags" : [ "patient-money-controller" ],
+        "operationId" : "pay_2",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientMoneyControllerPay"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FamilyMoneyControllerPaid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/medical-extract" : {
       "post" : {
         "tags" : [ "medical-extract-controller" ],
@@ -15136,7 +15173,7 @@
     "/api/lab-orders/{id}/pay" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "pay_2",
+        "operationId" : "pay_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15307,7 +15344,7 @@
     "/api/families/{id}/pay" : {
       "post" : {
         "tags" : [ "family-money-controller" ],
-        "operationId" : "pay_3",
+        "operationId" : "pay_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -37111,6 +37148,53 @@
           }
         }
       },
+      "PatientMoneyControllerPay" : {
+        "properties" : {
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "firstAppointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "FamilyMoneyControllerApplied" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patient" : {
+            "type" : "string"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "amountSom", "appointmentId" ]
+      },
+      "FamilyMoneyControllerPaid" : {
+        "properties" : {
+          "applied" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FamilyMoneyControllerApplied"
+            }
+          },
+          "leftDebtSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "leftDebtSom" ]
+      },
       "MedicalExtractControllerPeriod" : {
         "properties" : {
           "from" : {
@@ -38581,37 +38665,6 @@
             "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
           }
         }
-      },
-      "FamilyMoneyControllerApplied" : {
-        "properties" : {
-          "appointmentId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "patient" : {
-            "type" : "string"
-          },
-          "amountSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "amountSom", "appointmentId" ]
-      },
-      "FamilyMoneyControllerPaid" : {
-        "properties" : {
-          "applied" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/FamilyMoneyControllerApplied"
-            }
-          },
-          "leftDebtSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "leftDebtSom" ]
       },
       "DoctorControllerCreateRequest" : {
         "properties" : {
@@ -40235,6 +40288,10 @@
           },
           "discount" : {
             "$ref" : "#/components/schemas/AppointmentPaymentsDiscountDraft"
+          },
+          "otherDebtsSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
