@@ -141,7 +141,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
           {tab === 'teeth' && (
             <>
               <ToothChart patient={patient} teeth={teeth.data} plan={plan.data} error={teeth.error?.message} readOnly={readOnly}
-                onPlan={(tooth) => { setPlanTooth({ tooth, n: (planTooth?.n ?? 0) + 1 }); setTab('plan') }} />
+                onPlan={(tooth) => { setPlanTooth({ tooth, n: (planTooth?.n ?? 0) + 1 }); setTab('plan') }} onShowPlan={() => setTab('plan')} />
               {/* История — своей вкладкой; под картой — короткий переход, чтобы не листать до низа */}
               {visits > 0 && (
                 <button type="button" className="btn ghost visit-history-link" onClick={() => setTab('history')}>
@@ -166,8 +166,8 @@ type MedTab = 'teeth' | 'history' | 'plan' | 'anamnesis' | 'files' | 'notes'
 /** Все состояния для общей панели нескольких зубов — как в редакторе одного зуба. */
 const ALL_STATES = Object.keys(TOOTH_STATES) as State[]
 
-function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
-  patient: Patient; teeth?: Tooth[]; plan?: Step[]; error?: string; onPlan: (tooth: number) => void; readOnly: boolean
+function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly }: {
+  patient: Patient; teeth?: Tooth[]; plan?: Step[]; error?: string; onPlan: (tooth: number) => void; onShowPlan: () => void; readOnly: boolean
 }) {
   const patientId = patient.id
   const patientName = patient.fullName
@@ -345,6 +345,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, readOnly }: {
       {open != null && !readOnly && (
         // Нажали зуб, пока карта ещё грузится, — карточка начнётся заново с пришедшими данными, а не «Здоров»
         <ToothEditor key={teeth ? open : `${open}-loading`} patientId={patientId} number={open} tooth={byNumber.get(open)} phone={contactPhone(patient)}
+          planned={(plan ?? []).filter((st) => st.tooth === open && !st.doneAt).map((st) => st.title).filter((x): x is string => Boolean(x))} onShowPlan={onShowPlan}
           onSaved={(fresh) => { client.setQueryData(['teeth', patientId], fresh); setPicked([]) }} onCancel={clear}
           onPlan={() => { onPlan(open); setPicked([]) }} onMore={backToChart} />
       )}
@@ -391,11 +392,14 @@ const CHART_ARCH_TEXTS: ArchTexts = {
 }
 
 /** @param onMore «＋ Ещё зуб»: к карте, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
-function ToothEditor({ patientId, number, tooth, phone, onSaved, onCancel, onPlan, onMore }: {
+function ToothEditor({ patientId, number, tooth, phone, planned = [], onShowPlan, onSaved, onCancel, onPlan, onMore }: {
   patientId: number
   number: number
   tooth?: Tooth
   phone?: string | null
+  /** Невыполненные этапы плана по этому зубу: на схеме они красным — без этой строки казалось, что «Здоров» не сохранился (2026-12-10) */
+  planned?: string[]
+  onShowPlan?: () => void
   onSaved: (teeth: Tooth[]) => void
   onCancel: () => void
   onPlan: () => void
@@ -432,6 +436,12 @@ function ToothEditor({ patientId, number, tooth, phone, onSaved, onCancel, onPla
         </div>
         <button type="button" className="btn small more-teeth" onClick={onMore} title="Нажмите ещё зубы на карте — поставите им одно состояние">＋ Ещё зуб</button>
       </div>
+      {planned.length > 0 && (
+        <p className="hint tooth-plan-note">
+          В плане лечения: <b>{[...new Set(planned)].join(', ')}</b> — на схеме красным. Состояние зуба на карте — ниже.
+          {onShowPlan && <> <button type="button" className="link" onClick={onShowPlan}>Открыть план ›</button></>}
+        </p>
+      )}
       <div className="segments wrap" role="group" aria-label="Состояние">
         {Object.entries(TOOTH_STATES).map(([k, [label, icon]]) => (
           <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k as State)}>{icon} {label}</button>

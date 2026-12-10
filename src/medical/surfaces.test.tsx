@@ -273,3 +273,25 @@ test('«На весь экран»: крупная карта без имени 
   await userEvent.click(screen.getByRole('button', { name: 'Закрыть «На весь экран»' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+test('зуб здоров, но в плане: в карточке — что в плане и «Открыть план ›» (иначе кажется, что «Здоров» не сохранился)', async () => {
+  backend()
+  server.use(http.get('*/api/patients/2/plan', () => HttpResponse.json([
+    { id: 1, tooth: 36, title: 'Пломба', stage: 1 }, { id: 2, tooth: 36, title: 'Каналы', stage: 1 },
+    { id: 3, tooth: 36, title: 'Осмотр', stage: 1, doneAt: '2026-12-01T04:00:00Z' }, { id: 4, tooth: 46, title: 'Коронка', stage: 1 },
+  ] satisfies Step[])))
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: /^Зуб 36: Здоров/ }))
+  const editor = screen.getByRole('form', { name: 'Зуб 36' })
+  // Только невыполненные этапы этого зуба
+  expect(within(editor).getByText('Пломба, Каналы').closest('p')).toHaveTextContent(/^В плане лечения: Пломба, Каналы — на схеме красным/)
+  await userEvent.click(within(editor).getByRole('button', { name: 'Открыть план ›' }))
+  expect(await screen.findByRole('tab', { name: /^План лечения/, selected: true })).toBeInTheDocument()
+})
+
+test('зуб без плана — строки о плане нет', async () => {
+  backend()
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: 'Зуб 36: Здоров' }))
+  expect(within(screen.getByRole('form', { name: 'Зуб 36' })).queryByRole('button', { name: 'Открыть план ›' })).not.toBeInTheDocument()
+})
