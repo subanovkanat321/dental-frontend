@@ -350,6 +350,7 @@ export function NormSpendPrompt({ appointment: a }: { appointment: Appointment }
   })
   const [short, setShort] = useState<Short[]>([])
   const [later, setLater] = useState(false)
+  const [edit, setEdit] = useState(false)
   const spend = useSpendAll(a, setShort)
   const list = used.data ?? []
   if (!used.isSuccess || !used.isFetchedAfterMount || used.isRefetching) return null
@@ -359,11 +360,14 @@ export function NormSpendPrompt({ appointment: a }: { appointment: Appointment }
   const items = (suggested.data ?? []).filter((i) => i.quantity > 0)
   if (short.length) return <ShortLine short={short} />
   if (later || list.length > 0 || !items.length) return null
+  // «Изменить»: на этот приём — списком с количеством и ✕ («Обычно уходит»); сами нормы — у услуги
+  if (edit) return <SuggestedSupplies appointment={a} onShort={setShort} onClose={() => setLater(true)} />
   return (
     <div className="norm-spend" role="group" aria-label="Списать по норме">
       <span>Списать по норме: {items.map((i) => `${i.name} ${i.quantity}${i.unit ? ` ${i.unit}` : ''}`).join(', ')}</span>
       <button type="button" className="btn small primary" disabled={spend.isPending}
         onClick={() => spend.mutate(items.map((i) => ({ supplyId: i.supplyId, quantity: Math.min(i.quantity, 1000) })))}>✓ Списать</button>
+      <button type="button" className="btn small ghost" onClick={() => setEdit(true)}>✎ Изменить</button>
       <button type="button" className="btn small ghost" onClick={() => setLater(true)}>Не сейчас</button>
       {spend.error && <p className="error" role="alert">{errorText(spend.error)}</p>}
     </div>
@@ -375,7 +379,7 @@ export function NormSpendPrompt({ appointment: a }: { appointment: Appointment }
  * Врач правит количество, убирает лишнее и нажимает «Списать всё» — что есть на складе (не хватает — списываем
  * остаток и пишем «Не хватило: …»), как «−1» по каждому (остатки, «заканчивается», «вернуть»). «Не нужно» — скрыть до следующего открытия.
  */
-function SuggestedSupplies({ appointment: a, onShort }: { appointment: Appointment; onShort: (short: Short[]) => void }) {
+function SuggestedSupplies({ appointment: a, onShort, onClose }: { appointment: Appointment; onShort: (short: Short[]) => void; onClose?: () => void }) {
   const suggested = useQuery({
     queryKey: ['appointment-supplies-suggested', a.id],
     queryFn: () => unwrap(api.GET('/api/appointments/{id}/supplies/suggested', { params: { path: { id: a.id } } })),
@@ -392,6 +396,7 @@ function SuggestedSupplies({ appointment: a, onShort }: { appointment: Appointme
   return (
     <div className="suggested-supplies" aria-label="Обычно уходит">
       <p className="hint">Обычно уходит: {summary}</p>
+      {onClose && <p className="hint small">Только на этот приём. Нормы для всех приёмов — «Клиника → Услуги и цены» → услуга → «Материалы по умолчанию».</p>}
       {rows.length > 0 && (
         <ul className="supply-rows">
           {rows.map((r, i) => (
@@ -412,7 +417,7 @@ function SuggestedSupplies({ appointment: a, onShort }: { appointment: Appointme
       {spend.error && <p className="error" role="alert">{errorText(spend.error)}</p>}
       <div className="actions">
         <button type="button" className="btn primary" disabled={!rows.length || invalid || spend.isPending} onClick={() => spend.mutate(rows.map((r) => ({ supplyId: r.supplyId, quantity: Number(r.quantity) })))}>Списать всё</button>
-        <button type="button" className="btn ghost" onClick={() => setHidden(true)}>Не нужно</button>
+        <button type="button" className="btn ghost" onClick={() => { setHidden(true); onClose?.() }}>Не нужно</button>
       </div>
     </div>
   )

@@ -294,6 +294,33 @@ describe('склад в карточке приёма (2026-12-03)', () => {
     expect(sent).toEqual({ items: [{ supplyId: 3, quantity: 1 }, { supplyId: 8, quantity: 1 }] })
   })
 
+  test('«Приём состоялся» — «✎ Изменить»: количество на этот приём правится, лишнее убирается', async () => {
+    backend(appointment(10, 1, '09:00', 'Бакыт М.', { status: 'DONE', serviceName: 'Пломба' }))
+    let sent: Schemas['ServiceSupplyControllerLines'] | null = null
+    server.use(
+      http.get('*/api/appointments/:id/supplies/suggested', () => HttpResponse.json([
+        { supplyId: 3, name: 'Анестетик', unit: 'карп.', quantity: 1, inStock: 5 },
+        { supplyId: 8, name: 'Перчатки', unit: 'пар', quantity: 1, inStock: 40 },
+      ] satisfies Schemas['ServiceSuppliesItem'][])),
+      http.get('*/api/appointments/:id/supplies', () => HttpResponse.json([])),
+      http.post('*/api/appointments/:id/supplies', async ({ request }) => {
+        sent = await request.json() as Schemas['ServiceSupplyControllerLines']
+        return HttpResponse.json({ used: [], shortages: [] } satisfies Schemas['ServiceSuppliesSpent'])
+      }),
+    )
+    const panel = await openCard(/Бакыт М\./)
+    const prompt = await within(panel).findByRole('group', { name: 'Списать по норме' })
+    await userEvent.click(within(prompt).getByRole('button', { name: '✎ Изменить' }))
+    const box = await within(panel).findByLabelText('Обычно уходит')
+    expect(box).toHaveTextContent('Нормы для всех приёмов')
+    const qty = within(box).getByRole('spinbutton', { name: 'Сколько списать: Анестетик' })
+    await userEvent.clear(qty)
+    await userEvent.type(qty, '2')
+    await userEvent.click(within(box).getByRole('button', { name: 'Не списывать: Перчатки' }))
+    await userEvent.click(within(box).getByRole('button', { name: 'Списать всё' }))
+    await waitForSlow(() => expect(sent).toEqual({ items: [{ supplyId: 3, quantity: 2 }] }))
+  })
+
   test('«Приём состоялся» — «Не сейчас» прячет строку до следующего открытия', async () => {
     backend(appointment(10, 1, '09:00', 'Бакыт М.', { status: 'DONE', serviceName: 'Пломба' }))
     server.use(http.get('*/api/appointments/:id/supplies/suggested', () => HttpResponse.json([
