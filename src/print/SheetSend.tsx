@@ -27,7 +27,7 @@ function canShareFile(file: File): boolean {
 type Ready = { file: File; url: string }
 
 /** Сколько ждём картинку: дольше — что-то зависло (Safari), показываем ошибку и запасные пути. */
-const DRAW_MS = 30_000
+const DRAW_MS = 15_000
 
 /** Дождаться, пока браузер покажет окно: кадр отрисовки и задача после него (нет кадров — просто задача). */
 function afterPaint(): Promise<void> {
