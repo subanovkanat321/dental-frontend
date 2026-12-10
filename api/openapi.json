@@ -41400,6 +41400,9 @@
           },
           "festiveOff" : {
             "type" : "boolean"
+          },
+          "logoUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]

@@ -17509,6 +17509,7 @@ export interface components {
             defaults?: components["schemas"]["ClinicPageControllerDefaults"];
             instagram?: string;
             festiveOff?: boolean;
+            logoUrl?: string;
         };
         ClinicPageControllerService: {
             name: string;

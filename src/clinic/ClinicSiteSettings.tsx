@@ -359,8 +359,8 @@ function ClinicLogo({ canEdit }: { canEdit: boolean }) {
     if (file) add.mutate(file)
   }
   return (
-    <Group id="cs-field-logo" title="Логотип" hint="В шапке документов: чек, договор, план лечения, лист приёма.">
-      {logo ? <img className="cs-logo" src={logo} alt="Логотип клиники" /> : <p className="hint">Логотипа нет — в шапке только название, адрес и телефон.</p>}
+    <Group id="cs-field-logo" title="Логотип" hint="На сайте клиники — рядом с названием вместо буквы. В документах — в шапке чека, договора, плана лечения, листа приёма.">
+      {logo ? <img className="cs-logo" src={logo} alt="Логотип клиники" /> : <p className="hint">Логотипа нет — на сайте первая буква названия, в документах только название, адрес и телефон.</p>}
       {canEdit && (
         <div className="cs-photo-add">
           <label className="btn">
