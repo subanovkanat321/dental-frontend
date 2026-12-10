@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useContext } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { seesAllMoney } from '../lib/roles'
+import { isAssistant, seesAllMoney } from '../lib/roles'
 import { NavContext } from '../layout/useSection'
 import { TodayBar, TodaySummary, TodayTop, type TodayCard, type TodayStat } from '../layout/TodayTop'
 
@@ -24,16 +24,24 @@ const CARDS: { key: string; icon: string; text: string; action: string }[] = [
 
 /**
  * Верх списка «Пациенты» (2026-12-10): сводка «Пациентов N · новых за месяц M · в боте X %» и ряд дел одним нажатием.
- * «Новых за месяц» — из прогноза месяца (его отдаёт сервер только руководителю, видящему всех; остальным метрики нет);
- * «в боте» — /api/patients/bot-coverage (сервер считает по врачам этого человека).
+ * Сводка следует фильтру «Чьи пациенты» — числа на экране не спорят друг с другом:
+ * - «пациентов» — /api/patients/recent/counts с тем же врачом, что и список (тот же счёт, что «Все N» над списком);
+ * - «новых за месяц» — из прогноза месяца: он по всей клинике (сервер отдаёт только руководителю, видящему всех) —
+ *   только когда врач не выбран;
+ * - «в боте» — /api/patients/bot-coverage: сервер считает по всей клинике, ассистенту — по его врачам; врача в запросе
+ *   нет, поэтому процент — только когда охват совпадает с фильтром (врач не выбран или единственный врач ассистента).
  *
- * @param all сколько пациентов (те же числа, что «Все» над списком: /api/patients/recent/counts, с фильтром врача)
+ * @param all сколько пациентов при этом фильтре
+ * @param doctorId выбранный врач (null — все)
  */
-export function PatientsToday({ me, all }: { me: Schemas['BookingViewsMe']; all: number | undefined }) {
+export function PatientsToday({ me, all, doctorId }: { me: Me; all: number | undefined; doctorId: number | null }) {
   const nav = useContext(NavContext)
-  const bot = useQuery({ queryKey: ['no-bot', 'tile'], queryFn: () => unwrap(api.GET('/api/patients/bot-coverage')), retry: false })
+  const assistant = isAssistant(me)
+  const whole = doctorId == null
+  const botFits = whole || (assistant && me.assistantOf?.length === 1 && me.assistantOf[0] === doctorId)
+  const bot = useQuery({ queryKey: ['no-bot', 'tile'], queryFn: () => unwrap(api.GET('/api/patients/bot-coverage')), retry: false, enabled: botFits })
   const month = useQuery({ queryKey: ['month-forecast', 'patients-top'], queryFn: () => unwrap(api.GET('/api/appointments/month-forecast')), retry: false,
-    enabled: seesAllMoney(me) })
+    enabled: seesAllMoney(me) && whole })
 
   const visible = new Set((nav?.subs('patients') ?? []).map((s) => s.key))
   const counts = nav?.counts ?? {}
@@ -46,12 +54,12 @@ export function PatientsToday({ me, all }: { me: Schemas['BookingViewsMe']; all:
 
   const stats: TodayStat[] = []
   if (typeof all === 'number' && all > 0) stats.push({ label: 'пациентов', value: String(all) })
-  if (month.data) stats.push({ label: 'новых за месяц', value: String(month.data.newPatientsSoFar) })
-  const coverage = bot.data && bot.data.total > 0 ? bot.data : null
+  if (whole && month.data) stats.push({ label: 'новых за месяц', value: String(month.data.newPatientsSoFar) })
+  const coverage = botFits && bot.data && bot.data.total > 0 ? bot.data : null
   if (coverage) stats.push({ label: 'в боте', value: `${coverage.percent} %` })
 
   const summary = stats.length > 0 && (
-    <TodaySummary title="Ваши пациенты" stats={stats}>
+    <TodaySummary title={titleOf(me, doctorId)} stats={stats}>
       {coverage && coverage.inBot < coverage.total && (
         <TodayBar label="Пациенты в боте" percent={coverage.percent}
           note={<>Напоминания в бот — бесплатно.{visible.has('nobot') && <> <a href="#/patients/nobot">Без бота: {coverage.total - coverage.inBot} ›</a></>}</>} />
@@ -59,4 +67,14 @@ export function PatientsToday({ me, all }: { me: Schemas['BookingViewsMe']; all:
     </TodaySummary>
   )
   return <TodayTop label="Пациенты сегодня" summary={summary || undefined} cards={cards} />
+}
+
+type Me = Schemas['BookingViewsMe']
+
+/** Чьи числа в сводке — словами, как фильтр над списком: клиника, врачи ассистента, свои или выбранного врача. */
+function titleOf(me: Me, doctorId: number | null): string {
+  if (doctorId == null) return isAssistant(me) ? 'Пациенты ваших врачей' : 'Пациенты клиники'
+  if (doctorId === me.doctorId) return 'Ваши пациенты'
+  const name = (me.doctors ?? []).find((d) => d.id === doctorId)?.fullName
+  return name ? `Пациенты врача: ${name}` : 'Пациенты врача'
 }

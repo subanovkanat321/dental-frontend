@@ -3,6 +3,9 @@
 .today-top { display: grid; gap: 10px; min-width: 0; margin-bottom: 12px; }
 
 .today-summary { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.today-summary.one { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.today-summary.one .today-stats > div { display: flex; align-items: baseline; gap: 6px; }
+.today-summary.one .today-stats dd { font-size: 1.2rem; }
 .today-summary-title { margin: 0; font-size: .85rem; font-weight: 600; color: var(--hint); }
 .today-stats { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; }
 .today-stats > div { display: grid; gap: 0; min-width: 0; }

@@ -6,6 +6,7 @@ import type { Schemas } from '../api/client'
 import { todayIn } from '../lib/time'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { choose } from '../test/select'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -14,7 +15,12 @@ function busy(who: Me) {
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
     http.get('*/api/patients/recent', () => HttpResponse.json([])),
-    http.get('*/api/patients/recent/counts', () => HttpResponse.json({ all: 149, debt: 3, advance: 0 } satisfies Schemas['PatientListControllerCounts'])),
+    // Сколько — по тому же врачу, что и список: свой врач (по умолчанию) — 8, вся клиника — 149
+    http.get('*/api/patients/recent/counts', ({ request }) => HttpResponse.json({ all: new URL(request.url).searchParams.get('doctorId') ? 8 : 149, debt: 3,
+      advance: 0 } satisfies Schemas['PatientListControllerCounts'])),
+    http.get('*/api/appointments/month-forecast', () => HttpResponse.json({ month: todayIn().slice(0, 7), today: todayIn(), soFarSom: 0, bookedSom: 0,
+      bookedVisits: 0, fillSom: 0, fillDays: 0, avgDaySom: 0, avgCheckSom: 0, sampleDays: 0, workDaysLeft: 10, forecastSom: 0, lastMonthSom: 0,
+      lastMonthToDateSom: 0, newPatientsSoFar: 37 } satisfies Schemas['MonthForecastView'])),
     http.get('*/api/patients/bot-coverage', () => HttpResponse.json({ inBot: 63, total: 149, percent: 42 } satisfies Schemas['BotCoverageControllerCoverage'])),
     http.get('*/api/birthdays/today', () => HttpResponse.json({ date: todayIn(), items: [
       { patient: { id: 5, fullName: 'Тест Именинница', phone: '996555000005', telegram: false }, age: 30, giftUsed: false },
@@ -38,9 +44,11 @@ afterEach(() => {
 test('сводка и карточки дел: только с числами, нажатие — в подраздел', async () => {
   busy(me)
   renderApp()
-  const summary = await screen.findByRole('group', { name: 'Ваши пациенты' })
-  await waitFor(() => expect(summary).toHaveTextContent(/пациентов\s*149/))
-  await waitFor(() => expect(summary).toHaveTextContent(/в боте\s*42 %/))
+  // По умолчанию — свои пациенты: число то же, что у списка; процент в боте и «новых» — по всей клинике, их нет
+  const own = await screen.findByRole('group', { name: 'Ваши пациенты' })
+  await waitFor(() => expect(own).toHaveTextContent(/пациентов\s*8/))
+  expect(own).not.toHaveTextContent(/в боте|новых/)
+  expect(screen.queryByText(/^Пациентов врача:/)).not.toBeInTheDocument()
   const cards = await screen.findByRole('list', { name: 'Что сделать сегодня' })
   await waitFor(() => expect(within(cards).getByRole('button', { name: /^2 — дни рождения сегодня\. Поздравить/ })).toBeInTheDocument())
   await waitFor(() => expect(within(cards).getByRole('button', { name: /^12 — с планом, не записались\. Позвать/ })).toBeInTheDocument())
@@ -74,4 +82,19 @@ test('ассистент: без «С планом» (суммы планов) �
   await waitFor(() => expect(within(cards).getByRole('button', { name: /вопросы ждут ответа/ })).toBeInTheDocument())
   expect(within(cards).queryByRole('button', { name: /с планом/ })).not.toBeInTheDocument()
   expect(within(cards).queryByRole('button', { name: /дни рождения/ })).not.toBeInTheDocument()
+})
+
+test('сводка следует фильтру «Чьи пациенты»: вся клиника — с «новых» и «в боте», другой врач — только его число', async () => {
+  busy(me)
+  renderApp()
+  await screen.findByRole('group', { name: 'Ваши пациенты' })
+  await choose(screen.getByRole('button', { name: /^Чьи пациенты:/ }), 'Все врачи')
+  const clinic = await screen.findByRole('group', { name: 'Пациенты клиники' })
+  await waitFor(() => expect(clinic).toHaveTextContent(/пациентов\s*149/))
+  await waitFor(() => expect(clinic).toHaveTextContent(/новых за месяц\s*37/))
+  await waitFor(() => expect(clinic).toHaveTextContent(/в боте\s*42 %/))
+  await choose(screen.getByRole('button', { name: /^Чьи пациенты:/ }), 'Дастан Т.')
+  const other = await screen.findByRole('group', { name: 'Пациенты врача: Дастан Т.' })
+  await waitFor(() => expect(other).toHaveTextContent(/пациентов\s*8/))
+  expect(other).not.toHaveTextContent(/в боте|новых/)
 })

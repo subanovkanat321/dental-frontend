@@ -199,8 +199,9 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
                     {sortOptions.map(([key, title]) => <option key={key} value={key}>{title}</option>)}
                   </Select>
                 </span>
-                {/* Сколько — только когда ищем или выбрали врача: «последние по визитам: 300» каждый день — шум */}
-                {(recent.isPending || text || doctorId != null) && (
+                {/* Сколько — только когда ищем или выбрали врача: «последние по визитам: 300» каждый день — шум. Число пациентов
+                    врача — в сводке над списком (PatientsToday, тот же фильтр); здесь — только пока её числа нет */}
+                {(recent.isPending || text || (doctorId != null && !counts.data?.all)) && (
                   <span className="head-note">
                     {recent.isPending ? <><Spinner />Загрузка…</> : text ? `Найдено: ${sorted.length}${doctorId != null && extra.length ? ' — по всей клинике' : ''}` : `Пациентов врача: ${sorted.length}`}
                   </span>
@@ -222,7 +223,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
         {/* Сводка и дела на сегодня — над списком, пока не ищут (при поиске наверху — результаты) */}
-        {tab === 'all' && !dupsOnly && !familiesOnly && !text && <PatientsToday me={me} all={counts.data?.all} />}
+        {tab === 'all' && !dupsOnly && !familiesOnly && !text && <PatientsToday me={me} all={counts.data?.all} doctorId={doctorId} />}
         {tab === 'all' && !dupsOnly && !familiesOnly && money && (
           <BalanceChips counts={counts.data} value={balance} onChange={setBalance} />
         )}

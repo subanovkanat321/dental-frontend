@@ -55,7 +55,8 @@ export type TodayCard = {
 export function TodaySummary({ title, stats, children }: { title: string; stats: TodayStat[]; children?: ReactNode }) {
   if (stats.length === 0) return null
   return (
-    <div className="today-summary" role="group" aria-label={title}>
+    // Одно число без полосы — одной строкой («Ваши пациенты · 8»): большая карточка ради одной цифры — пустота
+    <div className={stats.length === 1 && !children ? 'today-summary one' : 'today-summary'} role="group" aria-label={title}>
       <p className="today-summary-title">{title}</p>
       <dl className="today-stats">
         {stats.map((s) => (
