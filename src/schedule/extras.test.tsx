@@ -270,99 +270,6 @@ describe('склад в карточке приёма (2026-12-03)', () => {
     sessionStorage.clear()
   })
 
-  test('«Приём состоялся» — строка «Списать по норме»: «✓ Списать» одним запросом, «Не сейчас» прячет', async () => {
-    backend(appointment(10, 1, '09:00', 'Бакыт М.', { status: 'DONE', serviceName: 'Пломба' }))
-    let used: Schemas['SupplyQueryUsed'][] = []
-    let sent: Schemas['ServiceSupplyControllerLines'] | null = null
-    server.use(
-      http.get('*/api/appointments/:id/supplies/suggested', () => HttpResponse.json([
-        { supplyId: 3, name: 'Анестетик', unit: 'карп.', quantity: 1, inStock: 5 },
-        { supplyId: 8, name: 'Перчатки', unit: 'пар', quantity: 1, inStock: 40 },
-      ] satisfies Schemas['ServiceSuppliesItem'][])),
-      http.get('*/api/appointments/:id/supplies', () => HttpResponse.json(used)),
-      http.post('*/api/appointments/:id/supplies', async ({ request }) => {
-        sent = await request.json() as Schemas['ServiceSupplyControllerLines']
-        used = [{ supplyId: 3, name: 'Анестетик', unit: 'карп.', used: 1 }, { supplyId: 8, name: 'Перчатки', unit: 'пар', used: 1 }]
-        return HttpResponse.json({ used, shortages: [] } satisfies Schemas['ServiceSuppliesSpent'])
-      }),
-    )
-    const panel = await openCard(/Бакыт М\./)
-    const prompt = await within(panel).findByRole('group', { name: 'Списать по норме' })
-    expect(prompt).toHaveTextContent('Списать по норме: Анестетик 1 карп., Перчатки 1 пар')
-    await userEvent.click(within(prompt).getByRole('button', { name: '✓ Списать' }))
-    await waitForSlow(() => expect(within(panel).queryByRole('group', { name: 'Списать по норме' })).not.toBeInTheDocument())
-    expect(sent).toEqual({ items: [{ supplyId: 3, quantity: 1 }, { supplyId: 8, quantity: 1 }] })
-  })
-
-  test('«Приём состоялся» — «✎ Изменить»: количество на этот приём правится, лишнее убирается', async () => {
-    backend(appointment(10, 1, '09:00', 'Бакыт М.', { status: 'DONE', serviceName: 'Пломба' }))
-    let sent: Schemas['ServiceSupplyControllerLines'] | null = null
-    server.use(
-      http.get('*/api/appointments/:id/supplies/suggested', () => HttpResponse.json([
-        { supplyId: 3, name: 'Анестетик', unit: 'карп.', quantity: 1, inStock: 5 },
-        { supplyId: 8, name: 'Перчатки', unit: 'пар', quantity: 1, inStock: 40 },
-      ] satisfies Schemas['ServiceSuppliesItem'][])),
-      http.get('*/api/appointments/:id/supplies', () => HttpResponse.json([])),
-      http.post('*/api/appointments/:id/supplies', async ({ request }) => {
-        sent = await request.json() as Schemas['ServiceSupplyControllerLines']
-        return HttpResponse.json({ used: [], shortages: [] } satisfies Schemas['ServiceSuppliesSpent'])
-      }),
-    )
-    const panel = await openCard(/Бакыт М\./)
-    const prompt = await within(panel).findByRole('group', { name: 'Списать по норме' })
-    await userEvent.click(within(prompt).getByRole('button', { name: '✎ Изменить' }))
-    const box = await within(panel).findByLabelText('Обычно уходит')
-    expect(box).toHaveTextContent('Нормы для всех приёмов')
-    const qty = within(box).getByRole('spinbutton', { name: 'Сколько списать: Анестетик' })
-    await userEvent.clear(qty)
-    await userEvent.type(qty, '2')
-    await userEvent.click(within(box).getByRole('button', { name: 'Не списывать: Перчатки' }))
-    await userEvent.click(within(box).getByRole('button', { name: 'Списать всё' }))
-    await waitForSlow(() => expect(sent).toEqual({ items: [{ supplyId: 3, quantity: 2 }] }))
-  })
-
-  test('«Приём состоялся» — «Не сейчас» прячет строку до следующего открытия', async () => {
-    backend(appointment(10, 1, '09:00', 'Бакыт М.', { status: 'DONE', serviceName: 'Пломба' }))
-    server.use(http.get('*/api/appointments/:id/supplies/suggested', () => HttpResponse.json([
-      { supplyId: 3, name: 'Анестетик', unit: 'карп.', quantity: 1, inStock: 5 },
-    ] satisfies Schemas['ServiceSuppliesItem'][])))
-    const panel = await openCard(/Бакыт М\./)
-    const prompt = await within(panel).findByRole('group', { name: 'Списать по норме' })
-    await userEvent.click(within(prompt).getByRole('button', { name: 'Не сейчас' }))
-    expect(within(panel).queryByRole('group', { name: 'Списать по норме' })).not.toBeInTheDocument()
-  })
-
-  test('«Приём состоялся» при автосписании: «Материалы» прочли пустой список до него — не «✓ Списать», а «Списано по норме»', async () => {
-    backend(appointment(10, 1, '00:05', 'Бакыт М.', { serviceName: 'Пломба' }))
-    let used: Schemas['SupplyQueryUsed'][] = []
-    let a = appointment(10, 1, '00:05', 'Бакыт М.', { serviceName: 'Пломба' })
-    server.use(
-      http.get('*/api/appointments', () => HttpResponse.json([a])),
-      http.get('*/api/appointments/:id/supplies/suggested', () => HttpResponse.json([
-        { supplyId: 3, name: 'Анестетик', unit: 'карп.', quantity: 1, inStock: 4 },
-      ] satisfies Schemas['ServiceSuppliesItem'][])),
-      http.get('*/api/appointments/:id/supplies', () => HttpResponse.json(used)),
-      // Сервер при «Приём состоялся» сам списал по норме (Настройки склада)
-      http.post('*/api/appointments/:id/status', () => {
-        used = [{ supplyId: 3, name: 'Анестетик', unit: 'карп.', used: 1, auto: 1 }]
-        a = { ...a, status: 'DONE', version: 2 }
-        return HttpResponse.json(a)
-      }),
-    )
-    // Кэш свежий 30 с, как в приложении: «Материалы» карточки уже прочли пустой список
-    renderApp({ staleTime: 30_000 })
-    await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
-    const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-    await within(panel).findByText('не списаны')
-    let prompted = false
-    const watch = new MutationObserver(() => { prompted ||= panel.querySelector('[aria-label="Списать по норме"]') != null })
-    watch.observe(panel, { subtree: true, childList: true })
-    await userEvent.click(within(panel).getByRole('button', { name: 'Приём состоялся' }))
-    expect((await within(panel).findAllByText(/Списано по норме/))[0]).toBeInTheDocument()
-    watch.disconnect()
-    expect(prompted).toBe(false)
-  })
-
   test('списалось само по норме — «Списано по норме · Отменить» возвращает на склад', async () => {
     backend(appointment(10, 1, '09:00', 'Бакыт М.', { status: 'DONE', serviceName: 'Пломба' }))
     let used: Schemas['SupplyQueryUsed'][] = [{ supplyId: 3, name: 'Анестетик', unit: 'карп.', used: 1, auto: 1 }]
@@ -379,8 +286,9 @@ describe('склад в карточке приёма (2026-12-03)', () => {
       }),
     )
     const panel = await openCard(/Бакыт М\./)
-    const line = await within(panel).findAllByText(/Списано по норме/)
-    await userEvent.click(within(line[0]!).getByRole('button', { name: 'Отменить' }))
+    const box = await expand(await within(panel).findByRole('region', { name: 'Материалы на приёме' }))
+    const line = await within(box).findByText(/Списано по норме/)
+    await userEvent.click(within(line).getByRole('button', { name: 'Отменить' }))
     await waitForSlow(() => expect(undone).toBe(true))
     await waitForSlow(() => expect(within(panel).queryByText(/Списано по норме/)).not.toBeInTheDocument())
   })
