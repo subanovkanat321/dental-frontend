@@ -17,7 +17,7 @@ const STAR = 'M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'
  */
 export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
   return (
-    <svg className={newYear ? 'welcome-scene ny' : 'welcome-scene'} viewBox="20 0 270 224" role="img"
+    <svg className={newYear ? 'welcome-scene ny' : 'welcome-scene'} viewBox="40 0 250 224" role="img"
       aria-label={newYear ? 'Дед Мороз лечит зуб пациенту в кресле под лампой' : 'Врач лечит зуб пациенту в кресле под лампой'}>
       <defs>
         <linearGradient id="welcome-cone" x1="1" y1="0" x2="0" y2="1">
@@ -28,6 +28,8 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       <ellipse className="ws-floor" cx="160" cy="214" rx="124" ry="5" />
       {/* Лампа: кронштейн сверху справа, плафон над лицом пациента */}
       <path className="ws-arm-lamp" d="M262 4h-70q-8 0-8 8v16" />
+      {/* Врач стоит за подголовником, на уровне головы пациента (2026-12-10, владелец: «чуть правее») */}
+      <g transform="translate(24 0)">
       <g className="ws-dentist">
         {/* Врач у изголовья, лицом к нам: ботинки, халат (шуба) до колен, голова, шапочка, маска, лупы */}
         <ellipse className="ws-shoe" cx="76" cy="209" rx="10" ry="4.5" />
@@ -73,6 +75,7 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
         <path className="ws-eye-line e-sq-r" d="M92.5 69.5q3-3.4 6 0" />
         <path className="ws-eye-line e-wink-r" d="M92.5 68.5q3 2.2 6 0" />
       </g>
+      </g>
       {/* Кресло сбоку: основание, стойка, сиденье, спинка откинута влево к подголовнику, подножка вправо вниз */}
       <rect className="ws-chair-post" x="203" y="168" width="12" height="38" />
       <rect className="ws-chair" x="170" y="203" width="80" height="9" rx="4.5" />
@@ -99,11 +102,10 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       </g>
       {/* Руки врача (в перчатках): зеркальце и наконечник у рта пациента */}
       <g className="ws-dentist ws-hands">
-        <path className="ws-arm" d="M58 110q-8 12-4 26" />
-        <path className="ws-arm" d="M118 110q8 6 8 14" />
-        <path className="ws-forearm" d="M56 134q30 0 64-22" />
-        <path className="ws-forearm" d="M126 124q8-10 16-16" />
-        {newYear && <><circle className="ws-fur" cx="56" cy="134" r="6.5" /><circle className="ws-fur" cx="126" cy="124" r="6.5" /></>}
+        <path className="ws-arm" d="M82 110q-8 12-4 26" />
+        <path className="ws-arm" d="M140 106q4-1 6-3" />
+        <path className="ws-forearm" d="M80 134q22 0 42-24" />
+                {newYear && <><circle className="ws-fur" cx="80" cy="134" r="6.5" /><circle className="ws-fur" cx="140" cy="106" r="6" /></>}
         <path className="ws-mirror" d="M124 109l27 12" />
         <g className="ws-tool">
           <path className="ws-handpiece" d="M144 96l11 27" />

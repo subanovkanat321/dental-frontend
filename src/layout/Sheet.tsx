@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBack } from '../lib/back'
+import { usePortalHost } from './portalHost'
 import { CloseButton, SheetHead } from './SheetHead'
 import { useSwipeDown } from './useSwipeDown'
 
@@ -20,6 +21,7 @@ export function Sheet({ label, title, onClose, children, wide }: {
   wide?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null)
+  const host = usePortalHost()
   const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches
   useBack(onClose)
   useSwipeDown(box, phone ? onClose : null)
@@ -43,6 +45,6 @@ export function Sheet({ label, title, onClose, children, wide }: {
         {children}
       </div>
     </div>,
-    document.body,
+    host,
   )
 }

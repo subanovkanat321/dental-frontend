@@ -26,6 +26,18 @@ function canShareFile(file: File): boolean {
 
 type Ready = { file: File; url: string }
 
+/** Сколько ждём картинку: дольше — что-то зависло (Safari), показываем ошибку и запасные пути. */
+const DRAW_MS = 30_000
+
+/** Дождаться, пока браузер покажет окно: кадр отрисовки и задача после него (нет кадров — просто задача). */
+function afterPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    const next = () => setTimeout(resolve, 0)
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(next)
+    else next()
+  })
+}
+
 /** Браузер умеет положить картинку в буфер обмена (Safari, Chrome; в Telegram Mini App — не всегда). */
 function canCopyImage(): boolean {
   return typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function'
@@ -47,13 +59,17 @@ function canCopyImage(): boolean {
  * @param sheet лист печати на экране (article.print-sheet) — его и рисуем
  * @param telegram пациент пишет боту
  * @param phone телефон для «Открыть чат WhatsApp» (ссылку собирает браузер, на сервер не уходит)
+ * @param onPrint не нарисовалось — «🖨 Распечатать / сохранить PDF» (там, где печать есть)
+ * @param onText не нарисовалось — «📤 Отправить текстом» (ссылка или сообщение вместо картинки)
  */
-export function SheetSend({ label, image, sheet, telegram, phone, onClose }: {
+export function SheetSend({ label, image, sheet, telegram, phone, onPrint, onText, onClose }: {
   label: string
   image: SheetImage
   sheet: () => HTMLElement | null
   telegram: boolean
   phone?: string | null
+  onPrint?: () => void
+  onText?: () => void
   onClose: () => void
 }) {
   const [ready, setReady] = useState<Ready | null>(null)
@@ -62,11 +78,21 @@ export function SheetSend({ label, image, sheet, telegram, phone, onClose }: {
   useEffect(() => {
     let alive = true
     let url = ''
+    let timer: ReturnType<typeof setTimeout> | undefined
     const el = sheet()
-    import('./sheetImage')
-      .then(({ sheetPng }) => {
+    // Рисуем после того, как окно показалось: рисование надолго занимает браузер, и на iPhone окно со «Готовим…»
+    // появлялось только в конце — казалось, что кнопка не работает. Зависло (Safari) — через DRAW_MS ошибка и запасные пути
+    const draw = () => Promise.race([
+      import('./sheetImage').then(({ sheetPng }) => {
         if (!el) throw new Error('Нет листа')
         return sheetPng(el)
+      }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Долго рисуется')), DRAW_MS) }),
+    ])
+    afterPaint()
+      .then(() => {
+        if (!alive) throw new Error('Закрыли')
+        return draw()
       })
       .then((blob) => {
         if (!alive) return
@@ -74,8 +100,10 @@ export function SheetSend({ label, image, sheet, telegram, phone, onClose }: {
         setReady({ file: new File([blob], image.fileName, { type: 'image/png' }), url })
       })
       .catch(() => alive && setFailed(true))
+      .finally(() => clearTimeout(timer))
     return () => {
       alive = false
+      clearTimeout(timer)
       if (url) URL.revokeObjectURL(url)
     }
     // Рисуем один раз — при открытии окна: лист под ним не меняется, пока оно открыто
@@ -131,7 +159,19 @@ export function SheetSend({ label, image, sheet, telegram, phone, onClose }: {
   return (
     <Sheet label={`Отправить листом: ${label}`} title="Отправить листом" onClose={onClose}>
       <div className="sheet-send">
-        {failed && !ready && <p className="error small" role="alert">Не получилось нарисовать лист — отправьте текстом или распечатайте.</p>}
+        {failed && !ready && (
+          <>
+            <p className="error small" role="alert">
+              Не получилось сделать картинку листа на этом устройстве. {onText || (onPrint && canPrint()) ? 'Можно так:' : 'Отправьте текстом или распечатайте с компьютера.'}
+            </p>
+            <div className="actions">
+              {onText && <button type="button" className="btn primary" onClick={onText}>📤 Отправить текстом</button>}
+              {onPrint && canPrint() && (
+                <button type="button" className={onText ? 'btn' : 'btn primary'} onClick={onPrint}>🖨 Распечатать / сохранить PDF</button>
+              )}
+            </div>
+          </>
+        )}
         {!failed && !ready && <p className="hint small" role="status"><span className="spinner" aria-hidden="true" /> Готовим картинку листа…</p>}
         {ready && (
           <>

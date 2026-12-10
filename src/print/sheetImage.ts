@@ -14,6 +14,10 @@ import { toBlob } from 'html-to-image'
  * переменными --tooth-*). Поэтому до рисования сами вписываем в каждую деталь рисунка её вычисленные fill, stroke и т. п.
  *
  * Safari (и Telegram на iPhone) с первого раза иногда рисует без шрифтов — там рисуем дважды, берём второй.
+ *
+ * iPhone не рисует холст больше ~16,7 млн точек (4096 × 4096): длинный план ×2 туда не влезал бы — картинка вышла бы
+ * пустой или не вышла. Поэтому плотность ×2 только пока лист влезает в MAX_PIXELS, длиннее — плотность меньше (pixelRatio).
+ * Шрифты ждём не дольше FONTS_MS: на iPhone document.fonts.ready иногда не приходит вовсе.
  */
 export async function sheetPng(sheet: HTMLElement): Promise<Blob> {
   const host = document.createElement('div')
@@ -24,12 +28,14 @@ export async function sheetPng(sheet: HTMLElement): Promise<Blob> {
   document.body.appendChild(host)
   try {
     inlineSvgStyles(copy)
-    await document.fonts?.ready
+    await fontsReady()
+    const width = copy.offsetWidth
+    const height = copy.offsetHeight
     const options = {
-      pixelRatio: 2,
+      pixelRatio: pixelRatioFor(width, height),
       backgroundColor: '#ffffff',
-      width: copy.offsetWidth,
-      height: copy.offsetHeight,
+      width,
+      height,
     }
     let blob = await toBlob(copy, options)
     if (webkit()) blob = await toBlob(copy, options)
@@ -38,6 +44,22 @@ export async function sheetPng(sheet: HTMLElement): Promise<Blob> {
   } finally {
     host.remove()
   }
+}
+
+/** Предел холста с запасом: iPhone — 16 777 216 точек (4096 × 4096). */
+export const MAX_PIXELS = 16_000_000
+const FONTS_MS = 3000
+
+/** Плотность картинки: ×2, но чтобы холст (ширина × высота × плотность²) не вышел за MAX_PIXELS. */
+export function pixelRatioFor(width: number, height: number): number {
+  const area = Math.max(1, width) * Math.max(1, height)
+  return Math.min(2, Math.sqrt(MAX_PIXELS / area))
+}
+
+function fontsReady(): Promise<unknown> {
+  const ready = document.fonts?.ready
+  if (!ready) return Promise.resolve()
+  return Promise.race([ready, new Promise((resolve) => setTimeout(resolve, FONTS_MS))])
 }
 
 /** Что рисует SVG: цвета, обводка, пунктир, прозрачность — из CSS (классы, data-state, переменные) прямо в style детали. */

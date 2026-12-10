@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { server } from '../test/server'
 import { DocPreview } from './DocPreview'
+import { PrintSheet } from './PrintSheet'
 import { planImage } from './planImage'
 import { SheetSend } from './SheetSend'
 
@@ -113,10 +114,38 @@ test('Telegram (Mini App) без «Поделиться»: скачать нел
   expect(screen.getByText(/из Tish в браузере телефона или на компьютере/)).toBeInTheDocument()
 })
 
-test('не нарисовалось — понятная ошибка', async () => {
+test('не нарисовалось — понятная ошибка и запасные пути: текстом или печать / PDF', async () => {
   draw.mockRejectedValueOnce(new Error('canvas'))
-  renderSend()
-  expect(await screen.findByRole('alert')).toHaveTextContent('Не получилось нарисовать лист')
+  const onText = vi.fn()
+  const onPrint = vi.fn()
+  renderSend({ onText, onPrint })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Не получилось сделать картинку листа')
+  await userEvent.click(screen.getByRole('button', { name: '📤 Отправить текстом' }))
+  expect(onText).toHaveBeenCalledTimes(1)
+  await userEvent.click(screen.getByRole('button', { name: '🖨 Распечатать / сохранить PDF' }))
+  expect(onPrint).toHaveBeenCalledTimes(1)
+})
+
+test('iPhone, 2026-12-10: окно «Отправить листом», открытое вместе с листом печати, — внутри него, поверх листа', async () => {
+  // «📄 Листом A4» открывает лист сразу с окном: раньше окно ложилось в body перед листом и было под ним невидимым
+  window.print = vi.fn()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PrintSheet title="План лечения" onClose={() => {}} sheetRef={undefined}
+        tools={<SheetSend label="план лечения" image={planImage(7)} sheet={() => document.querySelector('.print-sheet')} telegram={false} onClose={() => {}} />}>
+        {() => <p>План лечения · Айбек Тестовый</p>}
+      </PrintSheet>
+    </QueryClientProvider>,
+  )
+  const dialog = await screen.findByRole('dialog', { name: 'Отправить листом: план лечения' })
+  const printRoot = document.querySelector('.print-root')!
+  expect(printRoot.contains(dialog)).toBe(true)
+  // Поверх листа: окно идёт в слое печати после листа (тот же z-index — выше то, что позже)
+  const paper = printRoot.querySelector('.print-sheet')!
+  expect(paper.compareDocumentPosition(dialog) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  // Сначала окно с «Готовим…», рисуем после показа
+  expect(screen.getByRole('status')).toHaveTextContent('Готовим картинку листа')
+  expect(await screen.findByRole('img', { name: 'Лист картинкой: план лечения' })).toBeInTheDocument()
 })
 
 test('DocPreview: «📷 Отправить листом» с вкладки «Сообщение» переключает на лист и рисует именно его', async () => {

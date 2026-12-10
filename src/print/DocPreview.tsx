@@ -126,7 +126,9 @@ export function DocPreview({ label, text, telegramText, telegram, phone, parts, 
       {children}
       {imaging && paper?.image && (
         <SheetSend label={label} image={paper.image} sheet={() => sheet.current} telegram={telegram} phone={phone}
-          onClose={() => setImaging(false)} />
+          onClose={() => setImaging(false)}
+          onPrint={() => { setImaging(false); onPrint(format) }}
+          onText={sendable && !nowhere ? () => { setImaging(false); setTab('message') } : undefined} />
       )}
     </div>
   )
