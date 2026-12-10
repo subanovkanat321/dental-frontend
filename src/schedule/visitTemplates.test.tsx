@@ -108,6 +108,20 @@ test('разделы включены: пустые — чипами «＋ Жа�
   })
 })
 
+test('разделы включены, заметки нет: «＋ Заметка» — свободный текст без шаблона, сохраняется в «Заметке»', async () => {
+  const calls = backend({ editable: true, sectionsOn: true })
+  renderNote()
+  const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
+  expect(within(form).queryByRole('textbox', { name: 'Заметка' })).not.toBeInTheDocument()
+  await userEvent.click(within(form).getByRole('button', { name: '＋ Заметка' }))
+  expect(within(form).queryByRole('button', { name: '＋ Заметка' })).not.toBeInTheDocument()
+  await userEvent.type(within(form).getByRole('textbox', { name: 'Заметка' }), 'Пациент просил вечером')
+  await userEvent.click(within(form).getByRole('button', { name: 'Сохранить заметку' }))
+  await screen.findByText('Сохранено')
+  expect(calls.put[0]).toEqual({ note: 'Пациент просил вечером', sections: { other: 'Пациент просил вечером' } })
+  expect(within(form).getByRole('textbox', { name: 'Заметка' })).toHaveValue('Пациент просил вечером')
+})
+
 test('шаблон с разделами — к своим разделам; диктовка с разделами — тоже', async () => {
   const calls = backend({ note: 'Жалобы: Болит', sections: { complaints: 'Болит' }, editable: true, sectionsOn: true }, {
     parse: { teeth: [], plan: [], note: '', sections: { treatment: 'Пломба 36', recommendations: 'Не есть 2 часа' } },

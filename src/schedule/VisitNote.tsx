@@ -66,6 +66,8 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   const [text, setText] = useState<string | null>(null)
   const [draft, setDraft] = useState<Sections | null>(null)
   const [opened, setOpened] = useState<SectionKey[]>([])
+  // «＋ Заметка» — свободный текст вне разделов (2026-12-10, владелец: «заметка добавляется только из шаблонов?»)
+  const [otherOpen, setOtherOpen] = useState(false)
   const [sheet, setSheet] = useState<'template' | 'previous' | 'save' | null>(null)
   const [review, setReview] = useState<Review | null>(null)
   const [done, setDone] = useState('')
@@ -95,6 +97,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
       setText(null)
       setDraft(null)
       setOpened([])
+      setOtherOpen(false)
     },
   })
   // «Сохранить работу» (по шагам) — тот же PUT, что «Сохранить заметку»
@@ -197,13 +200,17 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
                 onChange={(e) => setPart(k, e.target.value)} />
             </label>
           ))}
-          {showOther && (sections.other ?? '').trim() !== '' && (
+          {showOther && ((sections.other ?? '').trim() !== '' || otherOpen) && (
             <label className="field note-section"><span>Заметка</span>
-              <textarea rows={rowsFor(sections.other)} maxLength={2000} value={sections.other ?? ''} onChange={(e) => setPart('other', e.target.value)} />
+              <textarea rows={Math.max(2, rowsFor(sections.other))} maxLength={2000} value={sections.other ?? ''} autoFocus={otherOpen && !(sections.other ?? '')}
+                placeholder="Что сделали, что дальше — своими словами" onChange={(e) => setPart('other', e.target.value)} />
             </label>
           )}
-          {hiddenKeys.length > 0 && (
+          {(hiddenKeys.length > 0 || (showOther && !otherOpen && !(sections.other ?? '').trim())) && (
             <div className="note-add" role="group" aria-label="Добавить раздел заметки">
+              {showOther && !otherOpen && !(sections.other ?? '').trim() && (
+                <button type="button" className="chip" onClick={() => setOtherOpen(true)}>＋ Заметка</button>
+              )}
               {hiddenKeys.map(([k, t]) => (
                 <button key={k} type="button" className="chip" onClick={() => setOpened([...opened, k])}>＋ {t}</button>
               ))}
