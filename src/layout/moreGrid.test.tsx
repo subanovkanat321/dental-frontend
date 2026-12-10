@@ -137,19 +137,22 @@ test('раздел из «Ещё»: вкладки одной строкой (su
   expect(head.querySelector('.mini-help .sub-help')).not.toBeNull()
   expect(bar.querySelector('.sub-tabs-helps')).toBeNull()
   expect(within(head as HTMLElement).getByRole('button', { name: 'Поиск по Tish' })).toBeInTheDocument()
-  // Открытая вкладка — ссылка с aria-current, все подразделы — на месте (прокрутка вбок, а не перенос)
+  // Открытая вкладка — ссылка с aria-current (не влезшие — под «▾», fitTabs.test.tsx)
   expect(within(bar).getByRole('link', { current: 'page' })).toBeInTheDocument()
 })
 
-test('верх раздела из «Ещё» — без своего фона и линии (iPhone красит строку состояния цветом страницы), вкладки не переносятся', () => {
+test('верх раздела из «Ещё» — без своего фона и линии (iPhone красит строку состояния цветом страницы), вкладки одной строкой без прокрутки', () => {
   // jsdom не применяет CSS — проверяем сами правила: шапка с белым фоном давала «серое, линия, белое» сверху (2026-12-10)
   const css = readFileSync('src/crm.css', 'utf8')
   const rule = (sel: string) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? ''
   const head = rule('.mini-head')
   expect(head).toMatch(/background: none/)
   expect(head).toMatch(/border: 0/)
-  expect(rule('.sub-tabs.sub-tabs-mini .sub-tabs-list')).toMatch(/flex-wrap: nowrap/)
-  expect(rule('.sub-tabs.sub-tabs-mini .sub-tabs-list')).toMatch(/overflow-x: auto/)
+  // Одной строкой, но без прокрутки вбок и затухания (2026-12-10): не влезшее — под «▾» (fitTabs.test.tsx)
+  const list = rule('.sub-tabs.sub-tabs-mini .sub-tabs-list')
+  expect(list).toMatch(/flex-wrap: nowrap/)
+  expect(list).toMatch(/overflow: hidden/)
+  expect(list).not.toMatch(/overflow-x: auto|mask-image/)
 })
 
 test('разделы внизу — без шапки «‹»: «Пациенты» как раньше, строкой «Пациенты · Все ▾»', async () => {

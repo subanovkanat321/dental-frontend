@@ -478,14 +478,18 @@
 /* Лист ожидания: вкладки «Пациентов», блок в карточке */
 .segments.tabs { min-width: 0; overflow-x: auto; scrollbar-width: thin; } /* много вкладок на узком ноутбуке — прокрутка, а не обрезка */
 .segments.tabs button { padding: 7px 14px; white-space: nowrap; }
-/* Вкладки пункта «Настроек» (settings/ItemTabs): на телефоне 5 вкладок («Привлечение пациентов») — одной строкой с прокруткой
-   вбок, а не «облаком» в два ряда; до 4 — делят ширину (tokens.css) */
+/* Вкладки пункта «Настроек» (settings/ItemTabs) на телефоне — без прокрутки вбок и без обрезанных названий (2026-12-10,
+   владелец: «не прокручивать направо, а кнопку вниз»): в дорожке — таблетки, что влезли целиком (выбранная — всегда),
+   справа — круглая «▾» «Все вкладки»; раскрыто — все таблетки сеткой в две колонки, кнопка «▴» (layout/fitRow.tsx) */
 @media (max-width: 760px) {
-  html .segments.tabs.item-tabs:has(> button:nth-child(5)) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
-    /* края — тающие: видно, что вбок есть ещё вкладки */
-    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
-  html .segments.tabs.item-tabs:has(> button:nth-child(5))::-webkit-scrollbar { display: none; }
-  html .segments.tabs.item-tabs:has(> button:nth-child(5)) > button { flex: 0 0 auto; min-width: auto; white-space: nowrap; padding-inline: 14px; }
+  .item-fit { position: relative; display: flex; flex: 1 1 100%; align-items: flex-start; gap: 4px; width: 100%; min-width: 0; }
+  html .item-fit > .segments.tabs.item-tabs { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+  html .item-fit > .segments.tabs.item-tabs > button { flex: 1 0 auto; min-width: auto; min-height: 36px; padding-inline: 14px; white-space: nowrap; overflow: visible; text-overflow: clip; font-size: .95rem; }
+  html .item-fit[data-open] > .segments.tabs.item-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 22px; }
+  html .item-fit[data-open] > .segments.tabs.item-tabs > button { min-height: 44px; padding-inline: 8px; white-space: normal; line-height: 1.2; }
+  .item-fit > .fit-more { align-self: center; }
+  .item-fit[data-open] > .fit-more { align-self: flex-start; }
+  .item-fit .fit-measure > span { padding: 4px 14px; font-size: .95rem; font-weight: 600; }
 }
 .waitlist-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .waitlist-box select, .waitlist-box .ui-select { font: inherit; height: 36px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
@@ -2999,22 +3003,43 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .mini-help .sub-tabs-help { width: 44px; height: 44px; }
 .mini-help .sub-tabs-help .help-hint-btn { width: 32px; height: 32px; }
 .mini-help .sub-tabs-help .help-hint-pop { right: -48px; }
-/* Вкладки раздела из «Ещё» — одной строкой с прокруткой вбок (2026-12-10, владелец: «вкладки сделай нормальнее, а то чуть
-   каша» — было 2–3 рваных строки, открытая — и заливкой, и полоской). Открытая — только полоской 3px и цветом; заливка-
-   «таблетка» — у переключателей внутри страницы, они не путаются. У края со скрытыми вкладками — затухание, видна часть
-   следующей; открытая прокручена на виду (SubTabs) */
-.sub-tabs.sub-tabs-mini { height: auto; min-height: 0; align-items: stretch; padding: 0; background: none; border-bottom: 1px solid var(--separator); box-shadow: none; }
-.sub-tabs.sub-tabs-mini .sub-tabs-list { --fade-start: 0px; --fade-end: 0px; flex: 1 1 auto; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-width: 0; width: auto;
-  height: 44px; padding: 0 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); }
-.sub-tabs.sub-tabs-mini .sub-tabs-list::-webkit-scrollbar { display: none; }
-.sub-tabs.sub-tabs-mini .sub-tabs-list[data-fade-start] { --fade-start: 24px; }
-.sub-tabs.sub-tabs-mini .sub-tabs-list[data-fade-end] { --fade-end: 40px; }
+/* Вкладки раздела из «Ещё» — одной строкой (2026-12-10, владелец: «вкладки сделай нормальнее, а то чуть каша» — было 2–3
+   рваных строки). Открытая — только полоской 3px и цветом; заливка-«таблетка» — у переключателей внутри страницы. Без
+   прокрутки вбок и затухания (2026-12-10, «давай не прокручивать направо, а кнопку вниз поставим»): в строке — вкладки,
+   что влезли целиком, открытая — всегда; в конце — «▾» «Все вкладки» (число нового на скрытых — на ней). Раскрыто — все
+   вкладки плитками в две колонки прямо под шапкой, страница сдвигается вниз; «▴» — свернуть (SubTabs, layout/fitRow.tsx) */
+.sub-tabs.sub-tabs-mini { position: relative; height: auto; min-height: 0; align-items: stretch; padding: 0 4px 0 8px; background: none; border-bottom: 1px solid var(--separator); box-shadow: none; }
+.sub-tabs.sub-tabs-mini .sub-tabs-list { flex: 1 1 auto; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-width: 0; width: auto; height: 44px; padding: 0; overflow: hidden; }
 .sub-tabs.sub-tabs-mini .sub-tab { flex: none; align-self: stretch; height: auto; padding: 0 10px; border-radius: 0; background: none; box-shadow: inset 0 -3px 0 transparent;
-  color: var(--hint); font-size: .95rem; font-weight: 500; }
+  color: var(--hint); font-size: .95rem; font-weight: 500; white-space: nowrap; }
 .sub-tabs.sub-tabs-mini .sub-tab.active { background: none; color: var(--accent-ink); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); }
 .sub-tabs.sub-tabs-mini .sub-tab:active { background: var(--sunken); }
+.sub-tabs.sub-tabs-mini .fit-more { align-self: center; }
+.sub-tabs.sub-tabs-mini[data-open] { align-items: flex-start; }
+.sub-tabs.sub-tabs-mini[data-open] .sub-tabs-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; height: auto; padding: 6px 0 12px; }
+.sub-tabs.sub-tabs-mini[data-open] .sub-tab { justify-content: flex-start; min-height: 44px; padding: 6px 12px; border-radius: var(--r-md); background: var(--sunken); box-shadow: none;
+  color: var(--text); white-space: normal; line-height: 1.2; text-align: left; }
+.sub-tabs.sub-tabs-mini[data-open] .sub-tab.active { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.sub-tabs.sub-tabs-mini[data-open] .fit-more { margin-top: 6px; }
+/* «▾ Все вкладки» — круглая 44px; число нового на скрытых вкладках — в углу (красное — ждёт действия) */
+.fit-more { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--hint); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fit-more svg { width: 22px; height: 22px; }
+.fit-more[aria-expanded=true] { background: var(--sunken); color: var(--accent-ink); }
+.fit-more:active { background: var(--sunken); }
+.fit-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fit-more-badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--count-new); color: #fff;
+  font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; }
+.fit-more-badge.quiet { background: var(--line-strong); color: var(--text); }
+/* Скрытая копия вкладок для замера ширины (fitRow.tsx) — та же разметка, без ролей и нажатий */
+.fit-measure { position: absolute; top: 0; left: 0; display: flex; width: max-content; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; white-space: nowrap; }
+.fit-measure > * { flex: none; }
+.sub-tabs.sub-tabs-mini .fit-measure { gap: 2px; }
+.sub-tabs.sub-tabs-mini .fit-measure > .sub-tab { display: inline-flex; align-items: center; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sub-tabs.sub-tabs-mini[data-open] .sub-tabs-list, .item-fit[data-open] > .segments { animation: fit-open .12s ease-out; }
+}
+@keyframes fit-open { from { opacity: 0; transform: translateY(-4px); } }
 .mini-back { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 8px 0 4px; border: 0; border-radius: var(--r-md);
   background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mini-back:active { background: var(--sunken); }
