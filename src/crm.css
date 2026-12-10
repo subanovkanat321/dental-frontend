@@ -122,6 +122,13 @@
    снизу тоже нет: её закрывает клавиатура, а на iPhone под кнопкой оставалась пустая полоса ~120px (2026-11-30) */
 .kb-open .new-appt-bar { display: none; }
 .kb-open .workspace .panel { padding-bottom: 14px; }
+/* Телефон, клавиатура открыта: нижнее меню разделов и «💬» не висят над клавиатурой поверх формы — пока печатают, их нет.
+   visibility, а не display: меню остаётся на месте, и замер зазора (layout/navGap.ts) не сбивается */
+@media (max-width: 760px) {
+  .kb-open .sidebar, .kb-open .help-fab { visibility: hidden; }
+  /* Как «Записать» выше: «Приём состоялся» внизу карточки приёма не нужен, пока вводят сумму или текст — место полям */
+  .kb-open .appt-card .appt-bar { display: none; }
+}
 /* «← назад к поиску» над полями нового пациента */
 .new-appt .back-to-search { justify-self: start; margin: -2px 0 2px; font-size: .85rem; }
 .new-appt-when { font-weight: 500; }
@@ -2109,7 +2116,11 @@ button.grid-head, .grid-head { border-top: 3px solid var(--doc, transparent); }
 .ds-expand:hover { background: var(--sunken); color: var(--text); }
 @media (max-width: 760px) {
   .panel-expand, .ds-expand { display: none; }
-  .panel.panel-full { inset: 0; transform: none; width: auto; top: 0; bottom: 0; left: 0; }
+  /* Телефон — та же карточка на весь экран, что и .panel выше: ровно в видимой части (--vv-*, lib/visualViewport.ts).
+     Здесь стояло top: 0; bottom: 0 — и перебивало её: с 2026-11-24 карточка приёма всегда .panel-full, и на iPhone с
+     клавиатурой (сумма «расход технику») карточка оставалась у верха окна, а видимая часть уезжала вниз — сверху
+     обрезок карточки, ниже сквозь неё расписание (2026-12-10) */
+  .panel.panel-full { inset: 0; transform: none; width: auto; left: 0; top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100dvh); }
 }
 /* Свёрнутое меню слева (компьютер): полоса иконок с подсказками, как у привычных клиникам программ.
    Кнопка «свернуть/развернуть» — первой, слева от логотипа: в обоих видах в одной точке (12px от края, сверху),
