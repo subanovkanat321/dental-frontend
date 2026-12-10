@@ -244,6 +244,16 @@ test('выбор зуба в приёме: зубы прошлых визито�
   // 36 отмечен в этом приёме — показываем отметку приёма, а не карту
   expect(within(block).getByRole('button', { name: /^Зуб 36: (?!на карте)/ })).toHaveAttribute('data-state', 'CARIES')
   expect(within(block).getByRole('button', { name: 'Зуб 21: не отмечен' })).toHaveAttribute('data-state', 'HEALTHY')
+  // «Дугой» — то же самое (до 2026-12-10 дуга не показывала зубы с карты: «в дуге не отмечается»)
+  await userEvent.click(within(block).getByRole('button', { name: 'Дуга' }))
+  await userEvent.click(within(block).getByRole('button', { name: 'Обе' }))
+  const arch = (n: number) => within(block).getByRole('button', { name: new RegExp(`^Зуб ${n}:`) })
+  expect(arch(11)).toHaveClass('arch-tooth')
+  expect(arch(11)).toHaveAttribute('data-state', 'CROWN')
+  expect(arch(11)).toHaveAccessibleName(/^Зуб 11: на карте: .*оронка/)
+  expect(arch(45)).toHaveAttribute('data-state', 'FILLING')
+  expect(arch(36)).toHaveAttribute('data-state', 'CARIES')
+  expect(arch(21)).toHaveAttribute('data-state', 'HEALTHY')
 })
 
 test('история по визитам и «Продолжение лечения» — с поверхностями', async () => {

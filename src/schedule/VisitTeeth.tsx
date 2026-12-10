@@ -111,10 +111,14 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     boxRef.current?.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
   }
+  // Как в «Рядах» (tooth ниже): отметка приёма главнее, иначе — карта пациента (пломбы, коронки прошлых визитов).
+  // До 2026-12-10 дуга брала только отметки приёма — коронки с карты в «Дуге» не было видно (владелец: «в дуге не отмечается»)
   const archInfo = (n: number): ArchInfo => {
-    const t = byNumber.get(n)
+    const own = byNumber.get(n)
+    const t = own ?? chart.data?.find((c) => c.number === n)
     const state = t?.state
-    return { state: state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : 'не отмечен'}` }
+    const text = state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : null
+    return { state: state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${own ? text : text ? `на карте: ${text}` : 'не отмечен'}` }
   }
   // Провели пальцем по зубам, подержали палец или «Быстро: …» — добавить к выбору (add false — снять)
   const sweep = (numbers: number[], add: boolean) => {
