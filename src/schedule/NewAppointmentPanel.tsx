@@ -93,7 +93,6 @@ function minutesOf(ids: number[], all: Service[], qty: (id: number) => number): 
 const DOCTOR_CHIPS = 6
 
 /** Сколько недавних пациентов показать под пустым поиском. */
-const RECENT = 5
 
 /** «38 лет · был 5 нояб · +996 555 123 456», ребёнок — «7 лет · мама Гульнара Т.»: различать тёзок в найденных. */
 function foundMeta(p: Patient, lastVisit?: string | null): string {
@@ -341,8 +340,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
 
   const { search, found } = usePatientSearch(query, !patient)
 
-  // Пустой поиск — недавние пациенты (тот же список, что в «Пациентах»): выбрать одним касанием, без ввода.
-  // Он же даёт «был 5 нояб» в строках найденных — различать тёзок
+  // Недавние пациенты — только для «был 5 нояб» в строках найденных (различать тёзок); списком под пустым полем
+  // их больше не показываем (владелец 2026-12-10)
   const recent = useQuery({
     queryKey: ['patients', 'recent', null],
     queryFn: () => unwrap(api.GET('/api/patients/recent')),
@@ -760,6 +759,9 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
                   e.preventDefault()
                   void applyContact(nameFromText(text), text)
                 }} />
+              {/* Пустое поле — без списка недавних (владелец 2026-12-10: «не предлагать, а сразу вставить номер»):
+                  под полем сразу «📋 Вставить номер» (или «📇 Из контактов»); нашёлся по номеру — выберем его */}
+              <ContactPick onContact={applyContact} />
               {found.data && found.data.length > 0 && search.length >= 2 && (
                 <ul className="found" aria-label="Найденные пациенты">
                   {found.data.map((p) => (
@@ -773,26 +775,12 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
                   ))}
                 </ul>
               )}
-              {/* Ничего не ввели — недавние: чаще всего записывают того, кто только что звонил или был */}
-              {search.length < 2 && (recent.data?.length ?? 0) > 0 && (
-                <ul className="found recent" aria-label="Недавние пациенты">
-                  {recent.data!.slice(0, RECENT).map((r) => (
-                    <li key={r.id}>
-                      <button type="button" onClick={() => setPatient({ id: r.id, fullName: r.fullName ?? '', phone: r.phone, telegram: r.telegram })}>
-                        <strong>{r.fullName}</strong>
-                        <span className="hint found-meta">{[r.phone ? formatPhone(r.phone) : null, r.lastVisit ? `был ${shortDate(r.lastVisit, true).replace(/,.*$/, '')}` : null].filter(Boolean).join(' · ')}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
               {/* «Как в блокноте» (2026-11-30): ввели имя — нет в списке (или не тот) — одно нажатие, и имя уже в новом
                   пациенте, курсор — в номере (ввели номер — он в телефоне, курсор — в имени). Ничего не нашлось — она одна */}
               {query.trim() && (search.length < 2 || !found.isFetching || found.data) && (
                 <button type="button" className="btn new-from-search" onClick={startAdding}>
                   ＋ Новый пациент «{query.trim()}»</button>
               )}
-              <ContactPick onContact={applyContact} />
             </>
           )}
         </fieldset>
