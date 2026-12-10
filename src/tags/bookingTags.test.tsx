@@ -34,7 +34,11 @@ describe('«Новая запись» → «Метки:»', () => {
     const log: string[] = []
     server.use(
       http.get('*/api/patient/me', () => HttpResponse.json(who)),
-      http.get('*/api/patients/recent', () => HttpResponse.json([{ id: 2, fullName: 'Вымышленная Айгуль', phone: '996700333444', telegram: false }])),
+      http.get('*/api/patients/recent', () => HttpResponse.json([])),
+      http.post('*/api/patients/search', async ({ request }) => {
+        const { query } = (await request.json()) as { query: string }
+        return HttpResponse.json(query.includes('Айгуль') ? [{ id: 2, fullName: 'Вымышленная Айгуль', phone: '996700333444', telegram: false }] : [])
+      }),
       http.get('*/api/appointments', () => HttpResponse.json([])),
       http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json({ patient: current, done: 0, noShow: 0, cancelled: 0, upcoming: [], past: [] })),
       http.get('*/api/patient-tags', () => HttpResponse.json(TAGS)),
@@ -73,6 +77,8 @@ describe('«Новая запись» → «Метки:»', () => {
   test('выбранный пациент: метки из карточки, нажатие сразу ставит метку; подсказка о скидке', async () => {
     const log = backend(reception, [4])
     const form = await openForm()
+    // Недавних под пустым полем больше нет (2026-12-10) — пациента ищут по имени
+    await userEvent.type(within(form).getByRole('searchbox', { name: 'Имя или номер' }), 'Айгуль')
     await userEvent.click(await within(form).findByRole('button', { name: /Вымышленная Айгуль/ }))
     const row = await within(form).findByRole('group', { name: 'Метки пациента' })
     await waitFor(() => expect(within(row).getByRole('button', { name: 'Боится' })).toHaveAttribute('aria-pressed', 'true'))
@@ -110,6 +116,8 @@ describe('«Новая запись» → «Метки:»', () => {
   test('врач меток не ставит: видит метки пациента без кнопок', async () => {
     backend({ ...me, admin: false, reception: false }, [2])
     const form = await openForm()
+    // Недавних под пустым полем больше нет (2026-12-10) — пациента ищут по имени
+    await userEvent.type(within(form).getByRole('searchbox', { name: 'Имя или номер' }), 'Айгуль')
     await userEvent.click(await within(form).findByRole('button', { name: /Вымышленная Айгуль/ }))
     const row = await within(form).findByLabelText('Метки пациента')
     expect(row).toHaveTextContent('Друг')

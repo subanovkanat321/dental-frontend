@@ -181,7 +181,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
           {shownKeys.map((k) => k === 'diagnosis' ? (
             // «Диагноз» (шаг 3): МКБ-10 и свои формулировки подсказками, зуб — в чипе, и текст своими словами
             <div key={k} className="field note-section" role="group" aria-label="Диагноз"><span>{SECTION_TITLE[k]}</span>
-              <DiagnosisPicker codes={sections.diagnosisCodes ?? []} text={sections.diagnosis ?? ''}
+              <DiagnosisPicker codes={sections.diagnosisCodes ?? []} text={sections.diagnosis ?? ''} patientId={a.patient.id}
                 autoFocus={opened.includes(k) && !(sections.diagnosis ?? '') && !hasCodes}
                 onCodes={(codes) => setDraft((d) => ({ ...(d ?? base), diagnosisCodes: codes }))} onText={(v) => setPart('diagnosis', v)} />
             </div>

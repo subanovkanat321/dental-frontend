@@ -8,6 +8,7 @@ import { platformModeInHash } from '../lib/route'
 import { AgreementPanel, AgreementsBlock } from './OwnerTabs'
 import { TariffsBlock } from './TariffsBlock'
 import { CityDirectoryBox } from './CityDirectoryBox'
+import { ProtocolsBox } from './ProtocolsBox'
 import { usePlatformInfo } from '../api/platform'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput, phonesFromInput, phonesToInput, phoneToInput } from '../clinic/phone'
@@ -60,6 +61,7 @@ export function SettingsTab({ header, onPanel }: { header: ReactNode; onPanel: (
         <GroupBox info={info} />
         <AccessBox info={info} />
         <CityDirectoryBox />
+        <ProtocolsBox id={anchorId('protocols')} />
       </section>
       {opened != null && <AgreementPanel id={opened} onClose={close} />}
     </>
