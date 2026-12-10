@@ -4,6 +4,8 @@ import { useId, useState } from 'react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { useDebounced } from '../lib/useDebounced'
 import { dxLabel, joinText, mergeCodes, type Dx } from './noteSections'
+import { ProtocolSheet } from '../medical/ProtocolSheet'
+import { useProtocolCodes } from '../medical/protocols'
 
 type Formulation = Schemas['DiagnosesFormulation']
 
@@ -20,7 +22,7 @@ function validTooth(n: number): boolean {
  * писали, частые сверху) — и текст своими словами. Подсказки — с сервера (/api/diagnoses/suggest): код проверяет он.
  * Медданные в URL не попадают: в запросе только то, что врач ищет («пульп»), без пациента.
  */
-export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noTooth }: {
+export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noTooth, patientId }: {
   codes: Dx[]
   text: string
   onCodes: (codes: Dx[]) => void
@@ -28,8 +30,13 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
   autoFocus?: boolean
   /** Шаблон приёма: зуба у диагноза нет — он ляжет на зубы, выбранные при применении */
   noTooth?: boolean
+  /** Пациент приёма — для «📋 Протокол → Сделать планом»; нет (шаблон приёма) — протоколов нет */
+  patientId?: number | null
 }) {
   const [query, setQuery] = useState('')
+  // «📋 Протокол» (бэклог 2026-12-07): у диагноза, для которого есть протокол, проверенный врачом (сервер отдаёт только такие)
+  const protocols = useProtocolCodes(!noTooth && patientId != null)
+  const [protocol, setProtocol] = useState<{ id: string; tooth?: number } | null>(null)
   const [open, setOpen] = useState(false)
   const q = useDebounced(query.trim(), 200)
   const listId = useId()
@@ -68,6 +75,11 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
               <span className="dx-code num">{d.code}</span>
               <span className="dx-title">{d.title}</span>
               {!noTooth && <ToothInput value={d.tooth} label={`Зуб к диагнозу ${d.code}`} onChange={(v) => setTooth(i, v)} />}
+              {protocols.get(d.code) && (
+                <button type="button" className="dx-protocol" title={`Протокол лечения: ${protocols.get(d.code)!.title}`}
+                  aria-label={`Протокол лечения ${d.code}`}
+                  onClick={() => setProtocol({ id: protocols.get(d.code)!.id, tooth: d.tooth })}>📋 Протокол</button>
+              )}
               <button type="button" className="dx-prelim-toggle" aria-pressed={!!d.preliminary}
                 aria-label={`Предварительный диагноз ${d.code}`}
                 title={d.preliminary ? 'Предварительный — нажмите, когда подтвердится' : 'Отметить как предварительный (до снимка или осмотра)'}
@@ -117,6 +129,7 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
           </div>
         )}
       </div>
+      {protocol && <ProtocolSheet id={protocol.id} patientId={patientId} tooth={protocol.tooth} onClose={() => setProtocol(null)} />}
       <textarea aria-label="Диагноз своими словами" rows={text.length > 60 ? 2 : 1} maxLength={2000} value={text}
         placeholder="Своими словами (необязательно)" onChange={(e) => onText(e.target.value)} />
     </div>

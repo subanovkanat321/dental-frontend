@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { Schemas } from '../api/client'
 import { dateOf } from '../lib/time'
 import { linkTranslator } from '../patient/linkTexts'
-import { getJson, useSiteLang } from './web'
+import { getJson, usePatientLinkLang } from './web'
 import { xrayToken } from './xrayToken'
 
 type Page = Schemas['FileLinksPage']
@@ -18,9 +18,10 @@ const dmy = (date: string) => date.split('-').reverse().join('.')
  */
 export function XrayPage() {
   const token = xrayToken()
-  const [lang, setLang] = useSiteLang()
-  const t = linkTranslator(lang)
   const [page, setPage] = useState<Page | null>(null)
+  // Язык пациента из ответа сервера, как на /s; переключатель — его выбор на этот раз
+  const [lang, setLang] = usePatientLinkLang(page?.lang)
+  const t = linkTranslator(lang)
   const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>(token ? 'loading' : 'gone')
 
   useEffect(() => {
@@ -60,7 +61,7 @@ export function XrayPage() {
                 <img src={`/web/x/${token}/image`} alt={title} />
               </a>
             )}
-            <a className="btn primary xray-download" href={`/web/x/${token}/image?download=true`} download>⬇ {t('xrayDownload')}</a>
+            <a className="btn primary xray-download" href={`/web/x/${token}/image?download=true&lang=${lang}`} download>⬇ {t('xrayDownload')}</a>
             {page.expiresAt && <p className="hint small">{t(pdf ? 'pdfSave' : 'xraySave', { date: dmy(dateOf(page.expiresAt)) })}</p>}
           </section>
         </>

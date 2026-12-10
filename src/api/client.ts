@@ -160,11 +160,17 @@ export async function upload<T>(path: string, form: FormData): Promise<T> {
   return body as T
 }
 
-/** Картинка с сервера (снимок пациента) — с заголовком сайта; в <img> — через URL.createObjectURL. */
-export async function fetchBlob(path: string): Promise<Blob> {
-  const response = await send(new Request(new URL(path, window.location.origin), {
-    credentials: 'same-origin', headers: { 'X-Dental-Web': '1', ...authHeaders() },
-  }))
+/**
+ * Картинка или файл с сервера (снимок пациента, PDF плана) — с заголовком сайта; в <img> — через URL.createObjectURL.
+ * @param json есть — POST с этим телом (PDF плана: примечание листа — в теле, не в адресе)
+ */
+export async function fetchBlob(path: string, json?: unknown): Promise<Blob> {
+  const response = await send(new Request(new URL(path, window.location.origin), json === undefined
+    ? { credentials: 'same-origin', headers: { 'X-Dental-Web': '1', ...authHeaders() } }
+    : {
+        method: 'POST', body: JSON.stringify(json), credentials: 'same-origin',
+        headers: { 'X-Dental-Web': '1', 'Content-Type': 'application/json', ...authHeaders() },
+      }))
   if (!response.ok) {
     throw toApiError(response.status, await response.json().catch(() => null))
   }

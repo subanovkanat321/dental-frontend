@@ -1,4 +1,4 @@
-import { toBlob } from 'html-to-image'
+import { toSvg } from 'html-to-image'
 
 /**
  * Лист печати (`.print-sheet`) картинкой PNG — «📷 Отправить листом». Грузится отдельным кусочком только по нажатию
@@ -15,6 +15,13 @@ import { toBlob } from 'html-to-image'
  *
  * Safari (и Telegram на iPhone) с первого раза иногда рисует без шрифтов — там рисуем дважды, берём второй.
  *
+ * iPhone «бесконечно готовил картинку» (владелец 2026-12-10) — две ловушки html-to-image в Safari, обе обходим сами:
+ * 1) рисунки зубов — SVG `<image>` со ссылкой на спрайт; html-to-image подменяет ссылку на data: в отсоединённой копии и
+ *    ждёт onload, а Safari у отсоединённого SVG-`<image>` событие не шлёт никогда. Поэтому картинки (зубы, логотип)
+ *    заранее встраиваем data:-ссылками в копию, пока она в документе, — такие html-to-image не трогает (embedImages);
+ * 2) готовый SVG html-to-image грузит через img.decode(), а Safari для SVG decode() порой отклоняет — и обещание не
+ *    завершается вовсе. Поэтому берём только SVG (toSvg) и рисуем на холст сами: onload/onerror, без decode().
+ *
  * iPhone не рисует холст больше ~16,7 млн точек (4096 × 4096): длинный план ×2 туда не влезал бы — картинка вышла бы
  * пустой или не вышла. Поэтому плотность ×2 только пока лист влезает в MAX_PIXELS, длиннее — плотность меньше (pixelRatio).
  * Шрифты ждём не дольше FONTS_MS: на iPhone document.fonts.ready иногда не приходит вовсе.
@@ -28,22 +35,96 @@ export async function sheetPng(sheet: HTMLElement): Promise<Blob> {
   document.body.appendChild(host)
   try {
     inlineSvgStyles(copy)
-    await fontsReady()
+    await Promise.all([fontsReady(), embedPictures(copy)])
     const width = copy.offsetWidth
     const height = copy.offsetHeight
-    const options = {
-      pixelRatio: pixelRatioFor(width, height),
-      backgroundColor: '#ffffff',
-      width,
-      height,
+    const ratio = pixelRatioFor(width, height)
+    const svg = await toSvg(copy, { backgroundColor: '#ffffff', width, height })
+    const img = await loadImage(svg)
+    // Safari первый раз рисует SVG без шрифтов и картинок — даём ему кадр и рисуем ещё раз
+    if (webkit()) {
+      drawOn(img, width, height, ratio)
+      await wait(300)
     }
-    let blob = await toBlob(copy, options)
-    if (webkit()) blob = await toBlob(copy, options)
-    if (!blob) throw new Error('Не получилось нарисовать лист')
-    return blob
+    return await canvasBlob(drawOn(img, width, height, ratio))
   } finally {
     host.remove()
   }
+}
+
+function drawOn(img: HTMLImageElement, width: number, height: number, ratio: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(width * ratio)
+  canvas.height = Math.round(height * ratio)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Нет холста')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
+function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Не получилось нарисовать лист'))), 'image/png'))
+}
+
+/** Картинка по адресу — только onload/onerror (без decode(): в Safari для SVG он может не завершиться). */
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('Картинка листа не загрузилась'))
+    img.src = src
+  })
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Сколько ждём одну картинку листа (логотип, спрайт зубов); не загрузилась — рисуем лист без неё. */
+const PICTURE_MS = 5000
+
+/**
+ * Зубы (SVG `<image>`) и логотип (`<img>`) — встроить data:-ссылками, пока копия в документе. Одинаковые адреса
+ * (спрайт зубов на всех 32 зубах) качаем один раз. Не скачалось — убираем картинку, лист рисуем без неё.
+ */
+async function embedPictures(root: HTMLElement) {
+  const cache = new Map<string, Promise<string | null>>()
+  const dataUrl = (url: string) => {
+    if (!cache.has(url)) cache.set(url, Promise.race([toDataUrl(url), wait(PICTURE_MS).then(() => null)]).catch(() => null))
+    return cache.get(url)!
+  }
+  const jobs: Promise<void>[] = []
+  root.querySelectorAll<SVGImageElement>('image').forEach((el) => {
+    const url = el.getAttribute('href') ?? el.getAttribute('xlink:href') ?? ''
+    if (!url || url.startsWith('data:')) return
+    jobs.push(dataUrl(url).then((d) => {
+      if (!d) { el.remove(); return }
+      el.removeAttribute('xlink:href')
+      el.setAttribute('href', d)
+    }))
+  })
+  root.querySelectorAll<HTMLImageElement>('img').forEach((el) => {
+    const url = el.currentSrc || el.src
+    if (!url || url.startsWith('data:')) return
+    jobs.push(dataUrl(url).then((d) => {
+      if (!d) { el.remove(); return }
+      el.srcset = ''
+      el.src = d
+    }))
+  })
+  await Promise.all(jobs)
+}
+
+async function toDataUrl(url: string): Promise<string | null> {
+  const res = await fetch(url, { credentials: 'same-origin' })
+  if (!res.ok) return null
+  const blob = await res.blob()
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null)
+    reader.onerror = () => resolve(null)
+    reader.readAsDataURL(blob)
+  })
 }
 
 /** Предел холста с запасом: iPhone — 16 777 216 точек (4096 × 4096). */

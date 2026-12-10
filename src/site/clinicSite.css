@@ -220,6 +220,11 @@ button.cs-team-face:focus-visible { position: relative; z-index: 1; outline: 3px
 .cs-nowrap { white-space: nowrap; }
 .clinic-site .cs-title.size-l h1 { font-size: 26px; line-height: 1.08; letter-spacing: -.03em; }
 .cs-title.size-m .cs-monogram { --m: 40px; border-radius: 14px; }
+/* Логотип клиники вместо буквы: высота знака, ширина по пропорциям (широкий логотип — до трёх высот), без обрезки; белая
+   плашка с тонкой рамкой — прозрачный или тёмный логотип читается на любом цвете сайта */
+.cs-monogram.is-logo, .cs-nav-logo.is-logo { display: block; width: auto; min-width: var(--m); max-width: calc(var(--m) * 3); height: var(--m);
+  padding: calc(var(--m) * .1); object-fit: contain; background: #fff; box-sizing: border-box;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--accent) 60%, transparent); }
 .cs-title.size-l .cs-monogram { --m: 38px; border-radius: 13px; }
 .cs-slogan { position: relative; margin: 14px 0 0 !important; padding-left: 16px; font-size: 18px; line-height: 1.45; font-weight: 500; color: var(--cs-ink);
   max-width: 36ch; text-wrap: pretty; letter-spacing: -.005em; }
@@ -665,6 +670,7 @@ button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 
   .cs-nav-name { display: inline-flex; align-items: center; gap: 10px; flex: none; color: var(--cs-ink); font-weight: 700; text-decoration: none; max-width: 260px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cs-nav-logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: .95rem; flex: none; }
+  .cs-nav-logo.is-logo { --m: 30px; border-radius: 8px; }
   .cs-nav-links { justify-content: flex-end; mask-image: none; padding-block: 8px; }
   .cs-nav-links a { font-size: 15px; }
   .cs-hero { padding: 48px 0 64px; }
