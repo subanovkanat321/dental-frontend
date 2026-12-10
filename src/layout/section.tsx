@@ -2,12 +2,15 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, 
 import { createPortal } from 'react-dom'
 
 import type { Page } from '../lib/route'
+import { whenHistorySettled } from '../lib/back'
 import { useSectionActive } from '../lib/section'
 import { subHref } from '../lib/sub'
 import { matches, useMedia } from '../lib/useMedia'
 import { isUiV2 } from '../lib/uiVersion'
 import { countLabel, countOf, isLoud, sumOf, type Sub } from './nav'
 import { NavCount } from './NavCount'
+import { FitMeasure, FitMore } from './FitMore'
+import { useFitRow } from './fitRow'
 import { Icon } from './Icon'
 import { NavContext, type NavApi } from './useSection'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
@@ -188,17 +191,16 @@ const lastActive = new Map<Page, string | null>()
  * браузера возвращает в прежний подраздел.
  *
  * Раздел из «Ещё» на телефоне (`nav.mini`, с 2026-12-10, владелец: «сверху вкладки сделай нормальнее, а то чуть каша»):
- * вкладки — одной строкой с прокруткой вбок, а не 2–3 рваными строками. Открытая — только полоской снизу (без заливки:
- * «таблетки» — у переключателей внутри страницы), прокручена на виду; у края со скрытыми вкладками — затухание, видна
- * часть следующей. «?» — в шапке «‹ Название» рядом с лупой (`nav.miniHelpSlot`), а не посреди вкладок.
+ * вкладки — одной строкой, а не 2–3 рваными строками. Открытая — только полоской снизу (без заливки: «таблетки» — у
+ * переключателей внутри страницы). Без прокрутки вбок (2026-12-10, владелец: «давай не прокручивать направо, а кнопку
+ * вниз поставим»): в строке — вкладки, что влезли целиком, открытая — всегда; остальные — под «▾» в конце строки, она
+ * раскрывает все вкладки прямо под строкой (fitRow.tsx). «?» — в шапке «‹ Название» рядом с лупой (`nav.miniHelpSlot`).
  */
 function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: string; hint?: ReactNode }) {
   const subs = nav.subs(page)
   const active = nav.active(page)
   const bar = useRef<HTMLElement>(null)
-  const list = useRef<HTMLDivElement>(null)
   const [stuck, setStuck] = useState(false)
-  const [fade, setFade] = useState<{ start: boolean; end: boolean }>({ start: false, end: false })
   const mini = Boolean(nav.mini)
   // Место «?» подраздела: отдаём его Shell (nav.helpSlot) и следим, положил ли туда подраздел свой «?»
   const [setHelpSlot, subHelp] = useHelpSlot(nav)
@@ -238,31 +240,11 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
     }
   }, [])
 
-  // Одна строка (раздел из «Ещё»): открытая вкладка — на виду (по центру, если можно), затухание у края со скрытыми
-  useLayoutEffect(() => {
-    const el = list.current
-    if (!mini || !el) return
-    const tab = el.querySelector<HTMLElement>('.sub-tab.active')
-    if (tab && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2)
-  }, [mini, active])
-  useEffect(() => {
-    const el = list.current
-    if (!mini || !el) return
-    const put = () => {
-      const start = el.scrollLeft > 2
-      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
-      setFade((f) => (f.start === start && f.end === end ? f : { start, end }))
-    }
-    put()
-    el.addEventListener('scroll', put, { passive: true })
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null
-    observer?.observe(el)
-    return () => {
-      el.removeEventListener('scroll', put)
-      observer?.disconnect()
-    }
-  }, [mini, subs.length])
-
+  // Одна строка (раздел из «Ещё»): что не влезло — под «▾» (fitRow.tsx)
+  const activeIndex = subs.findIndex((s) => s.key === active)
+  const fit = useFitRow(bar, mini, subs.length, activeIndex, `${subs.map((s) => s.key).join()}|${JSON.stringify(nav.counts)}`)
+  const hiddenSubs = fit.hidden.map((i) => subs[i]!)
+  const hiddenSum = sumOf(nav.counts, page, hiddenSubs, nav.loud)
   // Страницу прокрутили — панель прилипла к верху: лёгкая тень под ней
   useEffect(() => {
     const onScroll = () => setStuck(window.scrollY > 4)
@@ -281,22 +263,42 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
     </span>
   )
   return (
-    <nav ref={bar} className={mini ? 'sub-tabs sub-tabs-wrap sub-tabs-mini' : 'sub-tabs sub-tabs-wrap'} data-tour="sub-tabs" data-title={title} aria-label={`Подразделы: ${title}`} data-stuck={stuck || undefined}>
-      <div ref={list} className="sub-tabs-list" data-fade-start={(mini && fade.start) || undefined} data-fade-end={(mini && fade.end) || undefined}>
-        {subs.map((s) => {
+    <nav ref={bar} className={mini ? 'sub-tabs sub-tabs-wrap sub-tabs-mini' : 'sub-tabs sub-tabs-wrap'} data-tour="sub-tabs" data-title={title} aria-label={`Подразделы: ${title}`}
+      data-stuck={stuck || undefined} data-open={(mini && fit.open) || undefined}>
+      <div id={`sub-tabs-${page}`} className="sub-tabs-list">
+        {subs.map((s, i) => {
+          if (!fit.visible(i)) return null
           const on = s.key === active
           const n = countOf(nav.counts, page, s.key)
           const loud = isLoud(nav.loud, page, s.key)
           return (
             <a key={s.key} className={on ? 'sub-tab active' : 'sub-tab'} href={subHref(page, s.key)} aria-current={on ? 'page' : undefined}
-              aria-label={n ? countLabel(page, s.key, s.title, n) : nav.mini && s.short ? s.title : undefined} data-count={n > 0 ? (loud ? 'loud' : 'quiet') : undefined}
-              onClick={(e) => { e.preventDefault(); if (!on) nav.go(page, s.key) }}>
-              {nav.mini && s.short ? s.short : s.title}
+              aria-label={n ? countLabel(page, s.key, s.title, n) : nav.mini && s.short && !fit.open ? s.title : undefined} data-count={n > 0 ? (loud ? 'loud' : 'quiet') : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                if (fit.open) {
+                  // Выбрали в раскрытом списке — свернуть, потом перейти (шаг «назад» списка снимается первым, lib/back.ts)
+                  fit.setOpen(false)
+                  if (!on) whenHistorySettled(() => nav.go(page, s.key))
+                } else if (!on) nav.go(page, s.key)
+              }}>
+              {/* Раскрытый список — полные названия: места хватает */}
+              {nav.mini && s.short && !fit.open ? s.short : s.title}
               <NavCount n={n} loud={loud} />
             </a>
           )
         })}
       </div>
+      {mini && fit.fold && <FitMore open={fit.open} onToggle={() => fit.setOpen(!fit.open)} badge={hiddenSum.total} loud={hiddenSum.loud} controls={`sub-tabs-${page}`} />}
+      {mini && (
+        <FitMeasure refEl={fit.measure} className="sub-tabs-measure">
+          {subs.map((s) => (
+            <span key={s.key} className={s.key === active ? 'sub-tab active' : 'sub-tab'}>
+              {s.short ?? s.title}<NavCount n={countOf(nav.counts, page, s.key)} loud={isLoud(nav.loud, page, s.key)} />
+            </span>
+          ))}
+        </FitMeasure>
+      )}
       {mini && nav.miniHelpSlot ? createPortal(helps, nav.miniHelpSlot) : helps}
     </nav>
   )
