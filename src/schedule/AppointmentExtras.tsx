@@ -282,7 +282,7 @@ export function Supplies({ appointment: a, me }: { appointment: Appointment; me:
 type SuggestedRow = { supplyId: number; name: string; unit: string; quantity: string; inStock: number }
 type Short = Schemas['ServiceSuppliesShort']
 
-/** «Списать всё» / «Списать по норме» — что есть; не хватило — серверу не ошибка, а список shortages. */
+/** «Списать всё» — что есть; не хватило — серверу не ошибка, а список shortages. */
 function useSpendAll(a: Appointment, onShort: (short: Short[]) => void) {
   const client = useQueryClient()
   return useMutation<Schemas['ServiceSuppliesSpent'], ApiError, { supplyId: number; quantity: number }[]>({
@@ -327,46 +327,6 @@ function AutoSpentLine({ appointment: a }: { appointment: Appointment }) {
     <p className="hint small" role="status">Списано по норме ·{' '}
       <button type="button" className="link" disabled={undo.isPending} onClick={() => undo.mutate()}>Отменить</button>
       {undo.error && <span className="error"> {undo.error.message}</span>}</p>
-  )
-}
-
-/**
- * После «Приём состоялся»: у услуг есть нормы, а на приёме ничего не списано — одна строка «Списать по норме: анестетик
- * 1, перчатки 1 пар… [✓ Списать] [Не сейчас]». Списалось само (Настройки склада) — «Списано по норме · Отменить».
- * Не хватает — спишется, сколько есть, и строка «Не хватило: …». «Не сейчас» — до следующего открытия карточки.
- */
-export function NormSpendPrompt({ appointment: a }: { appointment: Appointment }) {
-  // Строка появляется сразу после «Приём состоялся», а «Материалы» карточки уже прочли списанное ДО него (кэш свежий
-  // 30 с): по старому пустому списку вышло бы «✓ Списать», хотя сервер уже списал сам, — второе нажатие списало бы
-  // дважды (QA 2026-12-03). Поэтому перечитываем при появлении и решаем только по свежему ответу
-  const used = useQuery({
-    queryKey: ['appointment-supplies', a.id],
-    queryFn: () => unwrap(api.GET('/api/appointments/{id}/supplies', { params: { path: { id: a.id } } })),
-    refetchOnMount: 'always',
-  })
-  const suggested = useQuery({
-    queryKey: ['appointment-supplies-suggested', a.id],
-    queryFn: () => unwrap(api.GET('/api/appointments/{id}/supplies/suggested', { params: { path: { id: a.id } } })),
-  })
-  const [short, setShort] = useState<Short[]>([])
-  const [later, setLater] = useState(false)
-  const spend = useSpendAll(a, setShort)
-  const list = used.data ?? []
-  if (!used.isSuccess || !used.isFetchedAfterMount || used.isRefetching) return null
-  if (list.some((u) => (u.auto ?? 0) > 0)) {
-    return <div className="norm-spend"><AutoSpentLine appointment={a} /></div>
-  }
-  const items = (suggested.data ?? []).filter((i) => i.quantity > 0)
-  if (short.length) return <ShortLine short={short} />
-  if (later || list.length > 0 || !items.length) return null
-  return (
-    <div className="norm-spend" role="group" aria-label="Списать по норме">
-      <span>Списать по норме: {items.map((i) => `${i.name} ${i.quantity}${i.unit ? ` ${i.unit}` : ''}`).join(', ')}</span>
-      <button type="button" className="btn small primary" disabled={spend.isPending}
-        onClick={() => spend.mutate(items.map((i) => ({ supplyId: i.supplyId, quantity: Math.min(i.quantity, 1000) })))}>✓ Списать</button>
-      <button type="button" className="btn small ghost" onClick={() => setLater(true)}>Не сейчас</button>
-      {spend.error && <p className="error" role="alert">{errorText(spend.error)}</p>}
-    </div>
   )
 }
 
