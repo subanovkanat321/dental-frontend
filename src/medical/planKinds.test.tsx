@@ -1,7 +1,13 @@
-import { render } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { createQueryClient } from '../api/queryClient'
+import { server } from '../test/server'
 import { afterPlan, planKind, toothWork } from './planKinds'
+import { PlanTeethPicker } from './PlanTeethPicker'
+import { resetTeethViewForTest } from './teethView'
 import { PlanWorkLegend } from './PlanWorkLegend'
 import { ToothGlyph } from './ToothGlyph'
 
@@ -97,4 +103,53 @@ test('легенда: только виды работы из плана и «с
   expect(keys()).toEqual(['Удаление', 'сделано'])
   rerender(<PlanWorkLegend work={new Map()} />)
   expect(container.querySelector('.plan-work-legend')).toBeNull()
+})
+
+// План лечения в медкарте (2026-12-10, владелец: «зубы в плане не такие, как на листе»): выбор зубов над этапами рисует
+// работу так же — красным, с легендой «По плану:», не теряя выбора, числа этапов и выбора нескольких. Пациент вымышленный
+const PATIENT: Schemas['PatientView'] = { id: 7, fullName: 'Вымышленный Эмир', birthDate: '1990-04-12', telegram: false }
+const PLAN_STEPS: Step[] = [step(1, 46, 'Лечение каналов'), step(2, 46, 'Коронка'), step(3, 36, 'Лечение', false, { serviceTypeId: 9 }),
+  step(4, 45, 'Пломба', true)]
+
+function picker(view: 'rows' | 'arch', picked: number[] = []) {
+  resetTeethViewForTest(view)
+  server.use(
+    http.get('*/api/patients/7/teeth', () => HttpResponse.json([{ number: 46, state: 'CARIES' }, { number: 36, state: 'MISSING' }, { number: 45, state: 'CARIES' }])),
+    http.get('*/api/service-types', () => HttpResponse.json([{ id: 9, name: 'Имплантация', active: true }])),
+  )
+  const picks: number[][] = []
+  render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}>
+    <PlanTeethPicker patient={PATIENT} steps={PLAN_STEPS} picked={picked} onPick={(p) => picks.push(p)} onWhat={() => {}}
+      onGeneral={() => {}} onTemplate={() => {}} readOnly={false} />
+  </QueryClientProvider>)
+  return picks
+}
+
+test('план лечения, «Ряды»: зубы нарисованы по лечению, число этапов и выбор на месте, легенда «По плану:»', async () => {
+  const picks = picker('rows', [16])
+  const t46 = await screen.findByRole('button', { name: /^Зуб 46:/ })
+  expect(t46.querySelector('svg.tooth-glyph')).toHaveAttribute('data-plan', 'crown endo')
+  expect(t46).toHaveClass('planned')
+  expect(t46.querySelector('.tooth-plan-count')).toHaveTextContent('2')
+  // Услуга из прайса: «Лечение» по услуге «Имплантация» — винт
+  expect(await screen.findByRole('button', { name: /^Зуб 36:/ })).toSatisfy((b: HTMLElement) =>
+    b.querySelector('svg.tooth-glyph')?.getAttribute('data-plan') === 'implant')
+  // Сделанное — обычным цветом и ✓
+  const t45 = screen.getByRole('button', { name: /^Зуб 45:/ })
+  expect(t45.querySelector('svg.tooth-glyph')).not.toHaveAttribute('data-plan')
+  expect(t45.querySelector('[data-part=done]')).not.toBeNull()
+  expect(screen.getByTestId('plan-work-legend')).toHaveTextContent('По плану:КаналыКоронкаИмплантсделано')
+  // Выбор нескольких — как раньше
+  expect(screen.getByRole('button', { name: /^Зуб 16:/ })).toHaveAttribute('aria-pressed', 'true')
+  screen.getByRole('button', { name: /^Зуб 46:/ }).click()
+  expect(picks.at(-1)).toEqual([16, 46])
+})
+
+test('план лечения, «Дуга»: тот же рисунок по лечению и номер этапов на зубе', async () => {
+  picker('arch')
+  await screen.findByRole('button', { name: /^Нижняя$/ }).then((b) => b.click())
+  const t46 = await screen.findByRole('button', { name: /^Зуб 46:/ })
+  expect(t46.querySelector('.arch-glyph')).toHaveAttribute('data-plan', 'crown endo')
+  expect(t46.querySelector('.arch-count-badge')).toHaveTextContent('2')
+  expect(screen.getByRole('button', { name: /^Зуб 36:/ }).querySelector('.arch-glyph')).toHaveAttribute('data-plan', 'implant')
 })

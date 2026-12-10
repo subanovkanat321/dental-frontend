@@ -2437,6 +2437,42 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .patient-medical .btn, .patient-more > .link { justify-self: start; }
 .price-pick { display: grid; gap: 4px; margin-top: 6px; }
 .med-tabs { margin: 12px 0 4px; }
+/* Медкарта (2026-12-10): вкладки — полная подпись и счётчик значком; на телефоне — короткая подпись одной строкой
+   с прокруткой вбок, шапка «← · имя · Выписка» одной строкой */
+.medical .med-tabs-wrap { min-width: 0; }
+.medical .segments.med-tabs { position: relative; margin: 0; }
+.medical .med-tabs > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.medical .med-tab-short { display: none; }
+.medical .med-tab-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-ink); font-size: .78rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.medical .med-tabs > button[aria-selected=true] .med-tab-count { background: color-mix(in srgb, currentColor 22%, transparent); color: inherit; }
+.med-head h1 { min-width: 0; }
+.med-head .med-back-text { margin-left: 4px; }
+@media (max-width: 760px) {
+  .medical { gap: 12px; }
+  .med-head.toolbar { flex-wrap: wrap; gap: 8px; margin-bottom: 0; }
+  .med-head.toolbar > .med-back { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; justify-content: center; font-size: 1.2rem; }
+  .med-head .med-back-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .med-head.toolbar h1 { flex: 1 1 0; flex-basis: 0; display: grid; margin: 0; line-height: 1.2; font-size: 1.05rem; }
+  .med-head .med-kicker { color: var(--hint); font-size: .75rem; font-weight: 500; }
+  .med-head .med-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .med-head .med-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .med-head.toolbar > .btn:not(.med-back) { flex: none; min-height: 40px; padding: 0 12px; font-size: .9rem; }
+  .med-head.toolbar > .extract-form { flex-basis: 100%; }
+  /* Вкладки липнут к верху при прокрутке: «Зубы → План» без возврата наверх */
+  .medical .med-tabs-wrap { position: sticky; top: 0; z-index: 4; margin: 0 -16px; padding: 6px 16px; background: var(--v2-page, var(--page)); }
+  .medical .med-tabs-wrap[data-more-end] .med-tabs { mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+  .medical .med-tabs-wrap[data-more-start] .med-tabs { mask-image: linear-gradient(to right, transparent, #000 36px); }
+  .medical .med-tabs-wrap[data-more-start][data-more-end] .med-tabs { mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+  html .medical .segments.tabs.med-tabs { display: flex; flex-wrap: nowrap; width: auto; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none; scroll-padding-inline: 24px; border-radius: 999px; }
+  html .medical .segments.tabs.med-tabs::-webkit-scrollbar { display: none; }
+  html .ui-v2 .medical .segments.tabs.med-tabs > button { flex: none; min-width: auto; min-height: 40px; padding: 0 13px; white-space: nowrap; line-height: 1; font-size: .92rem; gap: 5px; }
+  .medical .med-tab-full { display: none; }
+  .medical .med-tab-short { display: inline; }
+  /* Значки — только на компьютере: на телефоне без них в строку входят 4–5 вкладок вместо трёх */
+  .medical .med-tab-icon { display: none; }
+}
 .pay-unsaved { margin: 0 0 8px; padding: 6px 10px; border-radius: var(--r-md); background: color-mix(in srgb, var(--status-wait) 14%, transparent); color: var(--status-wait); font-size: .9rem; font-weight: 500; }
 /* «Оплата не отмечена»: частое («Принять оплату») — кнопкой, редкое («Бесплатно», «Оплачено заранее») — ссылками ниже */
 .payment-unpaid { display: grid; justify-items: start; gap: 8px; }
@@ -3009,6 +3045,17 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .more-tile[data-section=help] .more-tile-ico { --tile: var(--ico-help); }
 .more-tile[data-section=bell] .more-tile-ico { --tile: var(--ico-patients); }
 @media (min-width: 761px) { .more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* Подразделы плитками в листе «Пациентов», «Кассы» и «Склада» (телефон, 2026-12-10; layout/NavSheet.tsx, tiles): те же
+   плитки, что в «Ещё», значок — в оттенке раздела. Открытый подраздел — обводкой значка и цветом подписи (на своём месте,
+   порядок не меняется). Серое число — «сколько всего» (лист ожидания, «Позвать снова»), красное — ждёт действия */
+.nav-tiles { margin: 0; }
+.nav-tiles .more-tile { min-height: 96px; color: var(--text); text-decoration: none; }
+.nav-tiles .more-tile-ico { --tile: var(--nav-tile, var(--accent)); }
+.nav-tiles .more-tile.first .more-tile-ico { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--tile); }
+@media (max-width: 760px) { .nav-tiles-card.more-card { top: auto; max-height: calc(100dvh - 60px - env(safe-area-inset-bottom) - 24px); } }
+.nav-tiles .more-tile.first .more-tile-title { color: var(--accent-ink); font-weight: 600; }
+.more-tile-ico .nav-badge.quiet { background: var(--sunken); color: var(--hint); }
+.nav-tiles .more-tile:focus-visible { outline-offset: -2px; }
 /* Раздел из «Ещё» на телефоне — шапка «‹ Название» (назад в сетку), «?» и лупа; вкладки подразделов — под ней (не прилипают).
    Без своего фона и линии — прямо на фоне страницы, как строка «Пациенты · Все ▾» у разделов нижнего меню (2026-12-10):
    белая шапка с полями 6px оставляла над собой серую полосу, а iPhone (iOS 26) красит строку состояния в цвет фона

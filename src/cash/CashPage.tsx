@@ -15,6 +15,7 @@ import { ExpensesTab, ReportTab } from './MoreTabs'
 import { PaymentsTable } from './PaymentsTable'
 import { CashEntries } from './CashEntries'
 import { CashDayTab } from './CashDayTab'
+import { CashToday } from './CashToday'
 import { SortTh } from '../layout/SortTh'
 import { useSort } from '../lib/useSort'
 import { HeadSlotProvider, HeadTools, PageHead } from '../layout/PageHead'
@@ -188,8 +189,12 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
         {tab === 'report' && <ReportTab doctorId={doctorId} doctors={me.doctors} onOpen={setOpened} active={opened} />}
         {tab === 'money' && <>
 
+        {/* Сводка дня, дела и одна подсказка настройки — тем, кто видит деньги (CashToday) */}
+        {money && <CashToday me={me} doctorId={doctorId} atDesk={toPayShown ? atDesk : null} debts={debts.data}
+          onToPay={() => document.getElementById('cash-to-pay')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
+
         {toPayShown && (
-          <section className="card-block">
+          <section className="card-block" id="cash-to-pay">
             <h2>К оплате на кассе {atDesk.length ? `· ${somText(atDesk.reduce((s, d) => s + d.chargeSom, 0))}` : ''}</h2>
             <p className="hint small cash-list-hint">Приём сегодня, пациент ещё у стойки — примите оплату. Не оплатили до конца дня — строка уйдёт в долги.</p>
             <DebtTable rows={atDesk} pending={toPay.isPending} error={toPay.error?.message} empty="Никто не ждёт оплаты"

@@ -20175,6 +20175,34 @@
         }
       }
     },
+    "/api/tish-news" : {
+      "get" : {
+        "tags" : [ "tish-news-controller" ],
+        "operationId" : "latest",
+        "parameters" : [ {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 2
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TishNewsControllerView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tish-effect" : {
       "get" : {
         "tags" : [ "tish-effect-controller" ],
@@ -42569,6 +42597,33 @@
           }
         },
         "required" : [ "doctorId", "entryId", "startAt" ]
+      },
+      "TishNewsControllerItem" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TishNewsControllerView" : {
+        "properties" : {
+          "news" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TishNewsControllerItem"
+            }
+          }
+        }
       },
       "ClinicCaseNumbersChannel" : {
         "properties" : {

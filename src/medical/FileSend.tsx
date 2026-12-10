@@ -10,6 +10,7 @@ import { haptic, inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { dateOf } from '../lib/time'
 import { isPdfView } from './pdf'
+import '../print/planSend.css'
 
 type FileView = Schemas['PatientFilesView']
 type Link = Schemas['FileLinksLink']
@@ -63,6 +64,8 @@ function SendSheet({ patientId, file, phone, onClose, onSent }: {
     queryFn: () => unwrap(api.GET('/api/patients/{patientId}/files/send-target', { params: { path: { patientId } } })),
   })
   const [mode, setMode] = useState<'pick' | 'whatsapp' | 'qr'>('pick')
+  const [chosen, setWhere] = useState<'TELEGRAM' | 'WHATSAPP' | 'QR' | null>(null)
+  const where = chosen ?? (target.data?.telegram ? 'TELEGRAM' : phone ? 'WHATSAPP' : 'QR')
   const bot = useMutation<unknown, ApiError>({
     mutationFn: () => unwrap(api.POST('/api/patients/{patientId}/files/{fileId}/send', { params: { path: { patientId, fileId: file.id } } })),
     onSuccess: () => {
@@ -85,29 +88,31 @@ function SendSheet({ patientId, file, phone, onClose, onSent }: {
   return (
     <Sheet label={title} title={title} onClose={onClose}>
       {mode === 'pick' && (
-        <>
-          <ul className="choice-list" aria-label="Как отправить">
-            {target.data?.telegram && (
-              <li><button type="button" className="choice-item" disabled={bot.isPending} onClick={() => bot.mutate()}>
-                <span className="choice-icon" aria-hidden="true">✈️</span>
-                <span className="choice-text"><span className="choice-name">В Telegram</span><span className="choice-hint">{pdf ? 'Бот клиники пришлёт PDF файлом' : 'Бот клиники пришлёт снимок картинкой'}</span></span>
-              </button></li>
-            )}
-            {phone && (
-              <li><button type="button" className="choice-item" disabled={link.isPending} onClick={() => link.mutate('whatsapp')}>
-                <span className="choice-icon" aria-hidden="true">💬</span>
-                <span className="choice-text"><span className="choice-name">Ссылкой в WhatsApp</span><span className="choice-hint">Готовый текст со ссылкой — пациент откроет и скачает</span></span>
-              </button></li>
-            )}
-            <li><button type="button" className="choice-item" disabled={link.isPending} onClick={() => link.mutate('qr')}>
-              <span className="choice-icon" aria-hidden="true">🔳</span>
-              <span className="choice-text"><span className="choice-name">Показать QR</span><span className="choice-hint">Пациент наводит камеру телефона — {pdf ? 'PDF' : 'снимок'} откроется у него</span></span>
-            </button></li>
-          </ul>
+        <div className="plan-send">
+          {/* «Куда» / «Как» и одна кнопка с тем, что случится, — как в «Отправить план пациенту» (2026-12-10) */}
+          <div className="plan-send-part">
+            <span className="plan-send-label" id="file-send-where">Куда</span>
+            <div className="segments" role="group" aria-labelledby="file-send-where">
+              {target.data?.telegram && <button type="button" aria-pressed={where === 'TELEGRAM'} onClick={() => setWhere('TELEGRAM')}>✈️ Telegram</button>}
+              {phone && <button type="button" aria-pressed={where === 'WHATSAPP'} onClick={() => setWhere('WHATSAPP')}>💬 WhatsApp</button>}
+              <button type="button" aria-pressed={where === 'QR'} onClick={() => setWhere('QR')}>🔳 QR в кресле</button>
+            </div>
+          </div>
+          <p className="hint small">
+            <b>Как: </b>{where === 'TELEGRAM' ? (pdf ? 'Бот клиники пришлёт PDF файлом' : 'Бот клиники пришлёт снимок картинкой')
+              : where === 'WHATSAPP' ? 'Готовый текст со ссылкой — пациент откроет и скачает'
+                : `Пациент наводит камеру телефона — ${pdf ? 'PDF' : 'снимок'} откроется у него`}
+          </p>
+          <div className="actions plan-send-go">
+            <button type="button" className="btn primary" disabled={target.isPending || bot.isPending || link.isPending}
+              onClick={() => (where === 'TELEGRAM' ? bot.mutate() : link.mutate(where === 'WHATSAPP' ? 'whatsapp' : 'qr'))}>
+              {where === 'TELEGRAM' ? `Отправить в Telegram ${pdf ? 'файлом' : 'картинкой'}` : where === 'WHATSAPP' ? 'Отправить в WhatsApp ссылкой' : 'Показать QR'}
+            </button>
+          </div>
           <p className="hint small">На странице по ссылке — только {pdf ? '«Открыть PDF»' : 'снимок'}, клиника и дата: без имени и подписи. Ссылка действует 30 дней.</p>
           {bot.error && <p className="error small" role="alert">{bot.error.code === 'not-delivered' ? `${bot.error.message}. Отправьте ссылкой или покажите QR.` : bot.error.message}</p>}
           {link.error && <p className="error small" role="alert">{link.error.message}</p>}
-        </>
+        </div>
       )}
       {mode === 'whatsapp' && data?.text && phone && (
         <div className="file-send-link">

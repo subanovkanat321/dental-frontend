@@ -254,7 +254,7 @@ test('из карточки приёма — «Зубы» → «Карта зу�
   expect(within(panel).getAllByRole('button', { name: /Карта зубов и план лечения/ })).toHaveLength(1)
   await userEvent.click(within(teeth).getByRole('button', { name: 'Карта зубов и план лечения ›' }))
   expect(await screen.findByRole('heading', { name: /Медкарта · Бакыт М\./ })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '← К приёму' }))
+  await userEvent.click(screen.getByRole('button', { name: 'К приёму' }))
   expect(await screen.findByRole('complementary', { name: 'Карточка приёма' })).toHaveTextContent('Бакыт М.')
 })
 

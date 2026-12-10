@@ -63,3 +63,8 @@
 .send-preview { display: grid; gap: 8px; padding-top: 4px; }
 .send-preview > .link { justify-self: start; }
 .send-bundle .send-referral { margin-top: -2px; }
+/* «Куда» — как в «Отправить план пациенту»: пациент и в боте, и с телефоном */
+.send-bundle .send-where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.send-bundle .send-where-label { font-size: .8rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--hint); }
+.send-bundle .send-where .segments { flex: 1 1 220px; }
+.send-bundle .send-where .segments button { flex: 1; }

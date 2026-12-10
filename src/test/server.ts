@@ -76,6 +76,8 @@ export const server = setupServer(
   http.get('*/api/opening-debts', () => HttpResponse.json([] satisfies Schemas['OpeningDebtsView'][])),
   // Аванс пациента (V243, шапка карточки, «Деньги», форма оплаты): по умолчанию пуст — строки «аванс …» и «С аванса» нет
   // Числа «Все · Долг · Аванс» над «Пациентами»: по умолчанию без денег — кнопок нет (тест задаёт свои)
+  // «Пациенты в боте» (сводка над списком пациентов, плитка «Аналитики»): по умолчанию пациентов нет — метрики нет
+  http.get('*/api/patients/bot-coverage', () => HttpResponse.json({ inBot: 0, total: 0, percent: 0 } satisfies Schemas['BotCoverageControllerCoverage'])),
   http.get('*/api/patients/recent/counts', () => HttpResponse.json({ all: 0 } satisfies Schemas['PatientListControllerCounts'])),
   http.get('*/api/patients/:patientId/advance', ({ params }) => HttpResponse.json(
     { patientId: Number(params.patientId), balanceSom: 0, members: [], entries: [] } satisfies Schemas['AdvancesView'])),
@@ -251,6 +253,8 @@ export const server = setupServer(
   http.get('*/api/supplies/:id/prices', () => HttpResponse.json({ suppliers: [], entries: [] } satisfies Schemas['PurchaseViewsPriceHistory'])),
   // Задачи (V218): по умолчанию нет ни одной — ни числа у «Задач», ни строки в расписании
   http.get('*/api/tasks/summary', () => HttpResponse.json({ overdue: 0 } satisfies Schemas['TaskControllerSummary'])),
+  // «Новости Tish» в «Ещё» (2026-12-10): по умолчанию ещё ничего не отправляли
+  http.get('*/api/tish-news', () => HttpResponse.json({ news: [] } satisfies Schemas['TishNewsControllerView'])),
   // 🔔 Колокольчик (V278): по умолчанию пусто — ни числа, ни уведомлений
   http.get('*/api/me/notifications/unread', () => HttpResponse.json({ unread: 0 } satisfies Schemas['BellControllerUnreadView'])),
   http.get('*/api/me/notifications', () => HttpResponse.json({ items: [], unread: 0, hasMore: false } satisfies Schemas['BellControllerNotificationsView'])),
@@ -340,7 +344,7 @@ export const server = setupServer(
   // «Моя улыбка» и «Для вас» на главной: по умолчанию визитов нет; вечернее напоминание о чистке выключено
   http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, clinics: [], checkups: [] } satisfies Schemas['MySmileView'])),
   http.get('*/api/patient/brush-reminder', () => HttpResponse.json({ enabled: false, hour: 21 } satisfies Schemas['BrushReminderView'])),
-  // PDF плана (собирает сервер) — «%PDF-» хватает: окно «Отправить листом» грузит его сразу при открытии
+  // PDF плана (собирает сервер) — «%PDF-» хватает: окна «Отправить листом» и «Отправить план пациенту» грузят его заранее
   http.post('*/api/patients/:id/plan/pdf', () => new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]), {
     headers: { 'Content-Type': 'application/pdf' },
   })),

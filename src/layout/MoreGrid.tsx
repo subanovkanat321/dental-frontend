@@ -24,17 +24,28 @@ export type MoreTile = {
  * на весь экран со своей шапкой «‹ Название» и своими вкладками (Shell, layout/section.tsx); «‹», свайп от края и «назад»
  * возвращают сюда. Так же — аватар (#/me), «Уведомления» (#/more/bell) и «Помощь» (#/help): страницы-списки со своей «‹»
  * (2026-12-10; были листами поверх сетки). Это страница (#/more), а не лист: «назад» из раздела ведёт в сетку, как в мини-приложении.
+ *
+ * С 2026-12-10 (владелец: «как главная банковского приложения»): под аватаром — кружки-истории, «Моя клиника сегодня»,
+ * поиск и плитки; под плитками — «Совет дня» и «Новости Tish» (more/MoreExtras.tsx). Все блоки — карточками одного вида.
  */
-export function MoreGrid({ who, onSearch, tiles }: {
+export function MoreGrid({ who, onSearch, tiles, stories, today, bottom }: {
   /** Кнопка «свой аватар → страница «Я»» */
   who: ReactNode
   onSearch: () => void
   tiles: MoreTile[]
+  /** Кружки-истории под аватаром (more/MoreExtras: «Что нового», «Как сделать») */
+  stories?: ReactNode
+  /** «Моя клиника сегодня» — над поиском */
+  today?: ReactNode
+  /** Под плитками: «Совет дня» и «Новости Tish» */
+  bottom?: ReactNode
 }) {
   return (
     <section className="more-grid-page" aria-label="Ещё разделы">
       <h1 className="sr-only">Ещё</h1>
       {who}
+      {stories}
+      {today}
       <button type="button" className="more-search" data-section="search" onClick={onSearch}>
         <SearchIcon /> <span>Поиск по Tish</span>
       </button>
@@ -52,6 +63,7 @@ export function MoreGrid({ who, onSearch, tiles }: {
           </li>
         ))}
       </ul>
+      {bottom}
     </section>
   )
 }

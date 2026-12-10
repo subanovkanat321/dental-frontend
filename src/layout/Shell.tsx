@@ -22,6 +22,7 @@ import { ProfileNotice } from './ProfileNotice'
 import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
 import { NavSheet } from './NavSheet'
+import { ClinicToday, MoreStories, MoreTip, TishNews } from '../more/MoreExtras'
 import { MiniHead, MoreGrid, type MoreTile } from './MoreGrid'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
 import { Avatar, HelpMenuItems, MeMenuItems, MenuPanel } from './MeMenu'
@@ -82,6 +83,12 @@ const HELP_PAGES: Page[] = ['schedule', 'patients', 'cash', 'stock']
 function phoneMain(me: Me): readonly Page[] {
   return isAssistant(me) ? ['schedule', 'patients', 'stock'] : ['schedule', 'patients', 'cash']
 }
+
+/**
+ * Разделы нижнего меню телефона, чьи подразделы — плитками, как «Ещё» (2026-12-10, владелец): «Пациенты», «Касса» и у
+ * ассистента «Склад». «Настройки» и «Клиника» — строками: там пунктов много и вкладки внутри (layout/NavSheet.tsx).
+ */
+const TILE_SECTIONS: ReadonlySet<Page> = new Set(['patients', 'cash', 'stock'])
 
 /** На телефоне внизу помещается 4 раздела и «Ещё»: остальное — в выезжающем меню. */
 const MOBILE_MAIN = 4
@@ -464,7 +471,11 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     ] : []),
   ]
   const moreGrid = (
-    <MoreGrid onSearch={openSearch} tiles={tiles} who={(
+    <MoreGrid onSearch={openSearch} tiles={tiles}
+      stories={me.doctor ? <MoreStories me={me} /> : null}
+      today={me.doctor ? <ClinicToday me={me} /> : null}
+      bottom={me.doctor ? <><MoreTip me={me} /><TishNews me={me} /></> : null}
+      who={(
       <button type="button" className="more-who-btn" aria-label={`${name}, ${role}: профиль, оформление, выход`} onClick={() => fromMore('me')}>
         <Avatar me={me} size="lg" />
         <span className="more-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></span>
@@ -622,6 +633,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
         <NavSheet section={sheetSection} subs={subsBy[sheetSection.key] ?? []} active={activeSub(sheetSection.key)}
           remembered={chosen[sheetSection.key] != null} current={sheetSection.key === page} counts={counts} loud={loud}
           card={subCard} onPick={(sub, tab) => goSub(sheetSection.key, sub, tab)} onClose={closeSheet}
+          tiles={phone && TILE_SECTIONS.has(sheetSection.key)}
           innerOf={(sub) => {
             // Вкладки внутри подраздела (раскрываются «⌄» в листе) — по тем же правам, что на странице; открытая — из адреса
             const at = innerTabInHash(sheetSection.key, sub)

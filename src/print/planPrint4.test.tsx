@@ -92,19 +92,14 @@ test('лист плана: формула обеих челюстей с сос�
   expect(table).toHaveTextContent(/Итого по зубу 46\s*55[\s ]000 сом/)
 })
 
-test('«С ценами» снять — экземпляр пациенту без цен; «📤 Пациенту» — ссылка на план в WhatsApp', async () => {
-  const calls = backend()
+test('«С ценами» снять — экземпляр пациенту без цен; лист — только печать, отправка — одной кнопкой под планом', async () => {
+  backend()
   const sheet = await openPrint()
   expect(sheet).toHaveTextContent(/Итого: 61[\s ]500 сом/)
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'С ценами' }))
   expect(within(within(sheet).getByRole('table', { name: 'Этапы плана' })).getAllByRole('row')[0]).not.toHaveTextContent('Цена')
   expect(sheet).not.toHaveTextContent('Итого:')
-
-  await userEvent.click(within(sheet).getByRole('button', { name: '📤 Пациенту' }))
-  const send = await screen.findByRole('dialog', { name: 'Отправить план пациенту' })
-  expect(within(send).queryByRole('button', { name: 'В Telegram-бот' })).not.toBeInTheDocument()
-  await userEvent.click(within(send).getByRole('button', { name: 'В WhatsApp' }))
-  expect(await within(send).findByRole('status')).toHaveTextContent('Открыли WhatsApp')
-  expect(calls).toEqual([{ channel: 'WHATSAPP' }])
-  expect(window.open).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent('https://tish.example/plan#x')), '_blank', 'noopener')
+  // Прежние «📤 Пациенту» и «📷 Отправить листом» — теперь в «📤 Отправить план пациенту» (2026-12-10)
+  expect(within(sheet).queryByRole('button', { name: '📤 Пациенту' })).not.toBeInTheDocument()
+  expect(within(sheet).queryByRole('button', { name: 'Отправить листом: план лечения' })).not.toBeInTheDocument()
 })
