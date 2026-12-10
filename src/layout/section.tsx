@@ -186,12 +186,20 @@ const lastActive = new Map<Page, string | null>()
  *
  * Ссылки с `aria-current`, а не `role=tab`: каждая — свой адрес (#/раздел/подраздел), «назад»
  * браузера возвращает в прежний подраздел.
+ *
+ * Раздел из «Ещё» на телефоне (`nav.mini`, с 2026-12-10, владелец: «сверху вкладки сделай нормальнее, а то чуть каша»):
+ * вкладки — одной строкой с прокруткой вбок, а не 2–3 рваными строками. Открытая — только полоской снизу (без заливки:
+ * «таблетки» — у переключателей внутри страницы), прокручена на виду; у края со скрытыми вкладками — затухание, видна
+ * часть следующей. «?» — в шапке «‹ Название» рядом с лупой (`nav.miniHelpSlot`), а не посреди вкладок.
  */
 function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: string; hint?: ReactNode }) {
   const subs = nav.subs(page)
   const active = nav.active(page)
   const bar = useRef<HTMLElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const [stuck, setStuck] = useState(false)
+  const [fade, setFade] = useState<{ start: boolean; end: boolean }>({ start: false, end: false })
+  const mini = Boolean(nav.mini)
   // Место «?» подраздела: отдаём его Shell (nav.helpSlot) и следим, положил ли туда подраздел свой «?»
   const [setHelpSlot, subHelp] = useHelpSlot(nav)
 
@@ -230,6 +238,31 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
     }
   }, [])
 
+  // Одна строка (раздел из «Ещё»): открытая вкладка — на виду (по центру, если можно), затухание у края со скрытыми
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!mini || !el) return
+    const tab = el.querySelector<HTMLElement>('.sub-tab.active')
+    if (tab && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2)
+  }, [mini, active])
+  useEffect(() => {
+    const el = list.current
+    if (!mini || !el) return
+    const put = () => {
+      const start = el.scrollLeft > 2
+      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+      setFade((f) => (f.start === start && f.end === end ? f : { start, end }))
+    }
+    put()
+    el.addEventListener('scroll', put, { passive: true })
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null
+    observer?.observe(el)
+    return () => {
+      el.removeEventListener('scroll', put)
+      observer?.disconnect()
+    }
+  }, [mini, subs.length])
+
   // Страницу прокрутили — панель прилипла к верху: лёгкая тень под ней
   useEffect(() => {
     const onScroll = () => setStuck(window.scrollY > 4)
@@ -238,9 +271,18 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  // «?» в конце строки: раздела — или подраздела (SubHelp кладёт его в sub-help порталом). Оба сразу
+  // не показываем — два одинаковых кружка подряд не различить: остаётся «?» подраздела, он про то, что
+  // на экране; общее про раздел — в «Помощь → Руководство». Раздел из «Ещё» — в шапку рядом с лупой
+  const helps = (
+    <span className="sub-tabs-helps">
+      {hint && !subHelp && <span className="sub-tabs-help">{hint}</span>}
+      <span ref={setHelpSlot} className="sub-tabs-help sub-help" />
+    </span>
+  )
   return (
-    <nav ref={bar} className="sub-tabs sub-tabs-wrap" data-tour="sub-tabs" data-title={title} aria-label={`Подразделы: ${title}`} data-stuck={stuck || undefined}>
-      <div className="sub-tabs-list">
+    <nav ref={bar} className={mini ? 'sub-tabs sub-tabs-wrap sub-tabs-mini' : 'sub-tabs sub-tabs-wrap'} data-tour="sub-tabs" data-title={title} aria-label={`Подразделы: ${title}`} data-stuck={stuck || undefined}>
+      <div ref={list} className="sub-tabs-list" data-fade-start={(mini && fade.start) || undefined} data-fade-end={(mini && fade.end) || undefined}>
         {subs.map((s) => {
           const on = s.key === active
           const n = countOf(nav.counts, page, s.key)
@@ -255,13 +297,7 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
           )
         })}
       </div>
-      {/* «?» в конце строки: раздела — или подраздела (SubHelp кладёт его в sub-help порталом). Оба сразу
-          не показываем — два одинаковых кружка подряд не различить: остаётся «?» подраздела, он про то, что
-          на экране; общее про раздел — в «Помощь → Руководство» */}
-      <span className="sub-tabs-helps">
-        {hint && !subHelp && <span className="sub-tabs-help">{hint}</span>}
-        <span ref={setHelpSlot} className="sub-tabs-help sub-help" />
-      </span>
+      {mini && nav.miniHelpSlot ? createPortal(helps, nav.miniHelpSlot) : helps}
     </nav>
   )
 }

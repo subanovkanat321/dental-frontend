@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -122,6 +124,32 @@ test('по ссылке (кнопка бота #/clinic/hours): «‹ Клини
   await waitFor(() => expect(window.location.hash).toBe('#/more'))
   expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
   expect(window.history.length).toBe(length)
+})
+
+test('раздел из «Ещё»: вкладки одной строкой (sub-tabs-mini), «?» — в шапке «‹ Название» рядом с лупой', async () => {
+  as(me)
+  window.location.hash = '/clinic/hours'
+  renderApp()
+  const bar = await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })
+  expect(bar).toHaveClass('sub-tabs-mini')
+  const head = screen.getByRole('button', { name: 'Клиника — назад в «Ещё»' }).closest('.mini-head')!
+  // Место «?» — в шапке, перед лупой; в строке вкладок его нет
+  expect(head.querySelector('.mini-help .sub-help')).not.toBeNull()
+  expect(bar.querySelector('.sub-tabs-helps')).toBeNull()
+  expect(within(head as HTMLElement).getByRole('button', { name: 'Поиск по Tish' })).toBeInTheDocument()
+  // Открытая вкладка — ссылка с aria-current, все подразделы — на месте (прокрутка вбок, а не перенос)
+  expect(within(bar).getByRole('link', { current: 'page' })).toBeInTheDocument()
+})
+
+test('верх раздела из «Ещё» — без своего фона и линии (iPhone красит строку состояния цветом страницы), вкладки не переносятся', () => {
+  // jsdom не применяет CSS — проверяем сами правила: шапка с белым фоном давала «серое, линия, белое» сверху (2026-12-10)
+  const css = readFileSync('src/crm.css', 'utf8')
+  const rule = (sel: string) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? ''
+  const head = rule('.mini-head')
+  expect(head).toMatch(/background: none/)
+  expect(head).toMatch(/border: 0/)
+  expect(rule('.sub-tabs.sub-tabs-mini .sub-tabs-list')).toMatch(/flex-wrap: nowrap/)
+  expect(rule('.sub-tabs.sub-tabs-mini .sub-tabs-list')).toMatch(/overflow-x: auto/)
 })
 
 test('разделы внизу — без шапки «‹»: «Пациенты» как раньше, строкой «Пациенты · Все ▾»', async () => {

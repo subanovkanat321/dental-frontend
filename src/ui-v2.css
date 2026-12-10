@@ -298,6 +298,10 @@
      зачем — нижние и так открывают подвкладки»). Было: крупно 34px и подраздел «таблеткой» — дублировало нижнее меню
      и занимало ~110px. Строка — та же кнопка листа подразделов (подписи и роли прежние), «?» справа */
   .ui-v2 .sub-tabs-slot { position: static; margin: -16px -16px 2px; }
+  /* Раздел из «Ещё»: шапка «‹ Название» во всю ширину на фоне страницы, вкладки строкой под ней (crm.css, .sub-tabs-mini) */
+  .ui-v2 .mini-head { margin: -16px -16px 4px; padding: 6px 8px 0 4px; }
+  .ui-v2 .mini-head + .sub-tabs-slot:not(:empty) { margin-top: -4px; margin-bottom: 14px; }
+  .ui-v2 .mini-help .sub-tabs-help .help-hint-btn { border: 0; background: var(--v2-card); box-shadow: var(--v2-shadow); }
   .ui-v2 .sub-bar { height: auto; min-height: 44px; padding: 8px 16px 2px; background: none; border: 0; box-shadow: none !important; align-items: center; }
   .ui-v2 .sub-bar-btn { flex-wrap: nowrap; align-items: baseline; height: auto; min-width: 0; margin: 0; padding: 0; gap: 0; background: none !important; }
   .ui-v2 .sub-bar:not(.v2-drill) .sub-bar-ico, .ui-v2 .sub-bar-dot { display: none; }

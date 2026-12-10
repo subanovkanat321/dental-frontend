@@ -220,6 +220,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const [tabsSlot, setTabsSlot] = useState<HTMLElement | null>(null)
   // Место «?» подраздела в панели вкладок: панель отдаёт его (ref), подраздел кладёт туда «?» (SubHelp)
   const [helpSlot, setHelpSlot] = useState<HTMLElement | null>(null)
+  // Раздел из «Ещё»: место «?» в шапке «‹ Название» рядом с лупой (вкладки кладут туда свой «?» порталом)
+  const [miniHelpSlot, setMiniHelpSlot] = useState<HTMLElement | null>(null)
   // Чат «Спросить помощника»: null — закрыт; открывают меню, круглая кнопка и страницы «Помощи» (lib/helpChat.ts)
   const help = useHelpChat()
   const phone = useMedia('(max-width: 760px)')
@@ -425,7 +427,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   }
   const closeSheet = useCallback(() => setSheet(null), [])
   const nav: NavApi = { openSheet: setSheet, sheet, subs: (key) => subsBy[key] ?? [], active: activeSub, go: goSub, counts, loud, tabsSlot, helpSlot, setHelpSlot,
-    openBell: () => setBell(true), unread, openSearch, mini }
+    openBell: () => setBell(true), unread, openSearch, mini, miniHelpSlot }
   const sheetSection = sheet ? sections.find((s) => s.key === sheet) : undefined
   const { name } = useWhoAmI(me)
   const meHead = <><Avatar me={me} size="lg" /><p className="menu-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></p></>
@@ -609,7 +611,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
           «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}
-      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{mini && <MiniHead title={sections.find((x) => x.key === page)?.title ?? ''} onBack={backToGrid}><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} /><OfflineNotice />{page === 'more' && moreGrid}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider><PanelModal area={workspace} /></main>
+      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{mini && <MiniHead title={sections.find((x) => x.key === page)?.title ?? ''} onBack={backToGrid}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} /><OfflineNotice />{page === 'more' && moreGrid}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider><PanelModal area={workspace} /></main>
       {/* «💬 Помощь» — спросить помощника Tish, не уходя с экрана (ИИ по базе знаний; не знает — команде Tish). С 2026-11-30
           и на компьютере — внизу справа (владелец: «в ноуте нету помощи внизу справа»), пункт в меню остаётся */}
       {me.doctor && HELP_PAGES.includes(page) && !help && (

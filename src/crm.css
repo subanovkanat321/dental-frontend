@@ -2976,11 +2976,34 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .more-tile[data-section=help] .more-tile-ico { --tile: var(--ico-help); }
 .more-tile[data-section=bell] .more-tile-ico { --tile: var(--ico-patients); }
 @media (min-width: 761px) { .more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-/* Раздел из «Ещё» на телефоне — шапка «‹ Название» (назад в сетку) и лупа; вкладки подразделов — под ней (не прилипают) */
-.mini-head { display: flex; align-items: center; gap: 4px; min-height: 52px; margin: -10px -10px 10px; padding: 4px 6px 4px 2px;
-  background: var(--card); border-bottom: 1px solid var(--separator); }
-.mini-head + .sub-tabs-slot:not(:empty) { margin-top: -10px; }
+/* Раздел из «Ещё» на телефоне — шапка «‹ Название» (назад в сетку), «?» и лупа; вкладки подразделов — под ней (не прилипают).
+   Без своего фона и линии — прямо на фоне страницы, как строка «Пациенты · Все ▾» у разделов нижнего меню (2026-12-10):
+   белая шапка с полями 6px оставляла над собой серую полосу, а iPhone (iOS 26) красит строку состояния в цвет фона
+   страницы — сверху выходило «серое, линия, белое» (скриншот владельца). Теперь верх экрана одного цвета до вкладок */
+.mini-head { display: flex; align-items: center; gap: 4px; min-height: 52px; margin: -10px -10px 0; padding: 4px 6px 0 2px; background: none; border: 0; }
+.mini-head + .sub-tabs-slot:not(:empty) { margin-top: 0; }
 .sub-tabs-slot.mini { position: static; }
+.mini-help:empty { display: none; }
+.mini-help, .mini-help .sub-tabs-helps { display: flex; align-items: center; }
+.mini-help .sub-tabs-help { width: 44px; height: 44px; }
+.mini-help .sub-tabs-help .help-hint-btn { width: 32px; height: 32px; }
+.mini-help .sub-tabs-help .help-hint-pop { right: -48px; }
+/* Вкладки раздела из «Ещё» — одной строкой с прокруткой вбок (2026-12-10, владелец: «вкладки сделай нормальнее, а то чуть
+   каша» — было 2–3 рваных строки, открытая — и заливкой, и полоской). Открытая — только полоской 3px и цветом; заливка-
+   «таблетка» — у переключателей внутри страницы, они не путаются. У края со скрытыми вкладками — затухание, видна часть
+   следующей; открытая прокручена на виду (SubTabs) */
+.sub-tabs.sub-tabs-mini { height: auto; min-height: 0; align-items: stretch; padding: 0; background: none; border-bottom: 1px solid var(--separator); box-shadow: none; }
+.sub-tabs.sub-tabs-mini .sub-tabs-list { --fade-start: 0px; --fade-end: 0px; flex: 1 1 auto; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-width: 0; width: auto;
+  height: 44px; padding: 0 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); }
+.sub-tabs.sub-tabs-mini .sub-tabs-list::-webkit-scrollbar { display: none; }
+.sub-tabs.sub-tabs-mini .sub-tabs-list[data-fade-start] { --fade-start: 24px; }
+.sub-tabs.sub-tabs-mini .sub-tabs-list[data-fade-end] { --fade-end: 40px; }
+.sub-tabs.sub-tabs-mini .sub-tab { flex: none; align-self: stretch; height: auto; padding: 0 10px; border-radius: 0; background: none; box-shadow: inset 0 -3px 0 transparent;
+  color: var(--hint); font-size: .95rem; font-weight: 500; }
+.sub-tabs.sub-tabs-mini .sub-tab.active { background: none; color: var(--accent-ink); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); }
+.sub-tabs.sub-tabs-mini .sub-tab:active { background: var(--sunken); }
 .mini-back { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 8px 0 4px; border: 0; border-radius: var(--r-md);
   background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mini-back:active { background: var(--sunken); }
@@ -3420,6 +3443,8 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .booking-link { display: grid; gap: 6px; padding: 12px; border-radius: var(--r-md); background: var(--sunken); }
 .booking-link-head { display: grid; gap: 2px; }
 .booking-link a { font-family: var(--mono); font-size: .85rem; word-break: break-all; }
+/* Обычная ссылка-переход под адресом («Автоответ в Директ…» у Instagram) — текстом, не моноширинным, как адрес */
+.booking-link a.booking-link-more { font-family: inherit; word-break: normal; overflow-wrap: anywhere; }
 .booking-link .actions { margin: 0; }
 .booking-qr { display: grid; gap: 8px; justify-items: start; }
 

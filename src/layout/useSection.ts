@@ -38,6 +38,8 @@ export type NavApi = {
   unread?: number
   /** Телефон: открыт раздел из «Ещё» (мини-приложение) — шапка «‹ Название» от Shell, подразделы — вкладками (SubTabs) */
   mini?: boolean
+  /** Место «?» в шапке «‹ Название» раздела из «Ещё» (рядом с лупой): вкладки кладут туда свой «?», а не в строку вкладок */
+  miniHelpSlot?: HTMLElement | null
 }
 export const NavContext = createContext<NavApi | null>(null)
 
