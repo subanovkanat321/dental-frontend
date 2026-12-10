@@ -100,3 +100,29 @@ test('ассистент: без выручки и «Касса» в истор�
   expect(within(stories).queryByRole('button', { name: /^Что нового/ })).not.toBeInTheDocument()
   expect(within(page).queryByRole('region', { name: 'Новости Tish' })).not.toBeInTheDocument()
 })
+
+test('«Сайт клиники»: адрес на виду, «Открыть» и «Поделиться»; «Настроить» — только руководителю', async () => {
+  as({ ...me, clinic: { ...me.clinic!, code: 'smile' } })
+  const open = vi.fn()
+  vi.stubGlobal('open', open)
+  const page = await openMore()
+  const site = within(page).getByRole('region', { name: 'Сайт клиники' })
+  expect(within(site).getByRole('link', { name: `${window.location.host}/smile` })).toHaveAttribute('href', `${window.location.origin}/c/smile`)
+  await userEvent.click(within(site).getByRole('button', { name: 'Открыть' }))
+  expect(open).toHaveBeenCalledWith(`${window.location.origin}/c/smile`, '_blank', 'noopener')
+  expect(within(site).getByRole('button', { name: 'Настроить ›' })).toBeInTheDocument()
+})
+
+test('«Сайт клиники»: у ассистента без «Настроить»; без кода клиники — блока нет', async () => {
+  as({ ...assistant, clinic: { ...me.clinic!, code: 'smile' } })
+  const page = await openMore()
+  const site = within(page).getByRole('region', { name: 'Сайт клиники' })
+  expect(within(site).queryByRole('button', { name: 'Настроить ›' })).not.toBeInTheDocument()
+})
+
+test('«Сайт клиники»: у клиники нет кода — блока нет', async () => {
+  as(me)
+  const page = await openMore()
+  await within(page).findByRole('region', { name: 'Моя клиника сегодня' })
+  expect(within(page).queryByRole('region', { name: 'Сайт клиники' })).not.toBeInTheDocument()
+})

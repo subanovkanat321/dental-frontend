@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { useRequestCount } from '../patients/requestCount'
-import { openMine } from '../lib/route'
+import { openClinic, openMine } from '../lib/route'
 import { isAssistant, seesAllMoney, seesOwnEarnings } from '../lib/roles'
 import { openLink, telegram } from '../lib/telegram'
 import { shortDate, somNumber, todayIn } from '../lib/time'
@@ -117,6 +117,58 @@ export function ClinicToday({ me }: { me: Me }) {
           </button>
         ))}
       </div>
+    </section>
+  )
+}
+
+/**
+ * «Сайт клиники» в «Ещё» (владелец 2026-12-10: «сайт не замечают»): короткая ссылка tish.kg/<код> на виду —
+ * «Открыть», «Поделиться» (в WhatsApp, Instagram — системным меню; нет меню — копируем) и «Настроить» в «Клиника →
+ * О клинике → Мой сайт», где процент заполнения и QR. Кода у клиники нет — блока нет.
+ */
+export function ClinicSiteCard({ me }: { me: Me }) {
+  const code = me.clinic?.code
+  const [note, setNote] = useState<string | null>(null)
+  if (!code) return null
+  const origin = window.location.origin
+  const url = `${origin}/c/${code}`
+  const short = `${window.location.host}/${code}`
+  const share = async () => {
+    const link = `${origin}/${code}`
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: me.clinic?.brandName ?? me.clinic?.name ?? 'Сайт клиники', text: 'Запись онлайн, врачи и цены', url: link })
+        return
+      }
+      await navigator.clipboard.writeText(link)
+      setNote(`Ссылка ${short} скопирована`)
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return
+      setNote('Не получилось — нажмите на адрес и удерживайте, затем «Копировать»')
+    }
+  }
+  return (
+    <section className="more-card-block site-card" aria-labelledby="site-card-title">
+      <div className="site-card-head">
+        <span className="site-card-ico" aria-hidden="true">🌐</span>
+        <div className="site-card-text">
+          <span id="site-card-title" className="more-block-title">Сайт клиники</span>
+          <a className="site-card-url" href={url} target="_blank" rel="noopener noreferrer"
+            onClick={(e) => { if (telegram()) { e.preventDefault(); openLink(url) } }}>{short}</a>
+        </div>
+      </div>
+      <p className="site-card-hint">Пациенты смотрят врачей и цены и записываются сами. Дайте ссылку в Instagram, 2ГИС и WhatsApp.</p>
+      <div className="site-card-actions">
+        <button type="button" className="btn small primary" onClick={() => openLink(url)}>Открыть</button>
+        <button type="button" className="btn small" onClick={() => void share()}>Поделиться</button>
+        {me.admin && (
+          <button type="button" className="btn small ghost" onClick={() => {
+            openClinic('about')
+            setTimeout(() => document.getElementById('my-site')?.scrollIntoView({ block: 'start' }), 400)
+          }}>Настроить ›</button>
+        )}
+      </div>
+      {note && <p className="hint small" role="status">{note}</p>}
     </section>
   )
 }

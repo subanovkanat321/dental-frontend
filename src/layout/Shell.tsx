@@ -22,7 +22,7 @@ import { ProfileNotice } from './ProfileNotice'
 import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
 import { NavSheet } from './NavSheet'
-import { ClinicToday, MoreStories, MoreTip, TishNews } from '../more/MoreExtras'
+import { ClinicSiteCard, ClinicToday, MoreStories, MoreTip, TishNews } from '../more/MoreExtras'
 import { MiniHead, MoreGrid, type MoreTile } from './MoreGrid'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
 import { Avatar, HelpMenuItems, MeMenuItems, MenuPanel } from './MeMenu'
@@ -482,7 +482,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const moreGrid = (
     <MoreGrid onSearch={openSearch} tiles={tiles}
       stories={me.doctor ? <MoreStories me={me} /> : null}
-      today={me.doctor ? <ClinicToday me={me} /> : null}
+      today={me.doctor ? <><ClinicToday me={me} /><ClinicSiteCard me={me} /></> : null}
       bottom={me.doctor ? <><MoreTip me={me} /><TishNews me={me} /></> : null}
       who={(
       <button type="button" className="more-who-btn" aria-label={`${name}, ${role}: профиль, оформление, выход`} onClick={() => fromMore('me')}>
