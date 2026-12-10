@@ -82,35 +82,38 @@ const current = async (title: string) => {
   return within(bar).getAllByRole('link').find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 }
 
-/** Лист подразделов из нижнего меню: «Касса», «Пациенты» — кнопкой внизу (разделы из «Ещё» — мини-приложения со вкладками, без листа). */
-async function openSheet(title: string) {
+/**
+ * Страница раздела из нижнего меню (с 2026-12-10 вместо листа; layout/SectionHub.tsx): «Касса», «Пациенты» — второе
+ * нажатие на открытый раздел внизу. Шаг «назад» у неё тот же, что был у листа.
+ */
+async function openHub(title: string) {
   return waitForSlow(async () => {
-    const open = screen.queryByRole('menu', { name: `Подразделы: ${title}` })
+    const open = screen.queryByRole('region', { name: `Раздел «${title}»` })
     if (open) return open
     const nav = await screen.findByRole('navigation', { name: 'Разделы' })
     const direct = within(nav).queryAllByRole('button', { name: new RegExp(`^${title}`) }).find((b) => !b.closest('.extra'))
     await userEvent.click(direct!)
-    return await screen.findByRole('menu', { name: `Подразделы: ${title}` })
+    return await screen.findByRole('region', { name: `Раздел «${title}»` })
   })
 }
 
 test.each([
   ['patients', 'Пациенты', 'Все', 'Без бота', '#/patients/nobot'],
   ['cash', 'Касса', 'Деньги', 'Должники', '#/cash/debtors'],
-])('%s: пункт из листа подразделов открывается; сначала лист снимает свою запись истории, потом переход', async (page, title, first, pick, hash) => {
+])('%s: подраздел со страницы раздела открывается; сначала страница снимает свою запись истории, потом переход', async (page, title, first, pick, hash) => {
   window.location.hash = `/${page}`
   renderApp()
   expect(await current(title)).toBe(first)
   expect(await screen.findByRole('heading', { name: first })).toBeInTheDocument()
   const length = window.history.length
 
-  const sheet = await openSheet(title)
+  const hub = await openHub(title)
   await waitForSlow(() => expect(depth()).toBe(1))
   events = []
-  await userEvent.click(within(sheet).getByRole('menuitem', { name: pick }))
+  await userEvent.click(within(hub).getByRole('link', { name: new RegExp(`^${pick}`) }))
 
   await waitForSlow(() => expect(window.location.hash).toBe(hash))
-  expect(screen.queryByRole('menu', { name: `Подразделы: ${title}` })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: `Раздел «${title}»` })).not.toBeInTheDocument()
   expect(await screen.findByRole('heading', { name: pick })).toBeInTheDocument()
   expect(await current(title)).toBe(pick)
   // Порядок: шаг назад листа — до перехода. Переход на записи листа в Safari оставлял её state, и лист возвращал назад
@@ -135,15 +138,15 @@ test('Настройки: вкладка и экран — из одного и�
   expect(screen.getByRole('heading', { name: 'Клиника в Tish' })).toBeInTheDocument()
 })
 
-test('«назад» (история браузера) закрывает лист из нижнего меню — раздел не меняется', async () => {
-  window.location.hash = '/stock'
+test('«назад» (история браузера) закрывает страницу раздела — раздел и подраздел не меняются', async () => {
+  window.location.hash = '/patients/booked'
   renderApp()
-  const nav = await screen.findByRole('navigation', { name: 'Разделы' })
-  // Лист из нижнего меню — повторное нажатие на уже открытый раздел (с 2026-12-10)
-  await userEvent.click(within(nav).getByRole('button', { name: /^Склад/ }))
-  expect(screen.getByRole('menu', { name: 'Подразделы: Склад' })).toBeInTheDocument()
+  expect(await current('Пациенты')).toBe('Записаны')
+  // Страница раздела — повторное нажатие на уже открытый раздел внизу (с 2026-12-10)
+  await openHub('Пациенты')
   await waitForSlow(() => expect(depth()).toBe(1))
   window.history.back()
-  await waitForSlow(() => expect(screen.queryByRole('menu', { name: 'Подразделы: Склад' })).not.toBeInTheDocument())
-  expect(window.location.hash).toBe('#/stock')
+  await waitForSlow(() => expect(screen.queryByRole('region', { name: 'Раздел «Пациенты»' })).not.toBeInTheDocument())
+  expect(window.location.hash).toBe('#/patients/booked')
+  expect(await current('Пациенты')).toBe('Записаны')
 })

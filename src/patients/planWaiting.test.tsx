@@ -177,3 +177,23 @@ test('старая ссылка на «План отправлен» (…/comeba
   await waitFor(() => expect(within(cards).getByRole('button', { name: /План есть/ })).toHaveAttribute('aria-pressed', 'true'))
   expect(await screen.findByRole('list', { name: 'Кого вернуть' })).toHaveTextContent('Вымышленный Чолпон')
 })
+
+test('телефон: в листе «Кого позвать» «Все» — первой строкой, «План есть» — за ней (открыт по умолчанию «План есть»)', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: /max-width: (760|640)px/.test(query), addEventListener() {}, removeEventListener() {} }))
+  server.use(
+    http.get('*/api/comebacks', () => HttpResponse.json({ patients: [], planSom: 0, planPatients: 0, noShows: 1, recalls: 2, total: 3, sent: 0, agreed: 0,
+      cancelled: 0 } satisfies Schemas['ComebacksBoard'])),
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+    http.get('*/api/comebacks/plans', ({ request }) => HttpResponse.json(board(new URL(request.url).searchParams))),
+  )
+  window.location.hash = '/patients/comeback'
+  renderApp()
+  const pick = await screen.findByRole('button', { name: /^Кого позвать: / })
+  await userEvent.click(pick)
+  const options = within(screen.getByRole('listbox', { name: 'Кого позвать' })).getAllByRole('option')
+  expect(options[0]).toHaveTextContent(/Все/)
+  expect(options[0]).not.toHaveTextContent(/План/)
+  expect(options[1]).toHaveTextContent(/План есть/)
+  expect(options[1]).toHaveAttribute('aria-selected', 'true')
+})

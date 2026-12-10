@@ -121,7 +121,7 @@ function phone() {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
 }
 
-test('телефон: над страницей — строка «Пациенты · Лист ожидания ▾» (меню слева нет); лист на весь экран — новый адрес и заголовок', async () => {
+test('телефон: над страницей — строка «Пациенты · Лист ожидания ▾» (меню слева нет); страница раздела — новый адрес и заголовок', async () => {
   phone()
   window.location.hash = '/patients/waitlist'
   renderApp()
@@ -129,7 +129,7 @@ test('телефон: над страницей — строка «Пациен�
   expect(screen.getByRole('heading', { name: 'Лист ожидания' })).toBeInTheDocument()
   expect(screen.queryByRole('tablist', { name: 'Списки пациентов' })).not.toBeInTheDocument()
   await userEvent.click(within(bar).getByRole('button', { name: /^Пациенты · Лист ожидания: выбрать подраздел/ }))
-  await userEvent.click(within(await screen.findByRole('menu', { name: 'Подразделы: Пациенты' })).getByRole('menuitem', { name: /^Вопросы/ }))
+  await userEvent.click(within(await screen.findByRole('region', { name: 'Раздел «Пациенты»' })).getByRole('link', { name: /^Вопросы/ }))
   expect(window.location.hash).toBe('#/patients/questions')
   expect(await screen.findByRole('heading', { name: 'Вопросы' })).toBeInTheDocument()
   expect(within(screen.getByRole('navigation', { name: 'Подразделы: Пациенты' })).getByRole('button', { name: /^Пациенты · Вопросы: выбрать подраздел/ })).toBeInTheDocument()

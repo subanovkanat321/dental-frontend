@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { useRequestCount } from '../patients/requestCount'
-import { openClinic, openMine } from '../lib/route'
+import { openClinic, openMine, type Page } from '../lib/route'
 import { isAssistant, seesAllMoney, seesOwnEarnings } from '../lib/roles'
 import { openLink, telegram } from '../lib/telegram'
 import { shortDate, somNumber, todayIn } from '../lib/time'
@@ -13,6 +13,7 @@ import { StoriesRow } from '../stories/StoriesRow'
 import type { StorySet } from '../stories/types'
 import { TIP_CARD_KEY } from '../tips/state'
 import { tipsFor, type Tip } from '../tips/catalog'
+import { newsInSection, tipInSection } from './sectionMatch'
 import './more.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -191,9 +192,10 @@ function dayNumber(date: string): number {
  * правам роли (tips/catalog). Сегодняшний — тот, что сервер разрешил показать сегодня, иначе по дню; «Другой совет» —
  * следующий по кругу. «Показать» — туда, где это делается.
  */
-export function MoreTip({ me }: { me: Me }) {
+export function MoreTip({ me, section }: { me: Me; section?: Page }) {
   const phone = useMedia('(max-width: 760px)')
-  const tips = useMemo(() => tipsFor(me, { phone, telegram: Boolean(telegram()) }, [], []), [me, phone])
+  const tips = useMemo(() => tipsFor(me, { phone, telegram: Boolean(telegram()) }, [], [])
+    .filter((t) => !section || tipInSection(t, section)), [me, phone, section])
   const todayCard = useQuery({ queryKey: TIP_CARD_KEY, queryFn: () => null as string | null, enabled: false, initialData: null, staleTime: Infinity }).data
   const start = useMemo(() => {
     const i = tips.findIndex((t) => t.id === todayCard)
@@ -204,7 +206,7 @@ export function MoreTip({ me }: { me: Me }) {
   const tip = tips[(start + shift) % tips.length]!
   return (
     <section className="more-card-block tip-block" aria-labelledby="more-tip-title">
-      <p className="more-block-kicker"><span aria-hidden="true">💡</span> Совет дня</p>
+      <p className="more-block-kicker"><span aria-hidden="true">💡</span> {section ? 'Совет по разделу' : 'Совет дня'}</p>
       <h2 id="more-tip-title" className="tip-block-title">{tip.title}</h2>
       <p className="tip-block-text">{tip.text}</p>
       <div className="tip-block-actions">
@@ -230,15 +232,15 @@ function TipAction({ tip }: { tip: Tip }) {
  * «Новости Tish» — две последние новости группы врачей: дата, заголовок и начало текста; нажатие раскрывает текст
  * целиком. «Все новости» — остальные из загруженных (до 10). Нет новостей (ещё ничего не отправляли) — блока нет.
  */
-export function TishNews({ me }: { me: Me }) {
-  const news = useTishNews(Boolean(me.doctor)).data?.news?.filter((n) => n.title) ?? []
+export function TishNews({ me, section }: { me: Me; section?: Page }) {
+  const news = useTishNews(Boolean(me.doctor)).data?.news?.filter((n) => n.title && (!section || newsInSection(n, section))) ?? []
   const [all, setAll] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   if (!news.length) return null
   const shown = all ? news : news.slice(0, NEWS_SHOWN)
   return (
     <section className="more-card-block news-block" aria-labelledby="more-news-title">
-      <h2 id="more-news-title" className="more-block-title">Новости Tish</h2>
+      <h2 id="more-news-title" className="more-block-title">{section ? 'Что нового в разделе' : 'Новости Tish'}</h2>
       <ul className="news-list">
         {shown.map((n) => {
           const id = n.id ?? n.title!

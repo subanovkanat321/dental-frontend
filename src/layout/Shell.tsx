@@ -22,6 +22,7 @@ import { ProfileNotice } from './ProfileNotice'
 import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
 import { NavSheet } from './NavSheet'
+import { SectionHub } from './SectionHub'
 import { ClinicSiteCard, ClinicToday, MoreStories, MoreTip, TishNews } from '../more/MoreExtras'
 import { MiniHead, MoreGrid, type MoreTile } from './MoreGrid'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
@@ -85,10 +86,11 @@ function phoneMain(me: Me): readonly Page[] {
 }
 
 /**
- * Разделы нижнего меню телефона, чьи подразделы — плитками, как «Ещё» (2026-12-10, владелец): «Пациенты», «Касса» и у
- * ассистента «Склад». «Настройки» и «Клиника» — строками: там пунктов много и вкладки внутри (layout/NavSheet.tsx).
+ * Разделы нижнего меню телефона, чьи подразделы — страницей раздела на весь экран, как «Ещё» (layout/SectionHub.tsx;
+ * 2026-12-10, владелец: «на всю страницу и заполнить полезным»; до того в тот же день — плитками в листе): «Пациенты»,
+ * «Касса» и у ассистента «Склад». Остальные разделы с подразделами в нижнем меню (платформа) — листом строк (NavSheet).
  */
-const TILE_SECTIONS: ReadonlySet<Page> = new Set(['patients', 'cash', 'stock'])
+const HUB_SECTIONS: ReadonlySet<Page> = new Set(['patients', 'cash', 'stock'])
 
 /** На телефоне внизу помещается 4 раздела и «Ещё»: остальное — в выезжающем меню. */
 const MOBILE_MAIN = 4
@@ -232,6 +234,10 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // Чат «Спросить помощника»: null — закрыт; открывают меню, круглая кнопка и страницы «Помощи» (lib/helpChat.ts)
   const help = useHelpChat()
   const phone = useMedia('(max-width: 760px)')
+  // Страница раздела (телефон): тот же шаг «назад», что у листа (sheet), но на весь экран вместо листа — у «Пациентов»,
+  // «Кассы» и «Склада», пока человек в этом разделе
+  const hub = phone && sheet != null && sheet === page && HUB_SECTIONS.has(sheet) ? sheet : null
+  useHubScroll(hub)
   // UI v2: в нижнем меню телефона — залитые иконки (docs/ui-v2.md); подписи и роли кнопок прежние
   const filled = phone && isUiV2()
   // Компьютер: меню можно свернуть до полосы иконок — расписанию больше места (выбор запоминается).
@@ -460,6 +466,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const nav: NavApi = { openSheet: setSheet, sheet, subs: (key) => subsBy[key] ?? [], active: activeSub, go: goSub, counts, loud, tabsSlot, helpSlot, setHelpSlot,
     openBell: () => setBell(true), unread, openSearch, mini, miniHelpSlot }
   const sheetSection = sheet ? sections.find((s) => s.key === sheet) : undefined
+  const hubSection = hub ? sections.find((s) => s.key === hub) : undefined
   const { name } = useWhoAmI(me)
   const meHead = <><Avatar me={me} size="lg" /><p className="menu-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></p></>
   const openMenu = (which: 'me' | 'help') => {
@@ -547,7 +554,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
                     aria-current={s.key === page ? 'page' : undefined}
                     aria-label={narrow ? (total > 0 ? `${s.title} · ${countLabel(s.key, null, s.title, total).slice(s.title.length + 2)}` : s.title) : undefined}
                     {...(subs.length ? {} : tipOn(s.title))}
-                    {...(sheetable(s.key) && s.key === page ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': sheet === s.key } : {})}
+                    {...(sheetable(s.key) && s.key === page ? { ...(HUB_SECTIONS.has(s.key) ? {} : { 'aria-haspopup': 'menu' as const }), 'aria-expanded': sheet === s.key } : {})}
                     onPointerDown={(e) => { pointer.current = e.pointerType }}
                     onKeyDown={(e) => flyKey(s.key, e)}
                     onClick={(e) => {
@@ -638,11 +645,10 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
             ctx={{ sections, subs: (key) => subsBy[key] ?? [], lean }} />
         </Suspense>
       )}
-      {sheetSection && (
+      {sheetSection && !hub && (
         <NavSheet section={sheetSection} subs={subsBy[sheetSection.key] ?? []} active={activeSub(sheetSection.key)}
           remembered={chosen[sheetSection.key] != null} current={sheetSection.key === page} counts={counts} loud={loud}
           card={subCard} onPick={(sub, tab) => goSub(sheetSection.key, sub, tab)} onClose={closeSheet}
-          tiles={phone && TILE_SECTIONS.has(sheetSection.key)}
           innerOf={(sub) => {
             // Вкладки внутри подраздела (раскрываются «⌄» в листе) — по тем же правам, что на странице; открытая — из адреса
             const at = innerTabInHash(sheetSection.key, sub)
@@ -651,10 +657,14 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
           «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}
-      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{miniTitle != null && <MiniHead title={miniTitle} onBack={backToGrid}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} /><OfflineNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider><PanelModal area={workspace} /></main>
+      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{hub && hubSection ? <>
+          <MiniHead title={hubSection.title} backLabel={`${hubSection.title} — назад к разделу`} onBack={closeSheet}><PhoneSearchButton className="mini-search" /></MiniHead>
+          <SectionHub me={me} section={hubSection} subs={subsBy[hub] ?? []} active={activeSub(hub)} counts={counts} loud={loud}
+            onPick={(sub) => goSub(hub, sub)} onClose={closeSheet} />
+        </> : miniTitle != null && <MiniHead title={miniTitle} onBack={backToGrid}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} hidden={hub != null} /><OfflineNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}<div className="hub-under" hidden={hub != null}>{children}</div></NavContext.Provider><PanelModal area={workspace} /></main>
       {/* «💬 Помощь» — спросить помощника Tish, не уходя с экрана (ИИ по базе знаний; не знает — команде Tish). С 2026-11-30
           и на компьютере — внизу справа (владелец: «в ноуте нету помощи внизу справа»), пункт в меню остаётся */}
-      {me.doctor && HELP_PAGES.includes(page) && !help && (
+      {me.doctor && HELP_PAGES.includes(page) && !help && !hub && (
         <button type="button" className="help-fab" onClick={() => openHelpChat()} aria-label="Помощь: спросить помощника Tish">
           <span aria-hidden="true">💬</span>
         </button>
@@ -693,4 +703,21 @@ function FlyPanel({ top, left, title, onOpen, children }: { top: number; left: n
     </div>,
     document.body,
   )
+}
+
+/**
+ * Страница раздела (SectionHub) открылась — с верха страницы; закрылась — экран раздела там, где его оставили (он под ней
+ * не размонтирован, только спрятан).
+ */
+function useHubScroll(hub: Page | null) {
+  const saved = useRef(0)
+  useLayoutEffect(() => {
+    if (!hub) return
+    saved.current = window.scrollY
+    window.scrollTo(0, 0)
+    return () => {
+      const y = saved.current
+      requestAnimationFrame(() => window.scrollTo(0, y))
+    }
+  }, [hub])
 }
