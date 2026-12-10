@@ -21,6 +21,7 @@ import { UpdateToast } from './pwa/UpdateToast'
 import { closeAtlas, useAtlasRoute } from './atlas/route'
 import { AtlasBoot, Loading } from './layout/Loading'
 import { Welcome } from './welcome/Welcome'
+import { AppReady } from './welcome/ready'
 import { UpdatingScreen } from './layout/OfflineNotice'
 import { PlatformPasswordHint } from './platform/PlatformPasswordHint'
 
@@ -222,8 +223,9 @@ function Screens() {
   }
   return (
     <>
-    {/* Вне Suspense: пока грузится кусок кода приложения, приветствие остаётся на экране, а не сменяется «Загрузкой» */}
-    <Welcome name={me.data.fullName} clinic={me.data.clinic?.brandName} clinicOff={me.data.clinic?.festiveOff} />
+    {/* Вне Suspense: пока грузится кусок кода приложения, приветствие остаётся на экране, а не сменяется «Загрузкой»;
+        уходит, когда открытый раздел на экране (AppReady) и его первые запросы ответили */}
+    <Welcome me={me.data} />
     <Suspense fallback={<Loading className="screen" />}>
       <Shell me={me.data} page={shown} onNavigate={go} onOpenLink={(q) => {
         // 🔔 Уведомление из колокольчика — тот же адрес, что у кнопки бота и push (lib/deepLink)
@@ -235,7 +237,7 @@ function Screens() {
           {(p) => (
             // Предохранитель на раздел: упал один экран — остальное работает
             <ErrorBoundary key={`${p}:${keys[p] ?? 0}`}>
-              <Suspense fallback={<Loading />}>{section(p)}</Suspense>
+              <Suspense fallback={<Loading />}>{section(p)}{p === shown && <AppReady />}</Suspense>
             </ErrorBoundary>
           )}
         </Sections>
