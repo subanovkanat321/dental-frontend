@@ -334,6 +334,10 @@ export const server = setupServer(
   // «Моя улыбка» и «Для вас» на главной: по умолчанию визитов нет; вечернее напоминание о чистке выключено
   http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, clinics: [], checkups: [] } satisfies Schemas['MySmileView'])),
   http.get('*/api/patient/brush-reminder', () => HttpResponse.json({ enabled: false, hour: 21 } satisfies Schemas['BrushReminderView'])),
+  // PDF плана (собирает сервер) — «%PDF-» хватает: окно «Отправить листом» грузит его сразу при открытии
+  http.post('*/api/patients/:id/plan/pdf', () => new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]), {
+    headers: { 'Content-Type': 'application/pdf' },
+  })),
   http.get('*/api/patients/:id/plan/message', () => HttpResponse.json({ text: '', telegram: false } satisfies Schemas['PatientMessage'])),
   // Метки пациентов (V239): по умолчанию у клиники только встроенная «ВИП» (свои тесты — tags/tags.test.tsx)
   http.get('*/api/patient-tags', () => HttpResponse.json([{ id: 1, code: 'VIP', name: 'ВИП', color: 'yellow', position: 10, patients: 0 }] satisfies Schemas['PatientTagsTag'][])),

@@ -12048,6 +12048,72 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/pdf" : {
+      "post" : {
+        "tags" : [ "plan-message-controller" ],
+        "operationId" : "pdf",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanMessageControllerPlanPdfRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/plan/pdf/send" : {
+      "post" : {
+        "tags" : [ "plan-message-controller" ],
+        "operationId" : "sendPdf",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanMessageControllerPlanPdfRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/offers" : {
       "get" : {
         "tags" : [ "plan-offer-controller" ],
@@ -16516,7 +16582,7 @@
     "/api/clinic/agreement/pdf/send" : {
       "post" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "sendPdf",
+        "operationId" : "sendPdf_1",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -24345,7 +24411,7 @@
     "/api/clinic/agreement/pdf" : {
       "get" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "pdf",
+        "operationId" : "pdf_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -36270,6 +36336,20 @@
               "type" : "integer",
               "format" : "int32"
             }
+          }
+        }
+      },
+      "PlanMessageControllerPlanPdfRequest" : {
+        "properties" : {
+          "view" : {
+            "type" : "string",
+            "enum" : [ "STAGES", "TEETH", "PRIORITY" ]
+          },
+          "prices" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
           }
         }
       },

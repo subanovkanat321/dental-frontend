@@ -4596,6 +4596,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/plan/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/plan/pdf/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/plan/offers": {
         parameters: {
             query?: never;
@@ -6445,7 +6477,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["sendPdf"];
+        post: operations["sendPdf_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10523,7 +10555,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf"];
+        get: operations["pdf_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15508,6 +15540,12 @@ export interface components {
             canals?: {
                 [key: string]: number;
             };
+        };
+        PlanMessageControllerPlanPdfRequest: {
+            /** @enum {string} */
+            view?: "STAGES" | "TEETH" | "PRIORITY";
+            prices?: boolean;
+            note?: string;
         };
         PlanOffersSendRequest: {
             /** @enum {string} */
@@ -30770,6 +30808,56 @@ export interface operations {
             };
         };
     };
+    pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlanMessageControllerPlanPdfRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    sendPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlanMessageControllerPlanPdfRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     offers: {
         parameters: {
             query?: never;
@@ -34299,7 +34387,7 @@ export interface operations {
             };
         };
     };
-    sendPdf: {
+    sendPdf_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -40415,7 +40503,7 @@ export interface operations {
             };
         };
     };
-    pdf: {
+    pdf_1: {
         parameters: {
             query?: never;
             header?: never;
