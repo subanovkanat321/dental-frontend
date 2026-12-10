@@ -29,7 +29,8 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       {/* Лампа: кронштейн сверху справа, плафон над лицом пациента */}
       <path className="ws-arm-lamp" d="M262 4h-70q-8 0-8 8v16" />
       {/* Врач стоит за подголовником, на уровне головы пациента (2026-12-10, владелец: «чуть правее») */}
-      <g transform="translate(24 0)">
+      {/* Вложенный svg со сдвигом x, а не transform: transform-box: fill-box у сцены ломает атрибут transform */}
+      <svg x="24" y="0" overflow="visible">
       <g className="ws-dentist">
         {/* Врач у изголовья, лицом к нам: ботинки, халат (шуба) до колен, голова, шапочка, маска, лупы */}
         <ellipse className="ws-shoe" cx="76" cy="209" rx="10" ry="4.5" />
@@ -75,7 +76,7 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
         <path className="ws-eye-line e-sq-r" d="M92.5 69.5q3-3.4 6 0" />
         <path className="ws-eye-line e-wink-r" d="M92.5 68.5q3 2.2 6 0" />
       </g>
-      </g>
+      </svg>
       {/* Кресло сбоку: основание, стойка, сиденье, спинка откинута влево к подголовнику, подножка вправо вниз */}
       <rect className="ws-chair-post" x="203" y="168" width="12" height="38" />
       <rect className="ws-chair" x="170" y="203" width="80" height="9" rx="4.5" />
