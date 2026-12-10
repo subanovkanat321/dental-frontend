@@ -103,17 +103,17 @@ export function ClinicToday({ me }: { me: Me }) {
     ...(all || own ? [{ key: 'money', n: revenue.data ? somNumber(revenue.data.totalSom ?? 0) : '…', label: all ? 'выручка, сом' : 'моя выручка, сом', to: 'cash' }] : []),
   ]
   return (
-    <section className="more-card-block today-card" aria-labelledby="today-title">
-      <button type="button" className="today-head" onClick={() => go('schedule')}>
+    <section className="more-card-block clinic-today-card" aria-labelledby="today-title">
+      <button type="button" className="clinic-today-head" onClick={() => go('schedule')}>
         <span id="today-title" className="more-block-title">Моя клиника сегодня</span>
-        <span className="today-link" aria-hidden="true">Расписание ›</span>
+        <span className="clinic-today-link" aria-hidden="true">Расписание ›</span>
       </button>
-      <div className={`today-stats n${stats.length}`}>
+      <div className={`clinic-today-stats n${stats.length}`}>
         {stats.map((s) => (
-          <button key={s.key} type="button" className={s.hot ? 'today-stat hot' : 'today-stat'} onClick={() => go(s.to)}
+          <button key={s.key} type="button" className={s.hot ? 'clinic-today-stat hot' : 'clinic-today-stat'} onClick={() => go(s.to)}
             aria-label={`${s.n} ${s.label}`}>
-            <span className="today-n">{s.n}</span>
-            <span className="today-label">{s.label}</span>
+            <span className="clinic-today-n">{s.n}</span>
+            <span className="clinic-today-label">{s.label}</span>
           </button>
         ))}
       </div>

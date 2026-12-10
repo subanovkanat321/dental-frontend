@@ -20,24 +20,24 @@
 }
 
 /* «Моя клиника сегодня»: заголовок-ссылка и 3–4 числа в ряд */
-.today-card { gap: 8px; padding-bottom: 10px; }
-.today-head {
+.clinic-today-card { gap: 8px; padding-bottom: 10px; }
+.clinic-today-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; padding: 0; border: 0;
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-.today-link { color: var(--link); font-size: .85rem; font-weight: 500; white-space: nowrap; }
-.today-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -8px; }
-.today-stats.n4 { grid-template-columns: repeat(3, minmax(0, .8fr)) minmax(0, 1.25fr); }
-.today-stat {
+.clinic-today-link { color: var(--link); font-size: .85rem; font-weight: 500; white-space: nowrap; }
+.clinic-today-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -8px; }
+.clinic-today-stats.n4 { grid-template-columns: repeat(3, minmax(0, .8fr)) minmax(0, 1.25fr); }
+.clinic-today-stat {
   display: grid; justify-items: start; gap: 2px; min-height: 56px; padding: 6px 8px; border: 0; border-radius: var(--r-md);
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.today-stat + .today-stat { background: linear-gradient(var(--separator), var(--separator)) left center / 1px 60% no-repeat; }
-.today-stat:active { background: var(--sunken); }
-.today-n { font-size: 1.35rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.today-stat.hot .today-n { color: var(--count-new); }
-.today-label { color: var(--hint); font-size: .78rem; line-height: 1.2; }
-.today-head:focus-visible, .today-stat:focus-visible, .news-item:focus-visible, .news-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.clinic-today-stat + .clinic-today-stat { background: linear-gradient(var(--separator), var(--separator)) left center / 1px 60% no-repeat; }
+.clinic-today-stat:active { background: var(--sunken); }
+.clinic-today-n { font-size: 1.35rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clinic-today-stat.hot .clinic-today-n { color: var(--count-new); }
+.clinic-today-label { color: var(--hint); font-size: .78rem; line-height: 1.2; }
+.clinic-today-head:focus-visible, .clinic-today-stat:focus-visible, .news-item:focus-visible, .news-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* «Совет дня» */
 .tip-block { gap: 6px; }
