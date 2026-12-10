@@ -473,12 +473,7 @@ const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, phot
       {missing && <g className="arch-missing" data-part="missing"><SchemaTooth n={n} w={w * 0.92} d={d * 0.92} outlineOnly /></g>}
       {marks.length > 0 && <g className="arch-marks" mask={`url(#am${uid})`}>{marks}</g>}
       {state === 'CROWN' && <ellipse className="arch-crown-line" data-part="crown" rx={hw * 0.98} ry={hd * 0.98} />}
-      {state === 'IMPLANT' && (
-        <g data-part="implant" className="arch-implant">
-          <circle r={Math.min(w, d) * 0.24} />
-          <path d={hexPath(Math.min(w, d) * 0.12)} />
-        </g>
-      )}
+      {state === 'IMPLANT' && <ImplantScrew w={w} d={d} />}
       {state === 'TREATING' && !parts && <circle className="arch-treat" data-part="treating" r={Math.min(w, d) * 0.16} />}
       {canals && <Orifices n={n} w={w} d={d} endo={canals} />}
       {plan?.includes('other') && <circle className="arch-plan-other" data-part="plan-other" r={Math.min(w, d) * 0.3} />}
@@ -489,10 +484,39 @@ const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, phot
   )
 })
 
-function hexPath(r: number): string {
+/**
+ * Имплант сверху — винт во всю клетку зуба (владелец 2026-12-10: «кружок-мишень непонятен»): головка с шестигранником,
+ * тело сужается к скруглённой верхушке, косые линии резьбы. Коронка над ним — бледной тенью (CSS, data-state=IMPLANT).
+ * По плану — красным (data-plan~=implant), иначе металлом.
+ */
+function ImplantScrew({ w, d }: { w: number; d: number }) {
+  const s = Math.min(w, d)
+  const len = s * 0.92
+  const top = -len / 2, bottom = len / 2
+  const headH = len * 0.18, headW = s * 0.62
+  const b0 = s * 0.25, b1 = s * 0.14 // полуширина тела у головки и у верхушки
+  const y0 = top + headH
+  const body = `M${-b0} ${y0}L${-b1} ${bottom - b1}Q0 ${bottom + b1 * 0.6} ${b1} ${bottom - b1}L${b0} ${y0}Z`
+  const threads = Array.from({ length: 4 }, (_, i) => {
+    const y = y0 + (bottom - b1 - y0) * ((i + 0.6) / 4.4)
+    const k = (y - y0) / (bottom - b1 - y0)
+    const half = b0 + (b1 - b0) * k
+    return `M${-half - 0.35} ${y + 0.45}L${half + 0.35} ${y - 0.45}`
+  }).join('')
+  return (
+    <g data-part="implant" className="arch-implant">
+      <path className="arch-screw" d={body} />
+      <path className="arch-thread" d={threads} />
+      <rect className="arch-screw" x={-headW / 2} y={top} width={headW} height={headH} rx={headH * 0.3} />
+      <path className="arch-thread" d={hexPath(headH * 0.32, top + headH / 2)} />
+    </g>
+  )
+}
+
+function hexPath(r: number, cy = 0): string {
   const pts = Array.from({ length: 6 }, (_, i) => {
     const a = (Math.PI / 3) * i
-    return `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`
+    return `${(r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`
   })
   return `M${pts.join('L')}Z`
 }

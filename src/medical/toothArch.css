@@ -73,8 +73,6 @@
 .arch-glyph[data-state=FILLING] .arch-surf { fill: var(--tooth-filling); }
 .arch-glyph[data-state=TREATING] .arch-surf { fill: var(--tooth-treat); }
 .arch-treat { fill: var(--tooth-treat); stroke: #FFFFFF; stroke-width: .4; }
-.arch-implant circle { fill: var(--tooth-metal); stroke: var(--tooth-metal-line); stroke-width: .35; }
-.arch-implant path { fill: none; stroke: var(--tooth-metal-line); stroke-width: .35; }
 .arch-endo circle { fill: none; stroke: var(--tooth-endo); stroke-width: .38; stroke-dasharray: .55 .4; }
 .arch-endo[data-endo=CANALS_FILLED] circle { fill: var(--tooth-endo); stroke: #FFFFFF; stroke-width: .22; stroke-dasharray: none; }
 
@@ -103,11 +101,16 @@
 .arch-glyph[data-plan~=filling] .arch-filling, .arch-glyph[data-plan~=filling] .arch-surf { fill: var(--tooth-work); opacity: .85; }
 .arch-glyph[data-plan~=crown] .arch-crown-tint { fill: var(--tooth-work); mix-blend-mode: normal; opacity: .4; }
 .arch-glyph[data-plan~=crown] .arch-crown-line { stroke: var(--tooth-work); stroke-width: .6; }
-.arch-glyph[data-plan~=implant] .arch-implant circle { fill: color-mix(in srgb, var(--tooth-work) 30%, var(--tooth-enamel)); stroke: var(--tooth-work); stroke-width: .45; }
-.arch-glyph[data-plan~=implant] .arch-implant path { stroke: var(--tooth-work); }
 .arch-glyph[data-plan~=endo] .arch-endo circle { fill: var(--tooth-work); stroke: #FFFFFF; }
 .arch-glyph[data-plan~=extract] .arch-body { opacity: .4; }
 .arch-plan-extract { fill: none; stroke: var(--tooth-work); stroke-width: .7; stroke-linecap: round; }
 .arch-plan-other { fill: none; stroke: var(--tooth-work); stroke-width: .5; stroke-dasharray: .9 .6; }
 .arch-done circle { fill: var(--tooth-done); }
 .arch-done path { fill: none; stroke: #FFFFFF; stroke-width: .4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Имплант сверху — винт во всю клетку, коронка над ним бледной тенью; по плану — красный */
+.arch-glyph[data-state=IMPLANT] .arch-body { opacity: .35; }
+.arch-screw { fill: var(--tooth-metal); stroke: var(--tooth-metal-line); stroke-width: .3; }
+.arch-thread { fill: none; stroke: var(--tooth-metal-line); stroke-width: .32; stroke-linecap: round; }
+.arch-glyph[data-plan~=implant] .arch-screw { fill: color-mix(in srgb, var(--tooth-work) 28%, var(--tooth-enamel)); stroke: var(--tooth-work); stroke-width: .42; }
+.arch-glyph[data-plan~=implant] .arch-thread { stroke: var(--tooth-work); stroke-width: .38; }

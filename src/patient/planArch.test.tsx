@@ -84,7 +84,11 @@ test('/plan: зубы нарисованы по лечению — 36 канал
   const g46 = glyph(/^Зуб 46 ·/)
   expect(g46).toHaveAttribute('data-state', 'IMPLANT')
   expect(g46).toHaveAttribute('data-plan', 'implant')
-  expect(g46.querySelector('[data-part=implant]')).not.toBeNull()
+  // Имплант сверху — винт (тело, резьба, головка), а не кружок
+  const screw = g46.querySelector('[data-part=implant]')!
+  expect(screw.querySelectorAll('.arch-screw')).toHaveLength(2)
+  expect(screw.querySelector('.arch-thread')).not.toBeNull()
+  expect(screw.querySelector('circle')).toBeNull()
   // Квадратиков плана больше нет — сам зуб показывает лечение
   expect(chart.querySelector('.arch-plan')).toBeNull()
   const legend = within(chart).getByTestId('plan-work-legend')
