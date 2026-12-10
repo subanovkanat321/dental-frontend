@@ -76,3 +76,20 @@ test('кыргызоязычному пациенту — по-кыргызск�
   expect(window.location.search).toBe('?lang=ru')
   expect(window.location.hash).toBe(`#${TOKEN}`)
 })
+
+test('общая ссылка «Отправить все»: все снимки подряд, у каждого «Скачать», сверху «Скачать все» — без имени', async () => {
+  window.history.replaceState(null, '', `/x#${TOKEN}`)
+  server.use(http.get(`*/web/x/${TOKEN}`, () => HttpResponse.json({
+    clinic: 'Стоматология «Тест»', takenOn: '2026-11-20', expiresAt: '2026-12-27T06:00:00Z', pdf: false, lang: 'ru',
+    files: [{ n: 1, takenOn: '2026-11-20', pdf: false }, { n: 2, takenOn: '2026-11-15', pdf: true }],
+  } satisfies Schemas['FileLinksPage'])))
+  render(<XrayPage />)
+  expect(await screen.findByRole('heading', { name: 'Снимки от врача' })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Снимок 1 от 20.11.2026' })).toHaveAttribute('src', `/web/x/${TOKEN}/files/1`)
+  expect(screen.getByRole('heading', { name: 'Документ 2 от 15.11.2026' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Открыть PDF/ })).toHaveAttribute('href', `/web/x/${TOKEN}/files/2`)
+  expect(screen.getByRole('link', { name: 'Скачать: Документ 2 от 15.11.2026' }))
+    .toHaveAttribute('href', `/web/x/${TOKEN}/files/2?download=true&lang=ru`)
+  expect(screen.getByRole('link', { name: '⬇ Скачать все одним архивом' })).toHaveAttribute('href', `/web/x/${TOKEN}/zip?lang=ru`)
+  expect(screen.getByText(/Ссылка действует до 27\.12\.2026/)).toBeInTheDocument()
+})

@@ -409,6 +409,14 @@
 .file-send-qr p { margin: 0; }
 .file-send-qr-plate { width: min(72vw, 280px); aspect-ratio: 1; padding: 12px; border: 1px solid var(--line-strong); border-radius: 16px; background: #fff; display: grid; place-items: center; box-sizing: content-box; }
 .file-send-qr-plate svg { display: block; width: 100%; height: 100%; }
+/* «📤 Отправить все пациенту» (V406 бэкенда): кнопка над списком снимков, в окне — снимки галочками */
+.files-send-all { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; }
+.files-pick { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.files-pick-item { position: relative; width: 100%; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: var(--accent-soft); display: grid; place-items: center; cursor: pointer; opacity: .45; }
+.files-pick-item.on { border-color: var(--accent); opacity: 1; }
+.files-pick-item img { width: 100%; height: 100%; object-fit: cover; }
+.files-pick-check { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: rgba(0, 0, 0, .25); color: #fff; font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
+.files-pick-item.on .files-pick-check { background: var(--accent); }
 .danger-link { color: var(--destructive); justify-self: start; font-size: .85rem; }
 .upload { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .upload .segments { min-width: 260px; }

@@ -4740,6 +4740,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/medical-extract": {
         parameters: {
             query?: never;
@@ -4831,6 +4847,38 @@ export interface paths {
         put?: never;
         post: operations["link_3"];
         delete: operations["revoke_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/files/send-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/files/bundle-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bundleLink"];
+        delete: operations["revokeBundles"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5901,7 +5949,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay_2"];
+        post: operations["pay_3"];
         delete: operations["unpay"];
         options?: never;
         head?: never;
@@ -5965,7 +6013,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay_3"];
+        post: operations["pay_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7476,6 +7524,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/x/{token}/zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["zip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/x/{token}/image": {
         parameters: {
             query?: never;
@@ -7484,6 +7548,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/x/{token}/files/{n}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bundleFile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15867,6 +15947,26 @@ export interface components {
                 [key: string]: number;
             };
         };
+        PatientMoneyControllerPay: {
+            /** Format: int32 */
+            amountSom?: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            /** Format: int64 */
+            firstAppointmentId?: number;
+        };
+        FamilyMoneyControllerApplied: {
+            /** Format: int64 */
+            appointmentId: number;
+            patient?: string;
+            /** Format: int32 */
+            amountSom: number;
+        };
+        FamilyMoneyControllerPaid: {
+            applied?: components["schemas"]["FamilyMoneyControllerApplied"][];
+            /** Format: int32 */
+            leftDebtSom: number;
+        };
         MedicalExtractControllerPeriod: {
             /** Format: date */
             from?: string;
@@ -15944,6 +16044,9 @@ export interface components {
             text?: string;
             /** Format: date-time */
             expiresAt?: string;
+        };
+        FileLinkControllerMany: {
+            fileIds: number[];
         };
         DebtReminderControllerRemind: {
             /** @enum {string} */
@@ -16469,18 +16572,6 @@ export interface components {
             amountSom?: number;
             /** @enum {string} */
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
-        };
-        FamilyMoneyControllerApplied: {
-            /** Format: int64 */
-            appointmentId: number;
-            patient?: string;
-            /** Format: int32 */
-            amountSom: number;
-        };
-        FamilyMoneyControllerPaid: {
-            applied?: components["schemas"]["FamilyMoneyControllerApplied"][];
-            /** Format: int32 */
-            leftDebtSom: number;
         };
         DoctorControllerCreateRequest: {
             fullName?: string;
@@ -17114,6 +17205,8 @@ export interface components {
             /** Format: int32 */
             priceSom?: number;
             discount?: components["schemas"]["AppointmentPaymentsDiscountDraft"];
+            /** Format: int32 */
+            otherDebtsSom?: number;
         };
         AppointmentPaymentsDiscountDraft: {
             /** Format: int32 */
@@ -17341,6 +17434,13 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
         };
+        FileBundlesPageFile: {
+            /** Format: int32 */
+            n: number;
+            /** Format: date */
+            takenOn: string;
+            pdf: boolean;
+        };
         FileLinksPage: {
             clinic?: string;
             /** Format: date */
@@ -17350,6 +17450,7 @@ export interface components {
             pdf: boolean;
             /** @enum {string} */
             lang: "ru" | "ky";
+            files?: components["schemas"]["FileBundlesPageFile"][];
         };
         TelegramConnectControllerConnectStatus: {
             /** @enum {string} */
@@ -19530,6 +19631,8 @@ export interface components {
         };
         FileLinksTarget: {
             telegram: boolean;
+            /** Format: date-time */
+            bundleUntil?: string;
         };
         PatientDuplicatesMatch: {
             patient: components["schemas"]["PatientView"];
@@ -31438,6 +31541,32 @@ export interface operations {
             };
         };
     };
+    pay_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientMoneyControllerPay"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyMoneyControllerPaid"];
+                };
+            };
+        };
+    };
     extract: {
         parameters: {
             query?: never;
@@ -31620,6 +31749,76 @@ export interface operations {
             path: {
                 patientId: number;
                 fileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileLinkControllerMany"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bundleLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileLinkControllerMany"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileLinksLink"];
+                };
+            };
+        };
+    };
+    revokeBundles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
             };
             cookie?: never;
         };
@@ -33582,7 +33781,7 @@ export interface operations {
             };
         };
     };
-    pay_2: {
+    pay_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -33722,7 +33921,7 @@ export interface operations {
             };
         };
     };
-    pay_3: {
+    pay_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -36597,6 +36796,30 @@ export interface operations {
             };
         };
     };
+    zip: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     image: {
         parameters: {
             query?: {
@@ -36606,6 +36829,32 @@ export interface operations {
             header?: never;
             path: {
                 token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    bundleFile: {
+        parameters: {
+            query?: {
+                download?: boolean;
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                token: string;
+                n: number;
             };
             cookie?: never;
         };

@@ -514,3 +514,7 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .sign-question { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 12px; }
 .sign-question legend { padding: 0 4px; font-weight: 600; }
 .sign-question input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--separator); border-radius: 10px; background: var(--page); }
+/* Общая ссылка «Отправить все» (/x, V406 бэкенда): снимки столбиком, у каждого «Скачать» */
+.xray-bundle { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.xray-bundle li { display: grid; gap: 8px; }
+.xray-bundle h2 { margin: 0; font-size: 1rem; font-weight: 600; }

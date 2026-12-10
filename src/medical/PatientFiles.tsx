@@ -8,7 +8,7 @@ import { EmptyState } from '../layout/EmptyState'
 import { shortDate, todayIn } from '../lib/time'
 import { PhotoPick } from '../layout/PhotoPick'
 import { PublicationBlock } from './BeforeAfter'
-import { FileSend } from './FileSend'
+import { FileSend, FilesSendAll } from './FileSend'
 import { isComposite } from './composite'
 import { uploadPatientPdf, uploadPatientPhoto } from './uploadPhoto'
 import { isPdfFile, isPdfView, MAX_PDF_BYTES } from './pdf'
@@ -140,6 +140,8 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
       {compact ? head : <h2>Снимки и фото{count ? <span className="hint"> · {count}</span> : null}</h2>}
       {compact && count > 4 && <p className="hint small">Последние 4 — все в медкарте.</p>}
       {!compact && <p className="hint small">Для лечения — видит только клиника. В соцсети отсюда ничего не уходит.</p>}
+      {/* Все снимки разом — то же окно «Куда / Как», снимки галочками (2026-12-10: врачу с 5–10 рентгенами) */}
+      <FilesSendAll patientId={patientId} files={medical} phone={phone} />
       {medical.length ? (
         <ul className="files">
           {shown.map((f) => (
