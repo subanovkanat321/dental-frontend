@@ -157,8 +157,8 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
         <rect className="ws-skin" x="195" y="128.7" width="11.5" height="4.6" rx="2.3" />
         <rect className="ws-skin" x="195" y="132.8" width="10" height="4.4" rx="2.2" />
         <path className="ws-knuckles" d="M199 124.9h5.6M199 129h6M199 133.1h5" />
-        <path className="ws-thumb-up" d="M191.8 123.5L193.4 113.6" />
-        <path className="ws-knuckles" d="M193.2 119.6q2.2 .8 3.4 2.6" />
+        <path className="ws-thumb-up" d="M192.2 123.5L193.4 116.2" />
+        <path className="ws-knuckles" d="M193.6 120.6q1.8 .7 2.8 2.1" />
       </g>
       <path className="ws-sweat" d="M134 106q-5 8 0 10.5q5-2.5 0-10.5z" />
       <text className="ws-bang" x="166" y="112">!</text>
