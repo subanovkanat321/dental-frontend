@@ -1,4 +1,6 @@
 import { useMedia } from '../lib/useMedia'
+import { useId } from 'react'
+import { FitMore } from '../layout/FitMore'
 import { useTabStrip } from '../layout/tabStrip'
 
 /**
@@ -7,7 +9,7 @@ import { useTabStrip } from '../layout/tabStrip'
  *
  * Телефон (2026-12-10, владелец: вкладки сеткой серых таблеток «трудно заметить»): одной строкой с прокруткой вбок, как
  * вкладки медкарты (layout/tabStrip): выбранная сама выезжает на виду, края гаснут там, где есть ещё вкладки. Компьютер —
- * как раньше.
+ * как раньше. Не влезли — «▾» в конце строки раскрывает все вкладки (tabStrip).
  */
 export function ItemTabs<T extends string>({ label, tabs, value, onChange }: {
   label: string
@@ -16,9 +18,10 @@ export function ItemTabs<T extends string>({ label, tabs, value, onChange }: {
   onChange: (tab: T) => void
 }) {
   const phone = useMedia('(max-width: 760px)')
-  const { ref, more, measure } = useTabStrip(value)
+  const { ref, more, measure, open, toggle, overflow } = useTabStrip(value)
+  const id = useId()
   const list = (
-    <div ref={phone ? ref : undefined} onScroll={phone ? measure : undefined} className="segments tabs item-tabs" role="tablist" aria-label={label}>
+    <div ref={phone ? ref : undefined} onScroll={phone ? measure : undefined} id={id} className="segments tabs item-tabs" role="tablist" aria-label={label}>
       {tabs.map(([key, title]) => (
         <button key={key} type="button" role="tab" aria-selected={value === key} aria-pressed={value === key}
           onClick={() => onChange(key)}>{title}</button>
@@ -27,6 +30,8 @@ export function ItemTabs<T extends string>({ label, tabs, value, onChange }: {
   )
   if (!phone) return list
   return (
-    <div className="item-strip" data-more-start={more.start || undefined} data-more-end={more.end || undefined}>{list}</div>
+    <div className="item-strip tab-strip" data-more-start={(!open && more.start) || undefined} data-more-end={(!open && more.end) || undefined} data-open={open || undefined}>
+      {list}{overflow && <FitMore open={open} onToggle={toggle} controls={id} />}
+    </div>
   )
 }

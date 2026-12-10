@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useBack } from '../lib/back'
+import { FitMore } from '../layout/FitMore'
 import { useTabStrip } from '../layout/tabStrip'
 import { contactPhone } from '../lib/guardian'
 import { shortDate } from '../lib/time'
@@ -104,7 +105,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
     { key: 'files', icon: '📷', full: 'Снимки и фото', short: 'Снимки' },
     { key: 'notes', icon: '📝', full: 'Заметки', short: 'Заметки' },
   ]
-  const { ref: stripRef, more, measure } = useTabStrip(tab)
+  const { ref: stripRef, more, measure, open: tabsOpen, toggle: toggleTabs, overflow: tabsOverflow } = useTabStrip(tab)
 
   return (
     <section className="schedule-main medical">
@@ -124,8 +125,8 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
           {readOnly && <p className="hint">Вы ассистент: медкарту смотрите и загружаете снимки, записи о лечении ведёт врач.</p>}
           {/* Аллергии и важное из анкеты — на виду на любой вкладке */}
           <MedAlerts an={anamnesis.data} compact />
-          <div className="med-tabs-wrap" data-more-start={more.start || undefined} data-more-end={more.end || undefined}>
-            <div ref={stripRef} onScroll={measure} className="segments tabs med-tabs" role="tablist" aria-label="Разделы медкарты">
+          <div className="med-tabs-wrap tab-strip" data-more-start={(!tabsOpen && more.start) || undefined} data-more-end={(!tabsOpen && more.end) || undefined} data-open={tabsOpen || undefined}>
+            <div ref={stripRef} onScroll={measure} id="med-tabs" className="segments tabs med-tabs" role="tablist" aria-label="Разделы медкарты">
               {tabs.map(({ key, icon, full, short, count }) => (
                 <button key={key} type="button" role="tab" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => setTab(key)}
                   aria-label={count ? `${full} · ${count}` : full} title={full}>
@@ -135,6 +136,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
                 </button>
               ))}
             </div>
+            {tabsOverflow && <FitMore open={tabsOpen} onToggle={toggleTabs} controls="med-tabs" />}
           </div>
           {tab === 'teeth' && (
             <>

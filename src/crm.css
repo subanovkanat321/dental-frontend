@@ -482,6 +482,12 @@
    одной строкой с прокруткой вбок, как вкладки медкарты: края гаснут там, где есть ещё вкладки (layout/tabStrip.ts) */
 @media (max-width: 760px) {
   .item-strip { flex: 1 1 100%; width: 100%; min-width: 0; }
+  /* Строка вкладок с «▾» в конце (медкарта, пункты «Настроек» — layout/tabStrip): раскрыли — все вкладки строками, без прокрутки */
+  .tab-strip { display: flex; align-items: center; gap: 2px; }
+  .tab-strip > .segments.tabs { flex: 1 1 auto; min-width: 0; }
+  .tab-strip[data-open] { align-items: flex-start; }
+  html .tab-strip[data-open] > .segments.tabs { flex-wrap: wrap !important; overflow: visible !important; mask-image: none !important; border-radius: 22px !important; }
+  .tab-strip[data-open] > .fit-more { margin-top: 2px; }
   .item-strip[data-more-end] > .item-tabs { mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
   .item-strip[data-more-start] > .item-tabs { mask-image: linear-gradient(to right, transparent, #000 36px); }
   .item-strip[data-more-start][data-more-end] > .item-tabs { mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }

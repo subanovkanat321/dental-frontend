@@ -4,10 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * Строка вкладок на телефоне, прокручиваемая вбок (медкарта, вкладки пункта «Настроек» — settings/ItemTabs): выбранная
  * вкладка сама выезжает в видимую часть (открыли сразу «Заметки» или «WhatsApp» по ссылке — не прячется за краем), а края
  * гаснут там, где есть ещё вкладки (`more` → data-more-start / data-more-end у обёртки, CSS).
+ * Не влезли — в конце строки «▾» (FitMore, владелец 2026-12-10: «не нужно направо уходить, незаметно так»): `open` —
+ * все вкладки строками под ней (data-open у обёртки `.tab-strip`, CSS); выбрали вкладку — строка снова одна.
  */
 export function useTabStrip(active: string) {
   const ref = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState({ start: false, end: false })
+  // Раскрыт для этой вкладки: выбрали другую (в том числе из раскрытого списка) — список сам сворачивается
+  const [openFor, setOpenFor] = useState<string | null>(null)
+  const open = openFor === active
   const measure = useCallback(() => {
     const el = ref.current
     if (!el) return
@@ -31,5 +36,15 @@ export function useTabStrip(active: string) {
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
   }, [measure])
-  return { ref, more, measure }
+  // Свернули — строка снова прокручивается: перемерить края и показать выбранную
+  useEffect(() => {
+    if (open) return
+    const el = ref.current
+    const button = el?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (el && button && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, button.offsetLeft - 24)
+    measure()
+  }, [open, measure])
+  /** «▾» нужна, когда вкладки не влезли в строку (или список уже раскрыт) */
+  const overflow = open || more.start || more.end
+  return { ref, more, measure, open, toggle: () => setOpenFor((o) => (o === active ? null : active)), overflow }
 }
