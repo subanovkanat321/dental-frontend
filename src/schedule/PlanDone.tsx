@@ -65,8 +65,8 @@ function PlanDoneForm({ a, me, steps, primary, onMarked }: {
       planSaved(client, a.patient.id, plan)
       void client.invalidateQueries({ queryKey: ['comebacks'] })
       void client.invalidateQueries({ queryKey: ['dropped'] })
-      // Этап без услуги прайса строку не добавит — подскажем добавить руками
-      const unpriced = steps.filter((s) => stepIds.includes(s.id) && s.serviceTypeId == null).map((s) => s.title ?? 'Этап')
+      // Этап без услуги прайса и без цены строку не добавит — подскажем добавить руками (с ценой — строка с его названием)
+      const unpriced = steps.filter((s) => stepIds.includes(s.id) && s.serviceTypeId == null && !s.priceSom).map((s) => s.title ?? 'Этап')
       // Скидку этапа сервер перенёс в строку услуги приёма (V258), а нет строки с услугой этапа — добавил строку: перечитать
       // приём, иначе в карточке и в оплате оставалась старая цена до повторного открытия (QA 2026-11-24). Новые строки — в итог
       const before = new Set((a.services ?? []).map((l) => l.id))

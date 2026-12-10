@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useState } from 'react'
+import { Fragment, lazy, Suspense, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { ask } from '../lib/confirm'
@@ -33,10 +33,15 @@ import { PlanDiscountForm } from './PlanDiscount'
 import { StepPrice, StepPriceText } from './StepPrice'
 import { fromStep, priceOf, totalsOf, totalText } from './stepDiscount'
 import { CANAL_WORK, canalCount, PLAN_CANALS } from './canals'
+import { PlanBillHint } from './PlanBillHint'
+import { applyUpdatedAppointment } from '../schedule/useAppointmentAction'
 import './plan.css'
 
 type Patient = Schemas['PatientView']
 type Step = Schemas['TreatmentStepView']
+
+// Карточка приёма для «Принять оплату» — лениво: её код большой, а план открывают и без оплаты
+const OpenedAppointment = lazy(() => import('../schedule/OpenedAppointment'))
 
 /**
  * План лечения пациента — сверху зубная формула (PlanTeethPicker): врач нажимает зубы → «Что сделать» (PlanStepSheet:
@@ -54,9 +59,14 @@ type Step = Schemas['TreatmentStepView']
  * @param prefill зуб из карты зубов («В план лечения») — сразу открыть «Что сделать» с этим зубом
  * @param heading заголовок «План лечения» — в медкарте; в строке карточки приёма заголовок уже есть
  * @param sendable false — без «Отправить план пациенту»: в карточке приёма план уходит общим блоком «Отправить пациенту»
+ * @param visitId план открыт в карточке этого приёма: этап ушёл в его счёт — «Принять оплату» не нужна, оплата ниже
+ *
+ * Отметили этап галочкой (2026-12-10): сервер сразу кладёт его цену в счёт сегодняшнего неоплаченного приёма — под этапом
+ * {@link PlanBillHint}: «✓ Добавлено в счёт приёма 14:00 · К оплате: …» и «Принять оплату» (карточка того приёма сразу на
+ * оплате, OpenedAppointment). Сегодня приёма нет — «Нет приёма сегодня — в счёт не добавлено».
  */
-export function TreatmentPlan({ patient, prefill = null, readOnly, heading = true, sendable = true }: {
-  patient: Patient; prefill?: { tooth: number; n: number } | null; readOnly: boolean; heading?: boolean; sendable?: boolean
+export function TreatmentPlan({ patient, prefill = null, readOnly, heading = true, sendable = true, visitId }: {
+  patient: Patient; prefill?: { tooth: number; n: number } | null; readOnly: boolean; heading?: boolean; sendable?: boolean; visitId?: number
 }) {
   const patientId = patient.id
   const client = useQueryClient()
@@ -113,11 +123,24 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
     void client.invalidateQueries({ queryKey: variantsKey(patientId) })
   }
 
+  // Этап, который только что отметили сделанным, и приём, в счёт которого ушла его цена (null — не ушла: приёма сегодня нет)
+  const [billed, setBilled] = useState<{ stepId: number; appointmentId: number | null } | null>(null)
+  const [paying, setPaying] = useState<number | null>(null)
   const toggle = useMutation<Schemas['TreatmentStepView'][], ApiError, Schemas['TreatmentStepView']>({
     mutationFn: (s) => unwrap(api.PUT('/api/patients/{patientId}/plan/{stepId}', {
       params: { path: { patientId, stepId: s.id } }, body: { tooth: s.tooth, title: s.title, priceSom: s.priceSom, stage: s.stage, done: !s.doneAt },
     })),
-    onSuccess: saved,
+    onSuccess: (fresh, s) => {
+      saved(fresh)
+      const now = fresh.find((x) => x.id === s.id)
+      // Деньги приёма поменялись (этап ушёл в счёт или вернулся из него) — свежий приём в расписание и карточку
+      const visit = now?.doneAppointmentId ?? s.doneAppointmentId
+      if (visit != null) {
+        void unwrap(api.GET('/api/appointments/{id}', { params: { path: { id: visit } } }))
+          .then((a) => applyUpdatedAppointment(client, a)).catch(() => undefined)
+      }
+      setBilled(!s.doneAt && now?.doneAt ? { stepId: s.id, appointmentId: now.doneAppointmentId ?? null } : null)
+    },
   })
   const remove = useMutation<Schemas['TreatmentStepView'][], ApiError, number>({
     mutationFn: (stepId) => unwrap(api.DELETE('/api/patients/{patientId}/plan/{stepId}', { params: { path: { patientId, stepId } } })),
@@ -245,6 +268,12 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
                 </>
               )}
             </li>
+            {billed?.stepId === s.id && s.doneAt && (
+              <li className="plan-files-row">
+                <PlanBillHint appointmentId={billed.appointmentId} me={me} here={billed.appointmentId != null && billed.appointmentId === visitId}
+                  onPay={setPaying} />
+              </li>
+            )}
             {filesOf(s.id).length > 0 && (
               <li className="plan-files-row"><StepFiles patientId={patientId} files={filesOf(s.id)} readOnly={readOnly} /></li>
             )}
@@ -255,6 +284,11 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
             )
           })}
         </ul>
+      )}
+      {paying != null && me && (
+        <Suspense fallback={null}>
+          <OpenedAppointment id={paying} me={me} intent="pay" onClose={() => setPaying(null)} />
+        </Suspense>
       )}
       {multi && sum && <p className="plan-variant-sum">Итого по варианту: <b className="num">{sum}</b></p>}
       {toLab && me && (

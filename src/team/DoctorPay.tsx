@@ -6,6 +6,7 @@ import { Loading, Spinner } from '../layout/Loading'
 import { SaveBar } from '../layout/SaveBar'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { useDirty } from '../lib/unsaved'
+import { BankQrField } from '../clinic/BankQrField'
 
 type Pay = Schemas['PayRequisitesDoctorPay']
 
@@ -46,7 +47,11 @@ function PayForm({ doctorId, self, pay }: { doctorId: number; self: boolean; pay
       body.append('file', file)
       return upload(`/api/doctors/${doctorId}/pay/qr`, body)
     },
-    onSuccess: saved,
+    onSuccess: (p) => {
+      saved(p)
+      // Ссылку из картинки QR банка сервер читает сам — «QR банка с суммой» перечитать
+      void client.invalidateQueries({ queryKey: ['doctor-bank-qr', doctorId] })
+    },
   })
   const removeQr = useMutation<Pay, ApiError>({
     mutationFn: () => unwrap(api.DELETE('/api/doctors/{id}/pay/qr', { params: { path: { id: doctorId } } })),
@@ -79,6 +84,8 @@ function PayForm({ doctorId, self, pay }: { doctorId: number; self: boolean; pay
       </p>
       <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Реквизиты сохранены" label="Сохранить реквизиты"
         error={save.error && (save.error.fieldErrors.details ?? save.error.message)} onSave={() => save.mutate()} />
+      {/* Свой QR с суммой нужен, только когда выручку врач берёт сам: иначе пациент платит клинике */}
+      {pay.ownRevenue && <BankQrField doctorId={doctorId} />}
     </div>
   )
 }

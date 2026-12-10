@@ -22,7 +22,7 @@ test('токен — только из /pay/<43 знака>', () => {
 test('/pay/<токен>: QR, клиника, врач и реквизиты — без пациента и суммы', async () => {
   window.history.replaceState(null, '', `/pay/${TOKEN}`)
   server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({
-    clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', details: 'MBANK 0555 123 456 (Айгерим С.)',
+    clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', details: 'MBANK 0555 123 456 (Айгерим С.)', paid: false,
   } satisfies Schemas['PayRequisitesPage'])))
   render(<PayPage />)
   expect(await screen.findByRole('heading', { name: 'QR для оплаты' })).toBeInTheDocument()
@@ -38,4 +38,27 @@ test('QR заменили — ссылка не открывается: попр
   server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({ status: 404 }, { status: 404 })))
   render(<PayPage />)
   expect(await screen.findByRole('alert')).toHaveTextContent('QR не найден или клиника его заменила')
+})
+
+test('ссылка «QR на оплату»: сумма к оплате сейчас и QR банка с ней — без пациента и услуг', async () => {
+  window.history.replaceState(null, '', `/pay/${TOKEN}`)
+  const qr = 'https://app.mbank.kg/qr/#000201010211520480215303417540650000063041234'
+  server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({
+    clinicName: 'Стоматология «Тест»', amountSom: 5000, visitDate: '2026-12-10', bankQr: qr, bankName: 'MBank', paid: false,
+  } satisfies Schemas['PayRequisitesPage'])))
+  render(<PayPage />)
+  expect(await screen.findByRole('heading', { name: /К оплате: 5\s000 сом/ })).toBeInTheDocument()
+  expect(screen.getByText('за приём 10.12')).toBeInTheDocument()
+  expect(await screen.findByRole('img', { name: /К оплате/ })).toHaveAttribute('data-link', qr)
+  expect(screen.getByRole('link', { name: 'Открыть в MBank' })).toHaveAttribute('href', qr)
+})
+
+test('ссылка «QR на оплату» после оплаты — «Оплачено», QR нет', async () => {
+  window.history.replaceState(null, '', `/pay/${TOKEN}`)
+  server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({
+    clinicName: 'Стоматология «Тест»', amountSom: 0, visitDate: '2026-12-10', paid: true,
+  } satisfies Schemas['PayRequisitesPage'])))
+  render(<PayPage />)
+  expect(await screen.findByRole('heading', { name: '✅ Оплачено — спасибо!' })).toBeInTheDocument()
+  expect(screen.queryByRole('img')).not.toBeInTheDocument()
 })

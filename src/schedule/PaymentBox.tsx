@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ask } from '../lib/confirm'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { debtLine } from '../lib/debt'
@@ -30,6 +30,7 @@ import { BirthdayGiftNote } from './BirthdayGiftNote'
 import { prefillDraft, sameDraft, useBirthdayOffer } from '../patients/birthdayGift'
 import { biggestCandidate, useReferralOffers, type Candidate } from '../refer/referral'
 import { NoStackNote, ReferralNote } from '../refer/ReferralNote'
+import { PayQrButton } from './PayQr'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -78,6 +79,12 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   // «Пересчитать» (услуги изменились после оплаты): форма «Изменить оплату» с новой суммой услуг
   const [prefill, setPrefill] = useState<number | undefined>()
   const setView = (v: View) => { setViewState(v); onView?.(v); if (v !== 'edit') setPrefill(undefined) }
+  // «✅ Оплатил — отметить» в окне «QR на оплату»: та же форма оплаты (или доплаты), сразу со способом «Перевод»
+  const [viaQr, setViaQr] = useState(false)
+  const qrMethod: Method | undefined = viaQr ? 'TRANSFER' : undefined
+  const qr = (primary = false) => (
+    <PayQrButton a={a} primary={primary} onPaid={() => { setViaQr(true); setView(a.paidSom != null ? 'extra' : 'edit') }} />
+  )
   const mainClass = quiet ? 'btn' : 'btn primary'
   const history = useQuery({
     queryKey: ['payments', a.id, a.version, a.paidSom],
@@ -88,8 +95,8 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   // Этот приём уже оплачен с аванса — при «Изменить» эти деньги снова доступны (сервер сотрёт прежние платежи)
   const spentHere = (history.data ?? []).filter((e) => e.method === 'ADVANCE').reduce((sum, e) => sum + e.amountSom, 0)
 
-  if (view === 'unpaid') return <Unpaid a={a} onPay={mainOutside ? undefined : () => setView('edit')} primary={!quiet} />
-  if (view === 'extra') return <div className="payment"><ExtraForm a={a} me={me} onCancel={back} /></div>
+  if (view === 'unpaid') return <Unpaid a={a} onPay={mainOutside ? undefined : () => setView('edit')} primary={!quiet} qr={qr()} />
+  if (view === 'extra') return <div className="payment"><ExtraForm a={a} me={me} initialMethod={qrMethod} onCancel={back} /></div>
   if (view === 'rest') return <div className="payment"><RestForm a={a} onCancel={back} /></div>
   if (view === 'refund') return <div className="payment"><RefundForm a={a} refundable={refundableOf(history.data ?? [], a)} onCancel={back} /></div>
   if (view === 'edit' || view === 'bill') {
@@ -98,8 +105,10 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
     if (needParts && history.isPending) return <div className="payment"><Loading /></div>
     return (
       <div className="payment">
+        {/* Регистратура со счётом с кассы открывает сразу форму — QR на сумму счёта здесь же, над ней */}
+        {view === 'edit' && !viaQr && a.paidSom == null && a.chargeSom != null && <div className="pay-qr-row">{qr()}</div>}
         <PayForm a={a} me={me} billOnly={view === 'bill'} parts={needParts ? history.data ?? [] : []} spentHere={spentHere}
-          prefillCost={view === 'edit' ? prefill : undefined} onCancel={back} />
+          prefillCost={view === 'edit' ? prefill : undefined} initialMethod={qrMethod} onCancel={back} />
       </div>
     )
   }
@@ -113,6 +122,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
         </p>
         <p className="hint small">{doctorSide ? 'Регистратура примет оплату — ей пришло сообщение.' : 'Пациент платит здесь — отметьте, как заплатил.'}</p>
         {!mainOutside && <button type="button" className={mainClass} data-pay-main onClick={() => setView('edit')}>Принять оплату</button>}
+        {qr()}
       </div>
     )
   }
@@ -177,6 +187,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
         <button type="button" className={mainClass} onClick={() => setView('rest')}>Указать стоимость и принять остаток</button>
       )}
       {debt && !mainOutside && <button type="button" className={mainClass} data-pay-main onClick={() => setView('extra')}>Принять доплату</button>}
+      {debt && qr()}
     </div>
   )
 }
@@ -308,7 +319,7 @@ function PromoField({ a, me, onDiscount }: { a: Appointment; me: Me; onDiscount:
   )
 }
 
-function Unpaid({ a, onPay, primary }: { a: Appointment; onPay?: () => void; primary: boolean }) {
+function Unpaid({ a, onPay, primary, qr }: { a: Appointment; onPay?: () => void; primary: boolean; qr?: ReactNode }) {
   const action = useAppointmentAction(a)
   const [prepaid, setPrepaid] = useState(false)
   const [note, setNote] = useState('')
@@ -328,6 +339,7 @@ function Unpaid({ a, onPay, primary }: { a: Appointment; onPay?: () => void; pri
           {/* Всё про оплату — в одном месте (2026-11-21): «Принять оплату» (вся сумма, частями, в долг — в форме),
               под ней — без оплаты: «Бесплатно» и «Оплачено заранее» */}
           {onPay && <button type="button" className={primary ? 'btn primary' : 'btn'} data-pay-main disabled={action.isPending} onClick={onPay}><span aria-hidden="true">💰</span> Принять оплату</button>}
+          {qr}
           <span className="payment-unpaid-links">
             <span className="hint small">Без оплаты:</span>
             <button type="button" className="link" disabled={action.isPending} onClick={free}>Бесплатно</button>
@@ -364,10 +376,12 @@ const SPLIT_LABEL: Record<Method, string> = { CASH: 'Наличными, сом'
  * 3) чем заплатил: наличные, перевод, карта или «разными способами» — сумма по каждому.
  * Одна сумма вводится один раз: «всё сразу» — оплачено = стоимость; части считаются от «заплатил».
  */
-function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillCost, onCancel }: {
+function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillCost, initialMethod, onCancel }: {
   a: Appointment
   me: Me
   billOnly: boolean
+  /** Способ по умолчанию: после «QR на оплату» — «Перевод» */
+  initialMethod?: Method
   parts: Entry[]
   /** «Пересчитать»: стоимость — новая сумма услуг (как «Подставить»), а не прежняя из оплаты */
   prefillCost?: number
@@ -419,7 +433,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const [paidNow, setPaidNow] = useState(hadDebt ? String(a.paidSom ?? '') : '')
   const [due, setDue] = useState(a.dueOn ?? '')
   const startSplit = initialParts.length > 1
-  const [how, setHow] = useState<How>(startSplit ? 'SPLIT' : a.paymentMethod ?? 'CASH')
+  const [how, setHow] = useState<How>(startSplit ? 'SPLIT' : initialMethod ?? a.paymentMethod ?? 'CASH')
   const [split, setSplit] = useState<Split>(() => {
     if (!startSplit) return NO_SPLIT
     const sums = { ...NO_SPLIT }
@@ -671,12 +685,12 @@ function TagDiscountNote({ offer, fits, canGive, max, discount, onApply }: {
 }
 
 /** Доплата долга: сумма (не больше долга; под полем — «Весь долг» и «Половина») и способ. */
-function ExtraForm({ a, me, onCancel }: { a: Appointment; me: Me; onCancel: () => void }) {
+function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me; initialMethod?: Method; onCancel: () => void }) {
   const action = useAppointmentAction(a)
   const advance = useAdvanceFor(a, me, 0)
   const [amount, setAmount] = useState(String(a.debtSom))
   // Прошлый платёж был с аванса, а он кончился — по умолчанию наличные
-  const [method, setMethod] = useState<Method>(a.paymentMethod && a.paymentMethod !== 'ADVANCE' ? a.paymentMethod : 'CASH')
+  const [method, setMethod] = useState<Method>(initialMethod ?? (a.paymentMethod && a.paymentMethod !== 'ADVANCE' ? a.paymentMethod : 'CASH'))
   return (
     <form className="pay-form" aria-label="Доплата" onSubmit={(e) => {
       e.preventDefault()
