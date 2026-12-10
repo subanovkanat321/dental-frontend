@@ -148,7 +148,9 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
     } catch {
       /* нет захвата */
     }
-    drag.current = { id: e.pointerId, start: n, set: [n], add: !(multi && picked.includes(n)) }
+    // С выбранного зуба ведут — снимать; но если выбран только он (нажали и повели дальше) — добавлять соседние
+    const only = picked.length === 1 && picked[0] === n
+    drag.current = { id: e.pointerId, start: n, set: [n], add: only || !(multi && picked.includes(n)) }
   }
   const onMove = (e: ReactPointerEvent) => {
     const d = drag.current

@@ -142,13 +142,19 @@ test('дуга: нажали зуб — тот же редактор зуба, �
   expect(tooth(26)).toHaveClass('active')
 })
 
-test('дуга: в «Несколько зубов» провели пальцем по зубам — выбраны они, общее действие одним запросом', async () => {
+test('дуга: нажали зуб и провели пальцем по соседним — выбраны они, общее действие одним запросом', async () => {
   archView()
   const batches = backend()
   open()
-  // Проведение пальцем — только в «Несколько зубов» (2026-12-03): без него палец на дуге листает страницу
-  await userEvent.click(await screen.findByRole('button', { name: /Несколько зубов/ }))
   const start = await screen.findByRole('button', { name: /^Зуб 24:/ })
+  // Пока ничего не выбрано, палец на дуге листает страницу — проведение не выбирает
+  fireEvent.pointerDown(tooth(22), { pointerId: 9, pointerType: 'touch' })
+  fireEvent.pointerMove(tooth(23), { pointerId: 9, pointerType: 'touch' })
+  fireEvent.pointerUp(tooth(23), { pointerId: 9, pointerType: 'touch' })
+  expect(tooth(23)).not.toHaveClass('picked')
+  // Нажали первый зуб — выбор начат, от него ведём пальцем (2026-12-10: без кнопки «Несколько зубов»)
+  await userEvent.click(start)
+  expect(screen.getByRole('form', { name: 'Зуб 24' })).toBeInTheDocument()
   fireEvent.pointerDown(start, { pointerId: 1, pointerType: 'touch' })
   fireEvent.pointerMove(tooth(25), { pointerId: 1, pointerType: 'touch' })
   fireEvent.pointerMove(tooth(26), { pointerId: 1, pointerType: 'touch' })
@@ -156,7 +162,6 @@ test('дуга: в «Несколько зубов» провели пальце
   expect(tooth(26)).toHaveClass('picked')
   fireEvent.pointerUp(tooth(26), { pointerId: 1, pointerType: 'touch' })
   fireEvent.click(tooth(26)) // «нажатие» после отпускания пальца — не снимает выбор
-  expect(screen.getByRole('button', { name: /Несколько зубов/ })).toHaveAttribute('aria-pressed', 'true')
   for (const n of [24, 25, 26]) expect(tooth(n)).toHaveAttribute('aria-pressed', 'true')
   expect(tooth(27)).toHaveAttribute('aria-pressed', 'false')
   expect(screen.getByText('Отмечено ·').parentElement).toHaveTextContent('Отмечено · 3')
@@ -189,7 +194,7 @@ test('дуга: «Быстро: …» — сторона, передние, же
   expect(screen.getByText('Отмечено ·').parentElement).toHaveTextContent('Отмечено · 0')
 })
 
-test('дуга: клавиатура — Tab на дугу, стрелки по дуге, Пробел открывает зуб; в «Несколько» — отмечает', async () => {
+test('дуга: клавиатура — Tab на дугу, стрелки по дуге, Пробел открывает зуб; второй зуб — к выбору, ещё раз — снять', async () => {
   archView()
   backend()
   open()
@@ -206,12 +211,13 @@ test('дуга: клавиатура — Tab на дугу, стрелки по 
   expect(tooth(28)).toHaveFocus()
   await userEvent.keyboard(' ')
   expect(screen.getByRole('form', { name: 'Зуб 28' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: /Несколько зубов/ }))
   tooth(28).focus()
   await userEvent.keyboard('{ArrowLeft} ')
   expect(tooth(27)).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('region', { name: 'Действия с выбранными зубами' })).toBeInTheDocument()
   await userEvent.keyboard(' ')
   expect(tooth(27)).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('form', { name: 'Зуб 28' })).toBeInTheDocument()
 })
 
 test('дуга: ассистент — нажать можно, выделять пальцем и «Быстро» нельзя', async () => {

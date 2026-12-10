@@ -10,7 +10,7 @@ import { stateText, surfacesText, visitToothText } from './toothStates'
 import { medTab } from '../test/fixtures'
 import { server } from '../test/server'
 
-// Поверхности зуба (V161), «Несколько» и «На весь экран» в медкарте. Пациент вымышленный
+// Поверхности зуба (V161), выбор нескольких зубов и «На весь экран» в медкарте. Пациент вымышленный
 type Tooth = Schemas['ToothView']
 type Step = Schemas['TreatmentStepView']
 
@@ -108,15 +108,48 @@ test('поверхности: выбрать в кружке → «МО» в т�
   expect(calls.put[1]).toEqual({ number: 36, state: 'CROWN', surfaces: [], endo: 'NONE' })
 })
 
-test('«Несколько»: отметить зубы галочками → одно состояние всем и «В план лечения» одним запросом', async () => {
+test('выбор зубов без отдельной кнопки: 1 зуб — его карточка, 2 — общая панель, ещё раз — снять; Esc — снять всё', async () => {
+  backend([{ number: 16, state: 'CARIES', surfaces: ['O'] }])
+  open()
+  // Кнопки «Несколько зубов» больше нет (владелец 2026-12-10)
+  expect(await screen.findByRole('button', { name: /^Зуб 16: Кариес/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Несколько/ })).not.toBeInTheDocument()
+  expect(screen.getByText(/нажмите несколько — поставите им одно состояние/)).toBeInTheDocument()
+  // Один зуб — карточка этого зуба: состояние, поверхности, история
+  await userEvent.click(screen.getByRole('button', { name: /^Зуб 16: Кариес/ }))
+  const editor = screen.getByRole('form', { name: 'Зуб 16' })
+  expect(within(editor).getByRole('button', { name: /Кариес/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: /^Зуб 16: Кариес/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByRole('region', { name: 'Действия с выбранными зубами' })).not.toBeInTheDocument()
+  // «＋ Ещё зуб» — к карте, выбор остаётся
+  await userEvent.click(within(editor).getByRole('button', { name: '＋ Ещё зуб' }))
+  expect(screen.getByRole('form', { name: 'Зуб 16' })).toBeInTheDocument()
+  // Второй зуб — общая панель вместо карточки
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 26: Здоров' }))
+  expect(screen.queryByRole('form', { name: 'Зуб 16' })).not.toBeInTheDocument()
+  const panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
+  expect(within(panel).getByRole('heading')).toHaveTextContent('Выбрано зубов: 2')
+  expect(within(within(panel).getByRole('list', { name: 'Выбранные зубы' })).getAllByRole('listitem').map((li) => li.textContent?.replace('✕', '')))
+    .toEqual(['16', '26'])
+  // Ещё раз на выбранный — снят; остался один — снова его карточка
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 26: Здоров' }))
+  expect(screen.getByRole('button', { name: 'Зуб 26: Здоров' })).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('form', { name: 'Зуб 16' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /^Зуб 16: Кариес/ }))
+  expect(screen.queryByRole('form', { name: 'Зуб 16' })).not.toBeInTheDocument()
+  // Esc — снять весь выбор
+  for (const n of [11, 21]) await userEvent.click(screen.getByRole('button', { name: `Зуб ${n}: Здоров` }))
+  expect(screen.getByRole('region', { name: 'Действия с выбранными зубами' })).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('region', { name: 'Действия с выбранными зубами' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Зуб 11: Здоров' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('несколько зубов: галочки → одно состояние всем и «В план лечения» одним запросом; после — выбор с нуля', async () => {
   const calls = backend()
   open()
-  await userEvent.click(await screen.findByRole('button', { name: /Несколько/ }))
-  expect(screen.getByRole('button', { name: /Несколько/ })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('status')).toHaveTextContent('Нажмите зубы')
-  for (const n of [26, 16, 36]) await userEvent.click(screen.getByRole('button', { name: `Зуб ${n}: Здоров` }))
-  // Нажатие не открывает редактор одного зуба — только галочка
-  expect(screen.queryByRole('form', { name: 'Зуб 36' })).not.toBeInTheDocument()
+  for (const n of [26, 16, 36]) await userEvent.click(await screen.findByRole('button', { name: `Зуб ${n}: Здоров` }))
+  expect(screen.queryByRole('form', { name: /^Зуб / })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Зуб 16: Здоров' })).toHaveAttribute('aria-pressed', 'true')
   const panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
   expect(within(panel).getByRole('heading')).toHaveTextContent('Выбрано зубов: 3')
@@ -137,12 +170,10 @@ test('«Несколько»: отметить зубы галочками → �
   await medTab('План лечения')
   expect(await screen.findByRole('list', { name: 'Этапы лечения' })).toHaveTextContent('16 · Пломба')
   await medTab('Зубы')
-  // Вернулись на «Зубы» — режим «Несколько» включаем заново
-  await userEvent.click(await screen.findByRole('button', { name: /Несколько/ }))
 
   // Снова выбрать и поставить «Кариес» с поверхностью О всем
   // В плане теперь есть этапы — в подписи зуба «по плану»
-  for (const n of [16, 26]) await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Зуб ${n}: Здоров`) }))
+  for (const n of [16, 26]) await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^Зуб ${n}: Здоров`) }))
   const again = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
   await userEvent.click(within(again).getByRole('button', { name: /Кариес/ }))
   await userEvent.click(within(within(again).getByRole('group', { name: 'Поверхности выбранных зубов' }))
@@ -150,15 +181,31 @@ test('«Несколько»: отметить зубы галочками → �
   await userEvent.click(within(again).getByRole('button', { name: 'Поставить всем: кариес' }))
   await waitFor(() => expect(calls.batch).toEqual([{ numbers: [16, 26], state: 'CARIES', surfaces: ['O'] }]))
   expect(await screen.findByRole('button', { name: /^Зуб 26: Кариес \(О\)/ })).toBeInTheDocument()
-  // После действия режим выключается
-  expect(screen.getByRole('button', { name: /Несколько/ })).toHaveAttribute('aria-pressed', 'false')
+  // Поставили — выбор снят: следующее нажатие открывает один зуб, а не копит к прошлым
+  expect(screen.queryByRole('region', { name: 'Действия с выбранными зубами' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Зуб 16: Кариес/ })).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 11: Здоров' }))
+  expect(screen.getByRole('form', { name: 'Зуб 11' })).toBeInTheDocument()
 })
 
-test('«Несколько»: каналы — «Не менять» по умолчанию, «Нет» снимает, «Пульпа удалена» ставит всем', async () => {
+test('один зуб: «Сохранить» — выбор снят, следующий зуб открывается один', async () => {
+  const calls = backend()
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: 'Зуб 36: Здоров' }))
+  const editor = screen.getByRole('form', { name: 'Зуб 36' })
+  await userEvent.click(within(editor).getByRole('button', { name: /Коронка/ }))
+  await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
+  await waitFor(() => expect(calls.put).toHaveLength(1))
+  await waitFor(() => expect(screen.queryByRole('form', { name: 'Зуб 36' })).not.toBeInTheDocument())
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 46: Здоров' }))
+  expect(screen.getByRole('form', { name: 'Зуб 46' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Действия с выбранными зубами' })).not.toBeInTheDocument()
+})
+
+test('несколько зубов: каналы — «Не менять» по умолчанию, «Нет» снимает, «Пульпа удалена» ставит всем', async () => {
   const calls = backend([{ number: 16, state: 'FILLING', surfaces: ['O'], endo: 'CANALS_FILLED' }])
   open()
-  await userEvent.click(await screen.findByRole('button', { name: /Несколько/ }))
-  for (const n of [16, 26]) await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Зуб ${n}: `) }))
+  for (const n of [16, 26]) await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^Зуб ${n}: `) }))
   let panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
   await userEvent.click(within(panel).getByRole('button', { name: /Лечится/ }))
   await userEvent.click(within(within(panel).getByRole('group', { name: 'Каналы для всех выбранных' })).getByRole('button', { name: 'Нет' }))
@@ -166,7 +213,6 @@ test('«Несколько»: каналы — «Не менять» по умо
   await waitFor(() => expect(calls.batch).toEqual([{ numbers: [16, 26], state: 'TREATING', surfaces: [], endo: 'NONE' }]))
   expect(await screen.findByRole('button', { name: /^Зуб 16: Лечится$/ })).toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('button', { name: /Несколько/ }))
   for (const n of [16, 26]) await userEvent.click(screen.getByRole('button', { name: new RegExp(`^Зуб ${n}: `) }))
   panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
   await userEvent.click(within(panel).getByRole('button', { name: /Лечится/ }))
@@ -176,18 +222,29 @@ test('«Несколько»: каналы — «Не менять» по умо
   expect(await screen.findByRole('button', { name: /^Зуб 26: Лечится, пульпа удалена/ })).toBeInTheDocument()
 })
 
-test('«Снять выбор» и ассистент: без «Несколько», но «На весь экран» есть', async () => {
+test('ассистент: нажатие — зуб с историей, один; несколько не выбрать; «На весь экран» есть', async () => {
   backend([{ number: 16, state: 'CARIES', surfaces: ['O'] }])
   open(true)
   expect(await screen.findByRole('button', { name: /^Зуб 16: Кариес \(О\)/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Несколько/ })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: '⛶ На весь экран' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'На весь экран' })).toBeEnabled()
+  await userEvent.click(screen.getByRole('button', { name: /^Зуб 16: Кариес/ }))
+  expect(screen.getByRole('group', { name: 'Зуб 16' })).toBeInTheDocument()
+  // Второй зуб заменяет первый — общей панели у ассистента нет
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 26: Здоров' }))
+  expect(screen.queryByRole('group', { name: 'Зуб 16' })).not.toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'Зуб 26' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Действия с выбранными зубами' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('form', { name: 'Зуб 26' })).not.toBeInTheDocument()
+  // Ещё раз — закрыть
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 26: Здоров' }))
+  expect(screen.queryByRole('group', { name: 'Зуб 26' })).not.toBeInTheDocument()
 })
 
 test('«На весь экран»: крупная карта без имени и заметок, нажать зуб — подпись; закрыть Esc и ✕', async () => {
   backend([{ number: 16, state: 'CARIES', surfaces: ['M', 'O'], note: 'рабочая заметка' }])
   open()
-  const button = await screen.findByRole('button', { name: '⛶ На весь экран' })
+  const button = await screen.findByRole('button', { name: 'На весь экран' })
   await waitFor(() => expect(button).toBeEnabled())
   await userEvent.click(button)
   const full = screen.getByRole('dialog', { name: 'Карта зубов на весь экран' })
@@ -212,7 +269,7 @@ test('«На весь экран»: крупная карта без имени 
   // Медкарта под слоем осталась
   expect(screen.getByRole('heading', { name: 'Медкарта · Вымышленная Пациентка' })).toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('button', { name: '⛶ На весь экран' }))
+  await userEvent.click(screen.getByRole('button', { name: 'На весь экран' }))
   await userEvent.click(screen.getByRole('button', { name: 'Закрыть «На весь экран»' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

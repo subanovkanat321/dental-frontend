@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Fold } from '../layout/Fold'
@@ -49,10 +49,11 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
   })
   // Шаг «Зубы» (по шагам) — формула сразу, без «＋ Отметить зуб»
   const [picking, setPicking] = useState(openFold && !readOnly)
-  const [open, setOpen] = useState<number | null>(null)
-  // «Несколько»: отметить сразу несколько зубов одним действием
-  const [multi, setMulti] = useState(false)
+  // Выбор — всегда «несколько», как в медкарте (2026-12-10): один зуб — его карточка, два и больше — общая панель
   const [picked, setPicked] = useState<number[]>([])
+  const open = picked.length === 1 ? picked[0]! : null
+  const multi = picked.length > 1
+  const boxRef = useRef<HTMLDivElement>(null)
   const [full, setFull] = useState(false)
   const [view] = useTeethView()
   // Что сейчас на карте пациента — подсказка в редакторе («На карте: кариес») и «На весь экран»; тот же ключ, что у медкарты
@@ -60,7 +61,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
     queryKey: ['teeth', patientId],
     queryFn: () => unwrap(api.GET('/api/patients/{patientId}/teeth', { params: { path: { patientId: patientId } } })),
     // Сменный прикус: какие зубы ещё молочные — по карте, поэтому и при выборе зуба
-    enabled: patientId != null && (open != null || full || picking),
+    enabled: patientId != null && (full || picking),
     retry: false,
   })
   const many = useMutation<VisitTooth[], ApiError, { state: ToothState; surfaces: Surface[]; endo?: ToothEndo }>({
@@ -74,12 +75,15 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
     mutationFn: (number) => unwrap(api.DELETE('/api/appointments/{id}/teeth/{number}', { params: { path: { id: a.id, number } } })),
     onSuccess: (fresh) => saved(fresh),
   })
-  // Долгое нажатие (телефон) или правая кнопка (компьютер) на зубе — сразу режим «Несколько зубов» с этим зубом
+  // Долгое нажатие (телефон) или правая кнопка (компьютер) на зубе — то же, что нажатие: добавить к выбору или снять
   const longPress = useLongPress()
   if (teeth.error || !teeth.data) return null
   const marked = teeth.data
   if (readOnly && marked.length === 0) return null
   const byNumber = new Map(marked.map((t) => [t.number, t]))
+  const fullButton = (
+    <button type="button" className="btn small chart-full" onClick={() => setFull(true)} aria-label="На весь экран" title="На весь экран — показать пациенту">⛶</button>
+  )
   // Прикус — как на карте зубов в медкарте: выбранный у пациента или по возрасту (V163)
   const dentition = dentitionOf(a.patient)
 
@@ -88,30 +92,34 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
     // Карта зубов и история пациента изменились на сервере — перечитать, где открыты
     void client.invalidateQueries({ queryKey: ['teeth', patientId] })
     void client.invalidateQueries({ queryKey: ['teeth-history', patientId] })
-    setOpen(null)
+    // Сохранили — выбор с нуля: следующий зуб не добавится к прошлым
     setPicking(false)
-    setMulti(false)
     setPicked([])
   }
   const cancelPicking = () => {
     setPicking(false)
-    setMulti(false)
     setPicked([])
     many.reset()
   }
 
-  const tapTooth = (n: number) => (multi ? setPicked(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n]) : setOpen(open === n ? null : n))
+  const tapTooth = (n: number) => {
+    if (picked.length < 2) many.reset()
+    setPicked(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n])
+  }
+  /** «＋ Ещё зуб» из карточки зуба: к формуле, выбор остаётся. */
+  const backToChart = () => {
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    boxRef.current?.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+  }
   const archInfo = (n: number): ArchInfo => {
     const t = byNumber.get(n)
     const state = t?.state
     return { state: state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : 'не отмечен'}` }
   }
-  // Провели пальцем по зубам или «Быстро: …» — режим «Несколько зубов» с этими зубами
+  // Провели пальцем по зубам, подержали палец или «Быстро: …» — добавить к выбору (add false — снять)
   const sweep = (numbers: number[], add: boolean) => {
-    if (!multi) many.reset()
-    setMulti(true)
-    const base = multi ? picked : []
-    setPicked(add ? [...base, ...numbers.filter((n) => !base.includes(n))] : base.filter((n) => !numbers.includes(n)))
+    if (picked.length < 2) many.reset()
+    setPicked(add ? [...picked, ...numbers.filter((n) => !picked.includes(n))] : picked.filter((n) => !numbers.includes(n)))
   }
 
   const tooth = (n: number) => {
@@ -124,8 +132,8 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
     const isPicked = picked.includes(n)
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state ?? 'HEALTHY'}
-        aria-label={`Зуб ${n}: ${label}`} aria-pressed={multi ? isPicked : open === n}
-        {...longPress(() => sweep([n], !(multi && picked.includes(n))))} onClick={() => tapTooth(n)}>
+        aria-label={`Зуб ${n}: ${label}`} aria-pressed={isPicked}
+        {...longPress(() => sweep([n], !isPicked))} onClick={() => tapTooth(n)}>
         {isPicked && <span aria-hidden="true" className="tooth-check">✓</span>}
         <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} />
       </button>
@@ -136,19 +144,14 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
     // Зубов ещё нет — нажали «Зубы · не отмечены» затем, чтобы отметить: сразу формула (как «＋ Отметить зуб»), без второго нажатия
     <Fold title="Зубы" label="Зубы этого приёма" meta={marked.length ? marked.map((t) => t.number).join(', ') : 'не отмечены'} defaultOpen={openFold}
       onToggle={(opened) => { if (opened && !readOnly && marked.length === 0 && open == null) setPicking(true) }}>
-    <div className="visit-teeth">
-      {patientId != null && (
-        <div className="chart-head">
-          <button type="button" className="btn small" onClick={() => setFull(true)}>⛶ На весь экран</button>
-        </div>
-      )}
+    <div className="visit-teeth" ref={boxRef}>
       {marked.length > 0 && (
         <ul className="marked-teeth" aria-label="Отмеченные зубы приёма">
           {marked.map((t) => (
             <li key={t.number} className="line-edit">
               <span>{visitToothText(t)}</span>
               {!readOnly && (
-                <EditButton label={`Изменить зуб ${t.number}`} onClick={() => { setPicking(true); setOpen(t.number) }} />
+                <EditButton label={`Изменить зуб ${t.number}`} onClick={() => { many.reset(); setPicking(true); setPicked([t.number]) }} />
               )}
               {!readOnly && (
                 <button type="button" className="link" aria-label={`Убрать зуб ${t.number} из приёма`} disabled={unmark.isPending}
@@ -159,41 +162,47 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
         </ul>
       )}
       {unmark.error && <p className="error" role="alert">{unmark.error.message}</p>}
-      {!readOnly && !picking && open == null && (
-        <button type="button" className="btn" onClick={() => setPicking(true)}>{marked.length ? '＋ Ещё зуб' : '＋ Отметить зуб'}</button>
+      {/* Формула закрыта — «На весь экран» значком рядом с кнопкой; открыта — в её шапке */}
+      {!readOnly && !picking && (
+        <div className="chart-head">
+          <button type="button" className="btn" onClick={() => setPicking(true)}>{marked.length ? '＋ Ещё зуб' : '＋ Отметить зуб'}</button>
+          {patientId != null && fullButton}
+        </div>
       )}
-      {!readOnly && picking && open == null && (
+      {readOnly && patientId != null && <div className="chart-head">{fullButton}</div>}
+      {!readOnly && picking && (
         <>
           <div className="chart-head">
-            <p className="hint small">{multi ? 'Отметьте галочками зубы, которые лечили.' : 'Нажмите зуб, который лечили; подержите палец на зубе — выбрать несколько. Номера — FDI, как на карте зубов.'}</p>
-            <button type="button" className="btn small" aria-pressed={multi}
-              onClick={() => { setMulti(!multi); setPicked([]); many.reset() }}>{multi ? '☑' : '☐'} Несколько зубов</button>
+            <p className="hint small">{multi ? 'Отмечено ✓ — поставьте им одно состояние ниже.' : 'Нажмите зуб, который лечили, — или несколько зубов: им можно поставить одно состояние.'}</p>
             <TeethViewSwitch />
+            {patientId != null && fullButton}
           </div>
           {view === 'arch' ? (
-            <ToothArch dentition={dentition} teeth={chart.data} info={archInfo} picked={picked} active={open} multi={multi} onTap={tapTooth}
+            // Проведение пальцем — когда выбор начат: с пустым выбором палец листает страницу
+            <ToothArch dentition={dentition} teeth={chart.data} info={archInfo} picked={picked} active={open} multi={picked.length > 0} onTap={tapTooth}
               onSweep={sweep} />
           ) : (
             <ToothFormula className="visit-formula" render={tooth} dentition={dentition} teeth={chart.data} />
           )}
           {multi && (
-            <MultiToothPanel key={picked.length === 0 ? 'empty' : 'picked'} numbers={picked} states={STATES} patientId={patientId}
+            <MultiToothPanel numbers={picked} states={STATES} patientId={patientId}
               onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}
               onClear={() => { setPicked([]); many.reset() }}
               onToggle={(n) => setPicked(picked.filter((x) => x !== n))}
               // «＋ Услуга на выбранные» — строкой в «Услуги» приёма (права те же, что у «＋ Услуга»; проверяет сервер)
               addService={me && a.status !== 'CANCELLED' ? (done) => <TeethServiceAdd appointment={a} me={me} teeth={[...picked].sort((x, y) => x - y)} onDone={done} /> : undefined} />
           )}
-          <button type="button" className="btn ghost" onClick={cancelPicking}>Отмена</button>
+          {open != null && (
+            <VisitToothEditor key={open} appointmentId={a.id} number={open} marked={byNumber.get(open)}
+              patientId={patientId} phone={contactPhone(a.patient)}
+              onChart={chart.data?.find((t) => t.number === open)?.state}
+              onChartEndo={chart.data?.find((t) => t.number === open)?.endo}
+              onChartCanals={chart.data?.find((t) => t.number === open)?.canals}
+              onSaved={saved} onCancel={cancelPicking} onMore={backToChart} />
+          )}
+          {/* У карточки одного зуба своя «Отмена» */}
+          {open == null && <button type="button" className="btn ghost" onClick={cancelPicking}>Отмена</button>}
         </>
-      )}
-      {!readOnly && open != null && (
-        <VisitToothEditor key={open} appointmentId={a.id} number={open} marked={byNumber.get(open)}
-          patientId={patientId} phone={contactPhone(a.patient)}
-          onChart={chart.data?.find((t) => t.number === open)?.state}
-          onChartEndo={chart.data?.find((t) => t.number === open)?.endo}
-          onChartCanals={chart.data?.find((t) => t.number === open)?.canals}
-          onSaved={saved} onCancel={() => { setOpen(null); setPicking(false) }} />
       )}
       {onMedical && <button type="button" className="link" onClick={onMedical}>Карта зубов и план лечения ›</button>}
       {full && (
@@ -205,7 +214,8 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
   )
 }
 
-function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, onChartEndo, onChartCanals, onSaved, onCancel }: {
+/** @param onMore «＋ Ещё зуб»: к формуле, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
+function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, onChartEndo, onChartCanals, onSaved, onCancel, onMore }: {
   appointmentId: number
   number: number
   marked?: VisitTooth
@@ -218,6 +228,7 @@ function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onC
   onChartCanals?: Canal[]
   onSaved: (teeth: VisitTooth[]) => void
   onCancel: () => void
+  onMore: () => void
 }) {
   const [state, setState] = useState<ToothState | null>(marked?.state ?? null)
   const [note, setNote] = useState(marked?.note ?? '')
@@ -249,6 +260,7 @@ function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onC
         <div>
           <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>
         </div>
+        <button type="button" className="btn small more-teeth" onClick={onMore} title="Нажмите ещё зубы на формуле — поставите им одно состояние">＋ Ещё зуб</button>
       </div>
       <div className="segments wrap" role="group" aria-label="Что сделали">
         {STATES.map((k) => (

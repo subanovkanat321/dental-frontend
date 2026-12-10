@@ -160,7 +160,7 @@ test('история по визитам: фильтр «только зуб» �
   expect(within(block).getAllByRole('listitem')).toHaveLength(2)
 })
 
-test('«Несколько» в приёме: галочки → «Пломба МО» всем одним запросом; история — с поверхностями', async () => {
+test('несколько зубов в приёме: нажали два — галочки → «Пломба МО» всем одним запросом; история — с поверхностями', async () => {
   backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const batch: unknown[] = []
   server.use(
@@ -172,7 +172,6 @@ test('«Несколько» в приёме: галочки → «Пломба 
     http.get('*/api/patients/:id/teeth', () => HttpResponse.json([])),
   )
   const block = await expand(await within(await card()).findByRole('region', { name: 'Зубы этого приёма' }))
-  await userEvent.click(within(block).getByRole('button', { name: /Несколько/ }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 36: не отмечен' }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 37: не отмечен' }))
   const panel = within(block).getByRole('region', { name: 'Действия с выбранными зубами' })
@@ -189,7 +188,7 @@ test('«Несколько» в приёме: галочки → «Пломба 
   expect(list).toHaveTextContent('37 · Пломба (МО)')
 })
 
-test('«Несколько» в приёме: «Коронка» и «Каналы запломбированы» всем; у «Удалён» каналов нет', async () => {
+test('несколько зубов в приёме: «Коронка» и «Каналы запломбированы» всем; у «Удалён» каналов нет', async () => {
   backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const batch: Schemas['VisitTeethControllerMany'][] = []
   server.use(
@@ -201,7 +200,6 @@ test('«Несколько» в приёме: «Коронка» и «Канал
     http.get('*/api/patients/:id/teeth', () => HttpResponse.json([])),
   )
   const block = await expand(await within(await card()).findByRole('region', { name: 'Зубы этого приёма' }))
-  await userEvent.click(within(block).getByRole('button', { name: /Несколько/ }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 11: не отмечен' }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 21: не отмечен' }))
   const panel = within(block).getByRole('region', { name: 'Действия с выбранными зубами' })
@@ -222,7 +220,7 @@ test('«На весь экран» из карточки приёма: Esc за�
   server.use(http.get('*/api/patients/:id/teeth', () => HttpResponse.json([{ number: 36, state: 'CARIES', surfaces: ['O'] }, { number: 11, state: 'CROWN' }])))
   const panel = await card()
   const block = await expand(await within(panel).findByRole('region', { name: 'Зубы этого приёма' }))
-  await userEvent.click(await within(block).findByRole('button', { name: '⛶ На весь экран' }))
+  await userEvent.click(await within(block).findByRole('button', { name: 'На весь экран' }))
   const full = screen.getByRole('dialog', { name: 'Карта зубов на весь экран' })
   expect(await within(full).findByRole('button', { name: 'Зуб 11 — коронка' })).toBeInTheDocument()
   expect(within(full).getByText('Отмечены в этом приёме: 36')).toBeInTheDocument()
@@ -256,7 +254,7 @@ test('история по визитам и «Продолжение лечен�
   expect(await screen.findByText('46 · Пломба (МОД)')).toBeInTheDocument()
 })
 
-test('зубы приёма «Дугой»: переключатель запоминается, нажатие — редактор, в «Несколько зубов» — проведение пальцем', async () => {
+test('зубы приёма «Дугой»: переключатель запоминается, нажатие — редактор, от выбранного зуба — проведение пальцем', async () => {
   backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const panel = await card()
   const block = await within(panel).findByRole('region', { name: 'Зубы этого приёма' })
@@ -265,17 +263,26 @@ test('зубы приёма «Дугой»: переключатель запо�
   expect(localStorage.getItem('tish.teethView')).toBe('arch')
   const t = (n: number) => within(block).getByRole('button', { name: new RegExp(`^Зуб ${n}:`) })
   expect(t(16)).toHaveClass('arch-tooth')
-  // Проведение пальцем — в «Несколько зубов» (2026-12-03); без него палец листает страницу
-  await userEvent.click(within(block).getByRole('button', { name: /Несколько зубов/ }))
+  // Нажали 14 — его карточка; повели пальцем от него — выбор 14, 15 и общая панель (2026-12-10: без кнопки «Несколько зубов»)
+  await userEvent.click(t(14))
+  expect(within(block).getByRole('form', { name: 'Зуб 14' })).toBeInTheDocument()
   fireEvent.pointerDown(t(14), { pointerId: 1, pointerType: 'touch' })
   fireEvent.pointerMove(t(15), { pointerId: 1, pointerType: 'touch' })
   fireEvent.pointerUp(t(15), { pointerId: 1, pointerType: 'touch' })
-  expect(within(block).getByRole('button', { name: /Несколько зубов/ })).toHaveAttribute('aria-pressed', 'true')
   expect(within(within(block).getByRole('list', { name: 'Выбранные зубы' })).getAllByRole('listitem').map((li) => li.textContent?.replace('✕', '')))
     .toEqual(['14', '15'])
-  await userEvent.click(within(block).getByRole('button', { name: /Несколько зубов/ }))
+  expect(within(block).queryByRole('form', { name: 'Зуб 14' })).not.toBeInTheDocument()
+  await userEvent.click(within(block).getByRole('button', { name: 'Снять выбор' }))
   await userEvent.click(t(16))
   expect(within(block).getByRole('form', { name: 'Зуб 16' })).toBeInTheDocument()
+  // «＋ Ещё зуб» в карточке — к формуле, выбор остаётся; второй зуб — общая панель; «Отмена» карточки — закрыть формулу
+  await userEvent.click(within(within(block).getByRole('form', { name: 'Зуб 16' })).getByRole('button', { name: '＋ Ещё зуб' }))
+  await userEvent.click(t(17))
+  expect(within(block).getByRole('region', { name: 'Действия с выбранными зубами' })).toHaveTextContent('Выбрано зубов: 2')
+  await userEvent.click(t(17))
+  await userEvent.click(within(within(block).getByRole('form', { name: 'Зуб 16' })).getByRole('button', { name: 'Отмена' }))
+  expect(within(block).queryByRole('button', { name: /^Зуб 16:/ })).not.toBeInTheDocument()
+  expect(within(block).getByRole('button', { name: '＋ Отметить зуб' })).toBeInTheDocument()
 })
 
 test('первичный приём: ничего лишнего — ни галочки, ни кнопки «было до нас», только состояние зуба', async () => {

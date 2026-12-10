@@ -27,13 +27,18 @@
 .tooth[data-state=MISSING] .tooth-ring { opacity: .35; }
 
 
-/* Шапка карты: заголовок и кнопки «Несколько», «На весь экран» */
+/* Шапка карты: заголовок, Ряды/Дуга и значок «На весь экран» — одной строкой и на телефоне */
 .chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .chart-head h2, .chart-head h3 { margin: 0; margin-right: auto; }
 .chart-head .btn { min-height: 36px; }
+.btn.chart-full { flex: none; justify-content: center; width: 40px; min-width: 40px; height: 40px; padding: 0; font-size: 1.15rem; line-height: 1; }
+.tooth-chart-card .chart-head { flex-wrap: nowrap; }
+.tooth-chart-card .chart-head h2 { min-width: 0; white-space: nowrap; }
+/* «＋ Ещё зуб» в карточке зуба — справа от номера: вернуться к карте и нажать ещё зубы */
+.tooth-editor-head .more-teeth { flex: none; align-self: flex-start; }
 .btn[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 
-/* «Выбрать несколько»: галочка у выбранного зуба */
+/* Выбранные зубы: галочка у каждого */
 .tooth.picked { border-color: var(--accent); background: var(--accent-soft); }
 .tooth-check {
   position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%;

@@ -69,7 +69,6 @@ test('количество по единице прайса: за зуб и бе
 test('выбрать 14, 13, 12 (чипы по номеру) → «＋ Услуга на выбранные» → одна строка с зубами и × 3; «Сделать × 1»; выбор остаётся', async () => {
   const calls = backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const { panel, block } = await teethBlock()
-  await userEvent.click(within(block).getByRole('button', { name: /Несколько зубов/ }))
   for (const n of [14, 13, 12]) await userEvent.click(within(block).getByRole('button', { name: `Зуб ${n}: не отмечен` }))
   expect(chipsOf(block)).toEqual(['12', '13', '14'])
 
@@ -101,11 +100,11 @@ test('выбрать 14, 13, 12 (чипы по номеру) → «＋ Услу�
   expect(within(block).queryByRole('list', { name: 'Выбранные зубы' })).not.toBeInTheDocument()
 })
 
-test('долгое нажатие на зуб (телефон) — сразу выбор с этим зубом, зуб не открывается; правая кнопка мыши — так же', async () => {
+test('долгое нажатие на зуб (телефон) — как нажатие: зуб в выборе, второй — к выбору; правая кнопка мыши — так же', async () => {
   backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const { block } = await teethBlock()
   const t = (n: number) => within(block).getByRole('button', { name: new RegExp(`^Зуб ${n}:`) })
-  expect(within(block).getByText(/подержите палец на зубе — выбрать несколько/)).toBeInTheDocument()
+  expect(within(block).getByText(/или несколько зубов: им можно поставить одно состояние/)).toBeInTheDocument()
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     fireEvent.pointerDown(t(36), { pointerId: 1, pointerType: 'touch', clientX: 10, clientY: 10 })
@@ -115,10 +114,10 @@ test('долгое нажатие на зуб (телефон) — сразу в
   } finally {
     vi.useRealTimers()
   }
-  expect(within(block).getByRole('button', { name: /Несколько зубов/ })).toHaveAttribute('aria-pressed', 'true')
-  expect(chipsOf(block)).toEqual(['36'])
-  expect(within(block).queryByRole('form', { name: 'Зуб 36' })).not.toBeInTheDocument()
-  // Короткое нажатие в режиме выбора — добавляет, правая кнопка — тоже
+  // Один зуб — его карточка; click после долгого нажатия не снял выбор
+  expect(t(36)).toHaveAttribute('aria-pressed', 'true')
+  expect(within(block).getByRole('form', { name: 'Зуб 36' })).toBeInTheDocument()
+  // Короткое нажатие — добавляет, правая кнопка — тоже
   await userEvent.click(t(37))
   fireEvent.contextMenu(t(46))
   expect(chipsOf(block)).toEqual(['36', '37', '46'])
