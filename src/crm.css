@@ -3252,7 +3252,7 @@ p.expense-owner { display: block; }
 /* «Цвет программы» (2026-12-03): две карточки-образца, как «Цвет сайта» клиники (.cs-color); у каждой — токены своего цвета
    (как tokens.css → data-accent), поэтому бирюзовый образец бирюзовый и при синем выборе. Выбранная — рамка и ✓ */
 .accent-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 520px; }
-.accent-card.accent-teal { --accent: #0E8A80; --accent-hover: #0B746C; --accent-text: #FFFFFF; --accent-soft: #E0F2EF; --accent-ink: #0B6E66; }
+.accent-card.accent-teal { --accent: #0C8379; --accent-hover: #0B746C; --accent-text: #FFFFFF; --accent-soft: #E0F2EF; --accent-ink: #0B6E66; }
 .accent-card.accent-blue { --accent: #1A73E8; --accent-hover: #1667D1; --accent-text: #FFFFFF; --accent-soft: #E8F1FE; --accent-ink: #1458C4; }
 :root[data-theme=dark] .accent-card.accent-teal { --accent: #2BB5A8; --accent-hover: #3CC6B9; --accent-text: #06201E; --accent-soft: #133B39; --accent-ink: #3CC6B9; }
 :root[data-theme=dark] .accent-card.accent-blue { --accent: #5B9DF0; --accent-hover: #79B0F5; --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; }

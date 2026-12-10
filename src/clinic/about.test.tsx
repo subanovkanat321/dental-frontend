@@ -196,7 +196,7 @@ test('«Я → Оформление»: тёмная тема и крупный �
   expect(window.location.hash).toBe('#/me/appearance')
 })
 
-test('«Я → Оформление → Цвет программы»: синий по умолчанию, бирюзовый — сразу и запоминается, и обратно', async () => {
+test('«Я → Оформление → Цвет программы»: бирюзовый по умолчанию, синий — сразу и запоминается, и обратно', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
   window.location.hash = '/me/appearance'
   const user = userEvent.setup()
@@ -204,16 +204,16 @@ test('«Я → Оформление → Цвет программы»: сини�
   const group = await screen.findByRole('group', { name: 'Цвет программы' })
   const blue = within(group).getByRole('button', { name: 'Синий' })
   const teal = within(group).getByRole('button', { name: 'Бирюзовый' })
-  expect(blue).toHaveAttribute('aria-pressed', 'true')
-  expect(teal).toHaveAttribute('aria-pressed', 'false')
-  await user.click(teal)
   expect(teal).toHaveAttribute('aria-pressed', 'true')
-  expect(document.documentElement.dataset.accent).toBe('teal')
-  expect(localStorage.getItem('dental.accent')).toBe('teal')
+  expect(blue).toHaveAttribute('aria-pressed', 'false')
   await user.click(blue)
   expect(blue).toHaveAttribute('aria-pressed', 'true')
   expect(document.documentElement.dataset.accent).toBe('blue')
   expect(localStorage.getItem('dental.accent')).toBe('blue')
+  await user.click(teal)
+  expect(teal).toHaveAttribute('aria-pressed', 'true')
+  expect(document.documentElement.dataset.accent).toBe('teal')
+  expect(localStorage.getItem('dental.accent')).toBe('teal')
 })
 
 test('«Работать с компьютера» в Telegram на телефоне: только ссылка и «Скопировать», без встроенного браузера', async () => {

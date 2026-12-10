@@ -20,7 +20,7 @@
   color-scheme: light;
   outline: none;
 }
-/* «Цвет программы» синий (tokens.css → data-accent): акцент презентаций и обложек — синий (как светлая синяя тема CRM);
+/* «Цвет программы» синий, если выбран (tokens.css → data-accent; по умолчанию бирюзовый): акцент презентаций и обложек — синий (как светлая синяя тема CRM);
    имена --lsn-teal* прежние. Рисунки зубов (art.tsx) — свои цвета, не акцент */
 :root[data-accent=blue] :is(.lsn, .learn-tile) { --lsn-teal: #1A73E8; --lsn-teal-dark: #1458C4; --lsn-teal-soft: #E8F1FE; }
 .lsn-overlay { position: fixed; inset: 0; z-index: 2000; height: 100dvh; }
