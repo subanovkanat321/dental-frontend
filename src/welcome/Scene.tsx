@@ -46,9 +46,12 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
             <rect className="ws-fur" x="50" y="181" width="76" height="9" rx="4.5" />
           </>
         ) : <path className="ws-vneck" d="M77 99l11 13 11-13" />}
+        {/* Голова повёрнута и наклонена к пациенту, взгляд — вниз вправо, на рот (владелец 2026-12-10: «смотрит на нас») */}
+        <g className="ws-look">
         <circle className="ws-skin" cx="69" cy="74" r="4" />
-        <circle className="ws-skin" cx="107" cy="74" r="4" />
-        <circle className="ws-skin" cx="88" cy="72" r="19" />
+                <circle className="ws-skin" cx="88" cy="72" r="19" />
+        {/* Лицо смещено к пациенту — поворот головы на три четверти */}
+        <svg x="4" y="1" overflow="visible">
         {newYear ? (
           <>
             {/* Дед Мороз: борода до груди, усы, красный нос; высокая круглая шапка с меховым околышем (не колпак Санты) */}
@@ -73,11 +76,13 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
         <circle className="ws-loupe" cx="80.5" cy="68" r="6" />
         <circle className="ws-loupe" cx="95.5" cy="68" r="6" />
         <path className="ws-loupe-bridge" d="M86.5 68h3" />
-        <circle className="ws-eye e-dot-l" cx="80.5" cy="68.5" r="1.9" />
+        <circle className="ws-eye e-dot-l" cx="83" cy="70.5" r="1.9" />
         <path className="ws-eye-line e-sq-l" d="M77.5 69.5q3-3.4 6 0" />
-        <circle className="ws-eye e-dot-r" cx="95.5" cy="68.5" r="1.9" />
+        <circle className="ws-eye e-dot-r" cx="98" cy="70.5" r="1.9" />
         <path className="ws-eye-line e-sq-r" d="M92.5 69.5q3-3.4 6 0" />
         <path className="ws-eye-line e-wink-r" d="M92.5 68.5q3 2.2 6 0" />
+        </svg>
+        </g>
         </g>
       </g>
       </svg>

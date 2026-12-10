@@ -72,6 +72,8 @@
 .ws-dentist.ws-hands { transform-origin: 86px 208px; } /* руки — вне вложенного svg (сдвиг −2): та же точка опоры */
 /* Лёгкий наклон к пациенту — всей фигурой от пяток (владелец 2026-12-10: перелом в бёдрах выглядел неестественно) */
 .ws-lean { transform-box: view-box; transform-origin: 88px 208px; transform: rotate(7deg); }
+/* Голова наклонена к пациенту (смотрит на рот, а не на зрителя) — вокруг шеи */
+.ws-look { transform-box: view-box; transform-origin: 88px 92px; transform: rotate(16deg); }
 .ws-tool { animation: ws-buzz .08s linear .65s 10; }
 .ws-head { transform-origin: 50% 100%; animation: ws-jiggle .14s ease-in-out .7s 5; }
 .ws-bubble rect { fill: var(--card); stroke: var(--accent-ink); stroke-width: 2; }
