@@ -421,11 +421,27 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   /** Телефон: у раздела два подраздела и больше — повторное нажатие внизу (раздел уже открыт) открывает их лист. */
   const sheetable = (key: Page) => phone && (subsBy[key]?.length ?? 0) > 1
   const clickSection = (key: Page, e: React.MouseEvent<HTMLButtonElement>) => {
-    // Телефон (2026-12-10, владелец): нажатие на раздел — сразу его экран (последний открытый подраздел, как на
-    // компьютере), не плитки. Плитки подразделов — заголовок «Пациенты · Все ⌄» или повторное нажатие на уже
-    // открытый раздел; ещё раз — закрыть. До того (с 2026-11-20) нажатие всегда открывало лист
+    // Телефон: разделы со страницей раздела (HUB_SECTIONS) — сразу она (ниже); остальные — сразу их экран (последний
+    // открытый подраздел, как на компьютере), лист подразделов — повторным нажатием или заголовком «· Все ⌄»
     if (sheetable(key) && matches('(max-width: 760px)')) {
       setMenu(null)
+      // «Пациенты», «Касса», «Склад» (владелец 2026-12-10, «пусть сразу открывается эти страницы»): нажатие — сразу
+      // страница раздела (SectionHub) со списком подразделов, из любого места; повторное нажатие её не закрывает
+      if (HUB_SECTIONS.has(key)) {
+        if (key === page) {
+          setSheet(key)
+          return
+        }
+        const open = () => {
+          go(key)
+          setSheet(key)
+        }
+        if (sheet) {
+          setSheet(null)
+          whenHistorySettled(open)
+        } else open()
+        return
+      }
       if (key === page) {
         setSheet((s) => (s === key ? null : key))
         return

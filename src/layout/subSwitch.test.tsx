@@ -130,24 +130,18 @@ test('телефон: страница раздела — по правам ро
 const ORDER = ['Все', 'Записаны', 'Лист ожидания', 'Дни рождения', 'Позвать снова', 'Без бота', 'Вопросы', 'Задачи', 'Оценки']
 const CASH = ['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц']
 
-test('телефон: нажатие на «Касса» внизу — сразу экран раздела (последний подраздел); второе — страница раздела, третье — обратно к разделу', async () => {
+test('телефон: нажатие на «Касса» внизу — сразу страница раздела; повторное её не закрывает; выбрали пункт — его экран', async () => {
   window.location.hash = '/schedule'
   renderApp()
   // «Расписание» без подразделов — обычная кнопка
   expect(await navButton('Расписание')).not.toHaveAttribute('aria-expanded')
   const cash = await navButton('Касса')
-  // Из другого раздела — обычный переход (2026-12-10, владелец)
-  expect(cash).not.toHaveAttribute('aria-expanded')
+  // Из другого раздела — сразу страница раздела (владелец 2026-12-10: «пусть сразу открывается эти страницы»)
   await userEvent.click(cash)
-  expect(window.location.hash).toMatch(/^#\/cash/)
-  noHub()
-  expect(await screen.findByRole('heading', { name: 'Деньги' })).toBeInTheDocument()
-  // Раздел открыт — второе нажатие открывает его страницу (не меню-лист)
-  expect(cash).not.toHaveAttribute('aria-haspopup')
-  expect(cash).toHaveAttribute('aria-expanded', 'false')
-  await userEvent.click(cash)
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/cash/))
+  const hub = await screen.findByRole('region', { name: 'Раздел «Касса»' })
   expect(cash).toHaveAttribute('aria-expanded', 'true')
-  const hub = hubOf('Касса')
+  expect(cash).not.toHaveAttribute('aria-haspopup')
   expect(rows(hub)).toEqual(CASH)
   // У каждой строки свой значок (украшение) и подсказка
   const items = hubLinks(hub)
@@ -156,33 +150,31 @@ test('телефон: нажатие на «Касса» внизу — сраз
     expect(a.querySelector('.hub-hint')?.textContent).toBeTruthy()
   }
   expect(new Set(items.map((a) => a.querySelector('svg.sub-ico')!.innerHTML)).size).toBe(items.length)
-  // Третье нажатие — обратно к экрану раздела, адрес тот же
+  // Повторное нажатие — страница остаётся
   await userEvent.click(cash)
-  noHub()
-  expect(window.location.hash).toMatch(/^#\/cash/)
-  expect(screen.getByRole('heading', { name: 'Деньги' })).toBeVisible()
+  expect(hubOf('Касса')).toBeInTheDocument()
 
-  await userEvent.click(cash)
   await userEvent.click(within(hubOf('Касса')).getByRole('link', { name: /^Должники/ }))
   expect(window.location.hash).toBe('#/cash/debtors')
   noHub()
   expect(cash).toHaveAttribute('aria-expanded', 'false')
   // Запомнено и на устройстве — только ключи подразделов
   expect(JSON.parse(localStorage.getItem(LAST_SUB_KEY) ?? '{}')).toMatchObject({ cash: 'debtors' })
-
-  // Ушли в «Расписание» и снова «Касса» — сразу «Должники»; повторное — страница, «Должники» подсвечены на своём месте
-  await userEvent.click(await navButton('Расписание'))
-  expect(window.location.hash).toBe('#/schedule')
-  await userEvent.click(await navButton('Касса'))
-  noHub()
-  expect(await screen.findByRole('heading', { name: 'Должники' })).toBeInTheDocument()
-  await userEvent.click(await navButton('Касса'))
+  // Из пункта нажатие внизу — снова страница раздела, «Должники» подсвечены на своём месте
+  await userEvent.click(cash)
   const again = hubOf('Касса')
   expect(rows(again)).toEqual(CASH)
   expect(within(again).getByRole('link', { name: /^Должники/ })).toHaveFocus()
+
+  // Ушли в «Расписание» и снова «Касса» — страница раздела, не последний пункт
+  await userEvent.click(await navButton('Расписание'))
+  await waitFor(() => expect(window.location.hash).toBe('#/schedule'))
+  noHub()
+  await userEvent.click(await navButton('Касса'))
+  expect(await screen.findByRole('region', { name: 'Раздел «Касса»' })).toBeInTheDocument()
 })
 
-test('телефон: страницу раздела закрывают «‹», Esc и тот же раздел ещё раз; другой раздел — сразу его экран', async () => {
+test('телефон: страницу раздела закрывают «‹» и Esc; другой раздел — сразу его страница', async () => {
   window.location.hash = '/patients'
   renderApp()
   const patients = await navButton('Пациенты')
@@ -200,11 +192,11 @@ test('телефон: страницу раздела закрывают «‹»
   noHub()
 
   await userEvent.click(patients)
-  // Другой раздел — страница закрывается, сразу экран раздела
+  // Другой раздел — его страница
   await userEvent.click(await navButton('Касса'))
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/cash/))
-  noHub()
-  expect(await screen.findByRole('heading', { name: 'Деньги' })).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Раздел «Касса»' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Раздел «Пациенты»' })).not.toBeInTheDocument()
 })
 
 test('телефон: «Ещё» и страница раздела не открыты вместе', async () => {
@@ -219,7 +211,8 @@ test('телефон: «Ещё» и страница раздела не отк�
   expect(window.location.hash).toBe('#/more')
   await userEvent.click(await navButton('Касса'))
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/cash/))
-  noHub()
+  expect(await screen.findByRole('region', { name: 'Раздел «Касса»' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Ещё разделы' })).not.toBeInTheDocument()
 })
 test('телефон: у «Кассы» без подразделов (регистратура без денег) — сразу переход, без листа', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined })))
