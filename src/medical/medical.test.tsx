@@ -75,10 +75,11 @@ test('медкарта: зуб 16 — кариес с заметкой; отме
   const sent = backend()
   await openMedical()
   const t16 = await screen.findByRole('button', { name: 'Зуб 16: Кариес, по плану, есть заметка' })
-  // Зуб в плане нарисован по лечению: пломба по плану — красным, легенда «По плану: Пломба»; квадратика плана нет
-  expect(t16.querySelector('svg.tooth-glyph')).toHaveAttribute('data-plan', 'filling')
-  expect(t16.querySelector('.tooth-corner-plan')).toBeNull()
-  expect(screen.getByTestId('plan-work-legend')).toHaveTextContent('По плану:Пломба')
+  // «Зубы» — зуб как есть (кариес), план только уголком; «каким станет» — во вкладке «План» (владелец 2026-12-10)
+  expect(t16.querySelector('svg.tooth-glyph')).not.toHaveAttribute('data-plan')
+  expect(t16.querySelector('.tooth-corner-plan')).not.toBeNull()
+  expect(screen.queryByTestId('plan-work-legend')).not.toBeInTheDocument()
+  expect(screen.getByText('Есть в плане лечения')).toBeInTheDocument()
 
   await userEvent.click(screen.getByRole('button', { name: 'Зуб 26: Здоров' }))
   const editor = screen.getByRole('form', { name: 'Зуб 26' })

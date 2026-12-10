@@ -27,7 +27,6 @@ import { CanalsEditor } from './CanalsEditor'
 import { canalsDetail, draftError, fromDrafts, sameCanals, toDrafts } from './canals'
 import type { Step } from './planMarks'
 import { toothWork } from './planKinds'
-import { PlanWorkLegend } from './PlanWorkLegend'
 import { ToothFullscreen } from './ToothFullscreen'
 import { TeethViewSwitch, ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 import { useTeethView } from './teethView'
@@ -258,7 +257,9 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
     const { t, state, label, w, records, extra } = describe(n)
     return {
       state, surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`,
-      title: t?.note ? `${label}: ${t.note}` : label, work: w, records, note: Boolean(t?.note),
+      // Во вкладке «Зубы» — зуб как есть сейчас; план — только пометкой (номер цветом плана). «Каким станет» — во вкладке
+      // «План» (владелец 2026-12-10: «в зубах показывать здоровым, пока не вылечили, в плане — что нужно сделать»)
+      title: t?.note ? `${label}: ${t.note}` : label, highlight: Boolean(w?.plan.length), records, note: Boolean(t?.note),
     }
   }
   // Ассистент смотрит один зуб (карточка с историей): нажатие заменяет выбор. Врач — добавляет к выбору или снимает
@@ -288,8 +289,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
         aria-label={`Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`} title={t?.note ? `${label}: ${t.note}` : label}
         aria-pressed={isPicked}
         {...(readOnly ? {} : longPress(() => sweep([n], !isPicked)))} onClick={() => tapTooth(n)}>
-        {isPicked ? <span aria-hidden="true" className="tooth-check">✓</span> : <ToothCorners records={records} />}
-        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring work={w} />
+        {isPicked ? <span aria-hidden="true" className="tooth-check">✓</span> : <ToothCorners plan={w?.plan.length ? 'planned' : null} records={records} />}
+        <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring />
         {t?.note && <span aria-hidden="true" className="tooth-dot">•</span>}
       </button>
     )
@@ -363,8 +364,13 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
         <ToothKeyItem kind="rdz" label={`Каналы по РДЗ${canalTeeth ? ` · ${canalTeeth}` : ''}`}
           title="Каналы с рабочей длиной: линия в своём корне, длина — по РДЗ; пунктир — РДЗ не измерена" />
       </p>
-      {/* Виды работы по плану — только те, что есть в плане; «✓ сделано» */}
-      <PlanWorkLegend work={work} className="hint" title="По плану:" />
+      {/* План — пометкой в уголке; что именно сделать и «каким станет» — во вкладке «План» */}
+      {[...work.values()].some((w) => w.plan.length > 0) && (
+        <p className="hint legend tooth-legend">
+          <ToothKeyItem kind="planned" label="Есть в плане лечения" />{' '}
+          <button type="button" className="link" onClick={onShowPlan}>Что сделать — в «Плане» ›</button>
+        </p>
+      )}
       {marked.length > 0 && (
         <ul className="marked-teeth" aria-label="Отмеченные зубы">
           {marked.map((t) => {
