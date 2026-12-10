@@ -38,6 +38,7 @@ import { FamiliesList } from './FamiliesList'
 import { useFamilyRows } from './family'
 import { usePatientSearch } from './patientSearch'
 import { useSearchIntent } from '../search/intent'
+import { PatientsToday } from './PatientsToday'
 
 type Me = Schemas['BookingViewsMe']
 type Row = Schemas['PatientListControllerPatientRow']
@@ -124,7 +125,8 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   const counts = useQuery({
     queryKey: ['patients', 'counts', doctorId],
     queryFn: () => unwrap(api.GET('/api/patients/recent/counts', { params: { query: { doctorId: doctorId ?? undefined } } })),
-    enabled: tab === 'all' && money,
+    // Всем: «Все N» над списком — только с деньгами, а число пациентов — и в сводке наверху (PatientsToday)
+    enabled: tab === 'all',
   })
   const recent = useQuery({
     queryKey: ['patients', 'recent', doctorId, balance],
@@ -219,6 +221,8 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'ratings' && <RatingsTab me={me} onOpenAppointment={onOpenAppointment} onOpenPatient={setSelected} />}
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
+        {/* Сводка и дела на сегодня — над списком, пока не ищут (при поиске наверху — результаты) */}
+        {tab === 'all' && !dupsOnly && !familiesOnly && !text && <PatientsToday me={me} all={counts.data?.all} />}
         {tab === 'all' && !dupsOnly && !familiesOnly && money && (
           <BalanceChips counts={counts.data} value={balance} onChange={setBalance} />
         )}
