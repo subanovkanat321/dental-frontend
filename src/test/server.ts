@@ -52,6 +52,9 @@ export const server = setupServer(
     { who: 'ADMIN', maxPercent: 10, canGive: true, myMaxPercent: 100 } satisfies Schemas['DiscountPoliciesPolicy'])),
   // Диагнозы (шаг 3): подсказки в «Диагнозе» и «Аналитика → Диагнозы за период» — по умолчанию пусто
   http.get('*/api/diagnoses/suggest', () => HttpResponse.json({ codes: [], own: [] } satisfies Schemas['DiagnosesSuggestions'])),
+  // Протоколы лечения: клинике — проверенные врачом, владельцу платформы — все; по умолчанию нет
+  http.get('*/api/protocols', () => HttpResponse.json([] satisfies Schemas['TreatmentProtocolsSummary'][])),
+  http.get('*/api/platform/protocols', () => HttpResponse.json([] satisfies Schemas['TreatmentProtocolsSummary'][])),
   http.get('*/api/diagnoses/report', () => HttpResponse.json([] satisfies Schemas['DiagnosesCodeCount'][])),
   // Загрузка и конверсия (шаг 5Б, «Аналитика»): по умолчанию пусто
   http.get('*/api/appointments/load', ({ request }) => {

@@ -1234,6 +1234,66 @@
         }
       }
     },
+    "/api/platform/protocols/{id}/check" : {
+      "put" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "check",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TreatmentProtocolsCheckFields"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TreatmentProtocolsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "uncheck",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TreatmentProtocolsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/pay-settings" : {
       "get" : {
         "tags" : [ "pay-controller" ],
@@ -11993,6 +12053,60 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/protocols/{id}" : {
+      "post" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "apply_3",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "variantId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanTemplatesApply"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TreatmentStepView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/prices" : {
       "get" : {
         "tags" : [ "chart-controller" ],
@@ -15780,7 +15894,7 @@
       },
       "post" : {
         "tags" : [ "starter-controller" ],
-        "operationId" : "apply_3",
+        "operationId" : "apply_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16021,7 +16135,7 @@
     "/api/clinic/import" : {
       "post" : {
         "tags" : [ "import-controller" ],
-        "operationId" : "apply_4",
+        "operationId" : "apply_5",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -16152,7 +16266,7 @@
     "/api/clinic/import/workbook" : {
       "post" : {
         "tags" : [ "workbook-controller" ],
-        "operationId" : "apply_5",
+        "operationId" : "apply_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18191,7 +18305,7 @@
     "/api/appointments/{id}/dictation/apply" : {
       "post" : {
         "tags" : [ "visit-dictation-controller" ],
-        "operationId" : "apply_6",
+        "operationId" : "apply_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20451,6 +20565,53 @@
         }
       }
     },
+    "/api/protocols" : {
+      "get" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "list_17",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TreatmentProtocolsSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/protocols/{id}" : {
+      "get" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "get_14",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TreatmentProtocolsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/whatsapp" : {
       "get" : {
         "tags" : [ "whats-app-controller" ],
@@ -20582,7 +20743,7 @@
     "/api/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_14",
+        "operationId" : "get_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20609,7 +20770,7 @@
     "/api/platform/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_15",
+        "operationId" : "get_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20776,6 +20937,53 @@
         }
       }
     },
+    "/api/platform/protocols" : {
+      "get" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "platformList_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TreatmentProtocolsSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/protocols/{id}" : {
+      "get" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "platformGet",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TreatmentProtocolsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/pay-requests" : {
       "get" : {
         "tags" : [ "pay-controller" ],
@@ -20800,7 +21008,7 @@
     "/api/platform/outreach" : {
       "get" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "parameters" : [ {
           "name" : "group",
           "in" : "query",
@@ -20911,7 +21119,7 @@
     "/api/platform/health" : {
       "get" : {
         "tags" : [ "health-controller" ],
-        "operationId" : "get_16",
+        "operationId" : "get_17",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21310,7 +21518,7 @@
     "/api/platform-info" : {
       "get" : {
         "tags" : [ "platform-info-controller" ],
-        "operationId" : "get_17",
+        "operationId" : "get_18",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21725,7 +21933,7 @@
     "/api/patients/{patientId}/plan/files" : {
       "get" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -21969,7 +22177,7 @@
     "/api/patients/{patientId}/contract" : {
       "get" : {
         "tags" : [ "contract-controller" ],
-        "operationId" : "get_18",
+        "operationId" : "get_19",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -22825,7 +23033,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -22852,7 +23060,7 @@
     "/api/patient-questions/{id}" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "get_19",
+        "operationId" : "get_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23057,7 +23265,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -23087,7 +23295,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -23165,7 +23373,7 @@
     "/api/me/phone" : {
       "get" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "get_20",
+        "operationId" : "get_21",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -23192,7 +23400,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -23264,7 +23472,7 @@
     "/api/me/earnings" : {
       "get" : {
         "tags" : [ "earnings-controller" ],
-        "operationId" : "get_21",
+        "operationId" : "get_22",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -24095,7 +24303,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24460,7 +24668,7 @@
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "get_22",
+        "operationId" : "get_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24540,7 +24748,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24827,7 +25035,7 @@
     "/api/appointments/{id}/brave" : {
       "get" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "get_23",
+        "operationId" : "get_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28071,6 +28279,143 @@
             "type" : "string"
           }
         }
+      },
+      "TreatmentProtocolsCheckFields" : {
+        "properties" : {
+          "doctorName" : {
+            "type" : "string"
+          },
+          "checkedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "TreatmentProtocolsCheck" : {
+        "properties" : {
+          "doctorName" : {
+            "type" : "string"
+          },
+          "checkedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "due" : {
+            "type" : "boolean",
+            "description" : "проверке больше года — пора перепроверить"
+          }
+        },
+        "required" : [ "checkedOn", "doctorName", "due" ]
+      },
+      "TreatmentProtocolsItemView" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "ref" : {
+            "type" : "string"
+          },
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "ref", "text" ]
+      },
+      "TreatmentProtocolsPlanStepView" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "perTooth" : {
+            "type" : "boolean"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "perTooth", "stage", "title" ]
+      },
+      "TreatmentProtocolsSectionView" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TreatmentProtocolsItemView"
+            }
+          }
+        },
+        "required" : [ "items", "kind", "title" ]
+      },
+      "TreatmentProtocolsSourceView" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "publisher" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "publisher", "title", "url", "year" ]
+      },
+      "TreatmentProtocolsView" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "codes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/TreatmentProtocolsSourceView"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TreatmentProtocolsSectionView"
+            }
+          },
+          "plan" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TreatmentProtocolsPlanStepView"
+            }
+          },
+          "usesTeeth" : {
+            "type" : "boolean"
+          },
+          "check" : {
+            "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          }
+        },
+        "required" : [ "codes", "id", "plan", "sections", "source", "title", "usesTeeth" ]
       },
       "PayControllerSettingsRequest" : {
         "properties" : {
@@ -43039,6 +43384,33 @@
           }
         },
         "required" : [ "count" ]
+      },
+      "TreatmentProtocolsSummary" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "codes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "sourceTitle" : {
+            "type" : "string"
+          },
+          "sourceYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "check" : {
+            "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          }
+        },
+        "required" : [ "codes", "id", "sourceTitle", "sourceYear", "title" ]
       },
       "SurveySummary" : {
         "properties" : {
