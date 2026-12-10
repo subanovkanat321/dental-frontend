@@ -30,13 +30,15 @@ function draw(el: HTMLCanvasElement | null, strokes: Point[][]) {
  * под пальцем (pointer events — мышь, палец и стилус одним кодом). «Готово» — PNG уходит на сервер
  * вместе с отметкой «подписан» и печатается на листе договора. Пустую подпись не отправляем.
  */
-export function SignaturePad({ title, saving, error, onDone, onCancel, hint, doneLabel = 'Готово — подписан' }: {
+export function SignaturePad({ title, saving, error, onDone, onCancel, hint, doneLabel = 'Готово — подписан', labels }: {
   title: string
   saving: boolean
   /** Подсказка над рамкой; по умолчанию — для регистратуры («Пациент расписывается…») */
   hint?: string
   /** Кнопка «Готово»: пациенту дома — «Подписать» */
   doneLabel?: string
+  /** Подписи кнопок на языке пациента (страница /s по-кыргызски); по умолчанию — русские */
+  labels?: { cancel: string; clear: string; saving: string; field: string }
   error?: string | null
   onDone: (png: Blob) => void
   onCancel: () => void
@@ -100,14 +102,14 @@ export function SignaturePad({ title, saving, error, onDone, onCancel, hint, don
       <div className="signature-card">
         <h2>{title}</h2>
         <p className="hint">{hint ?? 'Пациент расписывается пальцем или стилусом в рамке. Подпись сохранится к договору и напечатается на листе.'}</p>
-        <canvas ref={canvas} className="signature-canvas" aria-label="Поле для подписи"
+        <canvas ref={canvas} className="signature-canvas" aria-label={labels?.field ?? 'Поле для подписи'}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} />
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
-          <button type="button" className="btn ghost" onClick={onCancel}>Отмена</button>
-          <button type="button" className="btn" disabled={empty} onClick={clear}>Стереть</button>
+          <button type="button" className="btn ghost" onClick={onCancel}>{labels?.cancel ?? 'Отмена'}</button>
+          <button type="button" className="btn" disabled={empty} onClick={clear}>{labels?.clear ?? 'Стереть'}</button>
           <button type="button" className="btn primary" disabled={empty || saving} onClick={done}>
-            {saving ? 'Сохраняем…' : doneLabel}</button>
+            {saving ? (labels?.saving ?? 'Сохраняем…') : doneLabel}</button>
         </div>
       </div>
     </div>,

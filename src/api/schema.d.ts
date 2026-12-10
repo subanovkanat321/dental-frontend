@@ -17045,6 +17045,8 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             pdf: boolean;
+            /** @enum {string} */
+            lang: "ru" | "ky";
         };
         TelegramConnectControllerConnectStatus: {
             /** @enum {string} */
@@ -17109,6 +17111,8 @@ export interface components {
             questions: components["schemas"]["HomeSignsQuestion"][];
             /** Format: date-time */
             expiresAt: string;
+            /** @enum {string} */
+            lang: "ru" | "ky";
         };
         HomeSignsQuestion: {
             /** Format: int64 */
@@ -35993,6 +35997,7 @@ export interface operations {
         parameters: {
             query?: {
                 download?: boolean;
+                lang?: string;
             };
             header?: never;
             path: {
