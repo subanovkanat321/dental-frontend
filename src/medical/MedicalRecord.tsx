@@ -84,8 +84,8 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
   const left = (plan.data ?? []).filter((s) => !s.doneAt).length
   const tabs: [MedTab, string][] = [
     ['teeth', `🦷 Зубы${marked ? ` · ${marked}` : ''}`],
-    ['history', `🕘 История${visits ? ` · ${visits}` : ''}`],
     ['plan', `🗂 План лечения${left ? ` · ${left}` : ''}`],
+    ['history', `🕘 История${visits ? ` · ${visits}` : ''}`],
     ['anamnesis', '📋 Анкета'],
     ['files', '📷 Снимки и фото'],
     ['notes', '📝 Заметки'],
