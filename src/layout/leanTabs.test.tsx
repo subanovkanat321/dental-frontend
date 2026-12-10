@@ -59,8 +59,8 @@ test('что прячем: «Касса дня», «Зарплата», у ча�
 
 test('пустой склад: без «Расходов на склад» и «Заказа»; открытый по адресу — на месте; в других разделах ничего не прячем', () => {
   const stock = subsOf('stock', me)
-  expect(titles(visibleSubs('stock', stock, { emptyStock: true }))).toEqual(['Материалы'])
-  expect(titles(visibleSubs('stock', stock, { emptyStock: true, active: 'purchase' }))).toEqual(['Материалы', 'Заказ'])
+  expect(titles(visibleSubs('stock', stock, { emptyStock: true }))).toEqual(['Остатки'])
+  expect(titles(visibleSubs('stock', stock, { emptyStock: true, active: 'purchase' }))).toEqual(['Остатки', 'Заказ'])
   expect(visibleSubs('stock', stock, { emptyStock: false })).toEqual(stock)
   expect(visibleSubs('cash', subsOf('cash', me), { emptyStock: true })).toEqual(subsOf('cash', me))
 })

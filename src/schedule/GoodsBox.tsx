@@ -83,8 +83,8 @@ function SellForm({ a, onDone, onCancel }: { a: Appointment; onDone: (list: Sale
   })
   if (options.isSuccess && goods.length === 0) {
     return (
-      <p className="hint small" role="note">Товаров для продажи нет. На «Складе» откройте материал (щётка, ирригатор) → «Продавать пациентам» и
-        укажите цену. <button type="button" className="link" onClick={onCancel}>Понятно</button></p>
+      <p className="hint small" role="note">Товаров для продажи нет. «Склад» → вкладка «Товары» → «＋ Новый товар» (щётка, ирригатор) с ценой
+        продажи. <button type="button" className="link" onClick={onCancel}>Понятно</button></p>
     )
   }
   return (

@@ -200,7 +200,7 @@ test('новый материал: «свой склад у каждого вр�
   await choose(within(panel).getByLabelText('Чей склад'), 'Дастан Т.')
   await userEvent.click(within(panel).getByRole('button', { name: 'Добавить' }))
 
-  await waitForSlow(() => expect(created).toEqual({ name: 'Композит', unit: 'шпр', quantity: 4, minQuantity: 2, doctorId: 2 }))
+  await waitForSlow(() => expect(created).toEqual({ name: 'Композит', unit: 'шпр', quantity: 4, minQuantity: 2, doctorId: 2, kind: 'MATERIAL' }))
 })
 
 test('«−1» в списке списывает одну штуку; «Расходы на склад» — покупки месяца и по материалам', async () => {

@@ -293,3 +293,20 @@ describe('склад в карточке приёма (2026-12-03)', () => {
     await waitForSlow(() => expect(within(panel).queryByText(/Списано по норме/)).not.toBeInTheDocument())
   })
 })
+
+test('«Материал со склада» на приёме — только материалы: товар (щётка) продают в оплате, не списывают', async () => {
+  backend(appointment(10, 1, '09:00', 'Бакыт М.', { status: 'DONE', paidSom: 1000, paymentMethod: 'CASH' }))
+  server.use(
+    http.get('*/api/supplies', () => HttpResponse.json([
+      { id: 3, name: 'Анестетик', unit: 'карп.', quantity: 5, minQuantity: 1, low: false, kind: 'MATERIAL' },
+      { id: 8, name: 'Щётка зубная', unit: 'шт', quantity: 5, minQuantity: 1, low: false, kind: 'GOODS', salePriceSom: 400 },
+    ] satisfies Schemas['SupplyView'][])),
+    http.get('*/api/appointments/:id/supplies', () => HttpResponse.json([])),
+  )
+  const panel = await openCard(/Бакыт М\./)
+  const box = await expand(within(panel).getByRole('region', { name: 'Материалы на приёме' }))
+  await userEvent.click(await within(box).findByLabelText('Материал со склада'))
+  const options = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent ?? '')
+  expect(options.join('|')).toContain('Анестетик')
+  expect(options.join('|')).not.toContain('Щётка')
+})

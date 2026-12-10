@@ -72,5 +72,5 @@ test('товаров для продажи нет — подсказка, где
   const user = userEvent.setup()
   render(<QueryClientProvider client={new QueryClient()}><GoodsBox appointment={a} /></QueryClientProvider>)
   await user.click(await screen.findByRole('button', { name: '＋ Товар' }))
-  expect(await screen.findByRole('note')).toHaveTextContent('«Продавать пациентам»')
+  expect(await screen.findByRole('note')).toHaveTextContent('вкладка «Товары»')
 })

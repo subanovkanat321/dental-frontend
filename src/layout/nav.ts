@@ -40,7 +40,7 @@ const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
     report: 'Все приёмы с оплатой, в бот', month: 'Итоги месяца и выводы',
   },
   stock: {
-    materials: 'Остатки и списания', spending: 'Покупки по месяцам', purchase: 'Что купить у поставщиков',
+    materials: 'Материалы и товары: остатки, списание', spending: 'Покупки по месяцам', purchase: 'Что купить у поставщиков',
   },
   platform: {
     clinics: 'Все клиники и тарифы', analytics: 'Рост и активность', finance: 'Оплаты клиник', feedback: 'Обращения и опросы',
@@ -144,10 +144,10 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       // админ-врач при «врачи работают независимо» закупок чужих складов не видит. Врачу в независимой
       // клинике со своим складом — «Мои закупки»: тот же экран по его складу; остальным — только материалы
       // «Заказ» (что купить у поставщиков) — всем, кто ведёт склад: права как у поставки
-      if (seesAllMoney(me)) return [{ key: 'materials', title: 'Материалы' }, { key: 'spending', title: 'Расходы на склад' }, PURCHASE_SUB]
+      if (seesAllMoney(me)) return [{ key: 'materials', title: 'Остатки' }, { key: 'spending', title: 'Расходы на склад' }, PURCHASE_SUB]
       return seesOwnPurchases(me)
-        ? [{ key: 'materials', title: 'Материалы' }, { key: 'spending', title: 'Мои закупки' }, PURCHASE_SUB]
-        : [{ key: 'materials', title: 'Материалы' }, PURCHASE_SUB]
+        ? [{ key: 'materials', title: 'Остатки' }, { key: 'spending', title: 'Мои закупки' }, PURCHASE_SUB]
+        : [{ key: 'materials', title: 'Остатки' }, PURCHASE_SUB]
     case 'platform':
       // 14 вкладок в строку не влезали — с 2026-11-14 их 9 (с 2026-11-27 — 8, «Маркетинг» убран): «Обратная связь»
       // (обращения + опросы), «Рассылка клиникам» (по одной в WhatsApp + всем сразу в бот); «Договор» и «Тарифы» — в

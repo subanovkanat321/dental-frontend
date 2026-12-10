@@ -116,7 +116,7 @@ test('развёрнутое меню, мышь: наведение на раз�
   stock.focus()
   fireEvent.keyDown(stock, { key: 'ArrowRight' })
   const panel = await screen.findByRole('group', { name: 'Склад' })
-  await waitFor(() => expect(within(panel).getByRole('link', { name: 'Материалы' })).toHaveFocus())
+  await waitFor(() => expect(within(panel).getByRole('link', { name: 'Остатки' })).toHaveFocus())
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   expect(screen.queryByRole('group', { name: 'Склад' })).not.toBeInTheDocument()
   expect(stock).toHaveFocus()

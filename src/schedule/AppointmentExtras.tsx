@@ -18,6 +18,7 @@ import { useFreeDays } from '../lib/freeDays'
 import { Fold } from '../layout/Fold'
 import { Select } from '../layout/Select'
 import { expired, usePromoCodes } from '../lib/promo'
+import { isMaterial } from '../stock/kind'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -266,7 +267,8 @@ export function Supplies({ appointment: a, me }: { appointment: Appointment; me:
       <div className="row add-supply">
         <Select aria-label="Материал со склада" value={pick} onChange={(e) => setPick(e.target.value === '' ? '' : Number(e.target.value))}>
           <option value="">Материал со склада…</option>
-          {stock.data?.filter((x) => x.quantity > 0).map((x) => (
+          {/* Только материалы (V396): товар продают в оплате — «＋ Товар», на приёме его не списывают */}
+          {stock.data?.filter((x) => x.quantity > 0 && isMaterial(x)).map((x) => (
             <option key={x.id} value={x.id}>{x.name} · осталось {x.quantity} {x.unit}</option>
           ))}
         </Select>

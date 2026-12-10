@@ -17,6 +17,7 @@ import { DateInput } from '../layout/DateInput'
 import { EditButton } from '../layout/EditButton'
 import { expiryDate, expiryOf } from './expiry'
 import { SalePriceField } from './SalePriceField'
+import { kindOf, type SupplyKind } from './kind'
 
 type Me = Schemas['BookingViewsMe']
 type Supply = Schemas['SupplyView']
@@ -48,7 +49,8 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
   const [saved, setSaved] = useState('')
   // На складе 0 — списывать нечего (сервер ответит 409): сразу поставка
   const empty = s.quantity <= 0
-  const [mode, setMode] = useState<'use' | 'delivery'>(empty ? 'delivery' : 'use')
+  // Товар уходит продажей в оплате приёма — в его карточке по умолчанию поставка; «Списать» — для брака и потерь
+  const [mode, setMode] = useState<'use' | 'delivery'>(empty || kindOf(s) === 'GOODS' ? 'delivery' : 'use')
   const writeOff = mode === 'use' && !empty
   const pickMode = (next: 'use' | 'delivery') => {
     setMode(next)
@@ -70,6 +72,15 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
       refresh()
     },
   })
+  const goods = kindOf(s) === 'GOODS'
+  // «Материал / Товар» — одним нажатием, сразу на сервер (тот же PUT, что «Настройки»: название и минимум — как есть)
+  const switchKind = useMutation<Supply, ApiError, SupplyKind>({
+    mutationFn: (kind) => unwrap(api.PUT('/api/supplies/{id}', {
+      params: { path: { id: s.id } },
+      body: { name: s.name ?? '', unit: s.unit ?? 'шт', minQuantity: s.minQuantity, kind },
+    })),
+    onSuccess: () => refresh(),
+  })
   const remove = useMutation<unknown, ApiError>({
     mutationFn: () => unwrap(api.DELETE('/api/supplies/{id}', { params: { path: { id: s.id } } })),
     onSuccess: () => {
@@ -85,7 +96,7 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
   }
 
   return (
-    <aside className="panel" aria-label="Материал">
+    <aside className="panel" aria-label={goods ? 'Товар' : 'Материал'}>
       <header className="panel-head">
         <div>
           <h2>{s.name}</h2>
@@ -93,6 +104,14 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
         </div>
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
+      {/* Вид позиции (V396): материал — на приёмы, товар — пациентам в оплате. Перепутали — одно нажатие */}
+      <div className="segments supply-kind" role="group" aria-label="Вид">
+        <button type="button" aria-pressed={!goods} disabled={switchKind.isPending} onClick={() => goods && switchKind.mutate('MATERIAL')}
+          title="Расходник: списывается на приёмах, входит в себестоимость">Материал</button>
+        <button type="button" aria-pressed={goods} disabled={switchKind.isPending} onClick={() => !goods && switchKind.mutate('GOODS')}
+          title="Продаётся пациентам в оплате приёма («＋ Товар»)">Товар</button>
+      </div>
+      {switchKind.error && <p className="error" role="alert">{switchKind.error.message}</p>}
       {/* Остаток 0 и не «заканчивается» — из стартового набора, остаток ещё не вносили (сервер: fresh) */}
       {s.quantity === 0 && !s.low
         ? <p className="stock-big hint">Остаток не внесён — внесите приход: «＋ Пришла поставка»</p>
@@ -103,7 +122,9 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
         ? <p className="hint">Убран из списка заказа {shortDate(s.orderedAt)} — вернётся, когда пополните и он снова закончится</p>
         : <p className="hint">Заказан {shortDate(s.orderedAt)}{s.orderedBy ? ` · ${s.orderedBy}` : ''}</p>)}
       <ExpiryField supply={s} />
-      {!isAssistant(me) && <SalePriceField supply={s} />}
+      {/* Цена продажи — только у товара: без неё «＋ Товар» его не предложит */}
+      {goods && !isAssistant(me) && <SalePriceField supply={s} />}
+      {goods && isAssistant(me) && !s.salePriceSom && <p className="hint small">Цену продажи укажут врач, регистратура или руководитель</p>}
 
       <div className="form">
         {/* Что делаем — списание или поставка: у поставки свои поля (сумма, дата), у списания их нет */}
@@ -112,6 +133,7 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
           <button type="button" aria-pressed={!writeOff} onClick={() => pickMode('delivery')}>＋ Пришла поставка</button>
         </div>
         {empty && <p className="hint small">На складе 0 — сначала внесите поставку</p>}
+        {goods && writeOff && <p className="hint small">Продажу пациенту отмечают в оплате приёма — «＋ Товар». Здесь — брак, потеря, подарок.</p>}
         <MoveFields m={m} me={me} unit={s.unit} writeOff={writeOff} />
         <button type="button" className={`btn${writeOff ? '' : ' primary'}`} disabled={m.move.isPending || !(m.n > 0)}
           onClick={() => m.submit(s, writeOff ? -1 : 1)}>
@@ -169,7 +191,7 @@ export function SupplyPanel({ supply: s, me, onClose, onMoved }: {
       {(me.admin || (!isAssistant(me) && me.doctorId != null && s.doctorId === me.doctorId)) && (
         <div className="danger-zone">
           <button type="button" className="btn danger" disabled={remove.isPending}
-            onClick={() => void ask(`Удалить «${s.name}» со склада? История тоже пропадёт.`).then((ok) => ok && remove.mutate())}>Удалить материал</button>
+            onClick={() => void ask(`Удалить «${s.name}» со склада? История тоже пропадёт.`).then((ok) => ok && remove.mutate())}>{goods ? 'Удалить товар' : 'Удалить материал'}</button>
           {remove.error && <p className="error">{remove.error.message}</p>}
         </div>
       )}
@@ -225,10 +247,12 @@ function OwnerField({ supply: s, me, onMoved }: { supply: Supply; me: Me; onMove
   )
 }
 
-/** Новый материал: название, единица, сколько есть, минимум; при «своём складе» — чей. */
-export function NewSupplyPanel({ me, doctorId, onClose, onCreated }: {
+/** Новая позиция: название, единица, сколько есть, минимум; при «своём складе» — чей. Вид — по вкладке склада. */
+export function NewSupplyPanel({ me, doctorId, kind = 'MATERIAL', onClose, onCreated }: {
   me: Me
   doctorId: number | null
+  /** Вкладка «Материалы / Товары», из которой нажали «＋ Новый» (V396) */
+  kind?: SupplyKind
   onClose: () => void
   onCreated: (s: Supply) => void
 }) {
@@ -236,32 +260,42 @@ export function NewSupplyPanel({ me, doctorId, onClose, onCreated }: {
   const refresh = useRefresh()
   const separate = Boolean(me.clinic?.separateSupplies)
   const choosesDoctor = separate && (me.admin || me.reception || me.doctorId == null)
-  const [form, setForm] = useState({ name: '', unit: 'шт', quantity: '', minQuantity: '1', costSom: '', doctorId: doctorId == null ? '' : String(doctorId) })
+  const [form, setForm] = useState({ name: '', unit: 'шт', quantity: '', minQuantity: '1', costSom: '', salePriceSom: '', doctorId: doctorId == null ? '' : String(doctorId) })
+  // Товар с ценой продажи — сразу в «＋ Товар»: цена уходит вторым запросом (тот же, что в карточке)
+  const priced = kind === 'GOODS' && !isAssistant(me) && form.salePriceSom !== ''
   const create = useMutation<Supply, ApiError>({
-    mutationFn: () => unwrap(api.POST('/api/supplies', {
-      body: {
-        name: form.name.trim(), unit: form.unit.trim(), quantity: Number(form.quantity || 0), minQuantity: Number(form.minQuantity || 0),
-        costSom: form.costSom ? Number(form.costSom) : undefined,
-        doctorId: choosesDoctor && form.doctorId ? Number(form.doctorId) : undefined,
-      },
-    })),
+    mutationFn: async () => {
+      const created = await createSupply()
+      if (!priced) return created
+      // Цену не приняли — товар уже заведён: открываем его карточку, цену поправят там («нет цены»)
+      return unwrap(api.PUT('/api/supplies/{id}/sale-price', { params: { path: { id: created.id } }, body: { salePriceSom: Number(form.salePriceSom) } }))
+        .catch(() => created)
+    },
     onSuccess: (s) => {
       refresh()
       onCreated(s)
     },
   })
+  const createSupply = () => unwrap(api.POST('/api/supplies', {
+      body: {
+        name: form.name.trim(), unit: form.unit.trim(), quantity: Number(form.quantity || 0), minQuantity: Number(form.minQuantity || 0),
+        costSom: form.costSom ? Number(form.costSom) : undefined,
+        doctorId: choosesDoctor && form.doctorId ? Number(form.doctorId) : undefined,
+        kind,
+      },
+    }))
   const error = (field: string) => create.error?.fieldErrors[field]
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
 
   return (
-    <aside className="panel" aria-label="Новый материал">
+    <aside className="panel" aria-label={kind === 'GOODS' ? 'Новый товар' : 'Новый материал'}>
       <header className="panel-head">
-        <h2>Новый материал</h2>
+        <h2>{kind === 'GOODS' ? 'Новый товар' : 'Новый материал'}</h2>
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
       <form className="form" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
         <label className="field"><span>Название</span>
-          <input value={form.name} required maxLength={100} autoFocus placeholder="Например: Анестетик" onChange={set('name')} />
+          <input value={form.name} required maxLength={100} autoFocus placeholder={kind === 'GOODS' ? 'Например: Зубная щётка' : 'Например: Анестетик'} onChange={set('name')} />
         </label>
         {error('name') && <p className="error">{error('name')}</p>}
         <div className="row">
@@ -292,6 +326,13 @@ export function NewSupplyPanel({ me, doctorId, onClose, onCreated }: {
         )}
         {create.error && !Object.keys(create.error.fieldErrors).includes('name') && (
           <p className="error" role="alert">{Object.values(create.error.fieldErrors)[0] ?? create.error.message}</p>
+        )}
+        {kind === 'GOODS' && !isAssistant(me) && (
+          <label className="field"><span>Цена продажи, сом за {form.unit || 'шт'}</span>
+            <input inputMode="numeric" value={form.salePriceSom} placeholder="например, 450"
+              onChange={(e) => setForm({ ...form, salePriceSom: e.target.value.replace(/\D/g, '') })} />
+            <span className="hint small">Без цены товар не продаётся в оплате приёма</span>
+          </label>
         )}
         <button type="submit" className="btn primary" disabled={create.isPending}>Добавить</button>
       </form>

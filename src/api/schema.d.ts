@@ -11715,6 +11715,8 @@ export interface components {
             unit?: string;
             /** Format: int32 */
             minQuantity?: number;
+            /** @enum {string} */
+            kind?: "MATERIAL" | "GOODS";
         };
         SupplyView: {
             /** Format: int64 */
@@ -11741,6 +11743,10 @@ export interface components {
             expiresOn?: string;
             /** Format: int32 */
             salePriceSom?: number;
+            /** @enum {string} */
+            kind?: "MATERIAL" | "GOODS";
+            /** Format: int32 */
+            unitCostSom?: number;
         };
         GoodsControllerPrice: {
             /** Format: int32 */
@@ -11893,6 +11899,7 @@ export interface components {
             /** Format: int64 */
             doctorId?: number;
             doctorName?: string;
+            kind?: string;
         };
         SalaryControllerSectionPercent: {
             /** @enum {string} */
@@ -15043,6 +15050,8 @@ export interface components {
             costSom?: number;
             /** Format: int64 */
             doctorId?: number;
+            /** @enum {string} */
+            kind?: "MATERIAL" | "GOODS";
         };
         SupplyControllerMove: {
             /** Format: int32 */
@@ -17898,6 +17907,7 @@ export interface components {
             /** Format: int64 */
             doctorId?: number;
             doctorName?: string;
+            kind?: string;
         };
         SpendingViewItem: {
             /** Format: int64 */
@@ -17919,6 +17929,7 @@ export interface components {
             lost: number;
             /** Format: int64 */
             lostSom?: number;
+            kind?: string;
         };
         SpendingViewMonth: {
             /** Format: date */
