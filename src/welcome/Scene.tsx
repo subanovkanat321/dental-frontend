@@ -17,7 +17,7 @@ const STAR = 'M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'
  */
 export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
   return (
-    <svg className={newYear ? 'welcome-scene ny' : 'welcome-scene'} viewBox="40 0 250 224" role="img"
+    <svg className={newYear ? 'welcome-scene ny' : 'welcome-scene'} viewBox="56 0 234 224" role="img"
       aria-label={newYear ? 'Дед Мороз лечит зуб пациенту в кресле под лампой' : 'Врач лечит зуб пациенту в кресле под лампой'}>
       <defs>
         <linearGradient id="welcome-cone" x1="1" y1="0" x2="0" y2="1">
@@ -27,10 +27,10 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       </defs>
       <ellipse className="ws-floor" cx="160" cy="214" rx="124" ry="5" />
       {/* Лампа: кронштейн сверху справа, плафон над лицом пациента */}
-      <path className="ws-arm-lamp" d="M262 4h-70q-8 0-8 8v16" />
-      {/* Врач стоит за подголовником, на уровне головы пациента (2026-12-10, владелец: «чуть правее») */}
+      <path className="ws-arm-lamp" d="M262 4h-99q-8 0-8 8v16" />
+      {/* Врач стоит за подголовником, на уровне головы пациента (2026-12-10, владелец: «правее», лампа — прямо над лицом) */}
       {/* Вложенный svg со сдвигом x, а не transform: transform-box: fill-box у сцены ломает атрибут transform */}
-      <svg x="24" y="0" overflow="visible">
+      <svg x="40" y="0" overflow="visible">
       <g className="ws-dentist">
         {/* Врач у изголовья, лицом к нам: ботинки, халат (шуба) до колен, голова, шапочка, маска, лупы */}
         <ellipse className="ws-shoe" cx="76" cy="209" rx="10" ry="4.5" />
@@ -88,9 +88,9 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       <ellipse className="ws-shoe" cx="263" cy="191" rx="6" ry="8" />
       <path className="ws-patient-body" d="M158 146L204 159" />
       {/* Свет лампы — на лицо: конус от плафона и пятно света вокруг лица (под головой — лицо не тонет в свете) */}
-      <polygon className="ws-cone" points="178,38 196,38 170,130 136,116" fill="url(#welcome-cone)" />
-      <ellipse className="ws-cone ws-spot" cx="152" cy="122" rx="17" ry="10" />
-      <path className="ws-lamp" d="M172 38a15 11 0 0 1 30 0z" />
+      <polygon className="ws-cone" points="147,38 163,38 172,124 138,124" fill="url(#welcome-cone)" />
+      <ellipse className="ws-cone ws-spot" cx="154" cy="124" rx="17" ry="9" />
+      <path className="ws-lamp" d="M140 38a15 11 0 0 1 30 0z" />
       <path className="ws-patient-sleeve" d="M168 150l20 6" />
       <g className="ws-head">
         <circle className="ws-skin" cx="142" cy="134" r="16" />
@@ -103,10 +103,10 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       </g>
       {/* Руки врача (в перчатках): зеркальце и наконечник у рта пациента */}
       <g className="ws-dentist ws-hands">
-        <path className="ws-arm" d="M82 110q-8 12-4 26" />
-        <path className="ws-arm" d="M140 106q4-1 6-3" />
-        <path className="ws-forearm" d="M80 134q22 0 42-24" />
-                {newYear && <><circle className="ws-fur" cx="80" cy="134" r="6.5" /><circle className="ws-fur" cx="140" cy="106" r="6" /></>}
+        <path className="ws-arm" d="M98 110q-8 12-4 26" />
+        <path className="ws-arm" d="M158 110q-4-6-11-8" />
+        <path className="ws-forearm" d="M96 134q16-2 26-24" />
+                {newYear && <><circle className="ws-fur" cx="96" cy="134" r="6.5" /><circle className="ws-fur" cx="156" cy="108" r="6" /></>}
         <path className="ws-mirror" d="M124 109l27 12" />
         <g className="ws-tool">
           <path className="ws-handpiece" d="M144 96l11 27" />
