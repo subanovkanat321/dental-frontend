@@ -735,7 +735,9 @@ details.agreement-box { max-height: none; }
 @media (max-width: 760px) { .filters select { flex: 1 1 140px; } }
 
 /* «День» одного врача на телефоне — как в прежнем приложении */
-.day-list { display: grid; gap: 10px; }
+/* Одна колонка не шире экрана: длинная строка (дата «Воскресенье ▾» рядом с «Сегодня» и «＋») сжимается сама, а не
+   растягивает весь список вбок (e2e phone-crm, 2026-12-10) */
+.day-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .date-bar { display: flex; align-items: center; gap: 6px; padding: 10px 0 8px; }
 .date-step { flex: none; width: 44px; height: 52px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); color: var(--text); font: 600 1.6rem/1 var(--display); cursor: pointer; }
 .date-pick { font: inherit; position: relative; flex: 1; min-width: 0; display: grid; justify-items: center; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); color: var(--text); cursor: pointer; }
