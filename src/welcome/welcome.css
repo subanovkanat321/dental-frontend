@@ -1,27 +1,34 @@
-/* Приветствие при входе (Welcome.tsx): на весь экран поверх приложения, фон темы (приложение под ним не мигает).
-   Сверху приветствие — видно сразу, посередине сценка (Scene.tsx), внизу маленький «Tish». */
-.welcome { position: fixed; inset: 0; z-index: 5000; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center;
-  padding: max(56px, calc(env(safe-area-inset-top) + 28px)) 16px max(32px, env(safe-area-inset-bottom)); background: var(--v2-page, var(--page));
-  color: var(--text); text-align: center; cursor: pointer; transition: opacity .45s ease; overflow: hidden; }
+/* Заставка при входе (Welcome.tsx): на весь экран поверх приложения, фон темы (приложение под ним не мигает).
+   Приветствие прямо над сценкой, группа по центру экрана (владелец 2026-12-10: без пустоты между ними), внизу «Tish». */
+.welcome { position: fixed; inset: 0; z-index: 5000; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center;
+  padding: max(24px, calc(env(safe-area-inset-top) + 16px)) 16px max(28px, env(safe-area-inset-bottom)); background: var(--v2-page, var(--page));
+  color: var(--text); text-align: center; cursor: pointer; transition: opacity .2s ease; overflow: hidden; }
 .welcome.leaving { opacity: 0; pointer-events: none; }
+.welcome-main { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
 .welcome-logo { font: 800 1.6rem/1 var(--display); letter-spacing: -.02em; color: var(--accent); animation: welcome-in .4s ease both; }
-.welcome-hello { animation: welcome-in .3s ease both; }
-.welcome-word { margin: 0; color: var(--hint); font: 600 clamp(1.2rem, 4vw, 1.6rem)/1.2 var(--display); }
-.welcome-name { margin: 0; font: 700 clamp(2rem, 7vw, 3rem)/1.15 var(--display); letter-spacing: -.01em; }
-.welcome-clinic { margin: 8px 0 0; color: var(--hint); font-size: 1rem; }
+.welcome-hello { animation: welcome-in .3s ease both; max-width: 520px; }
+/* Приветствие — крупно и тёмным текстом (DESIGN.md: display, --text), клиника — подзаголовок */
+.welcome-word { margin: 0; color: var(--text); font: 700 clamp(1.75rem, 7vw, 2.5rem)/1.15 var(--display); letter-spacing: -.01em; text-wrap: balance; }
+.welcome-clinic { margin: 6px 0 0; color: var(--hint); font-size: 1rem; }
+/* «Сегодня у вас 8 приёмов» — мягкая бирюзовая плашка; место держим и без неё (2rem), чтобы экран не прыгал */
+.welcome-today { margin: 10px 0 0; min-height: 2rem; }
+.welcome-today span { display: inline-block; padding: 5px 14px; border-radius: 9999px; background: var(--accent-soft); color: var(--accent-ink);
+  font-weight: 600; font-size: 1rem; line-height: 1.4; animation: welcome-in .25s ease both; }
 @keyframes welcome-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* Сценка (Scene.tsx). Базовые стили — последний кадр (его видно без анимации); кадры начинаются с начального.
    0–0.3 с картинка · 0.15–0.45 лампа включается · 0.35–0.6 врач склоняется, глаза улыбаются · 0.65–1.5 наконечник
-   жужжит, пузыри «З-з-з!», голова пациента подрагивает, «!» и капелька · 1.55–1.85 рука с «классом», искорки ·
+   жужжит, пузыри «вжжж», «ж-ж-ж!», голова пациента подрагивает, «!» и капелька · 1.55–1.85 рука с «классом», искорки ·
    1.8 врач подмигивает. Глаза врача — одна шкала 2.2 с от нуля (проценты = доли этих 2.2 с). */
-.welcome-scene { width: min(100%, 400px); max-height: 54vh; height: auto; overflow: visible; animation: welcome-in .3s ease both;
+.welcome-scene { width: min(100%, 440px); max-height: 46vh; height: auto; overflow: visible; animation: welcome-in .3s ease both;
   --ws-skin: #F1C7A3; --ws-metal: #9AAAB0; --ws-hair: #5A3D2B; --ws-ink: #1E3238; }
 .welcome-scene * { transform-box: fill-box; transform-origin: center; }
 .ws-floor { fill: var(--line-strong); opacity: .55; }
 .ws-arm-lamp { fill: none; stroke: var(--ws-metal); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .ws-lamp { fill: #FFD966; stroke: var(--ws-metal); stroke-width: 2.5; stroke-linejoin: round; animation: ws-lamp-on .3s steps(1) .15s both; }
-.ws-cone { animation: ws-cone .35s ease-out .15s both; mix-blend-mode: screen; opacity: .55; }
+/* Свет лампы — заметнее (владелец 2026-12-10) и на лицо пациента; без screen-смешения: на светлом фоне оно его стирало */
+.ws-cone { animation: ws-cone .35s ease-out .15s both; opacity: .8; }
+.ws-spot { fill: #FFE7A0; }
 .ws-skin { fill: var(--ws-skin); }
 .ws-scrubs { fill: var(--accent); }
 .ws-vneck { fill: none; stroke: #0B6E66; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -44,21 +51,29 @@
 .ws-shade { fill: #000; opacity: .18; }
 .ws-chair { fill: var(--hint); stroke: color-mix(in srgb, var(--hint) 70%, #fff); stroke-width: 1.5; }
 .ws-chair-post { fill: var(--ws-metal); }
-.ws-chair-seam { stroke: var(--faint); stroke-width: 2; stroke-linecap: round; }
+.ws-chair-head { fill: none; stroke: var(--hint); stroke-width: 12; stroke-linecap: round; }
+.ws-chair-back { fill: none; stroke: var(--hint); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+.ws-shoe { fill: color-mix(in srgb, var(--ws-ink) 75%, var(--hint)); }
+.ws-pants { fill: #0B6E66; }
+.welcome-scene.ny .ws-pants { fill: #8E2424; }
+.ws-patient-body { fill: none; stroke: #8FB3E0; stroke-width: 22; stroke-linecap: round; }
+.ws-patient-legs { fill: none; stroke: #4F6D9A; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.ws-mouth { fill: #8A2F3B; }
+.ws-chair-seam { fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; }
 .ws-knuckles { fill: none; stroke: #C99A78; stroke-width: 1.4; stroke-linecap: round; }
-.ws-patient-sleeve { fill: none; stroke: #8FB3E0; stroke-width: 11; stroke-linecap: round; }
+.ws-patient-sleeve { fill: none; stroke: #7FA3D3; stroke-width: 9; stroke-linecap: round; }
 .ws-sweat { fill: #7EC8F0; opacity: 0; animation: ws-sweat .7s ease-in .95s both; }
 .ws-bang { font: 800 22px/1 var(--display); fill: var(--now, #E8573F); opacity: 0; animation: ws-bang .6s ease-out .75s both; }
 .ws-spark { fill: #F5B700; animation: ws-pop .45s cubic-bezier(.3, 1.6, .5, 1) 1.6s both; }
 .ws-spark.s2 { fill: var(--accent); animation-delay: 1.72s; }
 .ws-thumb { transform-origin: 50% 100%; animation: ws-thumb .5s cubic-bezier(.3, 1.6, .5, 1) 1.5s both; }
-.ws-dentist { transform-box: view-box; transform-origin: 152px 216px; animation: ws-lean 1.4s ease-in-out .35s both; }
+.ws-dentist { transform-box: view-box; transform-origin: 88px 208px; animation: ws-lean 1.4s ease-in-out .35s both; }
 .ws-tool { animation: ws-buzz .08s linear .65s 10; }
 .ws-head { transform-origin: 50% 100%; animation: ws-jiggle .14s ease-in-out .7s 5; }
 .ws-bubble rect { fill: var(--card); stroke: var(--accent-ink); stroke-width: 2; }
 .ws-bubble text { font: 800 12px/1 var(--display); fill: var(--accent-ink); text-anchor: middle; }
 .ws-bubble { opacity: 0; animation: ws-bubble .8s ease-out both; }
-.ws-bubble.b1 { animation-delay: .68s; } .ws-bubble.b2 { animation-delay: .85s; } .ws-bubble.b3 { animation-delay: 1.02s; }
+.ws-bubble.b1 { animation-delay: .68s; } .ws-bubble.b2 { animation-delay: .9s; }
 /* Новогодний сезон: врач — Дед Мороз (Scene.tsx, newYear). Красная шуба и шапка, белый мех и борода; классы и анимация те же */
 .welcome-scene.ny .ws-scrubs { fill: #D63C3C; }
 .welcome-scene.ny .ws-arm { stroke: #C53333; }
@@ -75,7 +90,7 @@
 .e-wink-r { animation-name: ws-eye-wink; }
 
 @keyframes ws-lamp-on { 0% { fill: var(--line-strong); } 40% { fill: #FFD966; } 60% { fill: var(--line-strong); } 100% { fill: #FFD966; } }
-@keyframes ws-cone { 0%, 40% { opacity: 0; } 55% { opacity: .5; } 65% { opacity: .1; } 100% { opacity: .55; } }
+@keyframes ws-cone { 0%, 40% { opacity: 0; } 55% { opacity: .7; } 65% { opacity: .15; } 100% { opacity: .8; } }
 @keyframes ws-lean { 0% { transform: none; } 18%, 82% { transform: translateY(5px) scale(1.015); } 100% { transform: none; } }
 @keyframes ws-buzz { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(1.2px, -.8px); } 75% { transform: translate(-1.2px, .8px); } }
 @keyframes ws-jiggle { 0%, 100% { transform: none; } 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
@@ -95,7 +110,7 @@
 
 /* Без движения: последний кадр (лампа горит, «класс», искорки, врач подмигивает), приветствие сразу */
 /* «Уменьшение движения» на телефоне (владелец 2026-11-30: «анимация не двигается, как картинка»): без тряски и наклона,
-   но сценка живая — лампа загорается, «З-з-з!» проявляются и гаснут, затем 👍 и искорки (только прозрачность) */
+   но сценка живая — лампа загорается, «вжжж» проявляются и гаснут, затем 👍 и искорки (только прозрачность) */
 @media (prefers-reduced-motion: reduce) {
   .welcome-logo, .welcome-hello, .welcome-scene, .ws-dentist, .ws-tool, .ws-head, .ws-sweat, .ws-bang { animation: none !important; }
   .ws-bubble { animation-name: ws-fade-blink !important; }
