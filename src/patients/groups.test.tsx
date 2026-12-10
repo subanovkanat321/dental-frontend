@@ -261,7 +261,7 @@ test('ошибка сервера под текстом — неизвестна
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Неизвестная подстановка {имя }')
 })
 
-test('«Позвать всех» у карточек «Позвать снова»: «Отменили» — группа CANCELLED, «План отправлен» — PLAN_SENT', async () => {
+test('«Позвать всех» у карточек «Позвать снова»: «Отменили» — группа CANCELLED', async () => {
   base()
   const day = 86_400_000
   const asked: (string | null)[] = []
@@ -301,8 +301,7 @@ test('«Позвать всех» у карточек «Позвать снов�
   await user.click(within(dialog).getByRole('button', { name: 'Создать 1 задача' }))
   await waitFor(() => expect(created[0]).toMatchObject({ group: { ready: 'CANCELLED' }, title: 'Позвонить: отменил запись — предложить другое время' }))
   await user.click(within(dialog).getByRole('button', { name: 'Готово' }))
-
-  await user.click(within(cards).getByRole('button', { name: /План отправлен/ }))
-  await waitFor(() => expect(asked.at(-1)).toBe('PLAN_SENT'))
-  expect(window.location.hash).toBe('#/patients/comeback/sent')
+  // «План отправлен» — не карточка с 2026-12-10: его «Позвать всех» — у «💎 План есть» (planWaiting.test)
+  expect(within(cards).queryByRole('button', { name: /План отправлен/ })).not.toBeInTheDocument()
+  expect(asked).not.toContain('PLAN_SENT')
 })

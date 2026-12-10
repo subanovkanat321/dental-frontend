@@ -190,7 +190,7 @@ export const server = setupServer(
   http.get('*/api/comebacks/result', () => HttpResponse.json({ invited: 0, returned: 0, returnedPlanSom: 0, paidSom: 0 })),
   // «💎 План есть, не записались» (2026-12-05): по умолчанию пусто — ни плашки, ни плитки, ни числа у «Позвать снова»
   http.get('*/api/comebacks/plans', () => HttpResponse.json({ patients: [], total: 0, totalSom: 0, allPatients: 0, allSom: 0, days: 30,
-    doctors: [] } satisfies Schemas['ComebacksPlanBoard'])),
+    doctors: [], sent: 0 } satisfies Schemas['ComebacksPlanBoard'])),
   // «Tish принёс» и показ клиники в «Результатах»: по умолчанию ноль и выключено
   http.get('*/api/tish-effect', () => HttpResponse.json({ period: 'QUARTER', from: '2026-09-06', to: '2026-12-05', effect: {
     totalSom: 0, newPatients: { patients: 0, came: 0, revenueSom: 0, channels: [] }, returned: { patients: 0, revenueSom: 0, invited: 0, autoInvited: 0 },
