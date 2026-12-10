@@ -96,7 +96,7 @@ test('полоса «Сегодня»: заявки — открыть перв�
 
   await userEvent.click(await within(strip).findByRole('button', { name: /на складе заканчивается/ }))
   // Руководителю — «Склад → Материалы»: подраздел — открытой вкладкой и заголовком
-  expect(await screen.findByRole('heading', { name: 'Материалы' })).toBeInTheDocument()
-  expect(within(await screen.findByRole('navigation', { name: 'Подразделы: Склад' })).getByRole('link', { name: 'Материалы' })).toHaveAttribute('aria-current', 'page')
+  expect(await screen.findByRole('heading', { name: 'Остатки' })).toBeInTheDocument()
+  expect(within(await screen.findByRole('navigation', { name: 'Подразделы: Склад' })).getByRole('link', { name: 'Остатки' })).toHaveAttribute('aria-current', 'page')
   window.location.hash = ''
 })

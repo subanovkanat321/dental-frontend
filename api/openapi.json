@@ -26795,6 +26795,10 @@
           "minQuantity" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MATERIAL", "GOODS" ]
           }
         }
       },
@@ -26853,6 +26857,14 @@
             "format" : "date"
           },
           "salePriceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MATERIAL", "GOODS" ]
+          },
+          "unitCostSom" : {
             "type" : "integer",
             "format" : "int32"
           }
@@ -27230,6 +27242,9 @@
             "format" : "int64"
           },
           "doctorName" : {
+            "type" : "string"
+          },
+          "kind" : {
             "type" : "string"
           }
         },
@@ -35156,6 +35171,10 @@
           "doctorId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MATERIAL", "GOODS" ]
           }
         }
       },
@@ -42403,6 +42422,9 @@
           },
           "doctorName" : {
             "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
           }
         },
         "required" : [ "archived", "id", "quantity", "supplyId" ]
@@ -42449,6 +42471,9 @@
           "lostSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
           }
         },
         "required" : [ "archived", "bought", "boughtSom", "lost", "supplyId", "unpricedDeliveries", "used" ]

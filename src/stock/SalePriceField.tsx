@@ -5,12 +5,13 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { somText } from '../lib/time'
 import { EditButton } from '../layout/EditButton'
 import { useStockRefresh } from './supplyMove'
+import { markup } from './kind'
 
 type Supply = Schemas['SupplyView']
 
 /**
- * «Продаётся пациентам» (V380, шаг 9Б): цена продажи за единицу — тогда товар есть в «＋ Товар» в оплате приёма, а продажа
- * списывает его со склада («продажа»). Пусто — не продаётся. Ассистенту не показываем (деньги склада).
+ * «Цена продажи» товара (V380; с V396 — только у вида «Товар»): цена за единицу — тогда товар есть в «＋ Товар» в оплате
+ * приёма, а продажа списывает его со склада («продажа»). Без цены — не продаётся. Ассистенту не показываем (деньги склада).
  */
 export function SalePriceField({ supply: s }: { supply: Supply }) {
   const refresh = useStockRefresh()
@@ -25,16 +26,18 @@ export function SalePriceField({ supply: s }: { supply: Supply }) {
   })
   const open = () => { setValue(s.salePriceSom ? String(s.salePriceSom) : ''); setEditing(true) }
   if (!editing) {
-    // Не продаётся — словами, а не одним карандашом: так руководитель находит, где включить продажу щётки
+    // Без цены — словами и заметно: товар без цены в «＋ Товар» не попадёт
+    const m = markup(s.salePriceSom, s.unitCostSom)
     return s.salePriceSom ? (
       <p className="supply-expiry-line" aria-label="Продажа пациентам">
-        <span>🛍 Продаётся пациентам: {somText(s.salePriceSom)} за {s.unit}</span>
+        <span>🛍 Цена продажи: {somText(s.salePriceSom)} за {s.unit}
+          {m && <span className="hint small"> · закупка ≈ {somText(s.unitCostSom!)}, наценка {m.som >= 0 ? '+' : '−'}{somText(Math.abs(m.som))}</span>}</span>
         <EditButton label="Изменить цену продажи" onClick={open} />
       </p>
     ) : (
       <p className="supply-expiry-line" aria-label="Продажа пациентам">
-        <button type="button" className="link" onClick={open}>🛍 Продавать пациентам</button>
-        <span className="hint small">щётки, пасты — в оплате приёма</span>
+        <button type="button" className="link" onClick={open}>🛍 Указать цену продажи</button>
+        <span className="hint small tone-wait">без цены не продаётся в оплате приёма</span>
       </p>
     )
   }
@@ -48,7 +51,7 @@ export function SalePriceField({ supply: s }: { supply: Supply }) {
       {save.error && <p className="error" role="alert">{save.error.fieldErrors.salePriceSom ?? save.error.message}</p>}
       <div className="row">
         <button type="submit" className="btn primary" disabled={save.isPending}>Сохранить</button>
-        {!!s.salePriceSom && <button type="button" className="btn" disabled={save.isPending} onClick={() => save.mutate(undefined)}>Не продавать</button>}
+        {!!s.salePriceSom && <button type="button" className="btn" disabled={save.isPending} onClick={() => save.mutate(undefined)}>Убрать цену</button>}
         <button type="button" className="link" onClick={() => setEditing(false)}>Отмена</button>
       </div>
     </form>

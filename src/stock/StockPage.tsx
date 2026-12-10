@@ -2,12 +2,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useCallback, useEffect, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { shortDate } from '../lib/time'
+import { shortDate, somText } from '../lib/time'
 import { SpendingBlock } from './Spending'
 import { PurchaseTab } from './purchase/PurchaseTab'
 import { NewSupplyPanel, SupplyPanel } from './SupplyPanel'
 import { DeliverySheet, type StockScope } from './DeliverySheet'
-import { seesOwnPurchases } from '../lib/roles'
+import { isAssistant, seesOwnPurchases } from '../lib/roles'
 import { HeadSlotProvider, PageHead } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
 import { EmptyState } from '../layout/EmptyState'
@@ -22,6 +22,7 @@ import { SectionTitle } from '../layout/section'
 import { useSection } from '../layout/useSection'
 import { rowOpen } from '../lib/rowClick'
 import { expiryOf } from './expiry'
+import { kindOf, markup, type SupplyKind } from './kind'
 
 type Me = Schemas['BookingViewsMe']
 type Supply = Schemas['SupplyView']
@@ -51,6 +52,8 @@ export function StockPage({ me, initialSupply }: {
   const [lowOnly, setLowOnly] = useState(false)
   // «Срок годности»: просроченные и истекающие в ближайшие 30 дней (V367)
   const [expiringOnly, setExpiringOnly] = useState(false)
+  // Вкладка «Материалы / Товары» (V396): склад один, список, поиск, фильтры, пересчёт и «＋ Новый» — внутри вкладки
+  const [tab, setTab] = useState<SupplyKind>('MATERIAL')
   const [side, setSide] = useState<Side>(initialSupply ? { kind: 'supply', id: initialSupply } : null)
   const close = useCallback(() => setSide(null), [setSide])
 
@@ -100,13 +103,31 @@ export function StockPage({ me, initialSupply }: {
 
   const all = supplies.data ?? []
   const text = query.trim().toLowerCase()
-  const shown = all
-    .filter((s) => (!lowOnly || s.low) && (!expiringOnly || expiryOf(s.expiresOn)?.soon) && (!text || s.name?.toLowerCase().includes(text)) && (owner !== 'shared' || s.doctorId == null))
+  // «Чей склад» → Общий — и счётчики вкладок, и список по общему складу
+  const owned = all.filter((s) => owner !== 'shared' || s.doctorId == null)
+  const inTab = owned.filter((s) => kindOf(s) === tab)
+  const goodsTab = tab === 'GOODS'
+  const seesMoney = !isAssistant(me)
+  const shown = inTab
+    .filter((s) => (!lowOnly || s.low) && (!expiringOnly || expiryOf(s.expiresOn)?.soon) && (!text || s.name?.toLowerCase().includes(text)))
     // Заканчивается — сверху: это то, что надо заказать сегодня
     .sort((a, b) => Number(b.low) - Number(a.low) || (a.name ?? '').localeCompare(b.name ?? '', 'ru'))
-  const low = all.filter((s) => s.low).length
-  const expiring = all.filter((s) => expiryOf(s.expiresOn)?.soon).length
+  const low = inTab.filter((s) => s.low).length
+  const expiring = inTab.filter((s) => expiryOf(s.expiresOn)?.soon).length
   const selected = side?.kind === 'supply' ? all.find((s) => s.id === side.id) ?? null : null
+  // Открыли позицию другого вида (кнопка бота, «Внести остаток?», переключили «Материал / Товар» в карточке) — та вкладка
+  const selectedKind = selected && sub !== 'purchase' && sub !== 'spending' ? kindOf(selected) : null
+  // Подстройка состояния во время рендера (React: «adjusting state when a prop changes»), без лишнего эффекта
+  const [shownKind, setShownKind] = useState<SupplyKind | null>(null)
+  if (selectedKind !== shownKind) {
+    setShownKind(selectedKind)
+    if (selectedKind) setTab(selectedKind)
+  }
+  const pickTab = (next: SupplyKind) => {
+    setTab(next)
+    // Карточка позиции другого вида закрывается; новая позиция — уже нового вида
+    if (side?.kind === 'supply' && selected && kindOf(selected) !== next) setSide(null)
+  }
 
   const [slot, setSlot] = useHeadSlot()
   const title = <SectionTitle page="stock" title="Склад" subTitle={subTitle} hint={<HelpHint hint="stock" />} />
@@ -151,7 +172,16 @@ export function StockPage({ me, initialSupply }: {
     <div className={side && side.kind !== 'delivery' ? 'schedule with-panel' : 'schedule'}>
       <section className="schedule-main">
         <PageHead title={title}>
-          <input type="search" className="search" aria-label="Поиск материала" placeholder="Название" value={query}
+          {/* Вид — первым: «Материалы / Товары» решают, что ниже в списке, и что заводит «＋ Новый» */}
+          {all.length > 0 && (
+            <div className="segments tabs stock-kinds" role="group" aria-label="Что на складе">
+              <button type="button" aria-pressed={!goodsTab} onClick={() => pickTab('MATERIAL')}
+                title="Расходники для приёмов: списание, нормы услуг, себестоимость">Материалы · {owned.length - owned.filter((s) => kindOf(s) === 'GOODS').length}</button>
+              <button type="button" aria-pressed={goodsTab} onClick={() => pickTab('GOODS')}
+                title="Щётки, пасты, ирригаторы — продаются пациентам в оплате приёма («＋ Товар»)">Товары · {owned.filter((s) => kindOf(s) === 'GOODS').length}</button>
+            </div>
+          )}
+          <input type="search" className="search" aria-label={goodsTab ? 'Поиск товара' : 'Поиск материала'} placeholder="Название" value={query}
             onChange={(e) => setQuery(e.target.value)} />
           {choosesDoctor && doctors.length > 0 && (
             <Select aria-label="Чей склад" value={owner} onChange={(e) => {
@@ -184,7 +214,9 @@ export function StockPage({ me, initialSupply }: {
               title="Посчитать всё на полках и вписать — разница с учётом запишется поправкой «пересчёт»">Пересчитать склад</button>
           )}
           <button type="button" className="btn primary push" onClick={() => setSide({ kind: 'new' })}
-            title="Новая позиция на складе: материал или инструмент, которого ещё нет в списке. Пришла поставка — нажмите на материал в списке → «＋ Пришла поставка»">＋ Новый материал</button>
+            title={goodsTab ? 'Новый товар для продажи пациентам: щётка, паста, ирригатор. Пришла поставка — нажмите на товар → «＋ Пришла поставка»'
+              : 'Новая позиция на складе: материал или инструмент, которого ещё нет в списке. Пришла поставка — нажмите на материал в списке → «＋ Пришла поставка»'}>
+            {goodsTab ? '＋ Новый товар' : '＋ Новый материал'}</button>
         </PageHead>
         {/* «＋ Новый материал» — новая позиция; пришла поставка уже имеющегося — через сам материал
             (подсказка «?» у заголовка и у кнопки — отдельной строкой над таблицей не стоит) */}
@@ -195,9 +227,13 @@ export function StockPage({ me, initialSupply }: {
         {/* Пустой склад — «Заполнить склад за минуту» (вместо «типового набора» с выдуманными поставками, 2026-12-03) */}
         {supplies.isSuccess && all.length === 0 && <StockStart me={me} onNew={() => setSide({ kind: 'new' })} />}
         {recount && all.length > 0 && (
-          <StockRecount supplies={all.filter((s) => owner !== 'shared' || s.doctorId == null)} onClose={() => setRecount(false)} />
+          <StockRecount supplies={inTab} onClose={() => setRecount(false)} />
         )}
-        {!recount && all.length > 0 && shown.length === 0 && <EmptyState compact title="Ничего не нашли" />}
+        {/* Пустая вкладка «Товары» — что сюда класть и как продавать: это и есть вход в продажу товаров */}
+        {!recount && all.length > 0 && inTab.length === 0 && (goodsTab
+          ? <EmptyState compact title="Товаров пока нет">Щётки, пасты, ирригаторы — «＋ Новый товар» и цена продажи. Продают в оплате приёма: «＋ Товар».</EmptyState>
+          : <EmptyState compact title="Материалов пока нет" />)}
+        {!recount && inTab.length > 0 && shown.length === 0 && <EmptyState compact title="Ничего не нашли" />}
         {take.error && <p className="error" role="alert">{take.error.fieldErrors.delta ?? take.error.message}</p>}
         {taken && (
           <div className="undo" role="status">
@@ -207,12 +243,14 @@ export function StockPage({ me, initialSupply }: {
         )}
         {giveBack.error && <p className="error" role="alert">{giveBack.error.message}</p>}
         {!recount && shown.length > 0 && (
-          <table className="table" aria-label="Материалы">
+          <table className="table" aria-label={goodsTab ? 'Товары' : 'Материалы'}>
             <thead>
               <tr>
-                <th>Материал</th>
+                <th>{goodsTab ? 'Товар' : 'Материал'}</th>
                 <th>Осталось</th>
-                <th>Минимум</th>
+                {goodsTab && <th>Цена</th>}
+                {goodsTab && seesMoney && <th>Наценка</th>}
+                {!goodsTab && <th>Минимум</th>}
                 {separate && <th>Чей</th>}
                 <th>Заказ</th>
                 <th><span className="sr-only">Списать</span></th>
@@ -227,11 +265,18 @@ export function StockPage({ me, initialSupply }: {
                   <td className={`nowrap strong ${s.quantity === 0 && !s.low ? 'hint' : s.quantity === 0 ? 'tone-bad' : s.low ? 'tone-wait' : ''}`}>
                     {s.quantity === 0 && !s.low ? 'не внесён' : s.quantity === 0 ? 'закончился' : `${s.quantity} ${s.unit}${s.low ? ' · мало' : ''}`}
                   </td>
-                  <td className="hint nowrap">{s.minQuantity} {s.unit}</td>
+                  {goodsTab && (
+                    <td data-label="Цена" className={`nowrap ${s.salePriceSom ? '' : 'tone-wait'}`}>
+                      {s.salePriceSom ? somText(s.salePriceSom) : 'нет цены'}
+                    </td>
+                  )}
+                  {goodsTab && seesMoney && <td data-label="Наценка" className="hint nowrap"><MarkupText supply={s} /></td>}
+                  {!goodsTab && <td className="hint nowrap">{s.minQuantity} {s.unit}</td>}
                   {separate && <td className="hint">{s.doctorName ?? 'общий'}</td>}
                   <td className="hint">{s.orderedAt ? (s.dismissed ? 'не заказываем до пополнения' : `заказан ${shortDate(s.orderedAt)}${s.orderedBy ? ` · ${s.orderedBy}` : ''}`) : s.low ? 'нужно заказать' : ''}</td>
                   <td className="r">
-                    {s.quantity > 0 && (
+                    {/* Товар уходит продажей в оплате приёма («＋ Товар»), не «−1»: иначе деньги мимо кассы */}
+                    {s.quantity > 0 && !goodsTab && (
                       <button type="button" className="btn small" aria-label={`Списать 1: ${s.name}`} disabled={take.isPending}
                         onClick={() => take.mutate(s)}>−1</button>
                     )}
@@ -247,7 +292,7 @@ export function StockPage({ me, initialSupply }: {
         if ((doctorId != null && s.doctorId !== doctorId) || (owner === 'shared' && s.doctorId != null)) setOwner('')
       }} />}
       {side?.kind === 'new' && (
-        <NewSupplyPanel me={me} doctorId={doctorId} onClose={close} onCreated={(s) => setSide({ kind: 'supply', id: s.id })} />
+        <NewSupplyPanel me={me} doctorId={doctorId} kind={tab} onClose={close} onCreated={(s) => setSide({ kind: 'supply', id: s.id })} />
       )}
     </div>
   )
@@ -258,4 +303,11 @@ function ExpiryNote({ expiresOn }: { expiresOn?: string }) {
   const e = expiryOf(expiresOn)
   if (!e?.soon) return null
   return <span className={`supply-expiry small tone-${e.tone}`}>{e.text}</span>
+}
+
+/** Наценка товара: «+150 сом · +60 %»; без закупочной цены или цены продажи — прочерк. */
+function MarkupText({ supply: s }: { supply: Supply }) {
+  const m = markup(s.salePriceSom, s.unitCostSom)
+  if (!m) return <span title="Нет цены продажи или суммы закупки">—</span>
+  return <span className={m.som < 0 ? 'tone-bad' : undefined}>{m.som >= 0 ? '+' : '−'}{somText(Math.abs(m.som))}{m.percent != null ? ` · ${m.percent >= 0 ? '+' : ''}${m.percent} %` : ''}</span>
 }

@@ -45,3 +45,11 @@
 /* «Годен до» (V367): под названием в списке и строкой в карточке материала */
 .supply-expiry { display: block; font-weight: 500; }
 .supply-expiry-line { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+
+/* «Материалы · N | Товары · N» (V396): склад один, вид — вкладкой над списком; «Материал / Товар» в карточке позиции */
+.stock-kinds { width: max-content; max-width: 100%; flex: none; }
+@media (max-width: 760px) {
+  .stock-kinds { width: 100%; }
+  .stock-kinds button { flex: 1 1 0; }
+}
+.panel .supply-kind { justify-self: start; width: max-content; margin: 2px 0 6px; }

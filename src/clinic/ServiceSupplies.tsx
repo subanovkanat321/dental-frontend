@@ -7,12 +7,14 @@ import { useUnsaved } from '../lib/unsaved'
 import { Select } from '../layout/Select'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
+import { isGoods, isMaterial } from '../stock/kind'
 
 type Item = Schemas['ServiceSuppliesItem']
-type Row = { supplyId: number; name: string; unit: string; quantity: string; owner?: string | null }
+/** goods — товар в норме: старая строка до разделения склада (V396), на приёме не предлагается и не списывается */
+type Row = { supplyId: number; name: string; unit: string; quantity: string; owner?: string | null; goods?: boolean }
 
 function rowOf(i: Item): Row {
-  return { supplyId: i.supplyId, name: i.name ?? '', unit: i.unit ?? '', quantity: String(i.quantity), owner: i.doctorName }
+  return { supplyId: i.supplyId, name: i.name ?? '', unit: i.unit ?? '', quantity: String(i.quantity), owner: i.doctorName, goods: isGoods(i) }
 }
 
 /**
@@ -51,7 +53,8 @@ export function ServiceSupplies({ serviceId }: { serviceId: number }) {
     change([...rows, { supplyId: s.id, name: s.name ?? '', unit: s.unit ?? '', quantity: '1', owner: s.doctorName }])
     setPick('')
   }
-  const free = (stock.data ?? []).filter((x) => !rows.some((r) => r.supplyId === x.id))
+  // Только материалы (V396): товары продают в оплате, в норму услуги их не добавляют
+  const free = (stock.data ?? []).filter((x) => isMaterial(x) && !rows.some((r) => r.supplyId === x.id))
   const invalid = rows.some((r) => !/^\d+$/.test(r.quantity) || Number(r.quantity) < 1 || Number(r.quantity) > 1000)
 
   return (
@@ -63,7 +66,8 @@ export function ServiceSupplies({ serviceId }: { serviceId: number }) {
         <ul className="supply-rows">
           {rows.map((r, i) => (
             <li key={r.supplyId}>
-              <span>{r.name}{r.owner && <span className="hint"> · {r.owner}</span>}</span>
+              <span>{r.name}{r.owner && <span className="hint"> · {r.owner}</span>}
+                {r.goods && <span className="hint small tone-wait"> · Товар — не списывается на приёме</span>}</span>
               <span className="actions">
                 <input type="number" min={1} max={1000} inputMode="numeric" aria-label={`Сколько: ${r.name}`} value={r.quantity}
                   onChange={(e) => change(rows.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} />
@@ -83,7 +87,7 @@ export function ServiceSupplies({ serviceId }: { serviceId: number }) {
           </Select>
           <button type="button" className="btn" disabled={pick === ''} onClick={add}>Добавить</button>
         </div>
-      ) : !stock.data.length && <p className="hint small">На складе пока нет материалов — добавьте их в «Склад».</p>)}
+      ) : !stock.data.some(isMaterial) && <p className="hint small">На складе пока нет материалов — добавьте их в «Склад».</p>)}
       {invalid && <p className="error">Сколько — целое число от 1 до 1000</p>}
       <SaveBar dirty={draft != null} saving={save.isPending} saved={save.isSuccess} disabled={invalid} label="Сохранить материалы"
         savedText="Материалы сохранены" error={save.error && (Object.values(save.error.fieldErrors)[0] ?? save.error.message)} onSave={() => save.mutate()} />
