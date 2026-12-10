@@ -2454,6 +2454,22 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .vip-box p { margin: 0; }
 .patient-vip { font-size: .85em; }
 .payment-unpaid .pay-form { justify-self: stretch; }
+/* «QR на оплату» (2026-12-10): экран поворачивают к пациенту — сумма и код крупно, по центру; на телефоне код почти во всю ширину */
+.pay-qr-screen { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 4px 0 8px; }
+.pay-qr-screen .pay-qr-clinic { margin: 0; color: var(--text-muted, #4C6268); font-weight: 600; }
+.pay-qr-screen .pay-qr-sum { margin: 0; font-size: 2.25rem; font-weight: 600; line-height: 1.1; color: var(--text, #0F2A30); font-variant-numeric: tabular-nums; }
+.pay-qr-plate { display: grid; place-items: center; width: min(72vw, 300px); aspect-ratio: 1; padding: 10px; border: 1px solid var(--line-strong, #C8D3D5); border-radius: 14px; background: #fff; box-sizing: content-box; }
+.pay-qr-plate svg { display: block; width: 100%; height: 100%; }
+.pay-qr-screen .pay-qr-how { margin: 0; font-weight: 600; max-width: 320px; }
+.pay-qr-screen .hint.small { margin: 0; max-width: 340px; overflow-wrap: anywhere; }
+.pay-qr-paid { justify-self: stretch; max-width: 360px; width: 100%; margin-top: 4px; }
+.pay-qr-screen > .btn.ghost { justify-self: center; }
+.pay-qr-send { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pay-qr-send > p { flex-basis: 100%; margin: 0; }
+.pay-qr-row { margin-bottom: 8px; }
+.bank-qr { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line, #DCE4E5); }
+.bank-qr h3 { margin: 0; font-size: 1rem; }
+.bank-qr textarea { font-family: inherit; font-size: .85rem; word-break: break-all; }
 
 /* Карточка врача — разделы «Для пациентов», «Работа», «Вход и права» (кто что заполняет) */
 .doctor-group { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--separator); }
