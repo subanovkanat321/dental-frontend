@@ -3,7 +3,8 @@ import { ask } from '../lib/confirm'
 import { useState, type ReactNode } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { debtLine } from '../lib/debt'
+import { debtLine, seesPatientDebts, usePatientDebts } from '../lib/debt'
+import { otherDebts, spreadPlan, spreadText } from '../lib/debtSpread'
 import { DebtSumChips } from '../lib/DebtSumChips'
 import { serviceEmoji } from '../lib/serviceEmoji'
 import { dateOf, shortDate, somText, todayIn } from '../lib/time'
@@ -228,7 +229,7 @@ function MethodButtons({ value, onChange, label = 'Как заплатили', a
 function fieldError(e: { fieldErrors: Record<string, string>; message: string } | null): string {
   if (!e) return ''
   const f = e.fieldErrors
-  return f.amountSom ?? f.method ?? f.chargeSom ?? f.priceSom ?? f.discount ?? f.discountReason ?? f.discountComment ?? f.dueOn
+  return f.amountSom ?? f.otherDebtsSom ?? f.method ?? f.chargeSom ?? f.priceSom ?? f.discount ?? f.discountReason ?? f.discountComment ?? f.dueOn
     ?? f.freeReason ?? f.freeComment ?? e.message
 }
 
@@ -442,6 +443,12 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   })
   const [problem, setProblem] = useState('')
   const toCashier = me.hasReception && !me.reception
+  // Долг пациента по другим визитам (2026-12-10): при первой оплате приёма — «＋ Принять и его» одним нажатием, тем же
+  // способом и одной транзакцией (сервер: otherDebtsSom, старые первыми). Только те долги, что сервер отдал этому сотруднику
+  const patientDebts = usePatientDebts(a.patient?.id, seesPatientDebts(me) && a.paidSom == null && !billOnly)
+  const others = otherDebts(patientDebts.data, a.id)
+  const otherSom = others.reduce((sum, d) => sum + d.debtSom, 0)
+  const [withOthers, setWithOthers] = useState(false)
 
   const priceNum = cost === '' ? null : Number(cost)
   const off = draftSom(priceNum, discount)
@@ -452,6 +459,9 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const splitSum = splitMethods.reduce((sum, [m]) => sum + (Number(split[m]) || 0), 0)
   // «Сейчас ничего — всё в долг»: шаг «Чем заплатил» не нужен
   const nothingNow = !whole && paid === 0
+  // Долг по другим визитам — к оплате «всё сразу» одним способом (не «разными» и не «часть, остальное потом»)
+  const othersOffered = otherSom > 0 && a.paidSom == null && whole && how !== 'SPLIT'
+  const othersNow = othersOffered && withOthers ? otherSom : 0
 
   const pick = (price: number, add: boolean) => setCost(String(add ? (Number(cost) || 0) + price : price))
 
@@ -514,7 +524,8 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
       kind: 'payment',
       // Всё в долг — денег не было: способ не отправляем (сервер его и не спросит)
       body: nothingNow ? { amountSom: 0, chargeSom: discount ? undefined : costNum, dueOn: due || undefined, ...withDiscount }
-        : { amountSom: amount, method, chargeSom: charge, dueOn: !whole && due ? due : undefined, parts, ...withDiscount },
+        : { amountSom: amount, method, chargeSom: charge, dueOn: !whole && due ? due : undefined, parts, ...withDiscount,
+          otherDebtsSom: othersNow || undefined },
     })
   }
   const unmark = async () => {
@@ -561,7 +572,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
     <>
     {/* Пациент в семье с авансом или долгами родных — «Аванс семьи · Долг семьи» и действия в одно нажатие (вне формы:
         «Оплатить за всю семью» — своя форма) */}
-    {a.patient?.id != null && <FamilyPayLine patientId={a.patient.id} me={me} enabled={a.status === 'DONE'} ownDebt={a.debtSom}
+    {a.patient?.id != null && <FamilyPayLine patientId={a.patient.id} me={me} enabled={a.status === 'DONE'} ownDebt={a.debtSom + otherSom}
       onFromAdvance={advance > 0 ? () => setHow('ADVANCE') : undefined} />}
     <form className="pay-form" aria-label="Оплата" onSubmit={(e) => { e.preventDefault(); save() }}>
       {waiting && <p className="payment-done">К оплате на кассе: {somText(a.chargeSom!)}</p>}
@@ -602,6 +613,17 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
               Всё сразу{costNum ? ` · ${somText(costNum)}` : ''}</button>
             <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)}>Часть, остальное потом</button>
           </div>
+          {othersOffered && (
+            <div className="pay-other-debt" role="note">
+              <p>Ещё долг по другим визитам: <b className="num">{somText(otherSom)}</b></p>
+              <button type="button" className="chip" aria-pressed={withOthers} onClick={() => setWithOthers(!withOthers)}>
+                {withOthers ? '✓ ' : '＋ '}Принять и его · <span className="num">{somText(otherSom)}</span></button>
+              {withOthers && costNum != null && (
+                <p className="pay-spread hint small" aria-label="Куда ляжет">
+                  {spreadText(spreadPlan(costNum + otherSom, costNum, others))}</p>
+              )}
+            </div>
+          )}
           {!whole && (
             <div className="payment-part">
               <label className="field"><span>Заплатил сейчас, сом</span>
@@ -645,7 +667,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" className="btn primary" disabled={action.isPending}>
         {nothingNow ? `Сохранить — всё в долг${costNum ? ` · ${somText(costNum)}` : ''}`
-          : `${waiting ? 'Принять оплату' : 'Сохранить оплату'}${paid ? ` · ${somText(paid)}` : ''}`}</button>
+          : `${waiting || othersNow ? 'Принять оплату' : 'Сохранить оплату'}${paid ? ` · ${somText(paid + othersNow)}` : ''}`}</button>
       {cashierButton && <p className="hint small">Пациент платит в регистратуре? Впишите стоимость и передайте на кассу:</p>}
       {cashierButton}
       {a.paidSom != null && <button type="button" className="link danger-link" disabled={action.isPending} onClick={unmark}>Снять отметку оплаты</button>}
@@ -684,25 +706,46 @@ function TagDiscountNote({ offer, fits, canGive, max, discount, onApply }: {
   )
 }
 
-/** Доплата долга: сумма (не больше долга; под полем — «Весь долг» и «Половина») и способ. */
+/**
+ * Доплата долга: сумма (под полем — «Весь долг» и «Половина») и способ. Есть долг и по другим визитам пациента
+ * (2026-12-10) — строка «Ещё долг по другим визитам», «Весь долг» — за все визиты, а сумма больше долга приёма сама
+ * раскладывается: этот приём, дальше старые (подсказка «2 000 — этот приём · 3 000 — приём 12 нояб»). Долги — только те,
+ * что сервер отдал сотруднику (врачу — свои), их он и может принять.
+ */
 function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me; initialMethod?: Method; onCancel: () => void }) {
   const action = useAppointmentAction(a)
   const advance = useAdvanceFor(a, me, 0)
+  const debts = usePatientDebts(a.patient?.id, seesPatientDebts(me))
+  const others = otherDebts(debts.data, a.id)
+  const otherSom = others.reduce((sum, d) => sum + d.debtSom, 0)
+  const total = a.debtSom + otherSom
   const [amount, setAmount] = useState(String(a.debtSom))
+  const [problem, setProblem] = useState('')
   // Прошлый платёж был с аванса, а он кончился — по умолчанию наличные
   const [method, setMethod] = useState<Method>(initialMethod ?? (a.paymentMethod && a.paymentMethod !== 'ADVANCE' ? a.paymentMethod : 'CASH'))
+  const sum = amount === '' ? null : Number(amount)
+  const spreads = sum != null && sum > a.debtSom && otherSom > 0
   return (
     <form className="pay-form" aria-label="Доплата" onSubmit={(e) => {
       e.preventDefault()
-      action.mutate({ kind: 'extra', body: { amountSom: amount === '' ? undefined : Number(amount), method } })
+      setProblem('')
+      if (sum != null && sum > total) {
+        setProblem(otherSom > 0 ? `Больше всего долга: ${somText(total)}` : `Больше долга: осталось ${somText(a.debtSom)}`)
+        return
+      }
+      if (spreads && a.patient) action.mutate({ kind: 'payDebts', patientId: a.patient.id, body: { amountSom: sum, method } })
+      else action.mutate({ kind: 'extra', body: { amountSom: sum ?? undefined, method } })
     }}>
       <label className="field"><span>Доплата (долг {somText(a.debtSom)})</span>
-        <input type="number" min={1} max={a.debtSom} inputMode="numeric" aria-label="Доплата, сом" autoFocus
+        <input type="number" min={1} inputMode="numeric" aria-label="Доплата, сом" autoFocus
           value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-      <DebtSumChips debt={a.debtSom} value={amount} onPick={setAmount} />
+      {otherSom > 0 && <p className="pay-other-debt" role="note">Ещё долг по другим визитам: <b className="num">{somText(otherSom)}</b></p>}
+      <DebtSumChips debt={a.debtSom} total={total} value={amount} onPick={setAmount} />
+      {spreads && <p className="pay-spread hint small" aria-label="Куда ляжет">{spreadText(spreadPlan(sum, a.debtSom, others))}</p>}
       <MethodButtons value={method} onChange={setMethod} advance={advance} />
-      {action.error && <p className="error" role="alert">{fieldError(action.error)}</p>}
-      <button type="submit" className="btn primary" disabled={action.isPending}>Сохранить доплату</button>
+      {(problem || action.error) && <p className="error" role="alert">{problem || fieldError(action.error)}</p>}
+      <button type="submit" className="btn primary" disabled={action.isPending}>
+        {spreads ? `Принять ${somText(sum)}` : 'Сохранить доплату'}</button>
       <button type="button" className="link" onClick={onCancel}>Отмена</button>
     </form>
   )

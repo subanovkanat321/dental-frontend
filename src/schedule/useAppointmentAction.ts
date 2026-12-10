@@ -10,6 +10,8 @@ type Action =
   | { kind: 'status'; body: Schemas['AppointmentRequestsChangeStatus'] }
   | { kind: 'payment'; body: Schemas['AppointmentControllerPayment'] }
   | { kind: 'extra'; body: Schemas['AppointmentControllerExtra'] }
+  // Доплата больше долга приёма — остаток в долги пациента по другим визитам (сервер раскладывает: этот приём, дальше старые)
+  | { kind: 'payDebts'; patientId: number; body: Omit<Schemas['PatientMoneyControllerPay'], 'firstAppointmentId'> }
   | { kind: 'refund'; body: Schemas['AppointmentControllerRefundRequest'] }
   | { kind: 'bill'; body: Schemas['AppointmentControllerBill'] }
   | { kind: 'charge'; body: Schemas['AppointmentControllerBill'] }
@@ -39,6 +41,11 @@ export function sendAppointmentAction(id: number, action: Action): Promise<Appoi
       return unwrap(api.POST('/api/appointments/{id}/payment', { ...path, body: action.body }))
     case 'extra':
       return unwrap(api.POST('/api/appointments/{id}/payment/extra', { ...path, body: action.body }))
+    case 'payDebts':
+      // Ответ — куда легли деньги; карточке нужен свежий приём — перечитываем его
+      return unwrap(api.POST('/api/patients/{patientId}/pay', {
+        params: { path: { patientId: action.patientId } }, body: { ...action.body, firstAppointmentId: id },
+      })).then(() => unwrap(api.GET('/api/appointments/{id}', path)))
     case 'refund':
       return unwrap(api.POST('/api/appointments/{id}/payment/refund', { ...path, body: action.body }))
     case 'bill':
