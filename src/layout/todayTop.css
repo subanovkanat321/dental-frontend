@@ -1,0 +1,56 @@
+/* Верх «Пациентов» и «Кассы»: сводка, один ряд карточек дел, не больше одного баннера (TodayTop.tsx).
+   Радиусы и тени — как у .card-block (var(--radius), var(--shadow)); отступы — шкала DESIGN.md (8/12/16). */
+.today-top { display: grid; gap: 10px; min-width: 0; margin-bottom: 12px; }
+
+.today-summary { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.today-summary-title { margin: 0; font-size: .85rem; font-weight: 600; color: var(--hint); }
+.today-stats { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; }
+.today-stats > div { display: grid; gap: 0; min-width: 0; }
+.today-stats dt { order: 2; font-size: .8rem; color: var(--hint); }
+.today-stats dd { order: 1; margin: 0; font-family: var(--display); font-size: 1.35rem; font-weight: 600; line-height: 1.25; color: var(--text); }
+.today-stats .tone-bad dd { color: var(--destructive); }
+
+.today-bar-wrap { display: grid; gap: 4px; }
+.today-bar { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.today-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.today-bar-note { margin: 0; font-size: .8rem; color: var(--hint); }
+
+/* Ряд карточек: на телефоне — прокрутка вбок внутри ряда (страница вбок не едет), на компьютере — переносом */
+.today-cards { display: flex; gap: 8px; margin: -4px 0; padding: 4px 0 6px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scrollbar-width: none; }
+/* Телефон: ряд — до краёв экрана (видно, что дальше есть ещё карточки), первая карточка — по отступу страницы */
+@media (max-width: 760px) {
+  .today-cards { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+}
+.today-cards::-webkit-scrollbar { display: none; }
+.today-cards > li { display: flex; flex: 0 0 auto; scroll-snap-align: start; }
+.today-card { display: grid; align-content: start; gap: 2px; width: 136px; min-height: 96px; padding: 10px 12px; border: 0; border-radius: var(--radius);
+  background: var(--card); box-shadow: var(--shadow); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.today-card:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--card)); }
+.today-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.today-card-top { display: flex; align-items: center; gap: 6px; }
+.today-card-icon { font-size: 1.1rem; line-height: 1; }
+.today-card-count { font-family: var(--display); font-size: 1.3rem; font-weight: 600; line-height: 1.2; }
+.today-card.loud .today-card-count { color: var(--now); }
+.today-card-text { font-size: .85rem; line-height: 1.3; color: var(--hint); }
+.today-card-go { margin-top: auto; padding-top: 4px; font-size: .85rem; font-weight: 600; color: var(--link); }
+
+/* Баннер функции: мягкая бирюзовая подложка, одна ссылка и «✕» */
+.today-banner { display: flex; align-items: flex-start; gap: 10px; padding: 12px 8px 12px 14px; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
+.today-banner-icon { font-size: 1.25rem; line-height: 1.3; }
+.today-banner-body { display: grid; gap: 2px; flex: 1; min-width: 0; color: var(--text); text-decoration: none; }
+.today-banner-body > span { font-size: .85rem; color: var(--hint); }
+.today-banner-body > .today-banner-cta { font-weight: 600; color: var(--accent-ink); }
+.today-banner-close { flex: 0 0 auto; width: 36px; height: 36px; border: 0; border-radius: var(--r-sm, 6px); background: transparent; color: var(--hint);
+  font: inherit; cursor: pointer; }
+.today-banner-close:hover { background: var(--sunken); }
+
+/* Компьютер: всё одной компактной полосой — сводка слева, карточки рядом, баннер строкой ниже */
+@media (min-width: 761px) {
+  .today-top { grid-template-columns: minmax(260px, auto) minmax(0, 1fr); align-items: stretch; }
+  .today-top > .today-banner { grid-column: 1 / -1; }
+  .today-top > .today-cards:only-child, .today-top > .today-summary:only-child { grid-column: 1 / -1; }
+  .today-cards { flex-wrap: wrap; overflow: visible; padding: 0; }
+  .today-card { width: 172px; min-height: 100%; }
+}

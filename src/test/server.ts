@@ -76,6 +76,8 @@ export const server = setupServer(
   http.get('*/api/opening-debts', () => HttpResponse.json([] satisfies Schemas['OpeningDebtsView'][])),
   // Аванс пациента (V243, шапка карточки, «Деньги», форма оплаты): по умолчанию пуст — строки «аванс …» и «С аванса» нет
   // Числа «Все · Долг · Аванс» над «Пациентами»: по умолчанию без денег — кнопок нет (тест задаёт свои)
+  // «Пациенты в боте» (сводка над списком пациентов, плитка «Аналитики»): по умолчанию пациентов нет — метрики нет
+  http.get('*/api/patients/bot-coverage', () => HttpResponse.json({ inBot: 0, total: 0, percent: 0 } satisfies Schemas['BotCoverageControllerCoverage'])),
   http.get('*/api/patients/recent/counts', () => HttpResponse.json({ all: 0 } satisfies Schemas['PatientListControllerCounts'])),
   http.get('*/api/patients/:patientId/advance', ({ params }) => HttpResponse.json(
     { patientId: Number(params.patientId), balanceSom: 0, members: [], entries: [] } satisfies Schemas['AdvancesView'])),
