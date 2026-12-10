@@ -1,0 +1,92 @@
+/*
+ * Истории (stories/): ряд кружков и просмотр на весь экран. Просмотр — тёмный, как у историй везде (картинка и текст
+ * на первом плане, интерфейс клиники за ним не отвлекает); одна залитая кнопка «Открыть» — цветом программы.
+ */
+
+/* Ряд кружков: листается вбок пальцем, без полосы прокрутки */
+.stories-row {
+  display: flex; gap: 12px; margin: 0 -16px; padding: 2px 16px 4px; list-style: none;
+  overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+}
+.stories-row::-webkit-scrollbar { display: none; }
+.stories-row > li { flex: none; scroll-snap-align: start; }
+.story-chip {
+  display: grid; justify-items: center; gap: 6px; width: 68px; padding: 0; border: 0; background: none;
+  color: var(--text); font: inherit; cursor: pointer;
+}
+.story-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-md); }
+.story-ring {
+  display: grid; place-items: center; width: 64px; height: 64px; padding: 3px; border-radius: 50%;
+  background: conic-gradient(from 210deg, var(--story-tone), color-mix(in srgb, var(--story-tone) 45%, var(--accent)), var(--story-tone));
+}
+.story-chip.seen .story-ring { background: var(--line-strong); padding: 2px; }
+.story-disc {
+  display: grid; place-items: center; width: 100%; height: 100%; border: 3px solid var(--card); border-radius: 50%;
+  background: color-mix(in srgb, var(--story-tone) 14%, var(--card)); font-size: 1.5rem; line-height: 1;
+}
+.story-chip:active .story-disc { transform: scale(.95); }
+.story-label {
+  display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  font-size: .74rem; line-height: 1.2; text-align: center;
+}
+.story-chip.seen .story-label { color: var(--hint); }
+
+/* Просмотр */
+.story-backdrop {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  background: rgba(6, 18, 20, .82);
+}
+.story {
+  --story-ink: #F2F7F7;
+  position: relative; display: grid; grid-template-rows: auto auto 1fr auto; width: 100%; height: 100dvh; overflow: hidden;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 0 calc(env(safe-area-inset-bottom, 0px) + 14px);
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--story-tone) 38%, #0B1D21), #0B1D21 70%);
+  color: var(--story-ink); outline: none; touch-action: pan-x; user-select: none; -webkit-user-select: none;
+  transition: transform .12s ease-out;
+}
+@media (min-width: 761px) {
+  .story { width: min(420px, 100vw - 32px); height: min(780px, 100dvh - 48px); border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); }
+}
+.story-bars { display: flex; gap: 4px; padding: 0 12px; }
+.story-bar { flex: 1; height: 3px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .28); }
+.story-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: #fff; }
+.story-fill.done, .story-fill.now { width: 100%; }
+.story-fill.now.run { width: 0; animation: story-fill linear forwards; }
+@keyframes story-fill { from { width: 0; } to { width: 100%; } }
+.story-head { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 10px 8px 0 14px; }
+.story-ico {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: color-mix(in srgb, var(--story-tone) 40%, rgba(255, 255, 255, .12)); font-size: 1rem;
+}
+.story-set { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.story-count { color: rgba(255, 255, 255, .7); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.story-close {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: none; color: var(--story-ink); font: inherit; font-size: 1.15rem; cursor: pointer;
+}
+.story-close:focus-visible, .story-open:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.story-body {
+  display: grid; align-content: center; gap: 18px; min-height: 0; padding: 12px 20px 8px; overflow: hidden;
+  animation: story-in .2s ease-out;
+}
+@keyframes story-in { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.story-pic {
+  display: grid; place-items: center; min-height: 0; max-height: 48dvh; overflow: hidden;
+  border-radius: 14px; background: rgba(255, 255, 255, .06);
+}
+.story-pic img { display: block; max-width: 100%; max-height: 48dvh; object-fit: contain; }
+.story-pic.phone { justify-self: center; max-width: 62%; }
+.story-text { display: grid; gap: 8px; }
+.story-meta { margin: 0; color: rgba(255, 255, 255, .7); font-size: .8rem; font-weight: 500; }
+.story-title { margin: 0; font-family: var(--display); font-size: 1.4rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.story-p { margin: 0; color: rgba(242, 247, 247, .9); font-size: 1rem; line-height: 1.5; white-space: pre-line; }
+/* Зоны нажатия под текстом и над фоном: левая треть — назад, остальное — дальше */
+.story-zone { position: absolute; top: 64px; bottom: 84px; z-index: 1; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.story-zone.prev { left: 0; width: 33%; }
+.story-zone.next { right: 0; width: 67%; }
+.story-zone:focus-visible { outline: 2px solid rgba(255, 255, 255, .6); outline-offset: -6px; border-radius: 14px; }
+.story-foot { position: relative; z-index: 2; padding: 8px 20px 0; }
+.story-open { width: 100%; min-height: 48px; font-size: 1rem; }
+@media (prefers-reduced-motion: reduce) {
+  .story, .story-body { transition: none; animation: none; }
+}
