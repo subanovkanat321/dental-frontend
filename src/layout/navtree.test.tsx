@@ -219,7 +219,7 @@ test('старые адреса пунктов «Клиники»: #/settings/st
   }
 })
 
-test('телефон: внизу «Расписание», «Пациенты», «Касса» и «Ещё»; «Ещё» — сетка значков; «Клиника» — мини-приложение «‹ Клиника» со вкладками', async () => {
+test('телефон: внизу «Расписание», «Пациенты», «Касса» и «Ещё»; «Ещё» — сетка значков; «Клиника» — мини-приложение «‹ Клиника» со списком пунктов', async () => {
   phone()
   server.use(http.get('*/api/clinic', () => HttpResponse.json({ brandName: 'Стоматология «Тест»', workDays: [] })))
   window.location.hash = '/schedule'
@@ -237,16 +237,18 @@ test('телефон: внизу «Расписание», «Пациенты»,
   ])
   await userEvent.click(within(more).getByRole('button', { name: 'Клиника' }))
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/clinic/))
-  const back = await screen.findByRole('button', { name: 'Клиника — назад в «Ещё»' })
-  const bar = await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })
-  // Все подразделы — вкладками, без строки «▾» и листа
-  expect(within(bar).queryByRole('button', { name: /выбрать подраздел/ })).toBeNull()
-  await userEvent.click(within(bar).getByRole('link', { name: 'Рабочее время' }))
+  // Сначала — список пунктов (layout/SectionHub, 2026-12-10), без полосы вкладок и листа
+  const list = await screen.findByRole('region', { name: 'Клиника' })
+  expect(screen.queryByRole('navigation', { name: 'Подразделы: Клиника' })).not.toBeInTheDocument()
+  await userEvent.click(within(list).getByRole('link', { name: /^Рабочее время/ }))
   await waitFor(() => expect(window.location.hash).toBe('#/clinic/hours'))
   expect(screen.queryByRole('menu', { name: 'Подразделы: Клиника' })).not.toBeInTheDocument()
   // «Ещё» внизу подсвечен: раздел из него
   expect(within(nav()).getByRole('button', { name: 'Ещё' })).toHaveClass('active')
-  await userEvent.click(back)
+  // «‹ Рабочее время» — в список, «‹ Клиника» — в сетку
+  await userEvent.click(await screen.findByRole('button', { name: 'Рабочее время — назад в список «Клиника»' }))
+  await screen.findByRole('region', { name: 'Клиника' })
+  await userEvent.click(await screen.findByRole('button', { name: 'Клиника — назад в «Ещё»' }))
   await waitFor(() => expect(window.location.hash).toBe('#/more'))
   expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Клиника — назад в «Ещё»' })).not.toBeInTheDocument()

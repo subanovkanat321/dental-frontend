@@ -122,17 +122,18 @@ test.each([
   expect(window.history.length).toBe(length + 1)
 })
 
-test('Настройки: вкладка и экран — из одного источника; адрес без пункта — последний открытый', async () => {
+test('Настройки: вкладка и экран — из одного источника; адрес без пункта на телефоне — список пунктов (layout/SectionHub)', async () => {
   window.location.hash = '/settings/plan'
   renderApp()
   expect(await screen.findByRole('heading', { name: 'Клиника в Tish' })).toBeInTheDocument()
   // Телефон — короткое название вкладки
   expect(await screen.findByRole('tab', { name: 'Коллеги' })).toHaveAttribute('aria-selected', 'true')
-  // Вернулись на адрес раздела без пункта (назад, ссылка) — и вкладка, и экран: последний открытый пункт
+  // Вернулись на адрес раздела без пункта (назад, ссылка) — на телефоне список пунктов, ничего не открыто (с 2026-12-10)
   window.location.hash = '/settings'
-  await new Promise((r) => setTimeout(r, 50))
-  expect(await current('Настройки')).toBe('Клиника в Tish')
-  expect(screen.getByRole('heading', { name: 'Клиника в Tish' })).toBeInTheDocument()
+  const list = await screen.findByRole('region', { name: 'Настройки' })
+  expect(screen.queryByRole('heading', { name: 'Клиника в Tish' })).not.toBeInTheDocument()
+  await userEvent.click(within(list).getByRole('link', { name: /^Клиника в Tish/ }))
+  expect(await screen.findByRole('tab', { name: 'Коллеги' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('«назад» (история браузера) закрывает лист из нижнего меню — раздел не меняется', async () => {

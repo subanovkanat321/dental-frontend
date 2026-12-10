@@ -6,7 +6,8 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { Festive } from '../lib/Festive'
 import { useBack, whenHistorySettled } from '../lib/back'
 import { closeHelpChat, openHelpChat, useHelpChat } from '../lib/helpChat'
-import { openMoreItem, useItemOf, type Page } from '../lib/route'
+import { backToHub, openMoreItem, useItemOf, type Page } from '../lib/route'
+import { isHubPage } from './hub'
 import { openSub, subHref, useSub } from '../lib/sub'
 import { matches, useMedia } from '../lib/useMedia'
 import { isUiV2 } from '../lib/uiVersion'
@@ -376,6 +377,12 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     : bellPage ? 'Уведомления'
     : null
   const mini = section
+  // «Настройки», «Клиника», «Платформа» из «Ещё»: без пункта в адресе — список пунктов (SectionHub), с пунктом — шапка
+  // «‹ Пункт», она и «назад» телефона ведут в список (2026-12-10)
+  const hubItem = useItemOf(page)
+  const hubSub = section && isHubPage(page) && hubItem ? (subsBy[page] ?? []).find((s) => s.key === activeSub(page)) : undefined
+  const headTitle = hubSub ? hubSub.title : miniTitle
+  const headBack = hubSub ? () => { if (confirmLeave()) backToHub(page) } : backToGrid
   const showFly = (key: Page, el: HTMLElement) => {
     const r = el.getBoundingClientRect()
     setFly({ key, top: r.top, left: r.right + 6 })
@@ -651,7 +658,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
           «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}
-      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{miniTitle != null && <MiniHead title={miniTitle} onBack={backToGrid}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} /><OfflineNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider><PanelModal area={workspace} /></main>
+      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{headTitle != null && <MiniHead title={headTitle} onBack={headBack} to={hubSub ? `список «${miniTitle}»` : undefined}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} /><OfflineNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}{children}</NavContext.Provider><PanelModal area={workspace} /></main>
       {/* «💬 Помощь» — спросить помощника Tish, не уходя с экрана (ИИ по базе знаний; не знает — команде Tish). С 2026-11-30
           и на компьютере — внизу справа (владелец: «в ноуте нету помощи внизу справа»), пункт в меню остаётся */}
       {me.doctor && HELP_PAGES.includes(page) && !help && (

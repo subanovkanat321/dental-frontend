@@ -233,20 +233,19 @@ test('телефон: у «Кассы» без подразделов (реги�
   noSheet()
 })
 
-test('телефон: «Настройки» из «Ещё» — мини-приложение: «‹ Настройки» и все пункты вкладками (коротко), без строки «▾»', async () => {
+test('телефон: «Настройки» из «Ещё» — мини-приложение: «‹ Настройки» и список пунктов, без полосы вкладок', async () => {
   window.location.hash = '/schedule'
   renderApp()
   await userEvent.click(within(await bottomNav()).getByRole('button', { name: 'Ещё' }))
   await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: 'Настройки' }))
-  expect(window.location.hash).toMatch(/^#\/settings/)
+  expect(window.location.hash).toBe('#/settings')
   expect(await screen.findByRole('button', { name: 'Настройки — назад в «Ещё»' })).toBeInTheDocument()
-  const row = await tabs('Настройки')
-  expect(within(row).queryByRole('button', { name: /выбрать подраздел/ })).toBeNull()
-  expect(names(row)).toEqual(['Главное', 'Сообщения', 'Привлечение', 'Документы', 'Приём', 'Метки и скидки', 'Клиника в Tish'])
-  // Короткая подпись — на экране, полное название — для читалок экрана
-  expect(within(row).getByRole('link', { name: 'Документы для пациента' })).toHaveTextContent('Документы')
-  await userEvent.click(within(row).getByRole('link', { name: 'Клиника в Tish' }))
-  expect(window.location.hash).toBe('#/settings/account')
+  const list = await screen.findByRole('region', { name: 'Настройки' })
+  expect(screen.queryByRole('navigation', { name: 'Подразделы: Настройки' })).not.toBeInTheDocument()
+  expect(within(list).getAllByRole('link').map((a) => a.querySelector('.menu-title')?.textContent))
+    .toEqual(['Главное', 'Сообщения пациентам', 'Привлечение пациентов', 'Документы для пациента', 'Приём', 'Пациенты и скидки', 'Клиника в Tish'])
+  await userEvent.click(within(list).getByRole('link', { name: /^Клиника в Tish/ }))
+  await waitFor(() => expect(window.location.hash).toBe('#/settings/account'))
   expect(await screen.findByRole('tab', { name: 'Коллеги' })).toHaveAttribute('aria-selected', 'true')
 })
 

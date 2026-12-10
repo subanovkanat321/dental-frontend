@@ -478,18 +478,17 @@
 /* Лист ожидания: вкладки «Пациентов», блок в карточке */
 .segments.tabs { min-width: 0; overflow-x: auto; scrollbar-width: thin; } /* много вкладок на узком ноутбуке — прокрутка, а не обрезка */
 .segments.tabs button { padding: 7px 14px; white-space: nowrap; }
-/* Вкладки пункта «Настроек» (settings/ItemTabs) на телефоне — без прокрутки вбок и без обрезанных названий (2026-12-10,
-   владелец: «не прокручивать направо, а кнопку вниз»): в дорожке — таблетки, что влезли целиком (выбранная — всегда),
-   справа — круглая «▾» «Все вкладки»; раскрыто — все таблетки сеткой в две колонки, кнопка «▴» (layout/fitRow.tsx) */
+/* Вкладки пункта «Настроек» (settings/ItemTabs) на телефоне (2026-12-10, владелец: сетка серых таблеток «трудно заметить») —
+   одной строкой с прокруткой вбок, как вкладки медкарты: края гаснут там, где есть ещё вкладки (layout/tabStrip.ts) */
 @media (max-width: 760px) {
-  .item-fit { position: relative; display: flex; flex: 1 1 100%; align-items: flex-start; gap: 4px; width: 100%; min-width: 0; }
-  html .item-fit > .segments.tabs.item-tabs { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
-  html .item-fit > .segments.tabs.item-tabs > button { flex: 1 0 auto; min-width: auto; min-height: 36px; padding-inline: 14px; white-space: nowrap; overflow: visible; text-overflow: clip; font-size: .95rem; }
-  html .item-fit[data-open] > .segments.tabs.item-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 22px; }
-  html .item-fit[data-open] > .segments.tabs.item-tabs > button { min-height: 44px; padding-inline: 8px; white-space: normal; line-height: 1.2; }
-  .item-fit > .fit-more { align-self: center; }
-  .item-fit[data-open] > .fit-more { align-self: flex-start; }
-  .item-fit .fit-measure > span { padding: 4px 14px; font-size: .95rem; font-weight: 600; }
+  .item-strip { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .item-strip[data-more-end] > .item-tabs { mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+  .item-strip[data-more-start] > .item-tabs { mask-image: linear-gradient(to right, transparent, #000 36px); }
+  .item-strip[data-more-start][data-more-end] > .item-tabs { mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+  html .item-strip > .segments.tabs.item-tabs { display: flex; flex-wrap: nowrap; width: auto; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none; scroll-padding-inline: 24px; border-radius: 999px; }
+  html .item-strip > .segments.tabs.item-tabs::-webkit-scrollbar { display: none; }
+  html .item-strip > .segments.tabs.item-tabs > button { flex: none; min-width: auto; min-height: 40px; padding: 0 14px; white-space: nowrap; line-height: 1; font-size: .95rem; }
 }
 .waitlist-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .waitlist-box select, .waitlist-box .ui-select { font: inherit; height: 36px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
@@ -3102,7 +3101,7 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .sub-tabs.sub-tabs-mini .fit-measure { gap: 2px; }
 .sub-tabs.sub-tabs-mini .fit-measure > .sub-tab { display: inline-flex; align-items: center; gap: 6px; }
 @media (prefers-reduced-motion: no-preference) {
-  .sub-tabs.sub-tabs-mini[data-open] .sub-tabs-list, .item-fit[data-open] > .segments { animation: fit-open .12s ease-out; }
+  .sub-tabs.sub-tabs-mini[data-open] .sub-tabs-list { animation: fit-open .12s ease-out; }
 }
 @keyframes fit-open { from { opacity: 0; transform: translateY(-4px); } }
 .mini-back { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 8px 0 4px; border: 0; border-radius: var(--r-md);
@@ -4344,3 +4343,13 @@ button.history-link:hover .history-text { color: var(--link); }
 .mine-me .mine-logout .menu-ico { display: none; }
 .mine-me .mine-logout .menu-text { flex: none; }
 .mine-me .mine-logout .menu-title { font-weight: 600; }
+/* «Настройки», «Клиника», «Платформа» из «Ещё» на телефоне — сначала список пунктов (2026-12-10, layout/SectionHub.tsx):
+   те же строки, что «Мои настройки» (значок в плашке, название, подсказка, «›»), группы — мелким подзаголовком над карточкой,
+   число — справа перед «›» (как в меню: красное — ждёт ответа) */
+.section-hub { gap: 10px; }
+.section-hub .hub-group { margin: 10px 4px -2px; color: var(--hint); font: 600 .78rem / 1.2 var(--font, inherit); letter-spacing: .04em; text-transform: uppercase; }
+.section-hub .hub-row { color: inherit; }
+.section-hub .hub-row .menu-title { font-weight: 600; }
+.section-hub .hub-row > .nav-count { flex: none; margin-left: 4px; }
+.section-hub .hub-row > .nav-count + .menu-chev { margin-left: 4px; }
+.section-hub .menu-ico .sub-ico { width: 22px; height: 22px; color: inherit; }

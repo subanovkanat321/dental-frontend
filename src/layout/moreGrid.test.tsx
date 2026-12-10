@@ -77,8 +77,9 @@ test('регистратура: «Касса» внизу; в сетке те ж
   expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
   // «Клиника» регистратуры — без «Кресел» и «До и после» (права те же, что в меню)
   await userEvent.click(within(grid).getByRole('button', { name: 'Клиника' }))
-  const bar = await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })
-  expect(within(bar).getAllByRole('link').map((a) => a.textContent)).toEqual(['О клинике', 'Персонал', 'Услуги', 'Рабочее время'])
+  // Сначала — список пунктов (layout/SectionHub), по её правам
+  const list = await screen.findByRole('region', { name: 'Клиника' })
+  expect(within(list).getAllByRole('link').map((a) => a.querySelector('.menu-title')?.textContent)).toEqual(['О клинике', 'Персонал', 'Услуги и цены', 'Рабочее время'])
 })
 
 test('ассистент: «Кассы» нет — внизу «Склад» (его ежедневная работа), в сетке склада нет', async () => {
@@ -113,13 +114,17 @@ test('значок открывает раздел на весь экран: «�
   expect(window.history.length).toBeLessThanOrEqual(length + 1)
 })
 
-test('по ссылке (кнопка бота #/clinic/hours): «‹ Клиника» ведёт в сетку заменой адреса', async () => {
+test('по ссылке (кнопка бота #/clinic/hours): «‹ Рабочее время» — в список «Клиники», «‹ Клиника» — в сетку, заменой адреса', async () => {
   as(me)
   window.location.hash = '/clinic/hours'
   renderApp()
-  const back = await screen.findByRole('button', { name: 'Клиника — назад в «Ещё»' })
+  const toList = await screen.findByRole('button', { name: 'Рабочее время — назад в список «Клиника»' })
   const length = window.history.length
-  await userEvent.click(back)
+  await userEvent.click(toList)
+  await waitFor(() => expect(window.location.hash).toBe('#/clinic'))
+  await screen.findByRole('region', { name: 'Клиника' })
+  expect(window.history.length).toBe(length)
+  await userEvent.click(await screen.findByRole('button', { name: 'Клиника — назад в «Ещё»' }))
   await act(async () => { window.dispatchEvent(new HashChangeEvent('hashchange')) })
   await waitFor(() => expect(window.location.hash).toBe('#/more'))
   expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
@@ -128,11 +133,11 @@ test('по ссылке (кнопка бота #/clinic/hours): «‹ Клини
 
 test('раздел из «Ещё»: вкладки одной строкой (sub-tabs-mini), «?» — в шапке «‹ Название» рядом с лупой', async () => {
   as(me)
-  window.location.hash = '/clinic/hours'
+  window.location.hash = '/stock/materials'
   renderApp()
-  const bar = await screen.findByRole('navigation', { name: 'Подразделы: Клиника' })
+  const bar = await screen.findByRole('navigation', { name: 'Подразделы: Склад' })
   expect(bar).toHaveClass('sub-tabs-mini')
-  const head = screen.getByRole('button', { name: 'Клиника — назад в «Ещё»' }).closest('.mini-head')!
+  const head = screen.getByRole('button', { name: 'Склад — назад в «Ещё»' }).closest('.mini-head')!
   // Место «?» — в шапке, перед лупой; в строке вкладок его нет
   expect(head.querySelector('.mini-help .sub-help')).not.toBeNull()
   expect(bar.querySelector('.sub-tabs-helps')).toBeNull()

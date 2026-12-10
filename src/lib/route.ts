@@ -103,6 +103,9 @@ export function openMoreItem(item: string): void {
   window.location.hash = `/more/${item}`
 }
 
+/** Разделы, у которых на телефоне без пункта в адресе — страница-список пунктов (layout/SectionHub.tsx). */
+const HUB_LISTS = ['settings', 'clinic', 'platform']
+
 /** Запись истории — пункт, открытый из приложения (список «Настроек», блок «Я», «Помощь»): назад — шаг по истории. */
 type FromApp = { tishFromSettings?: boolean }
 
@@ -110,8 +113,9 @@ function fromSettingsList(): boolean {
   return Boolean((window.history.state as FromApp | null)?.tishFromSettings)
 }
 
-/** Перейти и пометить новую запись (тот же адрес, только state), если открыли из приложения. */
-function go(hash: string, mark = window.location.hash.replace(/^#\/?/, '') === 'settings'): void {
+/** Перейти и пометить новую запись (тот же адрес, только state), если открыли из приложения: из списка «Настроек»,
+ *  «Клиники» или «Платформы» (#/settings без пункта — телефон, layout/SectionHub). */
+function go(hash: string, mark = HUB_LISTS.includes(window.location.hash.replace(/^#\/?/, ''))): void {
   window.location.hash = hash
   if (mark) window.history.replaceState({ ...(window.history.state as object | null), tishFromSettings: true }, '')
 }
@@ -126,6 +130,23 @@ export function openSettings(item: string | null): void {
   else if (item == null) window.location.hash = '/settings'
   else if (MOVED[item]) go(`/${MOVED[item]}`)
   else go(`/settings/${item}`)
+}
+
+/**
+ * Пункт из списка раздела на телефоне (layout/SectionHub: «Настройки», «Клиника», «Платформа») — новой записью: «‹ Пункт» в
+ * шапке и «назад» телефона вернут в список.
+ */
+export function openHubItem(page: Page, item: string): void {
+  go(`/${page}/${item}`, true)
+}
+
+/**
+ * «‹ Пункт» в шапке пункта на телефоне — в список раздела: открыли из списка — шагом назад по истории (иначе «назад»
+ * телефона потом снова открыл бы пункт), по ссылке (поиск, кнопка бота, закладка) — заменой адреса на список.
+ */
+export function backToHub(page: Page): void {
+  if (fromSettingsList()) window.history.back()
+  else window.location.replace(`${window.location.pathname}${window.location.search}#/${page}`)
 }
 
 /** Пункт раздела «Клиника»: #/clinic/staff. Внутри раздела — как подраздел (lib/sub). */

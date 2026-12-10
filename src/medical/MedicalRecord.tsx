@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useBack } from '../lib/back'
+import { useTabStrip } from '../layout/tabStrip'
 import { contactPhone } from '../lib/guardian'
 import { shortDate } from '../lib/time'
 import { AnamnesisBlock, MedAlerts } from './Anamnesis'
@@ -159,39 +160,6 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
 }
 
 type MedTab = 'teeth' | 'history' | 'plan' | 'anamnesis' | 'files' | 'notes'
-
-/**
- * Строка вкладок медкарты на телефоне: прокручивается вбок, выбранная вкладка сама выезжает в видимую часть
- * (открыли сразу «Заметки» из приёма — не прячется за краем), а края гаснут там, где есть ещё вкладки.
- */
-function useTabStrip(active: MedTab) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [more, setMore] = useState({ start: false, end: false })
-  const measure = useCallback(() => {
-    const el = ref.current
-    if (!el) return
-    const start = el.scrollLeft > 2
-    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
-    setMore((m) => (m.start === start && m.end === end ? m : { start, end }))
-  }, [])
-  useEffect(() => {
-    const el = ref.current
-    const button = el?.querySelector<HTMLElement>('[aria-selected="true"]')
-    if (el && button && el.scrollWidth > el.clientWidth) {
-      // Сами считаем scrollLeft: scrollIntoView прокрутил бы и страницу по вертикали (строка — position: relative)
-      const left = button.offsetLeft
-      const pad = 24
-      if (left - pad < el.scrollLeft) el.scrollLeft = Math.max(0, left - pad)
-      else if (left + button.offsetWidth + pad > el.scrollLeft + el.clientWidth) el.scrollLeft = left + button.offsetWidth + pad - el.clientWidth
-    }
-    measure()
-  }, [active, measure])
-  useEffect(() => {
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [measure])
-  return { ref, more, measure }
-}
 
 /** Все состояния для общей панели нескольких зубов — как в редакторе одного зуба. */
 const ALL_STATES = Object.keys(TOOTH_STATES) as State[]
