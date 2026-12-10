@@ -243,4 +243,10 @@
 .plan-bill { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 6px 28px; font-size: .9rem; }
 .plan-bill .btn { margin-left: auto; }
 p.plan-bill { display: block; }
-@media (max-width: 760px) { .plan-bill { margin-left: 0; } .plan-bill .btn { margin-left: 0; width: 100%; } }
+/* Точка-разделитель — частью элемента, а не текста: на узком экране части идут столбиком, и точка в начале строки не нужна */
+.plan-bill .bill-sep::before { content: '· '; }
+@media (max-width: 760px) {
+  .plan-bill { margin-left: 0; flex-direction: column; align-items: flex-start; }
+  .plan-bill .bill-sep::before { content: none; }
+  .plan-bill .btn { margin-left: 0; width: 100%; }
+}
