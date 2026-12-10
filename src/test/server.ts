@@ -251,6 +251,8 @@ export const server = setupServer(
   http.get('*/api/supplies/:id/prices', () => HttpResponse.json({ suppliers: [], entries: [] } satisfies Schemas['PurchaseViewsPriceHistory'])),
   // Задачи (V218): по умолчанию нет ни одной — ни числа у «Задач», ни строки в расписании
   http.get('*/api/tasks/summary', () => HttpResponse.json({ overdue: 0 } satisfies Schemas['TaskControllerSummary'])),
+  // «Новости Tish» в «Ещё» (2026-12-10): по умолчанию ещё ничего не отправляли
+  http.get('*/api/tish-news', () => HttpResponse.json({ news: [] } satisfies Schemas['TishNewsControllerView'])),
   // 🔔 Колокольчик (V278): по умолчанию пусто — ни числа, ни уведомлений
   http.get('*/api/me/notifications/unread', () => HttpResponse.json({ unread: 0 } satisfies Schemas['BellControllerUnreadView'])),
   http.get('*/api/me/notifications', () => HttpResponse.json({ items: [], unread: 0, hasMore: false } satisfies Schemas['BellControllerNotificationsView'])),

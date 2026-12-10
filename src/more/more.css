@@ -1,0 +1,67 @@
+/*
+ * «Ещё» на телефоне (2026-12-10, layout/MoreGrid.tsx + more/MoreExtras.tsx): сверху кто вошёл и кружки-истории, ниже
+ * «Моя клиника сегодня», поиск и плитки разделов; внизу «Совет дня» и «Новости Tish». Все блоки — белые карточки одного
+ * радиуса и тени (как строки «Ещё» и листы UI v2), ритм — 12px между блоками; заголовки блоков — Nunito, как группы.
+ */
+.more-grid-page { gap: 12px; }
+.more-card-block {
+  display: grid; gap: 10px; padding: 14px 16px 16px; border-radius: var(--v2-r-card, var(--radius)); background: var(--v2-card, var(--card));
+  box-shadow: var(--v2-shadow, none); color: var(--v2-ink, var(--text));
+}
+.more-grid-page .more-who .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-v2 .more-grid-page .more-who-btn { margin-bottom: 0; box-shadow: var(--v2-shadow); }
+.more-block-title { margin: 0; font: 700 1.05rem / 1.25 var(--display); letter-spacing: -.01em; }
+.more-block-kicker { margin: 0; color: var(--accent-ink); font-size: .8rem; font-weight: 600; }
+
+/* Плитки разделов — тоже карточкой (как плитки подразделов в листе «Пациентов» и «Кассы») */
+.more-grid-page .more-grid {
+  margin: 0; padding: 14px 8px 12px; border-radius: var(--v2-r-card, var(--radius)); background: var(--v2-card, var(--card));
+  box-shadow: var(--v2-shadow, none);
+}
+
+/* «Моя клиника сегодня»: заголовок-ссылка и 3–4 числа в ряд */
+.today-card { gap: 8px; padding-bottom: 10px; }
+.today-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.today-link { color: var(--link); font-size: .85rem; font-weight: 500; white-space: nowrap; }
+.today-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -8px; }
+.today-stats.n4 { grid-template-columns: repeat(3, minmax(0, .8fr)) minmax(0, 1.25fr); }
+.today-stat {
+  display: grid; justify-items: start; gap: 2px; min-height: 56px; padding: 6px 8px; border: 0; border-radius: var(--r-md);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.today-stat + .today-stat { background: linear-gradient(var(--separator), var(--separator)) left center / 1px 60% no-repeat; }
+.today-stat:active { background: var(--sunken); }
+.today-n { font-size: 1.35rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.today-stat.hot .today-n { color: var(--count-new); }
+.today-label { color: var(--hint); font-size: .78rem; line-height: 1.2; }
+.today-head:focus-visible, .today-stat:focus-visible, .news-item:focus-visible, .news-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* «Совет дня» */
+.tip-block { gap: 6px; }
+.tip-block-title { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.tip-block-text { margin: 0; color: var(--hint); font-size: .9rem; line-height: 1.45; }
+.tip-block-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+/* «Новости Tish» */
+.news-block { gap: 4px; }
+.news-list { display: grid; margin: 0 -8px; padding: 0; list-style: none; }
+.news-list > li + li { box-shadow: inset 0 1px 0 var(--separator); }
+.news-item {
+  display: grid; gap: 2px; width: 100%; padding: 10px 8px; border: 0; border-radius: var(--r-md); background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.news-item:active { background: var(--sunken); }
+.news-date { color: var(--hint); font-size: .78rem; }
+.news-title { font-weight: 600; line-height: 1.3; }
+.news-text {
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  color: var(--hint); font-size: .9rem; line-height: 1.4; white-space: pre-line;
+}
+.news-item.open .news-text { display: block; -webkit-line-clamp: none; color: var(--text); }
+.news-all {
+  justify-self: start; margin: 2px -4px 0; padding: 6px 4px; border: 0; background: none; color: var(--link);
+  font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer;
+}

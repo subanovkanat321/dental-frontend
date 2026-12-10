@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 
 import type { Page } from '../lib/route'
 import { subHref } from '../lib/sub'
@@ -32,6 +32,9 @@ function saveOpen(open: Record<string, boolean>): void {
   }
 }
 
+/** Плиток в ряду (как в «Ещё» на телефоне, crm.css .more-grid): ↑/↓ в сетке — на ряд выше или ниже. */
+const TILE_COLUMNS = 4
+
 /** Вкладки подраздела и какая открыта по адресу (nav.ts innerTabInHash: undefined — не здесь, null — по умолчанию). */
 export type Inner = { tabs: InnerTab[]; at: string | null | undefined }
 
@@ -55,7 +58,7 @@ export type Inner = { tabs: InnerTab[]; at: string | null | undefined }
  * ↑/↓ — по строкам, →/← — раскрыть/свернуть вкладки строки, «⌄» — кнопка с aria-expanded; Esc закрывает, фокус возвращается на кнопку, с которой открыли. «Назад» (телефон, Telegram),
  * свайп вниз и нажатие мимо — закрывают (Shell: useBack, useSwipeDown).
  */
-export function NavSheet({ section, subs, active, remembered, current, counts, loud, card, onPick, onClose, innerOf }: {
+export function NavSheet({ section, subs, active, remembered, current, counts, loud, card, onPick, onClose, innerOf, tiles = false }: {
   section: { key: Page; title: string }
   subs: Sub[]
   /** Открытый (или последний открытый) подраздел — подсвечен на своём месте */
@@ -73,6 +76,12 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
   onClose: () => void
   /** Вкладки внутри подраздела; нет — строки без «⌄» */
   innerOf?: (sub: string) => Inner
+  /**
+   * Плитками, как «Ещё» (телефон: «Пациенты», «Касса», «Склад» — 2026-12-10, владелец: «сеткой плиток, как в «Ещё»»):
+   * значок, название и число у значка; группы — подзаголовками над своими плитками. Вкладок внутри подраздела нет —
+   * они на самой странице. Строки — «Настройки» и «Клиника» (там пунктов много, длинные названия и вкладки внутри).
+   */
+  tiles?: boolean
 }) {
   const [opened, setOpened] = useState(loadOpen)
   const opener = useRef<HTMLElement | null>(null)
@@ -82,7 +91,7 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
     const at = document.activeElement
     if (at instanceof HTMLElement && !card.current?.contains(at)) opener.current = at
     const items = card.current?.querySelectorAll<HTMLElement>('[role="menuitem"]')
-    const lit = card.current?.querySelector<HTMLElement>('.nav-sheet-item.first') ?? items?.[0]
+    const lit = card.current?.querySelector<HTMLElement>('[role="menuitem"].first') ?? items?.[0]
     lit?.focus({ preventScroll: true })
   }, [section.key, card])
   useEffect(() => () => {
@@ -116,11 +125,16 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
       toggle(sub, e.key === 'ArrowRight')
       return
     }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    const step = tiles
+      ? ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: TILE_COLUMNS, ArrowUp: -TILE_COLUMNS } as Record<string, number>)[e.key]
+      : ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[e.key]
+    if (!step) return
     e.preventDefault()
     const items = [...(card.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
     const at = items.indexOf(document.activeElement as HTMLElement)
-    items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus()
+    const to = at + step
+    // Строки — по кругу; плитки — в пределах сетки (за край — на первую или последнюю)
+    items[tiles ? Math.max(0, Math.min(items.length - 1, to)) : (to + items.length) % items.length]?.focus()
   }
   const row = (s: Sub, top: boolean) => {
     const n = countOf(counts, section.key, s.key)
@@ -173,15 +187,47 @@ export function NavSheet({ section, subs, active, remembered, current, counts, l
       </div>
     )
   }
+  const tile = (s: Sub, top: boolean) => {
+    const n = countOf(counts, section.key, s.key)
+    const mark = top ? (current ? 'открыт сейчас' : remembered ? 'в прошлый раз' : null) : null
+    return (
+      <li key={s.key} role="none">
+        <a role="menuitem" className={top ? 'more-tile nav-tile first' : 'more-tile nav-tile'} href={subHref(section.key, s.key)} data-sub={s.key}
+          aria-current={top && current ? 'page' : undefined} title={s.hint}
+          aria-label={[n ? countLabel(section.key, s.key, s.title, n) : s.title, mark].filter(Boolean).join(' · ')}
+          onClick={(e) => { e.preventDefault(); onPick(s.key) }}>
+          <span className="more-tile-ico">
+            <SubIcon page={section.key} sub={s.key} />
+            <NavCount badge n={n} loud={isLoud(loud, section.key, s.key)} />
+          </span>
+          <span className="more-tile-title">{s.title}</span>
+        </a>
+      </li>
+    )
+  }
+  // Плитки — группами: подзаголовок группы и свою сетку под ним (у «Кассы» и «Склада» групп нет — одна сетка)
+  const groups: { group?: string; subs: Sub[] }[] = []
+  for (const s of subs) {
+    const last = groups[groups.length - 1]
+    if (last && last.group === s.group) last.subs.push(s)
+    else groups.push({ group: s.group, subs: [s] })
+  }
   return (
     <div className="more-sheet nav-sheet" onClick={onClose}>
-      <div ref={card} className="more-card nav-sheet-card" role="menu" data-nav-sheet="" aria-label={`Подразделы: ${section.title}`}
+      <div ref={card} className={tiles ? 'more-card nav-sheet-card nav-tiles-card' : 'more-card nav-sheet-card'} role="menu" data-nav-sheet="" aria-label={`Подразделы: ${section.title}`}
         onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
         <div className="sub-sheet-head" role="presentation">
           <span className="sub-bar-ico" style={{ color: `var(--ico-${section.key})` }}><Icon name={section.key} /></span><h2>{section.title}</h2>
           <button type="button" className="sub-sheet-close" aria-label="Закрыть" onClick={onClose}>✕</button>
         </div>
-        {subs.map((s, i) => (
+        {tiles ? groups.map((g) => (
+          <Fragment key={g.group ?? g.subs[0]!.key}>
+            {g.group && <p className="nav-group" role="presentation">{g.group}</p>}
+            <ul className="more-grid nav-tiles" role="none" style={{ '--nav-tile': `var(--ico-${section.key})` } as CSSProperties}>
+              {g.subs.map((s) => tile(s, s.key === on))}
+            </ul>
+          </Fragment>
+        )) : subs.map((s, i) => (
           <Fragment key={s.key}>
             {s.group && s.group !== subs[i - 1]?.group && <p className="nav-group" role="presentation">{s.group}</p>}
             {row(s, s.key === on)}

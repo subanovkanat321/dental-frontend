@@ -8164,6 +8164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tish-news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["latest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tish-effect": {
         parameters: {
             query?: never;
@@ -17960,6 +17976,16 @@ export interface components {
             doctorId: number;
             /** Format: date-time */
             startAt: string;
+        };
+        TishNewsControllerItem: {
+            id?: string;
+            /** Format: date-time */
+            sentAt?: string;
+            title?: string;
+            text?: string;
+        };
+        TishNewsControllerView: {
+            news?: components["schemas"]["TishNewsControllerItem"][];
         };
         ClinicCaseNumbersChannel: {
             /** @enum {string} */
@@ -37507,6 +37533,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaitlistWindowsMatch"][];
+                };
+            };
+        };
+    };
+    latest: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TishNewsControllerView"];
                 };
             };
         };

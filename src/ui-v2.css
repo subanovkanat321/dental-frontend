@@ -123,6 +123,9 @@
 .ui-v2 .nav-sheet-hint { color: var(--hint); font-size: var(--v2-row-sub); }
 .ui-v2 .nav-sheet-item:not(.first)::after { content: '›'; flex: none; margin-left: 2px; color: var(--faint); font-size: 26px; line-height: 1; }
 .ui-v2 .nav-sheet-check { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: .8rem; }
+/* Плитки подразделов (tiles): группа — белая карточка с сеткой 4 в ряд, подзаголовок группы — как у строк */
+.ui-v2 .nav-tiles-card .nav-tiles { gap: 10px 2px; padding: 14px 8px 10px; border-radius: var(--v2-r-card); background: var(--v2-card); }
+.ui-v2 .nav-tiles-card .sub-sheet-head + .nav-tiles { margin-top: 4px; }
 
 /* ── Компьютер (ноутбук 1366/1440 и монитор 1920) ─────────────────────────────────────────────────── */
 @media (min-width: 761px) {
@@ -276,6 +279,9 @@
   /* Конец списка — над плавающим меню: запас блоком .nav-sheet-end (меню 70px + отступ снизу), сам лист без нижнего отступа */
   .ui-v2 .nav-sheet-card.more-card { padding-bottom: 0; }
   .ui-v2 .nav-sheet-end { height: calc(96px + var(--v2-tab-bottom) - var(--nav-drop, 0px)); }
+  /* Плитки подразделов — листом снизу по высоте плиток (2026-12-10): плиток немного, на весь экран под ними оставалась
+     пустота; снизу — ближе к большому пальцу и к разделу в меню, с которого открыли. Не влезли — прокрутка */
+  .ui-v2 .nav-tiles-card.more-card { top: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 8px); }
 
   /* Лист «Ещё»: себя — карточкой, разделы — строками с плиткой */
   .ui-v2 .more-who-btn { padding: 14px 16px; margin-bottom: 14px; border: 0; border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: none; }
