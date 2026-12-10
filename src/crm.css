@@ -4224,3 +4224,19 @@ button.history-link:hover .history-text { color: var(--link); }
   .visit-steps ol { justify-content: space-between; }
   .visit-step-body { padding: 12px; }
 }
+
+/* Телефон: «Помощь» и «Я» из сетки «Ещё» — страницы-списки на весь экран (#/help, #/me; MineList в layout/MeMenu.tsx), а не
+   листы поверх сетки (2026-12-10, владелец: «почему все другие вкладки сразу открываются, а здесь подвкладки?»). Шапка
+   «‹ Помощь» — MiniHead от Shell; пункты — те же, что в меню компьютера, строками 56px в карточке */
+.mine-list { display: grid; gap: 12px; padding-top: 4px; }
+.mine-who { display: flex; align-items: center; gap: 12px; padding: 4px 4px 0; }
+.mine-who .menu-who { display: grid; gap: 2px; min-width: 0; margin: 0; }
+.mine-who .menu-who strong { font-size: 1.05rem; }
+.mine-rows { display: grid; gap: 2px; padding: 6px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--separator); }
+.mine-rows .menu-item { min-height: 56px; padding: 6px 12px; font-size: 1rem; }
+.mine-rows .menu-sep { margin: 4px 8px; }
+/* «‹ Уведомления» из сетки «Ещё» (#/more/bell, bell/Bell.tsx BellPage): тот же список, что в листе, — карточкой на странице */
+.bell-page { display: grid; gap: 8px; padding-top: 4px; }
+.bell-page-actions { display: flex; justify-content: flex-end; }
+.bell-page .bell-body { overflow: hidden; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--separator); }
+.mine-rows .menu-ico .icon { width: 22px; height: 22px; }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { SETTINGS_ALIAS } from '../settings/items'
 
@@ -86,6 +86,21 @@ function current(): Page {
 export function itemOf(page: Page): string | null {
   const [name, item] = hashParts()
   return name === page && item ? item : null
+}
+
+function onHashChange(fn: () => void): () => void {
+  window.addEventListener('hashchange', fn)
+  return () => window.removeEventListener('hashchange', fn)
+}
+
+/** {@link itemOf} со слежением за адресом: #/help → null, #/help/guide → 'guide' (страница-список «Помощи» на телефоне). */
+export function useItemOf(page: Page): string | null {
+  return useSyncExternalStore(onHashChange, () => itemOf(page))
+}
+
+/** Страница из сетки «Ещё» на телефоне (#/more/bell — «Уведомления») — новой записью: «‹» и «назад» вернут в сетку. */
+export function openMoreItem(item: string): void {
+  window.location.hash = `/more/${item}`
 }
 
 /** Запись истории — пункт, открытый из приложения (список «Настроек», блок «Я», «Помощь»): назад — шаг по истории. */

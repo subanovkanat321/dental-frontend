@@ -27,7 +27,8 @@ export function BellIcon() {
 
 /**
  * 🔔 Уведомления за 30 дней (V278 бэкенда): всё, что Tish прислал этому сотруднику в приложение или в Telegram.
- * Компьютер — карточка под колокольчиком в меню (в свёрнутом меню — справа от него), телефон — лист снизу (из «Ещё»).
+ * Компьютер — карточка под колокольчиком в меню (в свёрнутом меню — справа от него), телефон — лист снизу (колокольчик
+ * в шапке расписания; из «Ещё» — страница {@link BellPage}).
  * Нажали уведомление — прочитано и переход туда, о чём оно (тот же адрес, что у кнопки бота: lib/deepLink; без ссылки —
  * раздел по виду, bell/target.ts).
  */
@@ -69,14 +70,10 @@ export function BellPanel({ anchor, phone, onOpen, onClose }: {
       document.removeEventListener('pointerdown', onDown)
     }
   }, [anchor, phone, onClose])
-  const items = list.data?.pages.flatMap((p) => p.items ?? []) ?? []
-  const unread = list.data?.pages[0]?.unread ?? 0
-  const open = (n: Notice) => {
-    if (!n.read) mark.mutate(n.id)
+  const { unread, body } = useBellBody(list, mark, (n) => {
     onClose()
-    // Каждое уведомление ведёт куда-то: своя ссылка или раздел по виду (bell/target.ts); '' — главный экран
     onOpen(noticeTarget(n))
-  }
+  })
   const card = (
     <div ref={ref} className={phone ? 'more-card bell-card' : 'pop-menu bell-card'} role="dialog" aria-label="Уведомления"
       style={phone ? undefined : { visibility: 'hidden' }} onClick={(e) => e.stopPropagation()}>
@@ -87,34 +84,74 @@ export function BellPanel({ anchor, phone, onOpen, onClose }: {
         )}
         <CloseButton onClick={onClose} />
       </div>
-      <div className="bell-body">
-        {list.isPending ? <Loading />
-          : list.isError ? <p className="error bell-pad">Не удалось загрузить уведомления: {list.error.message}</p>
-          : items.length === 0 ? <EmptyState compact title="Уведомлений пока нет">Здесь будут все уведомления Tish за 30 дней — и из приложения, и из Telegram.</EmptyState>
-          : (
-            <ul className="bell-list">
-              {items.map((n) => (
-                <li key={n.id}>
-                  <button type="button" className={n.read ? 'bell-item' : 'bell-item unread'} onClick={() => open(n)}
-                    aria-label={`${n.read ? '' : 'Новое. '}${n.title ?? ''}: ${n.body ?? ''}`}>
-                    <span className="bell-ico" aria-hidden="true">{KIND_ICON[n.kind ?? ''] ?? KIND_ICON.OTHER}</span>
-                    <span className="bell-text">
-                      <span className="bell-title"><strong>{n.title}</strong>{n.createdAt && <time dateTime={n.createdAt}>{ago(n.createdAt)}</time>}</span>
-                      <span className="bell-msg">{n.body}</span>
-                    </span>
-                    {!n.read && <span className="bell-dot" aria-hidden="true" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        {list.hasNextPage && (
-          <button type="button" className="btn bell-more" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-            {list.isFetchingNextPage ? 'Загрузка…' : 'Показать ещё'}
-          </button>
-        )}
-      </div>
+      {body}
     </div>
   )
   return phone ? <div className="more-sheet bell-sheet" onClick={onClose}>{card}</div> : createPortal(card, document.body)
+}
+
+/**
+ * Список уведомлений — общий у карточки (компьютер), листа (колокольчик в шапке расписания на телефоне) и страницы
+ * «‹ Уведомления» из сетки «Ещё». Нажали уведомление — прочитано, дальше `picked` (переход туда, о чём оно).
+ */
+function useBellBody(list: ReturnType<typeof useNotices>, mark: ReturnType<typeof useMarkRead>, picked: (n: Notice) => void) {
+  const items = list.data?.pages.flatMap((p) => p.items ?? []) ?? []
+  const unread = list.data?.pages[0]?.unread ?? 0
+  const open = (n: Notice) => {
+    if (!n.read) mark.mutate(n.id)
+    // Каждое уведомление ведёт куда-то: своя ссылка или раздел по виду (bell/target.ts); '' — главный экран
+    picked(n)
+  }
+  const body = (
+    <div className="bell-body">
+      {list.isPending ? <Loading />
+        : list.isError ? <p className="error bell-pad">Не удалось загрузить уведомления: {list.error.message}</p>
+        : items.length === 0 ? <EmptyState compact title="Уведомлений пока нет">Здесь будут все уведомления Tish за 30 дней — и из приложения, и из Telegram.</EmptyState>
+        : (
+          <ul className="bell-list">
+            {items.map((n) => (
+              <li key={n.id}>
+                <button type="button" className={n.read ? 'bell-item' : 'bell-item unread'} onClick={() => open(n)}
+                  aria-label={`${n.read ? '' : 'Новое. '}${n.title ?? ''}: ${n.body ?? ''}`}>
+                  <span className="bell-ico" aria-hidden="true">{KIND_ICON[n.kind ?? ''] ?? KIND_ICON.OTHER}</span>
+                  <span className="bell-text">
+                    <span className="bell-title"><strong>{n.title}</strong>{n.createdAt && <time dateTime={n.createdAt}>{ago(n.createdAt)}</time>}</span>
+                    <span className="bell-msg">{n.body}</span>
+                  </span>
+                  {!n.read && <span className="bell-dot" aria-hidden="true" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      {list.hasNextPage && (
+        <button type="button" className="btn bell-more" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+          {list.isFetchingNextPage ? 'Загрузка…' : 'Показать ещё'}
+        </button>
+      )}
+    </div>
+  )
+  return { unread, body }
+}
+
+/**
+ * Телефон, сетка «Ещё» → «Уведомления» (2026-12-10, владелец: «почему все другие вкладки сразу открываются, а здесь
+ * подвкладки?»): страница на весь экран, как разделы — шапка «‹ Уведомления» от Shell (MiniHead), адрес #/more/bell,
+ * «‹», свайп и «назад» — в сетку. Колокольчик в шапке расписания по-прежнему открывает лист.
+ */
+export function BellPage({ onOpen }: { onOpen: (link: string) => void }) {
+  const list = useNotices(true)
+  const mark = useMarkRead()
+  const { unread, body } = useBellBody(list, mark, (n) => onOpen(noticeTarget(n)))
+  return (
+    <section className="bell-page" aria-label="Уведомления">
+      <h1 className="sr-only">Уведомления</h1>
+      {unread > 0 && (
+        <div className="bell-page-actions">
+          <button type="button" className="btn link bell-all" disabled={mark.isPending} onClick={() => mark.mutate(null)}>Прочитать все</button>
+        </div>
+      )}
+      {body}
+    </section>
+  )
 }

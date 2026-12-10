@@ -109,7 +109,7 @@ test('пусто — понятная подсказка', async () => {
   expect(within(panel).queryByRole('button', { name: 'Прочитать все' })).not.toBeInTheDocument()
 })
 
-test('телефон: число на «Ещё», в «Ещё» — «Уведомления», листом', async () => {
+test('телефон: число на «Ещё», в «Ещё» — «Уведомления» страницей «‹ Уведомления» (как разделы), «‹» — в сетку', async () => {
   width(390)
   withNotices()
   renderApp()
@@ -119,9 +119,15 @@ test('телефон: число на «Ещё», в «Ещё» — «Уведо
   expect(quick).toHaveClass('phone-bell')
   await userEvent.click(screen.getByRole('button', { name: /^Ещё/ }))
   await userEvent.click(await within(await screen.findByRole('region', { name: 'Ещё разделы' })).findByRole('button', { name: /Уведомления/ }))
-  const panel = await screen.findByRole('dialog', { name: 'Уведомления' })
-  expect(panel).toHaveClass('more-card')
-  expect(await within(panel).findByText('Перезвонить по плану лечения')).toBeInTheDocument()
+  await waitFor(() => expect(window.location.hash).toBe('#/more/bell'))
+  expect(screen.queryByRole('dialog', { name: 'Уведомления' })).not.toBeInTheDocument()
+  const page = await screen.findByRole('region', { name: 'Уведомления' })
+  expect(await within(page).findByText('Перезвонить по плану лечения')).toBeInTheDocument()
+  expect(within(page).getByRole('button', { name: 'Прочитать все' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Ещё разделы' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Уведомления — назад в «Ещё»' }))
+  await waitFor(() => expect(window.location.hash).toBe('#/more'))
+  expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
 })
 
 test('телефон: открытые «Уведомления» закрывает вкладка внизу и «Ещё»', async () => {

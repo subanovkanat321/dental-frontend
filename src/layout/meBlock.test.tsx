@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -94,7 +94,7 @@ function phone() {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
 }
 
-test('телефон: «Ещё» → свой аватар → лист «Я» с теми же пунктами; «Мой профиль» — экран с «‹ Назад»', async () => {
+test('телефон: «Ещё» → свой аватар → страница «‹ Мои настройки» с теми же пунктами (не лист); «Мой профиль» — экран с «‹ Назад»', async () => {
   phone()
   server.use(
     http.get('*/api/me/password', () => HttpResponse.json({ phoneLogin: false, passwordSet: true, temporary: false, telegram: true })),
@@ -107,17 +107,21 @@ test('телефон: «Ещё» → свой аватар → лист «Я» �
   expect(document.querySelector('.me-block')).toBeNull()
   await userEvent.click(screen.getByRole('button', { name: 'Ещё' }))
   await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: /^Айгерим Садыкова, руководитель/ }))
-  expect(screen.queryByRole('dialog', { name: 'Ещё разделы' })).not.toBeInTheDocument()
-  const sheet = screen.getByRole('dialog', { name: 'Я: мои настройки' })
-  expect(sheet).toHaveClass('menu-sheet')
-  expect(within(sheet).getByText('Айгерим Садыкова')).toBeInTheDocument()
-  expect(within(sheet).getByRole('button', { name: 'Выйти' })).toBeInTheDocument()
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Мой профиль' }))
+  await waitFor(() => expect(window.location.hash).toBe('#/me'))
+  // Страница на весь экран, как разделы из «Ещё»: шапка «‹ Мои настройки»
+  expect(screen.queryByRole('dialog', { name: 'Я: мои настройки' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Мои настройки — назад в «Ещё»' })).toBeInTheDocument()
+  const page = await screen.findByRole('region', { name: 'Мои настройки' })
+  expect(within(page).getByText('Айгерим Садыкова')).toBeInTheDocument()
+  expect(within(page).getByRole('button', { name: 'Выйти' })).toBeInTheDocument()
+  await userEvent.click(within(page).getByRole('button', { name: 'Мой профиль' }))
   expect(window.location.hash).toBe('#/me/profile')
   expect(await screen.findByRole('heading', { name: 'Мой профиль' })).toBeInTheDocument()
   // «Ещё» внизу подсвечен: открыт пункт из него
   expect(screen.getByRole('button', { name: 'Ещё' })).toHaveClass('active')
-  // «Назад» — туда, откуда открыли: в «Ещё» (сетка значков, #/more)
+  // «Назад» — туда, откуда открыли: на страницу «Мои настройки», оттуда «‹» — в сетку (#/more)
   await userEvent.click(screen.getByRole('button', { name: '‹ Назад' }))
-  expect(window.location.hash).toBe('#/more')
+  await waitFor(() => expect(window.location.hash).toBe('#/me'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Мои настройки — назад в «Ещё»' }))
+  await waitFor(() => expect(window.location.hash).toBe('#/more'))
 })

@@ -5,6 +5,7 @@ import { logout, type Schemas } from '../api/client'
 import { usePlatformInfo } from '../api/platform'
 import { TISH_INSTAGRAM, TISH_INSTAGRAM_NAME } from '../lib/brand'
 import { useBack } from '../lib/back'
+import { openHelpChat } from '../lib/helpChat'
 import { openMine } from '../lib/route'
 import { openLink, telegram } from '../lib/telegram'
 import { HELP_ITEMS, ME_ITEMS } from '../settings/items'
@@ -12,7 +13,7 @@ import { startTour } from '../tour/state'
 import { useTipsOff, useTipsState } from '../tips/state'
 import { useSwipeDown } from './useSwipeDown'
 import { Icon } from './Icon'
-import { initials, useWhoAmI } from './me'
+import { initials, roleAndClinic, useWhoAmI } from './me'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -198,3 +199,31 @@ function DoctorsGroupItem({ onPick }: { onPick: () => void }) {
       onClick={() => { onPick(); openLink(url) }} />
   )
 }
+
+/**
+ * Телефон: «Я» и «Помощь» из сетки «Ещё» — страницы на весь экран (#/me, #/help), а не листы поверх сетки (2026-12-10,
+ * владелец: «почему все другие вкладки сразу открываются, а здесь подвкладки? может тоже одинаково сделаем?»). Шапка
+ * «‹ Мои настройки» / «‹ Помощь» — от Shell (MiniHead), те же пункты, что в меню компьютера, — строками. Пункт открывает
+ * свой экран новой записью (#/help/guide), «‹ Назад» и «назад» телефона возвращают сюда.
+ */
+export function MineList({ me, page }: { me: Me; page: 'me' | 'help' }) {
+  const { name } = useWhoAmI(me)
+  const { role, clinic } = roleAndClinic(me)
+  const title = page === 'me' ? 'Мои настройки' : 'Помощь'
+  return (
+    <section className="mine-list" aria-label={title}>
+      <h1 className="sr-only">{title}</h1>
+      {page === 'me' && (
+        <div className="mine-who">
+          <Avatar me={me} size="lg" />
+          <p className="menu-who"><strong>{name}</strong><span className="hint">{role} · {clinic}</span></p>
+        </div>
+      )}
+      <div className="mine-rows">
+        {page === 'me' ? <MeMenuItems me={me} onPick={noop} /> : <HelpMenuItems me={me} onChat={() => openHelpChat()} onPick={noop} />}
+      </div>
+    </section>
+  )
+}
+
+function noop() {}
