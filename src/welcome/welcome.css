@@ -44,6 +44,7 @@
 .ws-forearm { fill: none; stroke: var(--ws-skin); stroke-width: 10; stroke-linecap: round; }
 .ws-glove { fill: #B8C9F2; }
 .ws-mirror { stroke: var(--ws-metal); stroke-width: 3; stroke-linecap: round; }
+.ws-mirror-head { fill: #DDE6EA; stroke: var(--ws-metal); stroke-width: 1.5; }
 .ws-handpiece { stroke: #E3EAED; stroke-width: 6; stroke-linecap: round; }
 .ws-handpiece-ring { stroke: var(--accent); stroke-width: 6; }
 .ws-hair { fill: var(--ws-hair); }
@@ -68,7 +69,7 @@
 .ws-spark.s2 { fill: var(--accent); animation-delay: 1.72s; }
 .ws-thumb { transform-origin: 50% 100%; animation: ws-thumb .5s cubic-bezier(.3, 1.6, .5, 1) 1.5s both; }
 .ws-dentist { transform-box: view-box; transform-origin: 88px 208px; animation: ws-lean 1.4s ease-in-out .35s both; }
-.ws-dentist.ws-hands { transform-origin: 76px 208px; } /* руки — вне вложенного svg (сдвиг −12): та же точка опоры */
+.ws-dentist.ws-hands { transform-origin: 86px 208px; } /* руки — вне вложенного svg (сдвиг −2): та же точка опоры */
 /* Лёгкий наклон к пациенту — всей фигурой от пяток (владелец 2026-12-10: перелом в бёдрах выглядел неестественно) */
 .ws-lean { transform-box: view-box; transform-origin: 88px 208px; transform: rotate(7deg); }
 .ws-tool { animation: ws-buzz .08s linear .65s 10; }
