@@ -164,7 +164,7 @@ test('новая запись: две услуги — чипы, длитель�
     http.get('*/api/service-types', () => HttpResponse.json(SERVICES)),
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/appointments', () => HttpResponse.json([])),
-    http.get('*/api/patients/recent', () => HttpResponse.json([{ id: 50, fullName: 'Айжан Вымышленная', phone: '996555000050', telegram: false }])),
+    http.post('*/api/patients/search', () => HttpResponse.json([{ id: 50, fullName: 'Айжан Вымышленная', phone: '996555000050', telegram: false }])),
     http.post('*/api/appointments', async ({ request }) => {
       body = await request.json() as Record<string, unknown>
       return HttpResponse.json(appointment(77, 1, '15:00', 'Айжан Вымышленная'), { status: 201 })
@@ -173,6 +173,7 @@ test('новая запись: две услуги — чипы, длитель�
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
+  await userEvent.type(within(form).getByLabelText('Имя или номер'), 'Айжан')
   await userEvent.click(await within(form).findByRole('button', { name: /Айжан Вымышленная/ }))
   for (const name of [/Профгигиена/, /Лечение кариеса/]) {
     await userEvent.click(within(form).getByRole('combobox', { name: 'Услуга' }))
@@ -214,7 +215,7 @@ test('новая запись: длительность вручную (коро
     http.get('*/api/service-types', () => HttpResponse.json(SERVICES)),
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/appointments', () => HttpResponse.json([])),
-    http.get('*/api/patients/recent', () => HttpResponse.json([{ id: 50, fullName: 'Айжан Вымышленная', phone: '996555000050', telegram: false }])),
+    http.post('*/api/patients/search', () => HttpResponse.json([{ id: 50, fullName: 'Айжан Вымышленная', phone: '996555000050', telegram: false }])),
     http.post('*/api/appointments', async ({ request }) => {
       body = await request.json() as Record<string, unknown>
       return HttpResponse.json(appointment(77, 1, '15:00', 'Айжан Вымышленная'), { status: 201 })
@@ -223,6 +224,7 @@ test('новая запись: длительность вручную (коро
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
+  await userEvent.type(within(form).getByLabelText('Имя или номер'), 'Айжан')
   await userEvent.click(await within(form).findByRole('button', { name: /Айжан Вымышленная/ }))
   const pick = async (name: RegExp) => {
     await userEvent.click(within(form).getByRole('combobox', { name: 'Услуга' }))
@@ -244,11 +246,12 @@ test('новая запись: «Вернуть» — снова длитель�
     http.get('*/api/service-types', () => HttpResponse.json(SERVICES)),
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/appointments', () => HttpResponse.json([])),
-    http.get('*/api/patients/recent', () => HttpResponse.json([{ id: 50, fullName: 'Айжан Вымышленная', phone: '996555000050', telegram: false }])),
+    http.post('*/api/patients/search', () => HttpResponse.json([{ id: 50, fullName: 'Айжан Вымышленная', phone: '996555000050', telegram: false }])),
   )
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
+  await userEvent.type(within(form).getByLabelText('Имя или номер'), 'Айжан')
   await userEvent.click(await within(form).findByRole('button', { name: /Айжан Вымышленная/ }))
   const pick = async (name: RegExp) => {
     await userEvent.click(within(form).getByRole('combobox', { name: 'Услуга' }))

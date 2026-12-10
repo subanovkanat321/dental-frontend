@@ -18719,6 +18719,13 @@
             "type" : "boolean",
             "default" : false
           }
+        }, {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -40101,9 +40108,13 @@
           },
           "pdf" : {
             "type" : "boolean"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "ru", "ky" ]
           }
         },
-        "required" : [ "pdf" ]
+        "required" : [ "lang", "pdf" ]
       },
       "TelegramConnectControllerConnectStatus" : {
         "properties" : {
@@ -40265,9 +40276,13 @@
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "ru", "ky" ]
           }
         },
-        "required" : [ "clinic", "expiresAt", "kind", "questions", "title" ]
+        "required" : [ "clinic", "expiresAt", "kind", "lang", "questions", "title" ]
       },
       "HomeSignsQuestion" : {
         "properties" : {
