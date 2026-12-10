@@ -1,0 +1,14 @@
+/* «📋 Протокол» (ProtocolSheet): выжимка протокола лечения в листе; токены — tokens.css, как остальные листы. */
+.protocol h4 { margin: 12px 0 4px; font-size: .95rem; }
+.protocol-codes { margin: 0; }
+.protocol-items { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.protocol-items li { line-height: 1.45; }
+.protocol-stage { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-ink); font-size: .78rem; font-weight: 600; }
+.protocol-ref { white-space: nowrap; }
+.protocol-source { margin: 14px 0 4px; overflow-wrap: anywhere; }
+.protocol-disclaimer { margin: 8px 0 0; padding: 8px 10px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); }
+.protocol-plan { display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--separator); }
+.protocol-plan .field input { max-width: 12em; }
+.protocol-check { display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--separator); }
+.dx-protocol { flex: none; min-height: 28px; padding: 0 8px; border: 1px solid var(--accent); border-radius: var(--r-sm); background: var(--card); color: var(--accent-ink); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.dx-protocol:hover { background: var(--accent-soft); }
