@@ -59,6 +59,9 @@ export function PlanExplanation({ patientId }: { patientId: number }) {
       <section className="plan-explain" aria-label="Объяснение для пациента">
         <h3>💬 Объяснение для пациента <span className={`hint small${v.shown ? ' tone-ok' : ''}`}>· {v.shown ? 'пациент видит в плане' : 'пациенту не показано'}</span></h3>
         <p className="plan-explain-text">{v.text}</p>
+        <p className="hint small">{v.shown
+          ? 'Уже внутри плана: пациент увидит это объяснение по ссылке на план и в Telegram — и в плане, который отправили раньше. Отдельно отправлять не нужно; если план ещё не отправляли — «Отправить план пациенту» ниже. Можно и просто показать экран пациенту в кресле.'
+          : 'Пациенту не показано — включите «Показать пациенту в плане» в «Изменить».'}</p>
         <button type="button" className="btn small" onClick={start}>Изменить</button>
       </section>
     )
