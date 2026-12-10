@@ -408,7 +408,8 @@
     background: #fff;
   }
 
-  body.printing .print-toolbar {
+  body.printing .print-toolbar,
+  body.printing .print-root .ui-select-backdrop {
     display: none;
   }
 

@@ -7,6 +7,7 @@ import { formatPhone, timeOf } from '../lib/time'
 import { canPrint, docDate, type PaperFormat } from './paper'
 import './print.css'
 import { CloseButton } from '../layout/SheetHead'
+import { PortalHost } from '../layout/portalHost'
 
 /**
  * Лист для печати поверх CRM — не отдельная страница: в адресе нет ни имени пациента, ни id.
@@ -17,6 +18,9 @@ import { CloseButton } from '../layout/SheetHead'
  * @param initialFormat формат при открытии — тот, что выбрали в «🔍 Просмотре»
  * @param tools поля над листом, которые не печатаются (например, «Примечание»)
  * @param sheetRef сам лист (article.print-sheet) — для «📷 Отправить листом»
+ *
+ * Окна из `tools` («📷 Отправить листом», «📤 Пациенту») кладут себя внутрь листа печати (PortalHost) — всегда поверх него,
+ * даже открытые вместе с ним; Esc при таком окне закрывает окно, а не лист.
  *
  * В Telegram (Mini App) печати нет: лист открывается без окна печати и без «🖨 Печать» — чтобы посмотреть и отправить листом.
  */
@@ -30,6 +34,8 @@ export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a
   children: (format: PaperFormat) => ReactNode
 }) {
   const [format, setFormat] = useState<PaperFormat>(initialFormat)
+  // Сам слой печати — место для окон из tools (layout/portalHost); пока его нет (первая отрисовка), tools не рисуем
+  const [host, setHost] = useState<HTMLDivElement | null>(null)
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
@@ -40,6 +46,8 @@ export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a
     // Esc — закрыть лист, а не карточку под ним: перехватываем раньше её обработчика
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      // Открыто окно поверх листа — Esc закроет его (Sheet), лист остаётся
+      if (e.target instanceof Element && e.target.closest('.print-root .ui-select-backdrop')) return
       e.stopPropagation()
       close.current()
     }
@@ -54,7 +62,7 @@ export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a
 
   const narrow = format === 'receipt'
   return createPortal(
-    <div className="print-root" role="dialog" aria-label={`Печать: ${title}`}>
+    <div ref={setHost} className="print-root" role="dialog" aria-label={`Печать: ${title}`}>
       {/* Размер бумаги: @page нельзя поставить классом — свой <style> под выбранный формат */}
       <style>{narrow ? '@media print { @page { size: 80mm auto; margin: 3mm } }' : '@media print { @page { size: A4; margin: 12mm } }'}</style>
       <div className="print-toolbar">
@@ -67,7 +75,7 @@ export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a
         )}
         {canPrint() && <button type="button" className="btn primary" onClick={() => window.print()}>🖨 Печать</button>}
         <CloseButton className="print-x" onClick={onClose} />
-        {tools}
+        {host && <PortalHost.Provider value={host}>{tools}</PortalHost.Provider>}
       </div>
       <PaperSheet format={format} sheetRef={sheetRef}>{children(format)}</PaperSheet>
     </div>,

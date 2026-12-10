@@ -104,6 +104,8 @@ function PlanPrint({ patient, steps, variants, image = false, sendable = true, o
   const [withPrices, setWithPrices] = useState(true)
   const [sending, setSending] = useState(false)
   const [imaging, setImaging] = useState(image)
+  // «📤 Пациенту» — ссылка на план текстом; она же — запасной путь, если картинка листа не вышла
+  const textable = money && sendable && steps.some((s) => !s.doneAt)
   const sheet = useRef<HTMLElement>(null)
   return (
     <PrintSheet title="План лечения" onClose={onClose} sheetRef={sheet}
@@ -117,14 +119,16 @@ function PlanPrint({ patient, steps, variants, image = false, sendable = true, o
           {money && steps.some((s) => s.priceSom != null) && (
             <label className="check"><input type="checkbox" checked={withPrices} onChange={(e) => setWithPrices(e.target.checked)} /> С ценами</label>
           )}
-          {money && sendable && steps.some((s) => !s.doneAt) && <button type="button" className="btn" onClick={() => setSending(true)}>📤 Пациенту</button>}
+          {textable && <button type="button" className="btn" onClick={() => setSending(true)}>📤 Пациенту</button>}
           <button type="button" className="btn" onClick={() => setImaging(true)} aria-label="Отправить листом: план лечения">📷 Отправить листом</button>
           <textarea aria-label="Примечание на листе" rows={2} maxLength={1000} placeholder="Примечание — напечатается под планом"
             value={note} onChange={(e) => setNote(e.target.value)} />
           {sending && <PlanSendSheet patient={patient} onClose={() => setSending(false)} />}
           {imaging && (
             <SheetSend label="план лечения" image={planImage(patient.id)} sheet={() => sheet.current} telegram={Boolean(patient.telegram)}
-              phone={contactPhone(patient)} onClose={() => setImaging(false)} />
+              phone={contactPhone(patient)} onClose={() => setImaging(false)}
+              onPrint={() => { setImaging(false); window.print() }}
+              onText={textable ? () => { setImaging(false); setSending(true) } : undefined} />
           )}
         </>
       }>
