@@ -452,9 +452,11 @@
 .line-edit:has(> .edit-btn) { align-items: center; }
 @media (max-width: 640px) { .edit-btn { width: 44px; height: 44px; margin: -10px -10px -10px 0; } }
 /* «📖 Показать пациенту» (src/learn): кнопка темы и выбор другой темы одной строкой */
-.lesson-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.lesson-line .btn { flex: none; }
-.lesson-line .lesson-topic { flex: 1 1 12rem; min-width: 0; }
+/* Одной строкой и на телефоне 390px (2026-12-10, владелец: «✕ вниз уходит»): тема сжимается, кнопки — компактнее, ✕ — квадрат */
+.lesson-line { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
+.lesson-line .btn { flex: none; padding-inline: 14px; }
+.lesson-line .btn.lesson-close { width: 40px; padding: 0; justify-content: center; }
+.lesson-line .lesson-topic { flex: 1 1 0; min-width: 0; }
 .sub-form { padding: 12px; border-radius: var(--r-md); background: var(--sunken); }
 .supplies-box { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--separator); }
 .supplies-box .spent { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

@@ -32,7 +32,7 @@ export function LessonPicker({ serviceName, patientId, onClose }: { serviceName?
       </Select>
       <button type="button" className="btn" disabled={!info} onClick={() => setOpen(true)}>Показать</button>
       <button type="button" className="btn" title="Интерактивный 3D-атлас: зуб в разрезе, челюсть, зуб мудрости" onClick={() => setAtlas(true)}>3D</button>
-      <button type="button" className="btn ghost" aria-label="Закрыть выбор темы" onClick={onClose}>✕</button>
+      <button type="button" className="btn ghost lesson-close" aria-label="Закрыть выбор темы" onClick={onClose}>✕</button>
       {open && info && (
         <Suspense fallback={<Loading variant="inline" />}>
           <LessonDialog topic={info.slug} patientId={patientId} onClose={() => setOpen(false)} />
