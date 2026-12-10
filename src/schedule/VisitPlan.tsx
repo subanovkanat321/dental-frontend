@@ -43,7 +43,7 @@ export function VisitPlan({ appointment: a, me }: { appointment: Appointment; me
       badge={summary ? <PlanStatusChip progress={summary.progress} /> : undefined}
       sub={summary ? <Summary steps={summary.steps} a={a} progress={summary.progress} /> : undefined}
       meta={!summary && plan.data ? planMeta(plan.data, a) : undefined}>
-      <TreatmentPlan patient={a.patient} readOnly={!canMarkPlan(me, a)} heading={false} sendable={false} />
+      <TreatmentPlan patient={a.patient} readOnly={!canMarkPlan(me, a)} heading={false} sendable={false} visitId={a.id} />
     </Fold>
   )
 }

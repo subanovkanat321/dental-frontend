@@ -238,3 +238,9 @@
 .plan-explain-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .plan-explain-input { width: 100%; box-sizing: border-box; font: inherit; resize: vertical; min-height: 168px; }
 .plan-explain .actions { margin: 0; }
+
+/* «✓ Добавлено в счёт приёма 14:00 · К оплате: …» под только что сделанным этапом (2026-12-10) */
+.plan-bill { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 6px 28px; font-size: .9rem; }
+.plan-bill .btn { margin-left: auto; }
+p.plan-bill { display: block; }
+@media (max-width: 760px) { .plan-bill { margin-left: 0; } .plan-bill .btn { margin-left: 0; width: 100%; } }
