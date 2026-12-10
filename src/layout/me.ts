@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
+import { isAssistant } from '../lib/roles'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -30,4 +31,12 @@ export function useWhoAmI(me: Me): { name: string; photo?: string } {
     staleTime: 10 * 60_000,
   })
   return whoAmI(me, member.data?.fullName)
+}
+
+/** Подпись под именем: роль и клиника («руководитель · Стоматология «Улыбка»») — блок «Я», сетка «Ещё», страница «Я». */
+export function roleAndClinic(me: Me): { role: string; clinic: string } {
+  const clinic = me.doctor ? me.clinic?.brandName || me.clinic?.name || 'Клиника' : 'Команда Tish'
+  const role = !me.doctor ? (me.owner ? 'владелец платформы' : 'менеджер платформы')
+    : me.admin ? 'руководитель' : me.reception ? 'регистратура' : isAssistant(me) ? 'ассистент' : 'врач'
+  return { role, clinic }
 }

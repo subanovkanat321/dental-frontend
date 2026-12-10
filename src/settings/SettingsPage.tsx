@@ -22,6 +22,7 @@ import { CLINIC_ALIAS, CLINIC_ITEMS, HELP_ITEMS, ME_ITEMS, SETTINGS_ALIAS, SETTI
 import { ItemChrome, ItemHost, type ItemHostKind } from './itemHost'
 import { ItemTabs } from './ItemTabs'
 import { SubHeader } from './SubHeader'
+import { MineList } from '../layout/MeMenu'
 import { getWaApp, isAndroid, setWaApp, type WaApp } from '../lib/whatsappApp'
 import { useVisitLayout, VISIT_LAYOUTS } from '../lib/visitLayout'
 
@@ -215,8 +216,11 @@ export function MineSection({ me, page, initialTicket }: { me: Me; page: 'me' | 
   const current = useItem(page)
   const items = page === 'me' ? ME_ITEMS : HELP_ITEMS
   // Нет пункта в адресе или он не для этой роли (календарь без своего кресла) — пункт по умолчанию
+  // Телефон, без пункта в адресе (#/help, #/me — значок «Помощь» и аватар в «Ещё») — страница-список пунктов (MineList)
+  const list = useMedia('(max-width: 760px)') && !current && (page === 'me' || Boolean(me.doctor))
   const found = findItem(items, current, me) ?? findItem(items, page === 'me' ? 'profile' : 'support', me)
-  useLayoutEffect(() => { window.scrollTo(0, 0) }, [found?.key])
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [found?.key, list])
+  if (list) return <MineList me={me} page={page} />
   if (!found) return null
   return <ItemScreen host={page} item={found} me={me} back={backFromMine} ticketId={initialTicket} />
 }

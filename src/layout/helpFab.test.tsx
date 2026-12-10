@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -72,7 +72,7 @@ test('телефон: «Помощь» — маленькая круглая к�
   expect(await screen.findByRole('complementary', { name: 'Помощь' })).toBeInTheDocument()
 })
 
-test('телефон: «Ещё → Помощь» — тот же список листом снизу', async () => {
+test('телефон: «Ещё → Помощь» — страница «‹ Помощь» на весь экран, как разделы (не лист); пункт — свой экран, «назад» — в «Помощь», «‹» — в сетку', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -82,17 +82,34 @@ test('телефон: «Ещё → Помощь» — тот же список �
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: 'Ещё' }))
   await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: 'Помощь' }))
-  const sheet = screen.getByRole('dialog', { name: 'Помощь' })
-  expect(sheet).toHaveClass('menu-sheet')
+  await waitFor(() => expect(window.location.hash).toBe('#/help'))
+  // Не лист поверх сетки, а страница со своей шапкой «‹ Помощь» и лупой — как «‹ Склад»
+  expect(screen.queryByRole('dialog', { name: 'Помощь' })).not.toBeInTheDocument()
+  const back = await screen.findByRole('button', { name: 'Помощь — назад в «Ещё»' })
+  expect(within(back.closest('.mini-head') as HTMLElement).getByRole('button', { name: 'Поиск по Tish' })).toBeInTheDocument()
+  const page = await screen.findByRole('region', { name: 'Помощь' })
+  expect(screen.queryByRole('region', { name: 'Ещё разделы' })).not.toBeInTheDocument()
   // У каждого пункта свой оттенок иконки (data-icon → --ico-*, crm.css) и линейный значок: без эмодзи 🎬 и ↗
-  const items = within(sheet).getAllByRole('button').filter((b) => b.classList.contains('menu-item'))
+  const items = within(page).getAllByRole('button').filter((b) => b.classList.contains('menu-item'))
   expect(items.map((b) => b.getAttribute('data-icon'))).toEqual(['chat', 'guide', 'support', 'privacy', 'tour', 'instagram'])
   for (const b of items) expect(b.querySelector('.menu-ico svg')).not.toBeNull()
-  expect(sheet).not.toHaveTextContent(/🎬|↗/)
-  expect(within(sheet).getByRole('button', { name: /^Tish в Instagram/ }).querySelector('.menu-out svg')).not.toBeNull()
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Конфиденциальность' }))
-  expect(window.location.hash).toBe('#/help/privacy')
-  expect(screen.queryByRole('dialog', { name: 'Помощь' })).not.toBeInTheDocument()
+  expect(page).not.toHaveTextContent(/🎬|↗/)
+  expect(within(page).getByRole('button', { name: /^Tish в Instagram/ }).querySelector('.menu-out svg')).not.toBeNull()
+  // Пункт — свой экран (#/help/guide) новой записью; «‹ Назад» — обратно на страницу «Помощь»
+  await userEvent.click(within(page).getByRole('button', { name: /^Руководство/ }))
+  await waitFor(() => expect(window.location.hash).toBe('#/help/guide'))
+  expect(screen.queryByRole('button', { name: 'Помощь — назад в «Ещё»' })).not.toBeInTheDocument()
+  window.history.back()
+  await waitFor(() => expect(window.location.hash).toBe('#/help'))
+  expect(await screen.findByRole('region', { name: 'Помощь' })).toBeInTheDocument()
+  // «‹ Помощь» — шаг назад, ровно в сетку
+  await userEvent.click(await screen.findByRole('button', { name: 'Помощь — назад в «Ещё»' }))
+  await waitFor(() => expect(window.location.hash).toBe('#/more'))
+  expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
+  // Чат «Спросить помощника» со страницы открывается поверх
+  await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: 'Помощь' }))
+  await userEvent.click(within(await screen.findByRole('region', { name: 'Помощь' })).getByRole('button', { name: /^Спросить помощника/ }))
+  expect(await screen.findByRole('complementary', { name: 'Помощь' })).toBeInTheDocument()
 })
 
 test('«Помощь → Группа врачей Tish»: ссылка из «Сведений о платформе» открывается наружу; без ссылки пункта нет', async () => {

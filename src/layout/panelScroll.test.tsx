@@ -81,3 +81,18 @@ test('карточка: под липкой шапкой — линия, у ни
   expect(rule(styles, '.panel > .panel-head')).toContain('border-bottom')
   expect(rule(styles, '.panel').replace(/\s+/g, ' ')).toContain('scroll-padding-bottom')
 })
+
+test('телефон: карточка приёма (всегда .panel-full) — ровно в видимой части экрана, а не у верха окна', () => {
+  // 2026-12-10, iPhone: top: 0 здесь перебивал --vv-top у .panel — с клавиатурой карточка оставалась у верха окна,
+  // видимая часть уезжала вниз, и сквозь низ карточки было видно расписание
+  const full = rule(styles, '.panel.panel-full').replace(/\s+/g, ' ')
+  expect(full).toContain('top: var(--vv-top, 0px)')
+  expect(full).toContain('height: var(--vv-height, 100dvh)')
+  expect(full).toContain('bottom: auto')
+  expect(full).not.toMatch(/top: 0[;\s]/)
+})
+
+test('телефон, клавиатура открыта: нижнее меню и «💬» прячутся, не висят над клавиатурой', () => {
+  const hidden = rule(styles, '.kb-open .sidebar, .kb-open .help-fab')
+  expect(hidden).toContain('visibility: hidden')
+})

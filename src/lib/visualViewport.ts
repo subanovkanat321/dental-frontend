@@ -8,7 +8,7 @@ const STUCK = 40
 function typing(): boolean {
   const el = document.activeElement
   return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
-    || (el instanceof HTMLElement && el.isContentEditable)
+    || (el instanceof HTMLElement && el.isContentEditable === true)
 }
 
 /**
