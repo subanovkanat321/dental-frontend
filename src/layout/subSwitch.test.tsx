@@ -66,10 +66,10 @@ const bottomNav = () => screen.findByRole('navigation', { name: 'Разделы'
 const navButton = async (title: string) => within(await bottomNav()).getByRole('button', { name: new RegExp(`^${title}`) })
 const sheetOf = (title: string) => screen.getByRole('menu', { name: `Подразделы: ${title}` })
 const noSheet = () => expect(screen.queryByRole('menu', { name: /^Подразделы/ })).not.toBeInTheDocument()
-/** Названия строк листа по порядку (без чисел и отметок) */
-const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('menuitem').filter((a) => a.classList.contains('nav-sheet-item')).map((a) => a.querySelector('.nav-sheet-title')?.textContent)
+/** Названия плиток листа по порядку (без чисел и отметок): у «Пациентов», «Кассы» и «Склада» с 2026-12-10 — плитки, как в «Ещё» */
+const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('menuitem').filter((a) => a.classList.contains('nav-tile')).map((a) => a.querySelector('.more-tile-title')?.textContent)
 
-test('телефон: над страницей — строка «Пациенты · Записаны ▾»; нажатие — лист на весь экран, порядок всегда тот же, открытый подсвечен на месте', async () => {
+test('телефон: над страницей — строка «Пациенты · Записаны ▾»; нажатие — плитки подразделов группами, порядок всегда тот же, открытый подсвечен на месте', async () => {
   server.use(
     http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 2 } satisfies Schemas['QuestionControllerNewCount'])),
     http.get('*/api/waitlist', () => HttpResponse.json([{ id: 1, durationMinutes: 0 }, { id: 2, durationMinutes: 0 }, { id: 3, durationMinutes: 0 }] satisfies Schemas['WaitlistView'][])),
@@ -88,11 +88,16 @@ test('телефон: над страницей — строка «Пациен�
   const lit = within(sheet).getByRole('menuitem', { name: 'Записаны · открыт сейчас' })
   expect(lit).toHaveAttribute('aria-current', 'page')
   expect(lit).toHaveFocus()
-  // Открытый — заливкой и ✓, подсказка остаётся своя (2026-12-09: раньше «Открыт сейчас» заменял описание)
-  expect(lit.querySelector('.nav-sheet-hint')).toHaveTextContent('У кого есть запись')
-  // Две группы по смыслу: списки сверху, «Ответить и сделать» — ниже; запас в конце — над нижним меню
+  // Плитка: значок, название; подсказка — всплывающей подписью (title)
+  expect(lit).toHaveClass('first')
+  expect(lit).toHaveAttribute('title', 'У кого есть запись')
+  expect(lit.querySelector('.more-tile-ico svg.sub-ico')).toBeInTheDocument()
+  // Две группы по смыслу — подзаголовками над своими плитками: списки сверху, «Ответить и сделать» — ниже
   expect([...sheet.querySelectorAll('.nav-group')].map((g) => g.textContent)).toEqual(['Списки пациентов', 'Ответить и сделать'])
+  expect(sheet.querySelectorAll('.nav-tiles')).toHaveLength(2)
   expect(sheet.lastElementChild).toHaveClass('nav-sheet-end')
+  // Вкладок внутри подраздела у плиток нет (карточки «Позвать снова» — на самой странице)
+  expect(within(sheet).queryByRole('button', { name: /^Показать вкладки/ })).not.toBeInTheDocument()
   expect(await within(sheet).findByRole('menuitem', { name: 'Вопросы: 2 без ответа' })).toBeInTheDocument()
   await userEvent.click(within(sheet).getByRole('menuitem', { name: 'Лист ожидания · 3' }))
   expect(window.location.hash).toBe('#/patients/waitlist')
@@ -102,6 +107,25 @@ test('телефон: над страницей — строка «Пациен�
   // В следующий раз порядок тот же — открытый не поднимается наверх
   await userEvent.click(within(await tabs('Пациенты')).getByRole('button', { name: /^Пациенты · Лист ожидания: выбрать подраздел/ }))
   expect(rows(sheetOf('Пациенты'))).toEqual(ORDER)
+})
+
+test('телефон: плитки — по правам роли: ассистенту в «Пациентах» «Профосмотр» вместо «Позвать снова»; стрелки ходят по сетке', async () => {
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: false, doctorId: undefined, assistantOf: [1] })))
+  window.location.hash = '/patients'
+  renderApp()
+  await userEvent.click(await navButton('Пациенты'))
+  const sheet = sheetOf('Пациенты')
+  expect(rows(sheet)).toContain('Профосмотр')
+  expect(rows(sheet)).not.toContain('Позвать снова')
+  // Фокус — на открытой плитке; → — следующая, ↓ — на ряд ниже (4 в ряд)
+  const tiles = within(sheet).getAllByRole('menuitem')
+  expect(tiles[0]).toHaveFocus()
+  await userEvent.keyboard('{ArrowRight}')
+  expect(tiles[1]).toHaveFocus()
+  await userEvent.keyboard('{ArrowDown}')
+  expect(tiles[5]).toHaveFocus()
+  await userEvent.keyboard('{ArrowUp}{ArrowLeft}{ArrowLeft}')
+  expect(tiles[0]).toHaveFocus()
 })
 
 // 2026-12-09: «Перезвонить» — в «Задачах», «Запросы» — в «Вопросах», «До и после» — в «Клинике»
@@ -122,11 +146,11 @@ test('телефон: нажатие на «Касса» внизу — лист
   // Ещё не выбирали — первым подраздел по умолчанию, без отметки «в прошлый раз»
   expect(rows(sheet)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц'])
   expect(within(sheet).getAllByRole('menuitem')[0]).toHaveAccessibleName('Деньги')
-  // У каждой строки своя иконка (украшение) и подсказка
+  // У каждой плитки свой значок (украшение) и подсказка
   const items = within(sheet).getAllByRole('menuitem')
   for (const a of items) {
     expect(a.querySelector('svg.sub-ico')).toHaveAttribute('aria-hidden', 'true')
-    expect(a.querySelector('.nav-sheet-hint')?.textContent).toBeTruthy()
+    expect(a.getAttribute('title')).toBeTruthy()
   }
   expect(new Set(items.map((a) => a.querySelector('svg.sub-ico')!.innerHTML)).size).toBe(items.length)
   await userEvent.click(within(sheet).getByRole('menuitem', { name: 'Должники' }))

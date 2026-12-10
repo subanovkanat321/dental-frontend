@@ -285,6 +285,9 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .patient-card .segments.tabs { justify-self: stretch; flex-wrap: nowrap; overflow: visible; }
 .patient-card .segments.tabs button { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
 .patient-card .segments.tabs button { flex-basis: auto; padding-inline: 4px; font-size: .88rem; }
+@media (max-width: 760px) {
+.medical { gap: 12px; }
+}
 .doctor-group { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--separator); }
 .doctor-group:first-of-type { padding-top: 4px; border-top: 0; }
 .doctor-group h4 { margin: 6px 0 2px; font-size: .92rem; color: var(--hint); font-weight: 600; }

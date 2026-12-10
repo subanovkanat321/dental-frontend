@@ -110,11 +110,15 @@ test('план по этапам: заголовки «Этап 1 · 10 500 со
   await waitForSlow(() => expect(calls).toContainEqual({ add: { title: 'Имплант', tooth: 46, priceSom: 30000, stage: 3, serviceTypeId: 7, doctorId: 1, dueOn: '2026-12-16', priority: 'DESIRED' } }))
 })
 
-test('«Отправить план пациенту»: предпросмотр с итогами по этапам, срок, цены до…, в Telegram — статус', async () => {
+test('«📤 Отправить план пациенту»: одно окно — Telegram и «ссылкой» сразу, предпросмотр, срок, цены до…; статус', async () => {
   const { calls } = backend()
   await openMedical()
-  await userEvent.click(await screen.findByRole('button', { name: 'Отправить план пациенту' }))
-  const panel = screen.getByRole('region', { name: 'План пациенту' })
+  // Под планом — одна кнопка отправки (прежние «📷 Отправить листом», «📄 Лист» — внутри окна) и печать
+  expect(screen.queryByRole('button', { name: /Отправить листом/ })).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: '📤 Отправить план пациенту' }))
+  const panel = await screen.findByRole('dialog', { name: 'Отправить план пациенту' })
+  expect(within(panel).getByRole('button', { name: '✈️ Telegram' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(panel).getByRole('radio', { name: 'Ссылкой с кнопками «Согласен» / «Есть вопрос»' })).toBeChecked()
   const preview = within(panel).getByLabelText('Предпросмотр плана')
   expect(preview).toHaveTextContent('Ваш план лечения')
   expect(within(preview).getByRole('table', { name: 'Этап 1' })).toHaveTextContent(/Зуб 36Лечение каналов8\s000 сом/)
@@ -125,20 +129,24 @@ test('«Отправить план пациенту»: предпросмотр
   expect(preview).toHaveTextContent(`Цены действительны до ${until.split('-').reverse().join('.')}`)
   await userEvent.type(within(panel).getByRole('textbox', { name: 'Срок лечения, ориентировочно' }), '2 месяца')
   expect(preview).toHaveTextContent('Срок лечения: ориентировочно 2 месяца')
+  // Вид листа и примечание — только для картинки и PDF
+  expect(within(panel).queryByRole('group', { name: 'Вид плана' })).not.toBeInTheDocument()
 
-  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить в Telegram' }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить в Telegram ссылкой' }))
   expect(await screen.findByRole('status')).toHaveTextContent('План отправлен в Telegram')
   expect(calls).toContainEqual({ send: { channel: 'TELEGRAM', validUntil: until, duration: '2 месяца' } })
+  await userEvent.click(screen.getByRole('button', { name: 'Готово' }))
   expect(await screen.findByLabelText('Статус плана')).toHaveTextContent(/Отправлен .* в Telegram · ждём ответа · 25\s500 сом/)
 })
 
-test('нет Telegram — WhatsApp главной кнопкой, текст со ссылкой на план', async () => {
+test('нет Telegram — выбран WhatsApp, «Отправить в WhatsApp ссылкой» открывает текст со ссылкой на план', async () => {
   const { calls } = backend({ telegram: false })
   await openMedical()
-  await userEvent.click(await screen.findByRole('button', { name: 'Отправить план пациенту' }))
-  const panel = screen.getByRole('region', { name: 'План пациенту' })
-  expect(within(panel).queryByRole('button', { name: 'Отправить в Telegram' })).not.toBeInTheDocument()
-  await userEvent.click(within(panel).getByRole('button', { name: 'WhatsApp' }))
+  await userEvent.click(await screen.findByRole('button', { name: '📤 Отправить план пациенту' }))
+  const panel = await screen.findByRole('dialog', { name: 'Отправить план пациенту' })
+  expect(within(panel).getByRole('button', { name: '✈️ Telegram' })).toBeDisabled()
+  expect(within(panel).getByRole('button', { name: '💬 WhatsApp' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить в WhatsApp ссылкой' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Открыли WhatsApp')
   expect(calls).toContainEqual({ send: expect.objectContaining({ channel: 'WHATSAPP' }) })
   expect(window.open).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent('https://tish.example/plan#x')), '_blank', 'noopener')

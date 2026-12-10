@@ -15,6 +15,7 @@ import { canMarkPlan, usePlanLeft } from '../schedule/planDoneStore'
 import { MessagePreview } from './MessagePreview'
 import { DocActions } from './SendToPatient'
 import { PaperSheet } from './PrintSheet'
+import { PlanSendSheet } from './PlanSend'
 import { ActSheet, MemoLangSwitch, MemoPaper, MemoSheet, ReceiptDocs, ReceiptSheet } from './VisitDocs'
 import { ReportEditor, ReportWriteMenu } from './VisitReport'
 import { errorText, useReportAccess, useReportDraft, VIA_TEXT } from './reportDraft'
@@ -98,6 +99,14 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   const uid = useId()
   const planAllowed = canMarkPlan(me, a)
   const planLeft = usePlanLeft(a, planAllowed)
+  // «📤 Отправить план…» в строке плана — то же окно, что под планом в медкарте (куда и как: ссылка, картинка, PDF)
+  const [planSheet, setPlanSheet] = useState(false)
+  const planAll = useQuery({
+    queryKey: ['plan', a.patient.id],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/plan', { params: { path: { patientId: a.patient.id } } })),
+    enabled: planSheet,
+    retry: false,
+  }).data
 
   // «Что сделали»: сообщение врача, акт или оба. Выбор из трёх — когда можно и то и другое; по умолчанию всегда сообщение
   // врача (владелец 2026-12-07: акт почти не отправляют). Пока оно не написано — в строке «Написать», акт — только выбором
@@ -166,7 +175,9 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
       report: doctor ? { text: report.text, ai: report.draft?.ai ?? false, doctorPhone: report.withPhone } : undefined,
     }
   }
-  const channel: Channel = telegram ? 'TELEGRAM' : 'WHATSAPP'
+  // «Куда» (2026-12-10, как в «Отправить план пациенту»): в боте — Telegram, иначе WhatsApp; есть оба — выбор сверху
+  const [where, setWhere] = useState<Channel | null>(null)
+  const channel: Channel = telegram && phone ? (where ?? 'TELEGRAM') : telegram ? 'TELEGRAM' : 'WHATSAPP'
   // Одно сообщение после приёма — когда отмечены «что сделали» или памятка; только квитанция и план уходят как раньше
   const combined = items.includes('REPORT') || items.includes('ACT') || items.includes('MEMO')
   const reachable = Boolean(telegram || phone)
@@ -303,7 +314,7 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   return (
     <section className="send-bundle" aria-label="Отправить пациенту">
       <h3>Отправить пациенту</h3>
-      {(telegram || phone) && <p className="hint small send-lead">{telegram
+      {(telegram || phone) && <p className="hint small send-lead">{channel === 'TELEGRAM'
         ? 'Отметьте, что отправить пациенту, — бот пришлёт в Telegram'
         : 'Отметьте, что отправить пациенту, — уйдёт одним сообщением в WhatsApp'}</p>}
       <ul className="send-rows">
@@ -355,7 +366,9 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
           act: <div className="send-doc"><ReceiptDocs key="RECEIPT" appointment={a} me={me} sendable={false} only="RECEIPT" /></div>,
         })}
         {available.PLAN && row({
-          item: 'PLAN', icon: '🦷', title: 'План лечения', name: '🦷 План лечения', sub: `осталось этапов: ${planLeft.length}`,
+          item: 'PLAN', icon: '🦷', title: 'План лечения', name: '🦷 План лечения', sub: `осталось этапов: ${planLeft.length} · ссылкой с «Согласен»`,
+          // Отдельно картинкой, PDF или со сроком и ценами «до» — то же окно, что в медкарте
+          act: <button type="button" className="btn small send-act-btn" aria-label="Отправить план пациенту: куда и как" onClick={() => setPlanSheet(true)}>📤 Отдельно…</button>,
         })}
       </ul>
       {combined && reachable && referral?.on && (
@@ -376,24 +389,27 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
           <button type="button" className="link small" onClick={() => setPreview(null)}>Закрыть просмотр</button>
         </div>
       )}
+      {telegram && phone && (
+        <div className="send-where">
+          <span className="send-where-label" id={`${uid}-where`}>Куда</span>
+          <div className="segments" role="group" aria-labelledby={`${uid}-where`}>
+            <button type="button" aria-pressed={channel === 'TELEGRAM'} disabled={send.isPending} onClick={() => setWhere('TELEGRAM')}>✈️ Telegram</button>
+            <button type="button" aria-pressed={channel === 'WHATSAPP'} disabled={send.isPending} onClick={() => setWhere('WHATSAPP')}>💬 WhatsApp</button>
+          </div>
+        </div>
+      )}
       <div className="actions">
-        {telegram ? (
-          <button type="button" className="btn send-go" disabled={!items.length || send.isPending} onClick={() => send.mutate({ channel: 'TELEGRAM', items })}>
-            {send.isPending && <Spinner />}{items.length ? `Отправить в Telegram · ${items.length}` : 'Отметьте, что отправить'}</button>
-        ) : phone ? (
-          <button type="button" className="btn send-go" disabled={!items.length || send.isPending} onClick={() => send.mutate({ channel: 'WHATSAPP', items })}>
-            {send.isPending && <Spinner />}{items.length ? `Отправить в WhatsApp · ${items.length}` : 'Отметьте, что отправить'}</button>
-        ) : null}
+        {reachable && (
+          <button type="button" className="btn send-go" disabled={!items.length || send.isPending} onClick={() => send.mutate({ channel, items })}>
+            {send.isPending && <Spinner />}{items.length ? `Отправить в ${channel === 'TELEGRAM' ? 'Telegram' : 'WhatsApp'} · ${items.length}` : 'Отметьте, что отправить'}</button>
+        )}
         {combined && reachable && !shownPreview && (
           <button type="button" className="link" disabled={look.isPending || send.isPending} onClick={() => look.mutate(channel)}>
             {look.isPending && <Spinner />}🔍 Как увидит пациент</button>
         )}
-        {telegram && phone && items.length > 0 && (
-          <button type="button" className="link" disabled={send.isPending} onClick={() => send.mutate({ channel: 'WHATSAPP', items })}>или в WhatsApp</button>
-        )}
       </div>
       {!telegram && !phone && <p className="hint small">Пациент не в Telegram и без телефона — отправить некуда, распечатайте.</p>}
-      {!telegram && phone && items.length > 0 && (itself ? (
+      {channel === 'WHATSAPP' && phone && items.length > 0 && (itself ? (
         <p className="hint small">Tish отправит сам в WhatsApp с номера клиники{docs.length ? `: ${docs.join(', ')} — картинкой` : ''}
           {plan ? `${docs.length ? ', ' : ': '}план лечения — ссылкой` : ''}
           {items.includes('RECEIPT') && a.debtSom > 0 ? '; остался долг — следом QR для оплаты картинкой, если он задан' : ''}. Статус — «📲 WhatsApp» в карточке приёма.</p>
@@ -402,6 +418,7 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
       ))}
       {send.error && <p className="error" role="alert">{errorText(send.error)}</p>}
       {look.error && <p className="error small" role="alert">{errorText(look.error)}</p>}
+      {planSheet && planAll && <PlanSendSheet patient={a.patient} steps={planAll} onClose={() => setPlanSheet(false)} />}
       {memoPrinting && m && <MemoSheet appointment={a} memo={m} onClose={() => setMemoPrinting(false)} />}
       {capture.length > 0 && (
         <div className="sheet-capture" aria-hidden="true">

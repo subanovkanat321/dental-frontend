@@ -51,7 +51,8 @@ function usePreviousNotes(a: Appointment, enabled: boolean) {
  * регистратуре сервер не отдаёт (403 — нет блока). В медкарте пациента — в «Заметках о визитах».
  *
  * Шаг 2 (опыт Dentist Plus): разделы заметки (Жалобы · Объективно · Диагноз · Лечение · Рекомендации) — если клиника
- * их включила или заметка уже с разделами; пустые разделы не занимают места — «＋ Жалобы» чипом. Рядом с подписью —
+ * их включила или заметка уже с разделами; пустые разделы не занимают места — «＋ Жалобы» чипом, кроме «Диагноза»: он
+ * всегда полем (идёт в выписку и историю зуба). Рядом с подписью —
  * «📄 Шаблон» и «↩ Прошлый» (из прошлого визита), под полем — «Сохранить как шаблон». Прошлые визиты — в
  * «Продолжении лечения» (UX-аудит 2026-11-20: одно место вместо трёх); поле — на всю ширину сразу под подписью.
  */
@@ -133,8 +134,12 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   const partKeys = part ? PART_KEYS[part] : null
   const inPart = (k: SectionKey) => !partKeys || partKeys.includes(k)
   const always = (k: SectionKey) => part === 'anamnesis' || part === 'summary' ? inPart(k) : false
+  // «Диагноз» — всегда полем, даже пустой (2026-12-10, владелец: «где ставится диагноз?»): чипом «＋ Диагноз» его не замечали,
+  // а он один идёт в выписку, историю зуба и отчёты. Остальные пустые разделы — чипами, как раньше; диагноз не обязателен
   const shownKeys = SECTIONS.map(([k]) => k).filter(inPart)
-    .filter((k) => (sections[k] ?? '').trim() || opened.includes(k) || (k === 'diagnosis' && hasCodes) || always(k))
+    .filter((k) => (sections[k] ?? '').trim() || opened.includes(k) || k === 'diagnosis' || always(k))
+  // Работа по зубам без диагноза — одна строка подсказки под полем, без окон и запретов
+  const dxHint = !hasCodes && !(sections.diagnosis ?? '').trim() && (a.services ?? []).some((s) => s.teeth.length > 0)
   const hiddenKeys = SECTIONS.filter(([k]) => inPart(k) && !shownKeys.includes(k))
   // Без разделов заметка — одно поле: на шаге «Осмотр»; на «Анамнезе» — только диктовка, на «Итоге» — ничего
   const showTools = !part || part === 'exam'
@@ -184,6 +189,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
               <DiagnosisPicker codes={sections.diagnosisCodes ?? []} text={sections.diagnosis ?? ''} patientId={a.patient.id}
                 autoFocus={opened.includes(k) && !(sections.diagnosis ?? '') && !hasCodes}
                 onCodes={(codes) => setDraft((d) => ({ ...(d ?? base), diagnosisCodes: codes }))} onText={(v) => setPart('diagnosis', v)} />
+              {dxHint && <span className="hint small">Диагноз попадёт в выписку и историю зуба</span>}
             </div>
           ) : (
             <label key={k} className="field note-section">{single ? null : <span>{SECTION_TITLE[k]}</span>}

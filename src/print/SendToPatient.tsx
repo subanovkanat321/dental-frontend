@@ -8,6 +8,7 @@ import { Sheet } from '../layout/Sheet'
 import { DocPreview, type Paper } from './DocPreview'
 import type { Channel } from './MessagePreview'
 import type { PaperFormat } from './paper'
+import './planSend.css'
 
 /** telegramText — текст для бота, если он другой (квитанция: QR в Telegram картинкой, а не ссылкой); нет — тот же */
 type Message = Pick<Schemas['PatientMessage'], 'text' | 'telegram'> & { telegramText?: string | null }
@@ -93,35 +94,18 @@ export function DocActions({ label, phone, message, send, onPrint, paper, note, 
       {sent && !open && <p className="tone-ok small" role="status">{sent}</p>}
       {bot.error && !open && <p className="error small" role="alert">{bot.error.message}</p>}
       {choosing && message && (
-        <Sheet label={`Отправить: ${label}`} title={`Отправить: ${label}`} onClose={() => setChoosing(false)}>
-          <ul className="choice-list" aria-label="Как отправить">
-            {message.telegram && (
-              <li><button type="button" className="choice-item" disabled={bot.isPending} onClick={() => { setChoosing(false); bot.mutate() }}>
-                <span className="choice-icon" aria-hidden="true">✈️</span>
-                <span className="choice-text"><span className="choice-name">Текстом в Telegram</span><span className="choice-hint">Пришлёт бот клиники</span></span>
-              </button></li>
-            )}
-            {phone && message.text && (
-              <li><button type="button" className="choice-item" onClick={() => { setChoosing(false); whatsapp() }}>
-                <span className="choice-icon" aria-hidden="true">💬</span>
-                <span className="choice-text"><span className="choice-name">Текстом в WhatsApp</span><span className="choice-hint">Откроется чат пациента с готовым текстом</span></span>
-              </button></li>
-            )}
-            {paper?.image && paper.formats && (
-              <li><button type="button" className="choice-item" onClick={() => { setChoosing(false); setPreset({ format: 'receipt' }); setOpen(true) }}>
-                <span className="choice-icon" aria-hidden="true">🧾</span>
-                <span className="choice-text"><span className="choice-name">Чек картинкой</span><span className="choice-hint">Узкий чек — в WhatsApp или Telegram</span></span>
-              </button></li>
-            )}
-            {paper?.image && (
-              <li><button type="button" className="choice-item" onClick={() => { setChoosing(false); setPreset({ format: 'a4' }); setOpen(true) }}>
-                <span className="choice-icon" aria-hidden="true">📄</span>
-                <span className="choice-text"><span className="choice-name">{paper.formats ? 'Лист A4 картинкой' : 'Листом картинкой'}</span><span className="choice-hint">Как на печати — в WhatsApp или Telegram</span></span>
-              </button></li>
-            )}
-          </ul>
-          {!message.telegram && !phone && <p className="hint small">У пациента нет ни Telegram, ни телефона — распечатайте или отправьте картинкой через «Скачать».</p>}
-        </Sheet>
+        <SendChoice label={label} telegram={Boolean(message.telegram)} whatsapp={Boolean(phone && message.text)} paper={paper} busy={bot.isPending}
+          onClose={() => setChoosing(false)}
+          onSend={(where, how) => {
+            setChoosing(false)
+            if (how === 'text') {
+              if (where === 'TELEGRAM') bot.mutate()
+              else whatsapp()
+            } else {
+              setPreset({ format: how === 'receipt' ? 'receipt' : 'a4' })
+              setOpen(true)
+            }
+          }} />
       )}
       {open && message && (
         <DocPreview label={label} text={message.text ?? ''} telegramText={message.telegramText} note={note} telegram={Boolean(message.telegram)} phone={phone} paper={paper}
@@ -135,5 +119,62 @@ export function DocActions({ label, phone, message, send, onPrint, paper, note, 
         </DocPreview>
       )}
     </div>
+  )
+}
+
+type Where = 'TELEGRAM' | 'WHATSAPP'
+type How = 'text' | 'receipt' | 'a4'
+
+/**
+ * «📤 Отправить» у документа — те же слова, что в «Отправить план пациенту» (2026-12-10): «Куда» (Telegram — пациент в боте,
+ * WhatsApp — есть телефон), «Как» (текстом, чек или лист картинкой) и одна кнопка, подпись которой говорит, что будет.
+ * Картинкой — дальше лист с готовой картинкой и кнопками отправки (SheetSend).
+ */
+function SendChoice({ label, telegram, whatsapp, paper, busy, onSend, onClose }: {
+  label: string; telegram: boolean; whatsapp: boolean; paper?: Paper; busy: boolean
+  onSend: (where: Where, how: How) => void; onClose: () => void
+}) {
+  const [where, setWhere] = useState<Where | null>(telegram ? 'TELEGRAM' : whatsapp ? 'WHATSAPP' : null)
+  const hows: { how: How; icon: string; name: string; hint: string }[] = [
+    { how: 'text', icon: '💬', name: 'Текстом', hint: telegram || whatsapp ? 'Сообщение со ссылкой на документ' : 'Некуда — нет ни бота, ни телефона' },
+    ...(paper?.image && paper.formats ? [{ how: 'receipt' as const, icon: '🧾', name: 'Чек картинкой', hint: 'Узкий чек, как из кассы' }] : []),
+    ...(paper?.image ? [{ how: 'a4' as const, icon: '📄', name: paper.formats ? 'Лист A4 картинкой' : 'Листом картинкой', hint: 'Как на печати' }] : []),
+  ]
+  const [how, setHow] = useState<How>(where ? 'text' : hows.find((h) => h.how !== 'text')?.how ?? 'text')
+  const place = where === 'TELEGRAM' ? 'Telegram' : 'WhatsApp'
+  const action = how === 'text' ? (where ? `Отправить в ${place} текстом` : null)
+    : `Сделать картинку${where ? ` для ${place}` : ''} →`
+  return (
+    <Sheet label={`Отправить: ${label}`} title={`📤 Отправить: ${label}`} onClose={onClose}>
+      <div className="plan-send">
+        <div className="plan-send-part">
+          <span className="plan-send-label">Куда</span>
+          {telegram || whatsapp ? (
+            <div className="segments" role="group" aria-label="Куда">
+              <button type="button" aria-pressed={where === 'TELEGRAM'} disabled={!telegram} onClick={() => setWhere('TELEGRAM')}>✈️ Telegram</button>
+              <button type="button" aria-pressed={where === 'WHATSAPP'} disabled={!whatsapp} onClick={() => setWhere('WHATSAPP')}>💬 WhatsApp</button>
+            </div>
+          ) : <p className="hint small">У пациента нет ни Telegram, ни телефона — распечатайте или отправьте картинкой через «Скачать».</p>}
+        </div>
+        <div className="plan-send-part" role="radiogroup" aria-label="Как">
+          <span className="plan-send-label" aria-hidden="true">Как</span>
+          {hows.map((h) => {
+            const off = h.how === 'text' && !where
+            return (
+              <label key={h.how} className={`plan-send-how${how === h.how ? ' on' : ''}${off ? ' off' : ''}`}>
+                <input type="radio" name="doc-send-how" checked={how === h.how} disabled={off} aria-label={h.name} onChange={() => setHow(h.how)} />
+                <span className="plan-send-ico" aria-hidden="true">{h.icon}</span>
+                <span className="plan-send-text"><span className="plan-send-name">{h.name}</span><span className="plan-send-hint">{h.hint}</span></span>
+              </label>
+            )
+          })}
+        </div>
+        {action && (
+          <div className="actions plan-send-go">
+            <button type="button" className="btn primary" disabled={busy} onClick={() => onSend(where ?? 'WHATSAPP', how)}>{action}</button>
+          </div>
+        )}
+      </div>
+    </Sheet>
   )
 }

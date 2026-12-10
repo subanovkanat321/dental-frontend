@@ -81,7 +81,7 @@ function wide(): boolean {
 /**
  * @param picked выбранные зубы (несколько) — подсвечены бирюзовым
  * @param active зуб, открытый в редакторе, — подсвечен синим
- * @param multi режим «Несколько зубов»: aria-pressed — выбран ли зуб
+ * @param multi идёт выбор нескольких зубов: aria-pressed — выбран ли зуб, можно провести пальцем
  * @param onSweep провели по зубам / «Быстро: …»: add — добавить к выбору (false — снять)
  * @param schematic схематичные зубы вместо картинок (план лечения — там зубы нарочно схемой)
  * @param initialJaw с какой челюсти начать (план пациента — там, где зубы плана); нет — на телефоне верхняя, на компьютере обе
@@ -139,7 +139,7 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
     return Number.isFinite(n) ? n : null
   }
   const onDown = (n: number) => (e: ReactPointerEvent) => {
-    // Проведение пальцем — только в «Несколько зубов»: иначе палец на дуге листает страницу, нажатие открывает зуб
+    // Проведение пальцем — только когда идёт выбор (multi): иначе палец на дуге листает страницу
     if (!dragOn || (e.pointerType === 'mouse' && e.button !== 0) || info(n).disabled) return
     // Палец «прилипает» к зубу, на котором начал (неявный захват у касания) — отпускаем: ведём по тем, что под пальцем
     const target = e.currentTarget as Element & { releasePointerCapture?: (id: number) => void; hasPointerCapture?: (id: number) => boolean }

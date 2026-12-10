@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useBack } from '../lib/back'
@@ -35,6 +35,7 @@ import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
 import { revealOnMount } from '../lib/reveal'
 import { MedicalExtractButton } from '../print/MedicalExtract'
+import { hasDiagnosis } from '../print/hasDiagnosis'
 
 type Patient = Schemas['PatientView']
 type Tooth = Schemas['ToothView']
@@ -81,25 +82,39 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
     retry: false,
   })
   const anamnesis = useAnamnesis(id, !forbidden)
+  // «🖨 Выписка» — только когда у пациента есть диагноз (решение владельца 2026-12-10); тот же запрос, что «📝 Заметки»
+  const notes = useQuery({
+    queryKey: ['notes', id],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/notes', { params: { path: { patientId: id } } })),
+    enabled: !forbidden,
+    retry: false,
+  })
+  const extractable = hasDiagnosis(notes.data)
   const visits = useTeethHistory(id, !forbidden).data?.length ?? 0
   const marked = (teeth.data ?? []).filter((t) => t.state && t.state !== 'HEALTHY').length
   const left = (plan.data ?? []).filter((s) => !s.doneAt).length
-  const tabs: [MedTab, string][] = [
-    ['teeth', `🦷 Зубы${marked ? ` · ${marked}` : ''}`],
-    ['plan', `🗂 План лечения${left ? ` · ${left}` : ''}`],
-    ['history', `🕘 История${visits ? ` · ${visits}` : ''}`],
-    ['anamnesis', '📋 Анкета'],
-    ['files', '📷 Снимки и фото'],
-    ['notes', '📝 Заметки'],
+  // Короткая подпись — на телефоне вкладки идут одной прокручиваемой строкой («План», «Снимки»); полная — на компьютере
+  // и в имени для экранного диктора. Счётчик — значком, а не « · 7» текстом: строка не переносится (2026-12-10)
+  const tabs: { key: MedTab; icon: string; full: string; short: string; count?: number }[] = [
+    { key: 'teeth', icon: '🦷', full: 'Зубы', short: 'Зубы', count: marked },
+    { key: 'plan', icon: '🗂', full: 'План лечения', short: 'План', count: left },
+    { key: 'history', icon: '🕘', full: 'История', short: 'История', count: visits },
+    { key: 'anamnesis', icon: '📋', full: 'Анкета', short: 'Анкета' },
+    { key: 'files', icon: '📷', full: 'Снимки и фото', short: 'Снимки' },
+    { key: 'notes', icon: '📝', full: 'Заметки', short: 'Заметки' },
   ]
+  const { ref: stripRef, more, measure } = useTabStrip(tab)
 
   return (
     <section className="schedule-main medical">
-      <header className="toolbar">
-        <button type="button" className="btn" onClick={onBack}>{backLabel}</button>
-        <h1>Медкарта · {patient.fullName}</h1>
+      {/* Телефон: одна строка «← · имя · Выписка» вместо трёх во всю ширину — до содержимого ~60px, а не ~300px */}
+      <header className="toolbar med-head">
+        <button type="button" className="btn med-back" onClick={onBack} title={backLabel.replace(/^←\s*/, '')}>
+          <span aria-hidden="true">←</span><span className="med-back-text">{backLabel.replace(/^←/, '')}</span>
+        </button>
+        <h1 title={patient.fullName} aria-label={`Медкарта · ${patient.fullName}`}><span className="med-kicker">Медкарта</span><span className="med-sep"> · </span><span className="med-name">{patient.fullName}</span></h1>
         {/* Выписка листом за период — права и журнал на сервере (MedicalExtracts) */}
-        {!forbidden && <MedicalExtractButton patientId={id} />}
+        {!forbidden && extractable && <MedicalExtractButton patientId={id} />}
       </header>
       {forbidden ? (
         <p className="empty">{forbidden}</p>
@@ -108,10 +123,17 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
           {readOnly && <p className="hint">Вы ассистент: медкарту смотрите и загружаете снимки, записи о лечении ведёт врач.</p>}
           {/* Аллергии и важное из анкеты — на виду на любой вкладке */}
           <MedAlerts an={anamnesis.data} compact />
-          <div className="segments tabs med-tabs" role="tablist" aria-label="Разделы медкарты">
-            {tabs.map(([key, title]) => (
-              <button key={key} type="button" role="tab" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => setTab(key)}>{title}</button>
-            ))}
+          <div className="med-tabs-wrap" data-more-start={more.start || undefined} data-more-end={more.end || undefined}>
+            <div ref={stripRef} onScroll={measure} className="segments tabs med-tabs" role="tablist" aria-label="Разделы медкарты">
+              {tabs.map(({ key, icon, full, short, count }) => (
+                <button key={key} type="button" role="tab" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => setTab(key)}
+                  aria-label={count ? `${full} · ${count}` : full} title={full}>
+                  <span className="med-tab-icon" aria-hidden="true">{icon}</span>
+                  <span className="med-tab-full">{full}</span><span className="med-tab-short" aria-hidden="true">{short}</span>
+                  {count ? <span className="med-tab-count" aria-hidden="true">{count}</span> : null}
+                </button>
+              ))}
+            </div>
           </div>
           {tab === 'teeth' && (
             <>
@@ -137,6 +159,39 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
 }
 
 type MedTab = 'teeth' | 'history' | 'plan' | 'anamnesis' | 'files' | 'notes'
+
+/**
+ * Строка вкладок медкарты на телефоне: прокручивается вбок, выбранная вкладка сама выезжает в видимую часть
+ * (открыли сразу «Заметки» из приёма — не прячется за краем), а края гаснут там, где есть ещё вкладки.
+ */
+function useTabStrip(active: MedTab) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ start: false, end: false })
+  const measure = useCallback(() => {
+    const el = ref.current
+    if (!el) return
+    const start = el.scrollLeft > 2
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+    setMore((m) => (m.start === start && m.end === end ? m : { start, end }))
+  }, [])
+  useEffect(() => {
+    const el = ref.current
+    const button = el?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (el && button && el.scrollWidth > el.clientWidth) {
+      // Сами считаем scrollLeft: scrollIntoView прокрутил бы и страницу по вертикали (строка — position: relative)
+      const left = button.offsetLeft
+      const pad = 24
+      if (left - pad < el.scrollLeft) el.scrollLeft = Math.max(0, left - pad)
+      else if (left + button.offsetWidth + pad > el.scrollLeft + el.clientWidth) el.scrollLeft = left + button.offsetWidth + pad - el.clientWidth
+    }
+    measure()
+  }, [active, measure])
+  useEffect(() => {
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [measure])
+  return { ref, more, measure }
+}
 
 /** Все состояния для общей панели нескольких зубов — как в редакторе одного зуба. */
 const ALL_STATES = Object.keys(TOOTH_STATES) as State[]
