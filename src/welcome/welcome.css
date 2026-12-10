@@ -68,7 +68,9 @@
 .ws-spark.s2 { fill: var(--accent); animation-delay: 1.72s; }
 .ws-thumb { transform-origin: 50% 100%; animation: ws-thumb .5s cubic-bezier(.3, 1.6, .5, 1) 1.5s both; }
 .ws-dentist { transform-box: view-box; transform-origin: 88px 208px; animation: ws-lean 1.4s ease-in-out .35s both; }
-.ws-dentist.ws-hands { transform-origin: 128px 208px; } /* руки — вне вложенного svg (сдвиг 40): та же точка опоры */
+.ws-dentist.ws-hands { transform-origin: 72px 208px; } /* руки — вне вложенного svg (сдвиг −16): та же точка опоры */
+/* Наклон корпуса к пациенту — вокруг бёдер; ноги стоят прямо (владелец 2026-12-10, по образцу) */
+.ws-lean { transform-box: view-box; transform-origin: 88px 180px; transform: rotate(15deg); }
 .ws-tool { animation: ws-buzz .08s linear .65s 10; }
 .ws-head { transform-origin: 50% 100%; animation: ws-jiggle .14s ease-in-out .7s 5; }
 .ws-bubble rect { fill: var(--card); stroke: var(--accent-ink); stroke-width: 2; }

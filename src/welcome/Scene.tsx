@@ -3,7 +3,8 @@ const STAR = 'M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'
 
 /**
  * Сценка заставки (владелец 2026-11-30: «врач на своём кресле под лампой лечит пациента, со звуком „ззз“»).
- * Вид сбоку (владелец 2026-12-10: раньше пациент сидел спиной к врачу — голова закрывала грудь врача, инструменты
+ * Поза врача — по образцу владельца (2026-12-10): стоит слева от изголовья, склонился к пациенту, правой рукой держит
+ * лампу, левой — наконечник у рта. Вид сбоку (владелец 2026-12-10: раньше пациент сидел спиной к врачу — голова закрывала грудь врача, инструменты
  * упирались в волосы): пациент полулежит в кресле лицом вверх, голова на подголовнике слева, ноги на подножке справа;
  * врач стоит у изголовья лицом к нам, склонился и держит наконечник и зеркальце у рта пациента. Лампа на кронштейне
  * сверху светит конусом на лицо. Вся анимация — CSS (welcome.css): лампа включается → врач склоняется, глаза улыбаются →
@@ -17,7 +18,7 @@ const STAR = 'M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z'
  */
 export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
   return (
-    <svg className={newYear ? 'welcome-scene ny' : 'welcome-scene'} viewBox="56 0 234 224" role="img"
+    <svg className={newYear ? 'welcome-scene ny' : 'welcome-scene'} viewBox="28 0 262 224" role="img"
       aria-label={newYear ? 'Дед Мороз лечит зуб пациенту в кресле под лампой' : 'Врач лечит зуб пациенту в кресле под лампой'}>
       <defs>
         <linearGradient id="welcome-cone" x1="1" y1="0" x2="0" y2="1">
@@ -27,15 +28,17 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       </defs>
       <ellipse className="ws-floor" cx="160" cy="214" rx="124" ry="5" />
       {/* Лампа: кронштейн сверху справа, плафон над лицом пациента */}
-      <path className="ws-arm-lamp" d="M262 4h-99q-8 0-8 8v16" />
-      {/* Врач стоит за подголовником, на уровне головы пациента (2026-12-10, владелец: «правее», лампа — прямо над лицом) */}
-      {/* Вложенный svg со сдвигом x, а не transform: transform-box: fill-box у сцены ломает атрибут transform */}
-      <svg x="40" y="0" overflow="visible">
+      <path className="ws-arm-lamp" d="M262 4h-104q-8 0-8 8v16" />
+      {/* Врач слева от изголовья, склонился к пациенту (владелец 2026-12-10, по образцу): одна рука держит лампу, другая —
+          наконечник у рта. Вложенный svg со сдвигом x, а не transform: transform-box: fill-box у сцены ломает атрибут transform */}
+      <svg x="-16" y="0" overflow="visible">
       <g className="ws-dentist">
         {/* Врач у изголовья, лицом к нам: ботинки, халат (шуба) до колен, голова, шапочка, маска, лупы */}
         <ellipse className="ws-shoe" cx="76" cy="209" rx="10" ry="4.5" />
         <ellipse className="ws-shoe" cx="100" cy="209" rx="10" ry="4.5" />
         <path className="ws-pants" d="M74 178h10v30h-10zM94 178h10v30h-10z" />
+        {/* Корпус и голова наклонены к пациенту (CSS rotate вокруг бёдер, .ws-lean) */}
+        <g className="ws-lean">
         <path className="ws-scrubs" d="M52 186v-56q0-32 36-32t36 32v56z" />
         {newYear ? (
           <>
@@ -75,6 +78,7 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
         <circle className="ws-eye e-dot-r" cx="95.5" cy="68.5" r="1.9" />
         <path className="ws-eye-line e-sq-r" d="M92.5 69.5q3-3.4 6 0" />
         <path className="ws-eye-line e-wink-r" d="M92.5 68.5q3 2.2 6 0" />
+        </g>
       </g>
       </svg>
       {/* Кресло сбоку: основание, стойка, сиденье, спинка откинута влево к подголовнику, подножка вправо вниз */}
@@ -88,9 +92,9 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       <ellipse className="ws-shoe" cx="263" cy="191" rx="6" ry="8" />
       <path className="ws-patient-body" d="M158 146L204 159" />
       {/* Свет лампы — на лицо: конус от плафона и пятно света вокруг лица (под головой — лицо не тонет в свете) */}
-      <polygon className="ws-cone" points="147,38 163,38 172,124 138,124" fill="url(#welcome-cone)" />
+      <polygon className="ws-cone" points="142,38 158,38 172,124 136,124" fill="url(#welcome-cone)" />
       <ellipse className="ws-cone ws-spot" cx="154" cy="124" rx="17" ry="9" />
-      <path className="ws-lamp" d="M140 38a15 11 0 0 1 30 0z" />
+      <path className="ws-lamp" d="M135 38a15 11 0 0 1 30 0z" />
       <path className="ws-patient-sleeve" d="M168 150l20 6" />
       <g className="ws-head">
         <circle className="ws-skin" cx="142" cy="134" r="16" />
@@ -101,21 +105,21 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
         <ellipse className="ws-mouth" cx="155.5" cy="127" rx="3.4" ry="3" />
         <circle className="ws-cheek" cx="148" cy="133" r="2.6" />
       </g>
-      {/* Руки врача (в перчатках): зеркальце и наконечник у рта пациента */}
+      {/* Руки врача (в перчатках): правая поднята и держит лампу, левая — наконечник у рта пациента */}
       <g className="ws-dentist ws-hands">
-        <path className="ws-arm" d="M98 110q-8 12-4 26" />
-        <path className="ws-arm" d="M158 110q-4-6-11-8" />
-        <path className="ws-forearm" d="M96 134q16-2 26-24" />
-                {newYear && <><circle className="ws-fur" cx="96" cy="134" r="6.5" /><circle className="ws-fur" cx="156" cy="108" r="6" /></>}
-        <path className="ws-mirror" d="M124 109l27 12" />
+        <path className="ws-arm" d="M106 114q16-4 26-20" />
+        <path className="ws-forearm" d="M132 94q10-20 14-42" />
+        <path className="ws-arm" d="M64 108q-6 18 14 32" />
+        <path className="ws-forearm" d="M78 140q34-4 58-36" />
+        {newYear && <><circle className="ws-fur" cx="132" cy="94" r="6" /><circle className="ws-fur" cx="78" cy="140" r="6.5" /></>}
+        <ellipse className="ws-glove" cx="147" cy="47" rx="6" ry="5.5" />
+        <circle className="ws-glove" cx="142" cy="45" r="2.6" />
         <g className="ws-tool">
-          <path className="ws-handpiece" d="M144 96l11 27" />
-          <path className="ws-handpiece-ring" d="M151 113l2 4.5" />
+          <path className="ws-handpiece" d="M139 100l13 21" />
+          <path className="ws-handpiece-ring" d="M146 111l2.5 4" />
         </g>
-        <ellipse className="ws-glove" cx="122" cy="110" rx="6.5" ry="5.5" />
-        <circle className="ws-glove" cx="118" cy="105.5" r="2.6" />
-        <ellipse className="ws-glove" cx="145" cy="102" rx="6.5" ry="5.5" />
-        <circle className="ws-glove" cx="150" cy="98" r="2.6" />
+        <ellipse className="ws-glove" cx="137" cy="104" rx="6.5" ry="5.5" />
+        <circle className="ws-glove" cx="141" cy="100" r="2.6" />
       </g>
       {/* Пациент из кресла показывает «класс»: рука от груди вверх */}
       {/* 👍 — кулак, большой палец сбоку вверх, пальцы видны (2026-11-30: прежняя рука читалась как неприличный жест) */}
