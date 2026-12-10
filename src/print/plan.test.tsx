@@ -152,16 +152,18 @@ test('история визитов: «📋 Памятка и квитанция
 })
 
 // «📷 Отправить листом» (сам рисунок и отправка — sheetSend.test.tsx): кнопка на листе плана и на вкладке «📄 Лист»
-test('Telegram (Mini App): «📄 План лечения листом» — лист без окна печати, с «📷 Отправить листом»', async () => {
+test('Telegram (Mini App): печати нет — одна кнопка «📤 Отправить план пациенту», в окне без «Распечатать» и «Скачать»', async () => {
   ;(window as { Telegram?: unknown }).Telegram = { WebApp: { initData: 'query_id=1' } }
   try {
     backend(me, true)
     await openMedical()
+    await userEvent.click(await screen.findByRole('button', { name: '📤 Отправить план пациенту' }))
     expect(screen.queryByRole('button', { name: 'Печать: план лечения' })).not.toBeInTheDocument()
-    await userEvent.click(await screen.findByRole('button', { name: 'Лист: план лечения' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Печать: План лечения' })
-    expect(within(sheet).getByRole('button', { name: 'Отправить листом: план лечения' })).toBeInTheDocument()
-    expect(within(sheet).queryByRole('button', { name: '🖨 Печать' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Лист: план лечения' })).not.toBeInTheDocument()
+    const sheet = await screen.findByRole('dialog', { name: 'Отправить план пациенту' })
+    expect(within(sheet).getByRole('radio', { name: 'Картинкой (лист)' })).toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: '🖨 Распечатать' })).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: '⬇ Скачать PDF' })).not.toBeInTheDocument()
     await new Promise((r) => setTimeout(r, 400))
     expect(window.print).not.toHaveBeenCalled()
   } finally {

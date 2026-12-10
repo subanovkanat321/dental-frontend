@@ -225,7 +225,7 @@ test('страница плана по ссылке: варианты вклад
   window.location.hash = ''
 })
 
-test('шаблоны: сохранить план как шаблон; «Отправить план пациенту» — сообщением или листом A4', async () => {
+test('шаблоны: сохранить план как шаблон; «📤 Отправить план пациенту» — ссылкой, картинкой листа или PDF', async () => {
   const sent = backend()
   server.use(
     http.get('*/api/plan-templates', () => HttpResponse.json([] satisfies Schemas['PlanTemplatesView'][])),
@@ -244,10 +244,9 @@ test('шаблоны: сохранить план как шаблон; «Отп�
   expect(sent).toContainEqual({ template: { title: 'Имплант 36', steps: [{ title: 'Имплант', stage: 1, perTooth: true }] } })
   await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
 
-  await userEvent.click(await screen.findByRole('button', { name: 'Отправить план пациенту' }))
-  const panel = screen.getByRole('region', { name: 'План пациенту' })
-  expect(within(panel).getByRole('button', { name: '💬 Сообщением' })).toHaveAttribute('aria-pressed', 'true')
-  await userEvent.click(within(panel).getByRole('button', { name: '📄 Листом A4' }))
-  await userEvent.click(screen.getByRole('button', { name: '📄 Открыть лист и отправить' }))
-  expect(await screen.findByRole('dialog', { name: 'Отправить листом: план лечения' })).toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: '📤 Отправить план пациенту' }))
+  const panel = await screen.findByRole('dialog', { name: 'Отправить план пациенту' })
+  expect(within(panel).getByRole('radio', { name: 'Ссылкой с кнопками «Согласен» / «Есть вопрос»' })).toBeChecked()
+  await userEvent.click(within(panel).getByRole('radio', { name: 'Картинкой (лист)' }))
+  expect(within(panel).getByRole('group', { name: 'Вид плана' })).toBeInTheDocument()
 })

@@ -1,11 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type { ApiError } from '../api/client'
 import { Sheet } from '../layout/Sheet'
 import { haptic, openLink, telegram as inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { canPrint } from './paper'
+import { canCopyImage, canShareFile, save, usePdf, useSheetPng, type SheetPdf } from './sheetFiles'
+
+export type { SheetPdf } from './sheetFiles'
 
 /** «📷 Отправить листом» у документа: имя файла и, если есть, отправка картинки в бот (план — POST …/plan/send-image). */
 export type SheetImage = {
@@ -15,44 +18,6 @@ export type SheetImage = {
   send?: (png: Blob) => Promise<unknown>
   /** есть — «📄 PDF»: тот же лист, собранный сервером (план лечения) — не зависит от того, нарисует ли браузер картинку */
   pdf?: SheetPdf
-}
-
-/** PDF листа с сервера: файл (для «Поделиться» и «Скачать») и отправка в бот файлом. */
-export type SheetPdf = {
-  /** имя файла без имени пациента: «plan-lecheniya.pdf» */
-  fileName: string
-  /** загрузить PDF — грузим сразу при открытии окна: «Поделиться» браузер разрешает только сразу по нажатию */
-  load: () => Promise<Blob>
-  /** сервер сам отправит PDF в бот пациенту; нет — только «Поделиться» и «Скачать» */
-  send?: () => Promise<unknown>
-}
-
-/** Можно ли поделиться файлом через системное окно «Поделиться» (телефон: WhatsApp, Telegram…). */
-function canShareFile(file: File): boolean {
-  try {
-    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })
-  } catch {
-    return false
-  }
-}
-
-type Ready = { file: File; url: string }
-
-/** Сколько ждём картинку: дольше — что-то зависло (Safari), показываем ошибку и запасные пути. */
-const DRAW_MS = 15_000
-
-/** Дождаться, пока браузер покажет окно: кадр отрисовки и задача после него (нет кадров — просто задача). */
-function afterPaint(): Promise<void> {
-  return new Promise((resolve) => {
-    const next = () => setTimeout(resolve, 0)
-    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(next)
-    else next()
-  })
-}
-
-/** Браузер умеет положить картинку в буфер обмена (Safari, Chrome; в Telegram Mini App — не всегда). */
-function canCopyImage(): boolean {
-  return typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function'
 }
 
 /**
@@ -86,44 +51,12 @@ export function SheetSend({ label, image, sheet, telegram, phone, onPrint, onTex
   onText?: () => void
   onClose: () => void
 }) {
-  const [ready, setReady] = useState<Ready | null>(null)
-  const [failed, setFailed] = useState(false)
+  const drawn = useSheetPng(sheet, image.fileName, 'once')
+  const ready = drawn.ready
+  const [shareFailed, setShareFailed] = useState(false)
+  const failed = drawn.failed || shareFailed
   const [done, setDone] = useState('')
   const pdf = usePdf(image.pdf)
-  useEffect(() => {
-    let alive = true
-    let url = ''
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const el = sheet()
-    // Рисуем после того, как окно показалось: рисование надолго занимает браузер, и на iPhone окно со «Готовим…»
-    // появлялось только в конце — казалось, что кнопка не работает. Зависло (Safari) — через DRAW_MS ошибка и запасные пути
-    const draw = () => Promise.race([
-      import('./sheetImage').then(({ sheetPng }) => {
-        if (!el) throw new Error('Нет листа')
-        return sheetPng(el)
-      }),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Долго рисуется')), DRAW_MS) }),
-    ])
-    afterPaint()
-      .then(() => {
-        if (!alive) throw new Error('Закрыли')
-        return draw()
-      })
-      .then((blob) => {
-        if (!alive) return
-        url = URL.createObjectURL(blob)
-        setReady({ file: new File([blob], image.fileName, { type: 'image/png' }), url })
-      })
-      .catch(() => alive && setFailed(true))
-      .finally(() => clearTimeout(timer))
-    return () => {
-      alive = false
-      clearTimeout(timer)
-      if (url) URL.revokeObjectURL(url)
-    }
-    // Рисуем один раз — при открытии окна: лист под ним не меняется, пока оно открыто
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
   const bot = useMutation<unknown, ApiError, File>({
     mutationFn: (file) => image.send!(file),
     onSuccess: () => {
@@ -150,7 +83,7 @@ export function SheetSend({ label, image, sheet, telegram, phone, onPrint, onTex
       setDone('Готово — картинка отправлена')
     } catch (e) {
       // Закрыли окно «Поделиться» — не ошибка
-      if (!(e instanceof DOMException && e.name === 'AbortError')) setFailed(true)
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setShareFailed(true)
     }
   }
   // «WhatsApp пациенту» (2026-11-23, владелец: «приходится выбирать пациента — пусть сразу открывается нужный номер»):
@@ -273,39 +206,4 @@ export function SheetSend({ label, image, sheet, telegram, phone, onPrint, onTex
       </div>
     </Sheet>
   )
-}
-
-/** Сохранить файл в «Загрузки» по ссылке blob:. */
-function save(url: string, fileName: string) {
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-}
-
-/** PDF листа с сервера — грузим сразу при открытии окна, чтобы «Поделиться PDF» сработало прямо по нажатию. */
-function usePdf(source?: SheetPdf): { ready: Ready | null; error: string } {
-  const [ready, setReady] = useState<Ready | null>(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    if (!source) return
-    let alive = true
-    let url = ''
-    source.load()
-      .then((blob) => {
-        if (!alive) return
-        url = URL.createObjectURL(blob)
-        setReady({ file: new File([blob], source.fileName, { type: 'application/pdf' }), url })
-      })
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : 'ошибка сервера'))
-    return () => {
-      alive = false
-      if (url) URL.revokeObjectURL(url)
-    }
-    // Один раз — при открытии окна, как картинка
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  return { ready, error }
 }
