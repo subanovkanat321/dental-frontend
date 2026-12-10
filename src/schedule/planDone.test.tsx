@@ -35,7 +35,7 @@ function backend(start: Appointment, opts: { who?: Me; plan?: Step[]; teeth?: nu
     http.get('*/api/appointments', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('doctorId') === '1' ? [a] : [])),
     http.get('*/api/appointments/to-pay', () => HttpResponse.json([])),
     http.get('*/api/patients/:id/plan', () => { calls.push('plan'); return HttpResponse.json(plan) }),
-    http.get('*/api/appointments/:id/teeth', () => HttpResponse.json((opts.teeth ?? []).map((number) => ({ number, state: 'FILLING' })) satisfies Schemas['VisitToothView'][])),
+    http.get('*/api/appointments/:id/teeth', () => { calls.push('teeth'); return HttpResponse.json((opts.teeth ?? []).map((number) => ({ number, state: 'FILLING' })) satisfies Schemas['VisitToothView'][]) }),
     http.post('*/api/appointments/:id/status', async ({ request }) => {
       const body = (await request.json()) as Schemas['AppointmentRequestsChangeStatus']
       calls.push(`status:${body.status}`)
@@ -84,6 +84,8 @@ test('«Приём состоялся» → «Что сделали сегодн
   await userEvent.click(within(block).getByRole('button', { name: 'Отметить сделанным' }))
   expect(await within(card).findByText('Отмечено сделанным: 2 этапа плана')).toBeInTheDocument()
   expect(calls).toContain('done:21:2,3')
+  // Сервер записал зубы этапов в приём и на карту — «Зубы» приёма перечитываются сразу
+  await waitFor(() => expect(calls.slice(calls.indexOf('done:21:2,3'))).toContain('teeth'))
   // Этапы без услуги прайса строку не добавят — подсказка добавить руками
   expect(card).toHaveTextContent('«Пломба» нет в прайсе — добавьте услугу вручную')
   expect(card).toHaveTextContent('«Коронка» нет в прайсе — добавьте услугу вручную')

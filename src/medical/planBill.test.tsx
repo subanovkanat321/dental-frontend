@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -29,7 +29,13 @@ function backend(o: { visit: number | null; who?: Schemas['BookingViewsMe'] }) {
     http.get('*/api/appointments/debts', () => HttpResponse.json([])),
     http.get('*/api/appointments/21', () => { opened.push(21); return HttpResponse.json(visit) }),
     http.get('*/api/appointments/21/payments', () => HttpResponse.json([])),
-    http.get('*/api/patients/2/teeth', () => HttpResponse.json([] satisfies Schemas['ToothView'][])),
+    http.get('*/api/patients/2/teeth', () => {
+      teethReads++
+      const done = plan.some((s) => s.doneAt)
+      // Сервер сам ставит пломбу на зуб сделанного этапа (2026-12-10)
+      return HttpResponse.json((done ? [{ number: 16, state: 'FILLING', surfaces: [], updatedAt: '2026-12-10T08:00:00Z', endo: 'NONE', canals: [] }]
+        : []) satisfies Schemas['ToothView'][])
+    }),
     http.get('*/api/patients/2/files', () => HttpResponse.json([])),
     http.get('*/api/patients/2/notes', () => HttpResponse.json([])),
     http.get('*/api/service-types', () => HttpResponse.json([{ id: 3, name: 'Лечение кариеса', durationMinutes: 60, active: true, priceSom: 3500 }])),
@@ -37,6 +43,7 @@ function backend(o: { visit: number | null; who?: Schemas['BookingViewsMe'] }) {
     http.get('*/api/patients/2/plan/variants', () => HttpResponse.json({ switchable: true, variants: [] })),
     http.put('*/api/patients/2/plan/:stepId', async ({ request, params }) => {
       const body = (await request.json()) as Schemas['ChartControllerStep']
+      readsAtPut = teethReads
       plan = plan.map((s) => (s.id === Number(params.stepId)
         ? { ...s, doneAt: body.done ? new Date().toISOString() : undefined, doneAppointmentId: body.done && o.visit != null ? o.visit : undefined } : s))
       return HttpResponse.json(plan)
@@ -44,6 +51,9 @@ function backend(o: { visit: number | null; who?: Schemas['BookingViewsMe'] }) {
   )
   return opened
 }
+
+let teethReads = 0
+let readsAtPut = -1
 
 async function tick() {
   window.location.hash = '/patients'
@@ -92,4 +102,12 @@ test('врач чужого приёма денег не видит — «пер
   expect(row).toHaveTextContent('передано на кассу')
   expect(row).not.toHaveTextContent('К оплате')
   expect(within(row).queryByRole('button', { name: 'Принять оплату' })).not.toBeInTheDocument()
+})
+
+test('отметили этап — «Зубы» перечитываются сразу: зуб на карте сервер поменял сам', async () => {
+  backend({ visit: 21 })
+  await tick()
+  await screen.findByText(/Добавлено в счёт приёма 14:00/)
+  expect(readsAtPut).toBeGreaterThanOrEqual(0)
+  await waitFor(() => expect(teethReads).toBeGreaterThan(readsAtPut))
 })

@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Spinner } from '../layout/Loading'
-import { planSaved } from '../lib/planStatus'
+import { planChartChanged, planSaved } from '../lib/planStatus'
 import { canMarkPlan, forgetPlanDone, preselected, stepsWord, useAskPlanDone, usePlanLeft } from './planDoneStore'
 import { applyUpdatedAppointment } from './useAppointmentAction'
 
@@ -63,6 +63,8 @@ function PlanDoneForm({ a, me, steps, primary, onMarked }: {
     mutationFn: (stepIds) => unwrap(api.POST('/api/appointments/{id}/plan-done', { params: { path: { id: a.id } }, body: { stepIds } })),
     onSuccess: async (plan, stepIds) => {
       planSaved(client, a.patient.id, plan)
+      // Зубы этапов сервер записал на карту отметкой этого приёма — «Зубы» приёма и медкарты обновятся сразу
+      planChartChanged(client, a.patient.id, [a.id])
       void client.invalidateQueries({ queryKey: ['comebacks'] })
       void client.invalidateQueries({ queryKey: ['dropped'] })
       // Этап без услуги прайса и без цены строку не добавит — подскажем добавить руками (с ценой — строка с его названием)

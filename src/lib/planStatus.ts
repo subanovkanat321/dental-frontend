@@ -40,6 +40,18 @@ export function planSaved(client: QueryClient, patientId: number, steps: Step[])
   void client.invalidateQueries({ queryKey: planStatusKey(patientId) })
 }
 
+/**
+ * Этап плана отметили сделанным или вернули в план — сервер сам поменял зуб на карте (2026-12-10): перечитать «Зубы»,
+ * историю по визитам и «Историю зуба», а если этап в приёме — и зубы этого приёма. Иначе «Зубы» показывали старый зуб
+ * до повторного открытия медкарты.
+ */
+export function planChartChanged(client: QueryClient, patientId: number, visitIds: readonly (number | null | undefined)[] = []) {
+  void client.invalidateQueries({ queryKey: ['teeth', patientId] })
+  void client.invalidateQueries({ queryKey: ['teeth-history', patientId] })
+  void client.invalidateQueries({ queryKey: ['tooth-history', patientId] })
+  for (const id of new Set(visitIds)) if (id != null) void client.invalidateQueries({ queryKey: ['visit-teeth', id] })
+}
+
 const number = new Intl.NumberFormat('ru-RU')
 
 /**

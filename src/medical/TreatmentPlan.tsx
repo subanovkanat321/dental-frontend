@@ -12,7 +12,7 @@ import { PlanDocs } from '../print/PlanDocs'
 import { useMe } from '../api/me'
 import { LabOrderDialog } from '../lab/LabOrderDialog'
 import { labKindOf } from '../lab/text'
-import { planSaved } from '../lib/planStatus'
+import { planChartChanged, planSaved } from '../lib/planStatus'
 import { PlanStatusBar } from './PlanProgress'
 import { StepAssignForm, StepAssignMeta } from './PlanStepAssign'
 import { PlanExplanation } from './PlanExplanation'
@@ -135,6 +135,8 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
       const now = fresh.find((x) => x.id === s.id)
       // Деньги приёма поменялись (этап ушёл в счёт или вернулся из него) — свежий приём в расписание и карточку
       const visit = now?.doneAppointmentId ?? s.doneAppointmentId
+      // Сделали или вернули — зуб на карте сервер поменял сам: «Зубы» и история — сразу
+      if (s.tooth != null) planChartChanged(client, patientId, [visit])
       if (visit != null) {
         void unwrap(api.GET('/api/appointments/{id}', { params: { path: { id: visit } } }))
           .then((a) => applyUpdatedAppointment(client, a)).catch(() => undefined)
