@@ -28,64 +28,55 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       </defs>
       <ellipse className="ws-floor" cx="160" cy="214" rx="124" ry="5" />
       {/* Лампа: кронштейн сверху справа, плафон над лицом пациента */}
-      <path className="ws-arm-lamp" d="M262 4h-103q-8 0-8 8v41" />
-      {/* Врач слева от изголовья, склонился к пациенту (владелец 2026-12-10, по образцу): одна рука держит зеркальце, другая —
-          наконечник у рта. Вложенный svg со сдвигом x, а не transform: transform-box: fill-box у сцены ломает атрибут transform */}
-      <svg x="-2" y="0" overflow="visible">
+      <path className="ws-arm-lamp" d="M262 4h-96q-8 0-8 8v41" />
+      {/* Врач — в профиль, лицом к пациенту (владелец 2026-12-10: «смотрит на нас, а не на пациента», «сделай идеальным»):
+          стоит у изголовья, склонился вперёд, голова опущена к рту пациента; руки — к рту (наконечник и зеркальце).
+          Дальние нога и рука темнее — так читается объём. Фигура нарисована сразу с наклоном, без CSS-поворотов. */}
       <g className="ws-dentist">
-        {/* Врач у изголовья, лицом к нам: ботинки, халат (шуба) до колен, голова, шапочка, маска, лупы */}
-        {/* Весь врач чуть наклонён к пациенту — от пяток, ровной фигурой (CSS rotate, .ws-lean) */}
-        <g className="ws-lean">
-        <ellipse className="ws-shoe" cx="76" cy="209" rx="10" ry="4.5" />
-        <ellipse className="ws-shoe" cx="100" cy="209" rx="10" ry="4.5" />
-        <path className="ws-pants" d="M74 178h10v30h-10zM94 178h10v30h-10z" />
-        <path className="ws-scrubs" d="M52 186v-56q0-32 36-32t36 32v56z" />
+        <path className="ws-arm ws-far" d="M103 103q2 15 9 23" />
+        <path className="ws-leg ws-far" d="M80 160l-3 46" />
+        <path className="ws-leg" d="M92 160l6 46" />
+        <ellipse className="ws-shoe" cx="81" cy="209" rx="10" ry="4.5" />
+        <ellipse className="ws-shoe" cx="103" cy="209" rx="10" ry="4.5" />
+        <path className="ws-scrubs" d="M66 170L83 106Q89 92 105 92Q123 94 120 112L109 172Q87 177 66 170z" />
         {newYear ? (
           <>
-            <path className="ws-fur" d="M84 101h8v85h-8z" />
-            <rect className="ws-fur" x="50" y="181" width="76" height="9" rx="4.5" />
+            <path className="ws-fur" d="M113 96l8 2-12 75h-8z" />
+            <path className="ws-fur" d="M64 167q23 8 46 3l1 8q-24 6-48-3z" />
           </>
-        ) : <path className="ws-vneck" d="M77 99l11 13 11-13" />}
-        {/* Голова повёрнута и наклонена к пациенту, взгляд — вниз вправо, на рот (владелец 2026-12-10: «смотрит на нас») */}
-        <g className="ws-look">
-        <circle className="ws-skin" cx="69" cy="74" r="4" />
-                <circle className="ws-skin" cx="88" cy="72" r="19" />
-        {/* Лицо смещено к пациенту — поворот головы на три четверти */}
-        <svg x="4" y="1" overflow="visible">
+        ) : <path className="ws-vneck" d="M106 95q5 7 12 8" />}
+        <path className="ws-skin" d="M107 97l5-12 11 4-5 11z" />
+        {/* Голова в профиль, лицом вниз-вправо: ухо сзади, лупы и глаза спереди */}
+        <path className="ws-hair" d="M103 83q1 9 8 12l4-6q-6-1-8-7z" />
+        <circle className="ws-skin" cx="120" cy="78" r="18" />
+        <circle className="ws-ear" cx="113" cy="81" r="3.8" />
         {newYear ? (
           <>
-            {/* Дед Мороз: борода до груди, усы, красный нос; высокая круглая шапка с меховым околышем (не колпак Санты) */}
-            <path className="ws-beard" d="M69 76q-4 26 6 40q6 9 13 12q7-3 13-12q10-14 6-40q-6 9-19 9t-19-9z" />
-            <path className="ws-beard-line" d="M82 98q-2 7 0 13M94 98q2 7 0 13M88 103v12" />
-            <circle className="ws-cheek" cx="75" cy="78" r="3.2" />
-            <circle className="ws-cheek" cx="101" cy="78" r="3.2" />
-            <path className="ws-beard" d="M88 81q-6-3-12 0q-6 3-9-1q1 7 9 7q8 0 12-4q4 4 12 4q8 0 9-7q-3 4-9 1q-6-3-12 0z" />
-            <circle className="ws-nose" cx="88" cy="78.5" r="3.4" />
-            <path className="ws-hat" d="M69 62c0-13 8-21 19-21s19 8 19 21z" />
-            <path className="ws-hat-shine" d="M76 54q1-6 6-8" />
-            <rect className="ws-fur" x="65" y="55" width="46" height="11" rx="5.5" />
+            <path className="ws-beard" d="M115 85c-2 15 7 27 22 29c6-6 7-18 2-28c-8 6-17 6-24-1z" />
+            <path className="ws-beard-line" d="M124 98q2 6 6 9M131 95q1 6 4 10" />
+            <circle className="ws-cheek" cx="126" cy="81" r="2.8" />
+            <path className="ws-beard" d="M124 87q7-5 15 0q-7 5-15 0z" />
+            <circle className="ws-nose" cx="137.5" cy="82" r="3.3" />
+            <path className="ws-hat" d="M103 85C95 62 106 46 121 47c10 1 14 9 10 18z" />
+            <path className="ws-hat-shine" d="M108 66q1-8 8-12" />
+            <path className="ws-fur" d="M99 82l29-21 6 7-29 22z" />
           </>
         ) : (
           <>
-            <path className="ws-cap" d="M68 70a20 20 0 0 1 40 0q-20-7-40 0z" />
-            <circle className="ws-cap-dot" cx="88" cy="58" r="2.6" />
-            <path className="ws-mask" d="M71 75q17-4 34 0v5q0 12-17 12t-17-12z" />
-            <path className="ws-mask-fold" d="M76 81q12-2.4 24 0M77 86q11-2 22 0" />
+            <path className="ws-cap" d="M131 62A19.5 19.5 0 0 0 102 87Q114 70 131 62z" />
+            <circle className="ws-cap-dot" cx="112" cy="67" r="2.4" />
+            <path className="ws-mask" d="M136.5 73c4 10-1 22-15 24c-4-4-4-10 0-13c7-2 12-6 15-11z" />
+            <path className="ws-mask-fold" d="M124 89q6-2 10-6M125 93q5-2 9-6" />
+            <path className="ws-mask-fold" d="M122 85l-7-4" />
           </>
         )}
-        <circle className="ws-loupe" cx="80.5" cy="68" r="6" />
-        <circle className="ws-loupe" cx="95.5" cy="68" r="6" />
-        <path className="ws-loupe-bridge" d="M86.5 68h3" />
-        <circle className="ws-eye e-dot-l" cx="83" cy="70.5" r="1.9" />
-        <path className="ws-eye-line e-sq-l" d="M77.5 69.5q3-3.4 6 0" />
-        <circle className="ws-eye e-dot-r" cx="98" cy="70.5" r="1.9" />
-        <path className="ws-eye-line e-sq-r" d="M92.5 69.5q3-3.4 6 0" />
-        <path className="ws-eye-line e-wink-r" d="M92.5 68.5q3 2.2 6 0" />
-        </svg>
-        </g>
-        </g>
+        {/* Лупа-очки в профиль: одно стекло и дужка к уху; глаз смотрит вниз-вправо, на рот пациента */}
+        <path className="ws-loupe-bridge" d="M124 76l-8 3" />
+        <circle className="ws-loupe" cx="129.5" cy="74.5" r="5.6" />
+        <circle className="ws-eye e-dot-r" cx="131.2" cy="76.2" r="1.9" />
+        <path className="ws-eye-line e-sq-r" d="M127 76q3-3 6 0" />
+        <path className="ws-eye-line e-wink-r" d="M127 75.2q3 2.2 6 0" />
       </g>
-      </svg>
       {/* Кресло сбоку: основание, стойка, сиденье, спинка откинута влево к подголовнику, подножка вправо вниз */}
       <rect className="ws-chair-post" x="203" y="168" width="12" height="38" />
       <rect className="ws-chair" x="170" y="203" width="80" height="9" rx="4.5" />
@@ -97,9 +88,9 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
       <ellipse className="ws-shoe" cx="263" cy="191" rx="6" ry="8" />
       <path className="ws-patient-body" d="M158 146L204 159" />
       {/* Свет лампы — на лицо: конус от плафона и пятно света вокруг лица (под головой — лицо не тонет в свете) */}
-      <polygon className="ws-cone" points="143,64 159,64 170,124 138,124" fill="url(#welcome-cone)" />
+      <polygon className="ws-cone" points="150,64 166,64 172,124 138,124" fill="url(#welcome-cone)" />
       <ellipse className="ws-cone ws-spot" cx="154" cy="124" rx="17" ry="9" />
-      <path className="ws-lamp" d="M136 64a15 11 0 0 1 30 0z" />
+      <path className="ws-lamp" d="M143 64a15 11 0 0 1 30 0z" />
       <path className="ws-patient-sleeve" d="M168 150l20 6" />
       <g className="ws-head">
         <circle className="ws-skin" cx="142" cy="134" r="16" />
@@ -110,22 +101,23 @@ export function WelcomeScene({ newYear = false }: { newYear?: boolean }) {
         <ellipse className="ws-mouth" cx="155.5" cy="127" rx="3.4" ry="3" />
         <circle className="ws-cheek" cx="148" cy="133" r="2.6" />
       </g>
-      {/* Руки врача (в перчатках): ближняя — зеркальце у рта, дальняя — наконечник; лампу не держит (владелец 2026-12-10) */}
+      {/* Руки врача (в перчатках): дальняя — зеркальце, ближняя — наконечник; обе у рта пациента */}
       <g className="ws-dentist ws-hands">
-        <path className="ws-arm" d="M127 118q8-12 15-18" />
-        <path className="ws-forearm" d="M142 100q6 1 9 6" />
-        <path className="ws-arm" d="M68 111q8 18 32 25" />
-        <path className="ws-forearm" d="M100 136q20-4 30-28" />
-        {newYear && <><circle className="ws-fur" cx="142" cy="100" r="6.5" /><circle className="ws-fur" cx="100" cy="136" r="7" /></>}
-        <path className="ws-mirror" d="M151 108l5 14" />
-        <circle className="ws-mirror-head" cx="156.5" cy="123.5" r="2.6" />
-        <ellipse className="ws-glove" cx="151" cy="107" rx="5.5" ry="5" />
+        <path className="ws-forearm ws-far" d="M112 126q16-6 36-21" />
+        <path className="ws-mirror" d="M150 106l6 14" />
+        <circle className="ws-mirror-head" cx="156.8" cy="122" r="2.6" />
+        {newYear && <circle className="ws-fur" cx="144" cy="107.5" r="4.6" />}
+        <ellipse className="ws-glove ws-far" cx="149" cy="104" rx="5.5" ry="5" />
+        <path className="ws-arm" d="M110 104q2 14 8 22" />
+        <path className="ws-forearm" d="M118 126q12-2 19-15" />
         <g className="ws-tool">
-          <path className="ws-handpiece" d="M132 104l20 19" />
-          <path className="ws-handpiece-ring" d="M141 112.5l3.5 3.3" />
+          <path className="ws-handpiece" d="M138 106l12 14" />
+          <path className="ws-handpiece-ring" d="M143.5 112.4l2.6 3" />
+          <path className="ws-bur" d="M150 120l4 6" />
         </g>
-        <ellipse className="ws-glove" cx="130" cy="107" rx="6.5" ry="5.5" />
-        <circle className="ws-glove" cx="134" cy="103" r="2.6" />
+        {newYear && <circle className="ws-fur" cx="132" cy="114" r="5" />}
+        <ellipse className="ws-glove" cx="137" cy="110" rx="6.5" ry="5.5" />
+        <circle className="ws-glove" cx="141" cy="106" r="2.6" />
       </g>
       {/* Пациент из кресла показывает «класс»: рука от груди вверх */}
       {/* 👍 — кулак, большой палец сбоку вверх, пальцы видны (2026-11-30: прежняя рука читалась как неприличный жест) */}

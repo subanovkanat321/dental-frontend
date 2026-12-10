@@ -56,6 +56,20 @@
 .ws-chair-back { fill: none; stroke: var(--hint); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
 .ws-shoe { fill: color-mix(in srgb, var(--ws-ink) 75%, var(--hint)); }
 .ws-pants { fill: #0B6E66; }
+/* Ноги и дальние рука/нога врача в профиль: дальние темнее — объём */
+.ws-leg { fill: none; stroke: #0B6E66; stroke-width: 11; stroke-linecap: round; }
+.ws-leg.ws-far { stroke: #08524C; }
+.ws-arm.ws-far { stroke: #0A6A62; }
+.ws-forearm.ws-far { stroke: #DDB08D; }
+.ws-glove.ws-far { fill: #9FB3E6; }
+.welcome-scene.ny .ws-leg { stroke: #8E2424; }
+.welcome-scene.ny .ws-leg.ws-far { stroke: #6E1A1A; }
+.welcome-scene.ny .ws-arm.ws-far { stroke: #A52929; }
+/* У Деда Мороза рукава шубы до запястья */
+.welcome-scene.ny .ws-forearm { stroke: #C53333; }
+.welcome-scene.ny .ws-forearm.ws-far { stroke: #A52929; }
+.ws-ear { fill: #E7B590; }
+.ws-bur { stroke: var(--ws-metal); stroke-width: 2.4; stroke-linecap: round; }
 .welcome-scene.ny .ws-pants { fill: #8E2424; }
 .ws-patient-body { fill: none; stroke: #8FB3E0; stroke-width: 22; stroke-linecap: round; }
 .ws-patient-legs { fill: none; stroke: #4F6D9A; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
@@ -69,11 +83,6 @@
 .ws-spark.s2 { fill: var(--accent); animation-delay: 1.72s; }
 .ws-thumb { transform-origin: 50% 100%; animation: ws-thumb .5s cubic-bezier(.3, 1.6, .5, 1) 1.5s both; }
 .ws-dentist { transform-box: view-box; transform-origin: 88px 208px; animation: ws-lean 1.4s ease-in-out .35s both; }
-.ws-dentist.ws-hands { transform-origin: 86px 208px; } /* руки — вне вложенного svg (сдвиг −2): та же точка опоры */
-/* Лёгкий наклон к пациенту — всей фигурой от пяток (владелец 2026-12-10: перелом в бёдрах выглядел неестественно) */
-.ws-lean { transform-box: view-box; transform-origin: 88px 208px; transform: rotate(7deg); }
-/* Голова наклонена к пациенту (смотрит на рот, а не на зрителя) — вокруг шеи */
-.ws-look { transform-box: view-box; transform-origin: 88px 92px; transform: rotate(16deg); }
 .ws-tool { animation: ws-buzz .08s linear .65s 10; }
 .ws-head { transform-origin: 50% 100%; animation: ws-jiggle .14s ease-in-out .7s 5; }
 .ws-bubble rect { fill: var(--card); stroke: var(--accent-ink); stroke-width: 2; }

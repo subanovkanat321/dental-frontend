@@ -21,7 +21,7 @@ test('сценка заставки: картинка с подписью для
   expect([...container.querySelectorAll('[transform]')].every((el) => el.parentElement?.classList.contains('ws-sparks'))).toBe(true)
 })
 
-test('новогодний сезон (newYear): врач — Дед Мороз: шапка с мехом, борода, шуба; глаза и инструменты те же', () => {
+test('новогодний сезон (newYear): врач — Дед Мороз: шапка с мехом, борода, шуба; лупа, подмигивание и инструменты те же', () => {
   const { container } = render(<WelcomeScene newYear />)
   expect(screen.getByRole('img', { name: 'Дед Мороз лечит зуб пациенту в кресле под лампой' })).toBeInTheDocument()
   expect(container.querySelector('.welcome-scene.ny')).not.toBeNull()
@@ -32,7 +32,8 @@ test('новогодний сезон (newYear): врач — Дед Мороз:
   expect(container.querySelector('.ws-cap')).toBeNull()
   expect(container.querySelector('.ws-mask')).toBeNull()
   expect(container.querySelector('.e-wink-r')).not.toBeNull()
-  expect(container.querySelectorAll('.ws-loupe')).toHaveLength(2)
+  // Врач в профиль, лицом к пациенту (2026-12-10): видно одно стекло лупы
+  expect(container.querySelectorAll('.ws-loupe')).toHaveLength(1)
   expect(container.querySelector('.ws-tool .ws-handpiece')).not.toBeNull()
 })
 
