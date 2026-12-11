@@ -130,9 +130,10 @@ export function WhatsAppHealth() {
                 <li key={c.clinicId} aria-label={`${c.clinicName ?? 'Клиника'} №${c.clinicId}`}>
                   <div className="wa-clinic-head">
                     <span className="strong">{c.clinicName}</span> <span className="hint">№{c.clinicId}</span>
-                    <span className={c.enabled && c.tokenOnServer && c.webhookReady ? 'tone-ok' : 'tone-wait'}>
+                    <span className={c.enabled && c.tokenOnServer && c.webhookReady && !c.tokenInvalid ? 'tone-ok' : 'tone-wait'}>
                       {' · '}{c.enabled ? 'включено' : 'выключено'}{c.tokenOnServer ? '' : ' · токена нет'}</span>
                     {c.embedded && <span className="hint"> · кнопкой{c.coexistence ? ' + приложение WhatsApp Business' : ''}</span>}
+                    {c.tokenInvalid && <span className="tone-bad"> · токен сброшен{c.tokenInvalidAt ? ` ${when(c.tokenInvalidAt)}` : ''} — клиника должна нажать «Подключить WhatsApp»</span>}
                     {c.aiAnswers && <span className="hint"> · ИИ</span>}
                     {c.flowPublished && <span className="hint"> · форма записи</span>}
                   </div>

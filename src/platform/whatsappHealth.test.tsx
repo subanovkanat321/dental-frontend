@@ -15,7 +15,7 @@ const clinicB: Connection = {
   clinicId: 7, clinicName: 'Клиника Б', wabaId: '900900900', phoneNumberId: '800800800', displayPhone: '+996 555 000 007',
   enabled: true, tokenOnServer: false, envClinic: false, tokenSet: false, appSecretSet: true, verifyTokenSet: false,
   unreadable: [], webhookReady: false, webhookPath: '/api/whatsapp/webhook/7', webhookErrors: 2,
-  lastWebhookErrorAt: '2026-11-25T08:00:00Z', embedded: false, coexistence: false, aiAnswers: false, flowPublished: false,
+  lastWebhookErrorAt: '2026-11-25T08:00:00Z', embedded: false, coexistence: false, aiAnswers: false, flowPublished: false, tokenInvalid: false,
 }
 
 const view = (connections: Connection[], secretsKey = true): View => ({
@@ -127,4 +127,16 @@ test('«Отключить» клинику: переспросить, отпр�
   await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Клиника Б №7' })).not.toBeInTheDocument())
   expect(bodies).toEqual([{ clinicId: 7 }])
   confirm.mockRestore()
+})
+
+test('Meta сбросила токен клиники — в строке «токен сброшен» и что делать', async () => {
+  server.use(http.get('*/api/platform/whatsapp', () => HttpResponse.json(view([
+    { ...clinicB, embedded: true, tokenOnServer: true, webhookReady: true, tokenInvalid: true, tokenInvalidAt: '2026-12-10T06:00:00Z' },
+    { ...clinicB, clinicId: 8, clinicName: 'Клиника В' },
+  ]))))
+  renderHealth()
+  const card = await screen.findByRole('listitem', { name: 'Клиника Б №7' })
+  expect(card).toHaveTextContent('токен сброшен')
+  expect(card).toHaveTextContent('«Подключить WhatsApp»')
+  expect(screen.getByRole('listitem', { name: 'Клиника В №8' })).not.toHaveTextContent('токен сброшен')
 })

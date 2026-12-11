@@ -70,7 +70,7 @@ test.skipIf(soon() == null)('клиника подключила WhatsApp и ш�
   const time = soon()!
   const reminded = backend([appointment(20, 1, time, 'Жылдыз А.')], {
     available: true, connected: true, confirmation: true, reminder: true, soon: true, recent: [],
-    aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false,
+    aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false,
     templates: [{ name: 'appointment_reminder', kind: 'REMINDER', lang: 'ru', status: 'APPROVED' }],
   })
   const opened = vi.spyOn(window, 'open').mockReturnValue(null)

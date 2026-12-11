@@ -28640,9 +28640,16 @@
           },
           "flowPublished" : {
             "type" : "boolean"
+          },
+          "tokenInvalid" : {
+            "type" : "boolean"
+          },
+          "tokenInvalidAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
-        "required" : [ "aiAnswers", "appSecretSet", "clinicId", "coexistence", "embedded", "enabled", "envClinic", "flowPublished", "tokenOnServer", "tokenSet", "verifyTokenSet", "webhookErrors", "webhookReady" ]
+        "required" : [ "aiAnswers", "appSecretSet", "clinicId", "coexistence", "embedded", "enabled", "envClinic", "flowPublished", "tokenInvalid", "tokenOnServer", "tokenSet", "verifyTokenSet", "webhookErrors", "webhookReady" ]
       },
       "WhatsAppAdminFailureView" : {
         "properties" : {
@@ -33025,9 +33032,12 @@
           },
           "voiceAvailable" : {
             "type" : "boolean"
+          },
+          "tokenInvalid" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "aiAnswers", "aiReady", "available", "coexistence", "confirmation", "connected", "embedded", "reminder", "soon", "voiceAvailable", "voiceText" ]
+        "required" : [ "aiAnswers", "aiReady", "available", "coexistence", "confirmation", "connected", "embedded", "reminder", "soon", "tokenInvalid", "voiceAvailable", "voiceText" ]
       },
       "WhatsAppAdminFlowView" : {
         "properties" : {

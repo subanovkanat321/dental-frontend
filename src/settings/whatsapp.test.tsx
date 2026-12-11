@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { readDeepLink } from '../lib/deepLink'
 import { kindText, markText, statusText, templateStatusText } from '../lib/whatsapp'
 import { me, openItem, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
@@ -12,7 +13,7 @@ type View = Schemas['WhatsAppAdminClinicView']
 
 const connected: View = {
   available: true, connected: true, displayPhone: '+996 555 900 900', confirmation: true, reminder: true, soon: true,
-  aiAnswers: false, aiReady: true, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false,
+  aiAnswers: false, aiReady: true, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false,
   templates: [
     { name: 'appointment_confirmation', kind: 'CONFIRMATION', lang: 'ru', status: 'APPROVED' },
     { name: 'appointment_reminder', kind: 'REMINDER', lang: 'ru', status: 'APPROVED' },
@@ -27,7 +28,7 @@ const connected: View = {
 
 const notConnected: View = {
   available: false, connected: false, confirmation: true, reminder: true, soon: true, templates: [], recent: [],
-  aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false,
+  aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false,
 }
 
 function backend(view: View) {
@@ -106,6 +107,10 @@ test('«Настройки → Сообщения пациентам → WhatsAp
   expect(recent).toHaveTextContent('прочитано')
   expect(recent).toHaveTextContent('не доставлено · код 131026')
   expect(recent).not.toHaveTextContent('996')
+})
+
+test('кнопка уведомления «WhatsApp клиники отключился» (?screen=whatsapp) открывает «Настройки → WhatsApp»', () => {
+  expect(readDeepLink('?screen=whatsapp')).toEqual({ page: 'settings', tab: 'whatsapp' })
 })
 
 test('подписи статусов WhatsApp', () => {
@@ -287,6 +292,39 @@ describe('«Подключить WhatsApp» (Embedded Signup)', () => {
     expect(alert).toHaveTextContent('В окне Meta ошибка (код 524126)')
     expect(alert).not.toHaveTextContent('verified name')
     expect(bodies).toEqual([])
+  })
+
+  test('Meta сбросила токен (tokenInvalid): предупреждение наверху и «Подключить WhatsApp» — после подключения предупреждения нет', async () => {
+    const bodies: unknown[] = []
+    window.FB = { init: vi.fn(), login: (callback) => {
+      fromMeta({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { waba_id: '880011223377', phone_number_id: '990011223377' } })
+      callback({ authResponse: { code: 'test-code-3' } })
+    } }
+    backend({ ...connected, embedded: true, tokenInvalid: true, signup })
+    server.use(http.post('*/api/clinic/whatsapp/signup', async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json({ ...connected, embedded: true, tokenInvalid: false, signup } satisfies View)
+    }))
+    renderApp()
+    openItem('whatsapp')
+    const box = await screen.findByRole('region', { name: 'WhatsApp отключился' })
+    expect(within(box).getByRole('alert')).toHaveTextContent('WhatsApp клиники отключился: Meta сбросила доступ.')
+    expect(box).toHaveTextContent('Нажмите «Подключить WhatsApp» — это минута, номер и переписка сохранятся.')
+    // Предупреждение — первым блоком экрана, до «Подключение»
+    const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    expect(regions.indexOf('WhatsApp отключился')).toBeLessThan(regions.indexOf('Подключение'))
+    await userEvent.click(within(box).getByRole('button', { name: 'Подключить WhatsApp' }))
+    await waitForSlow(() => expect(screen.queryByRole('region', { name: 'WhatsApp отключился' })).not.toBeInTheDocument())
+    expect(bodies).toEqual([{ code: 'test-code-3', wabaId: '880011223377', phoneNumberId: '990011223377', coexistence: false }])
+  })
+
+  test('токен сброшен, а кнопки подключения на сервере нет — «Напишите в поддержку Tish»', async () => {
+    backend({ ...connected, tokenInvalid: true })
+    renderApp()
+    openItem('whatsapp')
+    const box = await screen.findByRole('region', { name: 'WhatsApp отключился' })
+    expect(box).toHaveTextContent('Напишите в поддержку Tish')
+    expect(within(box).queryByRole('button')).not.toBeInTheDocument()
   })
 
   test('закрыл окно на последнем шаге, не нажав «Готово» — кода нет: подсказка, на сервер ничего', async () => {

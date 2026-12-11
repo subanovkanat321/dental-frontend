@@ -309,7 +309,7 @@ test('WhatsApp клиники подключён и «Отправить пац�
   }))
   const calls = backend(done(), { sent: { results: [{ item: 'RECEIPT', ok: true }, { item: 'MEMO', ok: true }, { item: 'PLAN', ok: true }], auto: true } })
   server.use(http.get('*/api/clinic/whatsapp', () => HttpResponse.json({
-    available: true, connected: true, confirmation: true, reminder: true, soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, auto: ['DOCUMENTS'],
+    available: true, connected: true, confirmation: true, reminder: true, soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, auto: ['DOCUMENTS'],
   } satisfies Schemas['WhatsAppAdminClinicView'])))
   renderApp()
   const b = await block()

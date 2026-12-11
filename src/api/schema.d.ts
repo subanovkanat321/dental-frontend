@@ -12494,6 +12494,9 @@ export interface components {
             signedUpAt?: string;
             aiAnswers: boolean;
             flowPublished: boolean;
+            tokenInvalid: boolean;
+            /** Format: date-time */
+            tokenInvalidAt?: string;
         };
         WhatsAppAdminFailureView: {
             /** Format: int64 */
@@ -14225,6 +14228,7 @@ export interface components {
             coexistence: boolean;
             voiceText: boolean;
             voiceAvailable: boolean;
+            tokenInvalid: boolean;
         };
         WhatsAppAdminFlowView: {
             published: boolean;

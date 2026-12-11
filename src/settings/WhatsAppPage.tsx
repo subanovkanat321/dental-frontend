@@ -99,6 +99,7 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
       {data && !data.connected && <NotConnected data={data} onConnected={(now) => { setWarning(null); disconnect.reset(); client.setQueryData(WHATSAPP_KEY, now) }} />}
       {data?.connected && (
         <>
+          {data.tokenInvalid && <TokenReset data={data} onConnected={(now) => { setWarning(null); client.setQueryData(WHATSAPP_KEY, now) }} />}
           <section className="card-block" aria-label="Подключение">
             <p><strong>Подключён</strong>{data.displayPhone && <> · <span className="num">{data.displayPhone}</span></>}</p>
             <p className="hint small">Пациентам, кого нет в Telegram-боте, Tish пишет сам с этого номера. Кто в боте — получает в Telegram, как раньше.
@@ -245,6 +246,23 @@ function FlowBlock({ flow, busy, onPublish }: { flow: Flow; busy: boolean; onPub
               {busy ? <><Spinner />Публикуем…</> : flow.published ? 'Опубликовать заново' : 'Опубликовать форму записи'}</button>
           </div>
         )}
+    </section>
+  )
+}
+
+/**
+ * Meta сбросила токен (ADR 0016 бэкенда, дополнение: 60 дней по шаблону, смена пароля, отзыв доступа) — WhatsApp не работает.
+ * Наверху экрана, с той же кнопкой «Подключить WhatsApp»: новое подключение кнопкой снимает отметку, номер и переписка остаются.
+ */
+function TokenReset({ data, onConnected }: { data: ClinicWhatsApp; onConnected: (now: ClinicWhatsApp) => void }) {
+  return (
+    <section className="card-block" aria-label="WhatsApp отключился">
+      <p className="notice tone-bad" role="alert"><span><strong>WhatsApp клиники отключился: Meta сбросила доступ.</strong> Пока не
+        подключите заново, пациенты не получают сообщений Tish, а их ответы не приходят в Tish.</span></p>
+      {data.signup
+        ? <><p className="hint">Нажмите «Подключить WhatsApp» — это минута, номер и переписка сохранятся.</p>
+          <ConnectButton config={data.signup} onConnected={onConnected} /></>
+        : <p className="hint">Напишите в поддержку Tish — подключим заново, номер и переписка сохранятся.</p>}
     </section>
   )
 }
