@@ -2400,6 +2400,8 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 @media (hover: hover) { button.status-pill:hover { filter: brightness(.97); } }
 .status-pill .action-menu-caret { color: inherit; opacity: .7; }
 @media (max-width: 640px) { .status-pill { min-height: 44px; font-size: 1rem; } .appt-status-row .btn.primary { min-height: 44px; } }
+/* Узкий телефон (360px): «✅ Приём состоялся ▾» — одной строкой, без переноса на две (2026-12-11) */
+@media (max-width: 380px) { .status-pill { white-space: nowrap; padding: 0 12px; gap: 4px; font-size: .95rem; } }
 /* Долг пациента рядом со статусом (cash/DebtRemind): заметно, но одной меткой, без кнопок */
 .appt-card .appt-debt { justify-self: start; font-weight: 600; }
 /* Метки пациента (⚠ ❗ 🧾 ⭐ метка) — одной строкой под именем, спокойные чипы; цвет только у ❗ и долга */
