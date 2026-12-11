@@ -377,7 +377,7 @@ test('подключён через владельца Tish — кнопки «�
   expect(within(box).queryByRole('button', { name: 'Отключить WhatsApp' })).not.toBeInTheDocument()
 })
 
-describe('Свой номер у каждого врача (V436 бэкенда)', () => {
+describe('Свой номер у каждого врача (V440 бэкенда)', () => {
   const doctorLine: View['doctors'][number] = {
     doctorId: 7, doctorName: 'Бермет Касымова', displayPhone: '+996 555 220 033', active: true, working: true, tokenInvalid: false,
     coexistence: false, approved: 20, total: 24, approvedKinds: ['REMINDER'],

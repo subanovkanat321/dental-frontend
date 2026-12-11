@@ -114,7 +114,7 @@ function manualWhatsApp(q: Question): boolean {
 
 function replyHint(q: Question): string {
   if (q.channel !== 'WHATSAPP') return 'Ответ уйдёт пациенту в Telegram от имени клиники.'
-  // Вопрос пришёл на номер врача (V436 бэкенда) — ответ уйдёт с того же номера: пациент видит один чат
+  // Вопрос пришёл на номер врача (V440 бэкенда) — ответ уйдёт с того же номера: пациент видит один чат
   const from = q.waDoctorId != null ? `с номера врача${q.waDoctorName ? ` ${q.waDoctorName}` : ''}` : 'с номера клиники'
   return q.waWindowOpen ? `Ответ уйдёт пациенту в WhatsApp ${from} (окно 24 ч открыто).` : 'Текст можно написать здесь — кнопка откроет WhatsApp с ним.'
 }

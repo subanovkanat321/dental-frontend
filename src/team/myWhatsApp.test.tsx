@@ -11,7 +11,7 @@ import { MyWhatsApp } from './MyWhatsApp'
 
 type Line = Schemas['WhatsAppAdminMyLineView']
 
-/** «Мой профиль → Мой WhatsApp» (V436 бэкенда): номера вымышленные. */
+/** «Мой профиль → Мой WhatsApp» (V440 бэкенда): номера вымышленные. */
 const NONE: Line = {
   mode: 'DOCTORS', available: true, signup: { appId: '1', configId: '2', graphVersion: 'v23.0' }, connected: false, working: false,
   coexistence: false, tokenInvalid: false, approved: 0, pending: 0, rejected: 0, total: 24, clinicNumber: true,

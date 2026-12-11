@@ -45,7 +45,7 @@ export const server = setupServer(
   // WhatsApp через Tish (V256): по умолчанию не подключён — напоминания как раньше (бот или WhatsApp вручную)
   http.get('*/api/clinic/whatsapp', () => HttpResponse.json({ available: false, connected: false, confirmation: true, reminder: true, soon: true,
     templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, ...clinicMode(false) } satisfies Schemas['WhatsAppAdminClinicView'])),
-  // «Мой WhatsApp» (V436): клиника на одном номере — раздела в «Моём профиле» нет
+  // «Мой WhatsApp» (V440): клиника на одном номере — раздела в «Моём профиле» нет
   http.get('*/api/clinic/whatsapp/mine', () => HttpResponse.json({ mode: 'CLINIC', available: false, connected: false, working: false,
     coexistence: false, tokenInvalid: false, approved: 0, pending: 0, rejected: 0, total: 24, clinicNumber: false } satisfies Schemas['WhatsAppAdminMyLineView'])),
   http.get('*/api/platform/whatsapp', () => HttpResponse.json({ enabled: false, webhookReady: false, graphVersion: 'v23.0',

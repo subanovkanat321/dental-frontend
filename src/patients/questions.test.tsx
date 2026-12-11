@@ -226,7 +226,7 @@ test('вопросы из WhatsApp: пометка в списке; окно 24 
   const open: Question = {
     id: 21, channel: 'WHATSAPP', files: [], waWindowOpen: true, waPhone: '996555700001', patientId: 3, patientName: 'Асель В.',
     patientPhone: '996555700001', status: 'NEW', text: 'Можно на пятницу?', createdAt: '2026-11-03T04:10:00Z',
-    // Пришёл на номер врача (V436 бэкенда) — ответ уйдёт с него
+    // Пришёл на номер врача (V440 бэкенда) — ответ уйдёт с него
     waDoctorId: 7, waDoctorName: 'Бермет Касымова',
   }
   const closed: Question = {

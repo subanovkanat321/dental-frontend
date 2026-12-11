@@ -78,7 +78,7 @@ export function WhatsAppHealth() {
       setEditing(null)
     },
   })
-  // Номер врача (V436 бэкенда): отключить, если врач ушёл, а клиника не отключила
+  // Номер врача (V440 бэкенда): отключить, если врач ушёл, а клиника не отключила
   const doctorOff = useMutation<View, ApiError, DoctorLine>({
     mutationFn: (d) => unwrap(api.POST('/api/platform/whatsapp/doctor-disconnect', { body: { clinicId: d.clinicId, doctorId: d.doctorId } })),
     onSuccess: (now) => client.setQueryData(KEY, now),

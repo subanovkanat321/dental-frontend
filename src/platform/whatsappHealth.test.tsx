@@ -141,7 +141,7 @@ test('Meta сбросила токен клиники — в строке «то
   expect(screen.getByRole('listitem', { name: 'Клиника В №8' })).not.toHaveTextContent('токен сброшен')
 })
 
-test('номера врачей (V436 бэкенда): врач, клиника, состояние и «Отключить»; счёт клиник за месяц', async () => {
+test('номера врачей (V440 бэкенда): врач, клиника, состояние и «Отключить»; счёт клиник за месяц', async () => {
   const line: Schemas['WhatsAppAdminPlatformDoctorLine'] = {
     clinicId: 7, clinicName: 'Клиника Б', doctorId: 70, doctorName: 'Бермет Касымова', wabaId: '881100220033', phoneNumberId: '991100220033',
     displayPhone: '+996 555 220 033', enabled: true, active: true, coexistence: false, tokenInvalid: false, approved: 20, total: 24,
