@@ -3675,13 +3675,12 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .note-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .note-add .chip { cursor: pointer; border: 1px dashed var(--line-strong); background: var(--card); color: var(--hint); font: inherit; font-size: .82rem; min-height: 30px; padding: 0 10px; }
 .note-add .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
-/* Пустая заметка (2026-12-11): выбор «🎤 Надиктовать» / «✍️ Вручную» — две равные кнопки одной строкой и на 360px,
-   под ними мелкой строкой «📄 Из шаблона · ↩ Из прошлого визита» */
-.note-choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.btn.note-choice { min-height: 48px; padding: 0 8px; gap: 8px; justify-content: center; font-weight: 600; white-space: nowrap; }
-.btn.note-choice .voice-ico { font-size: 1.25rem; line-height: 1; }
-.note-from { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.note-from .link { min-height: 32px; }
+/* Пустая заметка (2026-12-11): одна крупная «🎤 Надиктовать» на всю ширину, под ней подпись и тихая ссылка «или заполнить
+   вручную» — форма заметки */
+.btn.voice-main { width: 100%; min-height: 52px; justify-content: center; font-size: 1.05rem; }
+.note-voice-first { gap: 6px; }
+.note-voice-first .note-text-link { justify-self: start; min-height: 32px; padding: 0; color: var(--hint); text-decoration: underline; text-underline-offset: 3px; }
+.appt-visit > .note-voice-first { margin: 10px 0; }
 /* Строка инструментов заполненной заметки: голос — рамкой цвета действия, шаблон и прошлый — тихо */
 .note-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .note-toolbar .btn.small { min-height: 34px; padding: 0 10px; font-size: .85rem; }
@@ -3692,7 +3691,6 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .checklist-card .fold-title { color: var(--text); }
 .checklist-card .fold-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .checklist-card.passed .fold-title { color: var(--ok-ink); }
-.appt-visit > .note-choose-block { margin: 10px 0; }
 .checklist-legend { margin: 0; }
 .visit-status { display: flex; align-items: flex-start; gap: 10px; min-height: 36px; padding: 6px 0; }
 .visit-status > span:nth-child(2) { display: grid; gap: 1px; flex: 1; min-width: 0; }

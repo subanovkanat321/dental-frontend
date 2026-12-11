@@ -110,7 +110,7 @@ test('«Приём состоялся» с неотмеченными пункт
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-test('клиника убрала все пункты — блока нет', async () => {
+test('клиника не включила чек-лист (V410) или убрала все пункты — блока нет', async () => {
   backend(appointment(33, 1, '00:00', 'Вымышленный Е.', { arrivedAt: new Date().toISOString() }))
   server.use(http.get('*/api/appointments/:id/checklist', () => HttpResponse.json({ items: [], editable: true, unchecked: 0 } satisfies View)))
   renderApp()

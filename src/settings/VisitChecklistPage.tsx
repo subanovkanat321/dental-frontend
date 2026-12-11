@@ -25,6 +25,7 @@ const MAX_ITEMS = 12
  * «Настройки → Приём → Чек-лист приёма» (V374 бэкенда): что врач видит в карточке приёма. Пункты «по данным» Tish
  * отмечает сам — здесь только «показывать или нет»; свои пункты руководитель пишет, переставляет и убирает. Сохраняется
  * всё сразу кнопкой. Меняет руководитель (403 остальным).
+ * С V410 (2026-12-11, владелец: «зачем нужен чек-лист?») — выключен, пока клиника не включит: «Показывать в карточке приёма».
  */
 export function VisitChecklistPage({ me, onBack }: { me: Me; onBack: () => void }) {
   const client = useQueryClient()
@@ -32,17 +33,20 @@ export function VisitChecklistPage({ me, onBack }: { me: Me; onBack: () => void 
   // Правки до «Сохранить»; null — как на сервере
   const [draftAuto, setAuto] = useState<Code[] | null>(null)
   const [draftManual, setManual] = useState<string[] | null>(null)
+  const [draftOn, setOn] = useState<boolean | null>(null)
   const [fresh, setFresh] = useState('')
   const auto = draftAuto ?? settings.data?.auto.filter((a) => a.on).map((a) => a.code) ?? null
   const manual = draftManual ?? settings.data?.manual ?? null
+  const on = draftOn ?? settings.data?.enabled ?? false
   const save = useMutation<Settings, ApiError, void>({
-    mutationFn: () => unwrap(api.PUT('/api/clinic/visit-checklist', { body: { auto: auto ?? [], manual: manual ?? [] } })),
+    mutationFn: () => unwrap(api.PUT('/api/clinic/visit-checklist', { body: { auto: auto ?? [], manual: manual ?? [], enabled: on } })),
     onSuccess: (s) => {
       client.setQueryData(['visit-checklist-settings'], s)
       // Карточки приёма перечитают список
       void client.invalidateQueries({ queryKey: ['visit-checklist'] })
       setAuto(null)
       setManual(null)
+      setOn(null)
     },
   })
   const admin = Boolean(me.admin)
@@ -69,6 +73,10 @@ export function VisitChecklistPage({ me, onBack }: { me: Me; onBack: () => void 
       </SubHeader>
       {settings.isPending || auto == null ? (settings.error ? <p className="error" role="alert">{settings.error.message}</p> : <Loading />) : (
         <div className="card-block discount-form">
+          <label className="radio-row">
+            <input type="checkbox" checked={on} disabled={!admin || save.isPending} onChange={(e) => { save.reset(); setOn(e.target.checked) }} />
+            <span><b>Показывать в карточке приёма</b><span className="hint small"> — выключен — в карточке чек-листа нет, пункты ниже сохраняются</span></span>
+          </label>
           <h2>Tish отмечает сам</h2>
           <div className="radio-list">
             {settings.data!.auto.map((o) => (

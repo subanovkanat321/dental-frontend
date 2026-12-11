@@ -6,6 +6,15 @@
  */
 .send-bundle { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--separator); border-radius: var(--r-md); background: var(--card); }
 .send-bundle h3 { margin: 0; }
+/* Свёрнуто одной строкой (карточка приёма): «📤 Отправить пациенту», что уже отправляли, › ; раскрыто — › повёрнут */
+.send-bundle.send-folded { padding: 4px 12px; }
+.send-fold-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center; width: 100%;
+  min-height: 44px; padding: 6px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.send-fold-title { grid-column: 1; font-weight: 600; }
+.send-fold-status { grid-column: 1; color: var(--hint); font-size: .8125rem; }
+.send-fold-chev { grid-column: 2; grid-row: 1 / span 2; color: var(--hint); font-size: 1.25rem; line-height: 1; }
+.send-fold-head[aria-expanded="true"] .send-fold-chev { transform: rotate(90deg); }
+.send-fold-head:hover .send-fold-title { color: var(--link); }
 .send-bundle p { margin: 0; }
 .send-bundle .send-lead { margin-top: -6px; }
 .send-rows { display: grid; margin: 0; padding: 0; list-style: none; }

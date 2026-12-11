@@ -59,7 +59,11 @@ function backend(a: Appointment, who: Me = me, memo: Schemas['CareMemosAppointme
 
 async function card(name: RegExp) {
   await userEvent.click(await screen.findByRole('button', { name }))
-  return screen.getByRole('complementary', { name: 'Карточка приёма' })
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  // «Отправить пациенту» свёрнут строкой (2026-12-11) — развернуть, если он есть у этого приёма
+  const head = await within(panel).findByRole('button', { name: /^Отправить пациенту/, expanded: false }).catch(() => null)
+  if (head) await userEvent.click(head)
+  return panel
 }
 
 const done = (extra: Partial<Appointment> = {}) =>

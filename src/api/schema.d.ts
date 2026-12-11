@@ -14234,6 +14234,7 @@ export interface components {
         VisitChecklistControllerUpdate: {
             auto?: ("ANAMNESIS" | "CONSENT" | "PHOTO" | "NEXT_VISIT" | "RECOMMENDATIONS")[];
             manual?: string[];
+            enabled?: boolean;
         };
         VisitChecklistsAutoOption: {
             /** @enum {string} */
@@ -14244,6 +14245,7 @@ export interface components {
         VisitChecklistsSettings: {
             auto: components["schemas"]["VisitChecklistsAutoOption"][];
             manual: string[];
+            enabled: boolean;
         };
         ReviewSettingsControllerReviewTimingView: {
             /** @enum {string} */

@@ -116,7 +116,7 @@ test('будущий приём — блока пока нет', async () => {
   fixNow(`${todayIn()}T10:00:00+06:00`, { frozen: true })
   backend(appointment(10, 1, '23:55', 'Бакыт М.'))
   const panel = await card()
-  await within(panel).findByRole('button', { name: 'Показать сейчас' })
+  await within(panel).findByRole('button', { name: 'Ещё действия' })
   expect(within(panel).queryByRole('region', { name: 'Зубы этого приёма' })).not.toBeInTheDocument()
 })
 
