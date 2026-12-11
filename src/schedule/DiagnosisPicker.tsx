@@ -22,7 +22,7 @@ function validTooth(n: number): boolean {
  * писали, частые сверху) — и текст своими словами. Подсказки — с сервера (/api/diagnoses/suggest): код проверяет он.
  * Медданные в URL не попадают: в запросе только то, что врач ищет («пульп»), без пациента.
  */
-export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noTooth, patientId }: {
+export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noTooth, patientId, wordsLink }: {
   codes: Dx[]
   text: string
   onCodes: (codes: Dx[]) => void
@@ -32,8 +32,15 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
   noTooth?: boolean
   /** Пациент приёма — для «📋 Протокол → Сделать планом»; нет (шаблон приёма) — протоколов нет */
   patientId?: number | null
+  /**
+   * Заметка о приёме (2026-12-11, владелец: «можно же… в двух: заметки и диагноз, чтобы не путать»): поле «своими
+   * словами» — по тихой ссылке «＋ своими словами»; текст уже есть (сохранён, своя формулировка) — полем сразу.
+   */
+  wordsLink?: boolean
 }) {
   const [query, setQuery] = useState('')
+  const [wordsOpen, setWordsOpen] = useState(false)
+  const showWords = !wordsLink || wordsOpen || text.trim() !== ''
   // «📋 Протокол» (бэклог 2026-12-07): у диагноза, для которого есть протокол, проверенный врачом (сервер отдаёт только такие)
   const protocols = useProtocolCodes(!noTooth && patientId != null)
   const [protocol, setProtocol] = useState<{ id: string; tooth?: number } | null>(null)
@@ -130,8 +137,12 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
         )}
       </div>
       {protocol && <ProtocolSheet id={protocol.id} patientId={patientId} tooth={protocol.tooth} onClose={() => setProtocol(null)} />}
-      <textarea aria-label="Диагноз своими словами" rows={text.length > 60 ? 2 : 1} maxLength={2000} value={text}
-        placeholder="Своими словами (необязательно)" onChange={(e) => onText(e.target.value)} />
+      {showWords ? (
+        <textarea aria-label="Диагноз своими словами" rows={text.length > 60 ? 2 : 1} maxLength={2000} value={text}
+          autoFocus={wordsLink && wordsOpen && !text} placeholder="Своими словами (необязательно)" onChange={(e) => onText(e.target.value)} />
+      ) : (
+        <button type="button" className="link small dx-words-link" onClick={() => setWordsOpen(true)}>＋ своими словами</button>
+      )}
     </div>
   )
 }
