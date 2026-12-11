@@ -6,7 +6,6 @@ import type { Schemas } from '../api/client'
 import { appointment, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
-import { teethSaid } from './dictationCheat'
 
 // Вымышленный пациент
 const visit: Schemas['AppointmentView'] = appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 })
@@ -59,7 +58,7 @@ class FakeRecognition {
     const results = parts.map(([transcript, isFinal]) => ({ isFinal, 0: { transcript } }))
     act(() => this.onresult?.({ resultIndex: 0, results }))
   }
-  /** Браузер сам закончил распознавание (тишина), никто «Пауза» не нажимал. */
+  /** Браузер сам закончил распознавание (тишина), никто «Стоп» не нажимал. */
   silence() { act(() => { this.started = false; this.onend?.() }) }
 }
 
@@ -67,6 +66,12 @@ async function openPanel() {
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
   return screen.findByRole('button', { name: /^(Надиктовать|Дополнить голосом)$/ })
+}
+
+/** Открыть диктовку и нажать «🎤 Начать запись» (сама запись не начинается). */
+async function startRecording() {
+  await userEvent.click(await openPanel())
+  await userEvent.click(within(screen.getByRole('region', { name: 'Диктовка' })).getByRole('button', { name: '🎤 Начать запись' }))
 }
 
 afterEach(() => {
@@ -78,7 +83,7 @@ afterEach(() => {
 test('диктовка голосом: текст по мере речи, разбор, снять галочку, поправить, сохранить только выбранное', async () => {
   vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
   const calls = backend(() => HttpResponse.json(proposal))
-  await userEvent.click(await openPanel())
+  await startRecording()
   const rec = FakeRecognition.last!
   expect(rec.started).toBe(true)
   expect(rec.lang).toBe('ru-RU')
@@ -148,35 +153,50 @@ test('регистратуре кнопки нет: заметка о приём
   expect(screen.queryByRole('button', { name: /^(Надиктовать|Дополнить голосом)$/ })).not.toBeInTheDocument()
 })
 
-test('тишина не обрывает запись: браузер закончил сам — тихо начинаем заново, текст на месте; шпаргалка отмечает сказанное', async () => {
+test('запись не начинается сама: сначала одна строка подсказки и «Начать запись», остальное — свёрнуто', async () => {
   vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
   const calls = backend(() => HttpResponse.json(proposal))
   await userEvent.click(await openPanel())
   const box = screen.getByRole('region', { name: 'Диктовка' })
-  const cheat = within(box).getByRole('list', { name: 'Что сказать по порядку' })
-  const items = within(cheat).getAllByRole('listitem')
-  expect(items).toHaveLength(5)
-  expect(cheat).toHaveTextContent('Тридцать шестой зуб — кариес')
-  expect(items.filter((li) => li.textContent?.includes('✓'))).toHaveLength(0)
-  expect(box).toHaveTextContent('Слушаю… можно думать, запись не прервётся')
+  expect(FakeRecognition.count).toBe(0)
+  expect(box).toHaveTextContent('Скажите зуб, что было и что сделали. Например: «36 — кариес, поставили пломбу».')
+  expect(within(box).queryByRole('textbox')).not.toBeInTheDocument()
+  expect(within(box).queryByRole('button', { name: 'Разобрать' })).not.toBeInTheDocument()
+  // «Что ещё можно сказать ›» — свёрнуто
+  const more = within(box).getByText('Что ещё можно сказать').closest('details')!
+  expect(more).not.toHaveAttribute('open')
+  await userEvent.click(within(box).getByText('Что ещё можно сказать'))
+  expect(more).toHaveAttribute('open')
+  expect(within(more).getByRole('list', { name: 'Что ещё можно сказать' })).toHaveTextContent('Следующий визит: «Контроль через две недели»')
+
+  // «Отмена» до записи — микрофон не включался
+  await userEvent.click(within(box).getByRole('button', { name: 'Отмена' }))
+  expect(screen.queryByRole('region', { name: 'Диктовка' })).not.toBeInTheDocument()
+  expect(FakeRecognition.count).toBe(0)
+  expect(calls.parse).toEqual([])
+})
+
+test('тишина не обрывает запись: браузер закончил сам — тихо начинаем заново, текст на месте; во время записи подсказок нет', async () => {
+  vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
+  const calls = backend(() => HttpResponse.json(proposal))
+  await startRecording()
+  const box = screen.getByRole('region', { name: 'Диктовка' })
+  expect(box).toHaveTextContent('Идёт запись…')
+  expect(box).not.toHaveTextContent('Скажите зуб')
+  expect(within(box).queryByText('Что ещё можно сказать')).not.toBeInTheDocument()
 
   const first = FakeRecognition.last!
   first.say([['Тридцать шестой зуб кариес', true], [' поставили', false]])
-  expect(items[0]).toHaveTextContent('✓')
-  expect(items[0]).toHaveTextContent('сказано')
   // Врач задумался — браузер закончил сам; недоговорённое слово не потерялось
   first.silence()
   const second = FakeRecognition.last!
   expect(second).not.toBe(first)
   expect(second.started).toBe(true)
-  expect(box).toHaveTextContent('Слушаю…')
-  expect(within(box).getByRole('button', { name: 'Пауза' })).toBeInTheDocument()
+  expect(box).toHaveTextContent('Идёт запись…')
+  expect(within(box).getByRole('button', { name: 'Стоп' })).toBeInTheDocument()
   second.say([['пломбу. Контроль через две недели', true]])
   expect(within(box).getByRole('textbox', { name: 'Текст диктовки' }))
     .toHaveValue('Тридцать шестой зуб кариес поставили пломбу. Контроль через две недели')
-  expect(items[1]).toHaveTextContent('✓')
-  expect(items[4]).toHaveTextContent('✓')
-  expect(items[2]).not.toHaveTextContent('✓')
 
   // «Готово»: запись останавливается, разбор — ровно один раз, без перезапуска
   const before = FakeRecognition.count
@@ -186,24 +206,27 @@ test('тишина не обрывает запись: браузер закон
   expect(calls.parse).toEqual([{ text: 'Тридцать шестой зуб кариес поставили пломбу. Контроль через две недели' }])
 })
 
-test('«Пауза» — без перезапуска; долго тихо — пауза с подсказкой «Продолжить»; разбор сам не начинается', async () => {
+test('«Стоп» — без перезапуска, текст можно поправить; «Дописать»; долго тихо — запись встаёт; разбор сам не начинается', async () => {
   vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
   const calls = backend(() => HttpResponse.json(proposal))
-  await userEvent.click(await openPanel())
+  await startRecording()
   const box = screen.getByRole('region', { name: 'Диктовка' })
   FakeRecognition.last!.say([['Сорок шестой каналы', true]])
-  await userEvent.click(within(box).getByRole('button', { name: 'Пауза' }))
+  await userEvent.click(within(box).getByRole('button', { name: 'Стоп' }))
   expect(FakeRecognition.count).toBe(1)
   expect(FakeRecognition.last!.started).toBe(false)
-  expect(box).toHaveTextContent('Запись на паузе')
+  expect(box).not.toHaveTextContent('Идёт запись')
+  expect(box).toHaveTextContent('Звук не сохраняется')
+  expect(within(box).getByRole('textbox', { name: 'Текст диктовки' })).not.toHaveAttribute('readonly')
+  expect(within(box).getByRole('button', { name: 'Разобрать' })).toBeEnabled()
 
-  await userEvent.click(within(box).getByRole('button', { name: '🎤 Продолжить' }))
+  await userEvent.click(within(box).getByRole('button', { name: '🎤 Дописать' }))
   expect(FakeRecognition.count).toBe(2)
   // Тишина: 5 перезапусков подряд без единого слова — дальше пауза
   for (let i = 0; i < 6; i++) FakeRecognition.last!.silence()
   expect(FakeRecognition.count).toBe(7)
-  expect(box).toHaveTextContent('Долго тихо — запись на паузе')
-  expect(within(box).getByRole('button', { name: '🎤 Продолжить' })).toBeInTheDocument()
+  expect(box).toHaveTextContent('Долго тихо — запись остановлена')
+  expect(within(box).getByRole('button', { name: '🎤 Дописать' })).toBeInTheDocument()
   expect(within(box).getByRole('textbox', { name: 'Текст диктовки' })).toHaveValue('Сорок шестой каналы')
   expect(calls.parse).toEqual([])
 })
@@ -211,7 +234,7 @@ test('«Пауза» — без перезапуска; долго тихо — 
 test('нет доступа к микрофону — без перезапуска, поле для текста', async () => {
   vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
   backend(() => HttpResponse.json(proposal))
-  await userEvent.click(await openPanel())
+  await startRecording()
   const rec = FakeRecognition.last!
   act(() => rec.onerror?.({ error: 'not-allowed' }))
   rec.silence()
@@ -219,12 +242,6 @@ test('нет доступа к микрофону — без перезапус�
   const box = screen.getByRole('region', { name: 'Диктовка' })
   expect(box).toHaveTextContent('Нет доступа к микрофону')
   expect(box).toHaveTextContent('микрофон на клавиатуре')
-  expect(within(box).getByRole('list', { name: 'Что сказать по порядку' })).toBeInTheDocument()
-})
-
-test('номера зубов для шпаргалки: цифрами и словами, «через 14 дней» — не зуб', () => {
-  expect([...teethSaid('36-й кариес, у 46 каналы')]).toEqual([36, 46])
-  expect([...teethSaid('Тридцать шестой зуб, сорок шестой — каналы, одиннадцатый')].sort()).toEqual([11, 36, 46])
-  expect(teethSaid('контроль через 14 дней').size).toBe(0)
-  expect(teethSaid('зуб 9, 51, 19').size).toBe(0)
+  expect(box).toHaveTextContent('Скажите зуб, что было и что сделали')
+  expect(within(box).getByRole('textbox', { name: 'Текст диктовки' })).toBeInTheDocument()
 })

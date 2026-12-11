@@ -13,14 +13,18 @@ export type DayMove = { appointment: Appointment; date: string; minutes: number;
 type Snapshot = { keys: { key: readonly unknown[]; before: Appointment[] | undefined }[] }
 
 /** Ключ кэша дня врача в сетке — с хвостами со вчера (overnight), как в SchedulePage. */
-export const dayGridKey = (date: string, doctorId: number) => ['appointments', date, doctorId, 'overnight'] as const
+export const dayGridKey = (date: string, doctorId: number): readonly unknown[] => ['appointments', date, doctorId, 'overnight']
+
+/** Ключ кэша дня врача в «Списке» (DayList) — без ночных хвостов. */
+export const dayListKey = (date: string, doctorId: number): readonly unknown[] => ['appointments', date, doctorId]
 
 /**
  * Перенос перетаскиванием в «Дне» — как в «Неделе» (useMove): блок сразу на новом месте, решает сервер.
  * Тот же врач — /reschedule, другой (колонка коллеги в «Все врачи») — /transfer, как в форме «Перенести»:
  * новому врачу придёт уведомление. Занято или приём успели изменить (409) — блок возвращается.
+ * {@code keyOf} — где в кэше день врача: сетка «Дня» (по умолчанию) или «Список» (dayListKey).
  */
-export function useDayMove(date: string) {
+export function useDayMove(date: string, keyOf: (date: string, doctorId: number) => readonly unknown[] = dayGridKey) {
   const client = useQueryClient()
   return useMutation<Appointment, ApiError, DayMove, Snapshot>({
     mutationFn: ({ appointment: a, date: day, minutes, doctorId }) => {
@@ -30,8 +34,8 @@ export function useDayMove(date: string) {
         : sendAppointmentAction(a.id, { kind: 'transfer', body: { ...body, doctorId } })
     },
     onMutate: async ({ appointment: a, date: day, minutes, doctorId }) => {
-      const source = dayGridKey(date, a.doctorId)
-      const target = dayGridKey(date, doctorId)
+      const source = keyOf(date, a.doctorId)
+      const target = keyOf(date, doctorId)
       // Автообновление раз в минуту не должно вернуть старое место поверх нового
       await client.cancelQueries({ queryKey: source })
       if (doctorId !== a.doctorId) await client.cancelQueries({ queryKey: target })

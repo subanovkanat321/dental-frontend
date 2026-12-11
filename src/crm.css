@@ -1039,6 +1039,18 @@ svg.photo-empty { overflow: hidden; }
 .day-list.wide .doctor-columns .row-button { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 2px 8px; padding: 10px; }
 .day-list.wide .doctor-columns .row .end { display: inline; }
 .day-list.wide .doctor-columns .row-sub { grid-column: 2 / -1; }
+/* «Список» на компьютере: перетащить приём мышью (useListDrag) — в свободное окно или в колонку коллеги */
+.day-list .row.can-drag { user-select: none; }
+.day-list .row.moving { opacity: .45; }
+.day-list.dragging, .day-list.dragging * { cursor: grabbing; }
+.day-list .row.free.drop-ok, .ui-v2 .day-list .row.free.drop-ok { border: 2px solid var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
+.day-list .row.free.drop-no, .doctor-day.drop-no { outline: 2px dashed var(--bad-ink); outline-offset: 2px; }
+.doctor-day.drop-ok { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: var(--radius); background: var(--accent-soft); }
+.list-drag-chip { position: fixed; z-index: 60; pointer-events: none; padding: 4px 10px; border-radius: 99px; background: var(--card); color: var(--hint);
+  border: 1px solid var(--separator); box-shadow: var(--shadow-md, 0 4px 16px rgb(15 42 48 / .14)); font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.list-drag-chip.ok { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+/* Ответ о переносе — внизу колонки дня, поверх списка: список не прыгает */
+.day-list > .day-drag-notice { position: fixed; left: calc(var(--db-left, 50vw) + var(--db-width, 0px) / 2); bottom: 16px; }
 /* «Список» на компьютере: все строки одной высоты — запись в две строки (имя; статус · услуга · заметки — с многоточием),
    свободное время и перерыв — по центру той же высоты */
 .day-list.wide .rows > .row { min-height: 64px; }
@@ -1977,14 +1989,19 @@ section.dictation { padding: 12px; border: 1px solid var(--separator); border-ra
 .dictation-row > input:not([type]), .dictation-row > input[aria-label^="Шаг"], .dictation-row > input[aria-label^="Пометка"] { flex: 1 1 140px; min-width: 0; }
 .dictation-row .dictation-tooth { flex: 0 0 3.5em; width: 3.5em; text-align: center; }
 /* Шпаргалка диктовки: крупно, чтобы врач почти читал; сказанное — ✓ и зелёным */
-.dictation-cheat { list-style: none; margin: 0; padding: 8px 10px; display: grid; gap: 6px; border-radius: var(--r-md); background: var(--sunken); font-size: 1rem; line-height: 1.35; }
-.dictation-cheat li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 8px; align-items: baseline; }
-.dictation-cheat b { font-weight: 600; }
-.dictation-cheat-n { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--card); color: var(--hint); font-weight: 600; font-size: .85rem; }
-.dictation-cheat li.done .dictation-cheat-n { background: var(--ok-bg); color: var(--ok-ink); }
-.dictation-cheat li.done > span:last-child { color: var(--hint); }
-.dictation-live { color: var(--bad-ink); font-weight: 600; }
-@media (max-width: 640px) { .dictation-cheat { font-size: .9rem; gap: 3px; padding: 6px 8px; } .dictation-live { font-size: .9rem; } }
+.dictation-hint { font-size: 1rem; line-height: 1.4; }
+.dictation-more summary { cursor: pointer; color: var(--primary-ink, var(--accent-ink)); font-size: .9rem; list-style: none; }
+.dictation-more summary::-webkit-details-marker { display: none; }
+.dictation-more summary span { display: inline-block; transition: transform 150ms ease-out; }
+.dictation-more[open] summary span { transform: rotate(90deg); }
+.dictation-more ul { margin: 6px 0 0; padding: 8px 10px; list-style: none; display: grid; gap: 4px; border-radius: var(--r-md); background: var(--sunken); font-size: .9rem; }
+.dictation-more b { font-weight: 600; }
+.dictation-go { min-height: 48px; padding-inline: 20px; font-size: 1rem; }
+.dictation-live { display: flex; align-items: center; gap: 8px; color: var(--bad-ink); font-weight: 600; }
+.dictation-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad-ink); animation: dictation-pulse 1.2s ease-in-out infinite; }
+@keyframes dictation-pulse { 50% { opacity: .25; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .dictation-dot { animation: none; } .dictation-more summary span { transition: none; } }
+@media (max-width: 640px) { .dictation-go { flex: 1 1 100%; } }
 
 /* «Продолжение лечения» в карточке приёма: что сделали в прошлый раз и что осталось по плану */
 .continue { display: grid; gap: 8px; }
@@ -3731,6 +3748,7 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .dx-prelim-toggle { flex: none; min-height: 28px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--card); color: var(--hint); font: inherit; font-size: .78rem; cursor: pointer; }
 .dx-prelim-toggle[aria-pressed="true"] { border-color: transparent; background: var(--wait-bg); color: var(--wait-ink); font-weight: 600; }
 .dx-search input { width: 100%; }
+.dx-words-link { justify-self: start; align-self: flex-start; margin-top: 4px; }
 .dx-list { display: grid; gap: 1px; margin-top: 4px; padding: 4px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
 .dx-group { padding: 6px 8px 2px; font-size: .75rem; font-weight: 600; color: var(--faint); }

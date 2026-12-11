@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { BotHealthAnswer } from './Anamnesis'
 import { appointment, me, renderApp, medTab, openMedicalTab } from '../test/fixtures'
 import { server } from '../test/server'
 
@@ -118,4 +119,29 @@ test('анкета ребёнка (V311 бэкенда): заголовок «А
   const group = screen.getByRole('group', { name: 'Ребёнок' })
   expect(within(group).getByRole('checkbox', { name: /Привычки: соска/ })).toBeInTheDocument()
   expect(within(screen.getByRole('group', { name: 'Вопросы' })).queryByRole('checkbox', { name: /Привычки/ })).toBeNull()
+})
+
+test('ответ пациента в боте «Что-то изменилось в здоровье?» (V435 бэкенда): «без изменений» — строкой, «есть изменения» — плашкой', () => {
+  const { rerender } = render(<BotHealthAnswer an={{ ...anamnesis, botAnswer: 'SAME', botAnsweredAt: '2026-12-10T05:00:00Z' }} />)
+  expect(screen.getByText(/Пациент подтвердил в боте 10 дек.*: в здоровье без изменений/)).toBeInTheDocument()
+  rerender(<BotHealthAnswer an={{ ...anamnesis, botAnswer: 'CHANGED', botAnsweredAt: '2026-12-10T05:00:00Z' }} />)
+  expect(screen.getByRole('note')).toHaveTextContent('в здоровье есть изменения')
+  rerender(<BotHealthAnswer an={anamnesis} />)
+  expect(screen.queryByRole('note')).toBeNull()
+  expect(screen.queryByText(/Пациент подтвердил/)).toBeNull()
+})
+
+test('карточка приёма: пациент ответил в боте «Да, изменилось» — пилюля «Здоровье изменилось», нажать — анкета', async () => {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('doctorId') === '1' ? [appointment(10, 1, '10:00', 'Бакыт М.')] : [])),
+    http.get('*/api/patients/:id/anamnesis', () => HttpResponse.json({ ...anamnesis, botAnswer: 'CHANGED', botAnsweredAt: '2026-12-10T05:00:00Z' })),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  await user.click(await within(panel).findByRole('button', { name: /Здоровье изменилось/ }))
+  const form = await screen.findByRole('form', { name: 'Анкета пациента' })
+  expect(within(form).getByText(/в здоровье есть изменения/)).toBeInTheDocument()
 })

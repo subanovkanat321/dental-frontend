@@ -26,6 +26,8 @@ import { canEditDoctor as canEdit, seesMoneyOf, seesAllMoney as seesAllMoneyOf, 
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { serviceLabel } from './lineLabel'
+import { canDrag } from './week/weekModel'
+import { doctorDropKey, freeDropKey, useListDrag, type ListDragBind } from './useListDrag'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -170,9 +172,14 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
   }, [order])
 
   const dayRef = useDayBottomBox()
+  // «Список» на компьютере: приём мышью — в свободное окно или в колонку коллеги (useListDrag), как в сетке «Дня»
+  const listDrag = useListDrag({ me, date, doctors: doctors.map((d) => ({ id: d.id, fullName: d.name })), enabled: Boolean(inToolbar) && !touch, columns })
+  const dropClass = (key: string) => (listDrag.target?.key === key ? (listDrag.target.allowed ? ' drop-ok' : ' drop-no') : '')
 
   return (
-    <div ref={dayRef} className={inToolbar ? 'day-list wide' : 'day-list'}>
+    <div ref={dayRef} className={`${inToolbar ? 'day-list wide' : 'day-list'}${listDrag.dragging ? ' dragging' : ''}`}>
+      {listDrag.notice}
+      {listDrag.chip}
       {!inToolbar && <>
       {/* Один день крупно: стрелки — на день назад и вперёд, нажать на дату — календарь, «Сегодня» — назад */}
       <div className="date-bar" role="group" aria-label="День">
@@ -213,7 +220,8 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
                   <ul className="rows">
                     {g.items.map((item) => item.kind === 'appointment'
                       ? <Row key={`a${item.a.id}`} a={item.a} me={me} color={g.doctor.color} paint={paintOf?.(item.a)} chair={item.chair} next={item.a === next} active={item.a.id === selectedId}
-                          canEdit={canEditDoctor(item.a.doctorId)} money={seesMoneyOf(me, item.a.doctorId)} onOpen={onOpen} onQuick={onQuick} swipe={swipe} />
+                          canEdit={canEditDoctor(item.a.doctorId)} money={seesMoneyOf(me, item.a.doctorId)} onOpen={onOpen} onQuick={onQuick} swipe={swipe}
+                          drag={listDrag.enabled && canDrag(item.a, me) ? listDrag.bind(item.a) : undefined} moving={listDrag.movingId === item.a.id} />
                       : item.kind === 'colleague' ? (
                         <li key={`c${item.at}`} className="row pause colleague" role="note" aria-label={`${timeOf(item.at)}–${timeOf(item.end)}: время ${item.name}`}>
                           <span className="time num">{timeOf(item.at)}</span>
@@ -228,6 +236,7 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
                         </li>
                       ) : (
                         <FreeRow key={`f${item.at}`} start={item.at} end={item.end} canEdit={canEditDoctor(item.doctorId)}
+                          drop={listDrag.enabled ? { doctorId: item.doctorId, cls: dropClass(freeDropKey(item.doctorId, item.at)) } : undefined}
                           doctor={many ? g.doctor.name : undefined} short={many && !inToolbar}
                           onPick={() => { hideHint(BOOK_HINT_KEY); onNew(item.doctorId, minutesOf(item.at)) }} />
                       ))}
@@ -238,7 +247,8 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
               )
               // «Все врачи» — у каждого врача свой блок; имя прилипает сверху при прокрутке
               return many ? (
-                <section key={g.doctor.id} className="doctor-day" aria-label={g.doctor.name}>
+                <section key={g.doctor.id} className={`doctor-day${dropClass(doctorDropKey(g.doctor.id))}`} aria-label={g.doctor.name}
+                  data-drop-doctor={listDrag.enabled ? g.doctor.id : undefined}>
                   <h3 className="doctor-day-head" title={g.doctor.name}>
                     <DoctorAvatar doc={{ id: g.doctor.id, fullName: g.doctor.name, photoUrl: g.doctor.photoUrl, artGender: g.doctor.artGender }} color={g.doctor.color} />
                     {onCalendar ? (
@@ -301,8 +311,10 @@ function useDayBottomBox() {
   return ref
 }
 
-function FreeRow({ start, end, canEdit, doctor, short = false, onPick }: {
+function FreeRow({ start, end, canEdit, doctor, short = false, onPick, drop }: {
   start: string
+  /** «Список» на компьютере: сюда можно отпустить перетаскиваемый приём (useListDrag) — врач окна и подсветка */
+  drop?: { doctorId: number; cls: string }
   end: string
   canEdit: boolean
   /** «Все врачи»: чьё окно (для чтения с экрана) */
@@ -312,9 +324,10 @@ function FreeRow({ start, end, canEdit, doctor, short = false, onPick }: {
   onPick: () => void
 }) {
   const text = <>{short ? 'до' : 'свободно до'} {timeOf(end)}</>
-  if (!canEdit) return <li className="row free readonly"><span className="time num">{timeOf(start)}</span><span className="hint">{text}</span></li>
+  const target = drop ? { 'data-drop-doctor': drop.doctorId, 'data-drop-at': start } : {}
+  if (!canEdit) return <li className={`row free readonly${drop?.cls ?? ''}`} {...target}><span className="time num">{timeOf(start)}</span><span className="hint">{text}</span></li>
   return (
-    <li className="row free">
+    <li className={`row free${drop?.cls ?? ''}`} {...target}>
       <button type="button" className="row-button" aria-label={`Свободно с ${timeOf(start)} до ${timeOf(end)}${doctor ? ` у врача ${doctor}` : ''}, записать`} onClick={onPick}>
         <span className="time num">{timeOf(start)}</span><span className="hint">{text}</span><span className="plus" aria-hidden="true">＋</span>
       </button>
@@ -328,8 +341,12 @@ function FreeRow({ start, end, canEdit, doctor, short = false, onPick }: {
  * Ошибка — под строкой. WhatsApp — только когда загружены настройки (подпись клиники и ссылка на бота).
  * Телефон (swipe): свайп вправо — то же напоминание, влево — «Приём состоялся» с «Вернуть» (useRowSwipe).
  */
-function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen, onQuick, swipe = false }: {
+function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen, onQuick, swipe = false, drag, moving = false }: {
   a: Appointment
+  /** «Список» на компьютере: тащить мышью к другому врачу или в свободное окно (useListDrag) */
+  drag?: ListDragBind
+  /** Его сейчас тащат или переносят */
+  moving?: boolean
   /** «Красить по врачу / услуге» — цвет заливки строки; статус остаётся словом */
   paint?: string
   me: Me
@@ -444,7 +461,8 @@ function Row({ a, me, color, paint, chair, next, active, canEdit, money, onOpen,
   const statusError = status.error
   return (
     <li ref={li} className={['row', `s-${s.kind}`, next ? 'next' : '', active ? 'active' : '', a.status === 'NO_SHOW' ? 'struck' : '', swipe ? 'swipe' : '', color ? 'doc' : '',
-      isShaky(a) ? 'shaky' : '', paint ? 'painted' : ''].filter(Boolean).join(' ')}
+      isShaky(a) ? 'shaky' : '', paint ? 'painted' : '', drag ? 'can-drag' : '', moving ? 'moving' : ''].filter(Boolean).join(' ')}
+      {...drag}
       style={color || paint ? { ...(color ? { '--doc': color } : {}), ...(paint ? { '--paint': paint } : {}) } as CSSProperties : undefined}>
       {swipe && canSwipeRemind && <span className="swipe-under swipe-right" aria-hidden="true">📲 {viaBot ? 'Telegram' : r.nowhere ? 'Напомнить' : 'WhatsApp'}</span>}
       {swipe && canSwipeDone && <span className="swipe-under swipe-left" aria-hidden="true">Состоялся ✔️</span>}
