@@ -199,6 +199,8 @@ test('клиника из одного врача: пустой список —
   expect(await screen.findByText('Пациентов пока нет')).toBeInTheDocument()
   expect(screen.getByText('Появятся с первой записью.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '＋ Добавить пациента' })).toBeInTheDocument()
+  // «Пациентов врача: 0» над пустым списком — лишнее: это уже сказано ниже (UX-проход 2026-12-11)
+  expect(screen.queryByText(/^Пациентов врача:/)).not.toBeInTheDocument()
 })
 
 /** Колонки компьютера: врач, «Долг / аванс», последний визит, следующая запись, метки (данные вымышленные). */

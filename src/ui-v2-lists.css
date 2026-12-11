@@ -32,6 +32,8 @@
 .ui-v2 :is(.chips-pick, .day-quick) .chip { min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--v2-r-pill); background: var(--sunken); color: var(--v2-ink); font-weight: 500; }
 .ui-v2 :is(.chips-pick, .day-quick) .chip:hover:not([aria-pressed=true]) { background: color-mix(in srgb, var(--sunken) 80%, var(--line-strong)); }
 .ui-v2 :is(.chips-pick, .day-quick) .chip[aria-pressed=true] { background: var(--accent-hover); color: var(--accent-text); font-weight: 600; }
+/* Телефон: чипы-фильтры — 40px под палец (было 34px, UX-проход 2026-12-11); компьютер — как был */
+@media (max-width: 640px) { .ui-v2 :is(.chips-pick, .day-quick) .chip { min-height: 40px; } }
 .ui-v2 .calm-flag { padding: 1px 9px; border-radius: var(--v2-r-pill); }
 
 /* ── Подписи групп («Сегодня…», «Просрочено», «Новые») — как в «Настройках» iOS ──────────────────────── */

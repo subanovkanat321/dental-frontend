@@ -200,8 +200,9 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
                   </Select>
                 </span>
                 {/* Сколько — только когда ищем или выбрали врача: «последние по визитам: 300» каждый день — шум. Число пациентов
-                    врача — в сводке над списком (PatientsToday, тот же фильтр); здесь — только пока её числа нет */}
-                {(recent.isPending || text || (doctorId != null && !counts.data?.all)) && (
+                    врача — в сводке над списком (PatientsToday, тот же фильтр); здесь — только пока её числа нет. Пустой список —
+                    без «Пациентов врача: 0»: это уже говорит пустое состояние ниже (UX-проход 2026-12-11) */}
+                {(recent.isPending || text || (doctorId != null && !counts.data?.all && sorted.length > 0)) && (
                   <span className="head-note">
                     {recent.isPending ? <><Spinner />Загрузка…</> : text ? `Найдено: ${sorted.length}${doctorId != null && extra.length ? ' — по всей клинике' : ''}` : `Пациентов врача: ${sorted.length}`}
                   </span>
