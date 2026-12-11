@@ -9,6 +9,12 @@
 .ask-review-who { display: grid; gap: 2px; min-width: 0; }
 .ask-review-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* «💬 Попросить отзыв у N пациентов» — тихая строка под расписанием, не в полосе срочного */
-.ask-review-line { display: block; margin: 12px auto 4px; font-size: 0.9rem; text-align: center; }
-/* Над «Пациенты → Оценки» (2026-12-02) — строкой слева, как остальные строки вкладки */
-.ratings .ask-review-line { margin: 0; text-align: left; }
+/* Плашка «⭐ Попросить отзыв» (2026-12-11, владелец: «сделай заметнее»): мягкий фон акцента, число справа */
+.ask-review-line { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 560px; margin: 0; padding: 10px 14px;
+  border: 1px solid var(--accent); border-radius: 16px; background: var(--accent-soft); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ask-review-line:hover { background: color-mix(in srgb, var(--accent-soft) 70%, var(--accent) 12%); }
+.ask-review-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ask-review-ico { font-size: 1.4rem; line-height: 1; }
+.ask-review-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.ask-review-text b { color: var(--accent-text); }
+.ask-review-go { flex: none; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
