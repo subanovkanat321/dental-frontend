@@ -31118,6 +31118,13 @@
           },
           "child" : {
             "type" : "boolean"
+          },
+          "botAnswer" : {
+            "type" : "string"
+          },
+          "botAnsweredAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
