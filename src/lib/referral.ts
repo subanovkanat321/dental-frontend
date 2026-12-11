@@ -31,3 +31,17 @@ export function dropInviteFromUrl(): void {
   const rest = q.toString()
   window.history.replaceState(window.history.state, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash)
 }
+
+/**
+ * «Не нашли свою клинику? Создайте сами» с tish.kg/ig: /start?new=1&city=Ош — сразу форма (поиск человек уже прошёл на
+ * /ig), город подставлен. Город — только буквы, пробел и дефис, до 40 знаков; иначе — нет.
+ */
+export function signupCityFromUrl(search = window.location.search): string | null {
+  const city = new URLSearchParams(search).get('city')?.trim() ?? ''
+  return /^[\p{L} -]{2,40}$/u.test(city) ? city : null
+}
+
+/** /start?new=1 — сразу форма «заполнить вручную», без шага «Найдите свою клинику». */
+export function manualFromUrl(search = window.location.search): boolean {
+  return new URLSearchParams(search).get('new') === '1'
+}

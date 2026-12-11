@@ -7419,6 +7419,33 @@
         }
       }
     },
+    "/web/signup/ig/{id}" : {
+      "post" : {
+        "tags" : [ "signup-controller" ],
+        "operationId" : "igClaim",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignupControllerIgClaim"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/signup/email/resume" : {
       "post" : {
         "tags" : [ "signup-controller" ],
@@ -19426,6 +19453,13 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -19436,6 +19470,27 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/ClinicLeadsMatch"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/signup/cities" : {
+      "get" : {
+        "tags" : [ "signup-controller" ],
+        "operationId" : "cities",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicLeadsCity"
                   }
                 }
               }
@@ -29055,6 +29110,10 @@
           "inviteOpenedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "igOpenedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
         "required" : [ "id", "solo" ]
@@ -34674,6 +34733,14 @@
           }
         },
         "required" : [ "alreadyInTish", "id" ]
+      },
+      "SignupControllerIgClaim" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ]
       },
       "SignupControllerResumeRequest" : {
         "properties" : {
@@ -41223,6 +41290,18 @@
           }
         },
         "required" : [ "secondsLeft", "state" ]
+      },
+      "ClinicLeadsCity" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "clinics" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clinics", "name" ]
       },
       "HomeSignsPage" : {
         "properties" : {

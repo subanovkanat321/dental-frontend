@@ -125,3 +125,34 @@ test('PDF: как есть, без миниатюры; «Фото зубов» �
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toMatchObject({ kind: 'OTHER', thumb: false })
 })
+
+test('«Удалить» — не под «📤 Отправить пациенту», а в «⋯» у подписи снимка, с подтверждением (UX-проход 2026-12-11)', async () => {
+  touchScreen(false)
+  const deleted: string[] = []
+  backend()
+  server.use(
+    http.get('*/api/patients/2/files', () => HttpResponse.json([
+      { id: 5, kind: 'XRAY', caption: 'Панорама', canDelete: true, sizeBytes: 3 },
+      { id: 6, kind: 'PHOTO', caption: 'Улыбка', canDelete: false, sizeBytes: 3 },
+    ] satisfies Schemas['PatientFilesView'][])),
+    http.get('*/api/patients/2/files/:id', () => new HttpResponse(new Uint8Array([1]), { headers: { 'Content-Type': 'image/jpeg' } })),
+    http.delete('*/api/patients/2/files/:id', ({ params }) => { deleted.push(String(params.id)); return new HttpResponse(null, { status: 204 }) }),
+  )
+  const block = renderFiles()
+  await within(block).findByText('Панорама')
+  expect(within(block).getAllByRole('button', { name: '📤 Отправить пациенту' })).toHaveLength(2)
+  expect(within(block).queryByRole('button', { name: 'Удалить' })).not.toBeInTheDocument()
+  // Нет права удалить — нет и «⋯»
+  expect(within(block).queryByRole('button', { name: 'Ещё: Улыбка' })).not.toBeInTheDocument()
+
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await userEvent.click(within(block).getByRole('button', { name: 'Ещё: Панорама' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /Удалить снимок/ }))
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Удалить снимок?'))
+  expect(deleted).toEqual([])
+
+  confirm.mockReturnValue(true)
+  await userEvent.click(within(block).getByRole('button', { name: 'Ещё: Панорама' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /Удалить снимок/ }))
+  await waitFor(() => expect(deleted).toEqual(['5']))
+})

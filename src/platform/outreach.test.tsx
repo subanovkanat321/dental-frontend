@@ -609,3 +609,21 @@ test('«Изменить» и «＋ Добавить клинику» — пол
   await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
   await waitFor(() => expect(put).toMatchObject({ clinicName: 'Тест-Дент', instagram: 'https://www.instagram.com/test.dent/?igsh=x' }))
 })
+
+test('tish.kg/ig: ссылка для Instagram с «Скопировать»; в карточке «открыли ссылку из Instagram · дата» и регистрация из Instagram', async () => {
+  leads = [
+    lead(7, 'Тест-Инстаграм', { igOpenedAt: '2026-12-11T08:00:00Z', inviteOpenedAt: '2026-12-11T08:00:05Z' }),
+    lead(8, 'Тест-Из-Ig-Подключена', { stage: 'TRIAL', clinicId: 9, igOpenedAt: '2026-12-10T08:00:00Z', inviteOpenedAt: '2026-12-10T08:00:05Z' }),
+  ]
+  server.use(http.get('*/api/platform/outreach', () => HttpResponse.json(outreach(leads))))
+  const user = await openTab()
+  const line = screen.getByLabelText('Ссылка для Instagram')
+  expect(within(line).getByRole('link', { name: 'tish.kg/ig' })).toHaveAttribute('href', '/ig')
+  await user.click(within(line).getByRole('button', { name: 'Скопировать' }))
+  expect(await navigator.clipboard.readText()).toBe('https://tish.kg/ig')
+  expect(await within(line).findByRole('button', { name: 'Скопировано' })).toBeInTheDocument()
+  const opened = screen.getByRole('listitem', { name: 'Клиника: Тест-Инстаграм' })
+  expect(opened).toHaveTextContent(/открыли ссылку из Instagram · 11/)
+  expect(opened).not.toHaveTextContent('открыли ссылку 11')
+  expect(screen.getByRole('listitem', { name: 'Клиника: Тест-Из-Ig-Подключена' })).toHaveTextContent('зарегистрировались по ссылке из Instagram (tish.kg/ig)')
+})

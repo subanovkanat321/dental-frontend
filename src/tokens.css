@@ -351,6 +351,10 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 @media (max-width: 380px) {
   html .segments.segments > button { padding-inline: 4px; font-size: .875rem; }
 }
+/* Телефон: пункт переключателя — под палец 44px, как кнопки (DESIGN.md; было 38px, UX-проход 2026-12-11). Компьютер — как был */
+@media (max-width: 640px) {
+  html .segments.segments > button { min-height: 44px; }
+}
 /*
  * Короткие вкладки (`.segments.tabs` до 4 пунктов: карточка пациента «Визиты · Медкарта · Деньги · Прочее», медкарта,
  * аккаунт) на телефоне — слово не рвётся посередине («Медкарт / а» на 390px, 2026-11-20): пункт шириной по своему тексту

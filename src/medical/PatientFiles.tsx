@@ -3,6 +3,7 @@ import { ask } from '../lib/confirm'
 import { useState, type DragEvent } from 'react'
 
 import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
+import { ActionMenu } from '../layout/ActionMenu'
 import { DateInput } from '../layout/DateInput'
 import { EmptyState } from '../layout/EmptyState'
 import { shortDate, todayIn } from '../lib/time'
@@ -151,14 +152,12 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
                 {isPdfView(f) ? <span className="file-pdf-icon" aria-hidden="true">PDF</span>
                   : <Thumb path={`/api/patients/${patientId}/files/${f.id}?thumb=true`} alt="" />}
               </button>
-              <span>{f.caption ?? kindName(f.kind)}</span>
+              <FileHead name={f.caption ?? kindName(f.kind) ?? 'Снимок'} onDelete={f.canDelete ? () => void ask('Удалить снимок?').then((ok) => ok && remove.mutate(f.id)) : undefined}
+                what="снимок" />
               <span className="hint">{f.takenOn ? shortDate(`${f.takenOn}T12:00:00Z`) : ''}{f.createdBy ? ` · ${f.createdBy}` : ''}</span>
               {f.postText && <PostTextCopy text={f.postText} />}
               {/* PDF — тоже: в бот файлом, по ссылке — карточка «Открыть PDF» */}
               <FileSend patientId={patientId} file={f} phone={phone} />
-              {f.canDelete && (
-                <button type="button" className="link danger-link" onClick={() => void ask('Удалить снимок?').then((ok) => ok && remove.mutate(f.id))}>Удалить</button>
-              )}
             </li>
           ))}
         </ul>
@@ -186,12 +185,10 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
                   <button type="button" className="file" onClick={() => void view(f)} aria-label="Открыть: до / после">
                     <Thumb path={`/api/patients/${patientId}/files/${f.id}?thumb=true`} alt="" />
                   </button>
-                  <span>До / после</span>
+                  <FileHead name="До / после" what="картинку"
+                    onDelete={f.canDelete ? () => void ask('Удалить картинку «до / после»?').then((ok) => ok && remove.mutate(f.id)) : undefined} />
                   <span className="hint">{f.takenOn ? shortDate(`${f.takenOn}T12:00:00Z`) : ''}{f.createdBy ? ` · ${f.createdBy}` : ''}</span>
                   {f.postText && <PostTextCopy text={f.postText} />}
-                  {f.canDelete && (
-                    <button type="button" className="link danger-link" onClick={() => void ask('Удалить картинку «до / после»?').then((ok) => ok && remove.mutate(f.id))}>Удалить</button>
-                  )}
                 </li>
               ))}
             </ul>
@@ -219,6 +216,23 @@ export function PostTextCopy({ text }: { text: string }) {
     <span className="post-copy">
       <button type="button" className="link" title={text} onClick={() => void copy()}>📋 Текст поста</button>
       {done && <span className="hint small" role="status"> {done}</span>}
+    </span>
+  )
+}
+
+/**
+ * Подпись снимка и «⋯» справа от неё: «Удалить» — в меню, с прежним подтверждением (UX-проход 2026-12-11, владелец:
+ * красная «Удалить» прямо под «📤 Отправить пациенту» — легко промахнуться пальцем). Отправка остаётся на виду.
+ * onDelete нет (нет прав) — «⋯» нет.
+ */
+function FileHead({ name, what, onDelete }: { name: string; what: string; onDelete?: () => void }) {
+  return (
+    <span className="file-head">
+      <span className="file-name">{name}</span>
+      {onDelete && (
+        <ActionMenu label={`Действия: ${name}`} buttonLabel={`Ещё: ${name}`} title={name} className="btn ghost file-more" content="⋯" caret={false} align="right"
+          items={[{ label: `Удалить ${what}`, icon: 'trash', danger: true, onSelect: onDelete }]} />
+      )}
     </span>
   )
 }

@@ -363,7 +363,7 @@ test('квитанция и акт: «Просмотр» в строке док�
   expect(asked).toEqual(expect.arrayContaining(['RECEIPT', 'ACT']))
 })
 
-test('строка плана «📤 Отдельно…» открывает то же окно, что в медкарте; «Куда» — выбор, если пациент и в боте, и с телефоном', async () => {
+test('строка плана «Как отправить…» открывает то же окно, что в медкарте; «Куда» — выбор, если пациент и в боте, и с телефоном', async () => {
   const a = done({ patient: { id: 10, fullName: 'Бакыт М.', phone: '996555123456', telegram: true } })
   const calls = backend(a, { memo: { ...MEMO, telegram: true } })
   server.use(
@@ -379,7 +379,7 @@ test('строка плана «📤 Отдельно…» открывает т
   expect(within(b).getByRole('button', { name: /^Отправить в WhatsApp · \d$/ })).toBeInTheDocument()
   expect(within(b).queryByRole('button', { name: 'или в WhatsApp' })).not.toBeInTheDocument()
 
-  await userEvent.click(within(b).getByRole('button', { name: 'Отправить план пациенту: куда и как' }))
+  await userEvent.click(within(b).getByRole('button', { name: 'Как отправить план…' }))
   const sheet = await screen.findByRole('dialog', { name: 'Отправить план пациенту' })
   expect(within(sheet).getByRole('radio', { name: 'Ссылкой с кнопками «Согласен» / «Есть вопрос»' })).toBeChecked()
   expect(within(sheet).getByRole('radio', { name: 'Картинкой (лист)' })).toBeInTheDocument()

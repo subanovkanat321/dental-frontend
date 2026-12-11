@@ -390,8 +390,27 @@ export type SignupClinic = Schemas['ClinicLeadsMatch']
  * «Найдите свою клинику»: до 8 клиник по названию или адресу (от 3 букв, латиница и кириллица). 422 — меньше 3 букв,
  * 429 — слишком часто с этого адреса. Запрос — в адресе (это название клиники, не личные данные).
  */
-export async function signupClinics(q: string): Promise<SignupClinic[]> {
-  return await webRequest<SignupClinic[]>('GET', '/web/signup/clinics?q=' + encodeURIComponent(q)) ?? []
+export async function signupClinics(q: string, city?: string | null): Promise<SignupClinic[]> {
+  const where = city ? '&city=' + encodeURIComponent(city) : ''
+  return await webRequest<SignupClinic[]>('GET', '/web/signup/clinics?q=' + encodeURIComponent(q) + where) ?? []
+}
+
+/** Город на шаге «Где ваша клиника?» (tish.kg/ig): название и сколько в нём клиник. */
+export type SignupCity = Schemas['ClinicLeadsCity']
+
+/** tish.kg/ig: города, где есть клиники из списка 2ГИС или уже подключённые (сначала большие). */
+export async function signupCities(): Promise<SignupCity[]> {
+  return await webRequest<SignupCity[]>('GET', '/web/signup/cities') ?? []
+}
+
+/**
+ * tish.kg/ig: нажали свою клинику — куда перейти (её личная ссылка /start?k=…&from=instagram). Код — только в ответе на
+ * это нажатие. 409 lead-in-tish — клиника уже в Tish, lead-gone — пропала из списка; 429 — слишком часто.
+ */
+export async function signupIgClaim(id: number): Promise<string> {
+  const claim = await webRequest<Schemas['SignupControllerIgClaim']>('POST', `/web/signup/ig/${id}`)
+  if (!claim) throw new ApiError(0, 'Нет связи с сервером')
+  return claim.url
 }
 
 /**

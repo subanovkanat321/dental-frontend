@@ -2644,6 +2644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/signup/ig/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["igClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/signup/email/resume": {
         parameters: {
             query?: never;
@@ -7700,6 +7716,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/signup/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/short/{code}": {
         parameters: {
             query?: never;
@@ -12635,6 +12667,8 @@ export interface components {
             inviteToken?: string;
             /** Format: date-time */
             inviteOpenedAt?: string;
+            /** Format: date-time */
+            igOpenedAt?: string;
         };
         ClinicOutreachTemplateRequest: {
             text?: string;
@@ -14867,6 +14901,9 @@ export interface components {
             city?: string;
             address?: string;
             alreadyInTish: boolean;
+        };
+        SignupControllerIgClaim: {
+            url: string;
         };
         SignupControllerResumeRequest: {
             email?: string;
@@ -17505,6 +17542,11 @@ export interface components {
             secondsLeft: number;
             link?: string;
             error?: string;
+        };
+        ClinicLeadsCity: {
+            name: string;
+            /** Format: int64 */
+            clinics: number;
         };
         HomeSignsPage: {
             /** @enum {string} */
@@ -27492,6 +27534,28 @@ export interface operations {
             };
         };
     };
+    igClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupControllerIgClaim"];
+                };
+            };
+        };
+    };
     emailResume: {
         parameters: {
             query?: never;
@@ -37017,6 +37081,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                city?: string;
             };
             header?: never;
             path?: never;
@@ -37031,6 +37096,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicLeadsMatch"][];
+                };
+            };
+        };
+    };
+    cities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicLeadsCity"][];
                 };
             };
         };
