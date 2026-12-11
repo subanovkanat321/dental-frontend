@@ -344,3 +344,19 @@
 .home-picked-note { flex-basis: 100%; color: var(--hint); font-size: .92rem; }
 #home-list-title:focus { outline: none; }
 #home-list-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+
+/* Подвал на тёмном фоне (2026-12-11): глубокий бирюзово-чёрный, свои токены внутри подвала — контакты, ссылки и строка
+   ИП читаются светлым по тёмному в светлой и тёмной теме. Акцент — светлее фирменного цвета (синий и детский вариант
+   главной тоже), чтобы значки были видны на тёмном */
+.home .home-footer { --text: #EAF4F3; --hint: rgba(234, 244, 243, .72); --faint: rgba(234, 244, 243, .58);
+  --separator: rgba(234, 244, 243, .14); --card: rgba(255, 255, 255, .05); --link: #FFFFFF;
+  --footer-accent: color-mix(in srgb, var(--accent) 55%, #FFFFFF);
+  margin-top: 56px; padding-top: 44px; border-top: 0; background: #0F2A30; color: var(--text); }
+:root[data-theme=dark] .home .home-footer { background: #081A1E; box-shadow: inset 0 1px 0 rgba(234, 244, 243, .08); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .home .home-footer { background: #081A1E;
+  box-shadow: inset 0 1px 0 rgba(234, 244, 243, .08); } }
+.home .home-footer .home-brand { color: var(--text) !important; }
+.home .home-footer .home-contacts svg { color: var(--footer-accent); }
+.home .home-footer .home-contacts a:hover { border-color: var(--footer-accent); background: rgba(255, 255, 255, .09); }
+.home .home-footer nav a:hover, .home .home-footer .home-legal a:hover { color: var(--link); }
+.home .home-footer a:focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 2px; }
