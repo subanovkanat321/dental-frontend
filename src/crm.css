@@ -150,7 +150,7 @@
 .appt-end { margin: 0; }
 .visit-link { display: block; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .visit-link:hover { color: var(--link); }
-.visit-note { display: block; font-size: .88rem; color: var(--hint); }
+span.visit-note { display: block; font-size: .88rem; color: var(--hint); }
 .visit-teeth { display: block; font-size: .92rem; color: var(--text); overflow-wrap: anywhere; }
 .visits li.struck .num { text-decoration: line-through; }
 /* Строка визита со значком «📋 Памятка и квитанция» справа; раскрытые документы — под строкой во всю ширину */
@@ -598,7 +598,9 @@ p.hours-off { margin: 4px 0 0; font-size: .9rem; }
 .chips-pick .chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 /* «Весь долг» и «Половина» под суммой доплаты (lib/DebtSumChips) — под палец */
 .debt-chips { margin: -2px 0 0; }
-.debt-chips .chip { min-height: 36px; padding: 0 12px; }
+.debt-chips .chip { min-height: 36px; padding: 0 12px; gap: .3em; }
+/* Телефон: «Весь долг · 6 000 сом» — под палец 44px (было 34px от общего .chips-pick в UI v2) */
+@media (max-width: 640px) { html .debt-chips.chips-pick .chip, html .pay-other-debt .chip { min-height: 44px; } }
 /* Долг пациента по другим визитам в форме оплаты (2026-12-10): строка, «＋ Принять и его» и «куда ляжет» */
 .pay-other-debt { display: grid; gap: 6px; justify-items: start; margin: 0; padding: 6px 10px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); font-size: .92rem; }
 .pay-other-debt p { margin: 0; }
@@ -3640,6 +3642,7 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .note-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .note-add .chip { cursor: pointer; border: 1px dashed var(--line-strong); background: var(--card); color: var(--hint); font: inherit; font-size: .82rem; min-height: 30px; padding: 0 10px; }
 .note-add .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
+@media (max-width: 640px) { .note-add .chip { min-height: 40px; padding: 0 12px; font-size: .88rem; } }
 .note-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .note-foot:empty { display: none; }
 .dictation-service { display: flex; gap: 8px; align-items: center; }

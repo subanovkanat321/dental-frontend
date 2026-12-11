@@ -178,6 +178,29 @@ test('фильтр по врачу: только его пациенты, сер
   expect(await screen.findByText('Нурлан К.')).toBeInTheDocument()
 })
 
+test('пусто у «своих» пациентов — всё равно «＋ Добавить пациента» и подсказка, где все пациенты клиники (2026-12-11)', async () => {
+  backend()
+  server.use(http.get('*/api/patients/recent', () => HttpResponse.json([])))
+  renderApp()
+  // Новый врач в клинике из двух врачей: по умолчанию — его пациенты, а их пока нет
+  expect(await screen.findByText('У этого врача пока не было пациентов')).toBeInTheDocument()
+  expect(screen.getByText(/Пациенты всей клиники — в «Чьи пациенты»/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '＋ Добавить пациента' }))
+  expect(await screen.findByRole('textbox', { name: /Имя/ })).toBeInTheDocument()
+})
+
+test('клиника из одного врача: пустой список — «Пациентов пока нет», без «у этого врача» и «Чьи пациенты»', async () => {
+  backend()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, doctors: me.doctors!.slice(0, 1) })),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+  )
+  renderApp()
+  expect(await screen.findByText('Пациентов пока нет')).toBeInTheDocument()
+  expect(screen.getByText('Появятся с первой записью.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '＋ Добавить пациента' })).toBeInTheDocument()
+})
+
 /** Колонки компьютера: врач, «Долг / аванс», последний визит, следующая запись, метки (данные вымышленные). */
 const wide: Row[] = [
   { id: 1, fullName: 'Бакыт М.', phone: '996555111222', telegram: true, lastVisit: '2026-01-10T04:00:00Z', doctorId: 2, debtSom: 3000, advanceSom: 0, tagIds: [] },

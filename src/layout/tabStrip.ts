@@ -46,5 +46,7 @@ export function useTabStrip(active: string) {
   }, [open, measure])
   /** «▾» нужна, когда вкладки не влезли в строку (или список уже раскрыт) */
   const overflow = open || more.start || more.end
-  return { ref, more, measure, open, toggle: () => setOpenFor((o) => (o === active ? null : active)), overflow }
+  // Нажали вкладку в раскрытом списке — список сворачивается, и когда это уже открытая вкладка (раньше оставался раскрытым
+  // поверх содержимого, закрыть — только «▴»; UX-проход 2026-12-11)
+  return { ref, more, measure, open, toggle: () => setOpenFor((o) => (o === active ? null : active)), close: () => setOpenFor(null), overflow }
 }

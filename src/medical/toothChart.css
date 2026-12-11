@@ -36,6 +36,16 @@
 .tooth-chart-card .chart-head h2 { min-width: 0; white-space: nowrap; }
 /* «＋ Ещё зуб» в карточке зуба — справа от номера: вернуться к карте и нажать ещё зубы */
 .tooth-editor-head .more-teeth { flex: none; align-self: flex-start; }
+/* Узкая карточка зуба (телефон, карточка приёма): схема с каналами ~150px и «＋ Ещё зуб» оставляли заголовку ~60px —
+   «Зуб 36 · на карте: лечится» рвался по слогам в столбик (UX-проход 2026-12-11). Тогда заголовок и кнопка — столбиком
+   справа от схемы */
+.tooth-editor { container-type: inline-size; }
+@container (max-width: 560px) {
+  .tooth-editor .tooth-editor-head { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 8px 12px; }
+  .tooth-editor .tooth-editor-head > .tooth-preview { grid-row: 1 / span 2; }
+  .tooth-editor .tooth-editor-head > div { grid-column: 2; }
+  .tooth-editor .tooth-editor-head .more-teeth { grid-column: 2; justify-self: start; }
+}
 .btn[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 
 /* Выбранные зубы: галочка у каждого */
@@ -44,6 +54,8 @@
   position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%;
   background: var(--accent); color: #FFFFFF; font-size: 10px; font-weight: 600; line-height: 14px; text-align: center;
 }
+/* Нижняя челюсть: номер сверху клетки — галочка внизу, иначе на узкой клетке телефона закрывала номер («3✓», 2026-12-11) */
+.tooth-check:has(+ .tooth-number) { top: auto; bottom: 2px; }
 .multi-panel { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--accent-soft); }
 .multi-panel h3 { margin: 0; font-size: 1rem; }
 .multi-panel .actions { display: flex; flex-wrap: wrap; gap: 8px; }

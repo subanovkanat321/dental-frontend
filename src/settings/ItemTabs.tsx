@@ -18,13 +18,13 @@ export function ItemTabs<T extends string>({ label, tabs, value, onChange }: {
   onChange: (tab: T) => void
 }) {
   const phone = useMedia('(max-width: 760px)')
-  const { ref, more, measure, open, toggle, overflow } = useTabStrip(value)
+  const { ref, more, measure, open, toggle, close, overflow } = useTabStrip(value)
   const id = useId()
   const list = (
     <div ref={phone ? ref : undefined} onScroll={phone ? measure : undefined} id={id} className="segments tabs item-tabs" role="tablist" aria-label={label}>
       {tabs.map(([key, title]) => (
         <button key={key} type="button" role="tab" aria-selected={value === key} aria-pressed={value === key}
-          onClick={() => onChange(key)}>{title}</button>
+          onClick={() => { close(); onChange(key) }}>{title}</button>
       ))}
     </div>
   )

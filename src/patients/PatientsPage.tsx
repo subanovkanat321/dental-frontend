@@ -232,10 +232,13 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'all' && !dupsOnly && !familiesOnly && recent.error && <p className="error">{recent.error.message}</p>}
         {tab === 'all' && !dupsOnly && !familiesOnly && recent.isSuccess && sorted.length === 0 && (
           <EmptyState fill title={text ? (remote.isFetching ? 'Ищем по всей клинике…' : `Никого не нашли по «${query.trim()}»`)
-            : balance === 'ADVANCE' ? 'Ни у кого нет аванса' : doctorId != null ? 'У этого врача пока не было пациентов' : 'Пациентов пока нет'}
+            : balance === 'ADVANCE' ? 'Ни у кого нет аванса' : doctorId != null && doctors.length > 1 ? 'У этого врача пока не было пациентов' : 'Пациентов пока нет'}
             /* UI v2 (черновик): у пустого списка — своя кнопка-«таблетка», верхняя «Новый пациент» тогда прячется (ui-v2.css) */
-            action={isUiV2() && !text && doctorId == null && !balance ? <button type="button" className="btn primary" onClick={() => setSelected('new')}>＋ Добавить пациента</button> : undefined}>
-            {text ? (remote.isFetching ? undefined : 'Попробуйте последние цифры телефона.') : balance ? undefined : doctorId == null ? 'Появятся с первой записью.' : undefined}
+            // и у пустого списка «моих» пациентов (новый врач, клиника из одного врача): верхнюю кнопку ui-v2.css прячет и тогда —
+            // без этой кнопки на телефоне добавить пациента было негде (UX-проход 2026-12-11)
+            action={isUiV2() && !text && !balance ? <button type="button" className="btn primary" onClick={() => setSelected('new')}>＋ Добавить пациента</button> : undefined}>
+            {text ? (remote.isFetching ? undefined : 'Попробуйте последние цифры телефона.') : balance ? undefined
+              : doctorId == null || doctors.length < 2 ? 'Появятся с первой записью.' : 'Появятся с первой записью. Пациенты всей клиники — в «Чьи пациенты».'}
           </EmptyState>
         )}
         {tab === 'all' && !dupsOnly && !familiesOnly && sorted.length > 0 && (

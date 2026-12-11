@@ -23,6 +23,11 @@
 .ui-v2 .segments button:hover:not([aria-pressed=true]):not(:disabled) { background: var(--sunken); }
 /* В белой карточке дорожка — серая подложка, иначе пропадает */
 .ui-v2 .card-block .segments, .ui-v2 .panel .segments { background: var(--sunken); box-shadow: none; }
+/* Телефон: много пунктов (`.wrap`: состояния зуба, способы оплаты) — сеткой в 2–3 ряда; дорожка-«таблетка» на несколько
+   рядов становилась овалом с обрезанными углами (UX-проход 2026-12-11) — у сетки углы как у раскрытых вкладок */
+@media (max-width: 760px) {
+  .ui-v2 .segments.wrap:has(> button:nth-child(4)) { border-radius: 22px; }
+}
 
 /* Пустое состояние: крупный мягкий значок, заголовок, 1–2 строки и кнопка-«таблетка» */
 .ui-v2 .empty-state:not(.compact) { gap: 12px; }

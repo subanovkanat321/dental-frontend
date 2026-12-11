@@ -104,7 +104,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
     { key: 'files', icon: '📷', full: 'Снимки и фото', short: 'Снимки' },
     { key: 'notes', icon: '📝', full: 'Заметки', short: 'Заметки' },
   ]
-  const { ref: stripRef, more, measure, open: tabsOpen, toggle: toggleTabs, overflow: tabsOverflow } = useTabStrip(tab)
+  const { ref: stripRef, more, measure, open: tabsOpen, toggle: toggleTabs, close: closeTabs, overflow: tabsOverflow } = useTabStrip(tab)
 
   return (
     <section className="schedule-main medical">
@@ -127,7 +127,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
           <div className="med-tabs-wrap tab-strip" data-more-start={(!tabsOpen && more.start) || undefined} data-more-end={(!tabsOpen && more.end) || undefined} data-open={tabsOpen || undefined}>
             <div ref={stripRef} onScroll={measure} id="med-tabs" className="segments tabs med-tabs" role="tablist" aria-label="Разделы медкарты">
               {tabs.map(({ key, icon, full, short, count }) => (
-                <button key={key} type="button" role="tab" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => setTab(key)}
+                <button key={key} type="button" role="tab" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => { closeTabs(); setTab(key) }}
                   aria-label={count ? `${full} · ${count}` : full} title={full}>
                   <span className="med-tab-icon" aria-hidden="true">{icon}</span>
                   <span className="med-tab-full">{full}</span><span className="med-tab-short" aria-hidden="true">{short}</span>
