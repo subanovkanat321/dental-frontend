@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 
 import { localPhone, OFFER, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
+import { homeSignupLink } from '../lib/referral'
 import { ClinicResults } from './ClinicResults'
 import { useDemoEnabled, type Links } from './web'
 import './homeClinics.css'
@@ -17,8 +18,6 @@ import './homeClinics.css'
 
 type Lang = 'ru' | 'ky'
 const IMG = `${import.meta.env.BASE_URL}about/`
-/** Регистрация клиники сама (src/signup): главное действие для клиники, как на /about. */
-const START = '/start?from=home'
 
 type Shot = { src: string; alt: string; w: number; h: number }
 const desk = (name: string, alt: string): Shot => ({ src: `${IMG}${name}.webp`, alt, w: 1600, h: 1000 })
@@ -198,6 +197,9 @@ function Img({ shot, className }: { shot: Shot; className?: string }) {
  */
 export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
   const t = TEXTS[lang]
+  // Регистрация клиники сама (src/signup): главное действие для клиники, как на /about. Метка from=home, а пришли из
+  // Instagram (ссылка tish.kg в шапке профиля) — from=instagram: «Платформа → Аналитика → Откуда пришли клиники»
+  const start = homeSignupLink('home')
   const demo = useDemoEnabled()
   const whatsapp = tishWhatsapp(t.waText, links.supportWhatsapp || undefined)
   const callPhone = links.supportPhone || TISH_PHONE
@@ -212,7 +214,7 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
           <p className="hc-lead">{t.lead}</p>
           <ul className="hc-facts">{t.facts.map((f) => <li key={f}><CheckIcon />{f}</li>)}</ul>
           <div className="hc-ctas">
-            <a className="home-btn home-btn-primary hc-big" href={START}>{OFFER}</a>
+            <a className="home-btn home-btn-primary hc-big" href={start}>{OFFER}</a>
             {demo && <a className="home-btn hc-big" href={DEMO_PATH}>{t.demo}</a>}
             <a className="hc-tour" href="/tour"><span className="hc-tour-ico" aria-hidden="true"><PlayIcon /></span>
               <span>{t.tour}<small>{t.tourSmall}</small></span></a>
@@ -237,7 +239,7 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
             ))}
           </ol>
           <div className="hc-how-foot">
-            <a className="home-btn home-btn-primary hc-big" href={START}>{OFFER}</a>
+            <a className="home-btn home-btn-primary hc-big" href={start}>{OFFER}</a>
             <p>{t.helpNote} <a href="/join#form">{t.helpLink}</a></p>
           </div>
         </div>
@@ -277,7 +279,7 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
           <h2 id="hc-final">{t.finalTitle}</h2>
           <p>{t.finalText}</p>
           <div className="hc-ctas hc-center">
-            <a className="home-btn home-btn-primary hc-big" href={START}>{OFFER}</a>
+            <a className="home-btn home-btn-primary hc-big" href={start}>{OFFER}</a>
             <a className="home-btn hc-big" href={whatsapp} target="_blank" rel="noopener noreferrer"><WaIcon />{t.whatsapp}</a>
             <a className="home-btn hc-big" href={`tel:+${callPhone}`}>{t.call} <span className="num">{localPhone(callPhone)}</span></a>
           </div>
@@ -294,7 +296,7 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
       {/* Телефон: внутри главы для клиник «Начать» всегда под пальцем; у последнего призыва — прячется */}
       <div className={`hc-sticky${shown ? ' shown' : ''}`} role="group" aria-label={t.stickyLabel} aria-hidden={!shown}>
         <a className="home-btn" href={whatsapp} target="_blank" rel="noopener noreferrer" tabIndex={shown ? 0 : -1}><WaIcon />WhatsApp</a>
-        <a className="home-btn home-btn-primary" href={START} tabIndex={shown ? 0 : -1}>{OFFER}</a>
+        <a className="home-btn home-btn-primary" href={start} tabIndex={shown ? 0 : -1}>{OFFER}</a>
       </div>
     </div>
   )

@@ -1,3 +1,5 @@
+import { inAppBrowser } from './inAppBrowser'
+
 /** Код ссылки-приглашения из адреса (?ref=…): латиница и цифры, иначе — нет. */
 export function refFromUrl(search = window.location.search): string | null {
   const ref = new URLSearchParams(search).get('ref')?.trim().toLowerCase() ?? ''
@@ -44,4 +46,31 @@ export function signupCityFromUrl(search = window.location.search): string | nul
 /** /start?new=1 — сразу форма «заполнить вручную», без шага «Найдите свою клинику». */
 export function manualFromUrl(search = window.location.search): boolean {
   return new URLSearchParams(search).get('new') === '1'
+}
+
+/**
+ * Пришли на сайт из Instagram (2026-12-11): в шапке профиля @tish.app.kg — просто tish.kg (владелец: главная ссылка —
+ * только tish.kg, не /ig), поэтому метки в адресе нет. Узнаём по двум признакам: адрес, откуда перешли
+ * (`document.referrer`: instagram.com, l.instagram.com — «прокладка» Instagram для внешних ссылок), или встроенный
+ * браузер Instagram (в userAgent — «Instagram»; Threads не считаем, у него своё имя). Адрес страницы не меняем.
+ */
+export function cameFromInstagram(
+  referrer: string = typeof document === 'undefined' ? '' : document.referrer,
+  ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+): boolean {
+  let host = ''
+  try {
+    host = referrer ? new URL(referrer).hostname.toLowerCase() : ''
+  } catch {
+    host = ''
+  }
+  return host === 'instagram.com' || host.endsWith('.instagram.com') || inAppBrowser(ua)?.app === 'Instagram'
+}
+
+/**
+ * Ссылка регистрации с главной tish.kg: пришли из Instagram — `/start?from=instagram` (в «Платформа → Аналитика →
+ * Откуда пришли клиники» — строкой Instagram), иначе — обычная метка места на главной.
+ */
+export function homeSignupLink(place: string): string {
+  return `/start?from=${cameFromInstagram() ? 'instagram' : place}`
 }

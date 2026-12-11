@@ -237,11 +237,11 @@ function RiskBlock({ a }: { a: Analytics }) {
 }
 
 /**
- * Откуда пришли клиники, зарегистрировавшиеся сами (V237): метка из ссылки /start?from=… — tish.kg/ig из шапки
- * Instagram даёт INSTAGRAM, «Тур по Tish» (/tour) — TOUR; NONE — без метки.
+ * Откуда пришли клиники, зарегистрировавшиеся сами (V237): метка из ссылки /start?from=… — INSTAGRAM: из Instagram
+ * (tish.kg/ig или главная tish.kg, открытая из Instagram — lib/referral.ts), «Тур по Tish» (/tour) — TOUR; NONE — без метки.
  */
 const SOURCE: Record<string, string> = {
-  INSTAGRAM: 'Instagram (tish.kg/ig)', REELS: 'рилсы', TWOGIS: '2ГИС', WHATSAPP: 'WhatsApp', QR: 'QR', TOUR: 'тур по Tish (tish.kg/tour)',
+  INSTAGRAM: 'Instagram', REELS: 'рилсы', TWOGIS: '2ГИС', WHATSAPP: 'WhatsApp', QR: 'QR', TOUR: 'тур по Tish (tish.kg/tour)',
   DEMO: 'из демо-клиники', HOME: 'главная tish.kg', NONE: 'без метки',
 }
 

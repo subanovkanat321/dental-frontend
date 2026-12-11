@@ -79,7 +79,7 @@ test('владелец: аналитика платформы — сводка, 
   expect(screen.getByRole('table', { name: 'Клиники в зоне риска' })).toHaveTextContent('Приёмов меньше на 83%')
   expect(screen.getByRole('list', { name: 'Шаги воронки' })).toHaveTextContent('Руководитель пришёл по ссылке1 · 50%')
   // Откуда пришли клиники, зарегистрировавшиеся сами: tish.kg/ig из шапки Instagram — отдельной строкой
-  expect(screen.getByText(/откуда пришли: Instagram \(tish\.kg\/ig\) — 2, без метки — 1\./)).toBeInTheDocument()
+  expect(screen.getByText(/откуда пришли: Instagram — 2, без метки — 1\./)).toBeInTheDocument()
   expect(screen.getByRole('table', { name: 'Клиники по городам' })).toHaveTextContent('Талас')
   expect(screen.getByRole('region', { name: 'Использование функций' })).toHaveTextContent('25%')
   expect(screen.getByRole('region', { name: 'Использование функций' })).toHaveTextContent('ИИ записал: 4')
