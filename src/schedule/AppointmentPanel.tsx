@@ -528,7 +528,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {(clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED' && (
         <section className="appt-visit" aria-label="Приём">
           {clinical && <ContinueTreatment appointment={a} open={visitTools && a.status === 'SCHEDULED'} onMedical={medical} />}
-          {/* Чек-лист приёма (V374): врач, его ассистент и руководитель; пункты «по данным» Tish отмечает сам */}
+          {/* Чек-лист приёма (V374): только если клиника включила его (V410, иначе сервер отдаёт пустой список — блока нет) */}
           {canEdit && visitTools && clinical && a.patient.id != null && <VisitChecklist appointment={a} />}
           {doctorView && servicesBlock}
           {/* Регистратуре заметку сервер не отдаёт (403) — не спрашиваем */}

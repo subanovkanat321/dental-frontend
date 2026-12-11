@@ -33048,6 +33048,9 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "enabled" : {
+            "type" : "boolean"
           }
         }
       },
@@ -33079,9 +33082,12 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "enabled" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "auto", "manual" ]
+        "required" : [ "auto", "enabled", "manual" ]
       },
       "ReviewSettingsControllerReviewTimingView" : {
         "properties" : {
