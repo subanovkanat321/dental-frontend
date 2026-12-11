@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 
 import { Festive } from '../lib/Festive'
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
-import { ClinicPicker } from './ClinicPicker'
+import { ClinicPicker, type PickState } from './ClinicPicker'
+import { PICK_TEXTS, ratingLine, type Reason } from '../lib/pick'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
 import { legalLine, localPhone, OFFER_I18N, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { homeSignupLink } from '../lib/referral'
@@ -29,6 +30,7 @@ const TEXTS = {
     search: 'Клиника, врач, адрес или услуга', find: 'Найти', cities: 'Город', allCities: 'Все города',
     prices: 'Цены', allFilters: 'Все фильтры и клиники', from: (n: string) => `от ${n} сом`,
     list: 'Клиники', book: 'Записаться', telegram: 'В Telegram', more: 'Врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
+    picked: 'Подобрано', reset: 'Сбросить', why: 'Почему здесь',
     clinic: 'Стоматология', more_doctors: (n: number) => `ещё ${n}`,
     nothing: 'Ничего не нашлось — попробуйте другое слово или город.', showAll: 'Показать все клиники',
     empty: 'Клиники скоро появятся здесь.', error: 'Не удалось загрузить список — обновите страницу через минуту.', loading: 'Загрузка…',
@@ -54,6 +56,7 @@ const TEXTS = {
     search: 'Клиника, дарыгер, дарек же кызмат', find: 'Издөө', cities: 'Шаар', allCities: 'Бардык шаарлар',
     prices: 'Баалар', allFilters: 'Бардык чыпкалар жана клиникалар', from: (n: string) => `${n} сомдон`,
     list: 'Клиникалар', book: 'Жазылуу', telegram: 'Telegram’да', more: 'Дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
+    picked: 'Тандалды', reset: 'Тазалоо', why: 'Эмне үчүн бул жерде',
     clinic: 'Стоматология', more_doctors: (n: number) => `дагы ${n}`,
     nothing: 'Эч нерсе табылган жок — башка сөз же шаар менен издеңиз.', showAll: 'Бардык клиникаларды көрсөтүү',
     empty: 'Клиникалар жакында ушул жерде болот.', error: 'Тизме жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.', loading: 'Жүктөлүүдө…',
@@ -79,6 +82,7 @@ const TEXTS = {
     search: 'Clinic, dentist, address or service', find: 'Search', cities: 'City', allCities: 'All cities',
     prices: 'Prices', allFilters: 'All filters and clinics', from: (n: string) => `from ${n} som`,
     list: 'Clinics', book: 'Book', telegram: 'In Telegram', more: 'Dentists, services and prices', map: 'On the map', doctors: 'Dentists',
+    picked: 'Picked for you', reset: 'Reset', why: 'Why it’s here',
     clinic: 'Dental clinic', more_doctors: (n: number) => `${n} more`,
     nothing: 'Nothing found — try another word or city.', showAll: 'Show all clinics',
     empty: 'Clinics will appear here soon.', error: 'Couldn’t load the list — please refresh in a minute.', loading: 'Loading…',
@@ -137,11 +141,20 @@ export function Home() {
   // Поиск понимает и услуги («удаление», «чистка», «тиш жулдуруу»), как каталог /clinics (2026-12-01, владелец: главное — на
   // главной, просто); нашлась услуга — у клиники цена «от», такие клиники выше, дешевле — первыми
   const filter = useClinicFilter(list, base, { searchFrom: 0, matches: (c, q) => searchClinic(base(c), c.services, q).match })
-  const rows = filter.shown.map((c, index) => {
-    const hits = filter.query.trim() ? sortedHits(searchClinic(base(c), c.services, filter.query).hits) : []
-    return { c, index, hits, price: fromPrice(hits) }
-  })
-  if (rows.some((r) => r.hits.length > 0)) {
+  // «Подобрать клинику» не рисует своих карточек (2026-12-11, владелец: «почему клиники дублируются?»): выбрали кнопку,
+  // услугу или описали, что беспокоит, — этот же список в порядке подборки, у карточек «почему здесь»; поиск сверху
+  // сужает и его. Ничего не выбрано — обычный список (город и поиск — useClinicFilter)
+  const [pick, setPick] = useState<PickState | null>(null)
+  const picked = pick?.active ? pick : null
+  const hitsOf = (c: DirectoryClinic) => filter.query.trim() ? sortedHits(searchClinic(base(c), c.services, filter.query).hits) : []
+  const rows: Row[] = picked
+    ? picked.rows.filter(({ c }) => !filter.query.trim() || searchClinic(base(c), c.services, filter.query).match)
+      .map(({ c, reasons, book }, index) => ({ c, index, hits: hitsOf(c), price: null, reasons, book }))
+    : filter.shown.map((c, index) => {
+      const hits = hitsOf(c)
+      return { c, index, hits, price: fromPrice(hits) }
+    })
+  if (!picked && rows.some((r) => r.hits.length > 0)) {
     rows.sort((a, b) => Number(b.hits.length > 0) - Number(a.hits.length > 0)
       || (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER) || a.index - b.index)
   }
@@ -152,18 +165,25 @@ export function Home() {
   }, [])
   const popular = [...topics].filter((p) => p.count > 0).sort((a, b) => b.count - a.count).slice(0, 4)
   const results = useRef<HTMLElement>(null)
+  const listTitle = useRef<HTMLHeadingElement>(null)
+  /** К списку клиник: плавно (без анимации, если её выключили в системе) и фокус на заголовок — читалка прочтёт «Клиники N». */
+  const toList = () => {
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    results.current?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    listTitle.current?.focus({ preventScroll: true })
+  }
   // «Найти» — фильтр и так живой; кнопка закрывает клавиатуру телефона и показывает список
   const find = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     ;(document.activeElement as HTMLElement | null)?.blur?.()
-    results.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    toList()
   }
-  const reset = () => { filter.setQuery(''); filter.setCity('') }
+  const reset = () => { filter.setQuery(''); filter.setCity(''); pick?.reset() }
   /** «Записаться» в примере: пример не настоящий — плавно к списку клиник с подсказкой, куда нажать. */
   const [pickHint, setPickHint] = useState(false)
   const showClinics = () => {
     setPickHint(true)
-    results.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    toList()
   }
   const inApp = inAppBrowser()
   // Шапка: прокрутили больше 24px — линия и мягкая тень под ней; разделы ниже первого экрана плавно проявляются
@@ -232,7 +252,8 @@ export function Home() {
         {/* «Подобрать клинику» (2026-12-02): город крупно, «опишите, что беспокоит», «дешевле всего», «лучшая оценка»… с «почему здесь» */}
         {Array.isArray(clinics) && clinics.length > 1 && (
           <div className="home-wrap">
-            <ClinicPicker clinics={clinics} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity} />
+            <ClinicPicker clinics={clinics} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
+              host={{ onPick: setPick, onShow: toList }} />
           </div>
         )}
 
@@ -241,22 +262,29 @@ export function Home() {
 
         <section className="home-wrap home-list" ref={results} aria-labelledby="home-list-title" aria-busy={clinics === null}>
           <div className="home-list-head">
-            <h2 id="home-list-title">{t.list}{Array.isArray(clinics) && clinics.length > 0 && <span className="home-count">{filter.shown.length}</span>}</h2>
+            <h2 id="home-list-title" ref={listTitle} tabIndex={-1}>{t.list}{Array.isArray(clinics) && clinics.length > 0 && <span className="home-count">{rows.length}</span>}</h2>
             <a className="home-all-filters" href="/clinics">{t.allFilters} →</a>
           </div>
+          {picked && (
+            <div className="home-picked" role="status">
+              <p>{t.picked}{picked.chosen && <>: <strong>{picked.chosen}</strong></>}</p>
+              <button type="button" className="home-btn" onClick={picked.reset}>{t.reset}</button>
+              {picked.relaxText && <p className="home-picked-note">{picked.relaxText}</p>}
+            </div>
+          )}
           {pickHint && <p className="home-pick-hint" role="status">👇 {t.preview.hint}</p>}
           {clinics === 'error' ? <p className="home-message">{t.error}</p> : clinics === null ? (
             <div className="home-grid" role="status" aria-label={t.loading}>
               {[0, 1, 2].map((i) => <div key={i} className="home-card home-skeleton" aria-hidden="true" />)}
             </div>
-          ) : clinics.length === 0 ? <p className="home-message">{t.empty}</p> : filter.shown.length === 0 ? (
+          ) : clinics.length === 0 ? <p className="home-message">{t.empty}</p> : rows.length === 0 ? (
             <div className="home-message">
               <p>{t.nothing}</p>
               <button type="button" className="home-btn" onClick={reset}>{t.showAll}</button>
             </div>
           ) : (
             <div className="home-grid">
-              {rows.map(({ c, hits }) => <ClinicCard key={c.pageUrl} c={c} t={t} lang={lang} inApp={inApp} hits={hits} />)}
+              {rows.map(({ c, hits, reasons, book }) => <ClinicCard key={c.pageUrl} c={c} t={t} lang={lang} inApp={inApp} hits={hits} reasons={reasons} book={book} />)}
             </div>
           )}
         </section>
@@ -319,6 +347,9 @@ export function Home() {
 
 type Texts = (typeof TEXTS)[Lang]
 
+/** Строка списка: клиника, найденные услуги по поиску; из подборки — «почему здесь» и ссылка на запись (окно «Свободно сегодня»). */
+type Row = { c: DirectoryClinic; index: number; hits: CatalogService[]; price: number | null; reasons?: Reason[]; book?: string }
+
 /**
  * Связь с Tish в подвале (2026-12-04, владелец: «снизу нету данных меня»): не просто кнопки, а сами контакты — номер
  * WhatsApp, «Позвонить» с номером, Instagram @tish.app.kg, Telegram поддержки и канал. Номера и Telegram — из «Сведений о
@@ -343,14 +374,21 @@ function TishContacts({ t, links }: { t: Texts; links: Links }) {
   )
 }
 
-/** Карточка клиники: буква-аватар, название, адрес, врачи метками, «Записаться». */
-function ClinicCard({ c, t, lang, inApp, hits = [] }: { c: DirectoryClinic; t: Texts; lang: Lang; inApp: boolean; hits?: CatalogService[] }) {
+/**
+ * Карточка клиники: буква-аватар, название, адрес, оценка «★ 5,0 по 18 проверенным отзывам» и «✓ Проверена Tish» одной строкой,
+ * врачи метками, «Записаться». Из подборки — вместо строки оценки «почему здесь» (оценка — среди причин).
+ */
+function ClinicCard({ c, t, lang, inApp, hits = [], reasons, book }: {
+  c: DirectoryClinic; t: Texts; lang: Lang; inApp: boolean; hits?: CatalogService[]; reasons?: Reason[]; book?: string
+}) {
   const name = c.name || t.clinic
   const address = withCity(c.address, c.city ? cityName(c.city, lang) : c.city)
   const shown = c.doctors.slice(0, DOCTOR_TAGS)
   const rest = c.doctors.length - shown.length
   // Instagram и похожие: t.me там часто не открывает Telegram — сразу tg://
   const telegram = c.telegramUrl ? (inApp && tgLink(c.telegramUrl)) || c.telegramUrl : null
+  const rating = ratingLine(c.rating, lang)
+  const why: Reason[] = reasons ?? (rating ? [{ text: rating }] : [])
   return (
     <article className="home-card">
       <div className="home-card-head">
@@ -366,6 +404,12 @@ function ClinicCard({ c, t, lang, inApp, hits = [] }: { c: DirectoryClinic; t: T
           <a className="home-card-more" href={c.pageUrl}>{t.more} →</a>
         </div>
       </div>
+      {(why.length > 0 || c.verified) && (
+        <ul className={reasons ? 'home-why picked' : 'home-why'} aria-label={reasons ? t.why : undefined}>
+          {why.map((r) => <li key={r.text} className={r.main ? 'main' : undefined}>{r.text}</li>)}
+          {c.verified && <li className="ok">{PICK_TEXTS[lang].verified}</li>}
+        </ul>
+      )}
       {/* Нашлась услуга по поиску — она с ценой «от» (из прайса клиники) */}
       {hits.length > 0 && (
         <ul className="home-hits">
@@ -386,7 +430,7 @@ function ClinicCard({ c, t, lang, inApp, hits = [] }: { c: DirectoryClinic; t: T
         </ul>
       )}
       <div className="home-card-actions">
-        <a className="home-btn home-btn-primary" href={c.bookingUrl ?? c.pageUrl}>{t.book}</a>
+        <a className="home-btn home-btn-primary" href={book ?? c.bookingUrl ?? c.pageUrl}>{t.book}</a>
         {telegram && <a className="home-btn" href={telegram} target={telegram.startsWith('tg:') ? undefined : '_blank'} rel="noopener noreferrer">{t.telegram}</a>}
       </div>
     </article>

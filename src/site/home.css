@@ -322,3 +322,25 @@
 /* Липкие кнопки главы для клиник (телефон) не закрывают подвал */
 @media (max-width: 759px) { .home:has(.hc-sticky) .home-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } }
 .home-legal .legal-entity { flex-basis: 100%; color: var(--hint); font-size: .8rem; }
+
+/*
+ * Оценка на карточке клиники и «почему здесь» из «Подобрать клинику» (2026-12-11, владелец: «почему клиники дублируются?» —
+ * у подборки больше нет своих карточек, её строки — здесь). Без подборки — одна строка: «★ 5,0 по 18 проверенным отзывам ·
+ * ✓ Проверена Tish»; из подборки — столбиком с галочками, главная причина полужирная.
+ */
+.home-why { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; color: var(--hint); font-size: .92rem; }
+.home-why li.ok { color: var(--status-ok); }
+.home-why.picked { display: grid; gap: 3px; }
+.home-why.picked li { position: relative; padding-left: 20px; }
+.home-why.picked li::before { content: '✓'; content: '✓' / ''; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+.home-why.picked li.main { color: var(--text); font-weight: 600; }
+.home-why.picked li.ok { padding-left: 0; }
+.home-why.picked li.ok::before { content: none; }
+/* Что подобрано — над списком, рядом «Сбросить»: видно, почему порядок другой, и вернуть обычный — одним нажатием */
+.home-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 10px 10px 16px; border-radius: 16px;
+  background: var(--accent-soft); color: var(--text); }
+.home-picked > p:first-child { flex: 1 1 200px; min-width: 0; }
+.home-picked .home-btn { min-height: 44px; }
+.home-picked-note { flex-basis: 100%; color: var(--hint); font-size: .92rem; }
+#home-list-title:focus { outline: none; }
+#home-list-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }

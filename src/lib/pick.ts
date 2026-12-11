@@ -176,6 +176,18 @@ export const PICK_TEXTS = {
   },
 }
 
+/**
+ * Оценка клиники строкой: «★ 5,0 по 18 проверенным отзывам», меньше {@link FEW_REVIEWS} — «★ 4,6 · мало отзывов (5)»;
+ * оценок нет — null. Та же строка в подборке и на карточке клиники главной.
+ */
+export function ratingLine(rating: PickClinic['rating'], lang: Lang): string | null {
+  const avg = rating?.average
+  const count = rating?.count ?? 0
+  if (avg == null || count <= 0) return null
+  const t = PICK_TEXTS[lang]
+  return count < FEW_REVIEWS ? t.few(avg, count) : t.rating(avg, count)
+}
+
 /** Почему клиника в подборке: главная причина (выделена) и ещё одна-две. */
 export type Reason = { text: string; main?: boolean }
 
@@ -269,9 +281,8 @@ export function pickClinics<C extends PickClinic>(input: PickInput<C>): PickRow<
     const priceText = r.price != null && priceLabel
       ? t.price(priceLabel, r.price) + (prices.length > 1 && r.price === minPrice ? `, ${atMin === 1 ? t.cheapest(where) : t.cheapestTie(where)}` : '')
       : null
-    const count = r.c.rating?.count ?? 0
     const ratingText = r.score != null && r.c.rating?.average != null
-      ? (count < FEW_REVIEWS ? t.few(r.c.rating.average, count) : t.rating(r.c.rating.average, count))
+      ? ratingLine(r.c.rating, lang)!
         + (preset === 'rating' && i === 0 && rows.length > 1 && r.score === topScore ? ` — ${t.best(where)}` : '')
       : null
     const main = ((): string | null => {

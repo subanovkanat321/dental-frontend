@@ -4,7 +4,7 @@ import type { Schemas } from '../api/client'
 import { cityName } from '../lib/clinicSearch'
 import { CONCERN_EXAMPLES, matchConcern, type ConcernMatch } from '../lib/concern'
 import { useNearMe } from '../lib/nearMe'
-import { catalogLink, cityIn, PICK_TEXTS, pickRelaxed, presetAvailable, PRESETS, TOPIC_LABELS, topicLabel as label, type FreeSlot, type PresetKey, type Relaxed } from '../lib/pick'
+import { catalogLink, cityIn, PICK_TEXTS, pickRelaxed, presetAvailable, PRESETS, TOPIC_LABELS, topicLabel as label, type FreeSlot, type PresetKey, type Reason, type Relaxed } from '../lib/pick'
 import { plural } from '../lib/plural'
 import { todayIn } from '../lib/time'
 import { Cheapest } from './Cheapest'
@@ -106,6 +106,21 @@ const TEXTS = {
   },
 }
 
+/**
+ * Подборка для страницы, у которой свой список клиник (главная tish.kg, 2026-12-11, владелец: «почему клиники дублируются?»):
+ * блок не рисует свои карточки, а отдаёт порядок, «почему здесь» и ссылку на запись — список страницы показывает их
+ * у своих карточек. active — выбрана кнопка, услуга или понят текст; иначе список страницы — в своём обычном порядке.
+ */
+export type PickState = {
+  active: boolean
+  rows: { c: DirectoryClinic; reasons: Reason[]; book: string }[]
+  /** что выбрано: «Кариес и пломба · 💸 Дешевле всего» */
+  chosen: string
+  /** условие ослабили — почему список шире, чем просили */
+  relaxText: string | null
+  reset: () => void
+}
+
 /** Ответ POST /web/concern — тема по тексту от ИИ (если включено на сервере). */
 type ConcernAnswer = Schemas['ConcernControllerAnswer']
 
@@ -115,14 +130,16 @@ type ConcernAnswer = Schemas['ConcernControllerAnswer']
  * поняли и ИИ включён на сервере), чипы услуг, кнопки «Дешевле всего», «Лучшая оценка», «Ближе всего», «Свободно сегодня»,
  * «Вечером», «В выходные», «Рассрочка», «Детский врач», языки — и у каждой клиники «почему здесь» (lib/pick.ts). С услугой
  * — «Где дешевле» по серверным ценам страниц /prices. Город общий со списком ниже: его выбирает родитель (useClinicFilter).
+ * С host (главная) своих карточек нет: подборку показывает список страницы, «Посмотреть клиники» — host.onShow.
  */
-export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
+export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host }: {
   clinics: DirectoryClinic[]
   topics: PriceTopic[]
   lang: Lang
   city: string
   cities: { city: string; count: number }[]
   onCity: (city: string) => void
+  host?: { onPick: (pick: PickState) => void; onShow: () => void }
 }) {
   const t = TEXTS[lang]
   const p = PICK_TEXTS[lang]
@@ -149,7 +166,10 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
     el.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
     el.focus({ preventScroll: true })
   }, [jump])
-  const reveal = () => { setOpen(true); setJump((n) => n + 1) }
+  const reveal = () => {
+    if (host) host.onShow()
+    else { setOpen(true); setJump((n) => n + 1) }
+  }
   // Выбрали услугу — опускаем к «Что важнее», выбрали «что важнее» — к «Нашли N · Посмотреть клиники» (владелец,
   // 2026-12-04: «нажали кнопку — чуть опустим на следующий шаг»). Следующий шаг — по центру экрана, без прыжка к самому низу
   const presetsRef = useRef<HTMLDivElement>(null)
@@ -271,6 +291,21 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
   })(relaxed)
   // Что выбрано — строкой над подборкой: после прокрутки видно, под что она
   const chosen = [topicLabel, preset && `${PRESET_ICON[preset]} ${presetName}`].filter(Boolean).join(' · ')
+  const bookUrl = (c: DirectoryClinic, slot: FreeSlot | null) => (preset === 'today' && slot?.bookingUrl) || c.bookingUrl || `${c.pageUrl}#book`
+
+  // Подборка — странице со своим списком: только когда что-то поменялось (ключ); последняя версия — в ref (пишем в эффекте)
+  const hostPick: PickState | null = host ? {
+    active: Boolean(busy || matched), chosen: chosen || (matched ? label(matched.topic, lang) : ''), relaxText, reset,
+    rows: rows.map(({ c, reasons, free: slot }) => ({ c, reasons, book: bookUrl(c, slot) })),
+  } : null
+  const pickKey = hostPick ? JSON.stringify([hostPick.active, hostPick.chosen, relaxText,
+    hostPick.rows.map((r) => [r.c.pageUrl, r.book, r.reasons.map((x) => x.text)])]) : ''
+  const latestPick = useRef<PickState | null>(null)
+  useEffect(() => { latestPick.current = hostPick })
+  const onPick = host?.onPick
+  useEffect(() => {
+    if (onPick && latestPick.current) onPick(latestPick.current)
+  }, [pickKey, onPick])
 
   return (
     <section className="finder" aria-labelledby="finder-title">
@@ -373,7 +408,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
           {rows.length > 0 && <button type="button" className="finder-show" onClick={reveal}>{t.show(rows.length)}</button>}
         </div>
 
-        {showList && (
+        {showList && !host && (
           <div className="finder-results" ref={resultsRef} tabIndex={-1} aria-labelledby="finder-count">
             <p className="finder-count" id="finder-count">
               {rows.length ? t.results(rows.length) : t.none}{chosen && <span className="finder-chosen"> · {chosen}</span>}
@@ -392,7 +427,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity }: {
                       {c.address && <p className="finder-address">{relaxed === 'city' && c.city ? `${cityName(c.city, lang)}, ` : ''}{c.address}</p>}
                     </div>
                     <div className="finder-card-actions">
-                      <a className="finder-book" href={(preset === 'today' && slot?.bookingUrl) || c.bookingUrl || `${c.pageUrl}#book`}>{t.book}</a>
+                      <a className="finder-book" href={bookUrl(c, slot)}>{t.book}</a>
                       <a className="finder-ghost" href={c.pageUrl}>{t.more}</a>
                     </div>
                   </li>
