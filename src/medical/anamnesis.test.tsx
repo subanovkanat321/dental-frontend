@@ -130,3 +130,18 @@ test('ответ пациента в боте «Что-то изменилось
   expect(screen.queryByRole('note')).toBeNull()
   expect(screen.queryByText(/Пациент подтвердил/)).toBeNull()
 })
+
+test('карточка приёма: пациент ответил в боте «Да, изменилось» — пилюля «Здоровье изменилось», нажать — анкета', async () => {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('doctorId') === '1' ? [appointment(10, 1, '10:00', 'Бакыт М.')] : [])),
+    http.get('*/api/patients/:id/anamnesis', () => HttpResponse.json({ ...anamnesis, botAnswer: 'CHANGED', botAnsweredAt: '2026-12-10T05:00:00Z' })),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  await user.click(await within(panel).findByRole('button', { name: /Здоровье изменилось/ }))
+  const form = await screen.findByRole('form', { name: 'Анкета пациента' })
+  expect(within(form).getByText(/в здоровье есть изменения/)).toBeInTheDocument()
+})
