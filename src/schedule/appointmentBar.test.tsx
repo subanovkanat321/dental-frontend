@@ -57,19 +57,42 @@ test('телефон: следующий шаг — внизу закреплё�
   expect(sent[0]).toMatchObject({ status: 'DONE' })
 })
 
-test('телефон: «⋯» внизу — перенести, задача, лаборатория, показать пациенту; «Перенести» открывает форму', async () => {
+test('телефон: «🗓️ Перенести» — кнопкой под статусом, в «⋯» его нет (задача, лаборатория, показать пациенту); нажали — форма', async () => {
   phoneScreen(true)
   backend()
   const panel = renderPanel(currentVisit(), meArrivals)
   const bar = within(panel).getByRole('toolbar', { name: 'Действия с приёмом' })
   expect(within(bar).getByRole('button', { name: 'Пришёл' })).toBeInTheDocument()
-  // Кнопки «Перенести» внизу ленты на телефоне нет — она в «⋯»
-  expect(within(panel).queryByRole('button', { name: /^Перенести/ })).not.toBeInTheDocument()
+  // Вторые действия статуса — на виду (2026-12-11, владелец: «незаметно прячутся под три точки»)
+  const second = within(panel).getByRole('group', { name: 'Другие действия' })
+  expect(within(second).getAllByRole('button').map((b) => b.textContent)).toEqual(['Перенести или передать врачу'])
   await userEvent.click(within(bar).getByRole('button', { name: 'Ещё действия' }))
-  expect(screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-label')?.textContent)).toEqual(
-    expect.arrayContaining(['Перенести или передать врачу', 'Новая задача', 'Заказ в лабораторию', 'Показать пациенту']))
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Перенести или передать врачу' }))
+  const labels = screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-label')?.textContent)
+  expect(labels).toEqual(expect.arrayContaining(['Новая задача', 'Заказ в лабораторию', 'Показать пациенту']))
+  expect(labels.some((l) => l?.startsWith('Перенести'))).toBe(false)
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(within(second).getByRole('button', { name: 'Перенести или передать врачу' }))
   expect(panel.querySelector('.appt-move')).not.toBeNull()
+  // Форма открыта — строки кнопок нет (одно место, без двух «Перенести»)
+  expect(within(panel).queryByRole('group', { name: 'Другие действия' })).not.toBeInTheDocument()
+})
+
+test('телефон, заявка: внизу «Подтвердить», под статусом «🗓️ Другое время / врач» и «Отклонить» (окно с причиной); номер — позвонить', async () => {
+  phoneScreen(true)
+  backend()
+  const panel = renderPanel({ ...base, status: 'REQUESTED', startAt: new Date(Date.now() + 86_400_000).toISOString(), endAt: new Date(Date.now() + 86_400_000 + 1_800_000).toISOString() })
+  const bar = within(panel).getByRole('toolbar', { name: 'Действия с приёмом' })
+  expect(within(bar).getByRole('button', { name: 'Подтвердить' })).toBeInTheDocument()
+  const second = within(panel).getByRole('group', { name: 'Другие действия' })
+  expect(within(second).getAllByRole('button').map((b) => b.textContent)).toEqual(['Другое время / врач', 'Отклонить'])
+  // Позвонить — номер пациента на виду, под именем
+  expect(within(panel).getByRole('link', { name: /^Позвонить/ })).toBeInTheDocument()
+  await userEvent.click(within(bar).getByRole('button', { name: 'Ещё действия' }))
+  const labels = screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-label')?.textContent)
+  expect(labels.some((l) => l?.startsWith('Перенести') || l === 'Отклонить')).toBe(false)
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(within(second).getByRole('button', { name: 'Отклонить' }))
+  expect(await screen.findByText(/Отклонить заявку\?/)).toBeInTheDocument()
 })
 
 test('телефон, приход не отмечают (по умолчанию): внизу «Приём состоялся», рядом ссылка «🚷 Неявка» и «⋯»', async () => {

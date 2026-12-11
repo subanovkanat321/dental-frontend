@@ -339,8 +339,11 @@ function Unpaid({ a, onPay, primary, qr }: { a: Appointment; onPay?: () => void;
         <>
           {/* Всё про оплату — в одном месте (2026-11-21): «Принять оплату» (вся сумма, частями, в долг — в форме),
               под ней — без оплаты: «Бесплатно» и «Оплачено заранее» */}
-          {onPay && <button type="button" className={primary ? 'btn primary' : 'btn'} data-pay-main disabled={action.isPending} onClick={onPay}><span aria-hidden="true">💰</span> Принять оплату</button>}
-          {qr}
+          {/* «Принять оплату» и «QR на оплату» — одной строкой (на узком экране переносятся сами) */}
+          <div className="payment-unpaid-actions">
+            {onPay && <button type="button" className={primary ? 'btn primary' : 'btn'} data-pay-main disabled={action.isPending} onClick={onPay}><span aria-hidden="true">💰</span> Принять оплату</button>}
+            {qr}
+          </div>
           <span className="payment-unpaid-links">
             <span className="hint small">Без оплаты:</span>
             <button type="button" className="link" disabled={action.isPending} onClick={free}>Бесплатно</button>
