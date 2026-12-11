@@ -80,6 +80,12 @@
 .arch-quick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; max-width: 560px; }
 .arch-quick-label { color: var(--hint); font-size: .85rem; margin-right: 2px; }
 .arch-quick .source-chip { min-height: 36px; }
+/* Телефон: «Быстро: …» — от левого края, ровными строками (по центру переносилось рвано: 3 + 3 со сдвигом, UX-проход
+   2026-12-11), чипы — 40px под палец */
+@media (max-width: 640px) {
+  .arch-quick { justify-self: stretch; justify-content: flex-start; max-width: none; }
+  .arch-quick .source-chip { min-height: 40px; }
+}
 .arch-count { margin: 0; color: var(--hint); font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .arch-count b { color: var(--text); }
 

@@ -367,8 +367,10 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
         })}
         {available.PLAN && row({
           item: 'PLAN', icon: '🦷', title: 'План лечения', name: '🦷 План лечения', sub: `осталось этапов: ${planLeft.length} · ссылкой с «Согласен»`,
-          // Отдельно картинкой, PDF или со сроком и ценами «до» — то же окно, что в медкарте
-          act: <button type="button" className="btn small send-act-btn" aria-label="Отправить план пациенту: куда и как" onClick={() => setPlanSheet(true)}>📤 Отдельно…</button>,
+          // Отдельно картинкой, PDF или со сроком и ценами «до» — то же окно, что в медкарте. Было «📤 Отдельно…» — непонятно,
+          // что за кнопка (UX-проход 2026-12-11): подпись говорит, что откроется выбор, как отправить. «план» видно из строки —
+          // на кнопке его нет (на телефоне иначе сжимает строку), в имени для скринридера — есть
+          act: <button type="button" className="btn small send-act-btn" aria-label="Как отправить план…" onClick={() => setPlanSheet(true)}>Как отправить…</button>,
         })}
       </ul>
       {combined && reachable && referral?.on && (
