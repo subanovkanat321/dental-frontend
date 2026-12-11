@@ -10,12 +10,16 @@ import { EditButton } from '../layout/EditButton'
  * (раньше только в «Изменить данные», и пустое в карточке не показывалось). По нему — «Касса →
  * Аналитика → Откуда пациенты».
  */
-export function SourceLine({ patient: p, canEdit, compact = false, admin = false }: {
+export function SourceLine({ patient: p, canEdit, compact = false, admin = false, startOpen = false, onClose }: {
   patient: Schemas['PatientView']
   canEdit: boolean
   compact?: boolean
   /** Админ клиники — может сразу добавить свой вариант («＋ Свой вариант»), не уходя в «Настройки» */
   admin?: boolean
+  /** Сразу варианты (карточка приёма: «⋯ → Откуда узнал о клинике») */
+  startOpen?: boolean
+  /** «свернуть» у открытой сразу строки — убрать её совсем (пустой строки на карточке приёма нет) */
+  onClose?: () => void
 }) {
   const client = useQueryClient()
   const sources = useSources()
@@ -26,7 +30,7 @@ export function SourceLine({ patient: p, canEdit, compact = false, admin = false
     })),
     onSuccess: () => { for (const key of ['patients', 'patient-card', 'appointments', 'appointment', 'sources']) void client.invalidateQueries({ queryKey: [key] }) },
   })
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
   const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   // Новый вариант: создаём в списке клиники («Настройки → Привлечение пациентов → Откуда узнают») и сразу выбираем пациенту
@@ -53,7 +57,7 @@ export function SourceLine({ patient: p, canEdit, compact = false, admin = false
         {chosen && <strong>{sourceText(sources.data, p.sourceId)}</strong>}
         {canEdit && (chosen || compact) && (
           chosen && !open ? <EditButton label="Изменить, откуда узнал" aria-expanded={false} onClick={() => setOpen(true)} />
-            : <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'свернуть' : 'выбрать'}</button>
+            : <button type="button" className="link" aria-expanded={open} onClick={() => (open && onClose ? onClose() : setOpen(!open))}>{open ? 'свернуть' : 'выбрать'}</button>
         )}
         {!chosen && !canEdit && <strong>Не указано</strong>}
       </div>

@@ -159,7 +159,7 @@ test('оплата технику: «⋯ → Оплатить технику…�
   expect(await within(group).findByText(/оплачено/)).toBeInTheDocument()
 })
 
-test('карточка приёма: «＋ В лабораторию» — пациент, врач и примерка (этот приём впереди) уже выбраны', async () => {
+test('карточка приёма: «⋯ → Заказ в лабораторию» — пациент, врач и примерка (этот приём впереди) уже выбраны', async () => {
   const visit = appointment(10, 1, '15:00', 'Бакыт Тестов')
   const calls = backend([])
   server.use(
@@ -169,7 +169,8 @@ test('карточка приёма: «＋ В лабораторию» — па�
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт Тестов/ }))
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ В лабораторию' }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Заказ в лабораторию/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   expect(dialog).toHaveTextContent('Пациент: Бакыт Тестов')
   await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
@@ -193,9 +194,9 @@ test('карточка приёма: приём уже отметили сост
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт Тестов/ }))
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  // Врачу на состоявшемся приёме «＋ В лабораторию» — в «О записи»
-  await userEvent.click(await within(panel).findByRole('button', { name: /О записи/ }))
-  await userEvent.click(await within(panel).findByRole('button', { name: '＋ В лабораторию' }))
+  // «Заказ в лабораторию» — в «⋯» карточки (2026-12-11)
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Заказ в лабораторию/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   // Будущих записей нет — не список из одного варианта, а подсказка, как назначить примерку
   expect(await within(dialog).findByText(/У пациента нет будущих записей/)).toBeInTheDocument()

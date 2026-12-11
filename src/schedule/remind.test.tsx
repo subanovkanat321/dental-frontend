@@ -158,7 +158,7 @@ test('заметка о приёме у прошедшего приёма — с
   expect(saved).toEqual({ note: 'Пломба 36, контроль через полгода' })
 })
 
-test('карточка приёма: «Откуда узнал» — строкой у услуги, врач отмечает прямо в приёме', async () => {
+test('карточка приёма: «Откуда узнал» не выбран — «⋯ → Откуда узнал о клинике», варианты сразу, врач отмечает прямо в приёме', async () => {
   backend(appointment(10, 1, '23:30', 'Бакыт М.'))
   let saved: Record<string, unknown> | null = null
   server.use(http.put('*/api/patients/:id', async ({ request }) => {
@@ -168,9 +168,11 @@ test('карточка приёма: «Откуда узнал» — строк�
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  const source = await within(panel).findByRole('group', { name: 'Откуда узнал о клинике' })
-  // В приёме варианты свёрнуты, чтобы не сдвигать кнопки приёма: «выбрать» — раскрыть
-  await userEvent.click(within(source).getByRole('button', { name: 'выбрать' }))
+  // Пустой строки на карточке нет (2026-12-11) — пункт в «⋯»
+  expect(within(panel).queryByRole('group', { name: 'Откуда узнал о клинике' })).not.toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Откуда узнал о клинике/ }))
+  const source = within(panel).getByRole('group', { name: 'Откуда узнал о клинике' })
   await userEvent.click(within(source).getByRole('button', { name: '📱 Instagram' }))
   await waitForSlow(() => expect(saved).toMatchObject({ fullName: 'Бакыт М.', sourceId: expect.any(Number) }))
 })

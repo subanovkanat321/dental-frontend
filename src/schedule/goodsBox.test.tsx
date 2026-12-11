@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -72,5 +72,19 @@ test('товаров для продажи нет — подсказка, где
   const user = userEvent.setup()
   render(<QueryClientProvider client={new QueryClient()}><GoodsBox appointment={a} /></QueryClientProvider>)
   await user.click(await screen.findByRole('button', { name: '＋ Товар' }))
+  expect(await screen.findByRole('note')).toHaveTextContent('вкладка «Товары»')
+})
+
+test('карточка приёма (2026-12-11): без своей ссылки «＋ Товар» и без продаж — пусто; «⋯ → Продать товар» открывает форму', async () => {
+  server.use(
+    http.get('*/api/appointments/41/goods', () => HttpResponse.json([])),
+    http.get('*/api/appointments/41/goods/options', () => HttpResponse.json([])),
+  )
+  const client = new QueryClient()
+  const { rerender } = render(<QueryClientProvider client={client}><GoodsBox appointment={a} addLink={false} adding={false} onAdding={() => {}} /></QueryClientProvider>)
+  await waitFor(() => expect(client.getQueryData(['goods-sales', 41])).toEqual([]))
+  expect(screen.queryByRole('button', { name: '＋ Товар' })).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Товары')).not.toBeInTheDocument()
+  rerender(<QueryClientProvider client={client}><GoodsBox appointment={a} addLink={false} adding onAdding={() => {}} /></QueryClientProvider>)
   expect(await screen.findByRole('note')).toHaveTextContent('вкладка «Товары»')
 })

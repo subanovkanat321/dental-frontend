@@ -121,8 +121,8 @@ test('админ клиники запись не удаляет — тольк�
   renderApp()
   const panel = await open(/Бакыт М\./)
   expect(statusMenu(panel)).toBeInTheDocument()
-  // «⋯» с «Удалить запись» — только у владельца Tish
-  expect(within(panel).queryByRole('button', { name: 'Ещё действия' })).toBeNull()
+  // «Удалить запись» в «⋯» — только у владельца Tish
+  expect(await cardMenu(panel)).not.toContain('Удалить запись')
 })
 
 test('состоялся: «Записать на следующий визит» — «Новая запись» на того же пациента через неделю', async () => {
@@ -224,25 +224,59 @@ test('до начала приёма — без заметки и материа
   expect(panel).toHaveClass('panel-full')
 })
 
-test('до приёма «＋ Промокод» — своей строкой под «＋ Комментарий»; «＋ Предоплата · ＋ В лист ожидания» — строкой ссылок, без свёрнутого «Ещё»', async () => {
+/** Подписи пунктов «⋯» карточки приёма (открывает меню). */
+const cardMenu = async (panel: HTMLElement) => {
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  return screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-label')?.textContent)
+}
+
+test('только главное (2026-12-11): пустых «＋ Комментарий / Промокод / Предоплата / В лист ожидания / Задача / Метка» на карточке нет — они в «⋯ → Добавить»', async () => {
   backend(appointment(11, 1, '23:59', 'Айгуль С.', { version: 1 }))
   server.use(http.get('*/api/waitlist', () => HttpResponse.json([])))
   renderApp()
   const panel = await open(/Айгуль С\./)
-  // Промокод (2026-11-20, владелец) — не в строке с комментарием: у состоявшегося приёма он в оплате, рядом со скидкой
-  expect(within(panel).getByRole('button', { name: '＋ Промокод' }).parentElement).not.toContainElement(within(panel).getByRole('button', { name: '＋ Комментарий' }))
-  expect(within(panel).queryByRole('button', { name: /^Ещё ·|^Ещё$/ })).not.toBeInTheDocument()
-  expect(within(panel).queryByRole('region', { name: 'Ещё' })).not.toBeInTheDocument()
-  const deposit = within(panel).getByRole('button', { name: '＋ Предоплата' })
-  const waitlist = await within(panel).findByRole('button', { name: '＋ В лист ожидания' })
-  expect(deposit.parentElement).toContainElement(waitlist)
-  await userEvent.click(deposit)
+  for (const name of [/＋ Комментарий/, /＋ Промокод/, /＋ Предоплата/, /＋ В лист ожидания/, /＋ Задача/, /＋ В лабораторию/, /＋ Метка/, /Изменить метки/, /^📖$/]) {
+    expect(within(panel).queryByRole('button', { name })).not.toBeInTheDocument()
+  }
+  expect(within(panel).queryByRole('group', { name: 'Откуда узнал о клинике' })).not.toBeInTheDocument()
+  expect(await cardMenu(panel)).toEqual(expect.arrayContaining(['Новая задача', 'Заказ в лабораторию', 'Показать пациенту',
+    'Комментарий к записи', 'Промокод', 'Попросить предоплату', 'В лист ожидания', 'Метки пациента', 'Откуда узнал о клинике']))
+  // Каждое действие — в одном месте: пункт меню не повторяется
+  const labels = screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-label')?.textContent)
+  expect(new Set(labels).size).toBe(labels.length)
+  // «Попросить предоплату» — форма внизу карточки; «Отмена» — формы нет, пункт снова в «⋯»
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Попросить предоплату/ }))
   expect(within(panel).getByRole('group', { name: 'Предоплата' })).toBeInTheDocument()
-  expect(within(panel).queryByRole('button', { name: '＋ Предоплата' })).not.toBeInTheDocument()
   await userEvent.click(within(within(panel).getByRole('group', { name: 'Предоплата' })).getByRole('button', { name: 'Отмена' }))
-  expect(within(panel).getByRole('button', { name: '＋ Предоплата' })).toBeInTheDocument()
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ В лист ожидания' }))
+  expect(within(panel).queryByRole('group', { name: 'Предоплата' })).not.toBeInTheDocument()
+  await cardMenu(panel)
+  await userEvent.click(screen.getByRole('menuitem', { name: /^В лист ожидания/ }))
   expect(await within(panel).findByRole('form', { name: 'В лист ожидания' })).toBeInTheDocument()
+  // «Комментарий к записи» и «Откуда узнал» — формы по месту, сразу с вариантами
+  await cardMenu(panel)
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Комментарий к записи/ }))
+  expect(within(panel).getByRole('form', { name: 'Комментарий к записи' })).toBeInTheDocument()
+  await cardMenu(panel)
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Откуда узнал о клинике/ }))
+  expect(within(panel).getByRole('group', { name: 'Откуда узнал о клинике' })).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: 'свернуть' })).toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: 'свернуть' }))
+  expect(within(panel).queryByRole('group', { name: 'Откуда узнал о клинике' })).not.toBeInTheDocument()
+})
+
+test('заполненное видно на карточке строкой с ✎, а в «⋯» его «Добавить» уже нет', async () => {
+  backend(appointment(12, 1, '23:59', 'Нурлан К.', { version: 1, promoCode: 'OSEN5', comment: 'Боится уколов',
+    patient: { id: 4, fullName: 'Нурлан К.', phone: '996700000044', telegram: true, sourceId: 1 } }))
+  server.use(http.get('*/api/patient-sources', () => HttpResponse.json([{ id: 1, emoji: '📱', title: 'Instagram' }])))
+  renderApp()
+  const panel = await open(/Нурлан К\./)
+  expect(within(panel).getByText('🎟 OSEN5')).toBeInTheDocument()
+  expect(within(panel).getByText('Боится уколов')).toBeInTheDocument()
+  expect(within(panel).getByRole('group', { name: 'Откуда узнал о клинике' })).toHaveTextContent('Instagram')
+  const labels = await cardMenu(panel)
+  expect(labels).not.toContain('Промокод')
+  expect(labels).not.toContain('Комментарий к записи')
+  expect(labels).not.toContain('Откуда узнал о клинике')
 })
 
 test('промокод уже задан — виден сразу, с карандашом «Изменить промокод»', async () => {
