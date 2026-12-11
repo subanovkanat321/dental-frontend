@@ -11,6 +11,7 @@ import { SiteHeader } from './SiteHeader'
 import { doctorPath } from './doctorPath'
 import { educationItems } from './doctorEducation'
 import { servicePrice } from './doctorPrice'
+import { UnitNote } from './PriceHonesty'
 import type { FreeWindow } from './FreeToday'
 import { childrenBadge, openState, openText, siteColorSuffix } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
@@ -29,7 +30,7 @@ const TEXTS = {
   ru: {
     back: 'Назад', loading: 'Загрузка…', error: 'Не удалось загрузить страницу — обновите её через минуту.',
     gone: 'Врач не найден — возможно, он больше не принимает в этой клинике.', toClinic: 'Все врачи клиники', toCatalog: 'Все клиники',
-    book: 'Записаться к врачу', bookShort: 'Записаться', bookTg: 'Записаться в Telegram', experience: (n: number) => `Опыт ${n} ${years(n)}`,
+    book: 'Записаться к врачу', bookShort: 'Записаться', bookTg: 'Записаться в Telegram', bookSite: 'Записаться на сайте клиники', experience: (n: number) => `Опыт ${n} ${years(n)}`,
     languages: 'Приём на языках', about: 'О враче', education: 'Образование и сертификаты', services: 'Услуги и цены', min: 'мин',
     from: (n: string) => `от ${n} сом`, free: 'бесплатно', noPrice: 'по консультации', clinic: 'Клиника', dentist: 'Стоматолог', methods: 'Методики',
     bookTitle: 'Запись к врачу', bookSub: 'Онлайн, без звонков — выберите время, останется имя и телефон.', nearest: 'Ближайшее свободное время',
@@ -41,7 +42,7 @@ const TEXTS = {
   ky: {
     back: 'Артка', loading: 'Жүктөлүүдө…', error: 'Барак жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.',
     gone: 'Дарыгер табылган жок — балким, ал бул клиникада кабыл албай калган.', toClinic: 'Клиниканын бардык дарыгерлери', toCatalog: 'Бардык клиникалар',
-    book: 'Дарыгерге жазылуу', bookShort: 'Жазылуу', bookTg: 'Telegram аркылуу жазылуу', experience: (n: number) => `Тажрыйбасы ${n} жыл`,
+    book: 'Дарыгерге жазылуу', bookShort: 'Жазылуу', bookTg: 'Telegram аркылуу жазылуу', bookSite: 'Клиниканын сайтында жазылуу', experience: (n: number) => `Тажрыйбасы ${n} жыл`,
     languages: 'Кабыл алуу тилдери', about: 'Дарыгер жөнүндө', education: 'Билими жана сертификаттары', services: 'Кызматтар жана баалар', min: 'мүн.',
     from: (n: string) => `${n} сомдон баштап`, free: 'акысыз', noPrice: 'консультацияда', clinic: 'Клиника', dentist: 'Тиш дарыгери', methods: 'Ыкмалар',
     bookTitle: 'Дарыгерге жазылуу', bookSub: 'Онлайн, чалбай эле — убакытты тандаңыз, атыңыз жана телефонуңуз гана калат.', nearest: 'Жакынкы бош убакыт',
@@ -53,7 +54,7 @@ const TEXTS = {
   en: {
     back: 'Back', loading: 'Loading…', error: 'Couldn’t load the page — please refresh in a minute.',
     gone: 'Dentist not found — they may no longer work at this clinic.', toClinic: 'All the clinic’s dentists', toCatalog: 'All clinics',
-    book: 'Book with this dentist', bookShort: 'Book', bookTg: 'Book in Telegram', experience: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`,
+    book: 'Book with this dentist', bookShort: 'Book', bookTg: 'Book in Telegram', bookSite: 'Book on the clinic’s site', experience: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`,
     languages: 'Languages', about: 'About the dentist', education: 'Education and certificates', services: 'Services and prices', min: 'min',
     from: (n: string) => `from ${n} som`, free: 'free', noPrice: 'after consultation', clinic: 'Clinic', dentist: 'Dentist', methods: 'Methods',
     bookTitle: 'Book with this dentist', bookSub: 'Online, no calls — choose a time, then just your name and phone.', nearest: 'Next free time',
@@ -150,7 +151,8 @@ export function DoctorSite() {
   // Бот — личной ссылкой врача (start=d_<код>_<id>) с меткой канала из адреса страницы (?from=doctor — «По ссылке врача»)
   const telegramUrl = withChannel(d.telegramUrl, channelSlug())
   const webHref = d.bookingUrl ? bookingHref() : null
-  const bookHref = webHref ?? telegramUrl ?? null
+  // Запись на своём сайте клиники (V439) — тогда ни формы, ни бота Tish
+  const bookHref = webHref ?? telegramUrl ?? d.ownBookingUrl ?? null
   return (
     <main className={`site-page clinic-site doctor-site${siteColorSuffix(clinic?.profile?.siteColor)}${bookHref ? ' with-dock' : ''}`}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
@@ -224,7 +226,7 @@ export function DoctorSite() {
                       <span className="ds-svc-name">{s.name}</span>
                       <span className="ds-svc-meta">
                         <span className="ds-chip num">{s.durationMinutes} {t.min}</span>
-                        <span className={`ds-price num${price.none ? ' none' : ''}`}>{price.text}</span>
+                        <span className={`ds-price num${price.none ? ' none' : ''}`}>{price.text}{!price.none && <UnitNote unit={s.unit} block />}</span>
                       </span>
                       {href && <span className="ds-svc-go" aria-hidden="true">›</span>}
                     </>
@@ -285,6 +287,7 @@ function BookCard({ d, t, slots, clinic, boxRef, webHref, telegramUrl, onBook }:
       <div className="ds-book-actions">
         {webHref && <a className="btn primary" href={webHref} onClick={onBook}>🗓 {t.book}</a>}
         {telegramUrl && <a className={webHref ? 'btn' : 'btn primary'} href={telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.bookTg}</a>}
+        {!webHref && !telegramUrl && d.ownBookingUrl && <a className="btn primary" href={d.ownBookingUrl} target="_blank" rel="noopener">🌐 {t.bookSite}</a>}
         {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a>}
         {phone && <a className="btn" href={`tel:+${phone}`}>{t.call} <span className="num nowrap">{formatPhone(phone)}</span></a>}
       </div>

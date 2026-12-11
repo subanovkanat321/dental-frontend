@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+
+import { useBack } from '../lib/back'
+import { CloseButton } from '../layout/SheetHead'
+import { somText } from '../lib/time'
+import type { Gift } from './gift'
+import { canPrint } from './paper'
+import './brave.css'
+
+
+/**
+ * Подарочный сертификат (GROWTH-IDEAS, идея 8, первый этап): лист A5 поверх CRM, как «Смелый пациент». Деньги — обычный аванс
+ * получателя (V243): касса — в день покупки, выручка — когда им оплатят приём «С аванса»; сертификат — красивая бумага к нему.
+ * Имена можно поправить прямо на листе. В адресе ни имени, ни id; открылся — окно печати.
+ */
+export function GiftSheet({ gift, clinic, onClose }: { gift: Gift; clinic: string; onClose: () => void }) {
+  const [to, setTo] = useState(gift.to)
+  const [from, setFrom] = useState(gift.from)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  useBack(onClose)
+  useEffect(() => {
+    document.body.classList.add('printing')
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      close.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    const timer = canPrint() ? window.setTimeout(() => window.print(), 400) : 0
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('keydown', onKey, true)
+      document.body.classList.remove('printing')
+    }
+  }, [])
+  return createPortal(
+    <div className="print-root" role="dialog" aria-label="Печать: подарочный сертификат">
+      <style>{'@media print { @page { size: A5 landscape; margin: 0 } }'}</style>
+      <div className="print-toolbar">
+        <h2>Подарочный сертификат</h2>
+        <label className="field brave-name-field"><span>Кому</span>
+          <input value={to} maxLength={40} onChange={(e) => setTo(e.target.value)} /></label>
+        <label className="field brave-name-field"><span>От кого (можно пусто)</span>
+          <input value={from} maxLength={40} onChange={(e) => setFrom(e.target.value)} /></label>
+        {canPrint()
+          ? <button type="button" className="btn primary" onClick={() => window.print()}>🖨 Печать</button>
+          : <p className="hint small">Печать — с компьютера.</p>}
+        <CloseButton className="print-x" onClick={onClose} />
+      </div>
+      <article className="brave-sheet gift-sheet" aria-label="Подарочный сертификат">
+        <div className="brave-frame">
+          <p className="brave-kicker">{clinic}</p>
+          <h1 className="brave-title">Подарочный сертификат</h1>
+          <p className="gift-sum num">{somText(gift.amountSom)}</p>
+          <p className="brave-for">для</p>
+          <p className="brave-child">{to.trim() || ' '}</p>
+          {from.trim() && <p className="brave-why">с любовью от {from.trim()}</p>}
+          <div className="brave-foot">
+            <span>{gift.date}</span>
+            <span className="brave-stars" aria-hidden="true">★ ★ ★</span>
+            <span>Сумма зачтётся в оплату лечения</span>
+          </div>
+        </div>
+      </article>
+    </div>,
+    document.body,
+  )
+}

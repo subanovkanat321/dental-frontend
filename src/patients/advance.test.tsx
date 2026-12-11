@@ -171,3 +171,25 @@ test('оплата приёма: аванса нет — кнопки «С ав�
   await within(form).findByRole('button', { name: 'Наличные' })
   expect(within(form).queryByRole('button', { name: /С аванса/ })).not.toBeInTheDocument()
 })
+
+test('подарочный сертификат: галочка в «Внести аванс» → комментарий «Подарочный сертификат от …» и лист печати с суммой', async () => {
+  const sent = patientBackend(PATIENT, reception, { patientId: 21, balanceSom: 0, members: [], entries: [] })
+  const card = await openCard('Вымышленная Айгуль')
+  await userEvent.click(await within(card).findByRole('tab', { name: 'Деньги' }))
+  await userEvent.click(await within(card).findByRole('button', { name: '＋ Внести аванс' }))
+  const form = within(card).getByRole('form', { name: 'Внести аванс' })
+  await userEvent.type(within(form).getByLabelText('Сумма аванса, сом'), '5000')
+  await userEvent.click(within(form).getByRole('checkbox', { name: /Подарочный сертификат/ }))
+  await userEvent.type(within(form).getByLabelText(/От кого/), 'Азамата')
+  await userEvent.click(within(form).getByRole('button', { name: /^Внести 5\s000 сом/ }))
+
+  expect(sent).toEqual([{ path: 'in', body: { amountSom: 5000, method: 'CASH', comment: 'Подарочный сертификат от Азамата' } }])
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: подарочный сертификат' })
+  const paper = within(sheet).getByRole('article', { name: 'Подарочный сертификат' })
+  expect(paper).toHaveTextContent(/5\s000 сом/)
+  expect(paper).toHaveTextContent('с любовью от Азамата')
+  await userEvent.click(within(sheet).getByRole('button', { name: /Закрыть/ }))
+  // Распечатать снова — из истории аванса
+  await userEvent.click(within(card).getByRole('button', { name: '🖨 Сертификат' }))
+  expect(await screen.findByRole('dialog', { name: 'Печать: подарочный сертификат' })).toBeInTheDocument()
+})
