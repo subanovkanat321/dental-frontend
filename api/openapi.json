@@ -29091,6 +29091,9 @@
           },
           "check" : {
             "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          },
+          "reviewNote" : {
+            "type" : "string"
           }
         },
         "required" : [ "codes", "id", "plan", "sections", "source", "title", "usesTeeth" ]
