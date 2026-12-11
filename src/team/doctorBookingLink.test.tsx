@@ -17,7 +17,7 @@ const DOCTOR: Doctor = { id: 7, fullName: 'Бермет Касымова', activ
 function page(extra: Partial<Schemas['DoctorPagesPage']> = {}): Schemas['DoctorPagesPage'] {
   return {
     id: 7, fullName: 'Бермет Касымова', languages: [], services: [], rating: { count: 0 }, reviews: [], clinicName: 'Тест',
-    clinicUrl: '/c/abc123', clinicListed: true, pageUrl: '/c/abc123/d/7', bookingUrl: '/c/abc123/d/7#book', ...extra,
+    clinicUrl: '/c/abc123', clinicListed: true, pageUrl: '/c/abc123/d/7', bookingUrl: '/c/abc123/d/7#book', works: [], ...extra,
   }
 }
 

@@ -318,3 +318,28 @@ test('«Оцените приём»: недавний визит без оцен
   await userEvent.click(within(second).getByRole('button', { name: 'Отправить оценку' }))
   expect(await screen.findByText('Оценка этого приёма уже сохранена — спасибо!')).toBeInTheDocument()
 })
+
+test('своё фото «до и после» на сайте врача — в «Оплатах и документах»; «Снять с сайта» — сразу, без подтверждения', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  let works: Schemas['PatientDocumentsWork'][] = [{ id: '0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10', clinicId: 1, clinicName: 'Стоматология «Тест»',
+    doctorName: 'Айгерим Садыкова', thumbUrl: '/web/works/0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10?thumb=true', publishedAt: '2026-12-10T06:00:00Z' }]
+  let withdrawn = ''
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/documents', () => HttpResponse.json({ payments: [], contracts: [], prescriptions: [], works } satisfies Schemas['PatientDocumentsView'])),
+    http.post('*/api/patient/documents/works/:id/withdraw', ({ params }) => {
+      withdrawn = String(params.id)
+      works = []
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Оплаты и документы' })
+  expect(within(band).getByText('Ваше фото «до и после» на сайте врача')).toBeInTheDocument()
+  expect(within(band).getByText(/Айгерим Садыкова на tish.kg без вашего имени/)).toBeInTheDocument()
+  await userEvent.click(within(band).getByRole('button', { name: 'Снять с сайта' }))
+  expect(await within(band).findByText('Фото снято с сайта.')).toBeInTheDocument()
+  expect(withdrawn).toBe('0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10')
+  await waitFor(() => expect(within(band).queryByText('Ваше фото «до и после» на сайте врача')).not.toBeInTheDocument())
+})

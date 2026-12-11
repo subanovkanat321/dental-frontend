@@ -22,7 +22,7 @@ const DOCTOR: DoctorPage = {
   education: 'КГМА, 2011\nКурс по брекетам, 2019', services: [{ name: 'Консультация ортодонта', durationMinutes: 30, priceSom: 800 }],
   rating: { average: 4.9, count: 12 }, reviews: [{ author: 'Айгуль Т.', rating: 5, text: 'Спасибо!', visitedOn: '2026-11-20', doctorName: 'Бермет Касымова' }],
   clinicName: 'Улыбка', clinicUrl: '/c/abc123', address: 'Киевская 95', city: 'Бишкек', bookingUrl: '/c/abc123/d/7#book',
-  clinicListed: true, pageUrl: '/c/abc123/d/7',
+  clinicListed: true, pageUrl: '/c/abc123/d/7', works: [],
 }
 
 test('адрес врача и врач из ссылки записи', () => {
@@ -146,6 +146,7 @@ test('ближайшее время — только окна этого вра�
   expect(screen.queryByRole('region', { name: 'Образование и сертификаты' })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Услуги и цены' })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Отзывы пациентов' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Работы врача: до и после' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Записаться к врачу/ })).toHaveAttribute('href', '/c/abc123/d/7#book')
 })
 
@@ -217,4 +218,17 @@ test('каталог: языки приёма — чип «🗣 English», у в
   await user.click(screen.getByRole('button', { name: '🗣 English' }))
   expect(screen.queryByRole('heading', { name: 'Дент' })).toBeNull()
   expect(window.location.search).toContain('en=1')
+})
+
+test('работы «до / после»: миниатюры без имён и подпись про письменное согласие; нет работ — раздела нет', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  server.use(http.get('*/web/doctor', () => HttpResponse.json({ ...DOCTOR, works: [
+    { publicId: '0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10', imageUrl: '/web/works/0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10',
+      thumbUrl: '/web/works/0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10?thumb=true' },
+  ] } satisfies DoctorPage)), http.get('*/web/clinic', () => new HttpResponse(null, { status: 500 })))
+  render(<DoctorSite />)
+  const works = await screen.findByRole('region', { name: 'Работы врача: до и после' })
+  expect(within(works).getByRole('img', { name: 'Работа 1: до и после лечения' })).toHaveAttribute('src', '/web/works/0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10?thumb=true')
+  expect(within(works).getByRole('link')).toHaveAttribute('href', '/web/works/0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10')
+  expect(within(works).getByText(/письменного согласия пациентов, без имён/)).toBeInTheDocument()
 })

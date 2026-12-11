@@ -35,7 +35,8 @@ const TEXTS = {
     bookTitle: 'Запись к врачу', bookSub: 'Онлайн, без звонков — выберите время, останется имя и телефон.', nearest: 'Ближайшее свободное время',
     today: 'Сегодня', tomorrow: 'Завтра', clinicSite: 'Сайт клиники', whatsapp: 'Написать в WhatsApp', call: 'Позвонить',
     waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Записаться на эту услугу',
-    servicesHint: 'Нажмите на услугу — откроется запись к этому врачу.', descr: (n: string, s: string, c: string, where: string) =>
+    servicesHint: 'Нажмите на услугу — откроется запись к этому врачу.', works: 'Работы врача: до и после',
+    worksNote: 'Фото опубликованы с письменного согласия пациентов, без имён.', workAlt: (n: number) => `Работа ${n}: до и после лечения`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — ${s.toLowerCase()} в клинике «${c}»${where ? `, ${where}` : ''}. Опыт, образование, услуги и цены, отзывы пациентов, онлайн-запись.`,
   },
   ky: {
@@ -47,7 +48,8 @@ const TEXTS = {
     bookTitle: 'Дарыгерге жазылуу', bookSub: 'Онлайн, чалбай эле — убакытты тандаңыз, атыңыз жана телефонуңуз гана калат.', nearest: 'Жакынкы бош убакыт',
     today: 'Бүгүн', tomorrow: 'Эртең', clinicSite: 'Клиниканын сайты', whatsapp: 'WhatsApp’ка жазуу', call: 'Чалуу',
     waText: (name: string) => `Саламатсызбы! ${name} дарыгерге жазылгым келет 🦷`, bookService: 'Бул кызматка жазылуу',
-    servicesHint: 'Кызматты басыңыз — ушул дарыгерге жазылуу ачылат.', descr: (n: string, s: string, c: string, where: string) =>
+    servicesHint: 'Кызматты басыңыз — ушул дарыгерге жазылуу ачылат.', works: 'Дарыгердин иштери: чейин жана кийин',
+    worksNote: 'Сүрөттөр бейтаптардын жазуу жүзүндөгү макулдугу менен, аттарысыз жарыяланган.', workAlt: (n: number) => `${n}-иш: дарылоого чейин жана кийин`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — «${c}» клиникасында ${s.toLowerCase()}${where ? `, ${where}` : ''}. Тажрыйба, билим, кызматтар жана баалар, пикирлер, онлайн жазылуу.`,
   },
   en: {
@@ -60,7 +62,8 @@ const TEXTS = {
     today: 'Today', tomorrow: 'Tomorrow', clinicSite: 'Clinic site', whatsapp: 'Message on WhatsApp', call: 'Call',
     // Сообщение в WhatsApp читает администратор клиники — по-русски
     waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Book this service',
-    servicesHint: 'Tap a service to book it with this dentist.', descr: (n: string, s: string, c: string, where: string) =>
+    servicesHint: 'Tap a service to book it with this dentist.', works: 'Before and after',
+    worksNote: 'Published with patients’ written consent, without names.', workAlt: (n: number) => `Case ${n}: before and after treatment`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — ${s.toLowerCase()} at ${c}${where ? `, ${where}` : ''}. Experience, education, services and prices, patient reviews, online booking.`,
   },
 }
@@ -236,6 +239,22 @@ export function DoctorSite() {
                   )
                 })}
               </ul>
+            </section>
+          )}
+          {/* Работы «до / после» (V441 бэкенда): только с письменного согласия на каждую, без имён; снятая пропадает сразу */}
+          {(d.works ?? []).length > 0 && (
+            <section className="ds-card cs-glass" aria-labelledby="ds-works">
+              <h2 id="ds-works">{t.works}</h2>
+              <ul className="ds-works">
+                {(d.works ?? []).map((w, i) => (
+                  <li key={w.publicId}>
+                    <a href={w.imageUrl} target="_blank" rel="noopener noreferrer">
+                      <img src={w.thumbUrl} alt={t.workAlt(i + 1)} loading="lazy" referrerPolicy="no-referrer" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="ds-muted small">{t.worksNote}</p>
             </section>
           )}
           <ReviewList reviews={d.reviews} rating={d.rating} lang={lang} showDoctor={false} />

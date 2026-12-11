@@ -344,3 +344,13 @@
 .home-picked-note { flex-basis: 100%; color: var(--hint); font-size: .92rem; }
 #home-list-title:focus { outline: none; }
 #home-list-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+/* «Мои записи» в шапке: на компьютере — значок и подпись, на телефоне — круглый значок 40px, как Instagram */
+.home-insta.home-my { width: auto; padding: 0 14px; gap: 6px; font-weight: 600; text-decoration: none; }
+@media (max-width: 859px) {
+  .home-insta.home-my { width: 44px; padding: 0; }
+  .home-my-text { display: none; }
+}
+@media (max-width: 640px) { .home-insta.home-my { width: 40px; } }
+/* Узкий телефон: Instagram в шапке прячется (места нет), а «Мои записи» пациента остаются — значком */
+@media (max-width: 420px) { .home-insta.home-my { display: inline-flex; width: 36px; height: 36px; } .home-nav { gap: 4px; } }
+@media (max-width: 379px) { .home-insta.home-my { width: 32px; height: 32px; } .home-nav { gap: 2px; } }

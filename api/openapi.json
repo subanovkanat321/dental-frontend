@@ -2817,6 +2817,77 @@
         }
       }
     },
+    "/api/patients/{patientId}/files/{fileId}/site" : {
+      "put" : {
+        "tags" : [ "before-after-works-controller" ],
+        "operationId" : "publish",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BeforeAfterPublicationsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BeforeAfterPublicationsState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "before-after-works-controller" ],
+        "operationId" : "withdraw",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/files/{fileId}/post-text" : {
       "put" : {
         "tags" : [ "medical-record-controller" ],
@@ -4997,6 +5068,34 @@
         }
       }
     },
+    "/api/clinic/whatsapp/mode" : {
+      "put" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "mode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppControllerMode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminClinicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/whatsapp/ai" : {
       "put" : {
         "tags" : [ "whats-app-controller" ],
@@ -6406,7 +6505,7 @@
     "/api/chairs/{id}/mode" : {
       "put" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "mode",
+        "operationId" : "mode_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -10190,6 +10289,34 @@
         }
       }
     },
+    "/api/platform/whatsapp/doctor-disconnect" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "disconnectDoctorLine",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppControllerDoctorDisconnect"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminPlatformView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/whatsapp/disconnect" : {
       "post" : {
         "tags" : [ "whats-app-controller" ],
@@ -11625,7 +11752,7 @@
     "/api/platform/agreements/{id}/publish" : {
       "post" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "publish",
+        "operationId" : "publish_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -14036,6 +14163,26 @@
         }
       }
     },
+    "/api/patient/documents/works/{id}/withdraw" : {
+      "post" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "withdrawWork",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/patient/deposit/report" : {
       "post" : {
         "tags" : [ "patient-booking-controller" ],
@@ -14665,7 +14812,7 @@
       },
       "post" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "publish_1",
+        "operationId" : "publish_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16203,6 +16350,70 @@
         }
       }
     },
+    "/api/clinic/whatsapp/mine/templates" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "mineTemplates",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminMyLineView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/whatsapp/mine/signup" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "mineSignup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppControllerSignup"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminMyLineView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/whatsapp/mine/disconnect" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "mineDisconnect",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminMyDisconnected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/whatsapp/flow" : {
       "post" : {
         "tags" : [ "whats-app-controller" ],
@@ -16214,6 +16425,33 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WhatsAppAdminClinicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/whatsapp/doctors/{doctorId}/disconnect" : {
+      "post" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "disconnectDoctor",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminDisconnected"
                 }
               }
             }
@@ -19404,6 +19642,42 @@
         }
       }
     },
+    "/web/works/{publicId}" : {
+      "get" : {
+        "tags" : [ "before-after-works-controller" ],
+        "operationId" : "image_1",
+        "parameters" : [ {
+          "name" : "publicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "thumb",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/telegram-connect/status" : {
       "get" : {
         "tags" : [ "telegram-connect-controller" ],
@@ -20152,7 +20426,7 @@
     "/web/clinic-photos/{id}" : {
       "get" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "image_1",
+        "operationId" : "image_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20180,7 +20454,7 @@
     "/web/clinic-logo/{id}" : {
       "get" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "image_2",
+        "operationId" : "image_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21408,7 +21682,7 @@
     "/api/platform/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_3",
+        "operationId" : "image_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21436,7 +21710,7 @@
     "/api/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_4",
+        "operationId" : "image_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24815,6 +25089,24 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ComebacksPlanBoard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/whatsapp/mine" : {
+      "get" : {
+        "tags" : [ "whats-app-controller" ],
+        "operationId" : "mine_4",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppAdminMyLineView"
                 }
               }
             }
@@ -28565,6 +28857,34 @@
         },
         "required" : [ "clinicId" ]
       },
+      "WhatsAppAdminClinicCostView" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "utility" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "marketing" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clinicId", "marketing", "som", "total", "utility" ]
+      },
       "WhatsAppAdminConnectionView" : {
         "properties" : {
           "clinicId" : {
@@ -28668,6 +28988,62 @@
         },
         "required" : [ "clinicId", "count" ]
       },
+      "WhatsAppAdminPlatformDoctorLine" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "wabaId" : {
+            "type" : "string"
+          },
+          "phoneNumberId" : {
+            "type" : "string"
+          },
+          "displayPhone" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "coexistence" : {
+            "type" : "boolean"
+          },
+          "signedUpAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "tokenInvalid" : {
+            "type" : "boolean"
+          },
+          "tokenInvalidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "approved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "approved", "clinicId", "coexistence", "doctorId", "enabled", "tokenInvalid", "total" ]
+      },
       "WhatsAppAdminPlatformView" : {
         "properties" : {
           "enabled" : {
@@ -28716,9 +29092,21 @@
           },
           "appWebhookReady" : {
             "type" : "boolean"
+          },
+          "doctorLines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WhatsAppAdminPlatformDoctorLine"
+            }
+          },
+          "costs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WhatsAppAdminClinicCostView"
+            }
           }
         },
-        "required" : [ "appWebhookReady", "enabled", "secretsKey", "signupReady", "webhookReady" ]
+        "required" : [ "appWebhookReady", "costs", "doctorLines", "enabled", "secretsKey", "signupReady", "webhookReady" ]
       },
       "WhatsAppControllerConnection" : {
         "properties" : {
@@ -29091,6 +29479,9 @@
           },
           "check" : {
             "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          },
+          "reviewNote" : {
+            "type" : "string"
           }
         },
         "required" : [ "codes", "id", "plan", "sections", "source", "title", "usesTeeth" ]
@@ -30915,6 +31306,62 @@
           }
         }
       },
+      "BeforeAfterPublicationsRequest" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "consentSignedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "consentWritten" : {
+            "type" : "boolean"
+          },
+          "noIdentity" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "consentWritten", "noIdentity" ]
+      },
+      "BeforeAfterPublicationsState" : {
+        "properties" : {
+          "publicId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "consentSignedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedBy" : {
+            "type" : "string"
+          },
+          "withdrawnAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "withdrawnByPatient" : {
+            "type" : "boolean"
+          },
+          "onSite" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "doctorId", "onSite", "withdrawnByPatient" ]
+      },
       "MedicalRecordControllerPostText" : {
         "properties" : {
           "text" : {
@@ -31115,6 +31562,13 @@
           },
           "child" : {
             "type" : "boolean"
+          },
+          "botAnswer" : {
+            "type" : "string"
+          },
+          "botAnsweredAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -33035,9 +33489,125 @@
           },
           "tokenInvalid" : {
             "type" : "boolean"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "CLINIC", "DOCTORS" ]
+          },
+          "clinicNumber" : {
+            "type" : "boolean"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WhatsAppAdminDoctorLineView"
+            }
+          },
+          "cost" : {
+            "$ref" : "#/components/schemas/WhatsAppAdminCostView"
           }
         },
-        "required" : [ "aiAnswers", "aiReady", "available", "coexistence", "confirmation", "connected", "embedded", "reminder", "soon", "tokenInvalid", "voiceAvailable", "voiceText" ]
+        "required" : [ "aiAnswers", "aiReady", "available", "clinicNumber", "coexistence", "confirmation", "connected", "cost", "doctors", "embedded", "mode", "reminder", "soon", "tokenInvalid", "voiceAvailable", "voiceText" ]
+      },
+      "WhatsAppAdminCostLineView" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "som", "total" ]
+      },
+      "WhatsAppAdminCostView" : {
+        "properties" : {
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "utility" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "marketing" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "authentication" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "delivered" : {
+            "type" : "boolean"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WhatsAppAdminCostLineView"
+            }
+          },
+          "marketingSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "authentication", "delivered", "lines", "marketing", "marketingSom", "som", "total", "utility" ]
+      },
+      "WhatsAppAdminDoctorLineView" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "displayPhone" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "working" : {
+            "type" : "boolean"
+          },
+          "tokenInvalid" : {
+            "type" : "boolean"
+          },
+          "coexistence" : {
+            "type" : "boolean"
+          },
+          "approved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "approvedKinds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CONFIRMATION", "REMINDER", "SOON", "REPLY", "ANSWER", "DEBT", "DOCUMENTS", "MEMO", "PLAN", "WAITLIST", "REVIEW", "RECALL", "GROUP", "BIRTHDAY" ]
+            }
+          }
+        },
+        "required" : [ "active", "approved", "approvedKinds", "coexistence", "doctorId", "tokenInvalid", "total", "working" ]
       },
       "WhatsAppAdminFlowView" : {
         "properties" : {
@@ -33122,6 +33692,14 @@
         "properties" : {
           "on" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "WhatsAppControllerMode" : {
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "CLINIC", "DOCTORS" ]
           }
         }
       },
@@ -33428,6 +34006,9 @@
           "audience" : {
             "type" : "string",
             "enum" : [ "MIXED", "KIDS", "ADULTS" ]
+          },
+          "ownBookingUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "amenities", "faq" ]
@@ -36766,6 +37347,19 @@
         },
         "required" : [ "expiresAt", "text", "url" ]
       },
+      "WhatsAppControllerDoctorDisconnect" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clinicId", "doctorId" ]
+      },
       "WhatsAppControllerDisconnect" : {
         "properties" : {
           "clinicId" : {
@@ -38596,6 +39190,13 @@
             "items" : {
               "$ref" : "#/components/schemas/QuestionFilesFileRef"
             }
+          },
+          "waDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "waDoctorName" : {
+            "type" : "string"
           }
         },
         "required" : [ "channel", "files", "id" ]
@@ -39221,6 +39822,68 @@
           },
           "coexistence" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "WhatsAppAdminMyLineView" : {
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "CLINIC", "DOCTORS" ]
+          },
+          "available" : {
+            "type" : "boolean"
+          },
+          "signup" : {
+            "$ref" : "#/components/schemas/WhatsAppSignupConfig"
+          },
+          "connected" : {
+            "type" : "boolean"
+          },
+          "working" : {
+            "type" : "boolean"
+          },
+          "displayPhone" : {
+            "type" : "string"
+          },
+          "coexistence" : {
+            "type" : "boolean"
+          },
+          "tokenInvalid" : {
+            "type" : "boolean"
+          },
+          "approved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rejected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "bookingLink" : {
+            "type" : "string"
+          },
+          "clinicNumber" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "approved", "available", "clinicNumber", "coexistence", "connected", "mode", "pending", "rejected", "tokenInvalid", "total", "working" ]
+      },
+      "WhatsAppAdminMyDisconnected" : {
+        "properties" : {
+          "view" : {
+            "$ref" : "#/components/schemas/WhatsAppAdminMyLineView"
+          },
+          "warning" : {
+            "type" : "string"
           }
         }
       },
@@ -41763,6 +42426,9 @@
           },
           "estimate" : {
             "$ref" : "#/components/schemas/TreatmentEstimate"
+          },
+          "ownBookingUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "name", "pageUrl", "priceSom", "rating", "services" ]
@@ -42245,9 +42911,18 @@
           },
           "artGender" : {
             "type" : "string"
+          },
+          "ownBookingUrl" : {
+            "type" : "string"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublishedWorksShown"
+            }
           }
         },
-        "required" : [ "clinicListed", "clinicName", "clinicUrl", "fullName", "id", "languages", "pageUrl", "rating", "reviews", "services" ]
+        "required" : [ "clinicListed", "clinicName", "clinicUrl", "fullName", "id", "languages", "pageUrl", "rating", "reviews", "services", "works" ]
       },
       "DoctorPagesSvc" : {
         "properties" : {
@@ -42261,6 +42936,9 @@
           "priceSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "unit" : {
+            "type" : "string"
           }
         },
         "required" : [ "durationMinutes", "name" ]
@@ -42293,6 +42971,20 @@
           }
         },
         "required" : [ "author", "rating", "text", "visitedOn" ]
+      },
+      "PublishedWorksShown" : {
+        "properties" : {
+          "publicId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "thumbUrl" : {
+            "type" : "string"
+          }
+        }
       },
       "ReceiptsPage" : {
         "properties" : {
@@ -42424,6 +43116,9 @@
           },
           "allOn" : {
             "type" : "boolean"
+          },
+          "ownBookingUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -42689,6 +43384,9 @@
             "type" : "boolean"
           },
           "logoUrl" : {
+            "type" : "string"
+          },
+          "ownBookingUrl" : {
             "type" : "string"
           }
         },
@@ -48132,8 +48830,40 @@
             "items" : {
               "$ref" : "#/components/schemas/PatientDocumentsPrescription"
             }
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsWork"
+            }
           }
         }
+      },
+      "PatientDocumentsWork" : {
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "thumbUrl" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "clinicId" ]
       },
       "PatientPrescriptionsLine" : {
         "properties" : {
@@ -50188,6 +50918,9 @@
           },
           "postText" : {
             "type" : "string"
+          },
+          "site" : {
+            "$ref" : "#/components/schemas/BeforeAfterPublicationsState"
           }
         },
         "required" : [ "fileId", "patientId" ]
