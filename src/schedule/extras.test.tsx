@@ -101,7 +101,9 @@ test('услуга и комментарий меняются прямо в ка
   await userEvent.click(within(screen.getByRole('listbox')).getAllByRole('option', { name: /Чистка/ })[0]!)
   expect(await within(panel).findByText('Чистка')).toBeInTheDocument()
 
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ Комментарий' }))
+  // Пустого «＋ Комментарий» нет — «⋯ → Комментарий к записи» (2026-12-11)
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Комментарий к записи/ }))
   await userEvent.type(within(panel).getByLabelText('Комментарий'), 'Аллергия на лидокаин')
   await userEvent.click(within(within(panel).getByRole('form', { name: 'Комментарий к записи' })).getByRole('button', { name: 'Сохранить' }))
   expect(await within(panel).findByText('Аллергия на лидокаин')).toBeInTheDocument()

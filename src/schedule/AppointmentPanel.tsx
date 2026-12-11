@@ -87,8 +87,14 @@ type Status = NonNullable<Schemas['AppointmentRequestsChangeStatus']['status']>
  * и комментарий («О записи» свёрнуто после визита); после приёма под оплатой — «Отправить пациенту» (SendBundle) →
  * «Приём» для врача по приоритету: продолжение лечения → заметка и диктовка → «Зубы» → «План лечения» →
  * «Материалы» → «Расход (техник, лаборатория)» → лаборатория на этот приём (если есть работа) → «Снимки»
- * (раскрывашками) → перенести → «＋ Предоплата · ＋ В лист ожидания» (строкой ссылок, с
- * 2026-11-20 вместо свёрнутого «Ещё»). «⋯» в шапке — удалить запись (владелец Tish).
+ * (раскрывашками) → перенести.
+ *
+ * Только главное (2026-12-11, владелец о карточке на телефоне: «каша… лишние кнопки (задачи) не нужны, оставь только
+ * основное»): пустые «＋ …» на карточке не стоят. Всё редкое — в одном «⋯» (`cardMenu`; телефон — внизу или в шапке,
+ * компьютер — в шапке): «Новая задача», «Заказ в лабораторию», «Показать пациенту» (было 📖 в шапке) и группа
+ * «Добавить» — комментарий, промокод, предоплата, лист ожидания, метки, «откуда узнал», «Продать товар». Нажали —
+ * форма открывается в карточке, там же, где потом будет значение. Заполненное (промокод, комментарий, предоплата,
+ * метки, «откуда узнал», проданный товар) видно строкой с ✎, как раньше. Одно действие — в одном месте.
  * Приём коллеги — только посмотреть и позвонить. Esc — закрыть.
  *
  * Шаг 3 (опыт Dentist Plus):
@@ -146,6 +152,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // На компьютере — сразу большой (2026-11-23, владелец: «все модалки сначала большие»); свернули — запомнится
   const [full, toggleFull] = useBigByDefault()
   const [tagging, setTagging] = useState(false)
+  // Из «⋯ → Откуда узнал о клинике» и «⋯ → Продать товар» — форма по месту (пустые строки на карточке не стоят)
+  const [sourceOpen, setSourceOpen] = useState(false)
+  const [selling, setSelling] = useState(false)
   // Этап приёма: заметка, материалы и диктовка — когда приём начинается (за 15 минут) или прошёл;
   // утром карточка дневного приёма короткая: напомнить, перенести, связаться. «Показать сейчас» — если начали раньше
   const nowMinutes = useNowMinutes()
@@ -168,7 +177,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     active && !a.arrivedAt && !a.inChairAt && seesMoneyOf(me, a.doctorId) && !a.depositStatus ? 'deposit' : null,
     active && !a.arrivedAt && !a.inChairAt && future && a.patient ? 'waitlist' : null,
   ] as const).filter((x): x is Rare => x != null)
-  // «＋ Предоплата · ＋ В лист ожидания» — строкой ссылок (раньше — свёрнутым «Ещё»); форма открывается под строкой
+  // «⋯ → Попросить предоплату / В лист ожидания» — форма открывается внизу карточки
   const [extra, setExtra] = useState<Rare | null>(null)
   // Пациент уже в листе ожидания — вместо ссылки сразу строка листа (из общего кэша листа)
   const waitlist = useWaitlist(canEditDoctor(me, a.doctorId) && rare.includes('waitlist'))
@@ -328,7 +337,6 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // те же блоки «Приёма», только полоской шагов «Анамнез → Осмотр → Зубы → Услуги → Итог» (VisitSteps)
   const [visitLayout] = useVisitLayout()
   const stepMode = visitLayout === 'steps' && canEdit && visitTools && clinical && !desk && a.patient.id != null && a.status !== 'CANCELLED'
-  const afterVisit = a.status === 'DONE' || a.status === 'NO_SHOW' || a.status === 'CANCELLED'
   // До прихода — ответ пациента («Подтвердил / Перенос / Нет ответа»); пришёл — уже не нужно
   const beforeArrival = a.status === 'SCHEDULED' && !a.arrivedAt && !a.inChairAt
 
@@ -355,14 +363,6 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         : null
 
   // Блоки карточки — одни и те же, меняется только порядок (врач / регистратура)
-  // Телефон: «Новая задача» и «Заказ в лабораторию» — в «⋯» (barMenu), здесь их не дублируем (2026-11-30, «просто»)
-  const quickLinks = a.patient.id && !phone ? (
-    <span className="appt-quick">
-      {/* «Перезвонить после удаления», «отправить снимок в лабораторию» — задача с этим пациентом и приёмом */}
-      <button type="button" className="link appt-task" onClick={() => setTaskOpen(true)}>＋ Задача</button>
-      {canEdit && !desk && <button type="button" className="link appt-lab-new" onClick={() => setLabOpen(true)}>＋ В лабораторию</button>}
-    </span>
-  ) : null
   // Откуда запись и «напоминание отправлено» — регистратуре сверху, врачу на приёме — в «О записи»
   const patientExtras = (
     <>
@@ -375,7 +375,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     </>
   )
   // Комментарий записи («Боится уколов») — врачу на приёме у пациента, остальным — у услуги
-  const commentBlock = editing === 'comment' ? <CommentEdit appointment={a} onDone={close} /> : a.comment ? (
+  const commentBlock = editing === 'comment' ? <div className="appt-comment-edit"><CommentEdit appointment={a} onDone={close} /></div> : a.comment ? (
     <p className="comment line-edit">
       {/* Пациент написал при самозаписи («Комментарий врачу», V292) — подпись, чтобы не путать со своими заметками */}
       {a.commentByPatient && <span className="comment-from">💬 от пациента:</span>}<span>{a.comment}</span>
@@ -393,39 +393,30 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   )
   // Промокод ставят в оплате (рядом со скидкой: код может давать скидку) — у состоявшегося приёма тем, кто видит деньги
   const promoInPayment = a.status === 'DONE' && seesMoney
-  // Редкое о записи: «＋ Комментарий / ＋ Промокод», кресло, промокод, «откуда узнал» — после визита свёрнуто в «О записи»
-  const aboutBlock = (
-    <>
-        {/* «＋ Комментарий»; промокод (2026-11-20, владелец) — в оплате, рядом со скидкой: здесь — только пока оплаты не видно */}
-        {canEdit && a.status !== 'CANCELLED' && !a.comment && editing !== 'comment' && (
-          <p className="appt-add-links">
-            <button type="button" className="link" onClick={() => setEditing('comment')}>＋ Комментарий</button>
-          </p>
-        )}
+  // О записи — только заполненное (2026-12-11): кресло не врача, промокод, «откуда узнал»; пустое добавляют из «⋯»
+  const chairShown = editing === 'chair' || Boolean(chairs.data && chairs.data.length > 1 && a.chairId != null && a.chairManual)
+  const sourceShown = canEdit && a.patient.id != null && a.patient.sourceId != null
+  const aboutBlock = (chairShown || a.promoCode || sourceShown) ? (
+    <div className="appt-about">
         {/* Кресло приёма (V210) — только когда оно не кресло врача (chair_manual): у остальных и так кресло врача; сменить — у предстоящего */}
-        {editing === 'chair' ? <ChairEdit appointment={a} onDone={close} /> : chairs.data && chairs.data.length > 1 && a.chairId != null && a.chairManual && (
+        {editing === 'chair' ? <ChairEdit appointment={a} onDone={close} /> : chairShown && (
           <p className="line-edit appt-chair"><span><span className="hint">Кресло:</span> 🪑 {chairName}<span className="hint"> · не кресло врача</span></span>
             {canEdit && active && future && <EditButton label="Сменить кресло" onClick={() => setEditing('chair')} />}</p>
         )}
-        {/* Промокод рекламы: пациент ввёл в боте или назвал по телефону; пустой — «＋ Промокод» рядом с «＋ Комментарий» */}
-        {editing === 'promo' ? <PromoEdit appointment={a} onDone={close} /> : a.promoCode ? (
+        {/* Промокод рекламы: пациент ввёл в боте или назвал по телефону; нет — «⋯ → Промокод» */}
+        {a.promoCode && (editing === 'promo' ? <PromoEdit appointment={a} onDone={close} /> : (
           <p className="line-edit"><span><span className="hint">Промокод:</span> <b>{`🎟 ${a.promoCode}`}</b></span>
             {canEdit && !promoInPayment && <EditButton label="Изменить промокод" onClick={() => setEditing('promo')} />}</p>
-        ) : canEdit && !promoInPayment && a.status !== 'CANCELLED' && canEditDoctor(me, a.doctorId) && (
-          <p className="appt-add-links"><button type="button" className="link" onClick={() => setEditing('promo')}>＋ Промокод</button></p>
-        )}
-        {/* Откуда узнал о клинике — строкой «Откуда узнал о клинике? выбрать» / «… Instagram изменить» (раньше — под «Ещё») */}
-        {canEdit && a.patient.id != null && <SourceLine patient={a.patient} canEdit compact admin={Boolean(me.admin)} />}
-    </>
-  )
-  const aboutMeta = a.promoCode ? `🎟 ${a.promoCode}` : undefined
-  // Регистратуре: до визита — всё строками; после (состоялся, неявка, отмена) — услуга на виду, остальное в «О записи»
+        ))}
+        {/* Откуда узнал о клинике — выбрано: «… Instagram ✎»; не выбрано — «⋯ → Откуда узнал о клинике» */}
+        {sourceShown && <SourceLine patient={a.patient} canEdit compact admin={Boolean(me.admin)} />}
+    </div>
+  ) : null
+  // Регистратуре: услуга и заполненное о записи — строками (раньше после визита сворачивалось в «О записи» из-за «＋ …»)
   const whatSection = (
     <section className="appt-what">
       {serviceBlock}
-      {afterVisit ? (
-        <Fold title="О записи" label="О записи" meta={aboutMeta}><div className="appt-about">{aboutBlock}</div></Fold>
-      ) : aboutBlock}
+      {aboutBlock}
     </section>
   )
   const workBlock = (
@@ -487,8 +478,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             <div ref={payRef} className="appt-pay appt-pay-anchor">
               <PaymentBox key={`${payKey}-${openNow ?? ''}`} appointment={a} me={me} open={openNow}
                 quiet={!payMain} />
-              {/* «＋ Товар» (шаг 9Б): продажа щётки или ирригатора — отдельно от оплаты приёма; ассистент оплату не принимает */}
-              {!isAssistant(me) && <GoodsBox appointment={a} />}
+              {/* Товары (шаг 9Б): продажа щётки или ирригатора — отдельно от оплаты приёма; ассистент оплату не принимает.
+                  Проданное — строками здесь; продать — «⋯ → Продать товар», форма — здесь же */}
+              {!isAssistant(me) && <GoodsBox appointment={a} addLink={false} adding={selling} onAdding={setSelling} />}
             </div>
           )}
           {/* «Записать на следующий визит»: главная — внизу (телефон) или здесь залитой (компьютер); при оплате или
@@ -599,19 +591,42 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const noShowButton = (
     <button type="button" className="link appt-noshow" disabled={action.isPending} onClick={() => setReasonFor('NO_SHOW')}>🚷 Неявка</button>
   )
-  const barMenu = [
-    // В кресле — не переносят
-    canEdit && (a.status === 'REQUESTED' || a.status === 'SCHEDULED') && !a.inChairAt
+  // Формы «⋯ → Добавить»: открываются внизу карточки (.appt-adding)
+  const newPromo = editing === 'promo' && !a.promoCode
+  const newSource = sourceOpen && a.patient.id != null && a.patient.sourceId == null
+  const depositForm = rare.includes('deposit') && extra === 'deposit'
+  const waitlistRow = rare.includes('waitlist') && (waiting || extra === 'waitlist')
+  const toAdding = () => requestAnimationFrame(() => scrollTo('.appt-adding'))
+  const more = 'Добавить'
+  // «⋯» карточки — одно место для всего редкого (2026-12-11): действие живёт только здесь, на карточке его кнопки нет
+  const cardMenu = [
+    // В кресле — не переносят; на компьютере «Перенести» — кнопкой внизу ленты
+    phone && canEdit && (a.status === 'REQUESTED' || a.status === 'SCHEDULED') && !a.inChairAt
       ? { label: editableDoctors(me, doctors).length > 1 ? 'Перенести или передать врачу' : 'Перенести', icon: 'move' as const,
           onSelect: () => { setMoved(''); setEditing('move'); requestAnimationFrame(() => scrollTo('.appt-move')) } } : null,
     a.patient.id ? { label: 'Новая задача', hint: 'позвонить, напомнить', icon: 'task' as const, onSelect: () => setTaskOpen(true) } : null,
-    a.patient.id && canEdit ? { label: 'Заказ в лабораторию', hint: 'работа технику', icon: 'lab' as const, onSelect: () => setLabOpen(true) } : null,
+    // Регистратуре на чужом приёме лаборатория не нужна (её заказывает врач)
+    a.patient.id && canEdit && !desk ? { label: 'Заказ в лабораторию', hint: 'работа технику', icon: 'lab' as const, onSelect: () => setLabOpen(true) } : null,
     a.patient && a.status !== 'CANCELLED' ? { label: 'Показать пациенту', hint: 'презентация по услуге', icon: 'show' as const, onSelect: () => setLesson(true) } : null,
-    // Телефон: редкое у предстоящего — тоже здесь, а не строкой ссылок в карточке (2026-11-30, «просто»)
-    phone && canEdit && rare.includes('deposit') && extra !== 'deposit'
-      ? { label: 'Попросить предоплату', icon: 'pay' as const, onSelect: () => { setExtra('deposit'); requestAnimationFrame(() => scrollTo('.rare')) } } : null,
-    phone && canEdit && rare.includes('waitlist') && !waiting && extra !== 'waitlist'
-      ? { label: 'В лист ожидания', hint: 'хочет раньше', icon: 'clock' as const, onSelect: () => { setExtra('waitlist'); requestAnimationFrame(() => scrollTo('.rare')) } } : null,
+    canEdit && a.status !== 'CANCELLED' && !a.comment && editing !== 'comment'
+      ? { label: 'Комментарий к записи', hint: '«боится уколов», «придёт с мамой»', icon: 'memo' as const, group: more,
+          onSelect: () => { setEditing('comment'); requestAnimationFrame(() => scrollTo('.appt-comment-edit')) } } : null,
+    // Промокод у состоявшегося приёма ставят в оплате, рядом со скидкой
+    canEdit && !promoInPayment && a.status !== 'CANCELLED' && !a.promoCode && editing !== 'promo'
+      ? { label: 'Промокод', hint: 'код из рекламы', icon: 'star' as const, group: more, onSelect: () => { setEditing('promo'); toAdding() } } : null,
+    canEdit && rare.includes('deposit') && extra !== 'deposit'
+      ? { label: 'Попросить предоплату', icon: 'pay' as const, group: more, onSelect: () => { setExtra('deposit'); toAdding() } } : null,
+    canEdit && rare.includes('waitlist') && !waiting && extra !== 'waitlist'
+      ? { label: 'В лист ожидания', hint: 'хочет раньше', icon: 'clock' as const, group: more, onSelect: () => { setExtra('waitlist'); toAdding() } } : null,
+    canTag(me) && a.status !== 'CANCELLED' && !tagging
+      ? { label: 'Метки пациента', hint: (a.patient.tagIds?.length ?? 0) > 0 ? 'изменить' : 'ВИП, боится, друг…', icon: 'tag' as const, group: more,
+          onSelect: () => { setTagging(true); requestAnimationFrame(() => scrollTo('.appt-tagging')) } } : null,
+    canEdit && a.patient.id != null && a.patient.sourceId == null && !sourceOpen
+      ? { label: 'Откуда узнал о клинике', hint: 'для отчёта о рекламе', icon: 'user' as const, group: more, onSelect: () => { setSourceOpen(true); toAdding() } } : null,
+    a.status === 'DONE' && seesMoney && !isAssistant(me) && !selling
+      ? { label: 'Продать товар', hint: 'щётка, паста — отдельно от оплаты', icon: 'pay' as const, group: more,
+          onSelect: () => { setSelling(true); requestAnimationFrame(() => scrollTo('.goods-box')) } } : null,
+    // Удалить насовсем — только владелец Tish (клиники отменяют)
     me.owner ? { label: 'Удалить запись', icon: 'trash' as const, danger: true, onSelect: () => void removeAppointment() } : null,
   ].filter((x): x is NonNullable<typeof x> => x != null)
 
@@ -626,20 +641,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           <span className="hint appt-day">{shortDayTitle(date)}{doctors.length > 1 && doctor ? <> · <span className="nowrap">врач {shortName(doctor.fullName ?? '')}</span></> : null}</span>
         </div>
         <div className="panel-head-actions">
-          {/* Презентация по услуге — показать на экране; отправлять не нужно: после приёма уходит отчёт */}
-          {a.patient && a.status !== 'CANCELLED' && (
-            <button type="button" className="btn ghost" aria-pressed={lesson} aria-label="Показать пациенту" title="Показать пациенту"
-              onClick={() => setLesson(!lesson)}>📖</button>
-          )}
-          {/* «⋯» — редкое и опасное: удалить запись насовсем (только владелец Tish; клиники отменяют) */}
-          {phone && !barMain && barMenu.length > 0 && (
+          {/* «⋯» — всё редкое карточки одним меню (2026-12-11): на компьютере — здесь, на телефоне — внизу у главной кнопки,
+              а без неё — здесь. «Показать пациенту» (было 📖) — тоже в нём */}
+          {(!phone || !barMain) && cardMenu.length > 0 && (
             <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn ghost" content="⋯" caret={false} align="right"
-              title={`${timeOf(a.startAt)} · ${a.patient.fullName}`} disabled={remove.isPending} items={barMenu} />
-          )}
-          {me.owner && !phone && (
-            <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn ghost" content="⋯" caret={false} align="right"
-              title={`${timeOf(a.startAt)} · ${a.patient.fullName}`}
-              disabled={remove.isPending} items={[{ label: 'Удалить запись', icon: 'trash', danger: true, onSelect: () => void removeAppointment() }]} />
+              title={`${timeOf(a.startAt)} · ${a.patient.fullName}`} disabled={remove.isPending} items={cardMenu} />
           )}
           <button type="button" className="btn ghost panel-expand" aria-pressed={full} onClick={toggleFull}
             aria-label={full ? 'Свернуть карточку' : 'Карточка на весь экран'} title={full ? 'Свернуть в колонку справа — расписание рядом' : 'Окном посередине'}>{full ? '⤡' : '⤢'}</button>
@@ -688,18 +694,17 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             </div>
           )
         })()}
-        {/* Метки после записи (2026-11-24, владелец: «после создания записи как выбрать метку? в карточке записи нету»):
-            «🏷 Метки» раскрывает те же чипы-переключатели, что в «Новой записи» (руководитель и регистратура) */}
-        {canTag(me) && a.status !== 'CANCELLED' && (
-          tagging
-            ? <BookingTags me={me} patientId={a.patient.id} tagIds={a.patient.tagIds} />
-            : <button type="button" className="link appt-tags-edit" onClick={() => setTagging(true)}>
-                🏷 {(a.patient.tagIds?.length ?? 0) > 0 ? 'Изменить метки' : '＋ Метка'}</button>
+        {/* Метки после записи (2026-11-24): «⋯ → Метки пациента» раскрывает те же чипы-переключатели, что в «Новой
+            записи» (руководитель и регистратура); поставленные — словом в строке выше */}
+        {canTag(me) && a.status !== 'CANCELLED' && tagging && (
+          <div className="appt-tagging">
+            <BookingTags me={me} patientId={a.patient.id} tagIds={a.patient.tagIds} />
+            <button type="button" className="link" onClick={() => setTagging(false)}>Готово</button>
+          </div>
         )}
-        {/* История одной строкой слева, «＋ Задача» и «＋ В лабораторию» — справа в той же строке (врачу на приёме — в «О записи») */}
+        {/* История одной строкой */}
         <div className="appt-history-row">
           <PatientHistory appointment={a} me={me} />
-          {!doctorView && quickLinks}
         </div>
         <KidInfo patient={a.patient} />
         {/* Врачу на приёме комментарий записи («Боится уколов») — здесь, у пациента, а не в свёрнутой «О записи» */}
@@ -751,13 +756,12 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {/* «Смелый пациент» (V310 бэкенда): ребёнку младше 12 — печать и «Отправить родителю»; сервер решает, кому */}
       {a.status === 'DONE' && canEdit && <BraveDocs appointment={a} />}
 
-      {/* Врачу на приёме — запись и связь ниже клинического, свёрнуто: услуга, комментарий, промокод, откуда узнал, задачи */}
+      {/* Врачу на приёме — запись и связь ниже клинического, свёрнуто: услуга, промокод, откуда узнал */}
       {doctorView && (
         <Fold title="О записи" label="О записи" meta={serviceLabel(a)}>
           <div className="appt-about">
             {whatSection}
             {beforeArrival && contacts.nowhere && <p className="hint small" role="note">{NOWHERE_TEXT}</p>}
-            {quickLinks}
             {patientExtras}
           </div>
         </Fold>
@@ -773,18 +777,14 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       )}
       {editing === 'move' && <div ref={moveRef} className="appt-move"><Reschedule appointment={a} me={me} onDone={(text) => { close(); setMoved(text ?? '') }} /></div>}
 
-      {/* Редкое у предстоящего приёма — строкой ссылок, как «＋ Комментарий» (2026-11-20, вместо свёрнутого «Ещё»):
-          «＋ Предоплата» (ещё не просили), «＋ В лист ожидания»; нажали — форма под строкой */}
-      {canEdit && rare.length > 0 && (!phone || extra != null || (rare.includes('waitlist') && waiting)) && (
-        <div className="rare">
-          {!phone && (rare.some((r) => r !== extra && !(r === 'waitlist' && waiting))) && (
-            <p className="appt-add-links">
-              {rare.includes('deposit') && extra !== 'deposit' && <button type="button" className="link" onClick={() => setExtra('deposit')}>＋ Предоплата</button>}
-              {rare.includes('waitlist') && !waiting && extra !== 'waitlist' && <button type="button" className="link" onClick={() => setExtra('waitlist')}>＋ В лист ожидания</button>}
-            </p>
-          )}
-          {rare.includes('deposit') && extra === 'deposit' && <DepositBox key="none" appointment={a} asking onCancel={() => setExtra(null)} />}
-          {rare.includes('waitlist') && (waiting || extra === 'waitlist') && a.patient && (
+      {/* Добавленное из «⋯» (2026-12-11): пустых «＋ …» на карточке нет — форма открывается здесь, внизу.
+          Уже в листе ожидания — строка листа; попрошенная предоплата — блоком выше */}
+      {canEdit && (newPromo || newSource || depositForm || waitlistRow) && (
+        <div className="rare appt-adding">
+          {newPromo && <PromoEdit appointment={a} onDone={close} />}
+          {newSource && <SourceLine patient={a.patient} canEdit compact admin={Boolean(me.admin)} startOpen onClose={() => setSourceOpen(false)} />}
+          {depositForm && <DepositBox key="none" appointment={a} asking onCancel={() => setExtra(null)} />}
+          {waitlistRow && a.patient && (
             <div className="sub-form"><WaitlistBox patient={a.patient} me={me} defaultMinutes={length} onCancel={() => setExtra(null)} /></div>
           )}
         </div>
@@ -804,9 +804,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         <div className="appt-bar" role="toolbar" aria-label="Действия с приёмом">
           {barMain && <button type="button" className="btn primary appt-bar-main" disabled={action.isPending || barMain.disabled} onClick={barMain.run}>{barMain.label}</button>}
           {barMain && kind === 'step' && noShowLink && noShowButton}
-          {barMenu.length > 0 && (
+          {cardMenu.length > 0 && (
             <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn appt-bar-more" content="⋯" caret={false} align="right"
-              title={`${timeOf(a.startAt)} · ${a.patient.fullName}`} disabled={remove.isPending} items={barMenu} />
+              title={`${timeOf(a.startAt)} · ${a.patient.fullName}`} disabled={remove.isPending} items={cardMenu} />
           )}
         </div>
       )}

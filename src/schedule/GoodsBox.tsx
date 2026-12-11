@@ -19,9 +19,18 @@ const METHOD_NAME: Record<string, string> = { CASH: 'наличные', TRANSFER
  * сумму считает сервер, склад списывается «продажей». Деньги — отдельно от оплаты приёма: в выручку и процент врача не
  * входят, в «Кассе дня» — строкой «Товары». Показываем тому, кто принимает оплату (сервер проверяет сам).
  */
-export function GoodsBox({ appointment: a }: { appointment: Appointment }) {
+export function GoodsBox({ appointment: a, addLink = true, adding: given, onAdding }: {
+  appointment: Appointment
+  /** Своя ссылка «＋ Товар»; в карточке приёма её нет — «⋯ → Продать товар» (2026-12-11) */
+  addLink?: boolean
+  /** Форма продажи открыта снаружи (из «⋯») */
+  adding?: boolean
+  onAdding?: (adding: boolean) => void
+}) {
   const client = useQueryClient()
-  const [adding, setAdding] = useState(false)
+  const [own, setOwn] = useState(false)
+  const adding = given ?? own
+  const setAdding = onAdding ?? setOwn
   const sales = useQuery({
     queryKey: ['goods-sales', a.id],
     queryFn: () => unwrap(api.GET('/api/appointments/{id}/goods', { params: { path: { id: a.id } } })),
@@ -38,6 +47,8 @@ export function GoodsBox({ appointment: a }: { appointment: Appointment }) {
   })
   const list = sales.data ?? []
   const total = list.reduce((sum, s) => sum + s.amountSom, 0)
+  // Без ссылки и без продаж — пустого блока нет
+  if (!addLink && !adding && list.length === 0) return null
   return (
     <div className="goods-box" aria-label="Товары">
       {list.length > 0 && (
@@ -58,7 +69,7 @@ export function GoodsBox({ appointment: a }: { appointment: Appointment }) {
       {list.length > 1 && <p className="hint small">Товары всего: {somText(total)}</p>}
       {cancel.error && <p className="error" role="alert">{cancel.error.message}</p>}
       {adding ? <SellForm a={a} onDone={(l) => { put(l); setAdding(false) }} onCancel={() => setAdding(false)} />
-        : <button type="button" className="link" onClick={() => setAdding(true)}>＋ Товар</button>}
+        : addLink && <button type="button" className="link" onClick={() => setAdding(true)}>＋ Товар</button>}
     </div>
   )
 }

@@ -2418,12 +2418,10 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .appt-what .source-line { margin: 0; }
 .appt-what .source-line.empty { padding: 0; background: none; border: 0; box-shadow: none; }
 .history-line { margin: 0; }
-/* Номер пациента — кнопка «Связаться ▾» рядом с именем; история и «＋ Задача · ＋ В лабораторию» — одной строкой */
+/* Номер пациента — кнопка «Связаться ▾» рядом с именем; история — одной строкой («＋ Задача» и др. — в «⋯», 2026-12-11) */
 .appt-who .appt-phone { color: var(--text); text-decoration: none; }
 .appt-who .appt-phone .action-menu-caret { color: var(--accent); }
 .appt-history-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
-.appt-quick { display: inline-flex; flex-wrap: wrap; gap: 2px 14px; }
-.appt-quick:only-child { margin-right: auto; }
 .appt-card .appt-visit:empty { display: none; }
 .appt-card .appt-visit { gap: 0; padding-top: 4px; border-top: 1px solid var(--line-strong); }
 .appt-visit > .dictation, .appt-visit > form { margin: 10px 0; }
@@ -4131,7 +4129,8 @@ button.history-link:hover .history-text { color: var(--link); }
 .wa-table td.tone-hint { color: var(--hint); }
 .wa-mark { font-size: 13px; }
 .wa-mark.tone-ok { color: var(--ok-ink); } .wa-mark.tone-bad { color: var(--bad-ink); } .wa-mark.tone-wait { color: var(--wait-ink); }
-.appt-tags-edit { justify-self: start; font-size: .9rem; }
+/* «⋯ → Метки пациента» — чипы-переключатели под именем и «Готово» */
+.appt-tagging { display: grid; gap: 6px; justify-items: start; }
 /* «Платформа → Здоровье → WhatsApp»: подключения клиник карточками (ADR 0007 бэкенда) */
 .wa-clinics { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
 .wa-clinics > li { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--separator); font-size: 14px; }

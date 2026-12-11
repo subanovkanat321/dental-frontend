@@ -303,13 +303,19 @@ async function openCard(name: RegExp) {
   return screen.getByRole('complementary', { name: 'Карточка приёма' })
 }
 
-test('карточка приёма: 📖 в шапке — тема по услуге, на языке пациента; только показ, без отправки', async () => {
+/** «⋯ → Показать пациенту» (2026-12-11: значок 📖 из шапки — в меню карточки) */
+async function showToPatient(panel: HTMLElement) {
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Показать пациенту/ }))
+}
+
+test('карточка приёма: «⋯ → Показать пациенту» — тема по услуге, на языке пациента; только показ, без отправки', async () => {
   const sent = backend(appointment(31, 1, '10:00', 'Нурлан Т.', { serviceName: 'Лечение каналов' }), { telegram: true, lang: 'KY' })
   renderApp()
   const panel = await openCard(/Нурлан Т\./)
-  // В ленте карточки презентации нет — только значок в шапке
+  // В ленте карточки презентации нет — только пункт «⋯»
   expect(within(panel).queryByRole('group', { name: 'Показать пациенту' })).toBeNull()
-  await userEvent.click(within(panel).getByRole('button', { name: 'Показать пациенту' }))
+  await showToPatient(panel)
   const line = within(panel).getByRole('group', { name: 'Показать пациенту' })
   expect(within(line).getByRole('combobox', { name: 'Тема презентации' })).toHaveTextContent('Пульпит и лечение каналов')
   await userEvent.click(within(line).getByRole('button', { name: 'Показать' }))
@@ -331,7 +337,7 @@ test('другая тема из списка: услуга не подсказ�
   backend(appointment(32, 1, '11:00', 'Айжан К.', { serviceName: 'Консультация' }), { telegram: true, lang: 'RU' })
   renderApp()
   const panel = await openCard(/Айжан К\./)
-  await userEvent.click(within(panel).getByRole('button', { name: 'Показать пациенту' }))
+  await showToPatient(panel)
   const line = within(panel).getByRole('group', { name: 'Показать пациенту' })
   expect(within(line).getByRole('button', { name: 'Показать' })).toBeDisabled()
   await choose(within(line).getByRole('combobox', { name: 'Тема презентации' }), 'Имплант')
@@ -346,7 +352,7 @@ test('без доступа к медкарте (403) — презентация
   backend(appointment(33, 1, '12:00', 'Бакыт С.', { serviceName: 'Удаление зуба' }), 403)
   renderApp()
   const panel = await openCard(/Бакыт С\./)
-  await userEvent.click(within(panel).getByRole('button', { name: 'Показать пациенту' }))
+  await showToPatient(panel)
   await userEvent.click(within(panel).getByRole('button', { name: 'Показать' }))
   expect(await screen.findByRole('dialog', { name: 'Удаление зуба и зуб мудрости' })).toBeInTheDocument()
 })

@@ -253,7 +253,7 @@ describe('«Настройки → Пациенты и скидки → Метк
   })
 })
 
-test('карточка записи: «🏷 ＋ Метка» — те же чипы, нажатие сразу ставит метку пациенту', async () => {
+test('карточка записи: «⋯ → Метки пациента» — те же чипы, нажатие сразу ставит метку пациенту', async () => {
   const log: string[] = []
   const a = appointment(30, 1, '10:00', 'Вымышленная Айгуль')
   server.use(
@@ -269,7 +269,10 @@ test('карточка записи: «🏷 ＋ Метка» — те же чи�
   renderApp()
   await userEvent.click((await screen.findAllByRole('button', { name: /10:00.*Вымышленная Айгуль/ }))[0]!)
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  await userEvent.click(within(panel).getByRole('button', { name: /＋ Метка/ }))
+  // Пустого «🏷 ＋ Метка» на карточке нет (2026-12-11) — пункт в «⋯»
+  expect(within(panel).queryByRole('button', { name: /＋ Метка/ })).not.toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Метки пациента/ }))
   const row = await within(panel).findByRole('group', { name: 'Метки пациента' })
   await userEvent.click(within(row).getByRole('button', { name: 'Боится' }))
   await waitFor(() => expect(log).toEqual([`PUT ${a.patient.id}/4 true`]))

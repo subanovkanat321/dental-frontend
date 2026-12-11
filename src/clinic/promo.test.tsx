@@ -149,8 +149,9 @@ test('карточка приёма: промокод, который пацие
   renderApp()
   await user.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  // «＋ Промокод» — рядом с «＋ Комментарий», не под «Ещё»
-  await user.click(within(panel).getByRole('button', { name: '＋ Промокод' }))
+  // Пустого «＋ Промокод» на карточке нет — «⋯ → Промокод» (2026-12-11)
+  await user.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  await user.click(screen.getByRole('menuitem', { name: /^Промокод/ }))
   const form = within(panel).getByRole('form', { name: 'Промокод записи' })
   const field = within(form).getByLabelText('Промокод')
   // Выключенный код не предлагается

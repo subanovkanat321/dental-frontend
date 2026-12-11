@@ -134,12 +134,14 @@ test('врач своего приёма в кресле: «Приём» сра�
   const about = within(panel).getByRole('region', { name: 'О записи' })
   expect(before(visit, about)).toBe(true)
   expect(before(within(panel).getByRole('region', { name: 'Пациент' }), visit)).toBe(true)
-  // Комментарий записи — у пациента, на виду; услуга — подписью свёрнутой «О записи», «＋ Задача» — внутри
+  // Комментарий записи — у пациента, на виду; услуга — подписью свёрнутой «О записи»; задача — только в «⋯» (2026-12-11)
   expect(within(within(panel).getByRole('region', { name: 'Пациент' })).getByText('Боится уколов')).toBeInTheDocument()
   expect(about).toHaveTextContent('Лечение кариеса')
   await userEvent.click(within(about).getByRole('button', { name: /О записи/ }))
   expect(within(about).queryByText('Боится уколов')).not.toBeInTheDocument()
-  expect(within(about).getByRole('button', { name: '＋ Задача' })).toBeInTheDocument()
+  expect(within(panel).queryByRole('button', { name: /Задача/ })).not.toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  expect(screen.getByRole('menuitem', { name: /^Новая задача/ })).toBeInTheDocument()
 })
 
 test('ассистент этого врача — тот же порядок; регистратура — как раньше: услуга и связь сверху', () => {
@@ -153,7 +155,7 @@ test('ассистент этого врача — тот же порядок; �
   panel = renderPanel(seated, reception)
   expect(within(panel).queryByRole('region', { name: 'О записи' })).not.toBeInTheDocument()
   expect(within(panel).getByText('Лечение кариеса')).toBeInTheDocument()
-  expect(within(panel).getByRole('button', { name: '＋ Задача' })).toBeInTheDocument()
+  expect(within(panel).queryByRole('button', { name: '＋ Задача' })).not.toBeInTheDocument()
 })
 
 test('врач — до прихода пациента порядок обычный (утром карточка как у регистратуры)', () => {

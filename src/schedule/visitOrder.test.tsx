@@ -57,8 +57,8 @@ test('«Расход (техник, лаборатория)» — в «Приё�
   expect(await within(fold).findByText(/4\s500 сом/)).toBeInTheDocument()
   await userEvent.click(within(fold).getByRole('button', { name: /^Расход \(техник, лаборатория\)/ }))
   expect(within(fold).getByRole('button', { name: '💸 Расход по пациенту (техник)' })).toBeInTheDocument()
-  // «Ещё» у прошедшего приёма нет вовсе; расход — одна кнопка, в «Приёме»
-  expect(within(panel).queryByRole('button', { name: /^Ещё/ })).toBeNull()
+  // Свёрнутого «Ещё» у прошедшего приёма нет вовсе (есть только меню «⋯» карточки); расход — одна кнопка, в «Приёме»
+  expect(within(panel).queryByRole('button', { name: /^Ещё$|^Ещё ·/ })).toBeNull()
   expect(within(panel).getAllByRole('button', { name: '💸 Расход по пациенту (техник)' })).toHaveLength(1)
 })
 

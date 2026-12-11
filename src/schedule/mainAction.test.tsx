@@ -54,6 +54,11 @@ function renderPanel(a: Appointment, who: Me = me, onBook = vi.fn()) {
 /** Нижняя панель; главной нет — панели нет (2026-11-23), «⋯» в шапке — тогда ищем во всей карточке */
 const bar = (panel: HTMLElement) => within(panel).queryByRole('toolbar', { name: 'Действия с приёмом' }) ?? panel
 const main = (panel: HTMLElement) => within(panel).queryByRole('toolbar', { name: 'Действия с приёмом' })?.querySelector('.appt-bar-main')?.textContent ?? null
+/** Подписи пунктов «⋯» карточки (открывает меню; закрыть — Esc) */
+const moreMenu = async (panel: HTMLElement) => {
+  await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
+  return screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-label')?.textContent)
+}
 /** a раньше b в карточке */
 const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
@@ -166,43 +171,48 @@ describe('по моменту', () => {
     expect(await within(done).findByText(/У пациента долг 4 000 сом за прошлые визиты/)).toBeInTheDocument()
   })
 
-  test('ответ пациента — в списке статуса (отдельного ряда «Подтвердил / Перенос / Нет ответа» нет), до прихода; пришёл — нет, и «＋ Предоплата» нет', async () => {
+  test('ответ пациента — в списке статуса (отдельного ряда «Подтвердил / Перенос / Нет ответа» нет), до прихода; пришёл — нет, и предоплаты в «⋯» нет', async () => {
     backend()
     const { panel } = renderPanel(tomorrow(), reception)
     expect(within(panel).queryByRole('group', { name: 'Ответ пациента' })).not.toBeInTheDocument()
-    expect(within(panel).getByRole('button', { name: '＋ Предоплата' })).toBeInTheDocument()
+    expect(await moreMenu(panel)).toContain('Попросить предоплату')
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(statusMenu(panel)!)
     const items = screen.getAllByRole('menuitemradio').map((i) => i.querySelector('.menu-text')?.firstChild?.textContent)
     expect(items).toEqual(['Записан', 'Подтвердил (придёт)', 'Просит перенести', 'Нет ответа', 'Приём состоялся', 'Отменён'])
     cleanup()
     const arrived = renderPanel({ ...base, arrivedAt: now() }, reception).panel
-    expect(within(arrived).queryByRole('button', { name: '＋ Предоплата' })).not.toBeInTheDocument()
+    expect(await moreMenu(arrived)).not.toContain('Попросить предоплату')
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(statusMenu(arrived)!)
     expect(screen.queryByRole('menuitemradio', { name: /^Просит перенести/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitemradio', { name: /^Нет ответа/ })).not.toBeInTheDocument()
   })
 
-  test('после визита «откуда узнал» — в свёрнутом «О записи», промокод — в оплате (рядом со скидкой); до визита — строками', async () => {
+  test('после визита промокод — в оплате (рядом со скидкой), не в «⋯»; «откуда узнал» не выбран — только «⋯»; до визита промокод — в «⋯»', async () => {
     backend()
     const { panel } = renderPanel({ ...base, status: 'DONE', paidSom: 6000, chargeSom: 6000 }, reception)
-    const about = within(panel).getByRole('region', { name: 'О записи' })
     expect(within(panel).getByText('Лечение кариеса')).toBeInTheDocument()
+    expect(within(panel).queryByRole('region', { name: 'О записи' })).not.toBeInTheDocument()
     expect(within(panel).queryByRole('button', { name: '＋ Промокод' })).not.toBeInTheDocument()
-    await userEvent.click(within(about).getByRole('button', { name: /О записи/ }))
-    // Промокод у состоявшегося приёма — в форме оплаты, рядом со скидкой (2026-11-20, владелец), не в «О записи»
-    expect(within(about).queryByRole('button', { name: '＋ Промокод' })).not.toBeInTheDocument()
-    expect(within(about).getByText(/Откуда узнал/)).toBeInTheDocument()
+    expect(within(panel).queryByText(/Откуда узнал/)).not.toBeInTheDocument()
+    const done = await moreMenu(panel)
+    // Промокод у состоявшегося приёма — в форме оплаты, рядом со скидкой (2026-11-20, владелец)
+    expect(done).not.toContain('Промокод')
+    expect(done).toEqual(expect.arrayContaining(['Откуда узнал о клинике', 'Продать товар']))
+    await userEvent.keyboard('{Escape}')
     cleanup()
     const ahead = renderPanel(tomorrow(), reception).panel
-    expect(within(ahead).queryByRole('region', { name: 'О записи' })).not.toBeInTheDocument()
-    expect(within(ahead).getByRole('button', { name: '＋ Промокод' })).toBeInTheDocument()
+    expect(within(ahead).queryByRole('button', { name: '＋ Промокод' })).not.toBeInTheDocument()
+    expect(await moreMenu(ahead)).toContain('Промокод')
   })
 
-  test('«Материалы» и «＋ В лабораторию» регистратуре не показываем; врачу — есть', () => {
+  test('«Материалы» и «Заказ в лабораторию» регистратуре не показываем; врачу — есть', async () => {
     backend()
     const { panel } = renderPanel({ ...base, status: 'DONE', paidSom: 6000, chargeSom: 6000 }, reception)
     expect(within(panel).queryByRole('region', { name: 'Материалы на приёме' })).not.toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: '＋ В лабораторию' })).not.toBeInTheDocument()
+    expect(await moreMenu(panel)).not.toContain('Заказ в лабораторию')
+    await userEvent.keyboard('{Escape}')
     cleanup()
     const doctor = renderPanel({ ...base, status: 'DONE', paidSom: 6000, chargeSom: 6000 }).panel
     expect(within(doctor).getByRole('region', { name: 'Материалы на приёме' })).toBeInTheDocument()
