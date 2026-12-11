@@ -150,7 +150,7 @@ function AutoReminders({ admin }: { admin: boolean }) {
             <label className="toggle-row">
               <span className="toggle-row-text">
                 <strong>Анкета до визита</strong>
-                <span className="hint">После подтверждения онлайн-записи бот пришлёт пациенту ссылку на анкету о здоровье — он заполнит её дома, ответы будут в карточке. Кто заполнял анкету за последний год, не получит.</span>
+                <span className="hint">После подтверждения онлайн-записи бот пришлёт пациенту ссылку на анкету о здоровье — он заполнит её дома, ответы будут в карточке. Кто уже заполнял её за последний год, получит один вопрос «Что-то изменилось в здоровье?» с кнопками «Нет» / «Да» — ответ будет в анкете.</span>
               </span>
               <input type="checkbox" role="switch" className="switch" checked={Boolean(anamnesis)} disabled={!admin || save.isPending}
                 aria-label="Анкета до визита" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), anamnesis: e.target.checked })} />

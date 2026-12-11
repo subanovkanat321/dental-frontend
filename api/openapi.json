@@ -29091,6 +29091,9 @@
           },
           "check" : {
             "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          },
+          "reviewNote" : {
+            "type" : "string"
           }
         },
         "required" : [ "codes", "id", "plan", "sections", "source", "title", "usesTeeth" ]
@@ -31115,6 +31118,13 @@
           },
           "child" : {
             "type" : "boolean"
+          },
+          "botAnswer" : {
+            "type" : "string"
+          },
+          "botAnsweredAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

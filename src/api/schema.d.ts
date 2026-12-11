@@ -12659,6 +12659,7 @@ export interface components {
             plan: components["schemas"]["TreatmentProtocolsPlanStepView"][];
             usesTeeth: boolean;
             check?: components["schemas"]["TreatmentProtocolsCheck"];
+            reviewNote?: string;
         };
         PayControllerSettingsRequest: {
             details?: string;
@@ -13474,6 +13475,9 @@ export interface components {
             updatedAt?: string;
             updatedBy?: string;
             child?: boolean;
+            botAnswer?: string;
+            /** Format: date-time */
+            botAnsweredAt?: string;
         };
         PatientRequest: {
             fullName: string;
