@@ -660,7 +660,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {/* «⋯» — всё редкое карточки одним меню (2026-12-11): на компьютере — здесь, на телефоне — внизу у главной кнопки,
               а без неё — здесь. «Показать пациенту» (было 📖) — тоже в нём */}
           {(!phone || !barMain) && cardMenu.length > 0 && (
-            <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn ghost" content="⋯" caret={false} align="right"
+            <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn ghost more-actions-btn" content="⋯" caret={false} align="right"
               title={`${timeOf(a.startAt)} · ${a.patient.fullName}`} disabled={remove.isPending} items={cardMenu} />
           )}
           <button type="button" className="btn ghost panel-expand" aria-pressed={full} onClick={toggleFull}

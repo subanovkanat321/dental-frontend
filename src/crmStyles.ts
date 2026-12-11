@@ -12,3 +12,5 @@ import './ui-v2.css'
 import './ui-v2-schedule.css'
 import './ui-v2-lists.css'
 import './ui-v2-forms.css'
+// «Программа ярче» (2026-12-11): цвет кнопок, значков и плиток — последним, поверх оформления v2
+import './ui-v2-color.css'
