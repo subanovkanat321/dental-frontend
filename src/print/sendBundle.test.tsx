@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { appointment, me, openPay, renderApp } from '../test/fixtures'
+import { appointment, me, openPay, openSend, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 
@@ -79,7 +79,7 @@ const pick = (b: HTMLElement, name: 'Сообщение врача' | 'Акт' |
 
 async function block() {
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
-  return screen.findByRole('region', { name: 'Отправить пациенту' })
+  return openSend()
 }
 
 const box = (b: HTMLElement, name: string | RegExp) => within(b).getByRole('checkbox', { name })
@@ -229,7 +229,7 @@ test('приняли оплату в открытой карточке — кв�
   const form = await openPay(panel)
   await userEvent.type(within(form).getByLabelText('Сумма, сом'), '4000')
   await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату/ }))
-  const b = await screen.findByRole('region', { name: 'Отправить пациенту' })
+  const b = await openSend()
   await waitForSlow(() => expect(box(b, '🧾 Квитанция')).toBeChecked())
   expect(box(b, '🧾 Квитанция')).toHaveAccessibleDescription(/^на 4\s000 сом$/)
 })
@@ -386,4 +386,21 @@ test('строка плана «Как отправить…» открывае�
   expect(within(sheet).getByRole('radio', { name: 'PDF-файлом' })).toBeInTheDocument()
   expect(within(sheet).getByRole('button', { name: 'Отправить в Telegram ссылкой' })).toBeInTheDocument()
   expect(calls).toEqual([])
+})
+
+test('после приёма «Отправить пациенту» — одна строка со статусом; нажатие раскрывает и сворачивает блок (2026-12-11)', async () => {
+  backend(done())
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const head = await screen.findByRole('button', { name: /^Отправить пациенту/ })
+  expect(head).toHaveAttribute('aria-expanded', 'false')
+  expect(head).toHaveTextContent('ещё не отправляли')
+  const region = screen.getByRole('region', { name: 'Отправить пациенту' })
+  expect(within(region).queryByRole('group', { name: 'Что сделали: что отправить' })).toBeNull()
+  await userEvent.click(head)
+  expect(within(region).getByRole('group', { name: 'Что сделали: что отправить' })).toBeInTheDocument()
+  const collapse = within(region).getByRole('button', { name: /^Отправить пациенту/ })
+  expect(collapse).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(collapse)
+  expect(within(screen.getByRole('region', { name: 'Отправить пациенту' })).queryByRole('group', { name: 'Что сделали: что отправить' })).toBeNull()
 })

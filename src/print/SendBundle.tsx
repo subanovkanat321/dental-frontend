@@ -19,6 +19,7 @@ import { PlanSendSheet } from './PlanSend'
 import { ActSheet, MemoLangSwitch, MemoPaper, MemoSheet, ReceiptDocs, ReceiptSheet } from './VisitDocs'
 import { ReportEditor, ReportWriteMenu } from './VisitReport'
 import { errorText, useReportAccess, useReportDraft, VIA_TEXT } from './reportDraft'
+import { checklistKey } from '../schedule/checklistText'
 import './sendBundle.css'
 
 type Appointment = Schemas['AppointmentView']
@@ -67,7 +68,15 @@ const WHAT_TEXT: Record<WhatDone, string> = { DOCTOR: 'Сообщение вра
  * итогом по каждому пункту. Нет бота — сервер собирает один текст (квитанция, акт и план — ссылками на свои страницы):
  * WhatsApp клиники подключён и вид включён (этап 3) — уходит сам (`auto`), иначе CRM открывает чат WhatsApp с ним. Просмотр и печать документов — тут же, без отправки.
  */
-export function SendBundle({ appointment: a, me }: { appointment: Appointment; me: Me }) {
+export function SendBundle({ appointment: a, me, folded = false }: {
+  appointment: Appointment
+  me: Me
+  /**
+   * Свёрнуто одной строкой «📤 Отправить пациенту ›» и что уже отправляли (карточка приёма, 2026-12-11, владелец:
+   * «оставь только главное»); нажали — весь блок. Отправка, просмотр и отметка чек-листа — те же
+   */
+  folded?: boolean
+}) {
   const client = useQueryClient()
   const id = a.id
   const phone = contactPhone(a.patient)
@@ -91,6 +100,7 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   const report = useReportDraft(a)
   // Текст сообщения раскрыт под строкой: сразу после «Написать», дальше — «Изменить» / «Свернуть»
   const [writing, setWriting] = useState(false)
+  const [open, setOpen] = useState(false)
   const [seenDraft, setSeenDraft] = useState(report.draft)
   if (seenDraft !== report.draft) {
     setSeenDraft(report.draft)
@@ -221,6 +231,8 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
       void client.invalidateQueries({ queryKey: ['bundle-referral', id] })
       void client.invalidateQueries({ queryKey: ['plan-offers', a.patient.id] })
       void client.invalidateQueries({ queryKey: ['receipt', id] })
+      // «Рекомендации выданы» в чек-листе приёма отмечается по отправке — перечитать сразу, а не при следующем открытии
+      void client.invalidateQueries({ queryKey: checklistKey(id) })
     },
     onError: () => haptic('error'),
   })
@@ -228,6 +240,24 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
   const shown = (['WHAT', 'MEMO', 'RECEIPT', 'PLAN'] as Row[]).filter((r) => available[r])
   const telegramMain = channel === 'TELEGRAM'
   if (!shown.length && !memo.isSuccess) return null
+  const sentLine = access.last ? `отправлено ${shortDate(access.last.sentAt!)} ${VIA_TEXT[access.last.via!]}` : 'ещё не отправляли'
+  if (folded && !open && !result) {
+    return (
+      <section className="send-bundle send-folded" aria-label="Отправить пациенту">
+        <button type="button" className="send-fold-head" aria-expanded={false} onClick={() => setOpen(true)}>
+          <span className="send-fold-title"><span aria-hidden="true">📤 </span>Отправить пациенту</span>
+          <span className="send-fold-status">{sentLine}</span>
+          <span className="send-fold-chev" aria-hidden="true">›</span>
+        </button>
+      </section>
+    )
+  }
+  // Развёрнутый из строки — заголовок сворачивает обратно
+  const head = folded
+    ? <button type="button" className="send-fold-head" aria-expanded onClick={() => setOpen(false)}>
+        <span className="send-fold-title"><span aria-hidden="true">📤 </span>Отправить пациенту</span>
+        <span className="send-fold-chev" aria-hidden="true">›</span></button>
+    : <h3>Отправить пациенту</h3>
   /**
    * Строка пункта: галочка с названием (имя для читалки — `name`, подпись — описанием), справа — своё действие, под
    * строкой — раскрытое (выбор памятки, текст сообщения, просмотр).
@@ -290,7 +320,7 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
     const auto = whatsapp && result.sent.auto
     return (
       <section className="send-bundle" aria-label="Отправить пациенту">
-        <h3>Отправить пациенту</h3>
+        {head}
         {ok.length > 0 && (
           <p className="tone-ok" role="status">✓ {auto ? `Отправлено в WhatsApp с номера клиники: ${ok.join(', ')}`
             : whatsapp ? `Открыли WhatsApp одним сообщением: ${ok.join(', ')} — нажмите там «Отправить»`
@@ -313,7 +343,7 @@ export function SendBundle({ appointment: a, me }: { appointment: Appointment; m
 
   return (
     <section className="send-bundle" aria-label="Отправить пациенту">
-      <h3>Отправить пациенту</h3>
+      {head}
       {(telegram || phone) && <p className="hint small send-lead">{channel === 'TELEGRAM'
         ? 'Отметьте, что отправить пациенту, — бот пришлёт в Telegram'
         : 'Отметьте, что отправить пациенту, — уйдёт одним сообщением в WhatsApp'}</p>}

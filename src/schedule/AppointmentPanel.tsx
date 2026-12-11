@@ -155,13 +155,12 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // Из «⋯ → Откуда узнал о клинике» и «⋯ → Продать товар» — форма по месту (пустые строки на карточке не стоят)
   const [sourceOpen, setSourceOpen] = useState(false)
   const [selling, setSelling] = useState(false)
-  // Этап приёма: заметка, материалы и диктовка — когда приём начинается (за 15 минут) или прошёл;
-  // утром карточка дневного приёма короткая: напомнить, перенести, связаться. «Показать сейчас» — если начали раньше
+  // Этап приёма: заметка, материалы и диктовка — когда приём начинается (за 15 минут), пациент пришёл или приём прошёл;
+  // утром карточка дневного приёма короткая: напомнить, перенести, связаться (подсказку «Показать сейчас» убрали 2026-12-11)
   const nowMinutes = useNowMinutes()
   const inChair = date < todayIn() || (date === todayIn() && nowMinutes >= minutesOf(a.startAt) - 15)
-  const [early, setEarly] = useState(false)
   // «Пришёл» (V234) — пациент уже в кресле: заметка, зубы и материалы сразу
-  const visitTools = a.status === 'DONE' || (a.status === 'SCHEDULED' && started && (inChair || early || Boolean(a.arrivedAt)))
+  const visitTools = a.status === 'DONE' || (a.status === 'SCHEDULED' && started && (inChair || Boolean(a.arrivedAt)))
   const future = a.startAt ? new Date(a.startAt) > new Date() : false
   const ended = a.endAt ? new Date(a.endAt) < new Date() : false
   const canEdit = canEditDoctor(me, a.doctorId)
@@ -521,12 +520,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         summary: <VisitChecklist appointment={a} />,
       }} />
   )
-  const visitSection = stepSection ? <section className="appt-visit appt-steps" aria-label="Приём">{stepSection}</section> : (
+  // Блоки «Приёма» — одни и те же; руководителю на чужом приёме — внутри свёрнутой строки
+  const visitBlocks = (
     <>
-      {/* «Приём» — работа врача, по приоритету: продолжение лечения, заметка (диктовка — в её строке), зубы, план
-          лечения, снимки, материалы, расход (техник, лаборатория), лаборатория на этот приём. Раскрывашками со счётчиками */}
-      {(clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED' && (
-        <section className="appt-visit" aria-label="Приём">
           {clinical && <ContinueTreatment appointment={a} open={visitTools && a.status === 'SCHEDULED'} onMedical={medical} />}
           {/* Чек-лист приёма (V374): врач, его ассистент и руководитель; пункты «по данным» Tish отмечает сам */}
           {canEdit && visitTools && clinical && a.patient.id != null && <VisitChecklist appointment={a} />}
@@ -555,10 +551,23 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           )}
           {/* Заказы лаборатории на этот приём (примерка) — только если есть такая работа */}
           {canEdit && visitTools && a.patient.id ? <AppointmentLab appointment={a} me={me} /> : null}
-          {canEdit && a.status === 'SCHEDULED' && started && !visitTools && (
-            <p className="hint small">Заметка, зубы и материалы — к началу приёма.{' '}
-              <button type="button" className="link" onClick={() => setEarly(true)}>Показать сейчас</button></p>
-          )}
+    </>
+  )
+  // Руководитель на чужом приёме (не врач и не его ассистент) — клиническое одной строкой «Приём ›», раскрыть — нажатием
+  // (2026-12-11, владелец): ему важнее статус и оплата, заметку и зубы ведёт врач. Сам врач приёма видит всё как было
+  const managerFold = Boolean(me.admin) && !ownVisit
+  const visitSection = managerFold ? (
+    (clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED'
+      ? <Fold title="Приём" sub={doctor?.fullName ? `заметка, зубы, план — ведёт ${shortName(doctor.fullName)}` : undefined}>
+          <div className="appt-visit appt-visit-folded">{stepSection || visitBlocks}</div></Fold>
+      : null
+  ) : stepSection ? <section className="appt-visit appt-steps" aria-label="Приём">{stepSection}</section> : (
+    <>
+      {/* «Приём» — работа врача, по приоритету: продолжение лечения, заметка (диктовка — в её строке), зубы, план
+          лечения, снимки, материалы, расход (техник, лаборатория), лаборатория на этот приём. Раскрывашками со счётчиками */}
+      {(clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED' && (
+        <section className="appt-visit" aria-label="Приём">
+          {visitBlocks}
         </section>
       )}
 
@@ -752,7 +761,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {(!doctorView || payFirst) && visitSection}
       {/* «Отправить пациенту» — после работы врача (зубы, план, заметка), а не над ними (владелец, 2026-12-06): в сообщение
           уходит то, что отмечено на приёме. Квитанция, акт, памятка, сообщение врача и план — галочками и одной кнопкой */}
-      {a.status === 'DONE' && canEdit && <SendBundle appointment={a} me={me} />}
+      {/* Свёрнуто строкой «📤 Отправить пациенту ›» (2026-12-11, владелец): нажали — квитанция, акт, памятка, сообщение */}
+      {a.status === 'DONE' && canEdit && <SendBundle appointment={a} me={me} folded />}
       {/* «Смелый пациент» (V310 бэкенда): ребёнку младше 12 — печать и «Отправить родителю»; сервер решает, кому */}
       {a.status === 'DONE' && canEdit && <BraveDocs appointment={a} />}
 

@@ -261,6 +261,8 @@ test('карточка приёма: «Расход по пациенту (те�
   )
   renderApp()
   const panel = await card()
+  // Руководитель на чужом приёме (врач — Дастан): «Приём» свёрнут строкой — раскрываем
+  await expand(await within(panel).findByRole('region', { name: 'Приём' }))
   // Расход техника — врачу часто: строкой «Расход (техник, лаборатория)» в «Приёме», не под «Ещё»
   await expand(await within(panel).findByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' }))
   await userEvent.click(await within(panel).findByRole('button', { name: '💸 Расход по пациенту (техник)' }))
@@ -293,6 +295,7 @@ test('карточка приёма: расход техника отметил�
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   renderApp()
   const panel = await card()
+  await expand(await within(panel).findByRole('region', { name: 'Приём' }))
   await expand(await within(panel).findByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' }))
   const expenses = await within(panel).findByRole('list', { name: 'Расходы по пациенту' })
   expect(expenses).toHaveTextContent(/45\s000 сом/)

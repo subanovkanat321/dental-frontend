@@ -10,8 +10,8 @@ import { server } from '../test/server'
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 
 /** Приём состоялся: есть прошлая заметка и план (продолжение лечения), работа лаборатории на этот приём. */
-function backend(status: Schemas['AppointmentView']['status'] = 'DONE') {
-  const done = appointment(10, 1, '00:05', 'Бакыт М.', { status, version: 1 })
+function backend(status: Schemas['AppointmentView']['status'] = 'DONE', doctorId = 1) {
+  const done = appointment(10, doctorId, '00:05', 'Бакыт М.', { status, version: 1 })
   const crown: Schemas['LabOrderView'] = {
     id: 1, patientId: 10, patientName: 'Бакыт М.', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб',
     kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'READY', reworkCount: 0, overdue: false,
@@ -20,7 +20,7 @@ function backend(status: Schemas['AppointmentView']['status'] = 'DONE') {
   }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
-    http.get('*/api/appointments', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('doctorId') === '1' ? [done] : [])),
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('doctorId') === String(doctorId) ? [done] : [])),
     http.get('*/api/patients/:id/notes', () => HttpResponse.json([{ appointmentId: 7, startAt: ago(7), note: 'Удалили нерв 36', doctorName: 'Айгерим', editable: true }])),
     http.get('*/api/patients/:id/plan', () => HttpResponse.json([{ id: 2, tooth: 36, title: 'Коронка', stage: 1 }])),
     http.get('*/api/patients/:id/expenses', () => HttpResponse.json([{ id: 3, spentOn: '2026-11-04', amountSom: 4500, category: 'Зуботехническая лаборатория', doctorId: 1, patientId: 10 }])),
@@ -67,10 +67,32 @@ test('расход техника виден уже во время приёма
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  const early = within(panel).queryByRole('button', { name: 'Показать сейчас' })
-  if (early) await userEvent.click(early)
   const visit = within(panel).getByRole('region', { name: 'Приём' })
   expect(within(visit).getByRole('region', { name: 'Материалы на приёме' })).toBeInTheDocument()
   const fold = within(visit).getByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' })
   expect(await within(fold).findByText(/4\s500 сом/)).toBeInTheDocument()
+})
+
+test('руководитель на чужом приёме: «Приём» свёрнут в одну строку, раскрывается по нажатию (2026-12-11)', async () => {
+  // Руководитель Айгерим (сама врач, id 1) открывает приём Дастана (id 2)
+  backend('DONE', 2)
+  localStorage.setItem('crm.schedule.view.v2', 'all')
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  const visit = within(panel).getByRole('region', { name: 'Приём' })
+  const head = within(visit).getByRole('button', { name: /^Приём/ })
+  expect(head).toHaveTextContent(/ведёт/)
+  expect(within(visit).queryByRole('region', { name: 'Заметка о приёме' })).toBeNull()
+  expect(within(visit).queryByRole('region', { name: 'Материалы на приёме' })).toBeNull()
+  await userEvent.click(head)
+  expect(await within(visit).findByRole('region', { name: 'Материалы на приёме' })).toBeInTheDocument()
+  expect(await within(visit).findByRole('region', { name: 'Продолжение лечения' })).toBeInTheDocument()
+})
+
+test('врач этого приёма (и руководитель) — «Приём» не свёрнут', async () => {
+  backend('DONE')
+  const { visit } = await visitSection()
+  expect(within(visit).queryByRole('button', { name: /^Приём/ })).toBeNull()
+  expect(within(visit).getByRole('region', { name: 'Материалы на приёме' })).toBeInTheDocument()
 })
