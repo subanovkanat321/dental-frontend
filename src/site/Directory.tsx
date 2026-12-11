@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
@@ -9,7 +9,8 @@ import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
-import { ClinicPicker } from './ClinicPicker'
+import { ClinicPicker, type PickState } from './ClinicPicker'
+import type { Reason } from '../lib/pick'
 import { FreeToday } from './FreeToday'
 import { UI as LEGAL_UI } from './legal/labels'
 import { InAppHint } from './InAppHint'
@@ -42,6 +43,7 @@ const TEXTS = {
     kyrgyz: '🗣 Кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ на месте', kidsZone: '🧸 Детская зона', kidsClinics: '🧸 Детские клиники', kidsClinic: '🧸 Детская клиника', allOn: '🦷 All-on-4', away: (km: string) => `${km} от вас`,
     nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
     nearHint: 'Ближе — выше. Где вы, знает только ваш телефон: мы это не сохраняем и никуда не отправляем.',
+    picked: 'Подобрано', reset: 'Сбросить', why: 'Почему здесь',
     menu: 'Разделы страницы', menuTitle: 'На этой странице', ourClinics: 'Наши клиники', finder: 'Подобрать клинику', freeToday: 'Свободно сегодня',
     prices: 'Цены на услуги', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
@@ -59,6 +61,7 @@ const TEXTS = {
     nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
     nearHint: 'Жакыныраагы — жогоруда. Кайда экениңизди телефонуңуз гана билет: сактабайбыз, эч жакка жибербейбиз.',
     // Страницы цен пока по-русски
+    picked: 'Тандалды', reset: 'Тазалоо', why: 'Эмне үчүн бул жерде',
     menu: 'Барактын бөлүмдөрү', menuTitle: 'Ушул баракта', ourClinics: 'Клиникалар', finder: 'Клиника тандап берели', freeToday: 'Бүгүн бош убакыт',
     prices: 'Кызматтардын баалары', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
@@ -76,6 +79,7 @@ const TEXTS = {
     nearMe: '📍 Near me', nearAsking: 'Finding your location…', nearDenied: 'Couldn’t find your location — allow location access in your browser.',
     nearHint: 'Closest first. Only your phone knows where you are: we don’t save it or send it anywhere.',
     // Страницы цен пока по-русски
+    picked: 'Picked for you', reset: 'Reset', why: 'Why it’s here',
     menu: 'Page sections', menuTitle: 'On this page', ourClinics: 'Our clinics', finder: 'Find a clinic', freeToday: 'Free today',
     prices: 'Prices (in Russian)', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
@@ -150,7 +154,32 @@ export function Directory() {
   // Нашлась услуга — фильтр цены и сортировка: с услугой первыми, дешевле выше, без цены — после
   // «📍 Рядом со мной» (V285): где пациент — только в памяти страницы, расстояние и порядок считаем здесь
   const near = useNearMe()
-  const { rows: found, byService } = catalogRows(filter.shown, entryOf, query, flags, max, near.point)
+  const { rows: catalog, byService } = catalogRows(filter.shown, entryOf, query, flags, max, near.point)
+  // «Подобрать клинику» не рисует своих карточек (2026-12-11, владелец: «почему клиники дублируются?»): выбрали кнопку, услугу
+  // или описали, что беспокоит, — этот же список в порядке подборки, у карточек «почему здесь». Поиск, чипы и «до N сом»
+  // сужают и его. В городе ничего — подборка из других городов (как она сама и пишет), поиск и чипы — к ним
+  const [pick, setPick] = useState<PickState | null>(null)
+  const picked = pick?.active ? pick : null
+  const found: { c: DirectoryClinic; hits: typeof catalog[number]['hits']; km: number | null; reasons?: Reason[]; book?: string }[] = (() => {
+    if (!picked) return catalog
+    const source = picked.otherCities
+      ? catalogRows(picked.rows.map((r) => r.c).filter((c) => !query.trim() || searchClinic(base(c), c.services, query).match), entryOf, query, flags, max, near.point).rows
+      : catalog
+    const byUrl = new Map(source.map((r) => [r.c.pageUrl, r]))
+    return picked.rows.flatMap(({ c, reasons, book }) => {
+      const row = byUrl.get(c.pageUrl)
+      // Оценку карточка и так показывает (RatingBadge) — в «почему здесь» она только главной причиной («Лучшая оценка»)
+      return row ? [{ c: row.c, hits: row.hits, km: row.km, reasons: reasons.filter((r) => r.main || !r.text.startsWith('★')), book }] : []
+    })
+  })()
+  const listRef = useRef<HTMLElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  /** «Посмотреть клиники (N)» и «Подобрать» — плавно к списку и фокус на «Наши клиники · N» (читалка прочтёт число). */
+  const toList = () => {
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    listRef.current?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    titleRef.current?.focus({ preventScroll: true })
+  }
   // Чип — только если хоть одна клиника под него подходит (или он уже включён, например из ссылки). «Открыто сейчас» и
   // подобные — от двух клиник; «Кыргызча» (V282) и «Акции» (V283) — когда есть хоть у одной
   const labels: Partial<Record<CatalogFlag, string>> = { open: t.openNow, weekend: t.weekends, kids: t.kids, ky: t.kyrgyz, ...LANG_LABELS, promo: t.promos,
@@ -170,6 +199,7 @@ export function Directory() {
     filter.setCity('')
     reset()
     near.off()
+    pick?.reset()
   }
   const withPoints = entries.some((e) => e.point)
   return (
@@ -198,12 +228,20 @@ export function Directory() {
       </div>
       <InAppHint text={t.inAppTop} link="" />
       {/* «Подобрать клинику» (2026-12-02): город крупно — общий со списком ниже, кнопки «дешевле всего», «лучшая оценка»… */}
-      {list.length > 1 && <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity} />}
+      {list.length > 1 && <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
+        host={{ onPick: setPick, onShow: toList }} />}
       <FreeToday lang={lang} city={filter.city} />
       {clinics === 'error' ? <p className="site-message">{t.error}</p> : clinics === null ? <Loading className="site-message" text={t.loading} /> : (
-        <section className="catalog-list" aria-labelledby="clinics-title">
+        <section className="catalog-list" aria-labelledby="clinics-title" ref={listRef}>
           {/* Явное начало списка (2026-12-08, владелец: при прокрутке незаметно, где начинаются клиники): «Наши клиники · 7» — сколько сейчас показано */}
-          {clinics.length > 0 && <h2 id="clinics-title" className="catalog-title">{t.ourClinics} <span className="catalog-count num">· {found.length}</span></h2>}
+          {clinics.length > 0 && <h2 id="clinics-title" className="catalog-title" ref={titleRef} tabIndex={-1}>{t.ourClinics} <span className="catalog-count num">· {found.length}</span></h2>}
+          {picked && (
+            <div className="catalog-picked" role="status">
+              <p>{t.picked}{picked.chosen && <>: <strong>{picked.chosen}</strong></>}</p>
+              <button type="button" className="btn" onClick={picked.reset}>{t.reset}</button>
+              {picked.relaxText && <p className="catalog-picked-note">{picked.relaxText}</p>}
+            </div>
+          )}
           <ClinicFilters filter={filter} texts={t} lang={lang} cities={list.length <= 1} />
           {(flagChips.length > 0 || byService || withPoints) && (
             <div className="catalog-chips">
@@ -242,11 +280,17 @@ export function Directory() {
             </div>
           ) : (
             <div className="site-grid">
-              {found.map(({ c, hits, km }) => (
+              {found.map(({ c, hits, km, reasons, book }) => (
                 <article key={c.pageUrl} className="site-card">
                   {/* Название — ссылка на сайт клиники (2026-12-04, владелец: «как перейти к сайту клиники? не кликабельно») */}
                   <h3 className="catalog-name"><a href={c.pageUrl}>{c.name || t.clinic}</a></h3>
                   <RatingBadge rating={c.rating} lang={lang} />
+                  {/* Из «Подобрать клинику» — почему клиника здесь (главная причина полужирная) */}
+                  {reasons && reasons.length > 0 && (
+                    <ul className="catalog-why" aria-label={t.why}>
+                      {reasons.map((r) => <li key={r.text} className={r.main ? 'main' : undefined}>{r.text}</li>)}
+                    </ul>
+                  )}
                   {(c.openNow || c.kids || c.promos?.length || c.verified || c.installments) && (
                     <p className="site-badges">
                       {c.verified && <VerifiedBadge lang={lang} className="site-badge verified" />}
@@ -289,7 +333,7 @@ export function Directory() {
                   )}
                   <div className="site-actions">
                     {c.telegramUrl && <a className="btn primary" href={c.telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.book}</a>}
-                    {c.bookingUrl && <a className={c.telegramUrl ? 'btn' : 'btn primary'} href={c.bookingUrl}>🌐 {t.bookWeb}</a>}
+                    {c.bookingUrl && <a className={c.telegramUrl ? 'btn' : 'btn primary'} href={book ?? c.bookingUrl}>🌐 {t.bookWeb}</a>}
                   </div>
                   {c.telegramUrl && inAppBrowser() && tgLink(c.telegramUrl) && <a className="site-inapp-link" href={tgLink(c.telegramUrl)!}>📲 {t.openTg}</a>}
                 </article>

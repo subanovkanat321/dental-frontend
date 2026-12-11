@@ -118,6 +118,8 @@ export type PickState = {
   chosen: string
   /** условие ослабили — почему список шире, чем просили */
   relaxText: string | null
+  /** в городе ничего — подборка из других городов (список страницы показывает их, а не пустой город) */
+  otherCities: boolean
   reset: () => void
 }
 
@@ -130,7 +132,7 @@ type ConcernAnswer = Schemas['ConcernControllerAnswer']
  * поняли и ИИ включён на сервере), чипы услуг, кнопки «Дешевле всего», «Лучшая оценка», «Ближе всего», «Свободно сегодня»,
  * «Вечером», «В выходные», «Рассрочка», «Детский врач», языки — и у каждой клиники «почему здесь» (lib/pick.ts). С услугой
  * — «Где дешевле» по серверным ценам страниц /prices. Город общий со списком ниже: его выбирает родитель (useClinicFilter).
- * С host (главная) своих карточек нет: подборку показывает список страницы, «Посмотреть клиники» — host.onShow.
+ * С host (главная и /clinics) своих карточек нет: подборку показывает список страницы, «Посмотреть клиники» — host.onShow.
  */
 export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host }: {
   clinics: DirectoryClinic[]
@@ -295,10 +297,10 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
 
   // Подборка — странице со своим списком: только когда что-то поменялось (ключ); последняя версия — в ref (пишем в эффекте)
   const hostPick: PickState | null = host ? {
-    active: Boolean(busy || matched), chosen: chosen || (matched ? label(matched.topic, lang) : ''), relaxText, reset,
+    active: Boolean(busy || matched), chosen: chosen || (matched ? label(matched.topic, lang) : ''), relaxText, otherCities: relaxed === 'city', reset,
     rows: rows.map(({ c, reasons, free: slot }) => ({ c, reasons, book: bookUrl(c, slot) })),
   } : null
-  const pickKey = hostPick ? JSON.stringify([hostPick.active, hostPick.chosen, relaxText,
+  const pickKey = hostPick ? JSON.stringify([hostPick.active, hostPick.chosen, relaxText, hostPick.otherCities,
     hostPick.rows.map((r) => [r.c.pageUrl, r.book, r.reasons.map((x) => x.text)])]) : ''
   const latestPick = useRef<PickState | null>(null)
   useEffect(() => { latestPick.current = hostPick })

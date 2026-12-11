@@ -564,3 +564,19 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .ig-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ig-actions .btn { flex: 1 1 160px; }
 .ig-create { display: grid; gap: 8px; margin-top: 4px; padding: 14px; border-radius: 14px; background: var(--accent-soft); }
+
+/*
+ * /clinics: «Подобрать клинику» без своих карточек (2026-12-11, владелец: «почему клиники дублируются?») — что подобрано и
+ * «Сбросить» над списком, у карточек «почему здесь» с галочками, главная причина полужирная.
+ */
+.catalog-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 10px 10px 16px; border-radius: 16px;
+  background: var(--accent-soft); color: var(--text); }
+.catalog-picked > p:first-child { flex: 1 1 200px; min-width: 0; }
+.catalog-picked .btn { min-height: 44px; }
+.catalog-picked-note { flex-basis: 100%; color: var(--hint); font-size: .92rem; }
+.catalog-why { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; color: var(--hint); font-size: .93rem; }
+.catalog-why li { position: relative; padding-left: 20px; }
+.catalog-why li::before { content: '✓'; content: '✓' / ''; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+.catalog-why li.main { color: var(--text); font-weight: 600; }
+.site-page .catalog-title:focus { outline: none; }
+.site-page .catalog-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
