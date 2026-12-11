@@ -4180,6 +4180,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/directory/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platformDirectoryImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/directory/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platformDirectoryImportPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/clinics": {
         parameters: {
             query?: never;
@@ -10500,6 +10532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/directory/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["directoryCities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagnoses/suggest": {
         parameters: {
             query?: never;
@@ -15784,6 +15832,29 @@ export interface components {
             /** Format: date */
             nextStepOn?: string;
         };
+        CityDirectoryViewsImportReport: {
+            /** Format: int32 */
+            fresh: number;
+            /** Format: int32 */
+            merged: number;
+            /** Format: int32 */
+            existing: number;
+            /** Format: int32 */
+            errors: number;
+            saved: boolean;
+            rows: components["schemas"]["CityDirectoryViewsImportRow"][];
+        };
+        CityDirectoryViewsImportRow: {
+            lines: number[];
+            name: string;
+            city?: string;
+            kinds: ("LAB" | "INSTRUMENTS" | "MATERIALS")[];
+            /** Format: int32 */
+            branches: number;
+            /** @enum {string} */
+            status: "NEW" | "MERGE" | "EXISTS" | "ERROR";
+            message?: string;
+        };
         PlatformServiceNewClinic: {
             name?: string;
             city?: string;
@@ -20645,6 +20716,18 @@ export interface components {
             leftSom: number;
             /** Format: int32 */
             days: number;
+        };
+        CityDirectoryViewsCities: {
+            city: string;
+            clinicCity?: string;
+            cities: components["schemas"]["CityDirectoryViewsCityCount"][];
+        };
+        CityDirectoryViewsCityCount: {
+            city: string;
+            /** Format: int32 */
+            entries: number;
+            /** Format: int32 */
+            delivery: number;
         };
         DiagnosesFormulation: {
             text: string;
@@ -30537,6 +30620,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CityDirectoryViewsEntryView"];
+                };
+            };
+        };
+    };
+    platformDirectoryImport: {
+        parameters: {
+            query?: {
+                text?: string;
+                city?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDirectoryViewsImportReport"];
+                };
+            };
+        };
+    };
+    platformDirectoryImportPreview: {
+        parameters: {
+            query?: {
+                text?: string;
+                city?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDirectoryViewsImportReport"];
                 };
             };
         };
@@ -40993,6 +41136,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: "LAB" | "INSTRUMENTS" | "MATERIALS";
+                city?: string;
             };
             header?: never;
             path?: never;
@@ -41007,6 +41151,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CityDirectoryViewsEntryView"][];
+                };
+            };
+        };
+    };
+    directoryCities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDirectoryViewsCities"];
                 };
             };
         };

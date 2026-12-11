@@ -24,7 +24,7 @@ export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, 
   /** Форма записи: entry — правка, без него — новая */
   form: (entry: T | undefined, done: () => void, cancel: () => void) => ReactNode
   onClose: () => void
-  /** «🏙 Справочник Бишкека» (CityDirectory): пустой список — подсказка взять оттуда, иначе ссылка под списком */
+  /** «🏙 Справочник города» (CityDirectory): пустой список — подсказка взять оттуда, иначе ссылка под списком */
   onCity?: () => void
   /** Открыть сразу с формой новой записи («Не нашли своего? Добавьте вручную») */
   startNew?: boolean
@@ -38,7 +38,7 @@ export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, 
       <p className="hint">{intro}</p>
       {pending && <Loading />}
       {onCity && empty && editing == null && (
-        <p className="city-hint">Список пуст. <button type="button" className="city-link" onClick={onCity}>Возьмите из справочника Бишкека</button></p>
+        <p className="city-hint">Список пуст. <button type="button" className="city-link" onClick={onCity}>Возьмите из справочника города</button></p>
       )}
       {!empty && items && (
         <ul className="dir-list">

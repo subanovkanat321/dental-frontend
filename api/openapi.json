@@ -11096,6 +11096,102 @@
         }
       }
     },
+    "/api/platform/directory/import" : {
+      "post" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "platformDirectoryImport",
+        "parameters" : [ {
+          "name" : "text",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CityDirectoryViewsImportReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/directory/import/preview" : {
+      "post" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "platformDirectoryImportPreview",
+        "parameters" : [ {
+          "name" : "text",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CityDirectoryViewsImportReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/clinics" : {
       "get" : {
         "tags" : [ "platform-controller" ],
@@ -24433,6 +24529,13 @@
             "type" : "string",
             "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
           }
+        }, {
+          "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -24444,6 +24547,24 @@
                   "items" : {
                     "$ref" : "#/components/schemas/CityDirectoryViewsEntryView"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/directory/cities" : {
+      "get" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "directoryCities",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CityDirectoryViewsCities"
                 }
               }
             }
@@ -36905,6 +37026,72 @@
           }
         }
       },
+      "CityDirectoryViewsImportReport" : {
+        "properties" : {
+          "fresh" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "merged" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "existing" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "errors" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "saved" : {
+            "type" : "boolean"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CityDirectoryViewsImportRow"
+            }
+          }
+        },
+        "required" : [ "errors", "existing", "fresh", "merged", "rows", "saved" ]
+      },
+      "CityDirectoryViewsImportRow" : {
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "kinds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
+            }
+          },
+          "branches" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "MERGE", "EXISTS", "ERROR" ]
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "branches", "kinds", "lines", "name", "status" ]
+      },
       "PlatformServiceNewClinic" : {
         "properties" : {
           "name" : {
@@ -49290,6 +49477,39 @@
           }
         },
         "required" : [ "days", "leftSom", "total" ]
+      },
+      "CityDirectoryViewsCities" : {
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "clinicCity" : {
+            "type" : "string"
+          },
+          "cities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CityDirectoryViewsCityCount"
+            }
+          }
+        },
+        "required" : [ "cities", "city" ]
+      },
+      "CityDirectoryViewsCityCount" : {
+        "properties" : {
+          "city" : {
+            "type" : "string"
+          },
+          "entries" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "delivery" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "city", "delivery", "entries" ]
       },
       "DiagnosesFormulation" : {
         "properties" : {

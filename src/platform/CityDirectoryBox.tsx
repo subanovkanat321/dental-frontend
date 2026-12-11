@@ -7,6 +7,7 @@ import {
 import { Fold } from '../layout/Fold'
 import { Loading } from '../layout/Loading'
 import '../citydir/citydir.css'
+import { DirectoryImportForm } from './DirectoryImportForm'
 
 const KINDS: CityKind[] = ['LAB', 'INSTRUMENTS', 'MATERIALS']
 
@@ -38,26 +39,36 @@ function toDraft(f: Form): CityDraft {
 }
 
 /**
- * «Платформа → Настройки → Справочник Бишкека»: команда Tish ведёт общий список складов и лабораторий, который клиники
- * берут к себе («🏙 Справочник Бишкека» в «Складе» и «Лаборатории»). Минимум: список, «Изменить», «Скрыть»/«Показать»,
- * «＋ Запись». Грузится, только когда раскрыли.
+ * «Платформа → Настройки → Справочник»: команда Tish ведёт общий список складов и лабораторий по городам, который клиники
+ * берут к себе («🏙 Справочник города» в «Складе» и «Лаборатории» — клиника видит свой город). Список, «Изменить»,
+ * «Скрыть»/«Показать», «＋ Запись» и «Загрузить список» (таблица из 2ГИС). Грузится, только когда раскрыли.
  */
 export function CityDirectoryBox() {
   const [open, setOpen] = useState(false)
   const list = usePlatformDirectory(open)
   const save = useSaveDirectoryEntry()
   const [editing, setEditing] = useState<CityEntry | 'new' | null>(null)
+  const [importing, setImporting] = useState(false)
   const hidden = (list.data ?? []).filter((e) => !e.active).length
+  const byCity = new Map<string, number>()
+  for (const e of list.data ?? []) byCity.set(e.city, (byCity.get(e.city) ?? 0) + 1)
+  const meta = list.data
+    ? `${[...byCity].map(([c, n]) => `${c} ${n}`).join(' · ') || '0'}${hidden ? ` · скрыто ${hidden}` : ''}`
+    : undefined
   return (
     <section className="card-block city-admin">
-      <Fold title="Справочник Бишкека" label="Справочник Бишкека" onToggle={setOpen}
-        meta={list.data ? `${list.data.length}${hidden ? ` · скрыто ${hidden}` : ''}` : undefined}>
-        <p className="hint">Склады и лаборатории для клиник: они видят их в «Склад → Заказ» и «Лаборатории» и добавляют к себе копией.</p>
+      <Fold title="Справочник" label="Справочник" onToggle={setOpen} meta={meta}>
+        <p className="hint">Склады и лаборатории для клиник по городам: клиника видит свой город в «Склад → Заказ» и «Лаборатории» и добавляет к себе копией.</p>
         {list.isPending && <Loading />}
         {list.error && <p className="error" role="alert">{list.error.message}</p>}
-        {editing === 'new'
-          ? <EntryForm onDone={() => setEditing(null)} />
-          : <button type="button" className="btn" onClick={() => setEditing('new')}>＋ Запись</button>}
+        {editing === 'new' && <EntryForm onDone={() => setEditing(null)} />}
+        {importing && <DirectoryImportForm onClose={() => setImporting(false)} />}
+        {editing !== 'new' && !importing && (
+          <div className="row">
+            <button type="button" className="btn" onClick={() => setEditing('new')}>＋ Запись</button>
+            <button type="button" className="btn" onClick={() => setImporting(true)}>Загрузить список</button>
+          </div>
+        )}
         {list.data && (
           <ul className="dir-list" aria-label="Записи справочника">
             {list.data.map((e) => (
@@ -67,7 +78,7 @@ export function CityDirectoryBox() {
                     <span className="dir-item">
                       <strong>{e.name}</strong>{!e.active && <span className="chip small"> скрыта</span>}
                       <span className="hint small">
-                        {[e.kinds.map((k) => KIND_LABEL[k]).join(', '), e.branches[0]?.district, ratingText(e), e.branches.length > 1 ? `точек: ${e.branches.length}` : null]
+                        {[e.city, e.kinds.map((k) => KIND_LABEL[k]).join(', '), e.branches[0]?.district, ratingText(e), e.branches.length > 1 ? `точек: ${e.branches.length}` : null]
                           .filter(Boolean).join(' · ')}
                       </span>
                     </span>

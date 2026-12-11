@@ -94,7 +94,7 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
         </p>
       )}
       {labs.data?.length === 0 && (
-        <p className="city-hint">Лабораторий в списке пока нет. <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника Бишкека</button></p>
+        <p className="city-hint">Лабораторий в списке пока нет. <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника города</button></p>
       )}
       {error && <p className="error" role="alert">{error.message}</p>}
       {open.isPending && <Loading />}

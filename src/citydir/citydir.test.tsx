@@ -46,6 +46,8 @@ function backend(o: { suppliers?: Schemas['PurchaseViewsSupplierView'][]; create
     http.get('*/api/labs', () => HttpResponse.json([] satisfies Schemas['LabView'][])),
     http.get('*/api/lab-orders/debts', () => HttpResponse.json({ totalSom: 0, labs: [] } satisfies Schemas['LabControllerDebts'])),
     http.get('*/api/lab-orders', () => HttpResponse.json([] satisfies Schemas['LabOrderView'][])),
+    http.get('*/api/directory/cities', () => HttpResponse.json(
+      { city: 'Бишкек', clinicCity: 'Бишкек', cities: [{ city: 'Бишкек', entries: 3, delivery: 1 }] } satisfies Schemas['CityDirectoryViewsCities'])),
     http.get('*/api/directory', () => HttpResponse.json([shop, network, lab] satisfies Entry[])),
     http.post('*/api/directory/:id/copy', async ({ params, request }) => {
       const body = (await request.json()) as Schemas['CityDirectoryViewsCopy']
@@ -63,8 +65,8 @@ test('«Склад → Заказ»: пустой список — подска�
   const copies = backend()
   const open = vi.spyOn(window, 'open').mockImplementation(() => null)
   renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: 'Возьмите из справочника Бишкека' }))
-  const sheet = await screen.findByRole('dialog', { name: '🏙 Справочник Бишкека' })
+  await userEvent.click(await screen.findByRole('button', { name: 'Возьмите из справочника города' }))
+  const sheet = await screen.findByRole('dialog', { name: '🏙 Справочник: Бишкек' })
   const list = await within(sheet).findByRole('list', { name: 'Справочник' })
   // Из «Склада» — поставщики; лаборатория без других видов сюда не попадает, пока не выбрали «Лаборатории»
   expect(list).toHaveTextContent('Тест-Склад Бета')
@@ -107,8 +109,8 @@ test('повтор: сервер ответил «уже было» — «✓ у
   window.location.hash = '/stock/purchase'
   backend({ created: false, suppliers: [{ id: 9, name: 'Свой склад', archived: false }] })
   renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: '🏙 Справочник Бишкека' }))
-  const sheet = await screen.findByRole('dialog', { name: '🏙 Справочник Бишкека' })
+  await userEvent.click(await screen.findByRole('button', { name: '🏙 Справочник города' }))
+  const sheet = await screen.findByRole('dialog', { name: '🏙 Справочник: Бишкек' })
   const card = (await within(sheet).findByText('Тест-Склад Бета')).closest('li')!
   await userEvent.click(within(card).getByRole('button', { name: '＋ Добавить к себе' }))
   expect(await within(card).findByText('✓ уже в ваших поставщиках')).toBeInTheDocument()
@@ -116,7 +118,7 @@ test('повтор: сервер ответил «уже было» — «✓ у
   await userEvent.click(within(sheet).getByRole('button', { name: 'Добавьте вручную' }))
   const own = await screen.findByRole('dialog', { name: 'Поставщики' })
   expect(within(own).getByRole('textbox', { name: /Название/ })).toBeInTheDocument()
-  expect(screen.queryByRole('dialog', { name: '🏙 Справочник Бишкека' })).toBeNull()
+  expect(screen.queryByRole('dialog', { name: /🏙 Справочник/ })).toBeNull()
 })
 
 test('«Лаборатория»: справочник открывается на лабораториях, «Добавить к себе» — в лаборатории; пустой список — подсказка', async () => {
@@ -124,8 +126,8 @@ test('«Лаборатория»: справочник открывается н
   const copies = backend()
   renderApp()
   expect(await screen.findByText(/Лабораторий в списке пока нет/)).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: '🏙 Справочник Бишкека' }))
-  const sheet = await screen.findByRole('dialog', { name: '🏙 Справочник Бишкека' })
+  await userEvent.click(screen.getByRole('button', { name: '🏙 Справочник города' }))
+  const sheet = await screen.findByRole('dialog', { name: '🏙 Справочник: Бишкек' })
   expect(within(sheet).getByRole('button', { name: 'Лаборатории' })).toHaveAttribute('aria-pressed', 'true')
   const list = await within(sheet).findByRole('list', { name: 'Справочник' })
   expect(list).toHaveTextContent('Тест-Лаб Альфа')
@@ -135,7 +137,7 @@ test('«Лаборатория»: справочник открывается н
   expect(await within(list).findByText('✓ добавили в лаборатории')).toBeInTheDocument()
 })
 
-test('«Платформа → Настройки → Справочник Бишкека»: грузится при раскрытии, «Скрыть» — та же запись с active: false', async () => {
+test('«Платформа → Настройки → Справочник»: грузится при раскрытии, «Скрыть» — та же запись с active: false', async () => {
   window.location.hash = '/platform'
   const puts: unknown[] = []
   server.use(
@@ -155,8 +157,8 @@ test('«Платформа → Настройки → Справочник Би�
   const user = userEvent.setup()
   renderApp()
   await user.click(await findSub('Настройки'))
-  const box = await screen.findByRole('region', { name: 'Справочник Бишкека' })
-  await user.click(within(box).getByRole('button', { name: /Справочник Бишкека/ }))
+  const box = await screen.findByRole('region', { name: 'Справочник' })
+  await user.click(within(box).getByRole('button', { name: /^Справочник/ }))
   const items = await within(box).findByRole('list', { name: 'Записи справочника' })
   expect(items).toHaveTextContent('Тест-Склад Бета')
   expect(items).toHaveTextContent('скрыта')
@@ -171,4 +173,97 @@ test('«Платформа → Настройки → Справочник Би�
   await user.click(within(row).getByRole('button', { name: 'Изменить' }))
   const form = await within(box).findByRole('form', { name: 'Изменить «Тест-Склад Бета»' })
   expect(within(form).getByRole('textbox', { name: 'Телефоны через запятую' })).toHaveValue('996312000002, 996700000002')
+})
+
+test('клиника в Оше: сразу Ош, чипы городов; «Из других городов с доставкой: Бишкек» — Бишкек только с доставкой', async () => {
+  window.location.hash = '/stock/purchase'
+  backend()
+  const oshShop: Entry = { ...shop, id: 11, city: 'Ош', name: 'Тест-Ош Склад', delivery: false, whatsapp: '996555000011', branches: [branch('улица Масалиева, 3', ['996555000011'])] }
+  const asked: (string | null)[] = []
+  server.use(
+    http.get('*/api/directory/cities', () => HttpResponse.json({
+      city: 'Ош', clinicCity: 'Ош', cities: [{ city: 'Ош', entries: 1, delivery: 0 }, { city: 'Бишкек', entries: 3, delivery: 1 }],
+    } satisfies Schemas['CityDirectoryViewsCities'])),
+    http.get('*/api/directory', ({ request }) => {
+      const city = new URL(request.url).searchParams.get('city')
+      asked.push(city)
+      return HttpResponse.json((city === 'Бишкек' ? [shop, network, lab] : [oshShop]) satisfies Entry[])
+    }),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: '🏙 Справочник города' }))
+  const sheet = await screen.findByRole('dialog', { name: '🏙 Справочник: Ош' })
+  const cities = within(sheet).getByRole('group', { name: 'Город' })
+  expect(within(cities).getByRole('button', { name: /Ош/ })).toHaveAttribute('aria-pressed', 'true')
+  const list = await within(sheet).findByRole('list', { name: 'Справочник' })
+  expect(list).toHaveTextContent('Тест-Ош Склад')
+  expect(list).not.toHaveTextContent('Тест-Склад Бета')
+  expect(asked[0]).toBeNull()
+
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Бишкек — 1' }))
+  expect(await screen.findByRole('dialog', { name: '🏙 Справочник: Бишкек' })).toBeInTheDocument()
+  expect(within(cities).getByRole('button', { name: '🚚 с доставкой' })).toHaveAttribute('aria-pressed', 'true')
+  const away = await within(sheet).findByRole('list', { name: 'Справочник' })
+  await waitForSlow(() => expect(away).toHaveTextContent('Тест-Склад Бета'))
+  expect(away).not.toHaveTextContent('Тест-Сеть Гамма')
+  await userEvent.click(within(cities).getByRole('button', { name: '🚚 с доставкой' }))
+  expect(away).toHaveTextContent('Тест-Сеть Гамма')
+  expect(asked).toContain('Бишкек')
+})
+
+test('«Платформа → Справочник → Загрузить список»: проверка — новые, дополним, ошибки по строкам; «Добавить» — тот же список', async () => {
+  window.location.hash = '/platform'
+  const calls: { url: string; text: string | null; city: string | null }[] = []
+  const report: Schemas['CityDirectoryViewsImportReport'] = {
+    fresh: 2, merged: 1, existing: 0, errors: 1, saved: false, rows: [
+      { lines: [2, 3], name: 'Тест-Ош Дент', city: 'Ош', kinds: ['LAB'], branches: 2, status: 'NEW' },
+      { lines: [4], name: 'Тест-Ош Склад', city: 'Ош', kinds: ['MATERIALS'], branches: 1, status: 'NEW' },
+      { lines: [5], name: 'Тест-Ош Плохой', city: 'Ош', kinds: [], branches: 0, status: 'ERROR', message: 'Строка 5: номер в формате 0555 123 456' },
+      { lines: [6], name: 'Тест-Ош Старый', city: 'Ош', kinds: ['LAB'], branches: 1, status: 'MERGE', message: 'Уже в справочнике — добавим точек: 1' },
+    ],
+  }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, owner: true, platform: true } satisfies Schemas['BookingViewsMe'])),
+    http.get('*/api/platform/clinics', () => HttpResponse.json([])),
+    http.get('*/api/platform/applications', () => HttpResponse.json([])),
+    http.get('*/api/platform/agreements/statuses', () => HttpResponse.json({})),
+    http.get('*/api/platform/pay-requests', () => HttpResponse.json([])),
+    http.get('*/api/platform/agreements', () => HttpResponse.json([])),
+    http.get('*/api/platform/directory', () => HttpResponse.json([shop] satisfies Entry[])),
+    http.post('*/api/platform/directory/import/preview', async ({ request }) => {
+      const form = await request.formData()
+      calls.push({ url: 'preview', text: form.get('text') as string | null, city: form.get('city') as string | null })
+      return HttpResponse.json(report)
+    }),
+    http.post('*/api/platform/directory/import', async ({ request }) => {
+      const form = await request.formData()
+      calls.push({ url: 'import', text: form.get('text') as string | null, city: form.get('city') as string | null })
+      return HttpResponse.json({ ...report, saved: true })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Настройки'))
+  const box = await screen.findByRole('region', { name: 'Справочник' })
+  await user.click(within(box).getByRole('button', { name: /^Справочник/ }))
+  await user.click(await within(box).findByRole('button', { name: 'Загрузить список' }))
+  const panel = within(box).getByRole('group', { name: 'Загрузить список' })
+  expect(panel).toHaveTextContent('Название, Тип, Что делают, Телефон, Адрес, Район, Часы, Сайт, Рейтинг, Отзывов, Доставка, Опт, Ссылка, Город')
+  await user.click(within(panel).getByRole('textbox', { name: 'Список' }))
+  await user.paste('Название\tТип\tАдрес\tГород\nТест-Ош Дент\tЛаборатория\tулица, 1\tОш')
+  await user.click(within(panel).getByRole('button', { name: 'Проверить' }))
+  const stats = await within(panel).findByLabelText('Итог проверки')
+  expect(stats).toHaveTextContent('Новых: 2')
+  expect(stats).toHaveTextContent('дополним точками: 1')
+  expect(stats).toHaveTextContent('с ошибкой: 1')
+  const table = within(panel).getByRole('table', { name: 'Проверка списка' })
+  // Ошибки — первыми
+  expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Строка 5: номер в формате')
+  expect(table).toHaveTextContent('Добавим · 2 точки')
+  expect(table).toHaveTextContent('Уже есть — добавим 1 точку')
+  await user.click(within(panel).getByRole('button', { name: 'Добавить 2 и дополнить 1' }))
+  expect(await within(panel).findByRole('status')).toHaveTextContent('Добавлено записей: 2, дополнено точками: 1.')
+  expect(calls.map((c) => c.url)).toEqual(['preview', 'import'])
+  expect(calls[1]!.text).toContain('Тест-Ош Дент')
+  expect(calls[1]!.city).toBe('Бишкек')
 })

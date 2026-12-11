@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api, unwrap, type ApiError, type Schemas } from '../api/client'
+import { api, unwrap, upload, type ApiError, type Schemas } from '../api/client'
 import { LAB } from '../lab/api'
 import { plural } from '../lib/plural'
 import { PURCHASES } from '../stock/purchase/api'
@@ -10,12 +10,25 @@ export type CityKind = CityEntry['kinds'][number]
 export type CityTarget = Schemas['CityDirectoryViewsCopied']['to']
 export type CityDraft = Schemas['CityDirectoryViewsEntryDraft']
 export type Copied = Schemas['CityDirectoryViewsCopied']
+export type ImportReport = Schemas['CityDirectoryViewsImportReport']
 
-/** «Справочник Бишкека» для клиники: все записи (их два десятка — фильтр и поиск на месте), с «уже у вас». */
-export function useCityDirectory() {
+/**
+ * Справочник города для клиники: все записи города (их десятки — фильтр и поиск на месте), с «уже у вас».
+ * @param city город; null — город клиники (решает сервер: нет записей в нём — Бишкек)
+ */
+export function useCityDirectory(city: string | null) {
   return useQuery({
-    queryKey: ['city-directory'],
-    queryFn: () => unwrap(api.GET('/api/directory')),
+    queryKey: ['city-directory', 'list', city ?? ''],
+    queryFn: () => unwrap(api.GET('/api/directory', { params: { query: city ? { city } : {} } })),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** Города справочника (с числом записей) и какой показать сразу. */
+export function useDirectoryCities() {
+  return useQuery({
+    queryKey: ['city-directory', 'cities'],
+    queryFn: () => unwrap(api.GET('/api/directory/cities')),
     staleTime: 5 * 60_000,
   })
 }
@@ -70,6 +83,25 @@ export function useSaveDirectoryEntry() {
   })
 }
 
+/** «Загрузить список»: текст или файл → проверка (preview) или сохранение. */
+export function directoryImport(form: FormData, save: boolean): Promise<ImportReport> {
+  return upload<ImportReport>(save ? '/api/platform/directory/import' : '/api/platform/directory/import/preview', form)
+}
+
+export function useDirectoryImport() {
+  const client = useQueryClient()
+  return useMutation<ImportReport, ApiError, FormData>({
+    mutationFn: (form) => directoryImport(form, true),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: PLATFORM })
+      void client.invalidateQueries({ queryKey: ['city-directory'] })
+    },
+  })
+}
+
+/** Колонки «Загрузить список» — порядок любой (так их узнаёт сервер, DirectoryImport). */
+export const IMPORT_COLUMNS = 'Название, Тип, Что делают, Телефон, Адрес, Район, Часы, Сайт, Рейтинг, Отзывов, Доставка, Опт, Ссылка, Город'
+
 /** Запись → тело PUT как есть (скрыть / показать — то же сохранение с другим active). */
 export function draftOf(e: CityEntry): CityDraft {
   return {
@@ -80,7 +112,7 @@ export function draftOf(e: CityEntry): CityDraft {
 }
 
 /** Кнопка входа — одна и та же в «Склад → Заказ», «Лаборатории» и листах справочников клиники. */
-export const CITY_BUTTON = '🏙 Справочник Бишкека'
+export const CITY_BUTTON = '🏙 Справочник города'
 
 export const KIND_LABEL: Record<CityKind, string> = { LAB: 'Лаборатории', INSTRUMENTS: 'Инструменты', MATERIALS: 'Материалы' }
 

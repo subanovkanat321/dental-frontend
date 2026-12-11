@@ -136,7 +136,7 @@ export function PurchaseTab({ me, supplies, onOpenSupply }: {
       {view === 'draft' && suppliers.data?.length === 0 && (
         <p className="city-hint">
           {groups.length > 0 ? 'Добавьте поставщиков — тогда заказ уйдёт в WhatsApp готовым текстом. ' : 'Поставщиков в списке пока нет. '}
-          <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника Бишкека</button>
+          <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника города</button>
         </p>
       )}
 
