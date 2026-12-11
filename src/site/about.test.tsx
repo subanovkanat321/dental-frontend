@@ -18,10 +18,10 @@ test('сайт-визитка /about: герой, части ролика, за�
     /ещё до осмотра/, /Зуб в разрезе/, /деньги, которые уже ваши/, /В цифрах/, /свои права/, /частному врачу/]) {
     expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument()
   }
-  // «Начать бесплатно» — регистрация клиники самой (/start): вверху, в «Как начать» и внизу
-  const tries = screen.getAllByRole('link', { name: 'Начать' })
+  // «Регистрация клиники» — сама (/start, метка from=about для «Аналитики»): в шапке, вверху, в «Как начать» и внизу
+  const tries = screen.getAllByRole('link', { name: 'Регистрация клиники' })
   expect(tries.length).toBeGreaterThanOrEqual(4)
-  for (const a of tries) expect(a).toHaveAttribute('href', '/start')
+  for (const a of tries) expect(a).toHaveAttribute('href', '/start?from=about')
   // «Тур по Tish» (/tour): в шапке, под первым экраном и в подвале
   const tours = screen.getAllByRole('link', { name: /Тур по Tish/ })
   expect(tours.length).toBeGreaterThanOrEqual(3)
@@ -31,7 +31,10 @@ test('сайт-визитка /about: герой, части ролика, за�
   // Срок пробного периода не обещаем, заявка — только как «помогите подключить»
   expect(screen.queryByText(/месяц[а-я]* бесплатно|[0-9] месяц[а-я]* —/)).not.toBeInTheDocument()
   expect(screen.queryByText(/дней бесплатно|Оставьте заявку — мы позвоним и/)).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Оставьте заявку' })).toHaveAttribute('href', '/join#form')
+  // «Помогите подключить» — второй кнопкой рядом с регистрацией в «Как начать» (2026-12-11), а не мелкой ссылкой
+  expect(within(screen.getByRole('region', { name: 'Как начать за 5 минут' })).getByRole('link', { name: 'Помогите подключить' }))
+    .toHaveAttribute('href', '/join#form')
+  expect(screen.queryByRole('link', { name: 'Оставьте заявку' })).not.toBeInTheDocument()
   // Оффер — одна фраза, как на /go, /start и /join: под кнопкой вверху, внизу и в «Сколько стоит?»
   expect(screen.getByText('Tish бесплатный — без оплаты и пробного срока, клиника готова за 5 минут, с телефона или компьютера')).toBeInTheDocument()
   expect(screen.getAllByText(new RegExp(`^${FREE_LINE}`)).length).toBeGreaterThanOrEqual(1)

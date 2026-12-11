@@ -1,10 +1,12 @@
+import { OFFER } from '../lib/brand'
+
 /** Шаги «Тура по Tish» (/tour, src/site/Tour.tsx): картинка из public/tour, заголовок, польза и alt. */
 
 /** Регистрация клиники с меткой «пришли из тура». */
 export const TOUR_START = '/start?from=tour'
 
-/** Кнопка регистрации в туре: однозначно «попробовать программу», а не «начать тур» (2026-11-30). */
-export const TOUR_TRY = 'Попробовать бесплатно'
+/** Кнопка регистрации в туре — та же, что везде (OFFER, 2026-12-11): однозначно регистрация, а не «начать тур». */
+export const TOUR_TRY = OFFER
 
 export type TourStep = { img: string; title: string; text: string; alt: string }
 

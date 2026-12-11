@@ -338,7 +338,7 @@ export function isDownloadPath(path = window.location.pathname): boolean {
   return /^\/(app|download|скачать)\/?$/i.test(p)
 }
 
-/** Самостоятельная регистрация клиники («Начать бесплатно»): /start — без входа. */
+/** Самостоятельная регистрация клиники («Регистрация клиники»): /start — без входа. */
 export function isSignupPath(path = window.location.pathname): boolean {
   return /^\/start\/?$/i.test(path)
 }

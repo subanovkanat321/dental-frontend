@@ -180,8 +180,10 @@ test('заявка клиники: ошибки полей с сервера, п
   expect(screen.queryByRole('heading', { name: 'Сколько стоит' })).not.toBeInTheDocument()
   expect(document.body.textContent).not.toMatch(/\d\s?сом|сом\/мес|в месяц|договоримся об условиях|пробн[а-я]* период/)
   // Главный путь — регистрация самим; заявка — «помогите подключить»
-  for (const a of screen.getAllByRole('link', { name: OFFER })) expect(a).toHaveAttribute('href', '/start')
-  expect(screen.getByRole('heading', { name: 'Хочу, чтобы помогли подключить' })).toBeInTheDocument()
+  for (const a of screen.getAllByRole('link', { name: OFFER })) expect(a).toHaveAttribute('href', '/start?from=join')
+  // Вторая кнопка — «Помогите подключить» (2026-12-11): к короткой заявке
+  expect(screen.getByRole('link', { name: 'Помогите подключить' })).toHaveAttribute('href', '#form')
+  expect(screen.getByRole('heading', { name: 'Помогите подключить' })).toBeInTheDocument()
   // «Тур по Tish» — под «Что умеет» и в подвале
   for (const a of screen.getAllByRole('link', { name: /Тур по Tish/ })) expect(a).toHaveAttribute('href', '/tour')
   expect(screen.getAllByRole('link', { name: /Тур по Tish/ })).toHaveLength(2)
@@ -191,16 +193,21 @@ test('заявка клиники: ошибки полей с сервера, п
   await user.click(within(form).getByRole('button', { name: 'Частный врач' }))
   await user.type(within(form).getByRole('textbox', { name: /Кабинет/ }), 'Стоматолог Айгерим')
   await user.type(within(form).getByRole('textbox', { name: 'Телефон или WhatsApp' }), '555 000 111')
-  await user.type(within(form).getByRole('textbox', { name: 'Telegram — по желанию' }), '@aigerim_dent ')
+  // Коротко: без Telegram, числа врачей и комментария — остальное спросим по телефону
+  expect(within(form).queryByRole('textbox', { name: /Telegram/ })).not.toBeInTheDocument()
+  expect(within(form).queryByRole('spinbutton', { name: 'Сколько врачей' })).not.toBeInTheDocument()
+  expect(within(form).queryByRole('textbox', { name: 'Комментарий' })).not.toBeInTheDocument()
+  await user.click(within(form).getByRole('checkbox', { name: 'Перенести пациентов из Excel или другой программы' }))
   // Город — из справочника, а не вписать руками
   await user.click(within(form).getByRole('combobox', { name: /Город/ }))
   await user.click(await screen.findByRole('option', { name: 'Ош' }))
   await user.click(within(form).getByRole('button', { name: 'Оставить заявку' }))
   expect(await within(form).findByText('Нужно согласие')).toBeInTheDocument()
-  await user.click(within(form).getByRole('checkbox'))
+  await user.click(within(form).getByRole('checkbox', { name: /Согласен/ }))
   await user.click(within(form).getByRole('button', { name: 'Оставить заявку' }))
   expect(await screen.findByRole('heading', { name: 'Заявка отправлена' })).toBeInTheDocument()
-  expect(bodies[1]).toMatchObject({ clinicName: 'Стоматолог Айгерим', phone: '+996555000111', telegram: '@aigerim_dent', city: 'Ош', solo: true, consent: true, website: '', doctors: null })
+  expect(bodies[1]).toMatchObject({ clinicName: 'Стоматолог Айгерим', phone: '+996555000111', telegram: null, city: 'Ош', solo: true, consent: true, website: '', doctors: null,
+    message: 'Перенести пациентов из Excel или другой программы' })
 })
 
 test('/go: сначала клиникам (оффер → /start, тур, как это работает, WhatsApp, Telegram, вход), пациентам — мелкой ссылкой внизу', async () => {
@@ -220,7 +227,7 @@ test('/go: сначала клиникам (оффер → /start, тур, ка�
   expect(within(clinics).getByRole('link', { name: /Тур по Tish — 2 минуты/ })).toHaveAttribute('href', '/tour')
   const links = within(clinics).getAllByRole('link')
   expect(links.map((a) => a.getAttribute('href'))).toEqual(['/start', '/tour', '/about', 'https://wa.me/996770444555', 'https://t.me/tish_support', '/login'])
-  expect(links[0]).toHaveAccessibleName(expect.stringContaining('Подключить клинику — бесплатно'))
+  expect(links[0]).toHaveAccessibleName(expect.stringContaining('Регистрация клиники'))
   expect(links[0]).toHaveAccessibleName(expect.stringContaining('Tish бесплатный'))
   expect(container.textContent).not.toMatch(/дней|месяц/)
   expect(links[0]).toHaveClass('main')
@@ -253,7 +260,7 @@ test('/go и страница клиники: нет WhatsApp — нет и кн
   )
   const go = render(<Go />)
   expect(await screen.findByRole('link', { name: /Позвонить/ })).toHaveAttribute('href', 'tel:+996555000111')
-  expect(screen.getByRole('link', { name: /Подключить клинику/ })).toHaveAttribute('href', '/start')
+  expect(screen.getByRole('link', { name: /Регистрация клиники/ })).toHaveAttribute('href', '/start')
   expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument()
   go.unmount()
 

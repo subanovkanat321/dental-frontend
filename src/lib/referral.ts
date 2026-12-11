@@ -1,3 +1,4 @@
+import { signupLink } from './brand'
 import { inAppBrowser } from './inAppBrowser'
 
 /** Код ссылки-приглашения из адреса (?ref=…): латиница и цифры, иначе — нет. */
@@ -71,6 +72,6 @@ export function cameFromInstagram(
  * Ссылка регистрации с главной tish.kg: пришли из Instagram — `/start?from=instagram` (в «Платформа → Аналитика →
  * Откуда пришли клиники» — строкой Instagram), иначе — обычная метка места на главной.
  */
-export function homeSignupLink(place: string): string {
-  return `/start?from=${cameFromInstagram() ? 'instagram' : place}`
+export function homeSignupLink(place: Parameters<typeof signupLink>[0]): string {
+  return cameFromInstagram() ? '/start?from=instagram' : signupLink(place)
 }

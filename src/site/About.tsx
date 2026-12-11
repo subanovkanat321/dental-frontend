@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { FREE_LINE, legalLine, OFFER, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tishWhatsapp } from '../lib/brand'
+import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, OFFER, signupLink, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { useDemoEnabled } from './web'
 import './about.css'
@@ -9,13 +9,16 @@ import './about.css'
  * Сайт-визитка для клиник (/about): одна длинная страница. Первый экран — текст бывшего рекламного ролика v6
  * и кадры приложения (сам ролик убран 2026-11-27); ниже — подробно по частям. С ней идём в клиники и даём ссылку в Instagram и в первом сообщении клинике. Каждая
  * часть — «слайд» на весь экран компьютера; на телефоне — своей высоты. Картинки — снимки текущего интерфейса (UI v2,
- * 2026-11-30) на вымышленной клинике «Стоматология «Тест»» (public/about). Контакты владелец дал для публикации. Главная кнопка — «Начать
- * бесплатно»: клиника регистрируется сама на /start (с 2026-11-16, без заявки). С 2026-11-25 Tish бесплатный для всех.
+ * 2026-11-30) на вымышленной клинике «Стоматология «Тест»» (public/about). Контакты владелец дал для публикации. Главная кнопка — «Регистрация
+ * клиники» (OFFER): клиника регистрируется сама на /start (с 2026-11-16, без заявки). С 2026-11-25 Tish бесплатный для всех.
  */
 
 const IMG = `${import.meta.env.BASE_URL}about/`
-/** Регистрация клиники — сама, за пару минут (src/signup). Заявка «помогите подключить» — вторичный путь на /join. */
-const START = '/start'
+/**
+ * Регистрация клиники — сама, за пару минут (src/signup); метка from=about — в «Аналитике» (до 2026-12-11 — без метки).
+ * Заявка «Помогите подключить» — вторая кнопка, форма на /join#form.
+ */
+const START = signupLink('about')
 const ABOUT_CONTACTS = {
   instagram: TISH_INSTAGRAM,
   telegram: TISH_TELEGRAM,
@@ -169,7 +172,7 @@ const HERO_POINTS: ReactNode[] = [
 
 /** «Как начать за 5 минут» — те же шаги, что на /start. */
 const HOW: [string, string][] = [
-  ['Нажмите «Начать»', ' — название клиники, город, ваше имя и телефон.'],
+  ['Нажмите «Регистрация клиники»', ' — название клиники, город, ваше имя и телефон.'],
   ['Подтвердите, что это вы', ' — одной кнопкой в Telegram. Клиника создана, вы уже внутри — руководитель и врач: услуги с ценами «от» и часы работы готовы.'],
   ['Отправьте ссылку пациентам и пригласите коллег', ' — запись по ссылке работает сразу. Подсказки «Что настроить» — прямо в приложении.'],
 ]
@@ -258,7 +261,7 @@ function useScrollState() {
 
 /**
  * Сайт-визитка Tish для клиник: всё главное из ролика — сверху вниз, «Как начать за 5 минут», вопросы,
- * «Начать бесплатно» (регистрация /start) и контакты.
+ * «Регистрация клиники» (/start), «Помогите подключить» (заявка /join#form) и контакты.
  */
 export function About() {
   const { active, pastHero, atContacts } = useScrollState()
@@ -348,8 +351,12 @@ export function About() {
                 <li key={title}><span className="num" aria-hidden="true">{i + 1}</span><span><strong>{title}</strong>{text}</span></li>
               ))}
             </ol>
-            <div className="about-ctas center"><a className="about-btn primary" href={START}>{OFFER}</a></div>
-            <p className="about-note">Хотите, чтобы помогли подключить и перенесли пациентов? <a href="/join#form">Оставьте заявку</a> — позвоним.</p>
+            {/* Две кнопки (2026-12-11): сами — регистрация; с нами — «Помогите подключить» вместо мелкой ссылки «Оставьте заявку» */}
+            <div className="about-ctas center">
+              <a className="about-btn primary" href={START}>{OFFER}</a>
+              <a className="about-btn" href={HELP_FORM}>{HELP_OFFER}</a>
+            </div>
+            <p className="about-note">Не хотите сами? Оставьте номер — позвоним, подключим и перенесём пациентов из Excel или другой программы.</p>
           </div>
         </section>
 

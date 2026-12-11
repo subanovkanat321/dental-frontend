@@ -70,7 +70,7 @@ test('пациенту — «для клиник», расписания нет'
   renderApp()
   expect(await screen.findByRole('heading', { name: 'Tish CRM — для клиник' })).toBeInTheDocument()
   // Не тупик: вход без клиники (клинику удалили) — выйти или создать свою
-  expect(screen.getByRole('link', { name: 'Создать клинику' })).toHaveAttribute('href', '/start')
+  expect(screen.getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', '/start')
   expect(screen.getByRole('button', { name: 'Выйти' })).toBeEnabled()
 })
 

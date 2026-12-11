@@ -32,7 +32,7 @@ test('site/crm.html: робот без JS видит ту же страницу,
   expect(html.match(ROOT)?.[0]).toBe(`<div id="root">${markup()}</div>\n    <script type="module"`)
   expect(html).toContain('<title>CRM для стоматологии в Кыргызстане — бесплатно | Tish</title>')
   expect(html).toContain('<link rel="canonical" href="https://tish.kg/crm" />')
-  for (const href of ['/about', '/tour', '/join', '/start', '/login']) expect(markup()).toContain(`href="${href}"`)
+  for (const href of ['/about', '/tour', '/join#form', '/start', '/start?from=header', '/login']) expect(markup()).toContain(`href="${href}"`)
 })
 
 test('site/crm.html: FAQPage — валидный JSON, вопросы и ответы — из CRM_FAQ (6–8)', () => {

@@ -90,7 +90,7 @@ test('/start открывается без входа — форма регис�
   window.history.replaceState(null, '', '/start')
   renderApp()
   expect(await screen.findByRole('heading', { name: 'Подключить Tish бесплатно' })).toBeInTheDocument()
-  // Оффер — «Начать бесплатно», как на /go, /join и /about; срок не обещаем
+  // Оффер — «Регистрация клиники», как на /go, /join и /about; срок не обещаем
   expect(screen.getByText(/Tish бесплатный: всё приложение, без оплаты, пробного срока/)).toBeInTheDocument()
   expect(screen.queryByText(/дней|месяц/)).not.toBeInTheDocument()
   // Выбора «частный врач / клиника» и галочки «тоже веду приём» нет: кто регистрируется — руководитель и врач
@@ -255,7 +255,7 @@ test('регистрация выключена на сервере — поня
   backend({ telegram: false, email: false })
   show()
   expect(await screen.findByText(/Регистрация сейчас недоступна/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Оставьте заявку' })).toHaveAttribute('href', '/join#form')
+  expect(screen.getByRole('link', { name: 'Помогите подключить' })).toHaveAttribute('href', '/join#form')
 })
 
 test('вернулись из Telegram после «Да, это я» (страница открылась заново) — «Готово — клиника создана» и вход', async () => {

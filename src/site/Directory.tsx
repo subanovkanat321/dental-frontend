@@ -16,7 +16,8 @@ import { InAppHint } from './InAppHint'
 import { LangSwitch } from './LangSwitch'
 import { PageToc } from './PageToc'
 import { RatingBadge } from './Reviews'
-import { SiteHeader } from './SiteHeader'
+import { SignupPill, SiteHeader } from './SiteHeader'
+import { OFFER_I18N } from '../lib/brand'
 import { TelegramPerks } from './TelegramPerks'
 import { HelpFab } from './HelpFab'
 import { tidyRole } from './tidyRole'
@@ -32,7 +33,7 @@ const TEXTS = {
     title: 'Запись к стоматологу', tagline: 'Выберите клинику или врача и запишитесь в Telegram за минуту — бот напомнит о приёме 😊',
     search: 'Клиника, врач, адрес или услуга', cities: 'Город', allCities: 'Все города', showAll: 'Показать все клиники', book: 'Записаться в Telegram', bookWeb: 'Без Telegram — записаться на сайте', more: 'Врачи, услуги и цены', site: 'Сайт клиники: врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
     clinic: 'Стоматология', nothing: 'Ничего не нашлось — попробуйте другое слово.', empty: 'Клиники скоро появятся здесь.',
-    forClinics: 'Для клиник', about: 'О Tish', back: 'Назад', login: 'Вход для клиники', join: 'Подключить клинику',
+    forClinics: 'Для клиник', about: 'О Tish', back: 'Назад', login: 'Вход для клиники', join: OFFER_I18N.ru.full,
     staff: 'Вы врач или руководитель клиники? Войти в CRM', staffWide: 'Для врачей → Вход в CRM', staffShort: 'Вход для врачей',
     error: 'Не удалось загрузить список — обновите страницу через минуту.', loading: 'Загрузка…',
     inAppTop: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или «📲 открыть Telegram» у клиники.', openTg: 'открыть Telegram',
@@ -48,7 +49,7 @@ const TEXTS = {
     title: 'Тиш дарыгерине жазылуу', tagline: 'Клиниканы же дарыгерди тандап, Telegram аркылуу бир мүнөттө жазылыңыз — бот эскертет 😊',
     search: 'Клиника, дарыгер, дарек же кызмат', cities: 'Шаар', allCities: 'Бардык шаарлар', showAll: 'Бардык клиникаларды көрсөтүү', book: 'Telegram аркылуу жазылуу', bookWeb: 'Telegram’сыз — сайтта жазылуу', more: 'Дарыгерлер, кызматтар жана баалар', site: 'Клиниканын сайты: дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
     clinic: 'Стоматология', nothing: 'Эч нерсе табылган жок — башка сөз менен издеңиз.', empty: 'Клиникалар жакында ушул жерде болот.',
-    forClinics: 'Клиникалар үчүн', about: 'Tish жөнүндө', back: 'Артка', login: 'Клиника үчүн кирүү', join: 'Клиниканы туташтыруу',
+    forClinics: 'Клиникалар үчүн', about: 'Tish жөнүндө', back: 'Артка', login: 'Клиника үчүн кирүү', join: OFFER_I18N.ky.full,
     staff: 'Сиз клиниканын дарыгерисизби же жетекчисисизби? CRMге кирүү', staffWide: 'Дарыгерлерге → CRMге кирүү', staffShort: 'Дарыгерлерге кирүү',
     error: 'Тизме жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.', loading: 'Жүктөлүүдө…',
     inAppTop: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» же клиниканын «📲 Telegram’ды ачуу» баскычын басыңыз.', openTg: 'Telegram’ды ачуу',
@@ -65,7 +66,7 @@ const TEXTS = {
     title: 'Book a dentist', tagline: 'Choose a clinic or a dentist and book in Telegram in a minute — the bot will remind you of your visit 😊',
     search: 'Clinic, dentist, address or service', cities: 'City', allCities: 'All cities', showAll: 'Show all clinics', book: 'Book in Telegram', bookWeb: 'No Telegram — book on the site', more: 'Dentists, services and prices', site: 'Clinic site: dentists, services and prices', map: 'On the map', doctors: 'Dentists',
     clinic: 'Dental clinic', nothing: 'Nothing found — try another word.', empty: 'Clinics will appear here soon.',
-    forClinics: 'For clinics', about: 'About Tish', back: 'Back', login: 'Clinic login', join: 'Connect a clinic',
+    forClinics: 'For clinics', about: 'About Tish', back: 'Back', login: 'Clinic login', join: OFFER_I18N.en.full,
     staff: 'Are you a dentist or clinic manager? Log in to the CRM', staffWide: 'For dentists → CRM login', staffShort: 'Dentist login',
     error: 'Couldn’t load the list — please refresh in a minute.', loading: 'Loading…',
     inAppTop: 'Opened from Instagram? If Telegram doesn’t open, tap ⋮ at the top → “Open in browser”, or “📲 open Telegram” on the clinic.', openTg: 'open Telegram',
@@ -181,12 +182,14 @@ export function Directory() {
           <a className="site-about dir-staff" href="/login" title={t.staff}>
             {t.staffWide}
           </a>
+          {/* «Регистрация клиники» — в шапке сайта на всех страницах (2026-12-11); на телефоне коротко «Регистрация» */}
+          <SignupPill lang={lang} />
           <LangSwitch lang={lang} onChange={setLang} compact en />
           {/* ≡ — разделы этой страницы; на телефоне сюда же уходит «Вход для врачей» (в шапке не помещался — страница ездила вбок) */}
           <PageToc label={t.menu} title={t.menuTitle}
             items={[{ id: 'finder-title', label: t.finder }, { id: 'free-today-title', label: t.freeToday }, { id: 'clinics-title', label: t.ourClinics },
               { id: 'catalog-prices', label: t.prices }]}
-            links={[{ href: '/about', label: `${t.forClinics}: ${t.about}` }, { href: '/join', label: t.join }, { href: '/login', label: t.staffShort }]} />
+            links={[{ href: '/about', label: `${t.forClinics}: ${t.about}` }, { href: '/login', label: t.staffShort }]} />
         </span>
       </SiteHeader>
       <div className="dir-hero">
@@ -308,7 +311,7 @@ export function Directory() {
         </nav>
       )}
       <HelpFab lang={lang} />
-      <footer className="site-footer">{t.forClinics}: <a href="/about">{t.about}</a> · <a href="/login">{t.login}</a> · <a href="/join">{t.join}</a> · <a href="/privacy">{LEGAL_UI[lang].privacy}</a></footer>
+      <footer className="site-footer">{t.forClinics}: <a href="/about">{t.about}</a> · <a href="/login">{t.login}</a> · <a href="/start">{t.join}</a> · <a href="/privacy">{LEGAL_UI[lang].privacy}</a></footer>
     </main>
   )
 }

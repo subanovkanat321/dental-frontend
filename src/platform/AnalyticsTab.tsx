@@ -238,11 +238,11 @@ function RiskBlock({ a }: { a: Analytics }) {
 
 /**
  * Откуда пришли клиники, зарегистрировавшиеся сами (V237): метка из ссылки /start?from=… — INSTAGRAM: из Instagram
- * (tish.kg/ig или главная tish.kg, открытая из Instagram — lib/referral.ts), «Тур по Tish» (/tour) — TOUR; NONE — без метки.
+ * (tish.kg/ig или главная tish.kg, открытая из Instagram — lib/referral.ts), «Тур по Tish» (/tour) — TOUR, «Регистрация клиники» в шапке сайта — HEADER (2026-12-11); NONE — без метки.
  */
 const SOURCE: Record<string, string> = {
   INSTAGRAM: 'Instagram', REELS: 'рилсы', TWOGIS: '2ГИС', WHATSAPP: 'WhatsApp', QR: 'QR', TOUR: 'тур по Tish (tish.kg/tour)',
-  DEMO: 'из демо-клиники', HOME: 'главная tish.kg', NONE: 'без метки',
+  DEMO: 'из демо-клиники', HOME: 'главная tish.kg', HEADER: 'кнопка в шапке сайта', ABOUT: 'tish.kg/about', JOIN: 'tish.kg/join', NONE: 'без метки',
 }
 
 /** Воронка клиник, заведённых за период: где теряем новых. */

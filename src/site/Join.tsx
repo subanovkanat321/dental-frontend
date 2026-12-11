@@ -5,10 +5,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
 import { SiteHeader } from './SiteHeader'
-import { FREE_LINE, OFFER } from '../lib/brand'
+import { FREE_LINE, HELP_OFFER, OFFER, signupLink } from '../lib/brand'
 import { refFromUrl } from '../lib/referral'
 import { getJson, inAppBrowser, type Links, type ReferralInvite } from './web'
 import { waLink } from '../lib/phone'
+
+/** Галочка в заявке «Помогите подключить» — этим же текстом уходит в message заявки (его видно в «Платформа → Клиники»). */
+const MOVE_PATIENTS = 'Перенести пациентов из Excel или другой программы'
 
 /** Что входит в бесплатный Tish — всё; WhatsApp честно: за сообщения платит клиника Meta, не Tish. */
 const FREE_INCLUDED = [
@@ -30,12 +33,14 @@ const FEATURES: [string, string, string][] = [
 ]
 
 /**
- * Страница для клиник (/join): что умеет приложение и «Начать бесплатно» — регистрация сама на /start (с 2026-11-16).
+ * Страница для клиник (/join): что умеет приложение и «Регистрация клиники» — сама на /start (с 2026-11-16; метка from=join).
+ * Вторая кнопка — «Помогите подключить» (2026-12-11): к короткой заявке #form — клиника, имя, телефон, город и галочка
+ * «перенести пациентов из Excel или другой программы» (уходит текстом в message). Владельцу платформы приходит уведомление.
  * С 2026-11-25 Tish бесплатный для всех: вместо «Сколько стоит» — блок «Бесплатно» (что входит — всё), цен и сроков нет. Форма заявки — вторичный путь «Хочу, чтобы помогли подключить»: её разбирает
  * владелец платформы в «Платформа → Клиники». Поле-ловушка website — от ботов: человек его не видит.
  * <p>
  * По ссылке-приглашению другой клиники (/join?ref=<код>, «Клиника приводит клинику») — сверху «Вас пригласила клиника
- * «…»», и «Начать бесплатно» ведёт на /start?ref=<код>: регистрация запишется приглашённой.
+ * «…»», и «Регистрация клиники» ведёт на /start?ref=<код>: регистрация запишется приглашённой.
  * Код неизвестен — страница как обычно.
  */
 export function Join() {
@@ -54,7 +59,8 @@ export function Join() {
     const code = refFromUrl()
     if (code) void getJson<ReferralInvite>(`/web/referral?code=${code}`).then(({ data }) => setInvite(data ? { code, data } : null))
   }, [])
-  const startHref = invite ? `/start?ref=${invite.code}` : '/start'
+  const startHref = invite ? `/start?ref=${invite.code}` : signupLink('join')
+  const [move, setMove] = useState(false)
   useEffect(() => {
     document.title = 'Tish — запись пациентов для стоматологии'
     if (inAppBrowser()) void getJson<Links>('/web/links').then(({ data }) => setLinks(data ?? {}))
@@ -71,8 +77,8 @@ export function Join() {
       const response = await fetch('/web/clinic-applications', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          clinicName: field('clinicName'), contactName: field('contactName'), phone: phoneFromInput(phone), telegram: field('telegram').trim() || null,
-          city: field('city'), doctors: !solo && field('doctors') ? Number(field('doctors')) : null, message: field('message'), website: field('website'), consent, solo,
+          clinicName: field('clinicName'), contactName: field('contactName'), phone: phoneFromInput(phone), telegram: null,
+          city: field('city'), doctors: null, message: move ? MOVE_PATIENTS : '', website: field('website'), consent, solo,
         }),
       })
       if (response.ok) {
@@ -91,7 +97,7 @@ export function Join() {
   if (sent) {
     return (
       <main className="site-page">
-        <SiteHeader />
+        <SiteHeader signup={false} />
         <div className="site-message"><h1>Заявка отправлена</h1><p>Мы свяжемся с вами в ближайшее время, чтобы подключить клинику.</p></div>
       </main>
     )
@@ -100,7 +106,7 @@ export function Join() {
   return (
     // Ноутбук (от 1000px): сверху шапка и Тишка, ниже две колонки — слева о Tish и «Бесплатно», справа заявка в карточке
     <main className="site-page wide join-page">
-      <SiteHeader />
+      <SiteHeader signup={false} />
       {invite && (
         <div className="site-promo site-invite" role="note" aria-label="Приглашение">
           <h2>🎁 Вас пригласила клиника «{invite.data.clinicName}»</h2>
@@ -114,7 +120,7 @@ export function Join() {
         <div><h1>Запись пациентов для стоматологии</h1>
           <p>Пациенты записываются в Telegram, бот напоминает о приёме. Работать можно в Telegram и на сайте — с телефона и компьютера.</p>
           <p className="site-ctas"><a className="btn primary" href={startHref}>{OFFER}</a>
-            <a className="btn" href="#form">Хочу, чтобы помогли подключить</a></p></div>
+            <a className="btn" href="#form">{HELP_OFFER}</a></p></div>
       </div>
       <div className="site-cols join-cols">
         <div className="site-col">
@@ -132,13 +138,13 @@ export function Join() {
           </section>
         </div>
         <aside className="site-col join-side" aria-label="Заявка на подключение">
-          <h2 id="form">Хочу, чтобы помогли подключить</h2>
+          <h2 id="form">{HELP_OFFER}</h2>
           {/* Сами — главный путь: крупной карточкой с кнопкой, а не ссылкой в тексте (владелец 2026-11-27: «незаметно») */}
           <div className="join-self">
             <p><strong>Быстрее — самим, за минуту.</strong> Найдите свою клинику, адрес и контакты подставятся сами.</p>
             <a className="btn primary join-self-btn" href={startHref}>{OFFER} →</a>
           </div>
-          <p className="hint">Хотите, чтобы мы настроили всё и перенесли пациентов из тетради или Excel, — оставьте заявку, мы позвоним.</p>
+          <p className="hint">Не хотите сами? Оставьте номер — позвоним, подключим и перенесём пациентов. Бесплатно.</p>
           {inAppBrowser() && (
             <p className="tone-wait">Открыли из Instagram? Если клавиатура закрывается — нажмите ⋮ вверху → «Открыть в браузере»
               {links.supportWhatsapp && <> или <a href={waLink(links.supportWhatsapp, 'Здравствуйте! Хотим подключить клинику к Tish.')}>напишите нам в WhatsApp</a></>}.</p>
@@ -148,9 +154,6 @@ export function Join() {
               <button type="button" aria-pressed={!solo} onClick={() => setSolo(false)}>Клиника</button>
               <button type="button" aria-pressed={solo} onClick={() => setSolo(true)}>Частный врач</button>
             </div>
-            <p className="hint">{solo
-              ? 'Частный врач работает один (например, арендует кабинет): он и ведёт приём, и управляет записью.'
-              : 'Клиника — несколько врачей, у каждого своё расписание; регистратура — по желанию.'}</p>
             <label className="field"><span>{solo ? 'Кабинет (как вас найдут пациенты)' : 'Клиника'}</span>
               <input name="clinicName" maxLength={100} autoComplete="off" placeholder={solo ? 'Стоматолог Айгерим Садыкова' : 'Стоматология «Улыбка»'} /></label>
             {err('clinicName')}
@@ -159,21 +162,16 @@ export function Join() {
             {err('contactName')}
             <label className="field"><span>Телефон или WhatsApp</span><PhoneInput label="Телефон или WhatsApp" value={phone} onChange={setPhone} /></label>
             {err('phone')}
-            <label className="field"><span>Telegram — по желанию</span>
-              <input name="telegram" maxLength={60} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="@username" /></label>
-            {err('telegram')}
             {/* Город — из справочника (тот же, что в «О клинике» и фильтре каталога): без «г. Бишкек» и «бишкек» */}
             <label className="field"><span>Город</span>
               <Select name="city" defaultValue="">
                 <option value="">Выберите город</option>
                 {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                <option value="Другой">Другой город — напишите в комментарии</option>
+                <option value="Другой">Другой город</option>
               </Select></label>
             {err('city')}
-            {!solo && <label className="field"><span>Сколько врачей</span><input name="doctors" type="number" min={1} max={100} inputMode="numeric" placeholder="2" /></label>}
-            {err('doctors')}
-            <label className="field"><span>Комментарий</span><textarea name="message" maxLength={1000} rows={3} placeholder="Что важно для вашей клиники" /></label>
-            {err('message')}
+            {/* Короткая форма (2026-12-11): остальное спросим по телефону. Перенос — галочкой, а не комментарием */}
+            <label className="check"><input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} /> {MOVE_PATIENTS}</label>
             <input className="trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> Согласен(на), чтобы мои имя и телефон использовали, чтобы связаться со мной по заявке</label>
             {err('consent')}

@@ -12,6 +12,7 @@ import { Loading, Spinner } from '../layout/Loading'
 import { LoginQr } from '../layout/LoginQr'
 import { NewPasswordFields } from '../layout/PasswordFields'
 import { Select } from '../layout/Select'
+import { HELP_FORM, HELP_OFFER } from '../lib/brand'
 import { CITIES } from '../lib/clinicSearch'
 import { inAppBrowser } from '../lib/inAppBrowser'
 import { InAppHint } from './InAppHint'
@@ -53,7 +54,7 @@ type Step =
   | { kind: 'next'; clinicName: string }
 
 /**
- * «Начать бесплатно» — клиника регистрируется сама (/start), без заявки и звонка. Один экран формы:
+ * «Регистрация клиники» — клиника регистрируется сама (/start), без заявки и звонка. Один экран формы:
  * название клиники (или своё имя, если работаете один), город, имя, телефон, согласие. Выбора «частный врач /
  * клиника» нет: и там, и там регистрируется один человек и добавляет коллег сам. Подтвердить, что
  * это вы, — кнопкой «✅ Да, это я» в боте Telegram или письмом на почту (решение владельца 2026-11-27: только Telegram
@@ -413,7 +414,7 @@ export function SignupPage({ onDone = () => window.location.assign('/'), userAge
             <button type="button" className="link signup-alt" onClick={() => setEmailMode(true)}>или подтвердить по почте</button>
           )}
         </form>}
-        <p className="hint small">Уже в Tish? <a href="/login">Войти</a> · Нужна помощь с подключением? <a href="/join#form">Оставьте заявку</a></p>
+        <p className="hint small">Уже в Tish? <a href="/login">Войти</a> · Не хотите сами? <a href={HELP_FORM}>{HELP_OFFER}</a> — позвоним</p>
       </div>
     )
   }
