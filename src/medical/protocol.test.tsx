@@ -80,7 +80,7 @@ test('«Платформа → Настройки → Протоколы»: че
   const puts: Schemas['TreatmentProtocolsCheckFields'][] = []
   server.use(
     http.get('*/api/platform/protocols', () => HttpResponse.json([summary])),
-    http.get('*/api/platform/protocols/:id', () => HttpResponse.json(view())),
+    http.get('*/api/platform/protocols/:id', () => HttpResponse.json({ ...view(), reviewNote: 'Черновик: тестовая заметка, что сверить' })),
     http.put('*/api/platform/protocols/:id/check', async ({ request }) => {
       const body = await request.json() as Schemas['TreatmentProtocolsCheckFields']
       puts.push(body)
@@ -93,6 +93,7 @@ test('«Платформа → Настройки → Протоколы»: че
   await user.click(screen.getByRole('button', { name: 'Тест: пульпит' }))
   const sheet = await screen.findByRole('dialog', { name: 'Проверка протокола: Тест: пульпит' })
   expect(sheet).toHaveTextContent('Проверено врачом: нет — клиники этот протокол не видят')
+  expect(within(sheet).getByText('Черновик: тестовая заметка, что сверить')).toBeInTheDocument()
   expect(within(sheet).getByRole('note')).toHaveTextContent(PROTOCOL_DISCLAIMER)
   const submit = within(sheet).getByRole('button', { name: /Проверено врачом — показать клиникам/ })
   expect(submit).toBeDisabled()
@@ -101,5 +102,6 @@ test('«Платформа → Настройки → Протоколы»: че
   await user.click(submit)
   expect(await within(sheet).findByText('Проверил врач: Тестова А. Б., 10.11.2026')).toBeInTheDocument()
   expect(puts).toEqual([{ doctorName: 'Тестова А. Б.', checkedOn: '2026-11-10' }])
+  expect(within(sheet).queryByText('Черновик: тестовая заметка, что сверить')).not.toBeInTheDocument()
   expect(within(sheet).getByRole('button', { name: 'Снять отметку' })).toBeInTheDocument()
 })

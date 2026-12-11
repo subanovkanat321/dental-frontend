@@ -12659,6 +12659,7 @@ export interface components {
             plan: components["schemas"]["TreatmentProtocolsPlanStepView"][];
             usesTeeth: boolean;
             check?: components["schemas"]["TreatmentProtocolsCheck"];
+            reviewNote?: string;
         };
         PayControllerSettingsRequest: {
             details?: string;
