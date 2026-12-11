@@ -13474,6 +13474,9 @@ export interface components {
             updatedAt?: string;
             updatedBy?: string;
             child?: boolean;
+            botAnswer?: string;
+            /** Format: date-time */
+            botAnsweredAt?: string;
         };
         PatientRequest: {
             fullName: string;
