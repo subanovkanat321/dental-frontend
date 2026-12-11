@@ -50,22 +50,52 @@ async function openCard(name: string) {
   return screen.getByRole('complementary', { name: 'Карточка приёма' })
 }
 
-test('пункты «по данным» отмечены сами и не снимаются; свой пункт — одним нажатием', async () => {
+test('свёрнут в строку «осталось: …»; «по данным» — статус ✓/○ с подсказкой, свой пункт — галочкой', async () => {
+  sessionStorage.clear()
   const calls = backend(appointment(31, 1, '00:00', 'Вымышленный Ч.', { arrivedAt: new Date().toISOString() }))
   renderApp()
   const card = await openCard('Вымышленный Ч\\.')
   const block = await within(card).findByRole('region', { name: 'Чек-лист приёма' })
-  expect(within(block).getByRole('button', { name: /Чек-лист приёма/ })).toHaveTextContent('1 из 4')
-  const consent = within(block).getByRole('checkbox', { name: /Согласие подписано/ })
-  expect(consent).toBeChecked()
-  expect(consent).toBeDisabled()
-  expect(block).toHaveTextContent('по данным: подписано 12.11.2026')
+  const head = within(block).getByRole('button', { name: /Чек-лист приёма/ })
+  // Свёрнут по умолчанию: одна строка с тем, что осталось (коротко, до двух и «+N»)
+  expect(head).toHaveAttribute('aria-expanded', 'false')
+  expect(head).toHaveTextContent('осталось: анкета, снимок +1')
+  expect(within(block).queryByRole('checkbox')).not.toBeInTheDocument()
+
+  await userEvent.click(head)
+  expect(sessionStorage.getItem('dental.checklistOpen')).toBe('1')
+  expect(block).toHaveTextContent('Tish отмечает сам')
+  // Пункты «по данным» — не галочки: ✓ есть / ○ пока нет и откуда
+  expect(within(block).queryByRole('checkbox', { name: /Согласие подписано/ })).not.toBeInTheDocument()
+  expect(block).toHaveTextContent('Согласие подписано — да')
+  expect(block).toHaveTextContent('подписано 12.11.2026')
   expect(block).toHaveTextContent('анкета от 03.10.2026')
+  // Отмечен по данным — руками не снять; не отмечен — можно «отметить вручную» (бумажное согласие), как раньше
+  expect(within(block).queryByRole('button', { name: /Снять отметку: Согласие/ })).not.toBeInTheDocument()
+  await userEvent.click(within(block).getByRole('button', { name: 'Отметить вручную: Снимок сделан' }))
+  await waitFor(() => expect(calls).toContain('AUTO:PHOTO:true'))
+  expect(await within(block).findByRole('button', { name: 'Снять отметку: Снимок сделан' })).toBeInTheDocument()
 
   await userEvent.click(within(block).getByRole('checkbox', { name: /Рекомендации выданы/ }))
   await waitFor(() => expect(within(block).getByRole('checkbox', { name: /Рекомендации выданы/ })).toBeChecked())
   expect(calls).toContain('MANUAL:Рекомендации выданы:true')
-  expect(within(block).getByRole('button', { name: /Чек-лист приёма/ })).toHaveTextContent('2 из 4')
+  expect(head).toHaveTextContent('осталось: анкета')
+})
+
+test('всё отмечено — «✓ Чек-лист пройден»; раскрытый раз — раскрыт и дальше в этой вкладке', async () => {
+  sessionStorage.setItem('dental.checklistOpen', '1')
+  backend(appointment(34, 1, '00:00', 'Вымышленный Ж.', { arrivedAt: new Date().toISOString() }))
+  server.use(http.get('*/api/appointments/:id/checklist', () => HttpResponse.json({
+    items: ITEMS.filter((i) => i.kind === 'AUTO').map((i) => ({ ...i, checked: true, auto: true })), editable: true, unchecked: 0,
+  } satisfies View)))
+  renderApp()
+  const card = await openCard('Вымышленный Ж\\.')
+  const block = await within(card).findByRole('region', { name: 'Чек-лист приёма' })
+  const head = within(block).getByRole('button', { name: /Чек-лист пройден/ })
+  expect(head).toHaveTextContent('✓ Чек-лист пройден')
+  expect(head).not.toHaveTextContent('осталось')
+  expect(head).toHaveAttribute('aria-expanded', 'true')
+  sessionStorage.clear()
 })
 
 test('«Приём состоялся» с неотмеченными пунктами проходит — только подсказка, что не отмечено', async () => {

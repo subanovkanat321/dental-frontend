@@ -33040,7 +33040,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "ANAMNESIS", "CONSENT", "PHOTO", "NEXT_VISIT" ]
+              "enum" : [ "ANAMNESIS", "CONSENT", "PHOTO", "NEXT_VISIT", "RECOMMENDATIONS" ]
             }
           },
           "manual" : {
@@ -33055,7 +33055,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "enum" : [ "ANAMNESIS", "CONSENT", "PHOTO", "NEXT_VISIT" ]
+            "enum" : [ "ANAMNESIS", "CONSENT", "PHOTO", "NEXT_VISIT", "RECOMMENDATIONS" ]
           },
           "title" : {
             "type" : "string"

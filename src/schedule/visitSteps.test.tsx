@@ -53,7 +53,7 @@ afterEach(() => setVisitLayout('all'))
 test('по умолчанию — карточка как была: без полоски шагов и «Сохранить работу»', async () => {
   backend(inProgress())
   const panel = await openCard()
-  expect(await within(panel).findByRole('form', { name: 'Заметка о приёме' })).toBeInTheDocument()
+  expect(await within(panel).findByRole('region', { name: 'Заметка о приёме' })).toBeInTheDocument()
   expect(within(panel).queryByRole('navigation', { name: 'Шаги приёма' })).toBeNull()
   expect(within(panel).queryByRole('button', { name: 'Сохранить работу' })).toBeNull()
   expect(within(panel).getByRole('button', { name: 'Приём состоялся' })).toBeInTheDocument()

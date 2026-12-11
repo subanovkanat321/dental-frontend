@@ -52,9 +52,11 @@ function usePreviousNotes(a: Appointment, enabled: boolean) {
  *
  * Шаг 2 (опыт Dentist Plus): разделы заметки (Жалобы · Объективно · Диагноз · Лечение · Рекомендации) — если клиника
  * их включила или заметка уже с разделами; пустые разделы не занимают места — «＋ Жалобы» чипом, кроме «Диагноза»: он
- * всегда полем (идёт в выписку и историю зуба). Рядом с подписью —
- * «📄 Шаблон» и «↩ Прошлый» (из прошлого визита), под полем — «Сохранить как шаблон». Прошлые визиты — в
- * «Продолжении лечения» (UX-аудит 2026-11-20: одно место вместо трёх); поле — на всю ширину сразу под подписью.
+ * всегда полем (идёт в выписку и историю зуба). Под подписью — строка «🎤 Дополнить голосом · 📄 Шаблон · ↩ Прошлый»,
+ * под полем — «Сохранить как шаблон». Прошлые визиты — в «Продолжении лечения» (UX-аудит 2026-11-20).
+ *
+ * Пустая заметка (2026-12-11) — не форма, а выбор из двух равных кнопок «🎤 Надиктовать» и «✍️ Вручную» и строки
+ * «📄 Из шаблона · ↩ Из прошлого визита»: «Вручную» открывает «Жалобы» и «Диагноз» (и чипы «＋ …»), без разделов — поле.
  */
 export function VisitNote({ appointment: a, me, part }: { appointment: Appointment; me?: Me; part?: NotePart }) {
   const client = useQueryClient()
@@ -73,6 +75,8 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   const [done, setDone] = useState('')
   // Пока идёт диктовка, поле заметки прячем: заметка — в экране «Проверьте», чтобы не было двух полей
   const [dictating, setDictating] = useState(false)
+  // «✍️ Вручную» нажали — форма вместо выбора «Надиктовать / Вручную» (2026-12-11), пока карточка открыта
+  const [manual, setManual] = useState(false)
   const dictation = useRef<DictationHandle>(null)
   const editable = note.data?.editable !== false && note.isSuccess
   const previous = usePreviousNotes(a, editable)
@@ -132,6 +136,25 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
     )
   }
 
+  // Пустая заметка — сначала выбор: «🎤 Надиктовать» или «✍️ Вручную» (2026-12-11, владелец: «надиктовать или отметить
+  // вручную должны быть рядом… мне как обычному человеку чуть каша»). Только там, где форма заметки (не «Анамнез» и «Итог»
+  // по шагам); есть текст — сохранённый, черновик, после шаблона или диктовки — сразу форма
+  const savedHas = sectionsMode ? hasText(base) : (note.data.note ?? '').trim() !== ''
+  const chooser = canTemplate && (!part || part === 'exam') && !manual && !savedHas && !changed
+  const startManual = () => {
+    setManual(true)
+    // Разделы: «Жалобы» (на шаге «Осмотр» — «Объективно») полем сразу, с курсором; «Диагноз» полем всегда
+    if (sectionsMode) setOpened([part === 'exam' ? 'objective' : 'complaints'])
+  }
+  const fromLinks = (
+    <>
+      <button type="button" className="link small" onClick={() => setSheet('template')}><span aria-hidden="true">📄 </span>Из шаблона</button>
+      {previous.length > 0 && (
+        <button type="button" className="link small" onClick={() => setSheet('previous')}><span aria-hidden="true">↩ </span>Из прошлого визита</button>
+      )}
+    </>
+  )
+
   const hasCodes = (sections.diagnosisCodes ?? []).length > 0
   // По шагам: разделы своего шага, жалобы и рекомендации — сразу полем (на шаге они главное)
   const partKeys = part ? PART_KEYS[part] : null
@@ -146,7 +169,8 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   const hiddenKeys = SECTIONS.filter(([k]) => inPart(k) && !shownKeys.includes(k))
   // Без разделов заметка — одно поле: на шаге «Осмотр»; на «Анамнезе» — только диктовка, на «Итоге» — ничего
   const showTools = !part || part === 'exam'
-  const showVoice = !part || part === 'anamnesis'
+  // Крупная «🎤 Надиктовать» — на шаге «Анамнез»; в форме — «🎤 Дополнить голосом» в строке инструментов
+  const showVoice = part === 'anamnesis'
   const showOther = !part || part === 'exam'
   // Шаг с одним разделом: подпись — заголовок блока, у поля её не повторяем
   const single = part === 'anamnesis' || part === 'summary'
@@ -159,24 +183,37 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
     <>
     {/* Диктовка: кнопка — в строке подписи; врач говорит, ИИ раскладывает по зубам, плану и заметке (и по её разделам) */}
     {a.patient.id != null && <Dictation ref={dictation} appointment={a} current={current} onActive={setDictating} />}
-    {!dictating && showForm && <form className="form visit-note" aria-label="Заметка о приёме" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+    {!dictating && chooser && (
+      <section className="form visit-note note-choose-block" aria-label="Заметка о приёме">
+        <div className="note-head"><span className="note-head-title">Заметка о приёме</span></div>
+        {/* Две равные кнопки одной строкой и на 360px: выбрали способ — дальше одно действие, без полей «на всякий случай» */}
+        <div className="note-choose" role="group" aria-label="Как заполнить заметку">
+          <button type="button" className="btn voice-btn note-choice" title="Скажите по шагам — зуб → что сделали → следующий визит. Шпаргалка будет на экране."
+            onClick={() => dictation.current?.start()}><span aria-hidden="true" className="voice-ico">🎤</span>Надиктовать</button>
+          <button type="button" className="btn note-choice" onClick={startManual}><span aria-hidden="true" className="voice-ico">✍️</span>Вручную</button>
+        </div>
+        <div className="note-from">{fromLinks}</div>
+      </section>
+    )}
+    {!dictating && !chooser && showForm && <form className="form visit-note" aria-label="Заметка о приёме" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       <div className="note-head">
         <span className="note-head-title" id={`note-${a.id}`}>{part === 'anamnesis' ? 'Жалобы' : part === 'summary' ? 'Рекомендации' : 'Заметка о приёме'}</span>
-        {canTemplate && showTools && (
-          <span className="note-tools">
-            {/* Одной строкой с подписью и на телефоне 390px: «из прошлого визита» — коротко; полные названия — для скринридера
-                (aria-label) и подсказкой при наведении. Микрофон — своей строкой ниже, крупно */}
-            <button type="button" className="btn small ghost" aria-label="Шаблон" title="Вставить шаблон приёма" onClick={() => setSheet('template')}>
-              <span aria-hidden="true">📄 </span>Шаблон</button>
-            {previous.length > 0 && (
-              <button type="button" className="btn small ghost" aria-label="Из прошлого визита" title="Взять из прошлого визита" onClick={() => setSheet('previous')}>
-                <span aria-hidden="true">↩ </span>Прошлый</button>
-            )}
-          </span>
-        )}
       </div>
-      {/* «🎤 Надиктовать» (2026-12-05, владелец: «микрофон сделай больше») — крупной кнопкой с подписью своей строкой: голосом
-          отмечают зубы, план и заметку; раньше — значок 36px в строке подписи, его не замечали */}
+      {/* Строка инструментов (2026-12-11): голос — дополнить, шаблон и прошлый визит — вставить. Полные названия — для
+          скринридера (aria-label) и подсказкой при наведении; на 360px переносится, а не режется */}
+      {canTemplate && showTools && (
+        <div className="note-toolbar" role="group" aria-label="Инструменты заметки">
+          <button type="button" className="btn small voice-btn" title="Скажите по шагам — зуб → что сделали → следующий визит. Шпаргалка будет на экране."
+            onClick={() => dictation.current?.start()}><span aria-hidden="true" className="voice-ico">🎤 </span>{hasNote ? 'Дополнить голосом' : 'Надиктовать'}</button>
+          <button type="button" className="btn small ghost" aria-label="Шаблон" title="Вставить шаблон приёма" onClick={() => setSheet('template')}>
+            <span aria-hidden="true">📄 </span>Шаблон</button>
+          {previous.length > 0 && (
+            <button type="button" className="btn small ghost" aria-label="Из прошлого визита" title="Взять из прошлого визита" onClick={() => setSheet('previous')}>
+              <span aria-hidden="true">↩ </span>Прошлый</button>
+          )}
+        </div>
+      )}
+      {/* «🎤 Надиктовать» на шаге «Анамнез» — крупной кнопкой с подписью своей строкой: голосом отмечают зубы, план и заметку */}
       {canTemplate && showVoice && (
         <div className="note-voice">
           <button type="button" className="btn voice-btn" title="Скажите по шагам — зуб → что сделали → следующий визит. Шпаргалка будет на экране."
@@ -218,7 +255,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
           )}
         </div>
       ) : (
-        <textarea aria-labelledby={`note-${a.id}`} rows={3} maxLength={2000} value={plain} placeholder="Что сделали, что дальше — видят врач и руководитель"
+        <textarea aria-labelledby={`note-${a.id}`} rows={3} maxLength={2000} value={plain} autoFocus={manual && !plain} placeholder="Что сделали, что дальше — видят врач и руководитель"
           onChange={(e) => setText(e.target.value)} />
       )}
       <div className="note-foot">
