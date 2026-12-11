@@ -384,8 +384,10 @@ export function SignupPage({ onDone = () => window.location.assign('/'), userAge
           {err('fullName')}
           <label className="field"><span>Ваш телефон</span><PhoneInput label="Ваш телефон" value={phone} onChange={setPhone} /></label>
           {err('phone')}
-          <label className="check"><input type="checkbox" name="consent" /> Согласен(на) с <a href="/terms" target="_blank" rel="noopener">условиями Tish</a> и с тем, что мои имя и телефон
-            используются для работы аккаунта клиники (<a href="/privacy" target="_blank" rel="noopener">политика конфиденциальности</a>)</label>
+          <label className="check"><input type="checkbox" name="consent" />
+            {/* Текст — одним span: .check — flex, и голый текст со ссылками рассыпался столбиками (2026-12-11) */}
+            <span>Согласен(на) с <a href="/terms" target="_blank" rel="noopener">условиями Tish</a> и с тем, что мои имя и телефон
+            используются для работы аккаунта клиники (<a href="/privacy" target="_blank" rel="noopener">политика конфиденциальности</a>)</span></label>
           {err('consent')}
           {taken && <p className="error" role="alert">{e.message}. <a href="/login">Войти в Tish</a></p>}
           {!taken && other && <p className="error" role="alert">{other}{leadProblem && <>{' '}
