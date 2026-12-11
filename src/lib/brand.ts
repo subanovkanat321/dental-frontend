@@ -82,10 +82,14 @@ export const TISH_LEGAL = {
   okpo: '35557302',
   address: 'Кыргызская Республика, г. Ош, улица 27, дом 41',
 } as const
-/** Строка в подвал: «Индивидуальный предприниматель …, ИНН …, ОКПО …» */
+/**
+ * Строка в подвал: «Индивидуальный предприниматель …, ИНН …, ОКПО …, адрес: …, тел. …». Адрес и телефон — для проверки бизнеса
+ * в Meta: она сверяет их с документами, поэтому адрес на всех языках один — как в свидетельстве, без перевода.
+ */
 export const legalLine = (lang: 'ru' | 'ky' | 'en' = 'ru') => {
-  const { name, inn, okpo } = TISH_LEGAL
-  if (lang === 'ky') return `Жеке ишкер ${name}, ИСН ${inn}, ОКПО ${okpo}`
-  if (lang === 'en') return `Individual entrepreneur ${name}, TIN ${inn}, OKPO ${okpo}`
-  return `Индивидуальный предприниматель ${name}, ИНН ${inn}, ОКПО ${okpo}`
+  const { name, inn, okpo, address } = TISH_LEGAL
+  const phone = formatPhone(TISH_PHONE)
+  if (lang === 'ky') return `Жеке ишкер ${name}, ИСН ${inn}, ОКПО ${okpo}, дареги: ${address}, тел. ${phone}`
+  if (lang === 'en') return `Individual entrepreneur ${name}, TIN ${inn}, OKPO ${okpo}, address: ${address}, phone ${phone}`
+  return `Индивидуальный предприниматель ${name}, ИНН ${inn}, ОКПО ${okpo}, адрес: ${address}, тел. ${phone}`
 }
