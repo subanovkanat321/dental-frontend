@@ -26,7 +26,7 @@ import { DoctorPicker } from './DoctorPicker'
 import { PhoneBell } from './PhoneBell'
 import { DoctorOrderDialog } from './DoctorOrderDialog'
 import { orderDoctors, useDoctorOrder } from './doctorOrder'
-import { useHiddenDoctors, visibleDoctors } from './doctorVisibility'
+import { firstName, useHiddenDoctors, visibleDoctors } from './doctorVisibility'
 import { OffDaysHint } from './OffDaysHint'
 import './doctorChips.css'
 import { colorOf as doctorColor, specialtyOf } from '../lib/avatars'
@@ -41,7 +41,7 @@ import { apptSpan, DAY, fromYesterday, gridRange, hourLabel, offSpans, slotsHour
 import { statusOf } from './status'
 import { PAD, PX, roomOf, useFitToWindow, useNowMinutes } from './gridScale'
 import { readMode, saveMode, type Mode } from './viewMode'
-import { useToolbarFit } from './useToolbarFit'
+import { useBarFit, useToolbarFit } from './useToolbarFit'
 import { useWeekAppointments } from './week/useWeek'
 import { GhostBlock, WeekGrid } from './week/WeekGrid'
 import { canDrag } from './week/weekModel'
@@ -437,6 +437,10 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   const aside = listOne && wide && (!side || (side.kind === 'new' && !narrow))
   // Шапка перемеряется, когда меняется её содержимое (ширину окна, зум и размер текста ловит сам хук)
   useToolbarFit(toolbar, [date, all.length, doctors.length, partial, summary, canSummary, Boolean(side), weekMode, monthMode, bookable.length, Boolean(dayList), Boolean(medical)].join('|'))
+  // Строка врачей и полосы «Сегодня» — одной строкой: тесно — на чипах только имя (useToolbarFit.ts)
+  const bar = useRef<HTMLDivElement>(null)
+  useBarFit(bar, [date, view, weekMode, monthMode, doctors.map((d) => d.fullName).join(','), requests.length, waiting.length, atDesk, low, overdueTasks,
+    offHidden.length, Boolean(summary), Boolean(aside), Boolean(medical), revenue.data?.totalSom ?? 0].join('|'))
   const nowOrNull = date === today ? nowMinutes : null
   const free = shown.map((d) => {
     const sl = slots[doctors.indexOf(d)]?.data
@@ -476,9 +480,14 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
         </button>
       )}
       {doctors.map((d) => (
-        <button key={d.id} type="button" className="doctor-chip" aria-pressed={(weekMode ? weekDoctor : view) === d.id} onClick={() => setView(d.id)}>
+        <button key={d.id} type="button" className="doctor-chip" aria-pressed={(weekMode ? weekDoctor : view) === d.id} onClick={() => setView(d.id)}
+          aria-label={`${d.fullName ?? ''}${d.id === me.doctorId ? ' (я)' : ''}`} title={d.fullName}>
           <DoctorAvatar doc={d} color={colorOf(d)} />
-          {d.fullName}{d.id === me.doctorId ? ' (я)' : ''}
+          {/* Тесно (useBarFit) — только имя: «Нурболот», полное — в подсказке и для экранного диктора */}
+          <span className="chip-full">{d.fullName}{d.id === me.doctorId ? ' (я)' : ''}</span>
+          {firstName(d.fullName) !== d.fullName && (
+            <span className="chip-short" aria-hidden="true">{firstName(d.fullName)}{d.id === me.doctorId ? ' (я)' : ''}</span>
+          )}
         </button>
       ))}
       <button type="button" className="doctor-chip order" title="Врачи в расписании: кого показывать и в каком порядке" aria-label="Врачи в расписании…" onClick={() => setOrdering(true)}>⇅</button>
@@ -560,7 +569,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
               {!weekMode && !monthMode && shown.length > 0 && canPrint() && (
                 <button type="button" className="btn small toolbar-print" onClick={() => setPrinting(true)} aria-label="Распечатать день"
                   title="Распечатать расписание дня: время, врач, кресло, пациент, услуга, телефон">
-                  <span aria-hidden="true">🖨</span><span className="toolbar-print-label"> Распечатать день</span>
+                  <span aria-hidden="true">🖨</span>
                 </button>
               )}
               {/* Открытую сводку закрывает «×» в ней самой — в шапке кнопка только чтобы вернуть */}
@@ -613,7 +622,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
         ) : (
           // Компьютер: врачи, полоса «Сегодня» и «Отменено: N» — одной строкой над сеткой (врачи слева,
           // плашки справа): каждое отдельной строкой съедало полэкрана над расписанием
-          <div className="schedule-bar">
+          <div ref={bar} className="schedule-bar">
             {doctorSwitch}
             {offHint}
             {!summary && !aside && !weekMode && !monthMode && (

@@ -112,8 +112,9 @@ export function BookedTab({ me, initial, onOpenAppointment }: {
         )}
         {!onlyUnmarked && (
           <label className="check">
-            <input type="checkbox" checked={onlyUnconfirmed} onChange={(e) => setOnlyUnconfirmed(e.target.checked)} />
-            Только кто не подтвердил
+            {/* Узкая шапка на компьютере (ui-v2-lists.css, container query) — короче: «Не подтвердили», одной строкой с периодом */}
+            <input type="checkbox" checked={onlyUnconfirmed} aria-label="Только кто не подтвердил" onChange={(e) => setOnlyUnconfirmed(e.target.checked)} />
+            <span className="check-wide">Только кто не подтвердил</span><span className="check-short" aria-hidden="true">Не подтвердили</span>
           </label>
         )}
         <label className="check">

@@ -25,6 +25,11 @@
 .requests-who .hint { font-size: .85rem; }
 .requests-error { color: var(--bad-ink); font-size: .85rem; }
 .requests-actions { display: flex; gap: 6px; justify-content: flex-end; }
+/* Компьютер — тонкой строкой (2026-12-11, «компактно»): над расписанием и так шапка дня и врачи */
+@media (min-width: 761px) {
+  .requests-banner-head { padding: 3px 6px 3px 12px; }
+  .requests-banner .requests-banner-btn.btn { min-height: 32px; padding: 0 14px; }
+}
 @media (max-width: 760px) {
   .requests-banner { margin: 0 0 8px; }
   .requests-banner-sub { display: block; font-size: .85rem; }

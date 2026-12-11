@@ -184,3 +184,38 @@
   .ui-v2 .table[aria-label="Расходы"] tbody tr > td:last-child:has(button)::before { content: none; }
 }
 .ui-v2 .rating-complaint.good { background: color-mix(in srgb, var(--ok-bg, #D3F0DE) 55%, var(--v2-card)); }
+
+/* ── Шапка разделов с вкладками на компьютере — компактно (2026-12-11, владелец про «Расписание» и «Пациентов»: «сколько
+   места заняли верхние кнопки — компактно сделать») ────────────────────────────────────────────────────────────────────
+   Заголовок раздела — ниже (56px вместо 72, уезжает так же: top −56px), вкладки — плотнее, чтобы «Оценки» не уходили
+   строкой ниже на 1280–1550; фильтры подраздела в шапке (период, врач, галочки) — той же высоты, что переключатель вида
+   в «Расписании» (~38px), одной строкой. Телефон не трогаем. */
+@media (min-width: 761px) {
+  .ui-v2 .sub-tabs-slot { top: -56px; }
+  .ui-v2 .sub-tabs:not(.sub-bar)::before { height: 56px; padding-top: 12px; font-size: 1.75rem; }
+  .ui-v2 .sub-tabs:not(.sub-bar) .sub-tabs-helps { height: 56px; padding-top: 6px; }
+  .ui-v2 .sub-tabs:not(.sub-bar) > .sub-tabs-list { padding: 2px 0 4px; }
+  .ui-v2 .sub-tabs-list { gap: 2px; }
+  .ui-v2 .sub-tab { height: 34px; padding: 0 12px; }
+  .ui-v2 .page-head { gap: 8px 10px; }
+  .ui-v2 .page-head .segments { gap: 2px; padding: 3px; }
+  .ui-v2 .page-head .segments button { min-height: 32px; padding: 2px 12px; font-size: .93rem; }
+  :is(.ui-v2 .page-head, .ui-v2 .head-tools-inline) .check { min-height: 34px; padding: 0 12px 0 8px; gap: 6px; font-size: .88rem; }
+  :is(.ui-v2 .page-head, .ui-v2 .head-tools-inline) .check > input[type=checkbox] { width: 18px; height: 18px; }
+  .ui-v2 .page-head .doctor-picker:is(.doctor-filter, .compact) .pick-current { min-height: 38px; }
+}
+/* Узко (окно ~1500 со стрелкой меню открытой, зум 110–125%, крупный текст): ещё плотнее, но одной строкой. Меряем ширину
+   самой шапки (container query, в em — крупный «Размер текста» сдвигает порог сам), а не окна */
+@media (min-width: 761px) {
+  .ui-v2 .sub-tabs-slot, .ui-v2 .page-head { container-type: inline-size; }
+  @container (max-width: 66em) {
+    .ui-v2 .sub-tab { padding: 0 8px; gap: 4px; }
+    .ui-v2 .sub-tab .nav-count { padding: 0 4px; }
+    .ui-v2 .page-head .segments button { padding-inline: 8px; }
+    :is(.ui-v2 .page-head, .ui-v2 .head-tools-inline) .check { padding: 0 10px 0 7px; gap: 5px; font-size: .85rem; }
+    .ui-v2 .page-head .check .check-wide { display: none; }
+    .ui-v2 .page-head .check .check-short { display: inline; }
+    .ui-v2 .page-head .doctor-picker:is(.doctor-filter, .compact) .pick-current { padding-right: 10px; gap: 6px; }
+    .ui-v2 .page-head .doctor-picker:is(.doctor-filter, .compact) .pick-current .pick-text strong { font-size: .88rem; }
+  }
+}

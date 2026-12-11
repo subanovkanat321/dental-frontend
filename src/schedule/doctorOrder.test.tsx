@@ -145,7 +145,8 @@ test('компьютер: сетка дня и чипы — в том же по�
   await screen.findByRole('group', { name: 'Эрмек Н.' })
   expect(gridColumns()).toEqual(['Эрмек Н.', 'Айгерим Садыкова', 'Дастан Т.'])
   const chips = screen.getByRole('group', { name: 'Чьё расписание' })
-  expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['👥Все врачи', 'Эрмек Н. (я)', 'Айгерим Садыкова', 'Дастан Т.', '⇅'])
+  // Имя на чипе — полное (в тесном ряду CSS оставляет только имя: .chip-short, полное — в aria-label)
+  expect(within(chips).getAllByRole('button').map((b) => b.querySelector('.chip-full')?.textContent ?? b.textContent)).toEqual(['👥Все врачи', 'Эрмек Н. (я)', 'Айгерим Садыкова', 'Дастан Т.', '⇅'])
   // Цвет врача — по списку клиники, а не по месту: Айгерим (первая в клинике) — второй, но со своим цветом
   const aigerimColor = (within(chips).getByRole('button', { name: /Айгерим/ }).querySelector('.avatar') as HTMLElement).style.boxShadow
 

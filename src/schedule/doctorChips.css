@@ -12,6 +12,17 @@
 .doctor-chip .avatar.all { background: var(--sunken); color: var(--text); font-size: .9rem; }
 /* «Врачи в расписании…» — последним в ряду чипов, только значок */
 .doctor-chip.order { padding: 3px 12px; color: var(--hint); font-size: 1rem; }
+/* Тесно в строке над расписанием (useBarFit: data-fit) — на чипе только имя; ступень 2 — плотнее чипы и плашки;
+   ступень 3 — «Выходной» строкой ниже */
+.doctor-chip .chip-short { display: none; }
+.schedule-bar:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .doctor-chip .chip-full { display: none; }
+.schedule-bar:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .doctor-chip .chip-short { display: inline; }
+.schedule-bar:is([data-fit="2"], [data-fit="3"]) { column-gap: 8px !important; }
+.schedule-bar:is([data-fit="2"], [data-fit="3"]) .doctor-chip:not(.order) { padding-right: 10px; }
+.schedule-bar:is([data-fit="2"], [data-fit="3"]) .stat { padding-inline: 9px !important; }
+/* Ступень 3 (1024, зум) — «Выходной: … · показать» мелкой строкой под врачами, плашки остаются справа от них */
+.schedule-bar[data-fit="3"] { row-gap: 2px !important; }
+.schedule-bar[data-fit="3"] .off-days-hint { order: 9; flex-basis: 100%; }
 
 /* Окно «Врачи в расписании» (schedule/DoctorOrderDialog.tsx): строка — галочка, кружок, имя, ↑ ↓ */
 .doctor-order h2 { margin: 0 0 4px; font: 600 1.15rem var(--display); }

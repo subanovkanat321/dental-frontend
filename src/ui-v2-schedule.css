@@ -101,19 +101,24 @@
 /* ── Компьютер ────────────────────────────────────────────────────────────────────────────────────── */
 @media (min-width: 761px) {
   /* Шапка дня: дата — крупным заголовком, стрелки и календарь — круглые белые кнопки */
-  .ui-v2 .schedule-toolbar { gap: 12px 16px; margin-bottom: 14px; }
-  .ui-v2 .schedule-toolbar .day-switch { gap: 8px; }
+  /* Компактно (2026-12-11, владелец: «сколько места заняли верхние кнопки»): вся шапка — 40px в высоту, переключатель
+     вида — той же высоты, что кнопки рядом; «🖨» — только значком (подпись — в подсказке и для экранного диктора) */
+  .ui-v2 .schedule-toolbar { gap: 8px 14px; margin-bottom: 10px; }
+  .ui-v2 .schedule-toolbar .day-switch { gap: 6px; }
+  .ui-v2 .schedule-toolbar .view-mode { gap: 2px; padding: 3px; }
+  .ui-v2 .schedule-toolbar .view-mode button { min-height: 34px; padding: 2px 13px; font-size: .93rem; }
+  .ui-v2 .schedule-toolbar .toolbar-print { width: 40px; padding: 0; justify-content: center; }
   .ui-v2 .schedule-toolbar .day-switch > .btn, .ui-v2 .schedule-toolbar .day-switch .date-input.icon-only {
-    width: 42px; min-width: 42px; height: 42px; min-height: 42px; padding: 0; justify-content: center; border: 0; border-radius: 50%;
+    width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; justify-content: center; border: 0; border-radius: 50%;
     background: var(--v2-card); box-shadow: var(--v2-shadow); color: var(--v2-ink);
   }
   .ui-v2 .schedule-toolbar .day-switch > .btn { font: 600 1.5rem / 1 var(--display); }
   .ui-v2 .schedule-toolbar .day-switch > .btn:hover, .ui-v2 .schedule-toolbar .day-switch .date-input.icon-only:hover { background: var(--sunken); }
-  .ui-v2 .schedule-toolbar .day-title h1 { margin: 0; color: var(--v2-ink); font: 700 1.9rem / 1.15 var(--display); letter-spacing: -.02em; }
-  .ui-v2 .schedule-toolbar .day-title .hint { margin-top: 2px; font-size: .95rem; }
+  .ui-v2 .schedule-toolbar .day-title h1 { margin: 0; color: var(--v2-ink); font: 700 1.65rem / 1.15 var(--display); letter-spacing: -.02em; }
+  .ui-v2 .schedule-toolbar .day-title .hint { margin-top: 0; font-size: .9rem; }
   .ui-v2 .schedule-toolbar > .btn:not(.primary) { border: 0; border-radius: var(--v2-r-pill); background: var(--v2-card); box-shadow: var(--v2-shadow); }
   .ui-v2 .schedule-toolbar .toolbar-summary { border: 0; border-radius: var(--v2-r-pill); background: var(--v2-card); box-shadow: var(--v2-shadow); }
-  .ui-v2 .schedule-bar { gap: 8px 12px; margin-bottom: 14px; }
+  .ui-v2 .schedule-bar { gap: 8px 12px; margin-bottom: 10px; }
   .ui-v2 .schedule-bar .doctor-chips { padding: 4px 2px 6px; margin: -4px 0 -6px; }
   .ui-v2 .schedule-bar .doctor-chip { min-height: 36px; }
   .ui-v2 .schedule-bar .stat { min-height: 34px; padding: 3px 14px; }

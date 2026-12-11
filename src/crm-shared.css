@@ -475,6 +475,15 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .table[aria-label="Расходы"] tbody tr > td:last-child:has(button) { position: absolute; top: 8px; right: 0; padding: 0; }
 .ui-v2 .table[aria-label="Расходы"] tbody tr > td:last-child:has(button)::before { content: none; }
 }
+@media (min-width: 761px) {
+:is(.ui-v2 .page-head, .ui-v2 .head-tools-inline) .check { min-height: 34px; padding: 0 12px 0 8px; gap: 6px; font-size: .88rem; }
+:is(.ui-v2 .page-head, .ui-v2 .head-tools-inline) .check > input[type=checkbox] { width: 18px; height: 18px; }
+}
+@media (min-width: 761px) {
+@container (max-width: 66em) {
+:is(.ui-v2 .page-head, .ui-v2 .head-tools-inline) .check { padding: 0 10px 0 7px; gap: 5px; font-size: .85rem; }
+}
+}
 
 /* ── из ui-v2-forms.css ── */
 :root.ui-v2 {
