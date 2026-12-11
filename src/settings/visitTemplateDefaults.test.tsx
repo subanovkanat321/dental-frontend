@@ -49,6 +49,7 @@ test('настройки: «＋ Добавить готовые» внизу с�
   const group = await screen.findByRole('group', { name: 'Общие клиники' })
   expect(group).toHaveTextContent('Кратковременная боль в зубе {зуб} от сладкого')
   expect(screen.getByText(/Удалили готовый шаблон — его можно вернуть/)).toBeInTheDocument()
+  expect(screen.getByText(/Видны шаблоны только к услугам, включённым в прайсе/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: /＋ Добавить готовые/ }))
   expect(await screen.findByRole('status')).toHaveTextContent('Добавлено готовых: 1')
   expect(within(group).getByText('Профгигиена')).toBeInTheDocument()
