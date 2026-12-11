@@ -6,7 +6,7 @@ import { openSub } from '../lib/sub'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { openClinic, type Page } from '../lib/route'
-import { addDays, dateOf, dayMinutes, dayTitle, emptyDayText, minutesOf, minutesOfTime, somText, timeOf, todayIn, weekLabel, weekStart, ZONE } from '../lib/time'
+import { addDays, dateOf, dayMinutes, dayTitle, dayTitleShort, emptyDayText, minutesOf, minutesOfTime, somText, timeOf, todayIn, weekLabel, weekStart, ZONE } from '../lib/time'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
 import { MedicalRecord } from '../medical/MedicalRecord'
@@ -377,7 +377,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   const tasksChip = (compact: boolean) => overdueTasks > 0 && (
     <button type="button" className="stat s-bad" onClick={() => openSub('patients', 'tasks')}
       aria-label={`Просроченные задачи: ${overdueTasks}`} title="Просроченные задачи — открыть «Задачи»">
-      {compact ? <><b>{overdueTasks}</b> просрочено</> : <>Просроченные задачи: <b>{overdueTasks}</b></>}
+      {compact ? <><b>{overdueTasks}</b> просрочено</> : <><span className="stat-long">Просроченные задачи:</span><span className="stat-short">Просрочено:</span> <b>{overdueTasks}</b></>}
     </button>
   )
   // Дни рождения, «Попросите оценку» и окна листа ожидания — с 2026-12-02 в «Пациентах» с числами (владелец: «расписание
@@ -547,7 +547,9 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
               <div className="day-title">
                 {/* Дата кликабельна — открывает тот же календарь, что значок рядом со стрелками */}
                 <div className="with-hint"><h1><button type="button" className="day-title-pick" title="Выбрать дату"
-                  onClick={() => document.getElementById('schedule-date')?.click()}>{dayTitle(date)} <span className="caret" aria-hidden="true">▾</span></button></h1><HelpHint hint="schedule" /></div>
+                  onClick={() => document.getElementById('schedule-date')?.click()}><span className="title-full">{dayTitle(date)}</span>
+                  {/* Тесно (useToolbarFit, ступень 5) — «Пт, 11 дек»: полное — рядом, скрыто, его и читает диктор */}
+                  <span className="title-short" aria-hidden="true">{dayTitleShort(date)}</span> <span className="caret" aria-hidden="true">▾</span></button></h1><HelpHint hint="schedule" /></div>
                 <span className="hint">
                   {date === today ? 'сегодня · ' : ''}{all.length ? `Записей: ${all.length}` : 'Записей нет'}
                   {doctors.length > 1 ? ` · врачей ${doctors.length}` : ''}
@@ -565,7 +567,12 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             {/* Действия — одной неразрывной группой справа. Тесно (крупный текст, зум, узкое окно) — useToolbarFit
                 оставляет у «Сводки дня» только значок; группа строки не делит. Пришёл без записи — «⚡ Сейчас» в «Новой записи» */}
             <div className="toolbar-actions push">
-              {bookable.length > 0 && <button type="button" className="btn primary" data-tour="new-appointment" onClick={newHere}>＋ Новая запись</button>}
+              {/* Тесно (ступень 5) — «＋ Запись»; имя кнопки для диктора и тестов — прежнее */}
+              {bookable.length > 0 && (
+                <button type="button" className="btn primary toolbar-new" data-tour="new-appointment" aria-label="＋ Новая запись" onClick={newHere}>
+                  ＋ <span className="title-full">Новая запись</span><span className="title-short" aria-hidden="true">Запись</span>
+                </button>
+              )}
               {!weekMode && !monthMode && shown.length > 0 && canPrint() && (
                 <button type="button" className="btn small toolbar-print" onClick={() => setPrinting(true)} aria-label="Распечатать день"
                   title="Распечатать расписание дня: время, врач, кресло, пациент, услуга, телефон">
@@ -637,7 +644,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                 {waiting.length > 0 && (
                   <button type="button" className="stat s-wait" onClick={firstOf(waiting)}
                     aria-label={`${waiting.length} ждём ответа на напоминание`} title="Ждём ответа на напоминание">
-                    <b>{waiting.length}</b> ждут ответа
+                    <b>{waiting.length}</b> <span className="stat-long">ждут ответа</span><span className="stat-short">ждут</span>
                   </button>
                 )}
                 {atDesk > 0 && (
@@ -648,14 +655,15 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
                 )}
                 {/* «Список» на компьютере: сумма — «За день» в шапке дня (DayList), второй такой же плашки не нужно */}
                 {revenue.data && !dayList && (
-                  <button type="button" className="stat s-quiet" onClick={() => onNavigate?.('cash')}>
-                    <b>{somText(revenue.data.totalSom).replace(' сом', '')}</b> сом {date === today ? 'сегодня' : 'за день'}
+                  <button type="button" className="stat s-quiet" onClick={() => onNavigate?.('cash')}
+                    aria-label={`${somText(revenue.data.totalSom)} ${date === today ? 'сегодня' : 'за день'} — открыть кассу`}>
+                    <b>{somText(revenue.data.totalSom).replace(' сом', '')}</b> сом<span className="stat-long"> {date === today ? 'сегодня' : 'за день'}</span>
                   </button>
                 )}
                 {low > 0 && (
                   <button type="button" className="stat s-wait" onClick={() => onNavigate?.('stock')}
                     aria-label={`${low} на складе заканчивается`} title="На складе заканчивается">
-                    <b>{low}</b> мало на складе
+                    <b>{low}</b> <span className="stat-long">мало на складе</span><span className="stat-short">склад</span>
                   </button>
                 )}
                 {!requests.length && !waiting.length && !atDesk && !low && (

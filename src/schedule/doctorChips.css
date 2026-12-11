@@ -13,16 +13,28 @@
 /* «Врачи в расписании…» — последним в ряду чипов, только значок */
 .doctor-chip.order { padding: 3px 12px; color: var(--hint); font-size: 1rem; }
 /* Тесно в строке над расписанием (useBarFit: data-fit) — на чипе только имя; ступень 2 — плотнее чипы и плашки;
-   ступень 3 — «Выходной» строкой ниже */
+   ступень 3 — подписи плашек короче; ступень 4 — строка не переносится (2026-12-11, владелец: «ничего отдельной
+   строкой»; раньше «Выходной» и плашки уходили своими строками — шапка вырастала до четырёх строк) */
 .doctor-chip .chip-short { display: none; }
-.schedule-bar:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .doctor-chip .chip-full { display: none; }
-.schedule-bar:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .doctor-chip .chip-short { display: inline; }
-.schedule-bar:is([data-fit="2"], [data-fit="3"]) { column-gap: 8px !important; }
-.schedule-bar:is([data-fit="2"], [data-fit="3"]) .doctor-chip:not(.order) { padding-right: 10px; }
-.schedule-bar:is([data-fit="2"], [data-fit="3"]) .stat { padding-inline: 9px !important; }
-/* Ступень 3 (1024, зум) — «Выходной: … · показать» мелкой строкой под врачами, плашки остаются справа от них */
-.schedule-bar[data-fit="3"] { row-gap: 2px !important; }
-.schedule-bar[data-fit="3"] .off-days-hint { order: 9; flex-basis: 100%; }
+.stat .stat-short { display: none; }
+.schedule-bar:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"]) .doctor-chip .chip-full { display: none; }
+.schedule-bar:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"]) .doctor-chip .chip-short { display: inline; }
+.schedule-bar:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) { column-gap: 8px !important; }
+.schedule-bar:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .doctor-chip:not(.order) { padding-right: 10px; }
+.schedule-bar:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .stat { padding-inline: 9px !important; }
+/* Ступень 3 — «1 ждут», «2 склад»: полный текст — в подсказке (title) и для диктора (aria-label плашки) */
+.schedule-bar:is([data-fit="3"], [data-fit="4"]) .stat .stat-long { display: none; }
+.schedule-bar:is([data-fit="3"], [data-fit="4"]) .stat .stat-short { display: inline; }
+/* Ступень 4 — одной строкой: первым ужимается «Выходной: Айгерим, …» (многоточие, «показать» остаётся), потом ряд
+   чипов врачей (лишнее — прокруткой вбок, как при шести врачах). Плашки и «Отменено» не ужимаются. Раскрытый список
+   отменённых — по-прежнему своей строкой во всю ширину, поэтому с ним перенос оставляем */
+.schedule-bar[data-fit="4"]:not(:has(.cancelled-list)) { flex-wrap: nowrap !important; }
+.schedule-bar[data-fit="4"] > *, .schedule-bar[data-fit="4"] .cancelled-toggle { flex-shrink: 0; }
+.schedule-bar[data-fit="4"] > .doctor-chips { flex-shrink: 1; min-width: 96px; }
+.schedule-bar[data-fit="4"] > .today-strip { flex-wrap: nowrap; }
+.schedule-bar[data-fit="4"] > .off-days-hint { display: inline-flex; flex: 0 1000 auto; min-width: 0; }
+.schedule-bar[data-fit="4"] > .off-days-hint > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.schedule-bar[data-fit="4"] > .off-days-hint > :not(:first-child) { flex: none; }
 
 /* Окно «Врачи в расписании» (schedule/DoctorOrderDialog.tsx): строка — галочка, кружок, имя, ↑ ↓ */
 .doctor-order h2 { margin: 0 0 4px; font: 600 1.15rem var(--display); }

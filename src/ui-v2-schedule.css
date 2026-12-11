@@ -115,7 +115,7 @@
   .ui-v2 .schedule-toolbar .day-switch > .btn { font: 600 1.5rem / 1 var(--display); }
   .ui-v2 .schedule-toolbar .day-switch > .btn:hover, .ui-v2 .schedule-toolbar .day-switch .date-input.icon-only:hover { background: var(--sunken); }
   .ui-v2 .schedule-toolbar .day-title h1 { margin: 0; color: var(--v2-ink); font: 700 1.65rem / 1.15 var(--display); letter-spacing: -.02em; }
-  .ui-v2 .schedule-toolbar .day-title .hint { margin-top: 0; font-size: .9rem; }
+  .ui-v2 .schedule-toolbar .day-title .hint { margin-top: 0; font-size: .9rem; line-height: 1.3; }
   .ui-v2 .schedule-toolbar > .btn:not(.primary) { border: 0; border-radius: var(--v2-r-pill); background: var(--v2-card); box-shadow: var(--v2-shadow); }
   .ui-v2 .schedule-toolbar .toolbar-summary { border: 0; border-radius: var(--v2-r-pill); background: var(--v2-card); box-shadow: var(--v2-shadow); }
   .ui-v2 .schedule-bar { gap: 8px 12px; margin-bottom: 10px; }

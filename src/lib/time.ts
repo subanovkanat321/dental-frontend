@@ -97,6 +97,13 @@ export function dayTitle(date: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** «Пт, 31 окт» — заголовок дня, когда в шапке тесно (рядом «Сводка дня», крупный текст). */
+export function dayTitleShort(date: string): string {
+  const text = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
+    .format(new Date(`${date}T00:00:00Z`)).replace(/\./g, '')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 const SHORT_DAY = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
 
 /** '2026-11-20' → «пт 20 нояб» — коротко, для кнопки «Записать · пт 20 нояб, 13:00». */
