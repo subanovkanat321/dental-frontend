@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
  * приёма видно, что есть (счётчик или коротко), а подробности не занимают место, пока не нужны.
  * Кнопка с aria-expanded, а не <details>: состояние держит React (тесты, «открыть сразу»).
  */
-export function Fold({ title, meta, badge, sub, label, defaultOpen = false, onToggle, children }: {
+export function Fold({ title, meta, badge, sub, label, className, defaultOpen = false, onToggle, children }: {
   title: string
   /** Коротко справа: счётчик или «не отмечены» */
   meta?: ReactNode
@@ -15,6 +15,8 @@ export function Fold({ title, meta, badge, sub, label, defaultOpen = false, onTo
   sub?: ReactNode
   /** Имя области для скринридера (и тестов), если отличается от заголовка */
   label?: string
+  /** Свой класс блоку (например, отдельная карточка) */
+  className?: string
   defaultOpen?: boolean
   /** Открыли или закрыли: например, загрузить содержимое только при первом открытии */
   onToggle?: (open: boolean) => void
@@ -22,7 +24,7 @@ export function Fold({ title, meta, badge, sub, label, defaultOpen = false, onTo
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <section className={open ? 'fold open' : 'fold'} aria-label={label ?? title}>
+    <section className={`${open ? 'fold open' : 'fold'}${className ? ` ${className}` : ''}`} aria-label={label ?? title}>
       <button type="button" className={sub != null ? 'fold-head has-sub' : 'fold-head'} aria-expanded={open} onClick={() => { setOpen(!open); onToggle?.(!open) }}>
         <span className="fold-title">{title}</span>
         {badge != null && <span className="fold-badge">{badge}</span>}

@@ -14232,12 +14232,12 @@ export interface components {
             doctorWindow?: "ALWAYS" | "SAME_DAY";
         };
         VisitChecklistControllerUpdate: {
-            auto?: ("ANAMNESIS" | "CONSENT" | "PHOTO" | "NEXT_VISIT")[];
+            auto?: ("ANAMNESIS" | "CONSENT" | "PHOTO" | "NEXT_VISIT" | "RECOMMENDATIONS")[];
             manual?: string[];
         };
         VisitChecklistsAutoOption: {
             /** @enum {string} */
-            code: "ANAMNESIS" | "CONSENT" | "PHOTO" | "NEXT_VISIT";
+            code: "ANAMNESIS" | "CONSENT" | "PHOTO" | "NEXT_VISIT" | "RECOMMENDATIONS";
             title: string;
             on: boolean;
         };

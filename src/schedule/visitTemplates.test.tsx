@@ -111,6 +111,7 @@ test('разделы включены: пустые — чипами «＋ Жа�
 test('разделы включены, заметки нет: «＋ Заметка» — свободный текст без шаблона, сохраняется в «Заметке»', async () => {
   const calls = backend({ editable: true, sectionsOn: true })
   renderNote()
+  await userEvent.click(await screen.findByRole('button', { name: 'Вручную' }))
   const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
   expect(within(form).queryByRole('textbox', { name: 'Заметка' })).not.toBeInTheDocument()
   await userEvent.click(within(form).getByRole('button', { name: '＋ Заметка' }))
@@ -135,7 +136,7 @@ test('шаблон с разделами — к своим разделам; д�
   await userEvent.click(within(review).getByRole('button', { name: 'Отмена' }))
 
   // Диктовка: без распознавания речи — поле текста, «Разобрать» → разделы от ИИ
-  await userEvent.click(await screen.findByRole('button', { name: 'Надиктовать' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Дополнить голосом' }))
   await userEvent.type(screen.getByRole('textbox', { name: 'Текст диктовки' }), 'на 36 пломба не есть два часа')
   await userEvent.click(screen.getByRole('button', { name: 'Разобрать' }))
   review = await screen.findByRole('region', { name: 'Проверьте диктовку' })
@@ -165,11 +166,11 @@ test('«Из прошлого визита»: галочки по раздела
   expect(within(form).getByRole('button', { name: 'Сохранить заметку' })).toBeInTheDocument()
 })
 
-test('«Прошлые визиты» — не под заметкой (они в «Продолжении лечения»); «🎤 Надиктовать» — крупной кнопкой под подписью', async () => {
+test('«Прошлые визиты» — не под заметкой (они в «Продолжении лечения»); «🎤 Дополнить голосом» — в строке инструментов', async () => {
   backend({ note: 'Сегодня', editable: true, sectionsOn: false })
   renderNote()
   const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
-  expect(within(form).getByRole('button', { name: 'Надиктовать' })).toBeInTheDocument()
+  expect(within(form).getByRole('button', { name: 'Дополнить голосом' })).toBeInTheDocument()
   expect(within(form).getByRole('button', { name: 'Шаблон' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Прошлые визиты' })).not.toBeInTheDocument()
 })
@@ -195,7 +196,7 @@ test('«Настроить шаблоны» из листа (история бр
   try {
     window.location.hash = '/schedule'
     renderNote()
-    await userEvent.click(await screen.findByRole('button', { name: 'Шаблон' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Из шаблона' }))
     const sheet = await screen.findByRole('dialog', { name: 'Шаблоны приёма' })
     await within(sheet).findByRole('group', { name: 'Общие клиники' })
     await userEvent.click(within(sheet).getByRole('link', { name: 'Настроить шаблоны' }))
@@ -207,4 +208,43 @@ test('«Настроить шаблоны» из листа (история бр
     await new Promise((r) => setTimeout(r, 30))
     window.history.replaceState(null, '', '/')
   }
+})
+
+// Пустая заметка — сначала выбор «🎤 Надиктовать / ✍️ Вручную» (2026-12-11, владелец: «каша»); есть текст — сразу форма
+test('заметки нет: две кнопки «Надиктовать» и «Вручную», шаблон строкой ниже, полей ещё нет; «Вручную» — «Жалобы» и «Диагноз»', async () => {
+  backend({ editable: true, sectionsOn: true })
+  renderNote()
+  const choose = await screen.findByRole('group', { name: 'Как заполнить заметку' })
+  expect(within(choose).getByRole('button', { name: 'Надиктовать' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Из шаблона' })).toBeInTheDocument()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  expect(screen.queryByRole('form', { name: 'Заметка о приёме' })).not.toBeInTheDocument()
+
+  await userEvent.click(within(choose).getByRole('button', { name: 'Вручную' }))
+  const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
+  expect(within(form).getByRole('textbox', { name: 'Жалобы' })).toHaveFocus()
+  expect(within(form).getByRole('combobox', { name: 'Диагноз по МКБ-10' })).toBeInTheDocument()
+  expect(within(form).getByRole('button', { name: '＋ Объективно' })).toBeInTheDocument()
+  // Передумали — голос и шаблон и в форме
+  expect(within(form).getByRole('button', { name: 'Надиктовать' })).toBeInTheDocument()
+  expect(within(form).getByRole('button', { name: 'Шаблон' })).toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Как заполнить заметку' })).not.toBeInTheDocument()
+})
+
+test('без разделов: «Вручную» — одно поле заметки', async () => {
+  backend({ note: '', editable: true, sectionsOn: false })
+  renderNote()
+  await userEvent.click(await screen.findByRole('button', { name: 'Вручную' }))
+  expect(await screen.findByRole('textbox', { name: 'Заметка о приёме' })).toHaveFocus()
+})
+
+test('заметка есть — сразу форма с «🎤 Дополнить голосом · 📄 Шаблон», без выбора', async () => {
+  backend({ note: 'Жалобы: Болит', sections: { complaints: 'Болит' }, editable: true, sectionsOn: true })
+  renderNote()
+  const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
+  expect(within(form).getByRole('textbox', { name: 'Жалобы' })).toHaveValue('Болит')
+  const tools = within(form).getByRole('group', { name: 'Инструменты заметки' })
+  expect(within(tools).getByRole('button', { name: 'Дополнить голосом' })).toBeInTheDocument()
+  expect(within(tools).getByRole('button', { name: 'Шаблон' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Вручную' })).not.toBeInTheDocument()
 })

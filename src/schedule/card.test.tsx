@@ -210,7 +210,8 @@ test('до начала приёма — без заметки и материа
   expect(within(panel).queryByRole('form', { name: 'Заметка о приёме' })).not.toBeInTheDocument()
   expect(within(panel).getByText(/к началу приёма/)).toBeInTheDocument()
   await userEvent.click(within(panel).getByRole('button', { name: 'Показать сейчас' }))
-  expect(await within(panel).findByRole('form', { name: 'Заметка о приёме' })).toBeInTheDocument()
+  // Заметки ещё нет — выбор «Надиктовать / Вручную»
+  expect(await within(panel).findByRole('region', { name: 'Заметка о приёме' })).toBeInTheDocument()
 
   // Компьютер — всегда сразу окном посередине; ⤡ — в колонку справа (расписание рядом), только эту карточку, не запоминается
   expect(panel).toHaveClass('panel-full')

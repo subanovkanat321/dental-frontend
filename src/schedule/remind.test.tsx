@@ -152,6 +152,7 @@ test('заметка о приёме у прошедшего приёма — с
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Вручную' }))
   await userEvent.type(await within(panel).findByRole('textbox', { name: /Заметка о приёме/ }), 'Пломба 36, контроль через полгода')
   await userEvent.click(within(panel).getByRole('button', { name: 'Сохранить заметку' }))
   expect(await within(panel).findByText('Сохранено')).toBeInTheDocument()
