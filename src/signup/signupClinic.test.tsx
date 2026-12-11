@@ -206,3 +206,23 @@ describe('личная ссылка из сообщения клинике: /sta
     expect(screen.queryByRole('form', { name: 'Регистрация клиники' })).not.toBeInTheDocument()
   })
 })
+
+test('«Создайте сами» с tish.kg/ig (/start?from=instagram&new=1&city=Ош): сразу форма с городом, канал уходит с формой', async () => {
+  window.history.replaceState(null, '', '/start?from=instagram&new=1&city=%D0%9E%D1%88')
+  try {
+    const { queries, sent } = backend()
+    const user = userEvent.setup()
+    show()
+    const form = await screen.findByRole('form', { name: 'Регистрация клиники' })
+    expect(screen.queryByRole('region', { name: 'Найдите свою клинику' })).not.toBeInTheDocument()
+    expect(chosen(within(form).getByRole('combobox', { name: /Город/ }))).toContain('Ош')
+    await user.type(within(form).getByRole('textbox', { name: 'Название клиники' }), 'Дент Пример')
+    await finishForm(user, form)
+    await screen.findByRole('link', { name: 'Открыть Telegram' })
+    expect(sent[0]).toMatchObject({ clinicName: 'Дент Пример', city: 'Ош', from: 'instagram' })
+    expect(sent[0]).not.toHaveProperty('leadId')
+    expect(queries).toEqual([])
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
+})

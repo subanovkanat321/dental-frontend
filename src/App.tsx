@@ -125,7 +125,8 @@ function Screens() {
   if (isDownloadPath()) return <DownloadPage />
   // /invite#join_… — приглашение врача или сотрудника: без входа, до проверки сессии
   if (isInvitePath()) return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><InvitePage /></Suspense></ErrorBoundary>
-  // tish.kg/ig (шапка Instagram) — сразу на регистрацию клиники с меткой канала; обычно это делает nginx
+  // tish.kg/ig: страницу «Найдите свою клинику» (site/ig.html) отдаёт nginx; сюда попадаем, только если в сборке её ещё нет —
+  // тогда, как раньше, сразу регистрация клиники с меткой канала
   if (isInstagramPath()) {
     window.location.replace(INSTAGRAM_SIGNUP)
     return <Loading className="screen" />

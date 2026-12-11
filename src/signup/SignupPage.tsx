@@ -20,7 +20,7 @@ import { useCountdown } from '../lib/otp'
 import { passwordProblem } from '../lib/password'
 import { clearCodeSent, markCodeSent, recentCodeSent } from './codeMark'
 import { NextSteps } from './NextSteps'
-import { dropInviteFromUrl, inviteFromUrl, refFromUrl, signupFromUrl } from '../lib/referral'
+import { dropInviteFromUrl, inviteFromUrl, manualFromUrl, refFromUrl, signupCityFromUrl, signupFromUrl } from '../lib/referral'
 
 /** Как часто спрашиваем сервер, пока ждём «✅ Да, это я» в боте. */
 export const POLL_MS = 2000
@@ -98,7 +98,9 @@ export function SignupPage({ onDone = () => window.location.assign('/'), userAge
   const formRef = useRef<HTMLFormElement>(null)
   const qr = useQrScreen()
   const [qrBusy, setQrBusy] = useState(false)
-  const [pick, setPick] = useState<Pick>({ kind: 'search' })
+  // С tish.kg/ig «Создайте сами» (/start?new=1&city=…): клинику уже искали там — сразу форма с городом
+  const [pick, setPick] = useState<Pick>(() => (manualFromUrl() && !inviteFromUrl() ? { kind: 'manual' } : { kind: 'search' }))
+  const [urlCity] = useState(() => signupCityFromUrl())
   /** С этого устройства недавно отправляли код на почту, а шаг не восстановился — подсказка над формой. */
 
   useEffect(() => { document.title = 'Подключить Tish бесплатно' }, [])
@@ -363,7 +365,7 @@ export function SignupPage({ onDone = () => window.location.assign('/'), userAge
           {!lead && <p id="signup-clinic-hint" className="hint small field-note">или ваше имя, если работаете один</p>}
           {err('clinicName')}
           <label className="field"><span>Город</span>
-            <Select name="city" defaultValue={cityOption(lead?.city)}>
+            <Select name="city" defaultValue={cityOption(lead?.city ?? urlCity)}>
               <option value="">Выберите город</option>
               {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
               <option value="Другой">Другой город</option>

@@ -162,6 +162,7 @@ export function OutreachTab({ header, onPanel }: { header?: ReactNode; onPanel?:
             {leads.length > 0 && <button type="button" className="btn small" onClick={exportFile}>Скачать в Excel</button>}
             {!adding && <button type="button" className="btn small ghost" onClick={() => setAdding(true)}>＋ Добавить клинику</button>}
           </div>
+          <IgLink />
           {exportError && <p className="error" role="alert">Файл не скачался: {exportError}</p>}
           {uploading && <ListUpload onClose={() => setUploading(false)} />}
           {adding && <OneClinic onClose={() => setAdding(false)} />}
@@ -417,8 +418,9 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
         {l.link && <> · <a href={l.link} target="_blank" rel="noopener noreferrer">ссылка</a></>}
         {g !== 'SENT' && l.contactedAt && <> · написали {shortDate(l.contactedAt)}</>}
         {l.remindedAt && <> · напомнили {shortDate(l.remindedAt)}</>}
-        {invited === 'registered' && <> · <span className="tone-ok">зарегистрировались по ссылке из сообщения</span></>}
-        {invited === 'opened' && <> · открыли ссылку {shortDate(l.inviteOpenedAt!)}</>}</span>
+        {invited === 'registered' && <> · <span className="tone-ok">зарегистрировались по ссылке из {l.igOpenedAt ? 'Instagram (tish.kg/ig)' : 'сообщения'}</span></>}
+        {invited === 'opened' && !l.igOpenedAt && <> · открыли ссылку {shortDate(l.inviteOpenedAt!)}</>}
+        {l.igOpenedAt && invited !== 'registered' && <> · <span className="tone-ok">открыли ссылку из Instagram · {shortDate(l.igOpenedAt)}</span></>}</span>
       {lost && <span className="tone-bad">Просили не беспокоить{l.lostReason ? `: ${l.lostReason}` : ''} — не пишем.</span>}
       {selected && !lost && <p className="outreach-text" aria-label="Текст сообщения">{text}</p>}
       {!lost && step == null && (
@@ -751,5 +753,26 @@ function TemplateEditor({ template }: { template: Template }) {
         <p className="outreach-text" aria-label="Текст напоминания">{template.reminderText}</p>
       </details>
     </section>
+  )
+}
+
+/** Адрес страницы для шапки Instagram и сообщений: город → своя клиника → её личная ссылка регистрации (src/site/IgLanding). */
+export const IG_LINK = 'https://tish.kg/ig'
+
+/**
+ * «Ссылка для Instagram: tish.kg/ig» — одной строкой над списком: её ставят в шапку профиля и шлют в директ. Клиника,
+ * нажавшая там себя, — в своей карточке «открыли ссылку из Instagram · дата».
+ */
+function IgLink() {
+  const [copied, setCopied] = useState<'ok' | 'failed' | null>(null)
+  const copy = () => {
+    navigator.clipboard.writeText(IG_LINK).then(() => setCopied('ok'), () => setCopied('failed'))
+  }
+  return (
+    <p className="hint outreach-ig" aria-label="Ссылка для Instagram">
+      Ссылка для Instagram: <a href="/ig" target="_blank" rel="noopener noreferrer">tish.kg/ig</a> — клиника выбирает город и находит себя{' '}
+      <button type="button" className="btn small ghost" onClick={copy}>{copied === 'ok' ? 'Скопировано' : 'Скопировать'}</button>
+      {copied === 'failed' && <span className="tone-wait" role="alert"> Не скопировалось — скопируйте адрес tish.kg/ig вручную.</span>}
+    </p>
   )
 }
