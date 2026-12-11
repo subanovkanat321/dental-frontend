@@ -293,7 +293,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   })(relaxed)
   // Что выбрано — строкой над подборкой: после прокрутки видно, под что она
   const chosen = [topicLabel, preset && `${PRESET_ICON[preset]} ${presetName}`].filter(Boolean).join(' · ')
-  const bookUrl = (c: DirectoryClinic, slot: FreeSlot | null) => (preset === 'today' && slot?.bookingUrl) || c.bookingUrl || `${c.pageUrl}#book`
+  const bookUrl = (c: DirectoryClinic, slot: FreeSlot | null) => (preset === 'today' && slot?.bookingUrl) || c.bookingUrl || c.ownBookingUrl || `${c.pageUrl}#book`
 
   // Подборка — странице со своим списком: только когда что-то поменялось (ключ); последняя версия — в ref (пишем в эффекте)
   const hostPick: PickState | null = host ? {

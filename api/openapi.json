@@ -29091,6 +29091,9 @@
           },
           "check" : {
             "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          },
+          "reviewNote" : {
+            "type" : "string"
           }
         },
         "required" : [ "codes", "id", "plan", "sections", "source", "title", "usesTeeth" ]
@@ -31115,6 +31118,13 @@
           },
           "child" : {
             "type" : "boolean"
+          },
+          "botAnswer" : {
+            "type" : "string"
+          },
+          "botAnsweredAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -33428,6 +33438,9 @@
           "audience" : {
             "type" : "string",
             "enum" : [ "MIXED", "KIDS", "ADULTS" ]
+          },
+          "ownBookingUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "amenities", "faq" ]
@@ -41763,6 +41776,9 @@
           },
           "estimate" : {
             "$ref" : "#/components/schemas/TreatmentEstimate"
+          },
+          "ownBookingUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "name", "pageUrl", "priceSom", "rating", "services" ]
@@ -42245,6 +42261,9 @@
           },
           "artGender" : {
             "type" : "string"
+          },
+          "ownBookingUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "clinicListed", "clinicName", "clinicUrl", "fullName", "id", "languages", "pageUrl", "rating", "reviews", "services" ]
@@ -42261,6 +42280,9 @@
           "priceSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "unit" : {
+            "type" : "string"
           }
         },
         "required" : [ "durationMinutes", "name" ]
@@ -42424,6 +42446,9 @@
           },
           "allOn" : {
             "type" : "boolean"
+          },
+          "ownBookingUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctors", "pageUrl" ]
@@ -42689,6 +42714,9 @@
             "type" : "boolean"
           },
           "logoUrl" : {
+            "type" : "string"
+          },
+          "ownBookingUrl" : {
             "type" : "string"
           }
         },

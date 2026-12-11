@@ -20,6 +20,7 @@ const TEXTS = {
     promo: 'Промокод {code} подставится при записи в боте. Скидку применяет клиника на приёме.',
     inApp: 'Открыли из Instagram? Если Telegram не открывается — нажмите ⋮ вверху → «Открыть в браузере» или', openTg: 'открыть приложение Telegram',
     callHint: 'Позвоните в клинику — телефоны в разделе «Как добраться» выше.',
+    site: 'Записаться на сайте клиники', siteHint: 'Онлайн-запись клиники — на её сайте: откроется в новой вкладке.',
   },
   ky: {
     title: 'Онлайн жазылуу', book: 'Telegram аркылуу онлайн жазылуу', bookWeb: 'Сайтта жазылуу — Telegram’сыз',
@@ -31,6 +32,7 @@ const TEXTS = {
     promo: '{code} промокоду боттогу жазылууда өзү коюлат. Арзандатууну клиника кабыл алууда колдонот.',
     inApp: 'Instagram’дан ачтыңызбы? Telegram ачылбаса — жогорудагы ⋮ → «Браузерде ачуу» басыңыз же', openTg: 'Telegram колдонмосун ачыңыз',
     callHint: 'Клиникага чалыңыз — телефондор жогоруда «Кантип жетүү» бөлүмүндө.',
+    site: 'Клиниканын сайтында жазылуу', siteHint: 'Клиниканын онлайн жазылуусу — өз сайтында: жаңы өтмөктө ачылат.',
   },
   en: {
     title: 'Book online', book: 'Book online in Telegram', bookWeb: 'Book on the site — no Telegram needed',
@@ -43,6 +45,7 @@ const TEXTS = {
     promo: 'Promo code {code} is applied when you book in the bot. The clinic gives the discount at the visit.',
     inApp: 'Opened from Instagram? If Telegram doesn’t open, tap ⋮ at the top → “Open in browser” or', openTg: 'open the Telegram app',
     callHint: 'Call the clinic — phone numbers are in “How to get there” above.',
+    site: 'Book on the clinic’s site', siteHint: 'The clinic takes online bookings on its own site — it opens in a new tab.',
   },
 }
 
@@ -52,6 +55,8 @@ export type ClinicBookingProps = {
   bookingUrl?: string | null
   /** бот клиники с промокодом и меткой канала; null — бот не настроен */
   telegramUrl?: string | null
+  /** запись на своём сайте клиники (V439) с меткой Tish — когда формы и бота Tish нет */
+  ownBookingUrl?: string | null
   settingUp: boolean
   phones?: string[] | null
   whatsapp?: string | null
@@ -65,17 +70,18 @@ export type ClinicBookingProps = {
  * WhatsApp» и «Подберите мне время». Отдельным файлом: страница клиники только ставит его на место.
  */
 export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(function ClinicBooking(
-  { lang, bookingUrl, telegramUrl, settingUp, phones, whatsapp, promo, onBook }, ref) {
+  { lang, bookingUrl, telegramUrl, ownBookingUrl, settingUp, phones, whatsapp, promo, onBook }, ref) {
   const t = TEXTS[lang]
   const [asking, setAsking] = useState(false)
-  const online = Boolean(bookingUrl || telegramUrl)
+  const own = !bookingUrl && !telegramUrl ? ownBookingUrl : null
+  const online = Boolean(bookingUrl || telegramUrl || own)
   const wa = whatsapp ? waLink(whatsapp, t.waText) : null
   return (
     <Band id="zapis" labelledBy="cs-booking-title" bandRef={ref} className="cs-booking-band">
       <div className="cs-booking cs-glass">
       <div className="cs-booking-intro">
         <h2 id="cs-booking-title">{t.title}</h2>
-        {!settingUp && online && <ol className="cs-steps">{t.how.map((step, i) => <li key={step}><span className="cs-step-n" aria-hidden="true">{i + 1}</span>{step}</li>)}</ol>}
+        {!settingUp && online && !own && <ol className="cs-steps">{t.how.map((step, i) => <li key={step}><span className="cs-step-n" aria-hidden="true">{i + 1}</span>{step}</li>)}</ol>}
       </div>
       <div className="cs-booking-ways">
       {settingUp && <p>🛠 {t.soon}</p>}
@@ -91,6 +97,12 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
           <TelegramPerks lang={lang} compact href={null} className="tg-perks-plain" />
           {promo && <p className="hint">🎟 {t.promo.replace('{code}', promo)}</p>}
           <InAppHint url={telegramUrl} text={t.inApp} link={t.openTg} />
+        </div>
+      )}
+      {!settingUp && own && (
+        <div className="cs-booking-way">
+          <a className="btn primary" href={own} target="_blank" rel="noopener">🌐 {t.site}</a>
+          <p className="hint small">{t.siteHint}</p>
         </div>
       )}
       {!settingUp && !online && (

@@ -12659,6 +12659,7 @@ export interface components {
             plan: components["schemas"]["TreatmentProtocolsPlanStepView"][];
             usesTeeth: boolean;
             check?: components["schemas"]["TreatmentProtocolsCheck"];
+            reviewNote?: string;
         };
         PayControllerSettingsRequest: {
             details?: string;
@@ -13474,6 +13475,9 @@ export interface components {
             updatedAt?: string;
             updatedBy?: string;
             child?: boolean;
+            botAnswer?: string;
+            /** Format: date-time */
+            botAnsweredAt?: string;
         };
         PatientRequest: {
             fullName: string;
@@ -14387,6 +14391,7 @@ export interface components {
             siteColor?: "TEAL" | "BLUE" | "KIDS";
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
+            ownBookingUrl?: string;
         };
         ClinicProfileFaq: {
             q: string;
@@ -17725,6 +17730,7 @@ export interface components {
             telegramUrl?: string;
             verified?: boolean;
             estimate?: components["schemas"]["TreatmentEstimate"];
+            ownBookingUrl?: string;
         };
         PricePagesFaq: {
             question: string;
@@ -17894,6 +17900,7 @@ export interface components {
             childrenFrom?: number;
             methods?: string[];
             artGender?: string;
+            ownBookingUrl?: string;
         };
         DoctorPagesSvc: {
             name: string;
@@ -17901,6 +17908,7 @@ export interface components {
             durationMinutes: number;
             /** Format: int32 */
             priceSom?: number;
+            unit?: string;
         };
         PublicReview: {
             author: string;
@@ -17958,6 +17966,7 @@ export interface components {
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
             allOn?: boolean;
+            ownBookingUrl?: string;
         };
         DirectoryControllerDoctor: {
             fullName: string;
@@ -18044,6 +18053,7 @@ export interface components {
             instagram?: string;
             festiveOff?: boolean;
             logoUrl?: string;
+            ownBookingUrl?: string;
         };
         ClinicPageControllerService: {
             name: string;
