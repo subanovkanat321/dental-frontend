@@ -2518,7 +2518,11 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .payment-unpaid-text { font-weight: 600; }
 .payment-unpaid-links { display: flex; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; font-size: .9rem; }
 /* Телефон: «💰 Принять оплату» во всю ширину блока — главное действие карточки */
-@media (max-width: 760px) { .payment-unpaid > [data-pay-main] { justify-self: stretch; } }
+.payment-unpaid-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 760px) {
+  .payment-unpaid-actions { justify-self: stretch; }
+  .payment-unpaid-actions > .btn { flex: 1 1 auto; justify-content: center; }
+}
 
 /* Ребёнок и представитель в шапке карточек пациента и приёма */
 .kid-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; }
