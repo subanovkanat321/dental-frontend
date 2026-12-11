@@ -178,7 +178,9 @@ export function FullPriceBox({ full }: { full: NonNullable<PricePage['fullPrice'
 }
 
 export function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: boolean }) {
-  const book = c.bookingUrl ?? c.telegramUrl ?? `${c.pageUrl}#book`
+  // Запись на своём сайте клиники (V439) — туда, в новой вкладке
+  const book = c.bookingUrl ?? c.telegramUrl ?? c.ownBookingUrl ?? `${c.pageUrl}#book`
+  const external = book.startsWith('https://t.me') || book === c.ownBookingUrl
   const where = [showCity ? c.city : null, c.address].filter(Boolean).join(', ')
   return (
     <li className="site-card price-row">
@@ -194,7 +196,7 @@ export function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCit
       </div>
       <div className="price-row-side">
         <p className="price-from">от <b className="num">{som(c.priceSom)}</b> сом</p>
-        <a className="btn primary" href={book} {...(book.startsWith('https://t.me') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>Записаться</a>
+        <a className="btn primary" href={book} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>Записаться</a>
         <a className="btn ghost small" href={c.pageUrl}>Врачи и все цены</a>
       </div>
     </li>

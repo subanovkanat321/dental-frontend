@@ -32,7 +32,7 @@ import '@fontsource/golos-text/latin-700.css'
 const TEXTS = {
   ru: {
     title: 'Запись к стоматологу', tagline: 'Выберите клинику или врача и запишитесь в Telegram за минуту — бот напомнит о приёме 😊',
-    search: 'Клиника, врач, адрес или услуга', cities: 'Город', allCities: 'Все города', showAll: 'Показать все клиники', book: 'Записаться в Telegram', bookWeb: 'Без Telegram — записаться на сайте', more: 'Врачи, услуги и цены', site: 'Сайт клиники: врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
+    search: 'Клиника, врач, адрес или услуга', cities: 'Город', allCities: 'Все города', showAll: 'Показать все клиники', book: 'Записаться в Telegram', bookWeb: 'Без Telegram — записаться на сайте', bookSite: 'Записаться на сайте клиники', more: 'Врачи, услуги и цены', site: 'Сайт клиники: врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
     clinic: 'Стоматология', nothing: 'Ничего не нашлось — попробуйте другое слово.', empty: 'Клиники скоро появятся здесь.',
     forClinics: 'Для клиник', about: 'О Tish', back: 'Назад', login: 'Вход для клиники', join: OFFER_I18N.ru.full,
     staff: 'Вы врач или руководитель клиники? Войти в CRM', staffWide: 'Для врачей → Вход в CRM', staffShort: 'Вход для врачей',
@@ -49,7 +49,7 @@ const TEXTS = {
   },
   ky: {
     title: 'Тиш дарыгерине жазылуу', tagline: 'Клиниканы же дарыгерди тандап, Telegram аркылуу бир мүнөттө жазылыңыз — бот эскертет 😊',
-    search: 'Клиника, дарыгер, дарек же кызмат', cities: 'Шаар', allCities: 'Бардык шаарлар', showAll: 'Бардык клиникаларды көрсөтүү', book: 'Telegram аркылуу жазылуу', bookWeb: 'Telegram’сыз — сайтта жазылуу', more: 'Дарыгерлер, кызматтар жана баалар', site: 'Клиниканын сайты: дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
+    search: 'Клиника, дарыгер, дарек же кызмат', cities: 'Шаар', allCities: 'Бардык шаарлар', showAll: 'Бардык клиникаларды көрсөтүү', book: 'Telegram аркылуу жазылуу', bookWeb: 'Telegram’сыз — сайтта жазылуу', bookSite: 'Клиниканын сайтында жазылуу', more: 'Дарыгерлер, кызматтар жана баалар', site: 'Клиниканын сайты: дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
     clinic: 'Стоматология', nothing: 'Эч нерсе табылган жок — башка сөз менен издеңиз.', empty: 'Клиникалар жакында ушул жерде болот.',
     forClinics: 'Клиникалар үчүн', about: 'Tish жөнүндө', back: 'Артка', login: 'Клиника үчүн кирүү', join: OFFER_I18N.ky.full,
     staff: 'Сиз клиниканын дарыгерисизби же жетекчисисизби? CRMге кирүү', staffWide: 'Дарыгерлерге → CRMге кирүү', staffShort: 'Дарыгерлерге кирүү',
@@ -67,7 +67,7 @@ const TEXTS = {
   },
   en: {
     title: 'Book a dentist', tagline: 'Choose a clinic or a dentist and book in Telegram in a minute — the bot will remind you of your visit 😊',
-    search: 'Clinic, dentist, address or service', cities: 'City', allCities: 'All cities', showAll: 'Show all clinics', book: 'Book in Telegram', bookWeb: 'No Telegram — book on the site', more: 'Dentists, services and prices', site: 'Clinic site: dentists, services and prices', map: 'On the map', doctors: 'Dentists',
+    search: 'Clinic, dentist, address or service', cities: 'City', allCities: 'All cities', showAll: 'Show all clinics', book: 'Book in Telegram', bookWeb: 'No Telegram — book on the site', bookSite: 'Book on the clinic’s site', more: 'Dentists, services and prices', site: 'Clinic site: dentists, services and prices', map: 'On the map', doctors: 'Dentists',
     clinic: 'Dental clinic', nothing: 'Nothing found — try another word.', empty: 'Clinics will appear here soon.',
     forClinics: 'For clinics', about: 'About Tish', back: 'Back', login: 'Clinic login', join: OFFER_I18N.en.full,
     staff: 'Are you a dentist or clinic manager? Log in to the CRM', staffWide: 'For dentists → CRM login', staffShort: 'Dentist login',
@@ -334,6 +334,8 @@ export function Directory() {
                   <div className="site-actions">
                     {c.telegramUrl && <a className="btn primary" href={c.telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.book}</a>}
                     {c.bookingUrl && <a className={c.telegramUrl ? 'btn' : 'btn primary'} href={book ?? c.bookingUrl}>🌐 {t.bookWeb}</a>}
+                    {/* Запись на своём сайте клиники (V439): бота и формы Tish у неё нет */}
+                    {!c.telegramUrl && !c.bookingUrl && c.ownBookingUrl && <a className="btn primary" href={c.ownBookingUrl} target="_blank" rel="noopener">🌐 {t.bookSite}</a>}
                   </div>
                   {c.telegramUrl && inAppBrowser() && tgLink(c.telegramUrl) && <a className="site-inapp-link" href={tgLink(c.telegramUrl)!}>📲 {t.openTg}</a>}
                 </article>

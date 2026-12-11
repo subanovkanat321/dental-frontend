@@ -20,7 +20,7 @@ const clinicB: Connection = {
 
 const view = (connections: Connection[], secretsKey = true): View => ({
   enabled: true, webhookReady: false, graphVersion: 'v23.0', webhookPath: '/api/whatsapp/webhook', secretsKey,
-  connections, last24h: {}, failures: [], signupReady: false, appWebhookReady: false,
+  connections, last24h: {}, failures: [], signupReady: false, appWebhookReady: false, doctorLines: [], costs: [],
 })
 
 function renderHealth() {
@@ -139,4 +139,31 @@ test('Meta сбросила токен клиники — в строке «то
   expect(card).toHaveTextContent('токен сброшен')
   expect(card).toHaveTextContent('«Подключить WhatsApp»')
   expect(screen.getByRole('listitem', { name: 'Клиника В №8' })).not.toHaveTextContent('токен сброшен')
+})
+
+test('номера врачей (V440 бэкенда): врач, клиника, состояние и «Отключить»; счёт клиник за месяц', async () => {
+  const line: Schemas['WhatsAppAdminPlatformDoctorLine'] = {
+    clinicId: 7, clinicName: 'Клиника Б', doctorId: 70, doctorName: 'Бермет Касымова', wabaId: '881100220033', phoneNumberId: '991100220033',
+    displayPhone: '+996 555 220 033', enabled: true, active: true, coexistence: false, tokenInvalid: false, approved: 20, total: 24,
+  }
+  const sent: unknown[] = []
+  server.use(
+    http.get('*/api/platform/whatsapp', () => HttpResponse.json({ ...view([clinicB]), doctorLines: [line],
+      costs: [{ clinicId: 7, clinicName: 'Клиника Б', total: 12, utility: 10, marketing: 2, som: 17 }] })),
+    http.post('*/api/platform/whatsapp/doctor-disconnect', async ({ request }) => {
+      sent.push(await request.json())
+      return HttpResponse.json(view([clinicB]))
+    }),
+  )
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const user = userEvent.setup()
+  renderHealth()
+  const card = await screen.findByRole('listitem', { name: 'Бермет Касымова · Клиника Б №7' })
+  expect(card).toHaveTextContent('работает')
+  expect(card).toHaveTextContent('утверждено 20 из 24')
+  expect(screen.getByRole('table', { name: 'WhatsApp на сервере' })).toHaveTextContent('Клиника Б №7: 12 (служебных 10, рекламных 2) ≈ 17 сом')
+  await user.click(within(card).getByRole('button', { name: 'Отключить' }))
+  await waitFor(() => expect(sent).toEqual([{ clinicId: 7, doctorId: 70 }]))
+  await waitFor(() => expect(screen.queryByRole('list', { name: 'Номера врачей' })).not.toBeInTheDocument())
+  confirm.mockRestore()
 })

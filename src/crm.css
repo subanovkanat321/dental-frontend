@@ -4181,6 +4181,13 @@ button.history-link:hover .history-text { color: var(--link); }
 .wa-clinics > li:last-child { border-bottom: none; }
 .wa-clinics .tone-ok { color: var(--ok-ink); } .wa-clinics .tone-bad { color: var(--bad-ink); } .wa-clinics .tone-wait { color: var(--wait-ink); }
 .wa-url { word-break: break-all; font-size: 12px; }
+/* «Настройки → WhatsApp» (V440 бэкенда): номера врачей строками «имя · номер · состояние» и «Отключить» справа */
+.wa-doctors { list-style: none; margin: 0 0 8px; padding: 0; display: grid; }
+.wa-doctors > li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--separator); font-size: 14px; }
+.wa-doctors > li:last-child { border-bottom: none; }
+.wa-doctors .tone-ok { color: var(--ok-ink); } .wa-doctors .tone-bad { color: var(--bad-ink); } .wa-doctors .tone-wait { color: var(--wait-ink); }
+.wa-mode.check { align-items: flex-start; padding: 6px 0; }
+.wa-mode.check input { margin-top: 3px; }
 
 /* «Настройки», «Клиника», «Я» на компьютере — одной колонкой сверху вниз, как лендинг, на всю ширину (владелец
    2026-11-25: «не разделяй экран на два… просто сверху вниз на всю страницу»). Отменяет сетку «две карточки рядом»

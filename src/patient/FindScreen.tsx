@@ -11,7 +11,7 @@ import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { searchClinic } from '../lib/serviceSearch'
 import { BackButton } from '../lib/MainButton'
-import { haptic } from '../lib/telegram'
+import { haptic, openLink } from '../lib/telegram'
 import { addDays, dateOf, somNumber, timeOf, todayIn } from '../lib/time'
 import { initials, priceText, type Lang, type T } from './i18n'
 import { ToothacheTips } from '../lib/ToothacheTips'
@@ -185,8 +185,12 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                       <span className="hint">{doctors.slice(0, 2).map((d) => d.fullName).join(', ')}{doctors.length > 2 ? ` ${t('doctorsMore', { n: doctors.length - 2 })}` : ''}</span>
                     </p>
                   )}
-                  <button type="button" className={current ? 'btn' : 'btn primary'} disabled={open.isPending}
-                    aria-label={`${t('findBook')}: ${c.name}`} onClick={() => open.mutate({ clinicId: c.id })}>{t('findBook')}</button>
+                  {/* Запись на своём сайте клиники (V439): «Записаться» открывает её сайт, в Tish не записываем */}
+                  {c.catalog?.ownBookingUrl && !current
+                    ? <button type="button" className="btn primary" aria-label={`${t('findBookSite')}: ${c.name}`}
+                        onClick={() => openLink(c.catalog!.ownBookingUrl!)}>🌐 {t('findBookSite')}</button>
+                    : <button type="button" className={current ? 'btn' : 'btn primary'} disabled={open.isPending}
+                        aria-label={`${t('findBook')}: ${c.name}`} onClick={() => open.mutate({ clinicId: c.id })}>{t('findBook')}</button>}
                 </li>
               )
             })}

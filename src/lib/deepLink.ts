@@ -126,6 +126,8 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'ai') return { page: 'settings', tab: 'ai' }
   // «WhatsApp клиники отключился» (Meta сбросила токен) — «Настройки → WhatsApp» с кнопкой «Подключить WhatsApp»
   if (screen === 'whatsapp') return { page: 'settings', tab: 'whatsapp' }
+  // «Ваш WhatsApp отключился» врачу (свой номер, V440 бэкенда) — «Мой профиль», раздел «Мой WhatsApp»
+  if (screen === 'profile') return { page: 'me', tab: 'profile' }
   if (screen === 'invite') return { page: 'settings', tab: 'plan' }
   if (screen === 'tasks') return { page: 'patients', tab: 'tasks', taskId: num('task') }
   // «Завтра примерка / срок, а работа не пришла» (бот или push): раздел «Лаборатория» (до 2026-12-03 — вкладка «Склада»)

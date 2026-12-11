@@ -660,7 +660,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {/* «⋯» — всё редкое карточки одним меню (2026-12-11): на компьютере — здесь, на телефоне — внизу у главной кнопки,
               а без неё — здесь. «Показать пациенту» (было 📖) — тоже в нём */}
           {(!phone || !barMain) && cardMenu.length > 0 && (
-            <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn ghost" content="⋯" caret={false} align="right"
+            <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn ghost more-actions-btn" content="⋯" caret={false} align="right"
               title={`${timeOf(a.startAt)} · ${a.patient.fullName}`} disabled={remove.isPending} items={cardMenu} />
           )}
           <button type="button" className="btn ghost panel-expand" aria-pressed={full} onClick={toggleFull}
@@ -693,7 +693,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             : <span className="hint">без номера</span>)}
         </div>
         {/* Метки пациента одной строкой, по важности: ⚠ аллергия из анкеты (кто видит медкарту; нажать — весь список и
-            «Анкета ›»), ❗ важно для врача (кому анкета закрыта), 🧾 долг, ⭐ ВИП, своя метка клиники словом (V239) */}
+            «Анкета ›»), ✏️ здоровье изменилось (ответ в боте), ❗ важно для врача (кому анкета закрыта), 🧾 долг, ⭐ ВИП, своя метка клиники словом (V239) */}
         {(() => {
           const pill = clinical && a.status !== 'CANCELLED'
             ? <MedAlertPill an={anamnesis.data} onOpen={onMedical ? () => onMedical(a.patient, 'anamnesis') : undefined} /> : null
@@ -701,10 +701,16 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           const showAlert = Boolean(medAlert && a.status !== 'CANCELLED' && !(clinical && anamnesis.isSuccess))
           const showDebt = patientDebt > 0 && a.status !== 'CANCELLED' && !payPending
           const tags = (a.patient.tagIds?.length ?? 0) > 0
-          if (!pill && !showAlert && !showDebt && !a.patient.vip && !tags) return null
+          // Пациент ответил в боте «Да, изменилось» (V435 бэкенда) и анкету ещё не заполнил — уточнить до лечения; нажать — анкета
+          const changed = clinical && a.status !== 'CANCELLED' && anamnesis.data?.botAnswer === 'CHANGED'
+          if (!pill && !changed && !showAlert && !showDebt && !a.patient.vip && !tags) return null
           return (
             <div className="appt-marks">
               {pill}
+              {changed && (onMedical
+                ? <button type="button" className="med-pill" title="Пациент ответил в боте: в здоровье есть изменения — уточните перед лечением"
+                  onClick={() => onMedical(a.patient, 'anamnesis')}><span aria-hidden="true">✏️</span><span className="med-pill-text">Здоровье изменилось</span></button>
+                : <span className="med-pill" role="note" title="Пациент ответил в боте: в здоровье есть изменения — уточните перед лечением"><span aria-hidden="true">✏️</span><span className="med-pill-text">Здоровье изменилось</span></span>)}
               {showAlert && <span className="chip s-bad appt-mark" role="note" title={medAlert?.text ?? 'Есть отметки в анкете: аллергия, болезни — видит врач'}><span className="ico" aria-hidden="true">❗</span>Важно для врача</span>}
               {/* Долг пациента — на виду, пока он записан или пришёл; после «Приём состоялся» — подсказка у оплаты */}
               {showDebt && <span className="chip s-bad appt-debt" role="note"><span className="ico" aria-hidden="true">🧾</span>Долг {somText(patientDebt)}</span>}

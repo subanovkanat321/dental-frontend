@@ -20,9 +20,14 @@ export function useClinicWhatsApp(enabled = true) {
   })
 }
 
-/** Шаблон этого вида утверждён Meta хотя бы на одном языке — сообщение может уйти. */
+/**
+ * Шаблон этого вида утверждён Meta хотя бы на одном языке — сообщение может уйти. Режим «Свой номер у каждого врача» (V440
+ * бэкенда): достаточно, что он утверждён у номера клиники или хоть одного работающего номера врача — с какого номера уйдёт,
+ * решает сервер (не вышло — сотрудник напоминает вручную, как раньше).
+ */
 export function approved(wa: ClinicWhatsApp | undefined, kind: 'CONFIRMATION' | 'REMINDER' | 'SOON'): boolean {
-  return Boolean(wa?.templates?.some((t) => t.kind === kind && t.status === 'APPROVED'))
+  return Boolean(wa?.templates?.some((t) => t.kind === kind && t.status === 'APPROVED')
+    || (wa?.mode === 'DOCTORS' && wa.doctors.some((d) => d.working && d.approvedKinds.includes(kind))))
 }
 
 /** Напоминание накануне можно отправить через WhatsApp Tish: подключён, включено и шаблон утверждён. */
