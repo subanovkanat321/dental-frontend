@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 
 import type { Schemas } from '../api/client'
+import { clinicMode } from './whatsapp'
 
 /** «Откуда узнал о клинике» — как стандартный набор новой клиники (V110 бэкенда), часть вариантов. */
 export const SOURCES: Schemas['PatientSourcesOption'][] = [
@@ -43,10 +44,13 @@ export const server = setupServer(
   http.get('*/api/service-types/supply-costs', () => HttpResponse.json([] satisfies Schemas['ServiceSuppliesCost'][])),
   // WhatsApp через Tish (V256): по умолчанию не подключён — напоминания как раньше (бот или WhatsApp вручную)
   http.get('*/api/clinic/whatsapp', () => HttpResponse.json({ available: false, connected: false, confirmation: true, reminder: true, soon: true,
-    templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false } satisfies Schemas['WhatsAppAdminClinicView'])),
+    templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, ...clinicMode(false) } satisfies Schemas['WhatsAppAdminClinicView'])),
+  // «Мой WhatsApp» (V436): клиника на одном номере — раздела в «Моём профиле» нет
+  http.get('*/api/clinic/whatsapp/mine', () => HttpResponse.json({ mode: 'CLINIC', available: false, connected: false, working: false,
+    coexistence: false, tokenInvalid: false, approved: 0, pending: 0, rejected: 0, total: 24, clinicNumber: false } satisfies Schemas['WhatsAppAdminMyLineView'])),
   http.get('*/api/platform/whatsapp', () => HttpResponse.json({ enabled: false, webhookReady: false, graphVersion: 'v23.0',
     webhookPath: '/api/whatsapp/webhook', secretsKey: false, connections: [], last24h: {}, failures: [],
-    signupReady: false, appWebhookReady: false } satisfies Schemas['WhatsAppAdminPlatformView'])),
+    signupReady: false, appWebhookReady: false, doctorLines: [], costs: [] } satisfies Schemas['WhatsAppAdminPlatformView'])),
   // «Кто может давать скидку» (форма оплаты): по умолчанию — только руководитель, и он же вошёл (fixtures.me — админ)
   // «QR на оплату»: по умолчанию QR банка не добавлен — кнопки нет (тесты оплаты не меняются)
   http.get('*/api/clinic/bank-qr', () => HttpResponse.json({ doctorIds: [] } satisfies Schemas['PayRequisitesControllerClinicBankQr'])),

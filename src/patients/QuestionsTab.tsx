@@ -97,7 +97,7 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
               sub={q.text}
               meta={<>
                 <span>{shortDate(q.createdAt!, true)}</span>
-                {q.channel === 'WHATSAPP' && <span className="chip calm-flag">WhatsApp</span>}
+                {q.channel === 'WHATSAPP' && <span className="chip calm-flag">{q.waDoctorName ? `WhatsApp · ${q.waDoctorName}` : 'WhatsApp'}</span>}
                 {q.status === 'CLOSED' ? <span>без ответа</span> : done && aiMark(q) ? <span>{aiShort(q)}</span> : null}
               </>} />
           ))}
@@ -114,7 +114,9 @@ function manualWhatsApp(q: Question): boolean {
 
 function replyHint(q: Question): string {
   if (q.channel !== 'WHATSAPP') return 'Ответ уйдёт пациенту в Telegram от имени клиники.'
-  return q.waWindowOpen ? 'Ответ уйдёт пациенту в WhatsApp с номера клиники (окно 24 ч открыто).' : 'Текст можно написать здесь — кнопка откроет WhatsApp с ним.'
+  // Вопрос пришёл на номер врача (V436 бэкенда) — ответ уйдёт с того же номера: пациент видит один чат
+  const from = q.waDoctorId != null ? `с номера врача${q.waDoctorName ? ` ${q.waDoctorName}` : ''}` : 'с номера клиники'
+  return q.waWindowOpen ? `Ответ уйдёт пациенту в WhatsApp ${from} (окно 24 ч открыто).` : 'Текст можно написать здесь — кнопка откроет WhatsApp с ним.'
 }
 
 /**
@@ -178,7 +180,7 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
       {q && (
         <>
           <p className="hint small">
-            {shortDate(q.createdAt!, true)} · {q.channel === 'WHATSAPP' ? 'в WhatsApp' : 'в Telegram'}
+            {shortDate(q.createdAt!, true)} · {q.channel === 'WHATSAPP' ? (q.waDoctorName ? `в WhatsApp на номер врача ${q.waDoctorName}` : 'в WhatsApp') : 'в Telegram'}
             {q.patientId != null && <> · <button type="button" className="link" onClick={() => onOpenPatient(q.patientId!)}>Карточка пациента</button></>}
           </p>
           {q.patientId == null && <p className="hint small">{q.channel === 'WHATSAPP'

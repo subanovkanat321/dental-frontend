@@ -6,6 +6,7 @@ import type { Schemas } from '../api/client'
 import { appointment, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
+import { clinicMode } from '../test/whatsapp'
 
 type Appointment = Schemas['AppointmentView']
 
@@ -70,7 +71,7 @@ test.skipIf(soon() == null)('клиника подключила WhatsApp и ш�
   const time = soon()!
   const reminded = backend([appointment(20, 1, time, 'Жылдыз А.')], {
     available: true, connected: true, confirmation: true, reminder: true, soon: true, recent: [],
-    aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false,
+    aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, ...clinicMode(true),
     templates: [{ name: 'appointment_reminder', kind: 'REMINDER', lang: 'ru', status: 'APPROVED' }],
   })
   const opened = vi.spyOn(window, 'open').mockReturnValue(null)

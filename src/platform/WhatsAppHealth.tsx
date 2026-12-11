@@ -9,6 +9,7 @@ import { statusText } from '../lib/whatsapp'
 
 type View = Schemas['WhatsAppAdminPlatformView']
 type Connection = Schemas['WhatsAppAdminConnectionView']
+type DoctorLine = Schemas['WhatsAppAdminPlatformDoctorLine']
 type SecretField = NonNullable<Schemas['WhatsAppControllerSecrets']['clear']>[number]
 
 const KEY = ['platform-whatsapp']
@@ -77,6 +78,11 @@ export function WhatsAppHealth() {
       setEditing(null)
     },
   })
+  // Номер врача (V436 бэкенда): отключить, если врач ушёл, а клиника не отключила
+  const doctorOff = useMutation<View, ApiError, DoctorLine>({
+    mutationFn: (d) => unwrap(api.POST('/api/platform/whatsapp/doctor-disconnect', { body: { clinicId: d.clinicId, doctorId: d.doctorId } })),
+    onSuccess: (now) => client.setQueryData(KEY, now),
+  })
   const copy = async (c: Connection) => {
     try {
       await navigator.clipboard.writeText(webhookUrl(c))
@@ -116,6 +122,10 @@ export function WhatsAppHealth() {
                   : 'скрыта — нет WHATSAPP_ES_* (подключение вручную, как раньше)'}</td></tr>
               <tr><th scope="row">За сутки</th>
                 <td>{total === 0 ? 'сообщений не было' : Object.entries(v.last24h ?? {}).map(([s, n]) => `${statusText(s)} ${n}`).join(' · ')}</td></tr>
+              <tr><th scope="row">За месяц</th>
+                <td>{v.costs.length === 0 ? 'платных шаблонов не было' : v.costs.map((c) =>
+                  `${c.clinicName ?? 'клиника'} №${c.clinicId}: ${c.total} (служебных ${c.utility}, рекламных ${c.marketing}) ≈ ${c.som} сом`).join('; ')}
+                  <div className="hint small">Ориентировочно, по тарифам Meta (WHATSAPP_PRICE_*); списывает Meta с карты клиники.</div></td></tr>
               {(v.failures?.length ?? 0) > 0 && (
                 <tr><th scope="row">Ошибки</th>
                   <td className="tone-bad">{v.failures!.map((f) => `клиника №${f.clinicId}: код ${f.code ?? '?'}${f.code != null && CODES[f.code] ? ` (${CODES[f.code]})` : ''} — ${f.count}`).join('; ')}</td></tr>
@@ -169,6 +179,32 @@ export function WhatsAppHealth() {
               ))}
             </ul>
           )}
+          {Boolean(v.doctorLines.length) && (
+            <>
+              <h3>Номера врачей</h3>
+              <ul className="wa-clinics" aria-label="Номера врачей">
+                {v.doctorLines.map((d) => (
+                  <li key={d.doctorId} aria-label={`${d.doctorName ?? 'Врач'} · ${d.clinicName ?? 'клиника'} №${d.clinicId}`}>
+                    <div className="wa-clinic-head">
+                      <span className="strong">{d.doctorName}</span> <span className="hint">· {d.clinicName} №{d.clinicId}</span>
+                      <span className={d.enabled && !d.tokenInvalid ? 'tone-ok' : 'tone-wait'}>{' · '}{d.enabled
+                        ? 'работает' : !d.active ? 'врач скрыт' : 'клиника на одном номере — не используется'}</span>
+                      {d.coexistence && <span className="hint"> · + приложение WhatsApp Business</span>}
+                      {d.tokenInvalid && <span className="tone-bad"> · токен сброшен{d.tokenInvalidAt ? ` ${when(d.tokenInvalidAt)}` : ''} — врачу подключить заново</span>}
+                    </div>
+                    <div className="num">{d.displayPhone ?? '—'} <span className="hint small">ID {d.phoneNumberId ?? '—'} · WABA {d.wabaId ?? '—'}</span></div>
+                    <div className="small hint">Шаблоны: утверждено {d.approved} из {d.total} · подключён {when(d.signedUpAt)}</div>
+                    <div className="actions">
+                      <button type="button" className="link tone-bad" disabled={doctorOff.isPending}
+                        onClick={() => void ask(`Отключить WhatsApp врача «${d.doctorName ?? d.doctorId}» (${d.clinicName ?? d.clinicId})? Tish отпишется от его аккаунта у Meta и сотрёт токен.`,
+                          { ok: 'Отключить', danger: true }).then((ok) => ok && doctorOff.mutate(d))}>Отключить</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {doctorOff.error && <p className="error" role="alert">{doctorOff.error.message}</p>}
           {disconnect.error && <p className="error" role="alert">{disconnect.error.message}</p>}
           {secretsFor && (
             <SecretsForm key={secretsFor.clinicId} connection={secretsFor} keyPresent={v.secretsKey}

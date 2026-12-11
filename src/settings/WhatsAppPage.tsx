@@ -92,15 +92,17 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
       <SubHeader title="WhatsApp" onBack={onBack} />
       {wa.isPending && <Loading />}
       {wa.error && <p className="error">{wa.error.message}</p>}
-      {disconnect.isSuccess && data && !data.connected && (
+      {data && <ModeBlock data={data} />}
+      {data?.mode === 'DOCTORS' && <DoctorNumbers data={data} />}
+      {disconnect.isSuccess && data && !data.clinicNumber && (
         <p className="tone-ok" role="status">WhatsApp отключён: Tish больше не пишет с номера клиники, ключи доступа стёрты.</p>
       )}
       {warning && <p className="tone-wait small" role="alert">{warning}</p>}
-      {data && !data.connected && <NotConnected data={data} onConnected={(now) => { setWarning(null); disconnect.reset(); client.setQueryData(WHATSAPP_KEY, now) }} />}
+      {data && !data.clinicNumber && <NotConnected data={data} onConnected={(now) => { setWarning(null); disconnect.reset(); client.setQueryData(WHATSAPP_KEY, now) }} />}
       {data?.connected && (
         <>
-          {data.tokenInvalid && <TokenReset data={data} onConnected={(now) => { setWarning(null); client.setQueryData(WHATSAPP_KEY, now) }} />}
-          <section className="card-block" aria-label="Подключение">
+          {data.clinicNumber && data.tokenInvalid && <TokenReset data={data} onConnected={(now) => { setWarning(null); client.setQueryData(WHATSAPP_KEY, now) }} />}
+          {data.clinicNumber && <section className="card-block" aria-label="Подключение">
             <p><strong>Подключён</strong>{data.displayPhone && <> · <span className="num">{data.displayPhone}</span></>}</p>
             <p className="hint small">Пациентам, кого нет в Telegram-боте, Tish пишет сам с этого номера. Кто в боте — получает в Telegram, как раньше.
               В сообщениях нет имени пациента и услуг: только «приём у стоматолога», время, врач, адрес и телефон.</p>
@@ -117,7 +119,7 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
                   {disconnect.isPending ? <><Spinner />Отключаем…</> : 'Отключить WhatsApp'}</button>
               ) : <p className="hint small">Подключён через владельца Tish — отключить: напишите в поддержку Tish.</p>}
             </div>
-          </section>
+          </section>}
           <section className="card-block form" aria-label="ИИ-администратор">
             <h3>ИИ-администратор в WhatsApp</h3>
             <label className="check">
@@ -144,6 +146,7 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
           )}
           {data.flow && <FlowBlock flow={data.flow} busy={flow.isPending} onPublish={() => flow.mutate()} />}
           {data.bookingLink && <BookingLink link={data.bookingLink} />}
+          <CostBlock data={data} />
           <section className="card-block form" aria-label="Что отправлять">
             <h3>Что отправлять</h3>
             {KINDS.map(([key, title, hint]) => (
@@ -162,17 +165,26 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
             {AUTO.map(([kind, title, hint, ad]) => (
               <label key={kind} className="check">
                 <input type="checkbox" checked={Boolean(data.auto?.includes(kind))} disabled={save.isPending}
-                  onChange={(e) => save.mutate({
-                    confirmation: data.confirmation, reminder: data.reminder, soon: data.soon,
-                    auto: e.target.checked ? [...(data.auto ?? []), kind] : (data.auto ?? []).filter((k) => k !== kind),
-                  })} />
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    const apply = () => save.mutate({
+                      confirmation: data.confirmation, reminder: data.reminder, soon: data.soon,
+                      auto: on ? [...(data.auto ?? []), kind] : (data.auto ?? []).filter((k) => k !== kind),
+                    })
+                    // Рекламные выключены по умолчанию: включить — только поняв цену (Meta берёт за каждое с карты клиники)
+                    if (on && ad) {
+                      void ask(`Включить «${title}»? Рекламные сообщения платные — ≈ ${data.cost.marketingSom} сом за сообщение, Meta списывает с карты клиники.`,
+                        { ok: 'Включить' }).then((ok) => ok && apply())
+                    }
+                    else apply()
+                  }} />
                 <span><strong>{title}</strong>{ad && <span className="hint small"> · реклама</span>}<span className="hint"> — {hint}</span></span>
               </label>
             ))}
-            <p className="hint small">Рекламные Meta берёт дороже. Пациент может ответить «Стоп» или нажать «Не присылать» — тогда рекламные
+            <p className="hint small">Рекламные выключены, пока вы не включите: Meta берёт за каждое ≈ {data.cost.marketingSom} сом. Пациент может ответить «Стоп» или нажать «Не присылать» — тогда рекламные
               ему больше не придут, а напоминания и документы придут.</p>
           </section>
-          <section className="card-block" aria-label="Шаблоны">
+          {data.clinicNumber && <section className="card-block" aria-label="Шаблоны">
             <h3>Шаблоны сообщений</h3>
             <p className="hint small">WhatsApp разрешает клинике писать первой только текстами, которые проверила Meta (обычно от минут до суток).
               Пока шаблон не утверждён, это сообщение не уходит. Кыргызский не утверждён — пациенту уйдёт русский.</p>
@@ -196,7 +208,7 @@ export function WhatsAppPage({ onBack }: { onBack: () => void }) {
                 {submit.isPending ? <><Spinner />Отправляем…</> : 'Отправить шаблоны на проверку'}</button>
               <button type="button" className="btn ghost" disabled={refresh.isPending} onClick={() => refresh.mutate()}>Обновить статусы</button>
             </div>
-          </section>
+          </section>}
           <section className="card-block" aria-label="Последние сообщения">
             <h3>Последние сообщения</h3>
             {!data.recent?.length ? <p className="hint">Сообщений ещё не было.</p> : (
@@ -268,6 +280,16 @@ function TokenReset({ data, onConnected }: { data: ClinicWhatsApp; onConnected: 
 }
 
 function NotConnected({ data, onConnected }: { data: ClinicWhatsApp; onConnected: (now: ClinicWhatsApp) => void }) {
+  if (data.mode === 'DOCTORS') {
+    // Свой номер у каждого врача: номер клиники — запасной, необязательный
+    return (
+      <section className="card-block" aria-label="Номер клиники">
+        <h3>Номер клиники <span className="hint small">— необязательно</span></h3>
+        <p className="hint small">Если подключить, с него Tish напишет пациентам врачей, у которых своего номера нет.</p>
+        {data.signup ? <ConnectButton config={data.signup} onConnected={onConnected} /> : <p className="hint small">Подключение — через владельца Tish.</p>}
+      </section>
+    )
+  }
   return (
     <section className="card-block" aria-label="Не подключён">
       <p><strong>Не подключён</strong></p>
@@ -384,5 +406,131 @@ function LinkQr({ link }: { link: string }) {
       <div className="login-qr-plate"><QrSvg qr={qr} label="QR-код записи через WhatsApp" /></div>
       <button type="button" className="btn small ghost" onClick={download}>Скачать QR</button>
     </div>
+  )
+}
+
+type Mode = ClinicWhatsApp['mode']
+
+const MODES: [Mode, string, string][] = [
+  ['CLINIC', 'Один номер клиники (для регистратора)', 'Все сообщения пациентам — с одного номера; вопросы видят регистратура и руководитель.'],
+  ['DOCTORS', 'Свой номер у каждого врача', 'Врач подключает свой номер в «Мой профиль» → «Мой WhatsApp»: напоминания о его приёмах — с его номера, вопросы на его номер видит он.'],
+]
+
+/**
+ * «Как клиника пишет пациентам» (V436 бэкенда): один номер клиники или свой номер у каждого врача — для клиник из врачей, которые
+ * работают сами и записывают на свой номер. Меняет руководитель (остальным сервер ответит 403 — у них переключатель выключен).
+ */
+function ModeBlock({ data }: { data: ClinicWhatsApp }) {
+  const client = useQueryClient()
+  const set = useMutation<ClinicWhatsApp, ApiError, Mode>({
+    mutationFn: (mode) => unwrap(api.PUT('/api/clinic/whatsapp/mode', { body: { mode } })),
+    onSuccess: (now) => client.setQueryData(WHATSAPP_KEY, now),
+  })
+  // Пока WhatsApp не настроен на сервере и номера нет — выбирать нечего
+  if (!data.available && !data.signup && data.mode === 'CLINIC') return null
+  return (
+    <section className="card-block form" aria-label="С какого номера писать">
+      <h3>С какого номера писать пациентам</h3>
+      {MODES.map(([mode, title, hint]) => (
+        <label key={mode} className="check wa-mode">
+          <input type="radio" name="wa-mode" checked={data.mode === mode} disabled={set.isPending}
+            onChange={() => set.mutate(mode)} />
+          <span><strong>{title}</strong><span className="hint"> — {hint}</span></span>
+        </label>
+      ))}
+      {set.error && <p className="error" role="alert">{set.error.message}</p>}
+    </section>
+  )
+}
+
+type DoctorLine = ClinicWhatsApp['doctors'][number]
+
+/** Состояние номера врача словами. */
+function lineState(d: DoctorLine): [string, 'ok' | 'bad' | 'wait'] {
+  if (!d.active) return ['врач скрыт — номер не используется', 'wait']
+  if (d.tokenInvalid) return ['Meta сбросила доступ — врачу подключить заново', 'bad']
+  if (!d.working) return ['не работает', 'bad']
+  if (d.approved < d.total) return [`работает · шаблоны: утверждено ${d.approved} из ${d.total}`, 'wait']
+  return ['работает', 'ok']
+}
+
+/**
+ * «Номера врачей» (режим «Свой номер у каждого врача»): у кого подключён, работает ли и «Отключить» (врач ушёл, сменил номер).
+ * Подключает врач сам в «Мой профиль» — здесь только подсказка, второго пути подключения нет.
+ */
+function DoctorNumbers({ data }: { data: ClinicWhatsApp }) {
+  const client = useQueryClient()
+  const [warning, setWarning] = useState<string | null>(null)
+  const off = useMutation<Disconnected, ApiError, number>({
+    mutationFn: (doctorId) => unwrap(api.POST('/api/clinic/whatsapp/doctors/{doctorId}/disconnect', { params: { path: { doctorId } } })),
+    onSuccess: (done) => { client.setQueryData(WHATSAPP_KEY, done.view); setWarning(done.warning ?? null) },
+  })
+  return (
+    <section className="card-block" aria-label="Номера врачей">
+      <h3>Номера врачей</h3>
+      {data.doctors.length === 0
+        ? <p className="hint">Пока ни один врач не подключил свой номер. Врачу: «Мой профиль» → «Мой WhatsApp» → «Подключить WhatsApp» — минута в окне Meta.</p>
+        : (
+          <ul className="wa-doctors">
+            {data.doctors.map((d) => {
+              const [text, tone] = lineState(d)
+              return (
+                <li key={d.doctorId}>
+                  <div>
+                    <strong>{d.doctorName}</strong>{d.displayPhone && <> · <span className="num">{d.displayPhone}</span></>}
+                    <div className={`small tone-${tone}`}>{text}</div>
+                  </div>
+                  <button type="button" className="btn small danger ghost" disabled={off.isPending}
+                    onClick={() => void ask(`Отключить WhatsApp врача ${d.doctorName}? Напоминания о его приёмах пойдут с номера клиники (если он подключён).`,
+                      { ok: 'Отключить', danger: true }).then((ok) => ok && off.mutate(d.doctorId))}>Отключить</button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      <p className="hint small">Нет своего номера у врача — сообщения о его приёмах уходят с номера клиники, а без него — как раньше, вручную.</p>
+      {warning && <p className="tone-wait small" role="alert">{warning}</p>}
+      {off.error && <p className="error" role="alert">{off.error.message}</p>}
+    </section>
+  )
+}
+
+/** Слова после числа: 1 сообщение, 2 сообщения, 5 сообщений. */
+function plural(n: number, one: string, few: string, many: string): string {
+  const d = n % 10
+  const h = n % 100
+  if (d === 1 && h !== 11) return one
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few
+  return many
+}
+
+/**
+ * «Сколько стоит WhatsApp» (WhatsAppCosts бэкенда): шаблоны за месяц и ≈ сом по тарифам Meta — чтобы счёт Meta не был
+ * сюрпризом. В режиме «свой номер у врачей» — по номерам. Ответы в окне 24 ч бесплатны, их тут нет.
+ */
+function CostBlock({ data }: { data: ClinicWhatsApp }) {
+  const c = data.cost
+  return (
+    <section className="card-block" aria-label="Стоимость">
+      <h3>За этот месяц</h3>
+      {c.total === 0
+        ? <p>Платных сообщений пока не было.</p>
+        : (
+          <p>
+            {c.delivered ? 'Доставлено' : 'Отправлено'} <strong className="num">{c.total}</strong> {plural(c.total, 'сообщение-шаблон', 'сообщения-шаблона', 'сообщений-шаблонов')}
+            {' '}(служебных <span className="num">{c.utility}</span>, рекламных <span className="num">{c.marketing}</span>
+            {c.authentication > 0 && <>, коды входа <span className="num">{c.authentication}</span></>}) ≈ <strong className="num">{c.som} сом</strong>
+          </p>
+        )}
+      {data.mode === 'DOCTORS' && c.lines.length > 0 && (
+        <ul className="wa-doctors" aria-label="По номерам">
+          {c.lines.map((l) => (
+            <li key={l.doctorId ?? 0}><span>{l.name}</span><span className="num">{l.total} · ≈ {l.som} сом</span></li>
+          ))}
+        </ul>
+      )}
+      <p className="hint small">Ориентировочно, по тарифам Meta; списывает Meta с карты клиники. Ответы пациенту в течение суток после его
+        сообщения бесплатны и не считаются.</p>
+    </section>
   )
 }

@@ -6,6 +6,7 @@ import type { Schemas } from '../api/client'
 import { todayIn } from '../lib/time'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { clinicMode } from '../test/whatsapp'
 
 type Window = Schemas['WaitlistWindowsFreeWindow']
 
@@ -70,7 +71,7 @@ test('«Лист ожидания» → «🔔 Свободные окна»: «
 test('WhatsApp клиники с «Листом ожидания» — Tish предлагает сам: «Отправлено в WhatsApp с номера клиники», wa.me не открывается', async () => {
   const offers = backend(windows, true)
   server.use(http.get('*/api/clinic/whatsapp', () => HttpResponse.json({ available: true, connected: true, confirmation: true, reminder: true,
-    soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: true, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, auto: ['WAITLIST'],
+    soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: true, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, auto: ['WAITLIST'], ...clinicMode(true),
     displayPhone: '+996 555 900 900' } satisfies Schemas['WhatsAppAdminClinicView'])))
   const user = userEvent.setup()
   window.location.hash = '/patients/waitlist'

@@ -8,12 +8,13 @@ import { kindText, markText, statusText, templateStatusText } from '../lib/whats
 import { me, openItem, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
+import { clinicMode } from '../test/whatsapp'
 
 type View = Schemas['WhatsAppAdminClinicView']
 
 const connected: View = {
   available: true, connected: true, displayPhone: '+996 555 900 900', confirmation: true, reminder: true, soon: true,
-  aiAnswers: false, aiReady: true, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false,
+  aiAnswers: false, aiReady: true, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, ...clinicMode(true),
   templates: [
     { name: 'appointment_confirmation', kind: 'CONFIRMATION', lang: 'ru', status: 'APPROVED' },
     { name: 'appointment_reminder', kind: 'REMINDER', lang: 'ru', status: 'APPROVED' },
@@ -29,6 +30,7 @@ const connected: View = {
 const notConnected: View = {
   available: false, connected: false, confirmation: true, reminder: true, soon: true, templates: [], recent: [],
   aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false,
+  ...clinicMode(false),
 }
 
 function backend(view: View) {
@@ -66,6 +68,11 @@ test('«Отправлять само»: этап 3 — галочки видо�
   expect(groups.closest('label')).toHaveTextContent('реклама')
   expect(box).toHaveTextContent('«Стоп»')
   await userEvent.click(groups)
+  // Рекламные платные — включить только после вопроса с ценой одного сообщения
+  const dialog = await screen.findByRole('alertdialog')
+  expect(dialog).toHaveTextContent('≈ 5 сом за сообщение')
+  expect(puts).toEqual([])
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Включить' }))
   await waitForSlow(() => expect(puts).toEqual([{ confirmation: true, reminder: true, soon: true, auto: ['DEBT', 'GROUP'] }]))
   await waitForSlow(() => expect(within(box).getByRole('checkbox', { name: /Сообщения группам/ })).toBeChecked())
   expect(statusText('HELD')).toBe('ждёт «Показать»')
@@ -368,4 +375,73 @@ test('подключён через владельца Tish — кнопки «�
   const box = await screen.findByRole('region', { name: 'Подключение' })
   expect(box).toHaveTextContent('отключить: напишите в поддержку Tish')
   expect(within(box).queryByRole('button', { name: 'Отключить WhatsApp' })).not.toBeInTheDocument()
+})
+
+describe('Свой номер у каждого врача (V436 бэкенда)', () => {
+  const doctorLine: View['doctors'][number] = {
+    doctorId: 7, doctorName: 'Бермет Касымова', displayPhone: '+996 555 220 033', active: true, working: true, tokenInvalid: false,
+    coexistence: false, approved: 20, total: 24, approvedKinds: ['REMINDER'],
+  }
+
+  test('руководитель выбирает «Свой номер у каждого врача» — режим уходит на сервер, видны номера врачей и «Отключить»', async () => {
+    backend(connected)
+    const modes: unknown[] = []
+    let off = 0
+    server.use(
+      http.put('*/api/clinic/whatsapp/mode', async ({ request }) => {
+        modes.push(await request.json())
+        return HttpResponse.json({ ...connected, mode: 'DOCTORS', doctors: [doctorLine] } satisfies View)
+      }),
+      http.post('*/api/clinic/whatsapp/doctors/7/disconnect', () => {
+        off++
+        return HttpResponse.json({ view: { ...connected, mode: 'DOCTORS', doctors: [] } } satisfies Schemas['WhatsAppAdminDisconnected'])
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp()
+    openItem('whatsapp')
+    const mode = await screen.findByRole('region', { name: 'С какого номера писать' })
+    expect(within(mode).getByRole('radio', { name: /Один номер клиники \(для регистратора\)/ })).toBeChecked()
+    await user.click(within(mode).getByRole('radio', { name: /Свой номер у каждого врача/ }))
+    await waitForSlow(() => expect(modes).toEqual([{ mode: 'DOCTORS' }]))
+
+    const lines = await screen.findByRole('region', { name: 'Номера врачей' })
+    expect(lines).toHaveTextContent('Бермет Касымова')
+    expect(lines).toHaveTextContent('+996 555 220 033')
+    expect(lines).toHaveTextContent('утверждено 20 из 24')
+    await user.click(within(lines).getByRole('button', { name: 'Отключить' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Отключить' }))
+    await waitForSlow(() => expect(off).toBe(1))
+    expect(await screen.findByText(/Пока ни один врач не подключил свой номер/)).toBeInTheDocument()
+  })
+
+  test('счётчик месяца: шаблонов, служебных и рекламных, ≈ сом и по номерам; без сообщений — «не было»', async () => {
+    backend({
+      ...connected, mode: 'DOCTORS', doctors: [doctorLine],
+      cost: { total: 12, utility: 10, marketing: 2, authentication: 0, som: 17, delivered: true, marketingSom: 5, lines: [
+        { name: 'Номер клиники', total: 4, som: 3 }, { doctorId: 7, name: 'Бермет Касымова', total: 8, som: 14 },
+      ] },
+    })
+    renderApp()
+    openItem('whatsapp')
+    const cost = await screen.findByRole('region', { name: 'Стоимость' })
+    expect(cost).toHaveTextContent('Доставлено 12 сообщений-шаблонов (служебных 10, рекламных 2) ≈ 17 сом')
+    expect(within(cost).getByRole('list', { name: 'По номерам' })).toHaveTextContent('Бермет Касымова8 · ≈ 14 сом')
+    expect(cost).toHaveTextContent('списывает Meta с карты клиники')
+  })
+
+  test('номер клиники в режиме врачей необязателен: «Номер клиники — необязательно», без блока «Не подключён»', async () => {
+    backend({ ...notConnected, available: true, connected: true, mode: 'DOCTORS', doctors: [doctorLine],
+      signup: { appId: '1', configId: '2', graphVersion: 'v23.0' } })
+    renderApp()
+    openItem('whatsapp')
+    expect(await screen.findByRole('region', { name: 'Номер клиники' })).toHaveTextContent('необязательно')
+    expect(screen.queryByRole('region', { name: 'Не подключён' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Шаблоны' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Стоимость' })).toHaveTextContent('Платных сообщений пока не было')
+  })
+
+  test('ссылка из бота «ваш WhatsApp отключился» (?screen=profile) открывает «Мой профиль»', () => {
+    expect(readDeepLink('?screen=profile')).toEqual({ page: 'me', tab: 'profile' })
+  })
 })

@@ -226,6 +226,8 @@ test('вопросы из WhatsApp: пометка в списке; окно 24 
   const open: Question = {
     id: 21, channel: 'WHATSAPP', files: [], waWindowOpen: true, waPhone: '996555700001', patientId: 3, patientName: 'Асель В.',
     patientPhone: '996555700001', status: 'NEW', text: 'Можно на пятницу?', createdAt: '2026-11-03T04:10:00Z',
+    // Пришёл на номер врача (V436 бэкенда) — ответ уйдёт с него
+    waDoctorId: 7, waDoctorName: 'Бермет Касымова',
   }
   const closed: Question = {
     id: 22, channel: 'WHATSAPP', files: [], waWindowOpen: false, waPhone: '996555700050', status: 'NEW', text: 'Сколько стоит чистка?',
@@ -248,13 +250,14 @@ test('вопросы из WhatsApp: пометка в списке; окно 24 
   renderApp()
   await userEvent.click(await findSub(/Вопросы/))
   const list = await screen.findByRole('list', { name: 'Вопросы пациентов' })
-  expect(within(list).getAllByText('WhatsApp')).toHaveLength(2)
+  expect(within(list).getAllByText(/^WhatsApp/)).toHaveLength(2)
+  expect(within(list).getByText('WhatsApp · Бермет Касымова')).toBeInTheDocument()
 
   // Окно открыто — обычная отправка, ответ уйдёт в WhatsApp
   await userEvent.click(within(list).getByRole('button', { name: 'Асель В.' }))
   let panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
-  expect(await within(panel).findByText(/· в WhatsApp/)).toBeInTheDocument()
-  expect(within(panel).getByText(/уйдёт пациенту в WhatsApp/)).toBeInTheDocument()
+  expect(await within(panel).findByText(/· в WhatsApp на номер врача Бермет Касымова/)).toBeInTheDocument()
+  expect(within(panel).getByText(/уйдёт пациенту в WhatsApp с номера врача Бермет Касымова/)).toBeInTheDocument()
   await userEvent.type(within(panel).getByLabelText('Ответ пациенту'), 'Да')
   await userEvent.click(within(panel).getByRole('button', { name: 'Отправить' }))
   await waitForSlow(() => expect(answers).toEqual([{ text: 'Да' }]))
