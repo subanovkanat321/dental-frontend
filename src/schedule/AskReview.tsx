@@ -11,16 +11,19 @@ import { SheetHead } from '../layout/SheetHead'
 type Candidate = Schemas['ReviewLinksCandidate']
 
 /**
- * «💬 Попросить отзыв у N пациентов без Telegram ›» — тихая строка над «Пациенты → Оценки» (с 2026-12-02; раньше — под
- * расписанием): дело не срочное, «⭐ 4» читалось как оценка 4.
+ * «⭐ Попросить отзыв · N пациентов без Telegram ›» — заметная плашка над «Пациенты → Оценки» (с 2026-12-02; раньше — под
+ * расписанием; 2026-12-11 владелец: «сделай заметнее» — из тихой ссылки в плашку с числом).
  */
 export function ReviewAsksChip({ count, onOpen }: { count: number; onOpen: () => void }) {
   if (!count) return null
   const who = count === 1 ? 'пациента' : 'пациентов'
   return (
-    <button type="button" className="link ask-review-line" onClick={onOpen}
+    <button type="button" className="ask-review-line" onClick={onOpen}
       aria-label={`Попросить отзыв у ${count} ${who} без Telegram`}>
-      💬 Попросить отзыв у {count} {who} без Telegram ›
+      <span className="ask-review-ico" aria-hidden="true">⭐</span>
+      <span className="ask-review-text"><b>Попросить отзыв</b>
+        <span className="hint small">{count} {who} без Telegram — бот их не спросит, отправите в WhatsApp</span></span>
+      <span className="ask-review-go" aria-hidden="true">{count} ›</span>
     </button>
   )
 }
