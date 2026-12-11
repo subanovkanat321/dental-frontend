@@ -87,7 +87,7 @@ type Status = NonNullable<Schemas['AppointmentRequestsChangeStatus']['status']>
  * и комментарий («О записи» свёрнуто после визита); после приёма под оплатой — «Отправить пациенту» (SendBundle) →
  * «Приём» для врача по приоритету: продолжение лечения → заметка и диктовка → «Зубы» → «План лечения» →
  * «Материалы» → «Расход (техник, лаборатория)» → лаборатория на этот приём (если есть работа) → «Снимки»
- * (раскрывашками) → перенести.
+ * (раскрывашками).
  *
  * Только главное (2026-12-11, владелец о карточке на телефоне: «каша… лишние кнопки (задачи) не нужны, оставь только
  * основное»): пустые «＋ …» на карточке не стоят. Всё редкое — в одном «⋯» (`cardMenu`; телефон — внизу или в шапке,
@@ -100,8 +100,10 @@ type Status = NonNullable<Schemas['AppointmentRequestsChangeStatus']['status']>
  * Шаг 3 (опыт Dentist Plus):
  * - телефон — внизу закреплена панель: главное действие состояния одной кнопкой (UX-аудит 2026-11-20: «Напомнить»,
  *   «Подтвердить», «Пришёл», «Начать приём», «Приём состоялся», «Принять оплату» / «Принять доплату» — открывает форму
- *   оплаты, «Записать на следующий визит», «Записать снова») и «⋯» (перенести, задача, лаборатория, показать
- *   пациенту, удалить); в ленте эти кнопки тогда не дублируются — «Принять оплату» на экране ровно одна;
+ *   оплаты, «Записать на следующий визит», «Записать снова») и «⋯» (задача, лаборатория, показать пациенту,
+ *   удалить); в ленте эти кнопки тогда не дублируются — «Принять оплату» на экране ровно одна;
+ * - вторые действия статуса — строкой кнопок под статусом, и на телефоне, и на компьютере (2026-12-11): заявка —
+ *   «🗓️ Другое время / врач» и «Отклонить», записан — «🗓️ Перенести»; форма переноса открывается там же;
  * - компьютер — шаг, «Напомнить» и «Записать снова» — рядом с пилюлей статуса, оплата и «следующий визит» — одной
  *   залитой кнопкой в своём блоке ленты;
  * - «врач» и «регистратура» — одна карточка, разный порядок: врачу своего приёма (и его ассистенту), когда пациент
@@ -607,12 +609,17 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const waitlistRow = rare.includes('waitlist') && (waiting || extra === 'waitlist')
   const toAdding = () => requestAnimationFrame(() => scrollTo('.appt-adding'))
   const more = 'Добавить'
+  // Вторые действия статуса — на виду, строкой под статусом (2026-12-11, владелец: «если заявка пришла, то перенести и
+  // т. д. чуть незаметно прячутся под три точки»): заявка — «🗓️ Другое время / врач» и «Отклонить» (окно с причиной,
+  // как в списке статуса), записан — «🗓️ Перенести». В кресле не переносят. В «⋯» этих пунктов нет
+  const movable = canEdit && active && !a.inChairAt
+  const manyDoctors = editableDoctors(me, doctors).length > 1
+  const moveLabel = a.status === 'REQUESTED' ? (manyDoctors ? 'Другое время / врач' : 'Другое время')
+    : manyDoctors ? 'Перенести или передать врачу' : 'Перенести'
+  const openMove = () => { setMoved(''); setEditing('move'); requestAnimationFrame(() => scrollTo('.appt-move')) }
+  const declinable = canEdit && a.status === 'REQUESTED'
   // «⋯» карточки — одно место для всего редкого (2026-12-11): действие живёт только здесь, на карточке его кнопки нет
   const cardMenu = [
-    // В кресле — не переносят; на компьютере «Перенести» — кнопкой внизу ленты
-    phone && canEdit && (a.status === 'REQUESTED' || a.status === 'SCHEDULED') && !a.inChairAt
-      ? { label: editableDoctors(me, doctors).length > 1 ? 'Перенести или передать врачу' : 'Перенести', icon: 'move' as const,
-          onSelect: () => { setMoved(''); setEditing('move'); requestAnimationFrame(() => scrollTo('.appt-move')) } } : null,
     a.patient.id ? { label: 'Новая задача', hint: 'позвонить, напомнить', icon: 'task' as const, onSelect: () => setTaskOpen(true) } : null,
     // Регистратуре на чужом приёме лаборатория не нужна (её заказывает врач)
     a.patient.id && canEdit && !desk ? { label: 'Заказ в лабораторию', hint: 'работа технику', icon: 'lab' as const, onSelect: () => setLabOpen(true) } : null,
@@ -675,7 +682,10 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {/* Номер — он же «📞 Связаться ▾»: позвонить, WhatsApp, напомнить, попросить оценку, долг (2026-11-19) */}
           {contacts.items.length
             ? <ContactMenu items={contacts.items} className="link appt-phone"
-                content={a.patient.phone ? <span className="num">{formatPhone(a.patient.phone)}</span> : <><span aria-hidden="true">📞 </span>Связаться</>} />
+                content={a.patient.phone
+                  // Заявку часто подтверждают звонком — у номера 📞, чтобы было видно: нажать — позвонить (2026-12-11)
+                  ? <>{a.status === 'REQUESTED' && <span aria-hidden="true">📞 </span>}<span className="num">{formatPhone(a.patient.phone)}</span></>
+                  : <><span aria-hidden="true">📞 </span>Связаться</>} />
             : a.patient.phone && <span className="num">{formatPhone(a.patient.phone)}</span>}
           {/* Записали без номера (V274): добавить — в карточке пациента */}
           {!contactPhone(a.patient) && !a.patient.telegram && (onOpenPatient && a.patient.id
@@ -726,6 +736,14 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         {statusMain && <button type="button" className={stepMode ? 'btn' : 'btn primary'} disabled={action.isPending || statusMain.disabled} onClick={statusMain.run}>{statusMain.label}</button>}
         {(statusMain || stepMode) && kind === 'step' && noShowLink && noShowButton}
       </div>
+      {(movable || declinable) && editing !== 'move' && (
+        <div className="appt-second" role="group" aria-label="Другие действия">
+          {movable && <button type="button" className="btn" onClick={openMove}>{moveLabel}</button>}
+          {declinable && <button type="button" className="btn" disabled={action.isPending} onClick={() => setReasonFor('CANCELLED')}>Отклонить</button>}
+        </div>
+      )}
+      {/* Форма переноса — здесь же, под статусом: открылась там, где нажали */}
+      {editing === 'move' && <div ref={moveRef} className="appt-move"><Reschedule appointment={a} me={me} onDone={(text) => { close(); setMoved(text ?? '') }} /></div>}
       {reasonFor && (
         <ReasonSheet kind={reasonFor} question={reasonSheet.question} ok={reasonSheet.ok} onClose={() => setReasonFor(null)}
           onPick={(reason, note, next) => {
@@ -777,15 +795,6 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         </Fold>
       )}
 
-      {/* Перенести — на виду внизу (телефон — в «⋯» нижней панели); неявка и отмена — в списке статуса, их можно «Вернуть» */}
-      {canEdit && !phone && (a.status === 'REQUESTED' || a.status === 'SCHEDULED') && !a.inChairAt && (
-        <div className="danger-zone actions">
-          {editing !== 'move' && (
-            <button type="button" className="btn" onClick={() => { setMoved(''); setEditing('move') }}>{editableDoctors(me, doctors).length > 1 ? 'Перенести или передать врачу' : 'Перенести'}</button>
-          )}
-        </div>
-      )}
-      {editing === 'move' && <div ref={moveRef} className="appt-move"><Reschedule appointment={a} me={me} onDone={(text) => { close(); setMoved(text ?? '') }} /></div>}
 
       {/* Добавленное из «⋯» (2026-12-11): пустых «＋ …» на карточке нет — форма открывается здесь, внизу.
           Уже в листе ожидания — строка листа; попрошенная предоплата — блоком выше */}
