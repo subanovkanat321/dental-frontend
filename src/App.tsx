@@ -12,7 +12,7 @@ import { launchSearch, linkHash, readDeepLink, rememberLaunch, type DeepLink } f
 import { dateOf, minutesOf, todayIn } from './lib/time'
 import { isCabinetPath, isDemoPath, isDownloadPath, isInstagramPath, isInvitePath, isLoginPath, isMyPath, takeCabinetToken, isSignupConfirmPath, isSignupPath, usePage, type Page } from './lib/route'
 import { SectionActive } from './lib/section'
-import { INSTAGRAM_SIGNUP } from './lib/brand'
+import { INSTAGRAM_SIGNUP, OFFER } from './lib/brand'
 import { telegram } from './lib/telegram'
 import { launchedAsApp } from './pwa/pwa'
 import { noteSectionLeft, updateAtSafeMoment } from './pwa/version'
@@ -186,7 +186,7 @@ function Screens() {
         {/* Вход есть, а клиники нет (клинику удалили, сотрудника убрали) — не тупик: выйти или создать свою */}
         <p className="hint">Этот вход не привязан ни к одной клинике.</p>
         <div className="actions">
-          <a className="btn primary" href="/start">Создать клинику</a>
+          <a className="btn primary" href="/start">{OFFER}</a>
           <button type="button" className="btn" onClick={() => void logout()}>Выйти</button>
         </div>
       </div>

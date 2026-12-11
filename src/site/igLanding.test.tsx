@@ -41,8 +41,8 @@ test('/ig: пример сайта, город → поиск в городе �
 
   await user.click(await screen.findByRole('button', { name: 'Ош' }))
   expect(screen.getByRole('button', { name: 'Ош' })).toHaveAttribute('aria-pressed', 'true')
-  // Пока поиска нет — «Создайте сами» уже видно, с городом и меткой Instagram
-  expect(screen.getByRole('link', { name: /Создайте сами/ })).toHaveAttribute('href', '/start?from=instagram&new=1&city=%D0%9E%D1%88')
+  // Пока поиска нет — «Регистрация клиники» уже видно, с городом и меткой Instagram
+  expect(screen.getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', '/start?from=instagram&new=1&city=%D0%9E%D1%88')
 
   await user.type(screen.getByRole('searchbox', { name: /Название или адрес в городе Ош/ }), 'ст')
   const list = await screen.findByRole('list', { name: 'Найденные клиники' })
@@ -83,12 +83,12 @@ test('/ig: ничего не нашли — подсказка и «Создай
   await user.click(await screen.findByRole('button', { name: 'Бишкек' }))
   await user.type(screen.getByRole('searchbox'), 'нет такой')
   expect(await screen.findByText(/Не нашли «нет такой»/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /Создайте сами/ })).toHaveAttribute('href', expect.stringContaining('city=%D0%91%D0%B8%D1%88%D0%BA%D0%B5%D0%BA'))
+  expect(screen.getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', expect.stringContaining('city=%D0%91%D0%B8%D1%88%D0%BA%D0%B5%D0%BA'))
 
   await user.click(screen.getByRole('button', { name: 'Другой город' }))
   await user.type(screen.getByRole('searchbox', { name: 'Название или адрес' }), 'ст')
   expect(screen.getByText(/Введите 3 буквы/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /Создайте сами/ })).toHaveAttribute('href', '/start?from=instagram&new=1')
+  expect(screen.getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', '/start?from=instagram&new=1')
   await user.type(screen.getByRole('searchbox'), 'о')
   await screen.findByRole('list', { name: 'Найденные клиники' })
   expect(searches).toContain('null|сто')

@@ -72,18 +72,17 @@ test('tish.kg без входа — главная для пациентов: п
   await waitFor(() => expect(document.title).toBe('Tish — Бишкекте тиш дарыгерине онлайн жазылуу'))
 })
 
-test('регистрация клиники видна сразу: «Подключить клинику» в шапке и «Вы клиника?» под поиском — /join', async () => {
+test('регистрация клиники видна сразу: «Регистрация клиники» в шапке (from=header) и «Вы клиника?» под поиском', async () => {
   server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(CLINICS)))
   renderApp()
   const nav = await screen.findByRole('navigation', { name: 'Главное меню' })
-  expect(within(nav).getByRole('link', { name: 'Подключить клинику' })).toHaveAttribute('href', '/join')
+  expect(within(nav).getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', '/start?from=header')
   const hero = screen.getByRole('region', { name: 'Запишитесь к стоматологу без звонков' })
   expect(hero).toHaveTextContent('Вы клиника?')
-  expect(within(hero).getByRole('link', { name: 'Подключитесь бесплатно →' })).toHaveAttribute('href', '/join')
   expect(within(hero).getByRole('link', { name: 'Что умеет Tish ↓' })).toHaveAttribute('href', '#for-clinics')
 })
 
-test('глава «Для клиник»: «Начать» — /start, демо — если включено, задачи вкладками, вопросы, контакты; по-кыргызски тоже', async () => {
+test('глава «Для клиник»: «Регистрация клиники» — /start, демо — если включено, задачи вкладками, вопросы, контакты; по-кыргызски тоже', async () => {
   server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(CLINICS)),
     http.get('*/web/demo', () => HttpResponse.json({ enabled: true } satisfies Schemas['DemoControllerInfo'])))
   const user = userEvent.setup()
@@ -91,7 +90,7 @@ test('глава «Для клиник»: «Начать» — /start, демо 
   const intro = await screen.findByRole('region', { name: 'Программа для стоматологии, которая работает за вас' })
   expect(intro).toHaveAttribute('id', 'for-clinics')
   expect(intro).toHaveTextContent('Бесплатно — без пробного срока и оплаты')
-  expect(within(intro).getByRole('link', { name: 'Начать' })).toHaveAttribute('href', '/start?from=home')
+  expect(within(intro).getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', '/start?from=home')
   expect(await within(intro).findByRole('link', { name: 'Посмотреть демо' })).toHaveAttribute('href', '/demo')
   expect(within(intro).getByRole('link', { name: /Тур по Tish/ })).toHaveAttribute('href', '/tour')
   // Снимки — с размерами (без сдвига вёрстки) и ленивые
@@ -115,14 +114,14 @@ test('глава «Для клиник»: «Начать» — /start, демо 
   // Как начать, защита данных, вопросы пациентов и клиник
   const how = screen.getByRole('region', { name: 'Как начать за 5 минут' })
   expect(within(how).getAllByRole('listitem')).toHaveLength(3)
-  expect(within(how).getByRole('link', { name: 'Оставьте заявку — позвоним' })).toHaveAttribute('href', '/join#form')
+  expect(within(how).getByRole('link', { name: 'Помогите подключить' })).toHaveAttribute('href', '/join#form')
   expect(screen.getByRole('region', { name: 'Данные клиники — под защитой' })).toHaveTextContent('Резервная копия — ежедневно')
   const faq = screen.getByRole('region', { name: 'Частые вопросы' })
   expect(within(faq).getByRole('group', { name: 'Пациентам' })).toHaveTextContent('Сколько стоит запись через Tish?')
   expect(within(faq).getByRole('group', { name: 'Клиникам' })).toHaveTextContent('Сколько стоит Tish?')
   // Последний призыв: начать, WhatsApp Tish, звонок и вход
   const final = screen.getByRole('region', { name: 'Меньше рутины — больше пациентов и спокойствия' })
-  expect(within(final).getByRole('link', { name: 'Начать' })).toHaveAttribute('href', '/start?from=home')
+  expect(within(final).getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', '/start?from=home')
   expect(within(final).getByRole('link', { name: 'Написать в WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996773565895\?text=/))
   expect(within(final).getByRole('link', { name: /Позвонить/ })).toHaveAttribute('href', 'tel:+996558162998')
   expect(within(final).getByRole('link', { name: 'Вход для клиник →' })).toHaveAttribute('href', '/login')

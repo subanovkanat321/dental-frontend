@@ -4,7 +4,7 @@ import { Festive } from '../lib/Festive'
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { ClinicPicker } from './ClinicPicker'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
-import { legalLine, localPhone, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
+import { legalLine, localPhone, OFFER_I18N, signupLink, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { FreeToday } from './FreeToday'
 import { HomeForClinics } from './HomeForClinics'
 import { HomeStats } from './HomeStats'
@@ -21,8 +21,8 @@ type Lang = 'ru' | 'ky' | 'en'
 const TEXTS = {
   ru: {
     docTitle: 'Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке',
-    forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', nav: 'Главное меню', connect: 'Подключить клинику',
-    clinicAsk: 'Вы клиника?', clinicGo: 'Подключитесь бесплатно →', whatTish: 'Что умеет Tish ↓',
+    forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', nav: 'Главное меню', connect: OFFER_I18N.ru.full, connectShort: OFFER_I18N.ru.short,
+    clinicAsk: 'Вы клиника?', whatTish: 'Что умеет Tish ↓',
     eyebrow: 'Онлайн-запись к стоматологу', title: 'Запишитесь к стоматологу без звонков',
     tagline: 'Выберите клинику и врача, посмотрите свободное время и запишитесь за минуту — на сайте или в Telegram.',
     search: 'Клиника, врач, адрес или услуга', find: 'Найти', cities: 'Город', allCities: 'Все города',
@@ -38,7 +38,7 @@ const TEXTS = {
       ['Выберите врача и время', 'Показываем только свободные окна — без звонков и ожидания на линии.'],
       ['Подтвердите запись', 'Оставьте имя и телефон — клиника сразу увидит запись. В Telegram бот ещё и напомнит о приёме.'],
     ],
-    join: 'Подключить клинику — бесплатно',
+    join: OFFER_I18N.ru.full,
     patients: 'Пациентам', allClinics: 'Все клиники', clinics: 'Клиникам', about: 'О Tish', tour: 'Тур по Tish', guide: 'Руководство', channel: 'Канал для стоматологов',
     made: 'Сделано в Кыргызстане', footerAbout: 'Онлайн-запись к стоматологу для пациентов и бесплатная программа для стоматологий.', faq: 'Частые вопросы', articles: 'Статьи о зубах', contact: 'Связаться с нами', waText: 'Здравствуйте! Вопрос про Tish', call: 'Позвонить', tgSupport: 'Telegram — поддержка', tgWrite: 'написать', tgChannel: 'Канал Tish', tgChannelName: 'Tish в Telegram',
     preview: { doctor: 'Врач-стоматолог', days: ['Пн', 'Вт', 'Ср', 'Чт'], free: 'Свободно сегодня', example: 'Пример',
@@ -46,8 +46,8 @@ const TEXTS = {
   },
   ky: {
     docTitle: 'Tish — Бишкекте тиш дарыгерине онлайн жазылуу',
-    forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', nav: 'Башкы меню', connect: 'Клиниканы туташтыруу',
-    clinicAsk: 'Сиз клиникасызбы?', clinicGo: 'Акысыз туташыңыз →', whatTish: 'Tish эмне кыла алат ↓',
+    forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
+    clinicAsk: 'Сиз клиникасызбы?', whatTish: 'Tish эмне кыла алат ↓',
     eyebrow: 'Тиш дарыгерине онлайн жазылуу', title: 'Тиш дарыгерине чалбай эле жазылыңыз',
     tagline: 'Клиниканы жана дарыгерди тандап, бош убакытты көрүп, бир мүнөттө жазылыңыз — сайтта же Telegram аркылуу.',
     search: 'Клиника, дарыгер, дарек же кызмат', find: 'Издөө', cities: 'Шаар', allCities: 'Бардык шаарлар',
@@ -63,7 +63,7 @@ const TEXTS = {
       ['Дарыгерди жана убакытты тандаңыз', 'Бош убакыттар гана көрсөтүлөт — чалуусуз жана күтүүсүз.'],
       ['Жазылууну ырастаңыз', 'Атыңызды жана телефонуңузду калтырыңыз — клиника жазылууну дароо көрөт. Telegram’да бот кабыл алууну эскертет.'],
     ],
-    join: 'Клиниканы туташтыруу — акысыз',
+    join: OFFER_I18N.ky.full,
     patients: 'Бейтаптарга', allClinics: 'Бардык клиникалар', clinics: 'Клиникаларга', about: 'Tish жөнүндө', tour: 'Tish боюнча тур', guide: 'Колдонмо', channel: 'Тиш дарыгерлери үчүн канал',
     made: 'Кыргызстанда жасалган', footerAbout: 'Бейтаптар үчүн тиш дарыгерине онлайн жазылуу жана стоматологиялар үчүн акысыз программа.', faq: 'Көп берилүүчү суроолор', articles: 'Тиштер жөнүндө макалалар', contact: 'Биз менен байланышуу', waText: 'Саламатсызбы! Tish боюнча суроо бар', call: 'Чалуу', tgSupport: 'Telegram — колдоо', tgWrite: 'жазуу', tgChannel: 'Tish каналы', tgChannelName: 'Tish Telegram’да',
     preview: { doctor: 'Тиш дарыгери', days: ['Дш', 'Шш', 'Шр', 'Бш'], free: 'Бүгүн бош', example: 'Үлгү',
@@ -71,8 +71,8 @@ const TEXTS = {
   },
   en: {
     docTitle: 'Tish — book a dentist online in Bishkek',
-    forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', nav: 'Main menu', connect: 'Connect a clinic',
-    clinicAsk: 'Are you a clinic?', clinicGo: 'Connect for free →', whatTish: 'What Tish can do ↓',
+    forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', nav: 'Main menu', connect: OFFER_I18N.en.full, connectShort: OFFER_I18N.en.short,
+    clinicAsk: 'Are you a clinic?', whatTish: 'What Tish can do ↓',
     eyebrow: 'Book a dentist online', title: 'Book a dentist without calling',
     tagline: 'Choose a clinic and a dentist, see free times and book in a minute — on the site or in Telegram.',
     search: 'Clinic, dentist, address or service', find: 'Search', cities: 'City', allCities: 'All cities',
@@ -88,7 +88,7 @@ const TEXTS = {
       ['Choose a dentist and time', 'We only show free slots — no calls and no waiting on the line.'],
       ['Confirm the booking', 'Leave your name and phone — the clinic sees the booking right away. In Telegram the bot also reminds you of the visit.'],
     ],
-    join: 'Connect a clinic — free',
+    join: OFFER_I18N.en.full,
     // Связь с Tish — поддержка отвечает по-русски и по-кыргызски
     patients: 'For patients', allClinics: 'All clinics', clinics: 'For clinics', about: 'About Tish', tour: 'Tish tour', guide: 'Guide', channel: 'Channel for dentists',
     made: 'Made in Kyrgyzstan', footerAbout: 'Online dentist booking for patients and a free program for dental clinics.', faq: 'FAQ', articles: 'Articles about teeth (in Russian)', contact: 'Contact us', waText: 'Здравствуйте! Вопрос про Tish', call: 'Call', tgSupport: 'Telegram — support', tgWrite: 'message', tgChannel: 'Tish channel', tgChannelName: 'Tish on Telegram',
@@ -185,9 +185,13 @@ export function Home() {
             <a className="home-insta" href={TISH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
               aria-label={`Tish в Instagram ${TISH_INSTAGRAM_NAME}`} title={TISH_INSTAGRAM_NAME}><InstagramIcon /></a>
             <HomeLang lang={lang} onChange={setLang} />
-            {/* Регистрация клиники — сразу в шапке (на узком экране — строкой под поиском: в шапке не помещается) */}
-            <a className="home-btn home-join" href="/join">{t.connect}</a>
-            <a className="home-btn home-btn-primary home-login" href="/login">
+            {/* «Регистрация клиники» — в шапке на любом экране (2026-12-11, владелец: «добавь ещё что-то заметнее, типа
+                регистрация»): рамка цвета действия, не заливка — первый экран остаётся пациентам, залита только их «Найти».
+                На телефоне коротко «Регистрация» вместо «Для клиник»: глава для клиник — по «Что умеет Tish ↓» под поиском */}
+            <a className="home-btn home-join" href={signupLink('header')} aria-label={t.connect}>
+              <span className="home-join-wide">{t.connect}</span><span className="home-join-narrow" aria-hidden="true">{t.connectShort}</span>
+            </a>
+            <a className="home-btn home-login" href="/login">
               <span className="home-wide">{t.login}</span><span className="home-narrow">{t.loginShort}</span>
             </a>
           </nav>
@@ -216,7 +220,7 @@ export function Home() {
                 </nav>
               )}
               <HomeStats lang={lang} />
-              <p className="home-clinic-cta">{t.clinicAsk} <a href="/join">{t.clinicGo}</a> <a className="home-clinic-more" href="#for-clinics">{t.whatTish}</a></p>
+              <p className="home-clinic-cta">{t.clinicAsk} <a href="#for-clinics">{t.whatTish}</a></p>
             </div>
             <BookingPreview t={t.preview} book={t.book} onBook={showClinics} />
           </div>
@@ -292,7 +296,7 @@ export function Home() {
             <a href="/tour">{t.tour}</a>
             <a href="/guide">{t.guide}</a>
             <a href={TISH_CHANNEL} target="_blank" rel="noopener noreferrer">{t.channel}</a>
-            <a href="/join">{t.join}</a>
+            <a href={signupLink('home')}>{t.join}</a>
             <a href="/login">{t.login}</a>
           </nav>
           <section className="home-contact" aria-labelledby="home-contact-title">

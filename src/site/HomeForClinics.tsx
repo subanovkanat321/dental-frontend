@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
-import { localPhone, OFFER, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tgHandle, tishWhatsapp } from '../lib/brand'
+import { HELP_FORM, HELP_OFFER_I18N, localPhone, OFFER_I18N, signupLink, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { ClinicResults } from './ClinicResults'
 import { useDemoEnabled, type Links } from './web'
@@ -17,8 +17,8 @@ import './homeClinics.css'
 
 type Lang = 'ru' | 'ky'
 const IMG = `${import.meta.env.BASE_URL}about/`
-/** Регистрация клиники сама (src/signup): главное действие для клиники, как на /about. */
-const START = '/start?from=home'
+/** Регистрация клиники сама (src/signup): главное действие для клиники, как на /about; метка from=home — в «Аналитике». */
+const START = signupLink('home')
 
 type Shot = { src: string; alt: string; w: number; h: number }
 const desk = (name: string, alt: string): Shot => ({ src: `${IMG}${name}.webp`, alt, w: 1600, h: 1000 })
@@ -48,7 +48,9 @@ type Texts = {
   eyebrow: string; title: ReactNode; lead: string; facts: string[]; demo: string; tour: string; tourSmall: string
   heroAlt: [string, string]
   jobsTitle: string; jobsLead: string; jobs: Job[]
-  howTitle: string; how: [string, string][]; helpNote: string; helpLink: string
+  howTitle: string; how: [string, string][]; helpNote: string
+  /** «Регистрация клиники» и «Помогите подключить» на языке страницы */
+  offer: string; help: string
   trustTitle: string; trustLead: string; trust: [string, string][]
   faqTitle: string; faqPatients: string; faqClinics: string; patientsFaq: [string, string][]; clinicsFaq: [string, string][]
   finalTitle: string; finalText: string; whatsapp: string; waText: string; signIn: string; call: string
@@ -90,11 +92,12 @@ const TEXTS: Record<Lang, Texts> = {
     ],
     howTitle: 'Как начать за 5 минут',
     how: [
-      ['Нажмите «Начать»', 'Название клиники, город, ваше имя и телефон.'],
+      ['Нажмите «Регистрация клиники»', 'Название клиники, город, ваше имя и телефон.'],
       ['Подтвердите в Telegram', 'Одной кнопкой. Клиника создана: услуги с ценами «от» и часы работы уже готовы.'],
       ['Отправьте ссылку пациентам', 'Запись по ссылке работает сразу. Пригласите коллег — подсказки «Что настроить» есть в приложении.'],
     ],
-    helpNote: 'Хотите, чтобы помогли подключить и перенесли пациентов из Excel или другой программы?', helpLink: 'Оставьте заявку — позвоним',
+    helpNote: 'Не хотите сами? Оставьте номер — позвоним, подключим и перенесём пациентов из Excel или другой программы.',
+    offer: OFFER_I18N.ru.full, help: HELP_OFFER_I18N.ru,
     trustTitle: 'Данные клиники — под защитой',
     trustLead: 'Медкарты и деньги — чувствительные данные. Вот что мы для этого делаем.',
     trust: [
@@ -119,7 +122,7 @@ const TEXTS: Record<Lang, Texts> = {
     finalTitle: 'Меньше рутины — больше пациентов и спокойствия',
     finalText: 'Tish бесплатный: всё приложение, без ограничений, пробного срока и оплаты. С переносом данных и настройкой поможем — просто напишите.',
     whatsapp: 'Написать в WhatsApp', waText: 'Здравствуйте! Хочу узнать про Tish для клиники', signIn: 'Вход для клиник', call: 'Позвонить',
-    stickyLabel: 'Начать работу в Tish',
+    stickyLabel: OFFER_I18N.ru.full,
   },
   ky: {
     eyebrow: 'Клиникаларга жана дарыгерлерге',
@@ -155,11 +158,12 @@ const TEXTS: Record<Lang, Texts> = {
     ],
     howTitle: '5 мүнөттө кантип баштоо керек',
     how: [
-      ['«Баштоо» басыңыз', 'Клиниканын аталышы, шаар, атыңыз жана телефонуңуз.'],
+      ['«Клиниканы каттоо» басыңыз', 'Клиниканын аталышы, шаар, атыңыз жана телефонуңуз.'],
       ['Telegram’да ырастаңыз', 'Бир баскыч менен. Клиника түзүлдү: «...дан» баалары менен кызматтар жана иш убактысы даяр.'],
       ['Бейтаптарга шилтеме жөнөтүңүз', 'Шилтеме аркылуу жазылуу дароо иштейт. Кесиптештериңизди чакырыңыз — кеңештер тиркемеде бар.'],
     ],
-    helpNote: 'Туташтырууга жардам берип, бейтаптарды Excel’ден же башка программадан көчүрүп берели?', helpLink: 'Өтүнмө калтырыңыз — чалабыз',
+    helpNote: 'Өзүңүз каалабайсызбы? Номериңизди калтырыңыз — чалып, туташтырып, бейтаптарды Excel’ден же башка программадан көчүрүп беребиз.',
+    offer: OFFER_I18N.ky.full, help: HELP_OFFER_I18N.ky,
     trustTitle: 'Клиниканын маалыматтары — коргоодо',
     trustLead: 'Медкарталар жана акча — купуя маалымат. Ал үчүн эмне кылабыз.',
     trust: [
@@ -184,7 +188,7 @@ const TEXTS: Record<Lang, Texts> = {
     finalTitle: 'Күнүмдүк иш азыраак — бейтап жана тынчтык көбүрөөк',
     finalText: 'Tish акысыз: бүт тиркеме, чектөөсүз, сыноо мөөнөтүсүз жана төлөмсүз. Маалыматты көчүрүүгө жана жөндөөгө жардам беребиз — жөн гана жазыңыз.',
     whatsapp: 'WhatsApp’ка жазуу', waText: 'Саламатсызбы! Клиника үчүн Tish жөнүндө билгим келет', signIn: 'Клиникалар үчүн кирүү', call: 'Чалуу',
-    stickyLabel: 'Tish’те иштей баштоо',
+    stickyLabel: OFFER_I18N.ky.full,
   },
 }
 
@@ -194,7 +198,7 @@ function Img({ shot, className }: { shot: Shot; className?: string }) {
 
 /**
  * Глава «Для клиник» на главной: #for-clinics (шапка «Для клиник» ведёт сюда), задачи вкладками, «Как начать»,
- * «Под защитой», вопросы, последний призыв. На телефоне внутри главы снизу — «Начать» и WhatsApp.
+ * «Под защитой», вопросы, последний призыв. На телефоне внутри главы снизу — «Регистрация клиники» и WhatsApp.
  */
 export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
   const t = TEXTS[lang]
@@ -212,7 +216,7 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
           <p className="hc-lead">{t.lead}</p>
           <ul className="hc-facts">{t.facts.map((f) => <li key={f}><CheckIcon />{f}</li>)}</ul>
           <div className="hc-ctas">
-            <a className="home-btn home-btn-primary hc-big" href={START}>{OFFER}</a>
+            <a className="home-btn home-btn-primary hc-big" href={START}>{t.offer}</a>
             {demo && <a className="home-btn hc-big" href={DEMO_PATH}>{t.demo}</a>}
             <a className="hc-tour" href="/tour"><span className="hc-tour-ico" aria-hidden="true"><PlayIcon /></span>
               <span>{t.tour}<small>{t.tourSmall}</small></span></a>
@@ -236,9 +240,14 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
               <li key={title}><span className="hc-step-n" aria-hidden="true">{i + 1}</span><strong>{title}</strong><span>{text}</span></li>
             ))}
           </ol>
+          {/* Две кнопки (2026-12-11): сами — «Регистрация клиники», с нами — «Помогите подключить» (белая с рамкой,
+              вместо мелкой ссылки «Оставьте заявку»): заявка на /join#form, владельцу Tish приходит уведомление */}
           <div className="hc-how-foot">
-            <a className="home-btn home-btn-primary hc-big" href={START}>{OFFER}</a>
-            <p>{t.helpNote} <a href="/join#form">{t.helpLink}</a></p>
+            <div className="hc-ctas">
+              <a className="home-btn home-btn-primary hc-big" href={START}>{t.offer}</a>
+              <a className="home-btn hc-big" href={HELP_FORM}>{t.help}</a>
+            </div>
+            <p>{t.helpNote}</p>
           </div>
         </div>
       </section>
@@ -277,7 +286,7 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
           <h2 id="hc-final">{t.finalTitle}</h2>
           <p>{t.finalText}</p>
           <div className="hc-ctas hc-center">
-            <a className="home-btn home-btn-primary hc-big" href={START}>{OFFER}</a>
+            <a className="home-btn home-btn-primary hc-big" href={START}>{t.offer}</a>
             <a className="home-btn hc-big" href={whatsapp} target="_blank" rel="noopener noreferrer"><WaIcon />{t.whatsapp}</a>
             <a className="home-btn hc-big" href={`tel:+${callPhone}`}>{t.call} <span className="num">{localPhone(callPhone)}</span></a>
           </div>
@@ -291,10 +300,10 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
         </div>
       </section>
 
-      {/* Телефон: внутри главы для клиник «Начать» всегда под пальцем; у последнего призыва — прячется */}
+      {/* Телефон: внутри главы для клиник «Регистрация клиники» всегда под пальцем; у последнего призыва — прячется */}
       <div className={`hc-sticky${shown ? ' shown' : ''}`} role="group" aria-label={t.stickyLabel} aria-hidden={!shown}>
         <a className="home-btn" href={whatsapp} target="_blank" rel="noopener noreferrer" tabIndex={shown ? 0 : -1}><WaIcon />WhatsApp</a>
-        <a className="home-btn home-btn-primary" href={START} tabIndex={shown ? 0 : -1}>{OFFER}</a>
+        <a className="home-btn home-btn-primary" href={START} tabIndex={shown ? 0 : -1}>{t.offer}</a>
       </div>
     </div>
   )

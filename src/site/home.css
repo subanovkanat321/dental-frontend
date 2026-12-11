@@ -87,14 +87,22 @@
 .home-lang button[aria-pressed=true] { background: var(--accent-hover); color: #fff; }
 :root[data-theme=dark] .home-lang button[aria-pressed=true] { color: var(--accent-text); }
 .home-narrow { display: none; }
-/* «Подключить клинику» в шапке — где помещается; уже — строка «Вы клиника?» под поиском */
-.home-join { display: none; }
-@media (min-width: 860px) { .home-join { display: inline-flex; } }
+/* «Регистрация клиники» в шапке (2026-12-11) — на любом экране: рамка и текст цвета действия на мягкой заливке.
+   Не залита: на первом экране залита только «Найти» пациента. Уже 860px — коротко «Регистрация» */
+.home .home-join { border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 700; }
+.home .home-join:hover { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.home-join-narrow { display: none; }
+@media (max-width: 859px) {
+  .home-join-wide { display: none; }
+  .home-join-narrow { display: inline; }
+  /* «Для клиник» — в строке «Вы клиника? Что умеет Tish ↓» под поиском: в шапке рядом с регистрацией не помещается */
+  .home .home-btn.home-nav-link { display: none; }
+}
 /* Телефон: «Для клиник» тоже в шапке (владелец, 2026-11-26), всё компактнее, чтобы поместилось в 360px */
 @media (max-width: 640px) {
   .home-top-row { gap: 8px; }
   .home-nav { gap: 6px; }
-  .home .home-btn.home-nav-link, .home .home-login { min-height: 40px; padding: 0 12px; font-size: .85rem; }
+  .home .home-btn.home-nav-link, .home .home-login, .home .home-join { min-height: 40px; padding: 0 12px; font-size: .85rem; }
   .home-insta { width: 40px; height: 40px; }
   .home-lang button { padding: 0 8px; }
 }
@@ -103,7 +111,8 @@
   .home-wide { display: none; }
   .home-narrow { display: inline; }
 }
-@media (max-width: 370px) { .home-brand span { display: none; } }
+@media (max-width: 459px) { .home-brand span { display: none; } }
+@media (max-width: 379px) { .home .home-join, .home .home-login { padding: 0 10px; } .home-lang button { padding: 0 6px; } }
 /* Совсем узкий телефон: значку Instagram в шапке места нет — он в подвале «Связаться» */
 @media (max-width: 420px) { .home-insta { display: none; } }
 

@@ -120,7 +120,8 @@
 .hc-step-n { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 6px; border-radius: 50%;
   background: var(--accent); color: var(--accent-text); font: 700 1.05rem/1 var(--display); }
 .hc-how-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
-.hc-how-foot p { flex: 1 1 280px; color: var(--hint); font-size: .95rem; }
+.hc-how-foot .hc-ctas { margin-top: 0; }
+.hc-how-foot p { flex: 1 1 280px; margin: 0; color: var(--hint); font-size: .95rem; }
 .hc-how-foot a { font-weight: 600; }
 
 /* Под защитой: четыре карточки со значком */

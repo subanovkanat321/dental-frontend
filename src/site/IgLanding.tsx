@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 
 import { ApiError, signupCities, signupClinics, signupIgClaim, type SignupCity, type SignupClinic } from '../api/client'
 import { Spinner } from '../layout/Loading'
+import { OFFER } from '../lib/brand'
 
 /** Пример сайта клиники — тот же, что в сообщениях клиникам (бэкенд: ClinicOutreach.EXAMPLE_SITE). Поменяли там — поменять здесь. */
 export const EXAMPLE_SITE = '/c/55911e8d'
@@ -172,7 +173,7 @@ function ClinicFinder({ city, go, sectionRef }: { city: string; go: (url: string
       )}
       <div className="ig-create">
         <b>Не нашли свою клинику?</b>
-        <a className="btn primary" href={create}>Создайте сами — бесплатно</a>
+        <a className="btn primary" href={create}>{OFFER}</a>
         <span className="hint small">Регистрация за минуту: название, город, имя и телефон</span>
       </div>
     </section>

@@ -29,6 +29,29 @@ body.site { overflow-x: clip; }
 .site-about { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px;
   background: var(--card); color: var(--text) !important; font-weight: 600; font-size: .9rem; text-decoration: none; }
 .site-about:hover { border-color: var(--accent); }
+/* «Регистрация клиники» (SiteHeader, 2026-12-11): рамка и текст цвета действия на мягкой заливке — заметнее «Для клиник»,
+   но не залита (одна залитая кнопка на область; на страницах для пациентов главное — их поиск и запись) */
+.site-signup { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1.5px solid var(--accent); border-radius: 999px;
+  background: var(--accent-soft); color: var(--link) !important; font-weight: 700; font-size: .9rem; white-space: nowrap; text-decoration: none; }
+.site-signup:hover { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.site-signup-short { display: none; }
+/* Телефон: «Регистрация» коротко, промежутки уже, у знака Tish — только Тишка: «Назад», «Для клиник» и регистрация помещаются в 360px */
+@media (max-width: 599px) {
+  .site-signup-full { display: none; }
+  .site-signup-short { display: inline; }
+  .site-top { gap: 8px; }
+  .site-top-right { gap: 8px; }
+  .site-about, .site-signup { padding: 0 12px; font-size: .85rem; }
+  .site-brand .site-brand-name { display: none; }
+}
+/* /clinics на телефоне: «Регистрация», язык и ≡ — «Назад» одной стрелкой ‹ (имя для читалки — то же «Назад») */
+@media (max-width: 459px) {
+  .site-top:has(.site-toc) .site-back-text { display: none; }
+  .site-top:has(.site-toc) .site-back { padding-right: 4px; }
+}
+@media (max-width: 379px) { .site-page .site-top:has(.site-toc) .lang-switch.compact button { padding: 4px 7px; } }
+/* Совсем узкий телефон (до 380px): рядом с «Для клиник» и «Регистрация» «Назад» — одной стрелкой ‹ */
+@media (max-width: 379px) { .site-top:has(.site-signup) .site-back-text { display: none; } .site-about { white-space: nowrap; } }
 .site-brand { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text); font: 600 1rem var(--display); text-decoration: none; }
 .site-page .lang-switch { display: flex; gap: 4px; }
 .site-page .lang-switch button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);

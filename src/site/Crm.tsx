@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import { OFFER } from '../lib/brand'
+import { HELP_FORM, HELP_OFFER, OFFER } from '../lib/brand'
 import { CRM_FAQ } from './crmFaq'
 import { SiteHeader } from './SiteHeader'
 import './crm.css'
@@ -45,7 +45,7 @@ export function Crm() {
         {FEATURES.map(([icon, title, text]) => <li key={title}><span className="ico" aria-hidden="true">{icon}</span><span><strong>{title}</strong><span>{text}</span></span></li>)}
       </ul>
       <p className="site-ctas"><a className="btn" href="/tour">▶ Тур по Tish — 2 минуты</a>
-        <a className="btn" href="/join">Помогите подключить и перенести данные</a></p>
+        <a className="btn" href={HELP_FORM}>{HELP_OFFER}</a></p>
       <h2 id="crm-faq">Частые вопросы</h2>
       <div className="crm-faq">
         {CRM_FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}

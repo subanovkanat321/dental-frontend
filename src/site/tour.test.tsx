@@ -8,7 +8,7 @@ import { Tour } from './Tour'
 import { TOUR_START, TOUR_STEPS, TOUR_TRY } from './tourSteps'
 import type { Links } from './web'
 
-test('«Тур по Tish»: 9 слайдов — скриншот с alt, заголовок и польза; «Попробовать бесплатно» в шапке, на последнем слайде и внизу → /start?from=tour', async () => {
+test('«Тур по Tish»: 9 слайдов — скриншот с alt, заголовок и польза; «Регистрация клиники» в шапке, на последнем слайде и внизу → /start?from=tour', async () => {
   server.use(http.get('*/web/links', () => HttpResponse.json({ supportWhatsapp: '996770444555' } satisfies Links)))
   const { container } = render(<Tour />)
   expect(screen.getByRole('heading', { level: 1, name: 'Как клиника работает в Tish — за 9 шагов' })).toBeInTheDocument()
@@ -30,7 +30,7 @@ test('«Тур по Tish»: 9 слайдов — скриншот с alt, заг
   expect(TOUR_STEPS.map((s) => s.img)).toEqual(['raspisanie', 'zapis', 'samozapis', 'napominaniya', 'kartochka', 'kassa', 'zarabotok', 'ozhidanie', 'pozvat'])
   // Компактная кнопка вверху справа — в шапке
   expect(within(container.querySelector('header')!).getByRole('link', { name: TOUR_TRY })).toHaveAttribute('href', TOUR_START)
-  // Все «Попробовать бесплатно» — регистрация с меткой тура: шапка, последний слайд, низ страницы; «Начать» больше нет
+  // Все «Регистрация клиники» — регистрация с меткой тура: шапка, последний слайд, низ страницы; «Начать» больше нет
   const tries = screen.getAllByRole('link', { name: TOUR_TRY })
   expect(tries).toHaveLength(3)
   for (const a of tries) expect(a).toHaveAttribute('href', TOUR_START)
