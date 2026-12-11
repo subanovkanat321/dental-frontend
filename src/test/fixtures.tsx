@@ -137,6 +137,13 @@ export async function openPay(panel: HTMLElement) {
   return within(panel).findByRole('form', { name: 'Оплата' })
 }
 
+/** Карточка приёма: свёрнутое «📤 Отправить пациенту ›» (2026-12-11) — развернуть и вернуть блок. Уже развёрнут — как есть. */
+export async function openSend(scope: HTMLElement = document.body) {
+  const head = await within(scope).findByRole('button', { name: /^Отправить пациенту/ })
+  if (head.getAttribute('aria-expanded') === 'false') await userEvent.click(head)
+  return within(scope).getByRole('region', { name: 'Отправить пациенту' })
+}
+
 /** Медкарта → вкладка («Зубы», «План лечения», «Анкета», «Снимки и фото», «Заметки»). */
 export async function medTab(name: string) {
   await userEvent.click(await screen.findByRole('tab', { name: new RegExp(name) }))

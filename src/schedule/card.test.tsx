@@ -201,17 +201,17 @@ test('«Приём состоялся» по ошибке — «Записан»
   expect(back).toHaveTextContent(/сначала «Снять отметку оплаты»/)
 })
 
-test('до начала приёма — без заметки и материалов («Показать сейчас»); карточка — на весь экран', async () => {
+test('до начала приёма — без заметки и материалов и без подсказки «Показать сейчас» (2026-12-11); карточка — на весь экран', async () => {
   // 09:00 по Бишкеку: приём в 15:00 сегодня ещё не начался (подменяем только часы, таймеры настоящие)
   fixNow(`${todayIn()}T09:00:00+06:00`, { frozen: true })
   backend(appointment(10, 1, '15:00', 'Бакыт М.', { version: 1 }))
   renderApp()
   const panel = await open(/Бакыт М\./)
   expect(within(panel).queryByRole('form', { name: 'Заметка о приёме' })).not.toBeInTheDocument()
-  expect(within(panel).getByText(/к началу приёма/)).toBeInTheDocument()
-  await userEvent.click(within(panel).getByRole('button', { name: 'Показать сейчас' }))
-  // Заметки ещё нет — крупная «Надиктовать» и «или заполнить вручную»
-  expect(await within(panel).findByRole('region', { name: 'Заметка о приёме' })).toBeInTheDocument()
+  // Подсказки «к началу приёма · Показать сейчас» больше нет: блоки сами появятся за 15 минут
+  expect(within(panel).queryByText(/к началу приёма/)).toBeNull()
+  expect(within(panel).queryByRole('button', { name: 'Показать сейчас' })).toBeNull()
+  expect(within(panel).queryByRole('region', { name: 'Заметка о приёме' })).toBeNull()
 
   // Компьютер — всегда сразу окном посередине; ⤡ — в колонку справа (расписание рядом), только эту карточку, не запоминается
   expect(panel).toHaveClass('panel-full')
