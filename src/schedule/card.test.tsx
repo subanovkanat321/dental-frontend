@@ -288,18 +288,6 @@ test('промокод уже задан — виден сразу, с кара�
   expect(within(panel).getByRole('button', { name: 'Изменить промокод' })).toHaveAttribute('title', 'Изменить промокод')
 })
 
-test('снимки и фото — прямо из карточки приёма: свёрнутая строка, раскрыть — загрузка и «до / после»', async () => {
-  backend(appointment(10, 1, '00:05', 'Бакыт М.', { version: 1, status: 'DONE' }))
-  renderApp()
-  const panel = await open(/Бакыт М\./)
-  await userEvent.click(await within(panel).findByRole('button', { name: /^Снимки и фото/ }))
-  const files = within(panel).getByRole('region', { name: 'Снимки и фото' })
-  expect(within(files).getByLabelText('Файлы снимков')).toBeInTheDocument()
-  // В приёме по умолчанию — «Фото»
-  expect(within(files).getByRole('button', { name: '📷 Фото зубов' })).toHaveAttribute('aria-pressed', 'true')
-  expect(await within(files).findByRole('region', { name: 'Для Instagram' })).toBeInTheDocument()
-})
-
 test('пилюля статуса: текущий с ✓, допустимые статусы списком (без «Пришёл» и «В кресле» — клиника их не отмечает); Esc закрывает список, а не карточку', async () => {
   backend(appointment(10, 1, '00:05', 'Бакыт М.', { version: 1 }))
   renderApp()

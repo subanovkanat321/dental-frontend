@@ -538,10 +538,21 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             <VisitTeeth appointment={a} me={me} onMedical={medical}
               readOnly={teethReadOnly} />
           )}
-          {/* План лечения — сразу после зубов: тот же редактор, что в медкарте — добавить этапы, отметить сделанное */}
-          {visitTools && clinical && a.patient.id != null && <VisitPlan appointment={a} me={me} />}
-          {/* Раскрывашки — по частоте (UX-аудит 2026-11-20): Зубы → План → Снимки → Материалы → Расход */}
-          {canEdit && visitTools && clinical && a.patient.id != null && (
+          {/* План и снимки — одной строкой «Медкарта ›» (2026-12-12, владелец: «вместо зубы, план и снимки одну кнопку на
+              медкарту — там же всё есть»): тот же редактор плана и те же снимки — в медкарте, с возвратом в приём.
+              «Зубы» остаются: это зубы ЭТОГО приёма (что лечили сегодня), а не карта всего рта */}
+          {visitTools && clinical && a.patient.id != null && medical && (
+            <section className="fold visit-medcard" aria-label="Медкарта пациента">
+              <button type="button" className="fold-head" onClick={medical}>
+                <span className="fold-title">Медкарта</span>
+                <span className="fold-meta">план, снимки, история</span>
+                <span className="fold-chev" aria-hidden="true">›</span>
+              </button>
+            </section>
+          )}
+          {/* Приём открыт не из расписания (из карточки пациента) — медкарты рядом нет: план и снимки на месте, как раньше */}
+          {visitTools && clinical && a.patient.id != null && !medical && <VisitPlan appointment={a} me={me} />}
+          {canEdit && visitTools && clinical && a.patient.id != null && !medical && (
             <PatientFiles patientId={a.patient.id} readOnly={isAssistant(me)} compact defaultKind="PHOTO" takenOn={date} phone={contactPhone(a.patient)} />
           )}
           {/* Материалы списывает врач или ассистент — регистратуре не показываем */}

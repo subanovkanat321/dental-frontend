@@ -44,43 +44,23 @@ async function card() {
   return screen.getByRole('complementary', { name: 'Карточка приёма' })
 }
 
-test('строка «План лечения» рядом с зубами: счётчик, открывает тот же редактор, что в медкарте — добавить этап после осмотра', async () => {
-  const calls = backend([
-    { id: 1, tooth: 46, title: 'Лечение каналов', stage: 1 },
-    { id: 2, title: 'Профчистка', stage: 1, doneAt: new Date().toISOString(), doneAppointmentId: visit.id },
-  ])
+test('план и снимки — одной строкой «Медкарта ›» (2026-12-12): открывает медкарту с тем же планом, назад — к приёму', async () => {
+  backend([{ id: 1, tooth: 46, title: 'Лечение каналов', stage: 1 }])
+  server.use(
+    http.get('*/api/patients/:id/teeth', () => HttpResponse.json([])),
+    http.get('*/api/patients/:id/files', () => HttpResponse.json([])),
+  )
   renderApp()
   const c = await card()
-  const row = await within(c).findByRole('region', { name: 'План лечения пациента' })
-  const head = within(row).getByRole('button', { name: /План лечения/ })
-  await waitForSlow(() => expect(head).toHaveTextContent('1 этап, 1 сделан сегодня'))
-  expect(head).toHaveAttribute('aria-expanded', 'false')
-  // Рядом — «Зубы», «Материалы», «Снимки»: в одном списке приёма
+  const row = await within(c).findByRole('region', { name: 'Медкарта пациента' })
   expect(within(c).getByRole('region', { name: 'Приём' })).toContainElement(row)
-
-  await userEvent.click(head)
-  expect(within(row).getByRole('list', { name: 'Этапы лечения' })).toHaveTextContent('Лечение каналов')
-  // С зубов: 36 на формуле плана → «Что сделать: 36 →» → лист
-  await userEvent.click(within(row).getByRole('button', { name: /^Зуб 36:/ }))
-  await userEvent.click(within(row).getByRole('button', { name: 'Что сделать: 36 →' }))
-  const add = await screen.findByRole('form', { name: 'Новый этап' })
-  await userEvent.type(within(add).getByRole('textbox', { name: 'Что сделать' }), 'Пломба')
-  await userEvent.click(within(add).getByRole('button', { name: '＋ Добавить в план' }))
-  await waitForSlow(() => expect(calls).toContainEqual(expect.objectContaining({ title: 'Пломба', tooth: 36 })))
-  await waitForSlow(() => expect(head).toHaveTextContent('2 этапа, 1 сделан сегодня'))
-
-  // Отметить сделанное — счётчик в строке обновится сам (тот же кэш, что у медкарты)
-  await userEvent.click(within(row).getByRole('checkbox', { name: 'Сделано: Лечение каналов' }))
-  await waitForSlow(() => expect(head).toHaveTextContent('1 этап, 2 сделано сегодня'))
-})
-
-test('плана нет — в строке «нет»', async () => {
-  backend([])
-  const { unmount } = renderApp()
-  const c = await card()
-  const row = await within(c).findByRole('region', { name: 'План лечения пациента' })
-  await waitForSlow(() => expect(within(row).getByRole('button', { name: /План лечения/ })).toHaveTextContent('нет'))
-  unmount()
+  // Отдельных строк «План лечения» и «Снимки и фото» в приёме нет
+  expect(within(c).queryByRole('region', { name: 'План лечения пациента' })).not.toBeInTheDocument()
+  expect(within(c).queryByRole('region', { name: 'Снимки и фото' })).not.toBeInTheDocument()
+  await userEvent.click(within(row).getByRole('button', { name: /^Медкарта/ }))
+  expect(await screen.findByRole('heading', { name: /Медкарта · Нурлан К\./ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'К приёму' }))
+  expect(await screen.findByRole('complementary', { name: 'Карточка приёма' })).toHaveTextContent('Нурлан К.')
 })
 
 test('нет доступа к медкарте (403) — строки «План лечения» нет', async () => {
