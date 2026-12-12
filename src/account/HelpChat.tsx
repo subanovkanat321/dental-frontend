@@ -127,7 +127,7 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
   return (
     <aside ref={box} className="panel help-chat" aria-label="Помощь">
       <header className="panel-head">
-        <h2>Помощь</h2>
+        <h2>Tish AI</h2>
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
       {info.data && !info.data.ai && (
