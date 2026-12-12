@@ -123,7 +123,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   onBook?: (slot: Slot, patient: Patient) => void
   /** «Карта зубов и план лечения ›» прямо с приёма — вся медкарта: зубы, план, анкета, снимки; «Назад» — к приёму. */
   /** @param tab «anamnesis» — сразу вкладка «Анкета» (из пилюли «⚠ Аллергия…») */
-  onMedical?: (patient: Patient, tab?: 'anamnesis') => void
+  /** visit — медкарта в режиме этого приёма: зубы пишутся в приём (как в карточке), «＋ Услуга на выбранные» — в его счёт */
+  onMedical?: (patient: Patient, tab?: 'anamnesis' | 'teeth', visit?: Appointment) => void
   /** Открыли из меню быстрых действий на записи: «Перенести» — сразу форма переноса, «Принять оплату» — к оплате. */
   intent?: 'move' | 'pay'
 }) {
@@ -536,11 +537,13 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {canEdit && (visitTools || a.status === 'NO_SHOW') && !desk && <VisitNote appointment={a} me={me} />}
           {/* Назначения (V369): препарат, доза, как принимать — лист на печать и кабинет пациента; регистратуре сервер не отдаёт */}
           {canEdit && visitTools && !desk && <VisitPrescriptions appointment={a} />}
-          {/* Одна строка «Зубы и медкарта» (2026-12-12, владелец: «оставь одну кнопку медкарта, по ней сразу к зубам»):
-              нажали — сразу зубы этого приёма (отметить, услуга на выбранные зубы — в счёт приёма), в ней же «Вся медкарта ›»
-              — план, снимки, история. Отдельных строк «План лечения» и «Снимки» нет */}
+          {/* Одна строка «Зубы и медкарта» (2026-12-12, владелец: «а нельзя сразу перейти на зубы в медкарте, а то всё равно в
+              медкарте сначала зубы открываются»): нажали — сразу «Зубы» медкарты в режиме этого приёма (отметки идут в приём,
+              «＋ Услуга на выбранные» — в его счёт); справа — зубы этого приёма. Отдельных строк «План лечения» и «Снимки» нет.
+              Править приём нельзя (закрыт, чужой, ассистент) — медкарта как обычно */}
           {canEdit && visitTools && clinical && a.patient.id != null && (
-            <VisitTeeth appointment={a} me={me} onMedical={medical} readOnly={teethReadOnly} title={medical ? 'Зубы и медкарта' : undefined} />
+            <VisitTeeth appointment={a} me={me} onMedical={medical} readOnly={teethReadOnly} title={medical ? 'Зубы и медкарта' : undefined}
+              onOpen={medical && onMedical ? () => onMedical(a.patient, 'teeth', teethReadOnly ? undefined : a) : undefined} />
           )}
           {/* Приём открыт не из расписания (из карточки пациента) — медкарты рядом нет: план и снимки на месте, как раньше */}
           {visitTools && clinical && a.patient.id != null && !medical && <VisitPlan appointment={a} me={me} />}

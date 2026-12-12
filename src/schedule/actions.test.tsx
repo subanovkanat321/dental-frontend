@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { todayIn } from '../lib/time'
-import { appointment, me, renderApp, expand, openPay, pickStatus, statusMenu, chosenDoctor, pickDoctorChip, openBooked, openNewMore, serviceField, servicesChosen, pickService, serviceOptionsShown, freeLoaded, timeField, pickTime } from '../test/fixtures'
+import { appointment, me, renderApp, openPay, pickStatus, statusMenu, chosenDoctor, pickDoctorChip, openBooked, openNewMore, serviceField, servicesChosen, pickService, serviceOptionsShown, freeLoaded, timeField, pickTime } from '../test/fixtures'
 import { server } from '../test/server'
 import { fixNow } from '../test/now'
 
@@ -238,7 +238,7 @@ test('открыли «Перенести» у одного приёма и на
   expect(within(second).queryByRole('form', { name: 'Перенос записи' })).not.toBeInTheDocument()
 })
 
-test('из карточки приёма — «Зубы» → «Карта зубов и план лечения ›» (одна точка входа) и обратно к этому приёму', async () => {
+test('из карточки приёма — «Зубы и медкарта ›» (одна точка входа) → сразу «Зубы» медкарты и обратно к этому приёму', async () => {
   backend([appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1 })])
   server.use(
     http.get('*/api/patients/:id/teeth', () => HttpResponse.json([])),
@@ -247,13 +247,13 @@ test('из карточки приёма — «Зубы» → «Карта зу�
   )
   renderApp()
   const panel = await open(/Бакыт М\./)
-  // Отдельной большой кнопки «Карта зубов» больше нет: вход — из строки «Зубы»
+  // Отдельной большой кнопки «Карта зубов» нет: вход — строкой «Зубы и медкарта», без формулы и ссылки внутри (2026-12-12)
   const teeth = await within(panel).findByRole('region', { name: 'Зубы этого приёма' })
   expect(within(panel).queryByRole('button', { name: /Карта зубов и план лечения/ })).not.toBeInTheDocument()
-  await expand(teeth)
-  expect(within(panel).getAllByRole('button', { name: /Вся медкарта/ })).toHaveLength(1)
-  await userEvent.click(within(teeth).getByRole('button', { name: 'Вся медкарта: план, снимки, история ›' }))
+  expect(within(panel).queryByRole('button', { name: /Вся медкарта/ })).not.toBeInTheDocument()
+  await userEvent.click(within(teeth).getByRole('button', { name: /^Зубы и медкарта/ }))
   expect(await screen.findByRole('heading', { name: /Медкарта · Бакыт М\./ })).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Зубы' })).toHaveAttribute('aria-selected', 'true')
   await userEvent.click(screen.getByRole('button', { name: 'К приёму' }))
   expect(await screen.findByRole('complementary', { name: 'Карточка приёма' })).toHaveTextContent('Бакыт М.')
 })

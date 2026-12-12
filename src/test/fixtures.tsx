@@ -130,6 +130,18 @@ export async function openMedicalTab() {
   await userEvent.click(await screen.findByRole('tab', { name: 'Медкарта' }))
 }
 
+/**
+ * Расписание → карточка приёма → строка «Зубы и медкарта ›» (2026-12-12): медкарта сразу на «Зубах» в режиме этого приёма.
+ * Возвращает карту зубов.
+ */
+export async function openVisitTeeth(patient: RegExp) {
+  await userEvent.click(await screen.findByRole('button', { name: patient }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  const row = await within(panel).findByRole('region', { name: 'Зубы этого приёма' })
+  await userEvent.click(within(row).getByRole('button', { name: /^Зубы и медкарта/ }))
+  return screen.findByRole('region', { name: 'Карта зубов' })
+}
+
 /** Карточка приёма → оплата: не оплачено — строка «Принять оплату», раскрыть её и вернуть форму. */
 export async function openPay(panel: HTMLElement) {
   const open = within(panel).queryByRole('button', { name: 'Принять оплату' })

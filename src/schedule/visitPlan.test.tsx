@@ -44,7 +44,7 @@ async function card() {
   return screen.getByRole('complementary', { name: 'Карточка приёма' })
 }
 
-test('план и снимки — внутри «Зубы и медкарта» (2026-12-12): одна строка, в ней «Вся медкарта ›», назад — к приёму', async () => {
+test('план и снимки — в медкарте за строкой «Зубы и медкарта» (2026-12-12): нажали — медкарта, «План» — вкладкой, назад — к приёму', async () => {
   backend([{ id: 1, tooth: 46, title: 'Лечение каналов', stage: 1 }])
   server.use(
     http.get('*/api/appointments/:id/teeth', () => HttpResponse.json([])),
@@ -58,9 +58,10 @@ test('план и снимки — внутри «Зубы и медкарта»
   // Отдельных строк «План лечения» и «Снимки и фото» в приёме нет
   expect(within(c).queryByRole('region', { name: 'План лечения пациента' })).not.toBeInTheDocument()
   expect(within(c).queryByRole('region', { name: 'Снимки и фото' })).not.toBeInTheDocument()
-  if (head.getAttribute('aria-expanded') === 'false') await userEvent.click(head)
-  await userEvent.click(within(row).getByRole('button', { name: 'Вся медкарта: план, снимки, история ›' }))
+  await userEvent.click(head)
   expect(await screen.findByRole('heading', { name: /Медкарта · Нурлан К\./ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('tab', { name: /^План лечения/ }))
+  expect(await screen.findByText('Лечение каналов')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'К приёму' }))
   expect(await screen.findByRole('complementary', { name: 'Карточка приёма' })).toHaveTextContent('Нурлан К.')
 })

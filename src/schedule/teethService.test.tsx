@@ -5,10 +5,10 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { qtyForTeeth } from './teethQty'
 import { LONG_PRESS_MS } from '../medical/longPress'
-import { appointment, me, renderApp, expand } from '../test/fixtures'
+import { appointment, me, renderApp, openVisitTeeth } from '../test/fixtures'
 import { server } from '../test/server'
 
-// «＋ Услуга на выбранные» на формуле зубов приёма (2026-12-09). Пациенты вымышленные
+// «＋ Услуга на выбранные» на зубах приёма (2026-12-09; с 2026-12-12 — в медкарте, открытой из приёма). Пациенты вымышленные
 const SERVICES = [
   { id: 7, name: 'Пломба', durationMinutes: 30, priceSom: 2500, active: true, priceUnit: 'за один зуб' },
   { id: 8, name: 'Анестезия', durationMinutes: 5, priceSom: 500, active: true, priceUnit: 'за посещение' },
@@ -46,12 +46,11 @@ function backend(visit: Schemas['AppointmentView']) {
   return calls
 }
 
+/** С 2026-12-12 — «Зубы» медкарты, открытой из приёма строкой «Зубы и медкарта ›»: услуга идёт в счёт этого приёма. */
 async function teethBlock() {
   renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
-  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  const block = await expand(await within(panel).findByRole('region', { name: 'Зубы этого приёма' }))
-  return { panel, block }
+  const block = await openVisitTeeth(/Бакыт М\./)
+  return { block }
 }
 
 const chipsOf = (block: HTMLElement) => within(within(block).getByRole('list', { name: 'Выбранные зубы' })).getAllByRole('listitem')
@@ -68,8 +67,8 @@ test('количество по единице прайса: за зуб и бе
 
 test('выбрать 14, 13, 12 (чипы по номеру) → «＋ Услуга на выбранные» → одна строка с зубами и × 3; «Сделать × 1»; выбор остаётся', async () => {
   const calls = backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
-  const { panel, block } = await teethBlock()
-  for (const n of [14, 13, 12]) await userEvent.click(within(block).getByRole('button', { name: `Зуб ${n}: не отмечен` }))
+  const { block } = await teethBlock()
+  for (const n of [14, 13, 12]) await userEvent.click(within(block).getByRole('button', { name: new RegExp(`^Зуб ${n}:`) }))
   expect(chipsOf(block)).toEqual(['12', '13', '14'])
 
   const multi = within(block).getByRole('region', { name: 'Действия с выбранными зубами' })
@@ -78,10 +77,6 @@ test('выбрать 14, 13, 12 (чипы по номеру) → «＋ Услу�
   await userEvent.click(within(screen.getByRole('listbox')).getAllByRole('option', { name: /Пломба/ })[0]!)
   await waitFor(() => expect(calls.add).toEqual([{ serviceTypeId: 7, teeth: [12, 13, 14], qty: 3 }]))
   expect(await within(multi).findByRole('status')).toHaveTextContent('Добавлено: 🦷 Пломба · 12, 13, 14 × 3')
-  // Строка появилась в «Услугах» приёма — с зубами и количеством
-  const lines = within(panel).getByLabelText('Услуги')
-  expect(within(lines).getByText('· 12, 13, 14')).toBeInTheDocument()
-
   // Одной кнопкой — × 1 (та же строка)
   await userEvent.click(within(multi).getByRole('button', { name: 'Сделать × 1' }))
   await waitFor(() => expect(calls.update).toEqual([{ lineId: 100, body: { qty: 1 } }]))
@@ -98,13 +93,19 @@ test('выбрать 14, 13, 12 (чипы по номеру) → «＋ Услу�
   expect(chipsOf(block)).toEqual(['12', '14'])
   await userEvent.click(within(block).getByRole('button', { name: 'Снять выбор' }))
   expect(within(block).queryByRole('list', { name: 'Выбранные зубы' })).not.toBeInTheDocument()
+
+  // «← К приёму» — строки уже в «Услугах» приёма, с зубами и количеством
+  await userEvent.click(screen.getByRole('button', { name: 'К приёму' }))
+  const panel = await screen.findByRole('complementary', { name: 'Карточка приёма' })
+  const lines = within(panel).getByLabelText('Услуги')
+  expect(await within(lines).findAllByText('· 12, 13, 14')).toHaveLength(2)
 })
 
 test('долгое нажатие на зуб (телефон) — как нажатие: зуб в выборе, второй — к выбору; правая кнопка мыши — так же', async () => {
   backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
   const { block } = await teethBlock()
   const t = (n: number) => within(block).getByRole('button', { name: new RegExp(`^Зуб ${n}:`) })
-  expect(within(block).getByText(/или несколько зубов: им можно поставить одно состояние/)).toBeInTheDocument()
+  expect(within(block).getByText(/нажмите несколько — поставите им одно состояние/)).toBeInTheDocument()
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     fireEvent.pointerDown(t(36), { pointerId: 1, pointerType: 'touch', clientX: 10, clientY: 10 })

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -21,13 +21,11 @@ import { contactPhone } from '../lib/guardian'
 import { ToothHistoryButton } from '../medical/ToothHistory'
 import { useLongPress } from '../medical/longPress'
 import { TeethServiceAdd } from './TeethServiceAdd'
+import { useVisitMarks, VISIT_STATES } from './visitMarks'
 
 type Appointment = Schemas['AppointmentView']
 type VisitTooth = Schemas['VisitToothView']
 type Me = Schemas['BookingViewsMe']
-
-/** Что делают на приёме — в порядке частоты; «Здоров» не нужен: здоровый зуб не отмечают. */
-const STATES: ToothState[] = ['TREATING', 'FILLING', 'CROWN', 'MISSING', 'IMPLANT', 'CARIES']
 
 /**
  * «Зубы» в карточке приёма — одна строка-раскрывашка «Зубы · 14, 36»: врач прямо в карточке отмечает, какие зубы лечил и что сделал. Сервер в одной
@@ -35,18 +33,20 @@ const STATES: ToothState[] = ['TREATING', 'FILLING', 'CROWN', 'MISSING', 'IMPLAN
  * визитам» в медкарте. Ассистент видит список, отмечает врач приёма или админ (проверяет сервер).
  *
  * Формула — та же, что карта зубов в медкарте (ToothFormula), но открывается по кнопке: в карточке
- * приёма много всего, а зубы отмечают раз-другой за визит. Здесь же — «Карта зубов и план лечения ›»
- * (вся медкарта): одна точка входа к зубам из приёма.
+ * приёма много всего, а зубы отмечают раз-другой за визит. Карточка из расписания (есть onOpen) — формулы здесь нет:
+ * строка ведёт сразу на «Зубы» медкарты этого приёма (MedicalRecord с visit), запись — те же {@link useVisitMarks}.
  */
-/** @param open раскрыть сразу — шаг «Зубы» карточки по шагам: на этом шаге зубы и есть главное */
-export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: openFold = false, title = 'Зубы' }: { appointment: Appointment; me?: Me; readOnly: boolean; onMedical?: () => void; open?: boolean; title?: string }) {
-  const client = useQueryClient()
+/**
+ * @param open раскрыть сразу — шаг «Зубы» карточки по шагам: на этом шаге зубы и есть главное
+ * @param onOpen карточка открыта из расписания, медкарта рядом (2026-12-12, владелец: «а нельзя сразу перейти на зубы в
+ *   медкарте?»): строка без формулы внутри — нажали, и сразу «Зубы» медкарты в режиме этого приёма (отметки, «＋ Услуга на
+ *   выбранные» — те же). Справа — зубы этого приёма. Без onOpen (приём из карточки пациента, шаг «Зубы») — формула здесь
+ */
+export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, open: openFold = false, title = 'Зубы' }: {
+  appointment: Appointment; me?: Me; readOnly: boolean; onMedical?: () => void; onOpen?: () => void; open?: boolean; title?: string
+}) {
   const patientId = a.patient.id
-  const teeth = useQuery({
-    queryKey: ['visit-teeth', a.id],
-    queryFn: () => unwrap(api.GET('/api/appointments/{id}/teeth', { params: { path: { id: a.id } } })),
-    retry: false,
-  })
+  const { teeth, many, unmark, store } = useVisitMarks(a)
   // Шаг «Зубы» (по шагам) — формула сразу, без «＋ Отметить зуб»
   const [picking, setPicking] = useState(openFold && !readOnly)
   // Выбор — всегда «несколько», как в медкарте (2026-12-10): один зуб — его карточка, два и больше — общая панель
@@ -64,19 +64,20 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
     enabled: patientId != null && (full || picking),
     retry: false,
   })
-  const many = useMutation<VisitTooth[], ApiError, { state: ToothState; surfaces: Surface[]; endo?: ToothEndo }>({
-    mutationFn: ({ state, surfaces, endo }) => unwrap(api.POST('/api/appointments/{id}/teeth/batch', {
-      params: { path: { id: a.id } }, body: { numbers: picked, state, surfaces, endo },
-    })),
-    onSuccess: (fresh) => saved(fresh),
-  })
-  // «убрать» прямо из списка — отметили не тот зуб
-  const unmark = useMutation<VisitTooth[], ApiError, number>({
-    mutationFn: (number) => unwrap(api.DELETE('/api/appointments/{id}/teeth/{number}', { params: { path: { id: a.id, number } } })),
-    onSuccess: (fresh) => saved(fresh),
-  })
   // Долгое нажатие (телефон) или правая кнопка (компьютер) на зубе — то же, что нажатие: добавить к выбору или снять
   const longPress = useLongPress()
+  const meta = teeth.data ? (teeth.data.length ? teeth.data.map((t) => t.number).join(', ') : 'не отмечены') : ''
+  if (onOpen) {
+    return (
+      <section className="fold visit-teeth-row" aria-label="Зубы этого приёма">
+        <button type="button" className="fold-head" onClick={onOpen} aria-label={`${title}${meta ? ` · ${meta}` : ''} — открыть зубы в медкарте`}>
+          <span className="fold-title">{title}</span>
+          {meta && <span className="fold-meta">{meta}</span>}
+          <span className="fold-chev" aria-hidden="true">›</span>
+        </button>
+      </section>
+    )
+  }
   if (teeth.error || !teeth.data) return null
   const marked = teeth.data
   if (readOnly && marked.length === 0) return null
@@ -87,14 +88,14 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
   // Прикус — как на карте зубов в медкарте: выбранный у пациента или по возрасту (V163)
   const dentition = dentitionOf(a.patient)
 
-  function saved(fresh: VisitTooth[]) {
-    client.setQueryData(['visit-teeth', a.id], fresh)
-    // Карта зубов и история пациента изменились на сервере — перечитать, где открыты
-    void client.invalidateQueries({ queryKey: ['teeth', patientId] })
-    void client.invalidateQueries({ queryKey: ['teeth-history', patientId] })
-    // Сохранили — выбор с нуля: следующий зуб не добавится к прошлым
+  // Сохранили — выбор с нуля: следующий зуб не добавится к прошлым
+  function reset() {
     setPicking(false)
     setPicked([])
+  }
+  function saved(fresh: VisitTooth[]) {
+    store(fresh)
+    reset()
   }
   const cancelPicking = () => {
     setPicking(false)
@@ -159,7 +160,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
               )}
               {!readOnly && (
                 <button type="button" className="link" aria-label={`Убрать зуб ${t.number} из приёма`} disabled={unmark.isPending}
-                  onClick={() => unmark.mutate(t.number)}>убрать</button>
+                  onClick={() => unmark.mutate(t.number, { onSuccess: reset })}>убрать</button>
               )}
             </li>
           ))}
@@ -189,8 +190,8 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
             <ToothFormula className="visit-formula" render={tooth} dentition={dentition} teeth={chart.data} />
           )}
           {multi && (
-            <MultiToothPanel numbers={picked} states={STATES} patientId={patientId}
-              onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}
+            <MultiToothPanel numbers={picked} states={VISIT_STATES} patientId={patientId}
+              onApply={(state, surfaces, endo) => many.mutate({ numbers: picked, state, surfaces, endo }, { onSuccess: reset })} applying={many.isPending} error={many.error}
               onClear={() => { setPicked([]); many.reset() }}
               onToggle={(n) => setPicked(picked.filter((x) => x !== n))}
               // «＋ Услуга на выбранные» — строкой в «Услуги» приёма (права те же, что у «＋ Услуга»; проверяет сервер)
@@ -219,7 +220,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
 }
 
 /** @param onMore «＋ Ещё зуб»: к формуле, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
-function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, onChartEndo, onChartCanals, onSaved, onCancel, onMore }: {
+export function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, onChartEndo, onChartCanals, onSaved, onCancel, onMore }: {
   appointmentId: number
   number: number
   marked?: VisitTooth
@@ -267,7 +268,7 @@ function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onC
         <button type="button" className="btn small more-teeth" onClick={onMore} title="Нажмите ещё зубы на формуле — поставите им одно состояние">＋ Ещё зуб</button>
       </div>
       <div className="segments wrap" role="group" aria-label="Что сделали">
-        {STATES.map((k) => (
+        {VISIT_STATES.map((k) => (
           <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k)}>{TOOTH_STATES[k][1]} {TOOTH_STATES[k][0]}</button>
         ))}
       </div>

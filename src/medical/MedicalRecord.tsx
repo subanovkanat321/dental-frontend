@@ -10,7 +10,7 @@ import { shortDate } from '../lib/time'
 import { AnamnesisBlock, MedAlerts } from './Anamnesis'
 import { useAnamnesis } from '../api/anamnesis'
 import { TreatmentPlan } from './TreatmentPlan'
-import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
+import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import { PatientFiles } from './PatientFiles'
 import { ToothFormula } from './ToothFormula'
 import { DentitionSwitch } from './DentitionSwitch'
@@ -37,10 +37,15 @@ import { Loading } from '../layout/Loading'
 import { revealOnMount } from '../lib/reveal'
 import { MedicalExtractButton } from '../print/MedicalExtract'
 import { hasDiagnosis } from '../print/hasDiagnosis'
+import { VisitToothEditor } from '../schedule/VisitTeeth'
+import { useVisitMarks, VISIT_STATES } from '../schedule/visitMarks'
+import { TeethServiceAdd } from '../schedule/TeethServiceAdd'
 
 type Patient = Schemas['PatientView']
 type Tooth = Schemas['ToothView']
 type State = ToothState
+/** Медкарта открыта из карточки приёма (2026-12-12): зубы — в режиме этого приёма. */
+type Visit = { appointment: Schemas['AppointmentView']; me: Schemas['BookingViewsMe'] }
 
 /** Замок медкарты — тексты ChartService.requireAccess бэкенда (врачу и ассистенту). */
 const CHART_LOCK = 'Карту зубов видят врачи, у которых был приём с этим пациентом, и руководитель'
@@ -57,8 +62,13 @@ function denied(error: unknown): string | null {
  */
 /** @param readOnly ассистент: смотрит анкету, зубы, план и заметки, загружает снимки; править — врач */
 /** @param tab какую вкладку открыть сразу: «⚠ Аллергия…» в карточке приёма → «📋 Анкета» */
-export function MedicalRecord({ patient, onBack, backLabel = '← К списку', readOnly = false, tab: initialTab = 'teeth' }: {
-  patient: Patient; onBack: () => void; backLabel?: string; readOnly?: boolean; tab?: MedTab
+/**
+ * @param visit открыта из карточки приёма строкой «Зубы и медкарта» (2026-12-12): на «Зубах» правки идут в этот приём — те же
+ *   адреса, что у зубов в карточке приёма (сервер пишет и карту, и отметку приёма: «История по визитам», выписка), а у
+ *   нескольких выбранных зубов — «＋ Услуга на выбранные» в счёт приёма. Без visit — обычная карта зубов
+ */
+export function MedicalRecord({ patient, onBack, backLabel = '← К списку', readOnly = false, tab: initialTab = 'teeth', visit }: {
+  patient: Patient; onBack: () => void; backLabel?: string; readOnly?: boolean; tab?: MedTab; visit?: Visit
 }) {
   const id = patient.id
   // Стрелка Telegram — туда же, откуда пришли (к приёму или к списку пациентов)
@@ -140,6 +150,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
           {tab === 'teeth' && (
             <>
               <ToothChart patient={patient} teeth={teeth.data} plan={plan.data} error={teeth.error?.message} readOnly={readOnly}
+                visit={readOnly ? undefined : visit}
                 onPlan={(tooth) => { setPlanTooth({ tooth, n: (planTooth?.n ?? 0) + 1 }); setTab('plan') }} onShowPlan={() => setTab('plan')} />
               {/* История — своей вкладкой; под картой — короткий переход, чтобы не листать до низа */}
               {visits > 0 && (
@@ -165,8 +176,9 @@ type MedTab = 'teeth' | 'history' | 'plan' | 'anamnesis' | 'files' | 'notes'
 /** Все состояния для общей панели нескольких зубов — как в редакторе одного зуба. */
 const ALL_STATES = Object.keys(TOOTH_STATES) as State[]
 
-function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly }: {
+function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly, visit }: {
   patient: Patient; teeth?: Tooth[]; plan?: Step[]; error?: string; onPlan: (tooth: number) => void; onShowPlan: () => void; readOnly: boolean
+  visit?: Visit
 }) {
   const patientId = patient.id
   const patientName = patient.fullName
@@ -219,13 +231,18 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
       setPicked([])
     },
   })
+  // Из приёма — зубы этого приёма и их запись (те же адреса, что в карточке приёма)
+  const marks = useVisitMarks(visit?.appointment)
+  const own = new Map((visit ? marks.teeth.data ?? [] : []).map((t) => [t.number, t]))
+  const batch = visit ? marks.many : many
   const clear = () => {
     setPicked([])
     many.reset()
+    marks.many.reset()
   }
   /** Только этот зуб — из списка «Отмеченные зубы». */
   const only = (n: number) => {
-    many.reset()
+    batch.reset()
     setPicked([n])
   }
   // Esc — снять выбор (если Esc не забрал слой сверху: «На весь экран», выпадающий список)
@@ -249,7 +266,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
     const label = withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals)
     const w = work.get(n)
     const records = withRecords.has(n)
-    const extra = [w?.plan.length ? 'по плану' : w?.done.length ? 'этап плана сделан' : '', records ? 'есть записи' : '',
+    const extra = [own.has(n) ? 'в этом приёме' : '', w?.plan.length ? 'по плану' : w?.done.length ? 'этап плана сделан' : '', records ? 'есть записи' : '',
       t?.note ? 'есть заметка' : ''].filter(Boolean).join(', ')
     return { t, state, label, w, records, extra }
   }
@@ -264,13 +281,13 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
   }
   // Ассистент смотрит один зуб (карточка с историей): нажатие заменяет выбор. Врач — добавляет к выбору или снимает
   const tapTooth = (n: number) => {
-    if (picked.length < 2) many.reset()
+    if (picked.length < 2) batch.reset()
     if (readOnly) setPicked(open === n ? [] : [n])
     else setPicked(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n])
   }
   /** Провели пальцем по зубам, подержали палец или «Быстро: …» — добавить к выбору (add false — снять). */
   const sweep = (numbers: number[], add: boolean) => {
-    if (picked.length < 2) many.reset()
+    if (picked.length < 2) batch.reset()
     setPicked(add ? [...picked, ...numbers.filter((n) => !picked.includes(n))] : picked.filter((n) => !numbers.includes(n)))
   }
   /** «＋ Ещё зуб» из карточки зуба: вернуться к карте, выбор остаётся. */
@@ -298,7 +315,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
 
   return (
     // wide — на всю ширину страницы (владелец 2026-12-02: «зубы в полную страницу»), а не колонкой рядом с историей
-    <section ref={cardRef} className="card-block wide tooth-chart-card">
+    <section ref={cardRef} className="card-block wide tooth-chart-card" aria-label="Карта зубов">
       {/* Одна строка и на телефоне: заголовок, Ряды/Дуга и значок «На весь экран» */}
       <div className="chart-head">
         <h2>Карта зубов</h2>
@@ -306,6 +323,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
         <button type="button" className="btn chart-full" onClick={() => setFull(true)} disabled={!teeth}
           aria-label="На весь экран" title="На весь экран — показать пациенту">⛶</button>
       </div>
+      {visit && <VisitLine appointment={visit.appointment} marks={marks.teeth.data} onTooth={only} />}
       <DentitionSwitch value={dentition} saved={saved} birthDate={patient.birthDate} onChange={changeDentition}
         disabled={saveDentition.isPending} />
       {saveDentition.error && <p className="error" role="alert">{saveDentition.error.message}</p>}
@@ -332,9 +350,16 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
       )}
       {/* Сразу под картой (не после легенды): на телефоне выбранный зуб и его карточка ближе друг к другу */}
       {multi && (
-        <MultiToothPanel numbers={picked} states={ALL_STATES} patientId={patientId}
-          onApply={(state, surfaces, endo) => many.mutate({ state, surfaces, endo })} applying={many.isPending} error={many.error}
-          onClear={clear} onToggle={(n) => setPicked(picked.filter((x) => x !== n))} />
+        <MultiToothPanel numbers={picked} states={visit ? VISIT_STATES : ALL_STATES} patientId={patientId}
+          onApply={(state, surfaces, endo) => (visit
+            ? marks.many.mutate({ numbers: picked, state, surfaces, endo }, { onSuccess: () => setPicked([]) })
+            : many.mutate({ state, surfaces, endo }))}
+          applying={batch.isPending} error={batch.error}
+          onClear={clear} onToggle={(n) => setPicked(picked.filter((x) => x !== n))}
+          // Из приёма — «＋ Услуга на выбранные»: строкой в «Услуги» этого приёма (права — как у «＋ Услуга»; проверяет сервер)
+          addService={visit ? (done) => (
+            <TeethServiceAdd appointment={visit.appointment} me={visit.me} teeth={[...picked].sort((x, y) => x - y)} onDone={done} />
+          ) : undefined} />
       )}
       {/* Ассистент правку не открывает, но историю зуба видит — как медкарту */}
       {open != null && readOnly && (
@@ -343,7 +368,13 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
           <ToothHistoryButton patientId={patientId} number={open} phone={contactPhone(patient)} />
         </div>
       )}
-      {open != null && !readOnly && (
+      {open != null && visit && (
+        // Из приёма — карточка зуба приёма (как в карточке приёма): «Убрать» вернёт на карте то, что было до приёма
+        <VisitToothEditor key={teeth ? open : `${open}-loading`} appointmentId={visit.appointment.id} number={open} marked={own.get(open)}
+          patientId={patientId} phone={contactPhone(patient)} onChart={byNumber.get(open)?.state} onChartEndo={byNumber.get(open)?.endo}
+          onChartCanals={byNumber.get(open)?.canals} onSaved={(fresh) => { marks.store(fresh); setPicked([]) }} onCancel={clear} onMore={backToChart} />
+      )}
+      {open != null && !readOnly && !visit && (
         // Нажали зуб, пока карта ещё грузится, — карточка начнётся заново с пришедшими данными, а не «Здоров»
         <ToothEditor key={teeth ? open : `${open}-loading`} patientId={patientId} number={open} tooth={byNumber.get(open)} phone={contactPhone(patient)}
           planned={(plan ?? []).filter((st) => st.tooth === open && !st.doneAt).map((st) => st.title).filter((x): x is string => Boolean(x))} onShowPlan={onShowPlan}
@@ -389,6 +420,25 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly 
       )}
       {full && teeth && <ToothFullscreen teeth={teeth} dentition={dentition} patientName={patientName} onClose={() => setFull(false)} />}
     </section>
+  )
+}
+
+/**
+ * «Приём 12 дек: зубы этого приёма — 16, 26» — над картой, когда медкарта открыта из приёма: врач видит, что правки идут в
+ * этот приём. Номер — кнопка: открыть карточку зуба (поправить, «Убрать» из приёма).
+ */
+function VisitLine({ appointment: a, marks, onTooth }: { appointment: Schemas['AppointmentView']; marks?: Schemas['VisitToothView'][]; onTooth: (n: number) => void }) {
+  const day = a.startAt ? shortDate(a.startAt).replace(/ \d{4}$/, '') : ''
+  return (
+    <div className="visit-line" role="group" aria-label="Зубы этого приёма">
+      <span>Приём {day}: зубы этого приёма — </span>
+      {marks == null ? '…' : marks.length === 0 ? <span className="hint">не отмечены, нажмите зуб ниже</span> : marks.map((t, i) => (
+        <span key={t.number} className="visit-line-tooth">
+          {i > 0 && ', '}
+          <button type="button" className="link num" onClick={() => onTooth(t.number)} aria-label={`Зуб ${t.number} этого приёма: ${visitToothText(t).replace(/^\d+ · /, '')}`}>{t.number}</button>
+        </span>
+      ))}
+    </div>
   )
 }
 

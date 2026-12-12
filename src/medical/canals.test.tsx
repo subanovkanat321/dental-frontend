@@ -1,11 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { createQueryClient } from '../api/queryClient'
-import { appointment, expand, me, openMedicalTab, renderApp } from '../test/fixtures'
+import { appointment, me, openMedicalTab, openVisitTeeth, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { canalCount, canalPresets, canalsDetail, canalsText, fromDrafts, parseMm } from './canals'
 import { TeethHistory } from './TeethHistory'
@@ -43,7 +43,7 @@ test('число и текст: «3 канала · МВ 20,5 · ДВ 20 · Н 2
     .toEqual([{ name: 'МВ', lengthMm: 20.5, fileSize: 25 }])
 })
 
-test('приём: зуб 26 → «＋ Каналы» — MB, DB, P; РДЗ с запятой; в списке приёма «3 канала · …»', async () => {
+test('медкарта из приёма: зуб 26 → «＋ Каналы» — MB, DB, P; РДЗ с запятой; в зубах приёма «3 канала · …»', async () => {
   let teeth: Schemas['VisitToothView'][] = []
   const puts: Schemas['VisitTeethControllerMark'][] = []
   const visit = appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 })
@@ -52,6 +52,7 @@ test('приём: зуб 26 → «＋ Каналы» — MB, DB, P; РДЗ с з
     http.get('*/api/appointments', ({ request }) => HttpResponse.json(
       Number(new URL(request.url).searchParams.get('doctorId')) === visit.doctorId ? [visit] : [])),
     http.get('*/api/appointments/to-pay', () => HttpResponse.json([])),
+    http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json([])),
     http.get('*/api/appointments/:id/teeth', () => HttpResponse.json(teeth)),
     http.put('*/api/appointments/:id/teeth/:number', async ({ request, params }) => {
       const body = await request.json() as Schemas['VisitTeethControllerMark']
@@ -61,10 +62,9 @@ test('приём: зуб 26 → «＋ Каналы» — MB, DB, P; РДЗ с з
     }),
   )
   renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
-  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  const block = await expand(await within(panel).findByRole('region', { name: 'Зубы этого приёма' }))
-  await userEvent.click(within(block).getByRole('button', { name: 'Зуб 26: не отмечен' }))
+  // «Зубы и медкарта ›» в карточке приёма — «Зубы» медкарты, правки — в этот приём (2026-12-12)
+  const block = await openVisitTeeth(/Бакыт М\./)
+  await userEvent.click(within(block).getByRole('button', { name: /^Зуб 26:/ }))
   const editor = within(block).getByRole('form', { name: 'Зуб 26' })
   await userEvent.click(within(editor).getByRole('button', { name: /Лечится/ }))
   await userEvent.click(within(editor).getByRole('button', { name: 'Пульпа удалена' }))
@@ -88,16 +88,17 @@ test('приём: зуб 26 → «＋ Каналы» — MB, DB, P; РДЗ с з
   await userEvent.type(within(editor).getByRole('textbox', { name: 'Мастер-файл MB, ISO' }), '25')
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
 
-  const list = await within(block).findByRole('list', { name: 'Отмеченные зубы приёма' })
-  expect(within(list).getByText('26 · Лечится, пульпа удалена · 3 канала · MB 20,5 · DB 20 · P 22 мм')).toBeInTheDocument()
+  const line = within(block).getByRole('group', { name: 'Зубы этого приёма' })
+  const mark = await within(line).findByRole('button', { name: /^Зуб 26 этого приёма: / })
+  expect(mark.getAttribute('aria-label')?.replaceAll('\u00a0', ' ')).toBe('Зуб 26 этого приёма: Лечится, пульпа удалена · 3 канала · MB 20,5 · DB 20 · P 22 мм')
   expect(puts[0]!.canals).toEqual([{ name: 'MB', lengthMm: 20.5, fileSize: 25 }, { name: 'DB', lengthMm: 20 }, { name: 'P', lengthMm: 22 }])
 
   // Изменить без правки каналов — их не отправляем: на карте и в приёме останутся как были
-  await userEvent.click(within(block).getByRole('button', { name: 'Изменить зуб 26' }))
+  await userEvent.click(mark)
   const again = within(block).getByRole('form', { name: 'Зуб 26' })
   expect(within(again).getByRole('textbox', { name: 'РДЗ DB, мм' })).toHaveValue('20')
   await userEvent.click(within(again).getByRole('button', { name: 'Сохранить' }))
-  await within(block).findByRole('list', { name: 'Отмеченные зубы приёма' })
+  await waitFor(() => expect(puts).toHaveLength(2))
   expect(puts[1]!.canals).toBeUndefined()
 })
 

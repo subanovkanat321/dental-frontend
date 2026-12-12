@@ -80,6 +80,12 @@ test('медкарта: зуб 16 — кариес с заметкой; отме
   expect(t16.querySelector('.tooth-corner-plan')).not.toBeNull()
   expect(screen.queryByTestId('plan-work-legend')).not.toBeInTheDocument()
   expect(screen.getByText('Есть в плане лечения')).toBeInTheDocument()
+  // Не из приёма — обычная карта: строки «зубы этого приёма» нет, правка — по адресу карты пациента (ниже), услуги на зубы нет
+  expect(screen.queryByRole('group', { name: 'Зубы этого приёма' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 36: Здоров' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 37: Здоров' }))
+  expect(within(screen.getByRole('region', { name: 'Действия с выбранными зубами' })).queryByRole('button', { name: '＋ Услуга на выбранные' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Снять выбор' }))
 
   await userEvent.click(screen.getByRole('button', { name: 'Зуб 26: Здоров' }))
   const editor = screen.getByRole('form', { name: 'Зуб 26' })
