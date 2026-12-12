@@ -6399,6 +6399,94 @@
         }
       }
     },
+    "/api/clinic/bank" : {
+      "get" : {
+        "tags" : [ "bank-controller" ],
+        "operationId" : "view_4",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AcquiringServiceBankView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "bank-controller" ],
+        "operationId" : "connect",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankControllerConnect"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AcquiringServiceBankView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "bank-controller" ],
+        "operationId" : "disconnect",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AcquiringServiceBankView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/bank/mkassa" : {
+      "put" : {
+        "tags" : [ "bank-controller" ],
+        "operationId" : "mkassa",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankControllerMkassa"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AcquiringServiceBankView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/bank-qr" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
@@ -8165,7 +8253,7 @@
     "/web/invite" : {
       "post" : {
         "tags" : [ "invite-controller" ],
-        "operationId" : "view_4",
+        "operationId" : "view_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13563,7 +13651,7 @@
     "/api/patients/{patientId}/advance" : {
       "get" : {
         "tags" : [ "advance-controller" ],
-        "operationId" : "view_5",
+        "operationId" : "view_6",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -16611,7 +16699,7 @@
     "/api/clinic/whatsapp/disconnect" : {
       "post" : {
         "tags" : [ "whats-app-controller" ],
-        "operationId" : "disconnect",
+        "operationId" : "disconnect_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17517,6 +17605,111 @@
         }
       }
     },
+    "/api/cash/mkassa-statement/preview" : {
+      "post" : {
+        "tags" : [ "statement-controller" ],
+        "operationId" : "preview_8",
+        "parameters" : [ {
+          "name" : "dateColumn",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "timeColumn",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "amountColumn",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "statusColumn",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "operationColumn",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "kindColumn",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MkassaStatementPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cash/mkassa-statement/apply" : {
+      "post" : {
+        "tags" : [ "statement-controller" ],
+        "operationId" : "apply_7",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatementControllerApply"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MkassaStatementApplied"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cash-day/reopen" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
@@ -17793,6 +17986,71 @@
         }
       }
     },
+    "/api/bank/webhook/{provider}/{clinicId}" : {
+      "post" : {
+        "tags" : [ "bank-webhook-controller" ],
+        "operationId" : "receive_2",
+        "parameters" : [ {
+          "name" : "provider",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "clinicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "byte"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/assist/press" : {
+      "post" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "press",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssistChatPress"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistChatAnswered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assist/draft" : {
       "post" : {
         "tags" : [ "assist-controller" ],
@@ -17814,6 +18072,34 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AssistDraft"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assist/chat" : {
+      "post" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "chat",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssistChatQuestion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistChatAnswered"
                 }
               }
             }
@@ -17977,7 +18263,7 @@
     "/api/appointments/{id}/visit-report/preview" : {
       "post" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "preview_8",
+        "operationId" : "preview_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18422,7 +18708,7 @@
     "/api/appointments/{id}/send-bundle/preview" : {
       "post" : {
         "tags" : [ "visit-bundle-controller" ],
-        "operationId" : "preview_9",
+        "operationId" : "preview_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19156,7 +19442,7 @@
     "/api/appointments/{id}/dictation/apply" : {
       "post" : {
         "tags" : [ "visit-dictation-controller" ],
-        "operationId" : "apply_7",
+        "operationId" : "apply_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19317,7 +19603,7 @@
     "/api/appointments/report" : {
       "get" : {
         "tags" : [ "report-controller" ],
-        "operationId" : "view_6",
+        "operationId" : "view_7",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -21521,7 +21807,7 @@
     "/api/push" : {
       "get" : {
         "tags" : [ "push-controller" ],
-        "operationId" : "view_7",
+        "operationId" : "view_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -23844,7 +24130,7 @@
     "/api/patient/documents" : {
       "get" : {
         "tags" : [ "patient-documents-controller" ],
-        "operationId" : "view_8",
+        "operationId" : "view_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24687,7 +24973,7 @@
     "/api/finance/month-report" : {
       "get" : {
         "tags" : [ "month-report-controller" ],
-        "operationId" : "view_9",
+        "operationId" : "view_10",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -25323,7 +25609,7 @@
     "/api/clinic/pay" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "view_10",
+        "operationId" : "view_11",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -26019,7 +26305,7 @@
     "/api/appointments/{id}/pay-qr" : {
       "get" : {
         "tags" : [ "pay-qr-controller" ],
-        "operationId" : "view_11",
+        "operationId" : "view_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26164,6 +26450,33 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/BraveCertificatesCertificate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/bank-payment" : {
+      "get" : {
+        "tags" : [ "bank-controller" ],
+        "operationId" : "payment_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AcquiringServiceBankPaymentView"
                 }
               }
             }
@@ -34646,6 +34959,84 @@
         },
         "required" : [ "active", "preset", "previewKy", "previewRu", "validDays", "validUntil" ]
       },
+      "BankControllerConnect" : {
+        "properties" : {
+          "provider" : {
+            "type" : "string"
+          },
+          "merchantId" : {
+            "type" : "string"
+          },
+          "apiKey" : {
+            "type" : "string"
+          },
+          "webhookSecret" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AcquiringServiceBankView" : {
+        "properties" : {
+          "connected" : {
+            "type" : "boolean"
+          },
+          "working" : {
+            "type" : "boolean"
+          },
+          "provider" : {
+            "type" : "string"
+          },
+          "providerName" : {
+            "type" : "string"
+          },
+          "connectedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "webhookUrl" : {
+            "type" : "string"
+          },
+          "keyPresent" : {
+            "type" : "boolean"
+          },
+          "mkassa" : {
+            "type" : "boolean"
+          },
+          "providers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProvidersProviderView"
+            }
+          }
+        },
+        "required" : [ "connected", "keyPresent", "mkassa", "working" ]
+      },
+      "ProvidersProviderView" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "BANK", "AGGREGATOR", "TEST" ]
+          },
+          "available" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "available" ]
+      },
+      "BankControllerMkassa" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "on" ]
+      },
       "PayRequisitesControllerClinicBankQr" : {
         "properties" : {
           "link" : {
@@ -40648,6 +41039,170 @@
           }
         }
       },
+      "MkassaStatementCandidate" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "appointmentId", "dueSom" ]
+      },
+      "MkassaStatementPreview" : {
+        "properties" : {
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "mapping" : {
+            "$ref" : "#/components/schemas/StatementStoreMapping"
+          },
+          "mappingComplete" : {
+            "type" : "boolean"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MkassaStatementRow"
+            }
+          }
+        },
+        "required" : [ "mappingComplete" ]
+      },
+      "MkassaStatementRow" : {
+        "properties" : {
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "operationId" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "result" : {
+            "type" : "string",
+            "enum" : [ "MATCH", "QUESTION", "NOT_IN_TISH", "ALREADY_MARKED", "IMPORTED_BEFORE", "SKIPPED" ]
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "candidates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MkassaStatementCandidate"
+            }
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "line" ]
+      },
+      "StatementStoreMapping" : {
+        "properties" : {
+          "date" : {
+            "type" : "string"
+          },
+          "time" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "operation" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MkassaStatementItem" : {
+        "properties" : {
+          "operationId" : {
+            "type" : "string"
+          },
+          "operationAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          }
+        }
+      },
+      "StatementControllerApply" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MkassaStatementItem"
+            }
+          }
+        }
+      },
+      "MkassaStatementApplied" : {
+        "properties" : {
+          "booked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MkassaStatementSkipped"
+            }
+          }
+        },
+        "required" : [ "booked" ]
+      },
+      "MkassaStatementSkipped" : {
+        "properties" : {
+          "operationId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
       "CashDayControllerDay" : {
         "properties" : {
           "day" : {
@@ -40735,6 +41290,56 @@
         },
         "required" : [ "auto", "lang" ]
       },
+      "AssistChatPress" : {
+        "properties" : {
+          "data" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "data" ]
+      },
+      "AssistChatAnswered" : {
+        "properties" : {
+          "handled" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/AssistChatChatButton"
+              }
+            }
+          },
+          "keepButtons" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "handled", "keepButtons", "rows" ]
+      },
+      "AssistChatChatButton" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ]
+      },
       "AssistDraftRequest" : {
         "properties" : {
           "token" : {
@@ -40785,6 +41390,16 @@
           }
         },
         "required" : [ "kind" ]
+      },
+      "AssistChatQuestion" : {
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "text" ]
       },
       "AppointmentRequestsCreate" : {
         "properties" : {
@@ -41710,6 +42325,10 @@
           "otherDebtsSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "via" : {
+            "type" : "string",
+            "enum" : [ "MKASSA", "BANK" ]
           }
         }
       },
@@ -41771,6 +42390,10 @@
           "method" : {
             "type" : "string",
             "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
+          },
+          "via" : {
+            "type" : "string",
+            "enum" : [ "MKASSA", "BANK" ]
           }
         }
       },
@@ -51340,6 +51963,10 @@
           "paidAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "via" : {
+            "type" : "string",
+            "enum" : [ "MKASSA", "BANK" ]
           }
         },
         "required" : [ "amountSom", "id" ]
@@ -51368,6 +51995,10 @@
           "visitDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "bankPaymentId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "amountSom" ]
@@ -51447,6 +52078,38 @@
           }
         },
         "required" : [ "canSend", "clinicName", "date", "firstName", "offer" ]
+      },
+      "AcquiringServiceBankPaymentView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "PAID", "MISMATCH", "EXPIRED" ]
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "amountSom", "id" ]
       },
       "WeekStats" : {
         "properties" : {

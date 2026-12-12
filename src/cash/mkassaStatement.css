@@ -1,0 +1,11 @@
+/* «Касса дня → Сверить с выпиской MKassa» (MkassaStatement) */
+.mkassa-st { display: grid; gap: 10px; }
+.mkassa-st h3, .mkassa-st h4 { margin: 0; }
+.mkassa-file { justify-self: start; cursor: pointer; }
+.mkassa-map { display: grid; gap: 8px; max-width: 420px; }
+.mkassa-group { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.mkassa-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mkassa-group li { display: grid; gap: 4px; max-width: none; }
+.mkassa-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.mkassa-match h4 { color: var(--act-ok-ink); }
+.mkassa-question h4 { color: var(--wait-ink); }

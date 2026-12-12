@@ -15,6 +15,8 @@ import { ExpensesTab, ReportTab } from './MoreTabs'
 import { PaymentsTable } from './PaymentsTable'
 import { CashEntries } from './CashEntries'
 import { CashDayTab } from './CashDayTab'
+import { MkassaStatement } from './MkassaStatement'
+import { useClinicBank } from '../lib/bank'
 import { CashToday } from './CashToday'
 import { SortTh } from '../layout/SortTh'
 import { useSort } from '../lib/useSort'
@@ -157,6 +159,8 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
   // Врач видит только свою кассу — выбора нет; на месте «Вся клиника» — чья это касса, словами
   const ownName = seesAll ? null : (doctors.find((d) => d.id === me.doctorId)?.fullName ?? me.fullName ?? null)
 
+  // «У нас MKassa» (V443): сверка с выпиской — руководителю и регистратуре в «Кассе дня»
+  const mkassa = Boolean(useClinicBank(tab === 'day' && Boolean(me.admin || me.reception)).data?.mkassa)
   const [slot, setSlot] = useHeadSlot()
   const r = revenue.data
   const max = Math.max(1, ...(r?.days ?? []).map((d) => d.totalSom))
@@ -177,6 +181,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
         </PageHead>
 
         {tab === 'day' && <CashDayTab me={me} />}
+        {tab === 'day' && mkassa && (me.admin || me.reception) && <MkassaStatement />}
         {tab === 'earnings' && <EarningsTab me={me} />}
         {tab === 'analytics' && <AnalyticsTab me={me} doctorId={doctorId} seesAll={seesAll} onOpenPatient={onOpenPatient} />}
         {tab === 'expenses' && <ExpensesTab me={me} doctorId={doctorId} seesAll={seesAll} />}

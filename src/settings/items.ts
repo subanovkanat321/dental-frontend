@@ -132,10 +132,12 @@ export const SETTINGS_GROUPS: [string, SettingsItem[]][] = [
     // «Интеграции» (2026-12-12, владелец прислал образец: «подключено N из M» и список): что Tish умеет связать — Telegram,
     // WhatsApp, Instagram, календарь, сайт, карты. Первая вкладка — список со статусами (IntegrationsPage), остальные —
     // прежние экраны с прежними правами и ключами. Telegram и календарь — личные, их экраны в блоке «Я» (список ведёт туда).
-    tabbed('integrations', 'Интеграции', 'Telegram, WhatsApp, Instagram, календарь', [
+    tabbed('integrations', 'Интеграции', 'Telegram, WhatsApp, банк, Instagram, календарь', [
       tab('overview', 'Все интеграции', all, 'Все'),
       // WhatsApp через Tish (официальный Cloud API, V256): подключает и меняет руководитель
       tab('whatsapp', 'WhatsApp', admin),
+      // Банк: оплата по QR (V443): MKassa (кнопки и сверка с выпиской) и банк с API — когда будет договор. Смотрят все, меняет руководитель
+      tab('bank', 'Банк: оплата по QR', admin, 'Банк'),
       // «Instagram Direct», шаг 0 (2026-12-10): памятка — приветствие в Директ, частые вопросы и шапка профиля со ссылкой записи (?from=instagram)
       tab('instagram', 'Instagram: Директ и ссылка', (me) => !isAssistant(me), 'Instagram'),
       // «Запись с вашего сайта»: кнопка-виджет tish.kg/widget.js на собственный сайт клиники, ссылки для Instagram и Linktree (канал WIDGET)

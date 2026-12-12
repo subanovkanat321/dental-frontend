@@ -45,6 +45,9 @@ export const server = setupServer(
   // WhatsApp через Tish (V256): по умолчанию не подключён — напоминания как раньше (бот или WhatsApp вручную)
   http.get('*/api/clinic/whatsapp', () => HttpResponse.json({ available: false, connected: false, confirmation: true, reminder: true, soon: true,
     templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, ...clinicMode(false) } satisfies Schemas['WhatsAppAdminClinicView'])),
+  // Банк для оплаты по QR (V443): по умолчанию не подключён и без MKassa — оплата и «QR на оплату» как раньше
+  http.get('*/api/clinic/bank', () => HttpResponse.json({ connected: false, working: false, keyPresent: true, mkassa: false,
+    providers: [{ code: 'mbank', name: 'MBank', kind: 'BANK', available: false }] } satisfies Schemas['AcquiringServiceBankView'])),
   // «Мой WhatsApp» (V440): клиника на одном номере — раздела в «Моём профиле» нет
   http.get('*/api/clinic/whatsapp/mine', () => HttpResponse.json({ mode: 'CLINIC', available: false, connected: false, working: false,
     coexistence: false, tokenInvalid: false, approved: 0, pending: 0, rejected: 0, total: 24, clinicNumber: false } satisfies Schemas['WhatsAppAdminMyLineView'])),

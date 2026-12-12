@@ -75,7 +75,7 @@ test('семья: общий долг и «Оплатить за семью» о
   const form = within(box).getByRole('form', { name: 'Оплата за семью' })
   await userEvent.clear(within(form).getByLabelText('Сумма, сом'))
   await userEvent.type(within(form).getByLabelText('Сумма, сом'), '4000')
-  await userEvent.click(within(form).getByRole('button', { name: 'Карта' }))
+  await userEvent.click(within(form).getByRole('button', { name: 'Карта (терминал)' }))
   await userEvent.click(within(form).getByRole('button', { name: /Принять 4\s000 сом/ }))
   expect(await within(box).findByRole('status')).toHaveTextContent(/Эрлан Т\. — 3\s000 сом.*Айгуль Т\. — 1\s000 сом.*Осталось долга: 4\s000 сом/)
   expect(sent).toEqual({ amountSom: 4000, method: 'CARD' })

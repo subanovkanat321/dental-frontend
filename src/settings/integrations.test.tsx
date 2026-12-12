@@ -31,18 +31,20 @@ function backend(who: Me, o: { telegram?: boolean; calendar?: boolean; mine?: Pa
 const list = async () => screen.findByRole('region', { name: 'Интеграции' })
 const row = (box: HTMLElement, name: RegExp) => within(box).getByRole('link', { name })
 
-test('руководитель-врач: «Подключено 2 из 3» — Telegram и календарь да, WhatsApp нет; Instagram, сайт и карты — «Настроить» вне счёта', async () => {
+test('руководитель-врач: «Подключено 2 из 4» — Telegram и календарь да, WhatsApp и банк нет; Instagram, сайт и карты — «Настроить» вне счёта', async () => {
   backend(me, { telegram: true, calendar: true })
   window.location.hash = '/settings/integrations'
   renderApp()
   const box = await list()
-  expect(await within(box).findByRole('heading', { name: 'Подключено 2 из 3' })).toBeInTheDocument()
+  expect(await within(box).findByRole('heading', { name: 'Подключено 2 из 4' })).toBeInTheDocument()
   expect(row(box, /^Telegram/)).toHaveTextContent('Подключено')
   expect(row(box, /^Календарь в телефоне/)).toHaveTextContent('Подключено')
   expect(row(box, /^WhatsApp/)).toHaveTextContent('Подключить')
   expect(row(box, /^WhatsApp/)).toHaveAttribute('href', '#/settings/integrations/whatsapp')
   for (const name of [/^Instagram/, /^Виджет на сайт/, /^2ГИС и Google Карты/]) expect(row(box, name)).toHaveTextContent('Настроить')
   expect(row(box, /^Telegram/)).toHaveAttribute('href', '#/me/profile')
+  expect(row(box, /^Банк: оплата по QR/)).toHaveTextContent('Подключить')
+  expect(row(box, /^Банк: оплата по QR/)).toHaveAttribute('href', '#/settings/integrations/bank')
 })
 
 test('строка ведёт на прежний экран: WhatsApp — вкладка «Интеграций», календарь — «Я → Календарь в телефоне»', async () => {
@@ -51,7 +53,7 @@ test('строка ведёт на прежний экран: WhatsApp — вк�
   const user = userEvent.setup()
   renderApp()
   const box = await list()
-  expect(await within(box).findByRole('heading', { name: 'Подключено 1 из 3' })).toBeInTheDocument()
+  expect(await within(box).findByRole('heading', { name: 'Подключено 1 из 4' })).toBeInTheDocument()
   await user.click(row(box, /^WhatsApp/))
   expect(await screen.findByRole('region', { name: 'Не подключён' })).toBeInTheDocument()
   expect(window.location.hash).toBe('#/settings/integrations/whatsapp')

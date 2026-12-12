@@ -2276,6 +2276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_4"];
+        put: operations["connect"];
+        post?: never;
+        delete: operations["disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/bank/mkassa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["mkassa"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/bank-qr": {
         parameters: {
             query?: never;
@@ -3005,7 +3037,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["view_4"];
+        post: operations["view_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5099,7 +5131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_5"];
+        get: operations["view_6"];
         put?: never;
         post: operations["deposit"];
         delete?: never;
@@ -6525,7 +6557,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["disconnect"];
+        post: operations["disconnect_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6836,6 +6868,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cash/mkassa-statement/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_8"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cash/mkassa-statement/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["apply_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cash-day/reopen": {
         parameters: {
             query?: never;
@@ -6964,6 +7028,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank/webhook/{provider}/{clinicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receive_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/press": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["press"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assist/draft": {
         parameters: {
             query?: never;
@@ -6974,6 +7070,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["draft_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["chat"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7037,7 +7149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_8"];
+        post: operations["preview_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7213,7 +7325,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_9"];
+        post: operations["preview_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7533,7 +7645,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["apply_7"];
+        post: operations["apply_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7611,7 +7723,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_6"];
+        get: operations["view_7"];
         put?: never;
         post: operations["report_2"];
         delete?: never;
@@ -8795,7 +8907,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_7"];
+        get: operations["view_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10043,7 +10155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_8"];
+        get: operations["view_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10555,7 +10667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_9"];
+        get: operations["view_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10891,7 +11003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_10"];
+        get: operations["view_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11291,7 +11403,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_11"];
+        get: operations["view_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11356,6 +11468,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_24"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{id}/bank-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payment_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14891,6 +15019,34 @@ export interface components {
             previewRu: string;
             previewKy: string;
         };
+        BankControllerConnect: {
+            provider?: string;
+            merchantId?: string;
+            apiKey?: string;
+            webhookSecret?: string;
+        };
+        AcquiringServiceBankView: {
+            connected: boolean;
+            working: boolean;
+            provider?: string;
+            providerName?: string;
+            /** Format: date-time */
+            connectedAt?: string;
+            webhookUrl?: string;
+            keyPresent: boolean;
+            mkassa: boolean;
+            providers?: components["schemas"]["ProvidersProviderView"][];
+        };
+        ProvidersProviderView: {
+            code?: string;
+            name?: string;
+            /** @enum {string} */
+            kind?: "BANK" | "AGGREGATOR" | "TEST";
+            available: boolean;
+        };
+        BankControllerMkassa: {
+            on: boolean;
+        };
         PayRequisitesControllerClinicBankQr: {
             link?: string;
             bankName?: string;
@@ -17309,6 +17465,69 @@ export interface components {
             signerBasis?: string;
             confirm?: boolean;
         };
+        MkassaStatementCandidate: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: date-time */
+            startAt?: string;
+            doctorName?: string;
+            /** Format: int32 */
+            dueSom: number;
+        };
+        MkassaStatementPreview: {
+            columns?: string[];
+            mapping?: components["schemas"]["StatementStoreMapping"];
+            mappingComplete: boolean;
+            rows?: components["schemas"]["MkassaStatementRow"][];
+        };
+        MkassaStatementRow: {
+            /** Format: int32 */
+            line: number;
+            operationId?: string;
+            /** Format: date-time */
+            at?: string;
+            /** Format: int32 */
+            amountSom?: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            /** @enum {string} */
+            result?: "MATCH" | "QUESTION" | "NOT_IN_TISH" | "ALREADY_MARKED" | "IMPORTED_BEFORE" | "SKIPPED";
+            /** Format: int64 */
+            appointmentId?: number;
+            candidates?: components["schemas"]["MkassaStatementCandidate"][];
+            reason?: string;
+        };
+        StatementStoreMapping: {
+            date?: string;
+            time?: string;
+            amount?: string;
+            status?: string;
+            operation?: string;
+            kind?: string;
+        };
+        MkassaStatementItem: {
+            operationId?: string;
+            /** Format: date-time */
+            operationAt?: string;
+            /** Format: int32 */
+            amountSom?: number;
+            /** Format: int64 */
+            appointmentId?: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+        };
+        StatementControllerApply: {
+            items?: components["schemas"]["MkassaStatementItem"][];
+        };
+        MkassaStatementApplied: {
+            /** Format: int32 */
+            booked: number;
+            skipped?: components["schemas"]["MkassaStatementSkipped"][];
+        };
+        MkassaStatementSkipped: {
+            operationId?: string;
+            reason?: string;
+        };
         CashDayControllerDay: {
             /** Format: date */
             day?: string;
@@ -17347,6 +17566,21 @@ export interface components {
             lang: "RU" | "KY";
             auto: boolean;
         };
+        AssistChatPress: {
+            data: string;
+        };
+        AssistChatAnswered: {
+            handled: boolean;
+            text?: string;
+            rows: components["schemas"]["AssistChatChatButton"][][];
+            keepButtons: boolean;
+        };
+        AssistChatChatButton: {
+            text: string;
+            data?: string;
+            link?: string;
+            url?: string;
+        };
         AssistDraftRequest: {
             token: string;
         };
@@ -17367,6 +17601,9 @@ export interface components {
             durationMinutes?: number;
             /** Format: date-time */
             startAt?: string;
+        };
+        AssistChatQuestion: {
+            text: string;
         };
         AppointmentRequestsCreate: {
             /** Format: int64 */
@@ -17716,6 +17953,8 @@ export interface components {
             discount?: components["schemas"]["AppointmentPaymentsDiscountDraft"];
             /** Format: int32 */
             otherDebtsSom?: number;
+            /** @enum {string} */
+            via?: "MKASSA" | "BANK";
         };
         AppointmentPaymentsDiscountDraft: {
             /** Format: int32 */
@@ -17744,6 +17983,8 @@ export interface components {
             amountSom?: number;
             /** @enum {string} */
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            /** @enum {string} */
+            via?: "MKASSA" | "BANK";
         };
         AppointmentControllerBill: {
             /** Format: int32 */
@@ -21476,6 +21717,8 @@ export interface components {
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
             /** Format: date-time */
             paidAt?: string;
+            /** @enum {string} */
+            via?: "MKASSA" | "BANK";
         };
         PayQrServicePayQrView: {
             /** Format: int32 */
@@ -21487,6 +21730,8 @@ export interface components {
             doctorName?: string;
             /** Format: date */
             visitDate?: string;
+            /** Format: int64 */
+            bankPaymentId?: number;
         };
         GoodsServiceGoods: {
             /** Format: int64 */
@@ -21518,6 +21763,21 @@ export interface components {
             date: string;
             offer: boolean;
             canSend: boolean;
+        };
+        AcquiringServiceBankPaymentView: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status?: "WAITING" | "PAID" | "MISMATCH" | "EXPIRED";
+            /** Format: int32 */
+            amountSom: number;
+            /** Format: int32 */
+            paidSom?: number;
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            paidAt?: string;
         };
         WeekStats: {
             /** Format: date */
@@ -27227,6 +27487,94 @@ export interface operations {
             };
         };
     };
+    view_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcquiringServiceBankView"];
+                };
+            };
+        };
+    };
+    connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankControllerConnect"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcquiringServiceBankView"];
+                };
+            };
+        };
+    };
+    disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcquiringServiceBankView"];
+                };
+            };
+        };
+    };
+    mkassa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankControllerMkassa"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcquiringServiceBankView"];
+                };
+            };
+        };
+    };
     clinicBankQr: {
         parameters: {
             query?: never;
@@ -28649,7 +28997,7 @@ export interface operations {
             };
         };
     };
-    view_4: {
+    view_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -32843,7 +33191,7 @@ export interface operations {
             };
         };
     };
-    view_5: {
+    view_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -35408,7 +35756,7 @@ export interface operations {
             };
         };
     };
-    disconnect: {
+    disconnect_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -36083,6 +36431,64 @@ export interface operations {
             };
         };
     };
+    preview_8: {
+        parameters: {
+            query?: {
+                dateColumn?: string;
+                timeColumn?: string;
+                amountColumn?: string;
+                statusColumn?: string;
+                operationColumn?: string;
+                kindColumn?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MkassaStatementPreview"];
+                };
+            };
+        };
+    };
+    apply_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatementControllerApply"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MkassaStatementApplied"];
+                };
+            };
+        };
+    };
     reopen_1: {
         parameters: {
             query?: never;
@@ -36347,6 +36753,55 @@ export interface operations {
             };
         };
     };
+    receive_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+                clinicId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    press: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistChatPress"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistChatAnswered"];
+                };
+            };
+        };
+    };
     draft_4: {
         parameters: {
             query?: never;
@@ -36367,6 +36822,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistDraft"];
+                };
+            };
+        };
+    };
+    chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistChatAnswered"];
                 };
             };
         };
@@ -36472,7 +36951,7 @@ export interface operations {
             };
         };
     };
-    preview_8: {
+    preview_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -36776,7 +37255,7 @@ export interface operations {
             };
         };
     };
-    preview_9: {
+    preview_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -37326,7 +37805,7 @@ export interface operations {
             };
         };
     };
-    apply_7: {
+    apply_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -37448,7 +37927,7 @@ export interface operations {
             };
         };
     };
-    view_6: {
+    view_7: {
         parameters: {
             query: {
                 month: string;
@@ -39186,7 +39665,7 @@ export interface operations {
             };
         };
     };
-    view_7: {
+    view_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -40982,7 +41461,7 @@ export interface operations {
             };
         };
     };
-    view_8: {
+    view_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -41686,7 +42165,7 @@ export interface operations {
             };
         };
     };
-    view_9: {
+    view_10: {
         parameters: {
             query: {
                 month: string;
@@ -42144,7 +42623,7 @@ export interface operations {
             };
         };
     };
-    view_10: {
+    view_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -42703,7 +43182,7 @@ export interface operations {
             };
         };
     };
-    view_11: {
+    view_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -42812,6 +43291,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BraveCertificatesCertificate"];
+                };
+            };
+        };
+    };
+    payment_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcquiringServiceBankPaymentView"];
                 };
             };
         };

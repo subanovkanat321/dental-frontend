@@ -14,7 +14,7 @@ type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
 type Method = NonNullable<Schemas['FamilyMoneyControllerPay']['method']>
 
-const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта']]
+const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта (терминал)']]
 
 function errorText(e: ApiError | null): string | null {
   return e ? Object.values(e.fieldErrors)[0] ?? e.message : null

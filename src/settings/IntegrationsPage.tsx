@@ -5,6 +5,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { P } from '../layout/subIconPaths'
 import { openMine } from '../lib/route'
 import { isAssistant } from '../lib/roles'
+import { useClinicBank, type ClinicBank } from '../lib/bank'
 import { useClinicWhatsApp, type ClinicWhatsApp } from '../lib/whatsapp'
 import { SubHeader } from './SubHeader'
 import './integrations.css'
@@ -98,6 +99,7 @@ function useRows(me: Me): Row[] {
     queryFn: () => unwrap(api.GET('/api/clinic/whatsapp/mine')),
     enabled: doctor && !admin,
   })
+  const bank = useClinicBank(admin)
   const calendar = useQuery({ queryKey: ['calendar-feed'], queryFn: () => unwrap(api.GET('/api/calendar-feed')), enabled: doctor })
 
   const state = <T,>(q: { isPending: boolean; data?: T }, on: (d: T) => boolean): Status =>
@@ -114,6 +116,10 @@ function useRows(me: Me): Row[] {
     rows.push({
       key: 'whatsapp', title: 'WhatsApp', icon: P.whatsapp, tone: 'cash', href: '#/settings/integrations/whatsapp',
       status: state(clinicWa, waOn), hint: waHint(wa),
+    })
+    rows.push({
+      key: 'bank', title: 'Банк: оплата по QR', icon: P.card, tone: 'finance', href: '#/settings/integrations/bank',
+      status: state(bank, (d) => d.working || d.mkassa), hint: bankHint(bank.data),
     })
   } else if (myWa.data && (myWa.data.mode === 'DOCTORS' || myWa.data.connected)) {
     // Клиника на одном номере — у врача своего WhatsApp нет, и строки нет (как «Мой WhatsApp» в профиле)
@@ -140,6 +146,12 @@ function useRows(me: Me): Row[] {
     )
   }
   return rows
+}
+
+function bankHint(d: ClinicBank | undefined): string {
+  if (d?.working) return `${d.providerName}: оплата по QR приходит в Tish сама`
+  if (d?.mkassa) return 'MKassa: кнопки в оплате и сверка с выпиской в «Кассе»'
+  return 'MKassa или банк с API — оплата по QR сама в кассе'
 }
 
 /** Подключён ли WhatsApp клиники — как его экран: номер клиники работает или (режим «у каждого врача») работает хоть один номер врача. */

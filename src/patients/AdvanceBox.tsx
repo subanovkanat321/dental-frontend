@@ -13,7 +13,7 @@ type Me = Schemas['BookingViewsMe']
 type Entry = Schemas['AdvancesEntry']
 type Method = 'CASH' | 'TRANSFER' | 'CARD'
 
-const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта']]
+const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта (терминал)']]
 const METHOD_TEXT: Record<string, string> = { CASH: 'наличными', TRANSFER: 'переводом', CARD: 'картой' }
 
 /** «Айгуль С.» → «Айгуль» — имя на сертификате (на листе можно поправить). */

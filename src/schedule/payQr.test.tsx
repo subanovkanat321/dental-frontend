@@ -87,3 +87,46 @@ test('QR банка не добавлен или нечего платить —
   expect(await within(panel).findByRole('button', { name: /Принять оплату/ })).toBeInTheDocument()
   expect(within(panel).queryByRole('button', { name: /QR на оплату/ })).not.toBeInTheDocument()
 })
+
+test('банк подключён: QR создаёт банк, карточка ждёт оплату и сама показывает «Оплата пришла»', async () => {
+  backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1, servicesTotalSom: 5000 }), {})
+  let status: Schemas['AcquiringServiceBankPaymentView']['status'] = 'WAITING'
+  server.use(
+    http.get('*/api/clinic/bank', () => HttpResponse.json({ connected: true, working: true, provider: 'sandbox', providerName: 'Тестовый банк',
+      keyPresent: true, mkassa: false, providers: [] } satisfies Schemas['AcquiringServiceBankView'])),
+    http.get('*/api/appointments/:id/pay-qr', () => HttpResponse.json({
+      amountSom: 5000, qr: 'https://sandbox.bank.invalid/pay#ab12/5000', bankName: 'Тестовый банк', recipient: 'Стоматология «Тест»',
+      clinicName: 'Стоматология «Тест»', visitDate: '2026-12-10', bankPaymentId: 7,
+    } satisfies Schemas['PayQrServicePayQrView'])),
+    http.get('*/api/appointments/:id/bank-payment', () => HttpResponse.json({
+      id: 7, status, amountSom: 5000, paidSom: status === 'PAID' ? 5000 : undefined, createdAt: '2026-12-10T04:00:00Z',
+    } satisfies Schemas['AcquiringServiceBankPaymentView'])),
+  )
+  renderApp()
+  const panel = await card()
+  // QR клиники не добавлен, но банк подключён — кнопка есть
+  await userEvent.click(await within(panel).findByRole('button', { name: /QR на оплату/ }))
+  const sheet = await screen.findByRole('dialog', { name: 'QR на оплату' })
+  expect(await within(sheet).findByRole('status')).toHaveTextContent('Ждём оплату')
+  expect(within(sheet).queryByRole('button', { name: '✅ Оплатил — отметить' })).not.toBeInTheDocument()
+  status = 'PAID'
+  expect(await within(sheet).findByText(/Оплата пришла/, {}, { timeout: 6000 })).toBeInTheDocument()
+}, 15_000)
+
+test('«У нас MKassa»: «MKassa (QR)» в оплате — перевод с пометкой MKassa', async () => {
+  const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1, servicesTotalSom: 5000 }))
+  server.use(http.get('*/api/clinic/bank', () => HttpResponse.json({ connected: false, working: false, keyPresent: true, mkassa: true,
+    providers: [] } satisfies Schemas['AcquiringServiceBankView'])))
+  renderApp()
+  const panel = await card()
+  await userEvent.click(await within(panel).findByRole('button', { name: /QR на оплату/ }))
+  const sheet = await screen.findByRole('dialog', { name: 'QR на оплату' })
+  await userEvent.click(within(sheet).getByRole('button', { name: '✅ Оплатил — отметить' }))
+  const form = await within(panel).findByRole('form', { name: 'Оплата' })
+  expect(within(form).getByRole('button', { name: 'Карта (MKassa)' })).toBeInTheDocument()
+  expect(within(form).getByRole('button', { name: 'Карта (терминал)' })).toBeInTheDocument()
+  await userEvent.click(await within(form).findByRole('button', { name: 'MKassa (QR)' }))
+  await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату/ }))
+  expect(sent.at(-1)).toContain('"method":"TRANSFER"')
+  expect(sent.at(-1)).toContain('"via":"MKASSA"')
+})

@@ -74,7 +74,7 @@ test('приём состоялся — оплата: сумма из цены �
   const form = await openPay(panel)
   expect(within(form).getByLabelText('Сумма, сом')).toHaveValue(2500)
 
-  await userEvent.click(within(form).getByRole('button', { name: 'Карта' }))
+  await userEvent.click(within(form).getByRole('button', { name: 'Карта (терминал)' }))
   await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату/ }))
   expect(await within(panel).findByText(/^2\s500 сом/)).toHaveTextContent('карта')
   expect(sent).toEqual([{ path: 'payment', body: { amountSom: 2500, method: 'CARD' } }])

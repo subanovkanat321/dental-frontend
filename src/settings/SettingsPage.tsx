@@ -43,6 +43,7 @@ const IntegrationsPage = lazy(() => import('./IntegrationsPage').then((m) => ({ 
 const InstagramPage = lazy(() => import('./InstagramPage').then((m) => ({ default: m.InstagramPage })))
 const SiteWidgetPage = lazy(() => import('./SiteWidgetPage').then((m) => ({ default: m.SiteWidgetPage })))
 const ReferralPage = lazy(() => import('./ReferralPage').then((m) => ({ default: m.ReferralPage })))
+const BankPage = lazy(() => import('./BankPage').then((m) => ({ default: m.BankPage })))
 const WhatsAppPage = lazy(() => import('./WhatsAppPage').then((m) => ({ default: m.WhatsAppPage })))
 const CashbackPage = lazy(() => import('./CashbackPage').then((m) => ({ default: m.CashbackPage })))
 const OpinionSettingsPage = lazy(() => import('./OpinionSettingsPage').then((m) => ({ default: m.OpinionSettingsPage })))
@@ -95,6 +96,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   cashback: () => (_me, back) => <CashbackPage onBack={back} />,
   referral: () => (_me, back) => <ReferralPage onBack={back} />,
   whatsapp: () => (_me, back) => <WhatsAppPage onBack={back} />,
+  bank: () => (me, back) => <BankPage me={me} onBack={back} />,
   questions: (t) => clinic('questions', t),
   contract: () => (me, back) => <ContractTemplatePage me={me} onBack={back} />,
   memos: (t) => clinic('memos', t),

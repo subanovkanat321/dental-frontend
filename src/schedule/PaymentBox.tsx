@@ -32,15 +32,27 @@ import { prefillDraft, sameDraft, useBirthdayOffer } from '../patients/birthdayG
 import { biggestCandidate, useReferralOffers, type Candidate } from '../refer/referral'
 import { NoStackNote, ReferralNote } from '../refer/ReferralNote'
 import { PayQrButton } from './PayQr'
+import { useClinicBank } from '../lib/bank'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
 type Method = NonNullable<Schemas['AppointmentControllerPayment']['method']>
 type Entry = Schemas['PaymentQueryEntry']
 
-const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта']]
+const METHODS: [Method, string][] = [['CASH', 'Наличные'], ['TRANSFER', 'Перевод (Mbank и др.)'], ['CARD', 'Карта (терминал)']]
 const METHOD_NAME: Record<Method, string> = { CASH: 'наличные', TRANSFER: 'перевод', CARD: 'карта', ADVANCE: 'с аванса' }
 const methodName = (m?: Method) => (m ? METHOD_NAME[m] : '')
+/** Платёж прошёл через MKassa или банк сообщил сам (V443) — приписка в истории оплат. */
+const viaName = (v?: Entry['via']) => (v === 'MKASSA' ? ' · MKassa' : v === 'BANK' ? ' · банк сам' : '')
+
+/**
+ * «У нас MKassa» (V443, «Настройки → Интеграции → MKassa»): быстрые кнопки «MKassa (QR)» и «Карта (MKassa)» — это
+ * обычные «Перевод» и «Карта», но в истории и кассе видно, что прошло через MKassa.
+ */
+type Mkassa = 'MKASSA_QR' | 'MKASSA_CARD'
+const MKASSA: [Mkassa, string][] = [['MKASSA_QR', 'MKassa (QR)'], ['MKASSA_CARD', 'Карта (MKassa)']]
+const mkassaMethod = (m: Mkassa): Method => (m === 'MKASSA_QR' ? 'TRANSFER' : 'CARD')
+const isMkassa = (x: string): x is Mkassa => x === 'MKASSA_QR' || x === 'MKASSA_CARD'
 
 /**
  * Сколько можно оплатить «С аванса» (V243) в этой форме: остаток аванса пациента (семьи) плюс то, что этот приём уже
@@ -156,6 +168,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
         {!installments && !refunded && <EditButton label="Изменить оплату" onClick={() => setView('edit')} />}
       </p>
       {a.paidSom === 0 && !allInDebt && a.freeComment && <p className="hint small payment-note">{a.freeComment}</p>}
+      {shown.length === 1 && shown[0]!.via && <p className="hint small payment-via">{shown[0]!.via === 'MKASSA' ? 'Через MKassa' : 'Банк сообщил об оплате сам'}</p>}
       {a.discount && (
         <p className="payment-discount" aria-label="Скидка">
           🏷 {discountText(a.discount)} · {reasonText(a.discount.reason)}{a.discount.comment ? ` — ${a.discount.comment}` : ''}
@@ -176,8 +189,8 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
         : (a.chargeSom ?? 0) > 0 && !fullyPaid ? <p className="tone-ok">✅ Оплачено полностью</p> : null}
       {shown.length > 1 && (
         <p className="hint payment-history">
-          {split ? shown.map((e) => `${methodName(e.method)} ${somText(e.amountSom)}`).join(' + ')
-            : shown.map((e) => `${e.paidAt ? shortDate(e.paidAt) : ''} — ${somText(e.amountSom)}, ${methodName(e.method)}`).join(' · ')}
+          {split ? shown.map((e) => `${methodName(e.method)} ${somText(e.amountSom)}${viaName(e.via)}`).join(' + ')
+            : shown.map((e) => `${e.paidAt ? shortDate(e.paidAt) : ''} — ${somText(e.amountSom)}, ${methodName(e.method)}${viaName(e.via)}`).join(' · ')}
         </p>
       )}
       {refunded && <Refunds a={a} />}
@@ -211,12 +224,15 @@ function EarningsGain({ a, me }: { a: Appointment; me: Me }) {
   return <p className="earn-gain">+{somText(gain)} {today ? 'к вашему дню' : 'к вашему заработку'}</p>
 }
 
-function MethodButtons({ value, onChange, label = 'Как заплатили', advance = 0 }: {
-  value: Method; onChange: (m: Method) => void; label?: string
+function MethodButtons({ value, onChange, label = 'Как заплатили', advance = 0, mkassa = false }: {
+  value: Method | Mkassa; onChange: (m: Method | Mkassa) => void; label?: string
   /** Остаток аванса: больше 0 — ещё кнопка «С аванса · …» */
   advance?: number
+  /** «У нас MKassa» — ещё «MKassa (QR)» и «Карта (MKassa)» */
+  mkassa?: boolean
 }) {
-  const options: [Method, string][] = advance > 0 ? [...METHODS, ['ADVANCE', `С аванса · ${somText(advance)}`]] : METHODS
+  const base: [Method | Mkassa, string][] = mkassa ? [...MKASSA, ...METHODS] : METHODS
+  const options: [Method | Mkassa, string][] = advance > 0 ? [...base, ['ADVANCE', `С аванса · ${somText(advance)}`]] : base
   return (
     <div className="segments wrap" role="group" aria-label={label}>
       {options.map(([code, name]) => (
@@ -367,8 +383,7 @@ function Unpaid({ a, onPay, primary, qr }: { a: Appointment; onPay?: () => void;
 }
 
 /** Как заплатил: один способ или «разными» — тогда сумма по каждому. */
-type How = Method | 'SPLIT'
-const HOW: [How, string][] = [...METHODS, ['SPLIT', 'Разными способами']]
+type How = Method | Mkassa | 'SPLIT'
 type Split = Record<Method, string>
 const NO_SPLIT: Split = { CASH: '', TRANSFER: '', CARD: '', ADVANCE: '' }
 const SPLIT_LABEL: Record<Method, string> = { CASH: 'Наличными, сом', TRANSFER: 'Переводом, сом', CARD: 'Картой, сом', ADVANCE: 'С аванса, сом' }
@@ -398,7 +413,10 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const advance = useAdvanceFor(a, me, spentHere)
   const splitMethods: [Method, string][] = advance > 0 || initialParts.some((e) => e.method === 'ADVANCE')
     ? [...METHODS, ['ADVANCE', 'С аванса']] : METHODS
-  const how3: [How, string][] = advance > 0 ? [...METHODS, ['ADVANCE', `С аванса · ${somText(advance)}`], ['SPLIT', 'Разными способами']] : HOW
+  const mkassa = Boolean(useClinicBank().data?.mkassa)
+  // MKassa — первыми: у таких клиник почти все безналичные идут через неё
+  const how3: [How, string][] = [...(mkassa ? MKASSA : []), ...METHODS,
+    ...(advance > 0 ? [['ADVANCE', `С аванса · ${somText(advance)}`] as [How, string]] : []), ['SPLIT', 'Разными способами']]
   const hadDebt = a.debtSom > 0
   // Со скидкой «стоимость» в форме — цена до скидки, к оплате — её посчитанный остаток
   // Услуги строками (шаг 5А): цена до скидки по умолчанию — сумма строк (цена × количество), её считает сервер
@@ -499,7 +517,8 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
       return
     }
     let parts: { amountSom: number; method: Method }[] | undefined
-    let method: Method = how === 'SPLIT' ? 'CASH' : how
+    let method: Method = how === 'SPLIT' ? 'CASH' : isMkassa(how) ? mkassaMethod(how) : how
+    const via = isMkassa(how) ? 'MKASSA' as const : undefined
     if (how === 'SPLIT' && !nothingNow) {
       parts = splitMethods.filter(([m]) => Number(split[m]) > 0).map(([m]) => ({ amountSom: Number(split[m]), method: m }))
       if (splitSum !== amount) {
@@ -528,7 +547,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
       // Всё в долг — денег не было: способ не отправляем (сервер его и не спросит)
       body: nothingNow ? { amountSom: 0, chargeSom: discount ? undefined : costNum, dueOn: due || undefined, ...withDiscount }
         : { amountSom: amount, method, chargeSom: charge, dueOn: !whole && due ? due : undefined, parts, ...withDiscount,
-          otherDebtsSom: othersNow || undefined },
+          otherDebtsSom: othersNow || undefined, via },
     })
   }
   const unmark = async () => {
@@ -725,7 +744,10 @@ function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me;
   const [amount, setAmount] = useState(String(a.debtSom))
   const [problem, setProblem] = useState('')
   // Прошлый платёж был с аванса, а он кончился — по умолчанию наличные
-  const [method, setMethod] = useState<Method>(initialMethod ?? (a.paymentMethod && a.paymentMethod !== 'ADVANCE' ? a.paymentMethod : 'CASH'))
+  const [choice, setMethod] = useState<Method | Mkassa>(initialMethod ?? (a.paymentMethod && a.paymentMethod !== 'ADVANCE' ? a.paymentMethod : 'CASH'))
+  const mkassa = Boolean(useClinicBank().data?.mkassa)
+  const method: Method = isMkassa(choice) ? mkassaMethod(choice) : choice
+  const via = isMkassa(choice) ? 'MKASSA' as const : undefined
   const sum = amount === '' ? null : Number(amount)
   const spreads = sum != null && sum > a.debtSom && otherSom > 0
   return (
@@ -737,7 +759,7 @@ function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me;
         return
       }
       if (spreads && a.patient) action.mutate({ kind: 'payDebts', patientId: a.patient.id, body: { amountSom: sum, method } })
-      else action.mutate({ kind: 'extra', body: { amountSom: sum ?? undefined, method } })
+      else action.mutate({ kind: 'extra', body: { amountSom: sum ?? undefined, method, via } })
     }}>
       <label className="field"><span>Доплата (долг {somText(a.debtSom)})</span>
         <input type="number" min={1} inputMode="numeric" aria-label="Доплата, сом" autoFocus
@@ -745,7 +767,7 @@ function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me;
       {otherSom > 0 && <p className="pay-other-debt" role="note">Ещё долг по другим визитам: <b className="num">{somText(otherSom)}</b></p>}
       <DebtSumChips debt={a.debtSom} total={total} value={amount} onPick={setAmount} />
       {spreads && <p className="pay-spread hint small" aria-label="Куда ляжет">{spreadText(spreadPlan(sum, a.debtSom, others))}</p>}
-      <MethodButtons value={method} onChange={setMethod} advance={advance} />
+      <MethodButtons value={choice} onChange={setMethod} advance={advance} mkassa={mkassa && !spreads} />
       {(problem || action.error) && <p className="error" role="alert">{problem || fieldError(action.error)}</p>}
       <button type="submit" className="btn primary" disabled={action.isPending}>
         {spreads ? `Принять ${somText(sum)}` : 'Сохранить доплату'}</button>
@@ -817,7 +839,7 @@ function RefundForm({ a, refundable, onCancel }: { a: Appointment; refundable: n
       <label className="field"><span>Сколько вернуть (можно до {somText(refundable)})</span>
         <input type="number" min={1} max={refundable} inputMode="numeric" aria-label="Сумма возврата, сом" autoFocus
           value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-      <MethodButtons value={method} onChange={setMethod} label="Как вернули" />
+      <MethodButtons value={method} onChange={(m) => { if (!isMkassa(m)) setMethod(m) }} label="Как вернули" />
       <label className="field"><span>Причина</span>
         <input type="text" maxLength={200} required placeholder="Отказался от коронки" value={reason}
           onChange={(e) => setReason(e.target.value)} /></label>

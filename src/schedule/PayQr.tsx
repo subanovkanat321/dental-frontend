@@ -1,5 +1,5 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Sheet } from '../layout/Sheet'
@@ -9,11 +9,14 @@ import { QrSvg } from '../lib/QrSvg'
 import { haptic, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { somText } from '../lib/time'
+import { useClinicBank } from '../lib/bank'
 import { hasPayQrAmount, useBankQr } from './payQrModel'
+import { refreshAppointmentData } from './useAppointmentAction'
 
 type Appointment = Schemas['AppointmentView']
 type View = Schemas['PayQrServicePayQrView']
 type Link = Schemas['PayQrServicePayQrLink']
+type BankPayment = Schemas['AcquiringServiceBankPaymentView']
 
 /**
  * «📱 QR на оплату» (2026-12-10): QR банка клиники уже с суммой, которую посчитал сервер, — пациент сканирует его
@@ -23,8 +26,10 @@ type Link = Schemas['PayQrServicePayQrLink']
  */
 export function PayQrButton({ a, onPaid, primary = false }: { a: Appointment; onPaid: () => void; primary?: boolean }) {
   const bank = useBankQr()
+  // Банк клиники с API (этап 2): QR создаёт банк — кнопка есть и без QR клиники
+  const live = useClinicBank()
   const [open, setOpen] = useState(false)
-  const ready = Boolean(bank.data?.link) || (bank.data?.doctorIds ?? []).includes(a.doctorId)
+  const ready = Boolean(bank.data?.link) || (bank.data?.doctorIds ?? []).includes(a.doctorId) || Boolean(live.data?.working)
   if (!ready || !hasPayQrAmount(a)) return null
   return (
     <>
@@ -66,8 +71,61 @@ function PayQrBody({ a, view, onPaid }: { a: Appointment; view: View; onPaid: ()
         <p className="hint small">Получатель: {[view.recipient, view.bankName].filter(Boolean).join(' · ')}
           {view.visitDate ? ` · приём ${dayMonth(view.visitDate)}` : ''}</p>
       )}
-      <button type="button" className="btn primary pay-qr-paid" onClick={onPaid}>✅ Оплатил — отметить</button>
+      {view.bankPaymentId != null
+        ? <BankStatus a={a} paymentId={view.bankPaymentId} onPaid={onPaid} />
+        : <button type="button" className="btn primary pay-qr-paid" onClick={onPaid}>✅ Оплатил — отметить</button>}
       <SendLink a={a} />
+    </div>
+  )
+}
+
+/** Как часто спрашивать «пришла ли оплата» и сколько ждать, пока окно открыто: банк обычно сообщает за секунды. */
+export const BANK_POLL_MS = 3_000
+const BANK_POLL_FOR_MS = 15 * 60_000
+
+/**
+ * QR создал банк клиники (этап 2) — он сам сообщит об оплате: «⏳ Ждём оплату…» → «✅ Оплата пришла» (оплата уже в
+ * карточке и кассе, отмечать не нужно). Спрашиваем раз в 3 секунды, только пока окно открыто, ждём оплату и не дольше
+ * 15 минут; дальше — «Отметить вручную», как с обычным QR.
+ */
+function BankStatus({ a, paymentId, onPaid }: { a: Appointment; paymentId: number; onPaid: () => void }) {
+  const client = useQueryClient()
+  const [since] = useState(() => Date.now())
+  // 15 минут без ответа банка — перестаём спрашивать и пишем «Оплаты не видно» (таймер, а не Date.now() при отрисовке)
+  const [timedOut, setTimedOut] = useState(false)
+  useEffect(() => {
+    const t = window.setTimeout(() => setTimedOut(true), BANK_POLL_FOR_MS)
+    return () => window.clearTimeout(t)
+  }, [])
+  const status = useQuery<BankPayment, ApiError>({
+    queryKey: ['bank-payment', a.id, paymentId],
+    queryFn: () => unwrap(api.GET('/api/appointments/{id}/bank-payment', { params: { path: { id: a.id } } })),
+    refetchInterval: (q) => (q.state.data?.status === 'WAITING' || !q.state.data) && Date.now() - since < BANK_POLL_FOR_MS
+      ? BANK_POLL_MS : false,
+  })
+  const state = status.data?.id === paymentId ? status.data.status : 'WAITING'
+  // Пришла — карточка, день и касса перечитываются сами
+  useEffect(() => {
+    if (state !== 'PAID') return
+    haptic('success')
+    refreshAppointmentData(client, ['payments', 'appointment'])
+  }, [state, client])
+  if (state === 'PAID') {
+    return <p className="pay-bank-state ok" role="status">✅ Оплата пришла — уже в карточке и кассе</p>
+  }
+  if (state === 'MISMATCH') {
+    return (
+      <div className="pay-bank-state warn" role="status">
+        <p>⚠️ {status.data?.note ?? 'Оплата пришла, но не сошлась — проверьте'}</p>
+        <button type="button" className="btn" onClick={onPaid}>Отметить вручную</button>
+      </div>
+    )
+  }
+  const late = state === 'EXPIRED' || timedOut
+  return (
+    <div className="pay-bank-state wait" role="status">
+      <p>{late ? 'Оплаты не видно — проверьте в приложении банка' : <><Spinner /> Ждём оплату… банк сообщит сам</>}</p>
+      <button type="button" className="link" onClick={onPaid}>Оплатил другим способом — отметить вручную</button>
     </div>
   )
 }

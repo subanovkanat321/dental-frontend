@@ -89,7 +89,7 @@ test('вкладки — по тем же правам, что на страни
   expect(titles('settings', 'attract', doctor)).toEqual(['sources', 'promo'])
   // «Интеграции» (2026-12-12): врачу — список, Instagram, сайт и карты; WhatsApp клиники — руководителю
   expect(titles('settings', 'integrations', doctor)).toEqual(['overview', 'instagram', 'site-widget', 'maps'])
-  expect(titles('settings', 'integrations', me)).toEqual(['overview', 'whatsapp', 'instagram', 'site-widget', 'maps'])
+  expect(titles('settings', 'integrations', me)).toEqual(['overview', 'whatsapp', 'bank', 'instagram', 'site-widget', 'maps'])
   expect(titles('settings', 'messages', doctor)).toEqual([])
   // Ассистенту: у «Привлечения» одна вкладка — раскрывать нечего; «Позвать снова» у него нет (у него «Профосмотр»)
   const assistant: typeof me = { ...me, admin: false, doctorId: undefined, assistantOf: [1] }
