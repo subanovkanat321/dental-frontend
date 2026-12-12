@@ -142,11 +142,22 @@ function useHidden(): boolean {
   return hidden
 }
 
+/** Цветов слайдов (tone-0…tone-5 в carousel.css): соседние слайды — разного цвета, как баннеры банка. */
+export const TONES = 6
+
+/** Мышиные события и фокус, пришедшие сразу после касания, — эмуляция браузера, а не мышь и не клавиатура (мс). */
+const AFTER_TOUCH = 800
+
 /**
  * Сама карусель — по образцу WAI-ARIA «Carousel»: `aria-roledescription="карусель"`, слайд — группа «3 из 12», пока
- * листается сама — живой области нет (читалка не перебивает), на паузе — `polite`. Сама листает каждые {@link SLIDE_MS};
- * пауза — мышь над ней, фокус внутри, палец на экране, вкладка скрыта; кнопка «⏸» останавливает совсем. «Уменьшение
- * движения» — не листает сама, только стрелками, точками и свайпом. ←/→ с клавиатуры — когда фокус внутри.
+ * листается сама — живой области нет (читалка не перебивает), на паузе — `polite`. Сама листает каждые {@link SLIDE_MS}
+ * и при «уменьшении движения» (на iPhone оно часто включено — тогда без анимации сдвига); пауза — мышь над ней, фокус с
+ * клавиатуры внутри, палец на экране, вкладка скрыта; кнопка «❚❚» останавливает совсем. ←/→ с клавиатуры — когда
+ * фокус внутри. Справа выглядывает край следующего слайда — видно, что баннеров несколько; нажатие на край — дальше.
+ *
+ * 2026-12-12, владелец: «почему сам не меняется?» — на iPhone касание слайда рождает эмулированный `mouseenter` (и фокус
+ * кнопки), а `mouseleave` не приходит, пока не коснуться другого места: «мышь над каруселью» залипала навсегда. Теперь
+ * мышь и фокус сразу после касания ({@link AFTER_TOUCH}) не считаются.
  */
 export function Carousel({ slides, label, compact, onOpen, ms = SLIDE_MS }: {
   slides: PromoSlide[]
@@ -166,10 +177,13 @@ export function Carousel({ slides, label, compact, onOpen, ms = SLIDE_MS }: {
   const hidden = useHidden()
   const touch = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
+  const touchedAt = useRef(-Infinity)
+  const fromTouch = () => Date.now() - touchedAt.current < AFTER_TOUCH
   const found = slides.findIndex((s) => s.key === at)
   const i = found >= 0 ? found : 0
   const slide = slides[i]!
-  const auto = n > 1 && !reduced && !stopped
+  const next = n > 1 ? slides[(i + 1) % n]! : null
+  const auto = n > 1 && !stopped
   const running = auto && !hover && !focus && !touching && !hidden
 
   useEffect(() => {
@@ -185,8 +199,8 @@ export function Carousel({ slides, label, compact, onOpen, ms = SLIDE_MS }: {
 
   return (
     <section className={compact ? 'promo compact' : 'promo'} aria-roledescription="карусель" aria-label={label}
-      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      onFocus={() => setFocus(true)} onBlur={onBlur}
+      onMouseEnter={() => { if (!fromTouch()) setHover(true) }} onMouseLeave={() => setHover(false)}
+      onFocus={() => { if (!fromTouch()) setFocus(true) }} onBlur={onBlur}
       onKeyDown={(e) => {
         if (n < 2) return
         if (e.key === 'ArrowRight') { e.preventDefault(); go(1) } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) }
@@ -195,12 +209,15 @@ export function Carousel({ slides, label, compact, onOpen, ms = SLIDE_MS }: {
         const t = e.touches[0]
         if (t) touch.current = { x: t.clientX, y: t.clientY }
         swiped.current = false
+        touchedAt.current = Date.now()
+        setHover(false)
         setTouching(true)
       }}
       onTouchEnd={(e) => {
         const t = e.changedTouches[0]
         const from = touch.current
         touch.current = null
+        touchedAt.current = Date.now()
         setTouching(false)
         if (!t || !from || n < 2) return
         const dx = t.clientX - from.x
@@ -210,49 +227,66 @@ export function Carousel({ slides, label, compact, onOpen, ms = SLIDE_MS }: {
         }
       }}
       onTouchCancel={() => { touch.current = null; setTouching(false) }}>
-      <div className="promo-live" aria-live={running ? 'off' : 'polite'}>
-        <div className="promo-slide-wrap" role="group" aria-roledescription="слайд" aria-label={`${i + 1} из ${n}`}>
-          <button type="button" key={slide.key} className={`promo-slide kind-${slide.kind}`}
-            onClick={() => {
-              if (swiped.current) { swiped.current = false; return }
-              onOpen(slide)
-            }}>
-            <span className="promo-text">
-              <span className="promo-label">{slide.label}{slide.fresh && <span className="promo-new"> · новое</span>}</span>
-              <span className="promo-title">{slide.title}</span>
-              {slide.accent && <span className="promo-accent">{slide.accent}</span>}
-            </span>
-            <span className="promo-art" aria-hidden="true">{slide.art}</span>
-            <span className="sr-only">. {slide.cta}</span>
-          </button>
-        </div>
-      </div>
-      {n > 1 && (
-        <div className="promo-controls">
-          {n <= MAX_DOTS
-            ? (
-              <span className="promo-dots">
-                {slides.map((s, k) => (
-                  <button key={s.key} type="button" className={k === i ? 'promo-dot on' : 'promo-dot'} aria-current={k === i ? 'true' : undefined}
-                    aria-label={`Слайд ${k + 1}: ${s.title}`} onClick={() => setAt(s.key)}><span /></button>
-                ))}
-              </span>
-              )
-            : <span className="promo-count" aria-hidden="true">{i + 1} / {n}</span>}
-          {!reduced && (
-            <button type="button" className="promo-pause" aria-pressed={stopped}
-              aria-label={stopped ? 'Листать самим' : 'Остановить листание'} onClick={() => setStopped((s) => !s)}>
-              {stopped ? '▶' : '❚❚'}
-            </button>
+      <div className="promo-track">
+        <div className="promo-main">
+          <div className="promo-live" aria-live={running ? 'off' : 'polite'}>
+            <div className="promo-slide-wrap" role="group" aria-roledescription="слайд" aria-label={`${i + 1} из ${n}`}>
+              <button type="button" key={slide.key} className={`promo-slide kind-${slide.kind} tone-${i % TONES}${reduced ? '' : ' moving'}`}
+                onClick={() => {
+                  if (swiped.current) { swiped.current = false; return }
+                  onOpen(slide)
+                }}>
+                <SlideBody slide={slide} />
+                <span className="sr-only">. {slide.cta}</span>
+              </button>
+            </div>
+          </div>
+          {n > 1 && (
+            <div className="promo-controls">
+              {n <= MAX_DOTS
+                ? (
+                  <span className="promo-dots">
+                    {slides.map((s, k) => (
+                      <button key={s.key} type="button" className={k === i ? 'promo-dot on' : 'promo-dot'} aria-current={k === i ? 'true' : undefined}
+                        aria-label={`Слайд ${k + 1}: ${s.title}`} onClick={() => setAt(s.key)}><span /></button>
+                    ))}
+                  </span>
+                  )
+                : <span className="promo-count" aria-hidden="true">{i + 1} / {n}</span>}
+              <button type="button" className="promo-pause" aria-pressed={stopped}
+                aria-label={stopped ? 'Листать самим' : 'Остановить листание'} onClick={() => setStopped((s) => !s)}>
+                {stopped ? '▶' : '❚❚'}
+              </button>
+            </div>
+          )}
+          {n > 1 && (
+            <>
+              <button type="button" className="promo-arrow prev" aria-label="Предыдущий слайд" onClick={() => go(-1)}>‹</button>
+              <button type="button" className="promo-arrow next" aria-label="Следующий слайд" onClick={() => go(1)}>›</button>
+            </>
           )}
         </div>
-      )}
-      {n > 1 && (
-        <>
-          <button type="button" className="promo-arrow prev" aria-label="Предыдущий слайд" onClick={() => go(-1)}>‹</button>
-          <button type="button" className="promo-arrow next" aria-label="Следующий слайд" onClick={() => go(1)}>›</button>
-        </>
-      )}
+        {/* Край следующего слайда: для глаз и пальца; читалкам и Tab — стрелка «Следующий слайд» */}
+        {next && (
+          <div key={next.key} className={`promo-peek promo-slide kind-${next.kind} tone-${((i + 1) % n) % TONES}`} aria-hidden="true"
+            onClick={() => go(1)}>
+            <SlideBody slide={next} />
+          </div>
+        )}
+      </div>
     </section>
+  )
+}
+
+function SlideBody({ slide }: { slide: PromoSlide }) {
+  return (
+    <>
+      <span className="promo-text">
+        <span className="promo-label">{slide.label}{slide.fresh && <span className="promo-new"> · новое</span>}</span>
+        <span className="promo-title">{slide.title}</span>
+        {slide.accent && <span className="promo-accent">{slide.accent}</span>}
+      </span>
+      <span className="promo-art" aria-hidden="true">{slide.art}</span>
+    </>
   )
 }

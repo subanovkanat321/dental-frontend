@@ -118,16 +118,39 @@ test('фокус внутри — пауза; ←/→ и точки листаю
   expect(screen.getByRole('button', { name: 'Слайд 2: Второй' })).toHaveAttribute('aria-current', 'true')
 })
 
-test('«уменьшение движения» — сама не листает и кнопки паузы нет; стрелки работают', () => {
+test('«уменьшение движения» (часто включено на iPhone) — листает сама, без анимации сдвига; пауза есть', () => {
   phone(true)
   vi.useFakeTimers()
   render(<Carousel slides={SLIDES} label="Новости и советы" onOpen={() => {}} />)
-  act(() => { vi.advanceTimersByTime(SLIDE_MS * 3) })
-  expect(shown()).toBe('1 из 3')
-  expect(live()).toBe('polite')
-  expect(screen.queryByRole('button', { name: 'Остановить листание' })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Следующий слайд' }))
+  expect(document.querySelector('.promo-main .promo-slide')).not.toHaveClass('moving')
+  act(() => { vi.advanceTimersByTime(SLIDE_MS) })
   expect(shown()).toBe('2 из 3')
+  expect(screen.getByRole('button', { name: 'Остановить листание' })).toBeInTheDocument()
+})
+
+test('касание на iPhone: эмулированные mouseenter и фокус после него не ставят паузу навсегда', () => {
+  vi.useFakeTimers()
+  render(<Carousel slides={SLIDES} label="Новости и советы" onOpen={() => {}} />)
+  const region = screen.getByRole('region', { name: 'Новости и советы' })
+  const slide = screen.getByRole('button', { name: /^Совет.*Первый/ })
+  fireEvent.touchStart(region, { touches: [{ clientX: 200, clientY: 50 }] })
+  fireEvent.touchEnd(region, { changedTouches: [{ clientX: 200, clientY: 50 }] })
+  fireEvent.mouseEnter(region)
+  fireEvent.focus(slide)
+  act(() => { vi.advanceTimersByTime(SLIDE_MS) })
+  expect(shown()).toBe('2 из 3')
+})
+
+test('разные цвета подряд; край следующего слайда виден справа, нажатие на него — дальше', () => {
+  render(<Carousel slides={SLIDES} label="Новости и советы" onOpen={() => {}} />)
+  const peek = document.querySelector('.promo-peek')!
+  expect(document.querySelector('.promo-main .promo-slide')).toHaveClass('tone-0')
+  expect(peek).toHaveClass('tone-1')
+  expect(peek).toHaveAttribute('aria-hidden', 'true')
+  expect(peek).toHaveTextContent('Второй')
+  fireEvent.click(peek)
+  expect(shown()).toBe('2 из 3')
+  expect(document.querySelector('.promo-main .promo-slide')).toHaveClass('tone-1')
 })
 
 test('много слайдов — счёт «3 / 20» вместо точек', () => {
@@ -166,7 +189,7 @@ test('нажатие на новость — открывает её; прочи
   await waitForSlow(() => expect(box.querySelector('.promo-title')?.textContent).toBe('Склад: материалы и товары'))
   await userEvent.click(within(box).getByRole('button', { name: 'Предыдущий слайд' }))
   expect(box.querySelector('.promo-title')?.textContent).toBe('QR на оплату')
-  expect(box.querySelector('.promo-new')).toBeNull()
+  expect(box.querySelector('.promo-main .promo-new')).toBeNull()
   // В хранилище — только id новости (данных пациентов там нет)
   expect(localStorage.getItem('tish.storiesSeen')).toBe('{"news-g-2":"1"}')
 })

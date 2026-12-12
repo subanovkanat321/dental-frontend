@@ -1,15 +1,25 @@
 /* Карусель «Новости и советы» (NewsCarousel.tsx, 2026-12-12): широкая скруглённая карточка с градиентом по виду слайда,
    подпись, заголовок до двух строк, жёлтая строка-акцент, эмодзи справа; точки и пауза внизу слева, стрелки — мышью.
    Цвета — токены --promo-* (tokens.css, «Программа ярче»): слайд тёмный в обеих темах, текст белый. */
-.promo { position: relative; min-width: 0; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); isolation: isolate; }
+.promo { position: relative; min-width: 0; overflow: hidden; isolation: isolate; }
+/* Слайд уже ширины карусели — справа выглядывает край следующего (как у баннеров банка): видно, что их несколько */
+.promo-track { display: flex; gap: 8px; }
+.promo-main { position: relative; flex: 0 0 calc(100% - 30px); min-width: 0; border-radius: 20px; overflow: hidden; isolation: isolate; }
+.promo-peek { flex: 0 0 calc(100% - 30px); border-radius: 20px; overflow: hidden; pointer-events: auto; opacity: .85; }
+.promo-peek .promo-text, .promo-peek .promo-art { visibility: hidden; }
 .promo-live, .promo-slide-wrap { display: block; }
 .promo-slide { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 132px; padding: 16px 16px 34px 18px;
   border: 0; border-radius: 0; color: #FFFFFF; font: inherit; text-align: left; cursor: pointer;
-  background: linear-gradient(110deg, var(--promo-from) 0%, var(--promo-from) 30%, var(--promo-to) 100%);
-  animation: promo-in .28s ease-out; }
-.promo-slide.kind-news { --promo-from: var(--promo-news-from); --promo-to: var(--promo-news-to); }
-.promo-slide.kind-tip { --promo-from: var(--promo-tip-from); --promo-to: var(--promo-tip-to); }
-.promo-slide.kind-story { --promo-from: var(--promo-story-from); --promo-to: var(--promo-story-to); }
+  background: linear-gradient(110deg, var(--promo-from) 0%, var(--promo-from) 30%, var(--promo-to) 100%); }
+.promo-slide.moving { animation: promo-in .28s ease-out; }
+/* Цвет — по месту слайда (tone-N, NewsCarousel TONES), а не по виду: советов десятки, и все были бы одного цвета.
+   Вид слайда говорит подпись («Новость», «Совет», «Как сделать»). */
+.promo-slide.tone-0 { --promo-from: var(--promo-news-from); --promo-to: var(--promo-news-to); }
+.promo-slide.tone-1 { --promo-from: var(--promo-tip-from); --promo-to: var(--promo-tip-to); }
+.promo-slide.tone-2 { --promo-from: var(--promo-story-from); --promo-to: var(--promo-story-to); }
+.promo-slide.tone-3 { --promo-from: var(--promo-blue-from); --promo-to: var(--promo-blue-to); }
+.promo-slide.tone-4 { --promo-from: var(--promo-green-from); --promo-to: var(--promo-green-to); }
+.promo-slide.tone-5 { --promo-from: var(--promo-rose-from); --promo-to: var(--promo-rose-to); }
 /* Мягкий круг под картинкой — «иллюстрация», как на баннере банка */
 .promo-slide::after { content: ''; position: absolute; right: -28px; top: 50%; width: 150px; height: 150px; border-radius: 50%;
   background: radial-gradient(circle, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 70%); transform: translateY(-50%); z-index: 0; pointer-events: none; }
@@ -42,7 +52,9 @@
 @media (hover: none) { .promo-arrow { display: none; } }
 
 /* Компьютер (меню «Помощь»): ниже и мельче */
-.promo.compact { border-radius: 14px; box-shadow: none; }
+.promo.compact .promo-main, .promo.compact .promo-peek { border-radius: 14px; }
+.promo.compact .promo-main, .promo.compact .promo-peek { flex-basis: calc(100% - 22px); }
+.promo.compact .promo-track { gap: 6px; }
 .promo.compact .promo-slide { min-height: 104px; padding: 12px 14px 28px; }
 .promo.compact .promo-title { font-size: 1rem; }
 .promo.compact .promo-accent { font-size: .82rem; }
@@ -54,11 +66,11 @@
 
 @keyframes promo-in { from { opacity: .4; transform: translateX(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .promo-slide { animation: none; }
+  .promo-slide.moving { animation: none; }
   .promo-dot > span, .promo-arrow { transition: none; }
 }
 /* Тёмная тема: слайд и так тёмный — тонкая светлая рамка отделяет его от фона */
-:root[data-theme=dark] .promo::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); pointer-events: none; }
+:root[data-theme=dark] .promo-main::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); pointer-events: none; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .promo::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); pointer-events: none; }
+  :root:not([data-theme]) .promo-main::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); pointer-events: none; }
 }
