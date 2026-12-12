@@ -2884,6 +2884,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/pay/{token}/reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reported"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/logout": {
         parameters: {
             query?: never;
@@ -12132,6 +12148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/pay-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["dismissReport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12229,6 +12261,8 @@ export interface components {
             createdBy?: string;
             /** Format: int32 */
             refundedSom?: number;
+            /** Format: int32 */
+            payReportSom?: number;
         };
         FamiliesBooker: {
             fullName?: string;
@@ -15658,6 +15692,19 @@ export interface components {
             /** Format: int32 */
             discountSom?: number;
         };
+        PayRequisitesPage: {
+            clinicName?: string;
+            doctorName?: string;
+            details?: string;
+            /** Format: int32 */
+            amountSom?: number;
+            /** Format: date */
+            visitDate?: string;
+            bankQr?: string;
+            bankName?: string;
+            paid: boolean;
+            reported: boolean;
+        };
         ProblemDetail: {
             /** Format: uri */
             type?: string;
@@ -18435,18 +18482,6 @@ export interface components {
             /** Format: int32 */
             priceSom: number;
             unit?: string;
-        };
-        PayRequisitesPage: {
-            clinicName?: string;
-            doctorName?: string;
-            details?: string;
-            /** Format: int32 */
-            amountSom?: number;
-            /** Format: date */
-            visitDate?: string;
-            bankQr?: string;
-            bankName?: string;
-            paid: boolean;
         };
         TelegramLoginControllerStatus: {
             /** @enum {string} */
@@ -28793,6 +28828,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOffersPatientPlan"];
+                };
+            };
+        };
+    };
+    reported: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRequisitesPage"];
                 };
             };
         };
@@ -44193,6 +44250,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CashDaysView"];
                 };
+            };
+        };
+    };
+    dismissReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

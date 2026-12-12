@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
@@ -22,7 +23,7 @@ test('токен — только из /pay/<43 знака>', () => {
 test('/pay/<токен>: QR, клиника, врач и реквизиты — без пациента и суммы', async () => {
   window.history.replaceState(null, '', `/pay/${TOKEN}`)
   server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({
-    clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', details: 'MBANK 0555 123 456 (Айгерим С.)', paid: false,
+    clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', details: 'MBANK 0555 123 456 (Айгерим С.)', paid: false, reported: false,
   } satisfies Schemas['PayRequisitesPage'])))
   render(<PayPage />)
   expect(await screen.findByRole('heading', { name: 'QR для оплаты' })).toBeInTheDocument()
@@ -44,21 +45,116 @@ test('ссылка «QR на оплату»: сумма к оплате сейч
   window.history.replaceState(null, '', `/pay/${TOKEN}`)
   const qr = 'https://app.mbank.kg/qr/#000201010211520480215303417540650000063041234'
   server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({
-    clinicName: 'Стоматология «Тест»', amountSom: 5000, visitDate: '2026-12-10', bankQr: qr, bankName: 'MBank', paid: false,
+    clinicName: 'Стоматология «Тест»', amountSom: 5000, visitDate: '2026-12-10', bankQr: qr, bankName: 'MBank', paid: false, reported: false,
   } satisfies Schemas['PayRequisitesPage'])))
   render(<PayPage />)
   expect(await screen.findByRole('heading', { name: /К оплате: 5\s000 сом/ })).toBeInTheDocument()
   expect(screen.getByText('за приём 10.12')).toBeInTheDocument()
+  // Компьютер: QR крупно первым — его сканируют телефоном
   expect(await screen.findByRole('img', { name: /К оплате/ })).toHaveAttribute('data-link', qr)
-  expect(screen.getByRole('link', { name: 'Открыть в MBank' })).toHaveAttribute('href', qr)
+  expect(screen.getByText('Отсканируйте QR телефоном в приложении любого банка — сумма уже вписана.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Я оплатил\(а\)/ })).toBeInTheDocument()
 })
 
 test('ссылка «QR на оплату» после оплаты — «Оплачено», QR нет', async () => {
   window.history.replaceState(null, '', `/pay/${TOKEN}`)
   server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({
-    clinicName: 'Стоматология «Тест»', amountSom: 0, visitDate: '2026-12-10', paid: true,
+    clinicName: 'Стоматология «Тест»', amountSom: 0, visitDate: '2026-12-10', paid: true, reported: false,
   } satisfies Schemas['PayRequisitesPage'])))
   render(<PayPage />)
   expect(await screen.findByRole('heading', { name: '✅ Оплачено — спасибо!' })).toBeInTheDocument()
   expect(screen.queryByRole('img')).not.toBeInTheDocument()
+})
+
+const QR = 'https://app.mbank.kg/qr/#000201010211520480215303417540650000063041234'
+
+/** Телефон: (pointer: coarse) — пациент открыл ссылку на том же телефоне, где банк. */
+function asPhone() {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+}
+
+function duePage(extra: Partial<Schemas['PayRequisitesPage']> = {}): Schemas['PayRequisitesPage'] {
+  return {
+    clinicName: 'Стоматология «Тест»', amountSom: 5000, visitDate: '2026-12-10', bankQr: QR, bankName: 'MBank',
+    details: 'MBANK 0555 123 456 (Айгерим С.)', paid: false, reported: false, ...extra,
+  }
+}
+
+describe('телефон: оплатить без сканирования своего экрана', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('сумма → «Оплатить в MBank» → «Сохранить QR» → другой банк → реквизиты → QR свёрнут', async () => {
+    asPhone()
+    window.history.replaceState(null, '', `/pay/${TOKEN}`)
+    server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json(duePage())))
+    render(<PayPage />)
+    const bank = await screen.findByRole('link', { name: 'Оплатить в MBank' })
+    expect(bank).toHaveAttribute('href', QR)
+    const save = screen.getByRole('button', { name: /Сохранить QR в галерею/ })
+    const other = screen.getByText('У меня другой банк')
+    const show = screen.getByText('Показать QR')
+    // Порядок на экране: банк, сохранить, другой банк, QR
+    expect(bank.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(save.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(other.compareDocumentPosition(show) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // QR — внутри свёрнутого «Показать QR»
+    expect(show.closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByRole('button', { name: 'Скопировать сумму' })).toBeInTheDocument()
+    expect(within(other.closest('details') as HTMLElement).getByText(/значок галереи/)).toBeInTheDocument()
+  })
+
+  test('реквизиты: номер копируется одной кнопкой, сумма — цифрами', async () => {
+    asPhone()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    window.history.replaceState(null, '', `/pay/${TOKEN}`)
+    server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json(duePage())))
+    render(<PayPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Скопировать 0555 123 456' }))
+    expect(writeText).toHaveBeenCalledWith('0555123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Скопировать сумму' }))
+    expect(writeText).toHaveBeenLastCalledWith('5000')
+    expect(await screen.findAllByText('Скопировано')).not.toHaveLength(0)
+  })
+
+  test('«Я оплатил(а)» — клиника проверит; кнопки больше нет', async () => {
+    asPhone()
+    let reported = 0
+    window.history.replaceState(null, '', `/pay/${TOKEN}`)
+    server.use(
+      http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json(duePage())),
+      http.post(`*/web/pay/${TOKEN}/reported`, () => {
+        reported++
+        return HttpResponse.json(duePage({ reported: true }))
+      }),
+    )
+    render(<PayPage />)
+    await userEvent.click(await screen.findByRole('button', { name: /Я оплатил\(а\)/ }))
+    expect(await screen.findByText('✅ Спасибо! Клиника проверит перевод и отметит оплату.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Я оплатил\(а\)/ })).not.toBeInTheDocument()
+    expect(reported).toBe(1)
+  })
+
+  test('по-кыргызски: кнопки и шаги переведены', async () => {
+    asPhone()
+    window.history.replaceState(null, '', `/pay/${TOKEN}`)
+    server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json(duePage())))
+    render(<PayPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Кыргызча' }))
+    expect(screen.getByRole('link', { name: 'MBank аркылуу төлөө' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Мен төлөдүм/ })).toBeInTheDocument()
+    expect(screen.getByText('Менин башка банкым бар')).toBeInTheDocument()
+  })
+
+  test('QR без суммы из напоминания: кнопка банка — сумму ввести самому; «Я оплатил(а)» нет', async () => {
+    asPhone()
+    window.history.replaceState(null, '', `/pay/${TOKEN}`)
+    server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({
+      clinicName: 'Стоматология «Тест»', bankQr: QR, bankName: 'MBank', paid: false, reported: false,
+    } satisfies Schemas['PayRequisitesPage'])))
+    render(<PayPage />)
+    expect(await screen.findByRole('link', { name: 'Оплатить в MBank' })).toHaveAttribute('href', QR)
+    expect(screen.getByText('Откроется приложение MBank — введите сумму из сообщения клиники.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Я оплатил/ })).not.toBeInTheDocument()
+  })
 })

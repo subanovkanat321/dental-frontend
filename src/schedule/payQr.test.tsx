@@ -28,7 +28,7 @@ function backend(a: Appointment, bank: Partial<Schemas['PayRequisitesControllerC
       amountSom: 5000, qr: QR_5000, bankName: 'MBank', recipient: 'Стоматология Тест', clinicName: 'Стоматология «Тест»', visitDate: '2026-12-10',
     } satisfies Schemas['PayQrServicePayQrView'])),
     http.post('*/api/appointments/:id/pay-qr/link', () => HttpResponse.json({
-      url: 'https://tish.kg/pay/abc', text: 'Стоматология «Тест»: к оплате 5 000 сом за приём 10.12.\nОплатить по QR в приложении любого банка: https://tish.kg/pay/abc',
+      url: 'https://tish.kg/pay/abc', text: 'Стоматология «Тест»: к оплате 5 000 сом за приём 10.12.\nОплатить: https://tish.kg/pay/abc — откроется приложение банка',
       telegram: false,
     } satisfies Schemas['PayQrServicePayQrLink'])),
     http.post('*/api/appointments/:id/payment', async ({ request }) => {
@@ -129,4 +129,24 @@ test('«У нас MKassa»: «MKassa (QR)» в оплате — перевод �
   await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату/ }))
   expect(sent.at(-1)).toContain('"method":"TRANSFER"')
   expect(sent.at(-1)).toContain('"via":"MKASSA"')
+})
+
+test('«Пациент сообщил об оплате»: «✅ Подтвердить» — обычная оплата «Переводом», «Не пришло» снимает метку', async () => {
+  const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1, servicesTotalSom: 5000, payReportSom: 5000 }))
+  let dismissed = 0
+  server.use(http.delete('*/api/appointments/:id/pay-report', () => { dismissed++; return new HttpResponse(null, { status: 204 }) }))
+  renderApp()
+  const panel = await card()
+  const note = await within(panel).findByText(/Пациент сообщил об оплате/)
+  expect(note).toHaveTextContent(/5\s000 сом/)
+  await userEvent.click(within(panel).getByRole('button', { name: 'Не пришло' }))
+  expect(dismissed).toBe(1)
+
+  await userEvent.click(within(panel).getByRole('button', { name: '✅ Подтвердить' }))
+  const form = await within(panel).findByRole('form', { name: 'Оплата' })
+  expect(within(form).getByRole('button', { name: 'Перевод (Mbank и др.)' })).toHaveAttribute('aria-pressed', 'true')
+  // Пока форма открыта, метки нет — «Сохранить» и есть подтверждение
+  expect(within(panel).queryByText(/Пациент сообщил об оплате/)).not.toBeInTheDocument()
+  await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату/ }))
+  expect(sent.at(-1)).toContain('"method":"TRANSFER"')
 })

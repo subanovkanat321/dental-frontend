@@ -74,7 +74,7 @@ type View = PayView
  *   «разными способами»); «Снять отметку оплаты» — отдельной кнопкой.
  * После ответа сервера карточка пересоздаёт блок (ключ — версия приёма), он открывается в нужном виде.
  */
-export function PaymentBox({ appointment: a, me, open, mainOutside = false, quiet = false, onView }: {
+export function PaymentBox({ appointment: a, me, open, mainOutside = false, quiet = false, viaTransfer = false, onView }: {
   appointment: Appointment
   me: Me
   /** Открыть сразу форму: нажали «Принять оплату» / «Принять доплату» в нижней панели телефона */
@@ -83,6 +83,8 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   mainOutside?: boolean
   /** Главное действие карточки другое («Записать на следующий визит») — здесь залитых кнопок нет */
   quiet?: boolean
+  /** «✅ Подтвердить» у «Пациент сообщил об оплате»: форма сразу со способом «Перевод», как после окна QR */
+  viaTransfer?: boolean
   /** Открыли или закрыли форму — карточка прячет нижнюю «Принять оплату», пока форма открыта */
   onView?: (view: PayView) => void
 }) {
@@ -93,7 +95,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   const [prefill, setPrefill] = useState<number | undefined>()
   const setView = (v: View) => { setViewState(v); onView?.(v); if (v !== 'edit') setPrefill(undefined) }
   // «✅ Оплатил — отметить» в окне «QR на оплату»: та же форма оплаты (или доплаты), сразу со способом «Перевод»
-  const [viaQr, setViaQr] = useState(false)
+  const [viaQr, setViaQr] = useState(viaTransfer)
   const qrMethod: Method | undefined = viaQr ? 'TRANSFER' : undefined
   const qr = (primary = false) => (
     <PayQrButton a={a} primary={primary} onPaid={() => { setViaQr(true); setView(a.paidSom != null ? 'extra' : 'edit') }} />

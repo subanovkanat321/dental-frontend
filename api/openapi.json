@@ -8038,6 +8038,32 @@
         }
       }
     },
+    "/web/pay/{token}/reported" : {
+      "post" : {
+        "tags" : [ "pay-qr-controller" ],
+        "operationId" : "reported",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayRequisitesPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/logout" : {
       "post" : {
         "tags" : [ "web-auth-controller" ],
@@ -27730,6 +27756,26 @@
           }
         }
       }
+    },
+    "/api/appointments/{id}/pay-report" : {
+      "delete" : {
+        "tags" : [ "pay-qr-controller" ],
+        "operationId" : "dismissReport",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -27949,6 +27995,10 @@
             "type" : "string"
           },
           "refundedSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "payReportSom" : {
             "type" : "integer",
             "format" : "int32"
           }
@@ -36612,6 +36662,40 @@
         },
         "required" : [ "totalSom" ]
       },
+      "PayRequisitesPage" : {
+        "properties" : {
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "bankQr" : {
+            "type" : "string"
+          },
+          "bankName" : {
+            "type" : "string"
+          },
+          "paid" : {
+            "type" : "boolean"
+          },
+          "reported" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "paid", "reported" ]
+      },
       "ProblemDetail" : {
         "properties" : {
           "type" : {
@@ -43582,37 +43666,6 @@
           }
         },
         "required" : [ "priceSom", "service", "stage" ]
-      },
-      "PayRequisitesPage" : {
-        "properties" : {
-          "clinicName" : {
-            "type" : "string"
-          },
-          "doctorName" : {
-            "type" : "string"
-          },
-          "details" : {
-            "type" : "string"
-          },
-          "amountSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "visitDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "bankQr" : {
-            "type" : "string"
-          },
-          "bankName" : {
-            "type" : "string"
-          },
-          "paid" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "paid" ]
       },
       "TelegramLoginControllerStatus" : {
         "properties" : {

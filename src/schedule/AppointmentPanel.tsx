@@ -39,6 +39,7 @@ import { VisitTeeth } from './VisitTeeth'
 import { ReferralUpcoming } from '../refer/ReferralNote'
 import { DepositBox } from './DepositBox'
 import { useWaitlist } from '../api/settings'
+import { PayReportNote } from './PayReportNote'
 import { PaymentBox } from './PaymentBox'
 import { seesDebts, seesPatientDebts, usePatientDebts } from '../lib/debt'
 import { mainActionKind, type MainKind } from './mainAction'
@@ -352,8 +353,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const kind: MainKind | null = mainActionKind(a, { step, payPending, debt: thisDebt, canBook, canRemind: contacts.remindMain != null, waitsDoctor: desk })
   // Оплата: нижняя «Принять оплату» открывает форму в блоке (ключ — по деньгам приёма, как у самого блока);
   // пока форма открыта, нижней кнопки нет — её «Сохранить» и есть «Принять оплату»
-  const payKey = [a.id, a.version, a.paidSom, a.chargeSom, a.debtSom, a.dueOn, a.depositStatus].join('-')
-  const [payOpen, setPayOpen] = useState<{ at: string; view: 'edit' | 'extra' } | null>(null)
+  const payKey = [a.id, a.version, a.paidSom, a.chargeSom, a.debtSom, a.dueOn, a.depositStatus, a.payReportSom].join('-')
+  const [payOpen, setPayOpen] = useState<{ at: string; view: 'edit' | 'extra'; transfer?: boolean } | null>(null)
   const openNow = payOpen?.at === payKey ? payOpen.view : undefined
   const payMain = kind === 'pay' || kind === 'extra'
   // Врачу на приёме после «Приём состоялся», пока оплата не отмечена, — оплата сразу под статусом, клиническое ниже:
@@ -479,10 +480,16 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {payPending && earlierDebt > 0 && (
             <p className="appt-debt-hint tone-wait" role="status">🧾 У пациента долг {somText(earlierDebt)} за прошлые визиты — напомните при оплате.</p>
           )}
+          {/* Пациент нажал «Я оплатил(а)» на странице оплаты: сверить в банке и подтвердить — та же форма оплаты, «Перевод» */}
+          {seesMoney && openNow == null && (
+            <PayReportNote a={a} onConfirm={a.status === 'DONE'
+              ? () => setPayOpen({ at: payKey, view: a.paidSom != null ? 'extra' : 'edit', transfer: true })
+              : undefined} />
+          )}
           {a.status === 'DONE' && seesMoney && (
             <div ref={payRef} className="appt-pay appt-pay-anchor">
               <PaymentBox key={`${payKey}-${openNow ?? ''}`} appointment={a} me={me} open={openNow}
-                quiet={!payMain} />
+                viaTransfer={payOpen?.at === payKey && payOpen.transfer === true} quiet={!payMain || a.payReportSom != null} />
               {/* Товары (шаг 9Б): продажа щётки или ирригатора — отдельно от оплаты приёма; ассистент оплату не принимает.
                   Проданное — строками здесь; продать — «⋯ → Продать товар», форма — здесь же */}
               {!isAssistant(me) && <GoodsBox appointment={a} addLink={false} adding={selling} onAdding={setSelling} />}

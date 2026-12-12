@@ -246,6 +246,25 @@ body.site { overflow-x: clip; }
 .pay-page-qr { width: min(100%, 320px); aspect-ratio: 1; object-fit: contain; justify-self: center; background: #fff; border-radius: 12px; }
 .pay-page-qr-code { display: grid; padding: 12px; box-sizing: border-box; }
 .pay-page-qr-code svg { display: block; width: 100%; height: 100%; }
+/* Оплата по ссылке (2026-12-12): на телефоне сумма крупно → «Оплатить в <банк>» → «Сохранить QR» → «Другой банк» → реквизиты;
+   QR — под «Показать QR» (свой экран не отсканировать). На компьютере QR крупно первым. */
+.pay-due { gap: 14px; }
+.pay-due .pay-sum { font-family: var(--display); font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.pay-sum-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pay-sum-row .hint { margin: 0; }
+.pay-page .btn.small.pay-copy { min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: .9rem; }
+.pay-bank, .pay-save, .pay-report { display: grid; gap: 6px; }
+.pay-bank .hint, .pay-save .hint, .pay-report .hint { margin: 0; }
+.pay-page .pay-bank-btn { display: flex; align-items: center; min-height: 56px; font-size: 1.1rem; font-weight: 600; }
+.pay-page .pay-save-btn, .pay-page .pay-report-btn { display: flex; align-items: center; gap: 8px; min-height: 52px; font-size: 1.02rem; }
+.pay-more { border: 1px solid var(--separator); border-radius: 12px; padding: 0 14px; background: var(--card); }
+.pay-more > summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--link); }
+.pay-more[open] { padding-bottom: 14px; display: grid; gap: 8px; }
+.pay-more[open] > .pay-page-qr { margin-top: 4px; }
+.pay-other ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.pay-other .hint { margin: 0; }
+.pay-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pay-reported { padding: 12px 14px; border-radius: 12px; background: var(--ok-bg); color: var(--ok-ink); font-weight: 500; }
 /* Снимок пациенту (/x#…): картинка на всю ширину, «Скачать» — большой кнопкой под пальцем */
 .xray-image { display: block; border-radius: 12px; overflow: hidden; background: #111; }
 .xray-image img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; }

@@ -2589,6 +2589,11 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .pay-qr-screen .hint.small { margin: 0; max-width: 340px; overflow-wrap: anywhere; }
 .pay-qr-paid { justify-self: stretch; max-width: 360px; width: 100%; margin-top: 4px; }
 .pay-qr-screen > .btn.ghost { justify-self: center; }
+/* «Пациент сообщил об оплате» (V444): мягкая жёлтая плашка «проверьте» и две кнопки — «✅ Подтвердить» и «Не пришло» */
+.pay-report-note { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); }
+.pay-report-note p { margin: 0; }
+.pay-report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-report-actions .btn.ghost { color: var(--wait-ink); }
 .pay-qr-send { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .pay-qr-send > p { flex-basis: 100%; margin: 0; }
 .pay-qr-row { margin-bottom: 8px; }
