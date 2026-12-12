@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { me, openItem, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
 
 type Thread = Schemas['SupportTicketsThread']
 
@@ -51,7 +52,7 @@ test('вопрос — ответ бота; предупреждение о да
     http.get('*/api/support/tickets/9', () => HttpResponse.json(thread('Карточка приёма → «Принять доплату».'))),
   )
   const { user, panel } = await openChat()
-  expect(within(panel).getByText(/Не пишите имён, телефонов/)).toBeInTheDocument()
+  expect(within(panel).getByText(/в вопросах о Tish данных пациентов не пишите/)).toBeInTheDocument()
   expect(await within(panel).findByText('Осталось сегодня: 28')).toBeInTheDocument()
   await user.type(within(panel).getByRole('textbox', { name: 'Ваш вопрос' }), 'Как принять доплату?')
   await user.click(within(panel).getByRole('button', { name: 'Спросить' }))
@@ -161,4 +162,96 @@ test('по ссылке «Спросить помощника» (#/help/chat, «
   expect(within(screen.getByRole('main')).queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument()
   expect(within(chat).getByRole('textbox', { name: 'Ваш вопрос' })).toBeInTheDocument()
   expect(document.querySelector('.with-panel')).toBeNull()
+})
+
+describe('ассистент: рабочие вопросы — сначала ему, как в боте (2026-12-12)', () => {
+  type Answered = Schemas['AssistChatAnswered']
+
+  test('чип «Кто не подтвердил» — ответ ассистента с кнопками; техподдержку не зовём; «Открыть приём» — переход в приложении', async () => {
+    const asked: unknown[] = []
+    let support = 0
+    server.use(
+      http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+      http.post('*/api/support/chat', () => { support++; return HttpResponse.json(thread('—')) }),
+      http.post('*/api/assist/chat', async ({ request }) => {
+        asked.push(await request.json())
+        return HttpResponse.json({
+          handled: true, keepButtons: false,
+          text: '❓ Завтра не подтвердили: 1\n10:00 — Тестова А.',
+          rows: [[{ text: 'Открыть приём', link: 'appointment=5' }]],
+        } satisfies Answered)
+      }),
+    )
+    const { user, panel } = await openChat()
+    const chips = within(panel).getByRole('group', { name: 'Быстрые вопросы' })
+    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Расписание на сегодня', 'Кто не подтвердил', 'Свободные окна завтра'])
+    await user.click(within(chips).getByRole('button', { name: 'Кто не подтвердил' }))
+    expect(await within(panel).findByText(/Завтра не подтвердили: 1/)).toBeInTheDocument()
+    expect(asked).toEqual([{ text: 'Кто не подтвердил' }])
+    expect(support).toBe(0)
+    // Свой вопрос — тоже в разговоре; приветствие с чипами ушло
+    expect(within(panel).getByText('Кто не подтвердил')).toBeInTheDocument()
+    expect(within(panel).queryByRole('group', { name: 'Быстрые вопросы' })).not.toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: 'Открыть приём' }))
+    await waitForSlow(() => expect(screen.queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument())
+  })
+
+  test('«запиши …» — карточка; ничего не меняется до «✅ Да»; после ответа кнопки под карточкой убраны', async () => {
+    const pressed: unknown[] = []
+    server.use(
+      http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+      http.post('*/api/assist/chat', () => HttpResponse.json({
+        handled: true, keepButtons: false,
+        text: '📅 Записать?\n🦷 Пробный Б.\n⏰ пятница, 15:00–15:30',
+        rows: [[{ text: '✅ Да', data: 'as:tok_0123456789abcd:y' }], [{ text: '✏️ Изменить', link: 'assist=tok_0123456789abcd' }],
+          [{ text: '✖ Отмена', data: 'as:tok_0123456789abcd:n' }]],
+      } satisfies Answered)),
+      http.post('*/api/assist/press', async ({ request }) => {
+        pressed.push(await request.json())
+        return HttpResponse.json({ handled: true, keepButtons: false, text: '✅ Записал: Пробный Б., пятница, 15:00.', rows: [] } satisfies Answered)
+      }),
+    )
+    const { user, panel } = await openChat()
+    await user.type(within(panel).getByRole('textbox', { name: 'Ваш вопрос' }), 'запиши Бакыта Пробного на пятницу в 15')
+    await user.click(within(panel).getByRole('button', { name: 'Спросить' }))
+    expect(await within(panel).findByText(/📅 Записать\?/)).toBeInTheDocument()
+    expect(pressed).toEqual([])
+    const yes = within(panel).getByRole('button', { name: '✅ Да' })
+    expect(yes).toHaveClass('primary')
+    await user.click(yes)
+    expect(await within(panel).findByText('✅ Записал: Пробный Б., пятница, 15:00.')).toBeInTheDocument()
+    expect(pressed).toEqual([{ data: 'as:tok_0123456789abcd:y' }])
+    expect(within(panel).queryByRole('button', { name: '✅ Да' })).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: '✖ Отмена' })).not.toBeInTheDocument()
+    // «Новый вопрос» — разговор с начала, снова чипы
+    await user.click(within(panel).getByRole('button', { name: 'Новый вопрос' }))
+    expect(within(panel).getByRole('group', { name: 'Быстрые вопросы' })).toBeInTheDocument()
+  })
+
+  test('не его (handled: false) или ассистент недоступен — тот же текст помощнику техподдержки', async () => {
+    const bodies: unknown[] = []
+    let fail = false
+    server.use(
+      http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+      http.post('*/api/assist/chat', () => (fail
+        ? HttpResponse.json({ status: 409, detail: 'Демо' }, { status: 409, headers: { 'Content-Type': 'application/problem+json' } })
+        : HttpResponse.json({ handled: false, rows: [], keepButtons: false } satisfies Answered))),
+      http.post('*/api/support/chat', async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json(thread('Меню → Врачи → «Добавить».'))
+      }),
+      http.get('*/api/support/tickets/9', () => HttpResponse.json(thread('Меню → Врачи → «Добавить».'))),
+    )
+    const { user, panel } = await openChat()
+    await user.type(within(panel).getByRole('textbox', { name: 'Ваш вопрос' }), 'Как добавить врача?')
+    await user.click(within(panel).getByRole('button', { name: 'Спросить' }))
+    expect(await within(panel).findByText('Меню → Врачи → «Добавить».')).toBeInTheDocument()
+    expect(bodies).toEqual([{ text: 'Как добавить врача?' }])
+
+    await user.click(within(panel).getByRole('button', { name: 'Новый вопрос' }))
+    fail = true
+    await user.type(within(panel).getByRole('textbox', { name: 'Ваш вопрос' }), 'Где касса?')
+    await user.click(within(panel).getByRole('button', { name: 'Спросить' }))
+    await waitForSlow(() => expect(bodies).toEqual([{ text: 'Как добавить врача?' }, { text: 'Где касса?' }]))
+  })
 })

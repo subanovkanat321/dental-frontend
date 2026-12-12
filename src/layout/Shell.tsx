@@ -731,7 +731,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {help && (
         <div className="help-float" onClick={(e) => e.target === e.currentTarget && closeHelpChat()}>
-          <Suspense fallback={null}><HelpChatPanel key={help.ticketId ?? 'new'} ticketId={help.ticketId} onClose={closeHelpChat} /></Suspense>
+          <Suspense fallback={null}><HelpChatPanel key={help.ticketId ?? 'new'} ticketId={help.ticketId} onClose={closeHelpChat}
+            onOpenLink={(link) => whenHistorySettled(() => onOpenLink?.(link))} /></Suspense>
         </div>
       )}
       {/* Тур при первом входе (один раз на человека) и «Пройти тур ещё раз» из «Помощи» */}

@@ -17793,6 +17793,34 @@
         }
       }
     },
+    "/api/assist/press" : {
+      "post" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "press",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssistChatPress"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistChatAnswered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assist/draft" : {
       "post" : {
         "tags" : [ "assist-controller" ],
@@ -17814,6 +17842,34 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AssistDraft"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assist/chat" : {
+      "post" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "chat",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssistChatQuestion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistChatAnswered"
                 }
               }
             }
@@ -40735,6 +40791,56 @@
         },
         "required" : [ "auto", "lang" ]
       },
+      "AssistChatPress" : {
+        "properties" : {
+          "data" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "data" ]
+      },
+      "AssistChatAnswered" : {
+        "properties" : {
+          "handled" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/AssistChatChatButton"
+              }
+            }
+          },
+          "keepButtons" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "handled", "keepButtons", "rows" ]
+      },
+      "AssistChatChatButton" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ]
+      },
       "AssistDraftRequest" : {
         "properties" : {
           "token" : {
@@ -40785,6 +40891,16 @@
           }
         },
         "required" : [ "kind" ]
+      },
+      "AssistChatQuestion" : {
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "text" ]
       },
       "AppointmentRequestsCreate" : {
         "properties" : {

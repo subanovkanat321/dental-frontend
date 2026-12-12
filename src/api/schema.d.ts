@@ -6964,6 +6964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assist/press": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["press"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assist/draft": {
         parameters: {
             query?: never;
@@ -6974,6 +6990,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["draft_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["chat"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17347,6 +17379,21 @@ export interface components {
             lang: "RU" | "KY";
             auto: boolean;
         };
+        AssistChatPress: {
+            data: string;
+        };
+        AssistChatAnswered: {
+            handled: boolean;
+            text?: string;
+            rows: components["schemas"]["AssistChatChatButton"][][];
+            keepButtons: boolean;
+        };
+        AssistChatChatButton: {
+            text: string;
+            data?: string;
+            link?: string;
+            url?: string;
+        };
         AssistDraftRequest: {
             token: string;
         };
@@ -17367,6 +17414,9 @@ export interface components {
             durationMinutes?: number;
             /** Format: date-time */
             startAt?: string;
+        };
+        AssistChatQuestion: {
+            text: string;
         };
         AppointmentRequestsCreate: {
             /** Format: int64 */
@@ -36347,6 +36397,30 @@ export interface operations {
             };
         };
     };
+    press: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistChatPress"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistChatAnswered"];
+                };
+            };
+        };
+    };
     draft_4: {
         parameters: {
             query?: never;
@@ -36367,6 +36441,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistDraft"];
+                };
+            };
+        };
+    };
+    chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistChatAnswered"];
                 };
             };
         };

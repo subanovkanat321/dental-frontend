@@ -35,7 +35,7 @@ test('«Помощь» внизу меню (компьютер): список �
   await userEvent.click(within(menu).getByRole('button', { name: /^Спросить помощника/ }))
   expect(screen.queryByRole('dialog', { name: 'Помощь' })).not.toBeInTheDocument()
   const chat = await screen.findByRole('complementary', { name: 'Помощь' })
-  expect(await within(chat).findByText(/Спросите, как что-то сделать в Tish/)).toBeInTheDocument()
+  expect(await within(chat).findByText(/как что-то сделать в Tish/)).toBeInTheDocument()
   await userEvent.click(within(chat).getAllByRole('button', { name: 'Закрыть' }).at(-1)!)
   await waitForSlow(() => expect(screen.queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument())
 
