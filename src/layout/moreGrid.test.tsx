@@ -146,6 +146,17 @@ test('раздел из «Ещё»: вкладки одной строкой (su
   expect(within(bar).getByRole('link', { current: 'page' })).toBeInTheDocument()
 })
 
+test('«Для пациента» из «Ещё»: «?» страницы — в шапке «‹ Для пациента» у лупы, а не одной строкой под ней', async () => {
+  as(me)
+  window.location.hash = '/learn'
+  renderApp()
+  const head = (await screen.findByRole('button', { name: 'Для пациента — назад в «Ещё»' })).closest('.mini-head') as HTMLElement
+  expect(await within(head).findByRole('button', { name: /Для пациента/, expanded: false })).toBeInTheDocument()
+  // Заголовок страницы остаётся для читалок экрана, «?» в шапке страницы больше нет
+  const h1 = screen.getByRole('heading', { level: 1, name: 'Для пациента' })
+  expect(h1.closest('.page-head')!.querySelector('.help-hint')).toBeNull()
+})
+
 test('верх раздела из «Ещё» — без своего фона и линии (iPhone красит строку состояния цветом страницы), вкладки одной строкой без прокрутки', () => {
   // jsdom не применяет CSS — проверяем сами правила: шапка с белым фоном давала «серое, линия, белое» сверху (2026-12-10)
   const css = readFileSync('src/crm.css', 'utf8')

@@ -36,6 +36,20 @@ function markHintSeen(): void {
 }
 
 /**
+ * «?» у заголовка раздела без подразделов. Раздел из «Ещё» на телефоне (мини-приложение): заголовок уже в шапке
+ * «‹ Название» (а `h1` страницы скрыт), и «?» оставался один своей строкой под ней (владелец 2026-12-12, «Для пациента»:
+ * «вопросительный знак подними выше») — кладём его в шапку рядом с лупой (`nav.miniHelpSlot`), а пустую строку прячет
+ * crm.css. Компьютер и обычные страницы — «?» на месте, у заголовка.
+ */
+export function TitleHint({ children }: { children: ReactNode }) {
+  const nav = useContext(NavContext)
+  // Скрытый раздел (App держит открытые живыми) не кладёт «?» в шапку видимого
+  const visible = useSectionActive()
+  if (!nav?.mini || !nav.miniHelpSlot) return <>{children}</>
+  return visible ? createPortal(<span className="sub-tabs-helps"><span className="sub-tabs-help">{children}</span></span>, nav.miniHelpSlot) : null
+}
+
+/**
  * Заголовок раздела с подразделами — все вкладки над страницей, в несколько строк, если не влезли (`SubTabs`, с 2026-11-30
  * и на телефоне; до того на телефоне была строка «Склад · Материалы ▾» — `SubTitleBar`, теперь только у экранов «внутрь»
  * UI v2 на компьютере). Порталом в место
@@ -51,7 +65,7 @@ export function SectionTitle({ page, title, subTitle, hint }: { page: Page; titl
   // «Настройки», «Клиника», «Платформа» из «Ещё» на телефоне: пункты — списком (layout/ItemsList), шапка «‹ Пункт» — от Shell,
   // полосы вкладок подразделов нет (2026-12-10, владелец: серые таблетки «трудно заметить»)
   const listed = useItemTabsHidden(page)
-  if (!subTitle) return <div className="with-hint"><h1>{title}</h1>{hint}</div>
+  if (!subTitle) return <div className="with-hint"><h1>{title}</h1>{hint && <TitleHint>{hint}</TitleHint>}</div>
   if (nav && nav.subs(page).length > 1) {
     return (
       <>

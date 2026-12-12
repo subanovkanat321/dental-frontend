@@ -297,11 +297,17 @@
 .home-hits li .num { flex: none; font-weight: 600; }
 
 /* «Tish в цифрах» (HomeStats): настоящие числа с сервера; маленьких нет — блока нет */
-.home-stats { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; }
-.home-stats li { display: grid; gap: 0; min-width: 0; }
-.home-stats strong { font: 700 1.35rem/1.2 var(--display); color: var(--text); }
-.home-stats span { color: var(--hint); font-size: .88rem; }
-
+.home-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home-stats li { min-width: 0; }
+/* Одна строка-таблетка «🦷 6 клиник в каталоге» (2026-12-12): число жирнее, подпись рядом, а не голой цифрой своей строкой */
+.home-stat { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--separator); border-radius: 999px;
+  background: var(--card); color: var(--hint); font-size: .92rem; white-space: nowrap; text-decoration: none; }
+.home-stat strong { color: var(--text); font-weight: 700; }
+.home-stat-ico { font-size: 1rem; line-height: 1; }
+a.home-stat { color: var(--text); }
+.home-stat-go { color: var(--link); font-weight: 600; }
+a.home-stat:hover { border-color: var(--link); }
+a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Проявление разделов при прокрутке (useReveal): только когда скрипт включил и движение не уменьшено */
 .home.reveal-on .reveal { opacity: 0; transform: translateY(8px); transition: opacity .25s ease-out, transform .25s ease-out; }
 .home.reveal-on .reveal.shown { opacity: 1; transform: none; }
