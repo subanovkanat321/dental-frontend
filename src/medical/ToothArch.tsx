@@ -5,6 +5,8 @@ import { layoutJaw, TOP_BOX, type ArchJaw, type ArchTooth } from './archLayout'
 import { isPrimaryTooth, LOWER_ROW, toothAt, UPPER_ROW, type Dentition } from './dentition'
 import { afterPlan, type PlanPart, type ToothWork } from './planKinds'
 import { useTeethView } from './teethView'
+import type { Implant, ProsthesisKind } from './implants'
+import './implants.css'
 import { hasCanals, hasSurfaces, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import { isUpperJaw, spriteIndex, spriteShape, SPRITE_COUNT, TOP_CELL, TOP_URL, useSpritesOk } from './toothSprites'
 import './toothArch.css'
@@ -43,6 +45,12 @@ export type ArchInfo = {
   disabled?: boolean
   /** работа по плану (planKinds): зуб рисуем «каким станет» — несделанное красным, сделанное обычным цветом и ✓ */
   work?: ToothWork | null
+  /** имплант подробно (V442): наклонный — винт наклонно, мультиюнит — кольцо, скуловой/птеригоидный — своим цветом */
+  implant?: Implant | null
+  /** протез на дугу, в который входит зуб (V442): полоса вдоль дуги цветом вида */
+  prosthesis?: { id: number; kind: ProsthesisKind } | null
+  /** зуб — промежуточная часть протеза (понтик): пунктирная коронка */
+  pontic?: boolean
 }
 
 export type ArchJawView = 'upper' | 'lower' | 'both'
@@ -306,6 +314,7 @@ function JawView({ jaw, dy, label, texts, drag, photo, info, isPicked, active, m
         <text className="arch-side" x={jaw.cx - 15} y={sideY}>{texts.right}</text>
         <text className="arch-side" x={jaw.cx + 15} y={sideY}>{texts.left}</text>
       </g>
+      <ProsthesisBands jaw={jaw} info={info} />
       {jaw.teeth.map((t) => {
         const i = info(t.n)
         const picked = isPicked(t.n)
@@ -339,7 +348,7 @@ function ArchToothView({ t, info, picked, active, photo, pressed, tabbable, setR
         {(picked || active) && <ellipse className="arch-halo" rx={t.w / 2 + 1.5} ry={t.d / 2 + 1.5} />}
         <g transform={t.mirror ? 'scale(-1 1)' : undefined}>
           <ArchGlyph n={t.n} w={t.w} d={t.d} state={drawn?.state ?? state} surfaces={info.surfaces} endo={drawn ? drawn.endo : info.endo}
-            photo={photo} plan={drawn?.parts} />
+            photo={photo} plan={drawn?.parts} implant={info.implant} pontic={info.pontic} />
         </g>
       </g>
       {(picked || active) && <rect className="arch-num-pill" x={t.lx - 3} y={t.ly - 2.05} width={6} height={4.1} rx={2.05} />}
@@ -361,6 +370,37 @@ function ArchToothView({ t, info, picked, active, photo, pressed, tabbable, setR
           <text x={t.lx + tx * 3.4} y={t.ly + ty * 3.4}>{info.count}</text>
         </g>
       ) : null}
+    </g>
+  )
+}
+
+/**
+ * Протез на дугу (V442): широкая полупрозрачная полоса по центрам зубов ряда и тонкая кромка снаружи — видно, какие зубы
+ * под одним протезом; импланты-опоры — винтами под полосой, понтики — пунктирной коронкой. Нажатия проходят к зубам.
+ */
+function ProsthesisBands({ jaw, info }: { jaw: ArchJaw; info: (n: number) => ArchInfo }) {
+  const runs: { id: number; kind: ProsthesisKind; teeth: ArchTooth[] }[] = []
+  for (const t of jaw.teeth) {
+    const p = info(t.n).prosthesis
+    const last = runs[runs.length - 1]
+    if (!p) continue
+    if (last && last.id === p.id && last.teeth[last.teeth.length - 1] === jaw.teeth[jaw.teeth.indexOf(t) - 1]) last.teeth.push(t)
+    else runs.push({ id: p.id, kind: p.kind, teeth: [t] })
+  }
+  if (runs.length === 0) return null
+  return (
+    <g aria-hidden="true">
+      {runs.map((r) => {
+        const width = Math.max(...r.teeth.map((t) => Math.max(t.w, t.d))) * 1.05
+        const mid = r.teeth.map((t) => `${t.x.toFixed(2)} ${t.y.toFixed(2)}`)
+        const edge = r.teeth.map((t) => `${(t.x + t.nx * (t.d / 2 + 0.9)).toFixed(2)} ${(t.y + t.ny * (t.d / 2 + 0.9)).toFixed(2)}`)
+        return (
+          <g key={r.id} data-prosthesis={r.kind} data-part="prosthesis">
+            <path className="arch-prosthesis" d={`M${mid.join('L')}`} strokeWidth={width} />
+            <path className="arch-prosthesis-edge" d={`M${edge.join('L')}`} />
+          </g>
+        )
+      })}
     </g>
   )
 }
@@ -425,10 +465,12 @@ function SchemaTooth({ n, w, d, outlineOnly }: { n: number; w: number; d: number
  * Зуб сверху с пометками состояния — в «родной» системе картинки: у верхнего зуба щёчная сторона вверху и
  * мезиальная справа, у нижнего щёчная внизу и мезиальная слева (поворот и зеркало — снаружи, у группы).
  */
-const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, photo, plan }: {
+const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, photo, plan, implant, pontic }: {
   n: number; w: number; d: number; state: ToothState; surfaces?: readonly Surface[]; endo?: ToothEndo | null; photo: boolean
   /** что из плана — красным (data-plan="crown endo") */
   plan?: readonly PlanPart[]
+  implant?: Implant | null
+  pontic?: boolean
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const upper = isUpperJaw(n)
@@ -475,7 +517,8 @@ const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, phot
       {missing && <g className="arch-missing" data-part="missing"><SchemaTooth n={n} w={w * 0.92} d={d * 0.92} outlineOnly /></g>}
       {marks.length > 0 && <g className="arch-marks" mask={`url(#am${uid})`}>{marks}</g>}
       {state === 'CROWN' && <ellipse className="arch-crown-line" data-part="crown" rx={hw * 0.98} ry={hd * 0.98} />}
-      {state === 'IMPLANT' && <ImplantScrew w={w} d={d} />}
+      {state === 'IMPLANT' && <ImplantScrew w={w} d={d} implant={implant} />}
+      {pontic && <ellipse className="arch-pontic" data-part="pontic" rx={hw * 0.9} ry={hd * 0.9} />}
       {state === 'TREATING' && !parts && <circle className="arch-treat" data-part="treating" r={Math.min(w, d) * 0.16} />}
       {canals && <Orifices n={n} w={w} d={d} endo={canals} />}
       {plan?.includes('other') && <circle className="arch-plan-other" data-part="plan-other" r={Math.min(w, d) * 0.3} />}
@@ -491,7 +534,7 @@ const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, phot
  * тело сужается к скруглённой верхушке, косые линии резьбы. Коронка над ним — бледной тенью (CSS, data-state=IMPLANT).
  * По плану — красным (data-plan~=implant), иначе металлом.
  */
-function ImplantScrew({ w, d }: { w: number; d: number }) {
+function ImplantScrew({ w, d, implant }: { w: number; d: number; implant?: Implant | null }) {
   const s = Math.min(w, d)
   const len = s * 0.92
   const top = -len / 2, bottom = len / 2
@@ -505,12 +548,16 @@ function ImplantScrew({ w, d }: { w: number; d: number }) {
     const half = b0 + (b1 - b0) * k
     return `M${-half - 0.35} ${y + 0.45}L${half + 0.35} ${y - 0.45}`
   }).join('')
+  // Наклонный (V442) — винт под углом ~30°, как дистальные импланты All-on-4; мультиюнит — кольцо вокруг головки
+  const tilted = implant?.axis === 'TILTED'
   return (
-    <g data-part="implant" className="arch-implant">
+    <g data-part="implant" className="arch-implant" data-kind={implant?.kind} data-axis={implant?.axis} data-top={implant?.top}
+      transform={tilted ? 'rotate(30)' : undefined}>
       <path className="arch-screw" d={body} />
       <path className="arch-thread" d={threads} />
       <rect className="arch-screw" x={-headW / 2} y={top} width={headW} height={headH} rx={headH * 0.3} />
       <path className="arch-thread" d={hexPath(headH * 0.32, top + headH / 2)} />
+      {implant?.top === 'MULTI_UNIT' && <circle className="arch-multi-unit" data-part="multi-unit" cy={top + headH / 2} r={headW * 0.62} />}
     </g>
   )
 }

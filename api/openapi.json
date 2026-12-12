@@ -2273,6 +2273,90 @@
         }
       }
     },
+    "/api/patients/{patientId}/prostheses/{id}" : {
+      "put" : {
+        "tags" : [ "prosthesis-controller" ],
+        "operationId" : "change_1",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProsthesesChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProsthesesView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "prosthesis-controller" ],
+        "operationId" : "delete_11",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProsthesesView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/{stepId}" : {
       "put" : {
         "tags" : [ "chart-controller" ],
@@ -2403,7 +2487,7 @@
       },
       "delete" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "delete_11",
+        "operationId" : "delete_12",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -2650,7 +2734,7 @@
       },
       "delete" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "delete_12",
+        "operationId" : "delete_13",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3553,7 +3637,7 @@
       },
       "delete" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "delete_13",
+        "operationId" : "delete_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3658,7 +3742,7 @@
       },
       "delete" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "delete_14",
+        "operationId" : "delete_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3911,7 +3995,7 @@
       },
       "put" : {
         "tags" : [ "password-controller" ],
-        "operationId" : "change_1",
+        "operationId" : "change_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4152,7 +4236,7 @@
       },
       "delete" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "delete_15",
+        "operationId" : "delete_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4287,7 +4371,7 @@
       },
       "delete" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "delete_16",
+        "operationId" : "delete_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4407,7 +4491,7 @@
       },
       "delete" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "delete_17",
+        "operationId" : "delete_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5347,7 +5431,7 @@
     "/api/clinic/review-change" : {
       "get" : {
         "tags" : [ "review-settings-controller" ],
-        "operationId" : "change_2",
+        "operationId" : "change_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -5689,7 +5773,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "delete_18",
+        "operationId" : "delete_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6485,7 +6569,7 @@
       },
       "delete" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "delete_19",
+        "operationId" : "delete_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -12020,6 +12104,71 @@
         }
       }
     },
+    "/api/patients/{patientId}/prostheses" : {
+      "get" : {
+        "tags" : [ "prosthesis-controller" ],
+        "operationId" : "list_8",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProsthesesView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "prosthesis-controller" ],
+        "operationId" : "create_13",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProsthesesCreate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProsthesesPlaced"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan" : {
       "get" : {
         "tags" : [ "chart-controller" ],
@@ -12205,7 +12354,7 @@
     "/api/patients/{patientId}/plan/variants" : {
       "get" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -12230,7 +12379,7 @@
       },
       "post" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "create_13",
+        "operationId" : "create_14",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -12837,7 +12986,7 @@
     "/api/patients/{patientId}/home-sign" : {
       "post" : {
         "tags" : [ "home-sign-controller" ],
-        "operationId" : "create_14",
+        "operationId" : "create_15",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -14041,7 +14190,7 @@
       },
       "post" : {
         "tags" : [ "opinion-patient-controller" ],
-        "operationId" : "create_15",
+        "operationId" : "create_16",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -14592,7 +14741,7 @@
       },
       "post" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "create_16",
+        "operationId" : "create_17",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14796,7 +14945,7 @@
     "/api/news" : {
       "get" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -15215,7 +15364,7 @@
       },
       "post" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "delete_20",
+        "operationId" : "delete_21",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15236,7 +15385,7 @@
     "/api/leads" : {
       "get" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -15255,7 +15404,7 @@
       },
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "create_17",
+        "operationId" : "create_18",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15404,7 +15553,7 @@
     "/api/lab-orders" : {
       "get" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "name" : "fitted",
           "in" : "query",
@@ -15463,7 +15612,7 @@
       },
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "create_18",
+        "operationId" : "create_19",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15736,7 +15885,7 @@
     "/api/expenses" : {
       "get" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -15867,7 +16016,7 @@
       },
       "post" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "create_19",
+        "operationId" : "create_20",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16577,7 +16726,7 @@
     "/api/clinic/photos" : {
       "get" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -16641,7 +16790,7 @@
     "/api/clinic/pay/requests" : {
       "post" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "create_20",
+        "operationId" : "create_21",
         "parameters" : [ {
           "name" : "months",
           "in" : "query",
@@ -16772,7 +16921,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17324,7 +17473,7 @@
     "/api/chairs" : {
       "get" : {
         "tags" : [ "chair-assignment-controller" ],
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17343,7 +17492,7 @@
       },
       "post" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "create_21",
+        "operationId" : "create_22",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17455,7 +17604,7 @@
     "/api/care-memos" : {
       "get" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17474,7 +17623,7 @@
       },
       "post" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "create_22",
+        "operationId" : "create_23",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17599,7 +17748,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -17719,7 +17868,7 @@
       },
       "post" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "create_23",
+        "operationId" : "create_24",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -21266,7 +21415,7 @@
     "/api/salaries" : {
       "get" : {
         "tags" : [ "salary-controller" ],
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -21453,7 +21602,7 @@
     "/api/protocols" : {
       "get" : {
         "tags" : [ "treatment-protocol-controller" ],
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21893,7 +22042,7 @@
     "/api/platform/outreach" : {
       "get" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "name" : "group",
           "in" : "query",
@@ -22818,7 +22967,7 @@
     "/api/patients/{patientId}/plan/files" : {
       "get" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -22947,7 +23096,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -23918,7 +24067,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -24150,7 +24299,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -24180,7 +24329,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24285,7 +24434,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -25239,7 +25388,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25629,7 +25778,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25684,7 +25833,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26979,7 +27128,7 @@
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27039,7 +27188,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27096,7 +27245,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_27",
+        "operationId" : "delete_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27185,7 +27334,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_28",
+        "operationId" : "delete_29",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27245,7 +27394,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_29",
+        "operationId" : "delete_30",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30788,6 +30937,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
+          },
+          "implant" : {
+            "$ref" : "#/components/schemas/ToothImplant"
           }
         }
       },
@@ -30805,6 +30957,26 @@
           },
           "reference" : {
             "type" : "string"
+          }
+        }
+      },
+      "ToothImplant" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "REGULAR", "ZYGOMATIC", "PTERYGOID", "BASAL", "MINI" ]
+          },
+          "site" : {
+            "type" : "string",
+            "enum" : [ "MAXILLA_FRONT", "MAXILLA_SIDE", "TUBEROSITY", "PTERYGOID", "ZYGOMA", "NASOPALATINE", "MANDIBLE_FRONT", "MANDIBLE_SIDE" ]
+          },
+          "axis" : {
+            "type" : "string",
+            "enum" : [ "STRAIGHT", "TILTED" ]
+          },
+          "top" : {
+            "type" : "string",
+            "enum" : [ "HEALING", "MULTI_UNIT", "ABUTMENT", "LOCATOR" ]
           }
         }
       },
@@ -30844,6 +31016,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ToothCanal"
             }
+          },
+          "implant" : {
+            "$ref" : "#/components/schemas/ToothImplant"
           }
         },
         "required" : [ "number" ]
@@ -30870,6 +31045,73 @@
             "type" : "string"
           }
         }
+      },
+      "ProsthesesChange" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FIXED_TEMPORARY", "FIXED_PERMANENT", "OVERDENTURE", "BRIDGE" ]
+          },
+          "bar" : {
+            "type" : "boolean"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProsthesesView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FIXED_TEMPORARY", "FIXED_PERMANENT", "OVERDENTURE", "BRIDGE" ]
+          },
+          "bar" : {
+            "type" : "boolean"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "supports" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "pontics" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "bar", "id", "kind", "pontics", "supports", "teeth", "updatedAt" ]
       },
       "ChartControllerStep" : {
         "properties" : {
@@ -37979,6 +38221,65 @@
             "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
           }
         }
+      },
+      "ProsthesesCreate" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FIXED_TEMPORARY", "FIXED_PERMANENT", "OVERDENTURE", "BRIDGE" ]
+          },
+          "bar" : {
+            "type" : "boolean"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "implants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProsthesesSupport"
+            }
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProsthesesSupport" : {
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "implant" : {
+            "$ref" : "#/components/schemas/ToothImplant"
+          }
+        },
+        "required" : [ "number" ]
+      },
+      "ProsthesesPlaced" : {
+        "properties" : {
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothView"
+            }
+          },
+          "prostheses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProsthesesView"
+            }
+          }
+        },
+        "required" : [ "prostheses", "teeth" ]
       },
       "ChartControllerMove" : {
         "properties" : {
