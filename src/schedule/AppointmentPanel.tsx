@@ -533,22 +533,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {canEdit && (visitTools || a.status === 'NO_SHOW') && !desk && <VisitNote appointment={a} me={me} />}
           {/* Назначения (V369): препарат, доза, как принимать — лист на печать и кабинет пациента; регистратуре сервер не отдаёт */}
           {canEdit && visitTools && !desk && <VisitPrescriptions appointment={a} />}
-          {/* Зубы этого приёма: врач приёма и админ отмечают, ассистент видит; «Карта зубов и план лечения ›» — вся медкарта */}
+          {/* Одна строка «Зубы и медкарта» (2026-12-12, владелец: «оставь одну кнопку медкарта, по ней сразу к зубам»):
+              нажали — сразу зубы этого приёма (отметить, услуга на выбранные зубы — в счёт приёма), в ней же «Вся медкарта ›»
+              — план, снимки, история. Отдельных строк «План лечения» и «Снимки» нет */}
           {canEdit && visitTools && clinical && a.patient.id != null && (
-            <VisitTeeth appointment={a} me={me} onMedical={medical}
-              readOnly={teethReadOnly} />
-          )}
-          {/* План и снимки — одной строкой «Медкарта ›» (2026-12-12, владелец: «вместо зубы, план и снимки одну кнопку на
-              медкарту — там же всё есть»): тот же редактор плана и те же снимки — в медкарте, с возвратом в приём.
-              «Зубы» остаются: это зубы ЭТОГО приёма (что лечили сегодня), а не карта всего рта */}
-          {visitTools && clinical && a.patient.id != null && medical && (
-            <section className="fold visit-medcard" aria-label="Медкарта пациента">
-              <button type="button" className="fold-head" onClick={medical}>
-                <span className="fold-title">Медкарта</span>
-                <span className="fold-meta">план, снимки, история</span>
-                <span className="fold-chev" aria-hidden="true">›</span>
-              </button>
-            </section>
+            <VisitTeeth appointment={a} me={me} onMedical={medical} readOnly={teethReadOnly} title={medical ? 'Зубы и медкарта' : undefined} />
           )}
           {/* Приём открыт не из расписания (из карточки пациента) — медкарты рядом нет: план и снимки на месте, как раньше */}
           {visitTools && clinical && a.patient.id != null && !medical && <VisitPlan appointment={a} me={me} />}

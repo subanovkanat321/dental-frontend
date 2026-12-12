@@ -39,7 +39,7 @@ const STATES: ToothState[] = ['TREATING', 'FILLING', 'CROWN', 'MISSING', 'IMPLAN
  * (вся медкарта): одна точка входа к зубам из приёма.
  */
 /** @param open раскрыть сразу — шаг «Зубы» карточки по шагам: на этом шаге зубы и есть главное */
-export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: openFold = false }: { appointment: Appointment; me?: Me; readOnly: boolean; onMedical?: () => void; open?: boolean }) {
+export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: openFold = false, title = 'Зубы' }: { appointment: Appointment; me?: Me; readOnly: boolean; onMedical?: () => void; open?: boolean; title?: string }) {
   const client = useQueryClient()
   const patientId = a.patient.id
   const teeth = useQuery({
@@ -146,7 +146,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
 
   return (
     // Зубов ещё нет — нажали «Зубы · не отмечены» затем, чтобы отметить: сразу формула (как «＋ Отметить зуб»), без второго нажатия
-    <Fold title="Зубы" label="Зубы этого приёма" meta={marked.length ? marked.map((t) => t.number).join(', ') : 'не отмечены'} defaultOpen={openFold}
+    <Fold title={title} label="Зубы этого приёма" meta={marked.length ? marked.map((t) => t.number).join(', ') : 'не отмечены'} defaultOpen={openFold}
       onToggle={(opened) => { if (opened && !readOnly && marked.length === 0 && open == null) setPicking(true) }}>
     <div className="visit-teeth" ref={boxRef}>
       {marked.length > 0 && (
@@ -208,7 +208,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, open: open
           {open == null && <button type="button" className="btn ghost" onClick={cancelPicking}>Отмена</button>}
         </>
       )}
-      {onMedical && <button type="button" className="link" onClick={onMedical}>Карта зубов и план лечения ›</button>}
+      {onMedical && <button type="button" className="link" onClick={onMedical}>Вся медкарта: план, снимки, история ›</button>}
       {full && (
         <ToothFullscreen teeth={chart.data ?? marked} dentition={dentition} highlight={marked.map((t) => t.number)} patientName={a.patient.fullName}
           onClose={() => setFull(false)} />
