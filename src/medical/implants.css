@@ -1,0 +1,67 @@
+/*
+ * Имплант подробно и протез на дугу (V442). Цвет протеза по виду — из токенов (тёмная тема и «Цвет программы» — сами):
+ * временный — янтарный (ждём постоянный), постоянный — цвет программы, съёмный — фиолетово-серый «Клиники», мост — синий.
+ */
+[data-prosthesis=FIXED_TEMPORARY], .prostheses li[data-kind=FIXED_TEMPORARY] { --prosthesis: var(--ico-stock); }
+[data-prosthesis=FIXED_PERMANENT], .prostheses li[data-kind=FIXED_PERMANENT] { --prosthesis: var(--accent); }
+[data-prosthesis=OVERDENTURE], .prostheses li[data-kind=OVERDENTURE] { --prosthesis: var(--ico-clinic); }
+[data-prosthesis=BRIDGE], .prostheses li[data-kind=BRIDGE] { --prosthesis: var(--ico-patients); }
+
+/* Ряды: полоса протеза над клетками — соседние клетки сливаются в одну дугу (зазор сетки 4px закрыт выступом) */
+.tooth[data-prosthesis]::before {
+  content: ''; position: absolute; left: -3px; right: -3px; top: -1px; height: 5px; border-radius: 3px;
+  background: var(--prosthesis); opacity: .85; pointer-events: none;
+}
+.jaw + .jaw .tooth[data-prosthesis]::before { top: auto; bottom: -1px; }
+.tooth-implant-tag, .tooth-pontic-tag {
+  position: absolute; bottom: 2px; left: 3px; padding: 0 3px; border-radius: 4px; font-size: .62rem; font-weight: 700; line-height: 1.35;
+  background: var(--sunken); color: var(--text-muted, var(--hint)); pointer-events: none;
+}
+.tooth-pontic-tag { background: color-mix(in srgb, var(--prosthesis, var(--accent)) 18%, var(--card)); color: var(--text); }
+
+/* Дуга: полоса протеза вдоль зубов, винт наклонного импланта, кольцо мультиюнита */
+.arch-prosthesis { fill: none; stroke: var(--prosthesis); stroke-linecap: round; stroke-linejoin: round; opacity: .35; pointer-events: none; }
+.arch-prosthesis-edge { fill: none; stroke: var(--prosthesis); stroke-width: .5; stroke-linecap: round; opacity: .9; pointer-events: none; }
+.arch-implant .arch-multi-unit { fill: none; stroke: var(--tooth-metal-line, #6b7b80); stroke-width: .45; }
+.arch-implant[data-kind=ZYGOMATIC] .arch-screw, .arch-implant[data-kind=PTERYGOID] .arch-screw { fill: color-mix(in srgb, var(--ico-clinic) 45%, var(--tooth-metal, #c9d2d5)); }
+.arch-pontic { fill: none; stroke: var(--prosthesis, var(--accent)); stroke-width: .5; stroke-dasharray: 1 .8; }
+
+/* Окно зуба: имплант подробно */
+.implant-fields { display: grid; gap: 8px; margin: 0; padding: 10px; border: 1px solid var(--separator); border-radius: 10px; background: var(--card); }
+.implant-fields legend { padding: 0 4px; font-weight: 600; }
+.implant-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.implant-grid .implant-site { grid-column: 1 / -1; }
+
+/* Форма «Протез на имплантах» */
+.prosthesis-form { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); }
+.prosthesis-form h3 { margin: 0; font-size: 1rem; }
+.prosthesis-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.prosthesis-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+.prosthesis-tooth {
+  display: grid; justify-items: center; gap: 1px; min-height: 44px; padding: 4px 0; border: 1px solid var(--line-strong, var(--separator));
+  border-radius: 8px; background: var(--card); color: var(--text); font: inherit; cursor: pointer;
+}
+.prosthesis-tooth.support { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink, var(--text)); }
+.prosthesis-tooth-mark { font-size: .75rem; color: var(--hint); }
+.prosthesis-tooth.support .prosthesis-tooth-mark { color: inherit; }
+.support-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.support-list li { display: grid; grid-template-columns: 32px repeat(4, minmax(0, auto)); align-items: center; gap: 6px; }
+.prosthesis-extra { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
+.prosthesis-extra .field { flex: 1 1 200px; }
+.prosthesis-form .actions, .prosthesis-edit .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) {
+  .support-list li { grid-template-columns: 32px 1fr; }
+  .support-list li > :not(b) { grid-column: 2; }
+}
+
+/* Список протезов под картой */
+.prostheses h3 { margin: 10px 0 4px; font-size: .95rem; }
+.prostheses ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .92rem; }
+.prostheses li { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 8px; }
+.prostheses li > .prosthesis-edit { grid-column: 1 / -1; display: grid; gap: 8px; }
+.prosthesis-swatch { width: 14px; height: 5px; border-radius: 3px; background: var(--prosthesis); }
+.prosthesis-actions { display: flex; gap: 6px; }
+@media (max-width: 600px) {
+  .prostheses li { grid-template-columns: 14px 1fr; }
+  .prosthesis-actions { grid-column: 2; }
+}

@@ -22,8 +22,9 @@ type Step = Schemas['TreatmentStepView']
  * @param patientId есть — доступно «В план лечения»
  * @param onToggle есть — у чипа выбранного зуба «✕»: убрать один зуб из выбора
  * @param addService есть — кнопка «＋ Услуга на выбранные» (карточка приёма): что показать под ней; done — закрыть
+ * @param prosthesis есть — кнопка «🦷 Протез на имплантах» (медкарта, V442): форма протеза на дугу; done — закрыть
  */
-export function MultiToothPanel({ numbers, states, onApply, applying, error, patientId, onClear, onToggle, addService }: {
+export function MultiToothPanel({ numbers, states, onApply, applying, error, patientId, onClear, onToggle, addService, prosthesis }: {
   numbers: number[]
   states: ToothState[]
   onApply: (state: ToothState, surfaces: Surface[], endo?: ToothEndo) => void
@@ -33,8 +34,10 @@ export function MultiToothPanel({ numbers, states, onApply, applying, error, pat
   onClear: () => void
   onToggle?: (n: number) => void
   addService?: (done: () => void) => ReactNode
+  prosthesis?: (done: () => void) => ReactNode
 }) {
   const [state, setState] = useState<ToothState | null>(null)
+  const [arch, setArch] = useState(false)
   const [adding, setAdding] = useState(false)
   const [surfaces, setSurfaces] = useState<Surface[]>([])
   const [endo, setEndo] = useState<ToothEndo | null>(null)
@@ -79,8 +82,13 @@ export function MultiToothPanel({ numbers, states, onApply, applying, error, pat
         {patientId != null && (
           <button type="button" className="btn" aria-expanded={planning} onClick={() => setPlanning(!planning)}>В план лечения</button>
         )}
+        {prosthesis && (
+          <button type="button" className="btn" data-tone="info" aria-expanded={arch} onClick={() => setArch(!arch)}
+            title="All-on-4, All-on-6, скуловые, съёмный на имплантах, мост — одной операцией на ряд зубов">🦷 Протез на имплантах</button>
+        )}
         <button type="button" className="btn ghost" onClick={onClear}>Снять выбор</button>
       </div>
+      {arch && prosthesis?.(() => setArch(false))}
       {planning && patientId != null && (
         <PlanForTeeth patientId={patientId} numbers={sorted} onDone={() => { setPlanning(false); onClear() }} />
       )}

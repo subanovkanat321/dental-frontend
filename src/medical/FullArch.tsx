@@ -1,0 +1,293 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+
+import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { Select } from '../layout/Select'
+import { planSaved } from '../lib/planStatus'
+import {
+  applyPreset, IMPLANT_AXES, IMPLANT_KINDS, IMPLANT_SITES, IMPLANT_TOPS, implantStepTitle, jawOf, MATERIALS, newSupport, PRESETS,
+  PROSTHESIS_KINDS, prosthesisText, siteFor, span, type Implant, type ImplantAxis, type ImplantKind, type ImplantSite, type ImplantTop,
+  type Jaw, type Prosthesis, type ProsthesisKind, type SupportDraft,
+} from './implants'
+import './implants.css'
+
+type Tooth = Schemas['ToothView']
+type Step = Schemas['TreatmentStepView']
+
+function errorText(e: ApiError | null): string | null {
+  return e ? Object.values(e.fieldErrors)[0] ?? e.message : null
+}
+
+/**
+ * Имплант подробно в окне зуба (V442): вид, прямой/наклонный, что сверху и кость. Кость по умолчанию — по номеру зуба
+ * («по номеру зуба» в списке); врач меняет, если имплант стоит иначе (скуловой, птеригоидный).
+ */
+export function ImplantFields({ number, value, onChange }: { number: number; value: Implant; onChange: (v: Implant) => void }) {
+  const set = (patch: Partial<Implant>) => onChange({ ...value, ...patch })
+  const auto = siteFor(number, value.kind)
+  return (
+    <fieldset className="implant-fields" aria-label="Имплант подробно">
+      <legend>Имплант</legend>
+      <div className="segments wrap" role="group" aria-label="Наклон">
+        {(Object.keys(IMPLANT_AXES) as ImplantAxis[]).map((k) => (
+          <button key={k} type="button" aria-pressed={value.axis === k} onClick={() => set({ axis: value.axis === k ? undefined : k })}>{IMPLANT_AXES[k]}</button>
+        ))}
+      </div>
+      <div className="implant-grid">
+        <label className="field"><span>Вид</span>
+          <Select aria-label="Вид импланта" value={value.kind ?? ''} onChange={(e) => {
+            const kind = (e.target.value || undefined) as ImplantKind | undefined
+            // Скуловой и птеригоидный — своя кость: подставим, если врач кость не выбирал или выбрал прежнюю «по номеру»
+            set({ kind, site: value.site && value.site !== siteFor(number, value.kind) ? value.site : undefined })
+          }}>
+            <option value="">Не указан</option>
+            {(Object.keys(IMPLANT_KINDS) as ImplantKind[]).map((k) => <option key={k} value={k}>{IMPLANT_KINDS[k]}</option>)}
+          </Select>
+        </label>
+        <label className="field"><span>Сверху</span>
+          <Select aria-label="Что на импланте" value={value.top ?? ''} onChange={(e) => set({ top: (e.target.value || undefined) as ImplantTop | undefined })}>
+            <option value="">Не указано</option>
+            {(Object.keys(IMPLANT_TOPS) as ImplantTop[]).map((k) => <option key={k} value={k}>{IMPLANT_TOPS[k]}</option>)}
+          </Select>
+        </label>
+        <label className="field implant-site"><span>Где стоит (кость)</span>
+          <Select aria-label="Кость" value={value.site ?? ''} onChange={(e) => set({ site: (e.target.value || undefined) as ImplantSite | undefined })}>
+            <option value="">По номеру зуба: {IMPLANT_SITES[auto].toLowerCase()}</option>
+            {(Object.keys(IMPLANT_SITES) as ImplantSite[]).map((k) => <option key={k} value={k}>{IMPLANT_SITES[k]}</option>)}
+          </Select>
+        </label>
+      </div>
+    </fieldset>
+  )
+}
+
+/**
+ * «🦷 Протез на имплантах» — одна операция на ряд зубов (V442): схема (All-on-4, All-on-6, скуловые, съёмный) или свои опоры,
+ * вид протеза, балка, материал. «Поставить на карту» — сервер пишет опорам «Имплант» с костью и наклоном, остальным —
+ * «Удалён» (понтик), и протез; «В план лечения» — этап на каждый имплант и этап протеза.
+ *
+ * @param picked выбранные зубы — из них челюсть и ряд (сплошной: от первого до последнего)
+ */
+export function ProsthesisForm({ patientId, picked, teeth, onDone, onCancel }: {
+  patientId: number; picked: readonly number[]; teeth?: readonly Tooth[]; onDone: () => void; onCancel: () => void
+}) {
+  const client = useQueryClient()
+  const jaws = [...new Set(picked.filter((n) => n < 50).map(jawOf))]
+  const [jaw, setJaw] = useState<Jaw>(jaws.length === 1 ? jaws[0]! : 'upper')
+  const [kind, setKind] = useState<ProsthesisKind>('FIXED_TEMPORARY')
+  const [bar, setBar] = useState(false)
+  const [material, setMaterial] = useState('')
+  const [preset, setPreset] = useState<string | null>(null)
+  const [row, setRow] = useState<number[]>(() => span(jaw, picked.filter((n) => jawOf(n) === jaw)))
+  // Опоры по умолчанию — зубы ряда, которые уже имплант на карте (подробности — как на карте)
+  const [supports, setSupports] = useState<SupportDraft[]>(() => row.flatMap((n) => {
+    const t = teeth?.find((x) => x.number === n)
+    if (t?.state !== 'IMPLANT') return []
+    const i = t.implant
+    return [{ number: n, kind: i?.kind ?? 'REGULAR', axis: i?.axis ?? 'STRAIGHT', top: i?.top ?? 'MULTI_UNIT', site: i?.site ?? siteFor(n, i?.kind) }]
+  }))
+  const changeJaw = (j: Jaw) => {
+    setJaw(j)
+    setPreset(null)
+    setRow(span(j, picked.filter((n) => jawOf(n) === j)))
+    setSupports([])
+  }
+  const pick = (key: string) => {
+    const p = PRESETS.find((x) => x.key === key)!
+    const r = applyPreset(p, jaw)
+    setPreset(key)
+    setKind(p.kind)
+    setRow(r.teeth)
+    setSupports(r.supports)
+  }
+  const toggle = (n: number) => {
+    setPreset(null)
+    setSupports(supports.some((s) => s.number === n) ? supports.filter((s) => s.number !== n) : [...supports, newSupport(n, kind)])
+  }
+  const edit = (n: number, patch: Partial<SupportDraft>) => setSupports(supports.map((s) => (s.number === n ? { ...s, ...patch } : s)))
+  const ordered = row.filter((n) => supports.some((s) => s.number === n)).map((n) => supports.find((s) => s.number === n)!)
+  const enough = kind === 'BRIDGE' || ordered.length >= 2
+
+  const place = useMutation<Schemas['ProsthesesPlaced'], ApiError>({
+    mutationFn: () => unwrap(api.POST('/api/patients/{patientId}/prostheses', {
+      params: { path: { patientId } },
+      body: {
+        kind, bar, teeth: row, material: material.trim() || undefined,
+        implants: ordered.map((s) => ({ number: s.number, implant: { kind: s.kind, axis: s.axis, top: s.top || undefined, site: s.site } })),
+      },
+    })),
+    onSuccess: (fresh) => {
+      client.setQueryData(['teeth', patientId], fresh.teeth)
+      client.setQueryData(['prostheses', patientId], fresh.prostheses)
+      void client.invalidateQueries({ queryKey: ['teeth-history', patientId] })
+      onDone()
+    },
+  })
+  // «В план»: каждый имплант — своим этапом на зуб (кость и наклон в названии), затем протез — этапом на всю дугу
+  const plan = useMutation<Step[], ApiError>({
+    mutationFn: async () => {
+      for (const s of ordered) {
+        await unwrap(api.POST('/api/patients/{patientId}/plan', { params: { path: { patientId } }, body: { tooth: s.number, title: implantStepTitle(s), stage: 1 } }))
+      }
+      const what = `${PROSTHESIS_KINDS[kind][1]}${bar ? ' на балке' : ''}${material.trim() ? `, ${material.trim()}` : ''}: ${row[0]}–${row[row.length - 1]}`
+      return unwrap(api.POST('/api/patients/{patientId}/plan', { params: { path: { patientId } }, body: { title: what, stage: kind === 'FIXED_TEMPORARY' ? 1 : 2 } }))
+    },
+    onSuccess: (steps) => {
+      planSaved(client, patientId, steps)
+      onDone()
+    },
+  })
+  const busy = place.isPending || plan.isPending
+  return (
+    <section className="prosthesis-form" aria-label="Протез на имплантах">
+      <h3>Протез на имплантах</h3>
+      {jaws.length > 1 && (
+        <div className="segments" role="group" aria-label="Челюсть">
+          <button type="button" aria-pressed={jaw === 'upper'} onClick={() => changeJaw('upper')}>Верхняя</button>
+          <button type="button" aria-pressed={jaw === 'lower'} onClick={() => changeJaw('lower')}>Нижняя</button>
+        </div>
+      )}
+      <div className="prosthesis-presets" role="group" aria-label="Схема">
+        {PRESETS.filter((p) => p.supports[jaw].length > 0).map((p) => (
+          <button key={p.key} type="button" className="source-chip" aria-pressed={preset === p.key} onClick={() => pick(p.key)} title={p.hint}>
+            {p.title}
+          </button>
+        ))}
+      </div>
+      <p className="hint small">
+        {preset ? PRESETS.find((p) => p.key === preset)!.hint + '. ' : 'Нажмите зубы-опоры ниже — или выберите схему. '}
+        Схема — подсказка: точную решает хирург по КТ.
+      </p>
+      <div className="segments wrap" role="group" aria-label="Вид протеза">
+        {(Object.keys(PROSTHESIS_KINDS) as ProsthesisKind[]).map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{PROSTHESIS_KINDS[k][0]}</button>
+        ))}
+      </div>
+      <div className="prosthesis-row" role="group" aria-label={`Зубы протеза ${row[0] ?? ''}–${row[row.length - 1] ?? ''}: нажмите опоры`}>
+        {row.map((n) => {
+          const on = supports.some((s) => s.number === n)
+          return (
+            <button key={n} type="button" className={`prosthesis-tooth${on ? ' support' : ''}`} aria-pressed={on} onClick={() => toggle(n)}
+              aria-label={`Зуб ${n}: ${on ? 'опора — имплант' : 'промежуточная часть'}`}>
+              <span className="num">{n}</span>
+              <span aria-hidden="true" className="prosthesis-tooth-mark">{on ? '🔩' : 'П'}</span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="hint small">🔩 — опора (имплант), П — понтик (промежуточная часть: зуб будет отмечен удалённым{kind === 'BRIDGE' ? ', коронки остаются опорами' : ''}).</p>
+      {ordered.length > 0 && (
+        <ul className="support-list" aria-label="Импланты-опоры">
+          {ordered.map((s) => (
+            <li key={s.number}>
+              <b className="num">{s.number}</b>
+              <div className="segments" role="group" aria-label={`Наклон импланта ${s.number}`}>
+                {(Object.keys(IMPLANT_AXES) as ImplantAxis[]).map((a) => (
+                  <button key={a} type="button" aria-pressed={s.axis === a} onClick={() => edit(s.number, { axis: a })}>{IMPLANT_AXES[a]}</button>
+                ))}
+              </div>
+              <Select aria-label={`Вид импланта ${s.number}`} value={s.kind} onChange={(e) => {
+                const k = e.target.value as ImplantKind
+                edit(s.number, { kind: k, site: siteFor(s.number, k) })
+              }}>
+                {(Object.keys(IMPLANT_KINDS) as ImplantKind[]).map((k) => <option key={k} value={k}>{IMPLANT_KINDS[k]}</option>)}
+              </Select>
+              <Select aria-label={`Кость импланта ${s.number}`} value={s.site} onChange={(e) => edit(s.number, { site: e.target.value as ImplantSite })}>
+                {(Object.keys(IMPLANT_SITES) as ImplantSite[]).map((k) => <option key={k} value={k}>{IMPLANT_SITES[k]}</option>)}
+              </Select>
+              <Select aria-label={`Что на импланте ${s.number}`} value={s.top} onChange={(e) => edit(s.number, { top: e.target.value as ImplantTop | '' })}>
+                <option value="">Ничего</option>
+                {(Object.keys(IMPLANT_TOPS) as ImplantTop[]).map((k) => <option key={k} value={k}>{IMPLANT_TOPS[k]}</option>)}
+              </Select>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="prosthesis-extra">
+        <label className="check"><input type="checkbox" checked={bar} onChange={(e) => setBar(e.target.checked)} /> На балке</label>
+        <label className="field"><span>Материал</span>
+          <input list="prosthesis-materials" maxLength={80} value={material} placeholder="Например, титан + композит" onChange={(e) => setMaterial(e.target.value)} />
+          <datalist id="prosthesis-materials">{MATERIALS.map((m) => <option key={m} value={m} />)}</datalist>
+        </label>
+      </div>
+      {!enough && <p className="hint small" role="status">Отметьте хотя бы две опоры-импланта.</p>}
+      {(place.error || plan.error) && <p className="error" role="alert">{errorText(place.error ?? plan.error)}</p>}
+      <div className="actions">
+        <button type="button" className="btn primary" disabled={busy || !enough || row.length < 2} onClick={() => place.mutate()}>Поставить на карту</button>
+        <button type="button" className="btn" data-tone="info" disabled={busy || ordered.length === 0} onClick={() => plan.mutate()}>В план лечения</button>
+        <button type="button" className="btn ghost" onClick={onCancel}>Отмена</button>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Протезы пациента под картой: строка на протез — вид, ряд, опоры; «Изменить» — вид, балка, материал; «Убрать» — только
+ * отметку протеза, импланты на карте остаются. Ассистент видит, не правит.
+ */
+export function ProsthesesList({ patientId, list, readOnly }: { patientId: number; list?: readonly Prosthesis[]; readOnly: boolean }) {
+  const client = useQueryClient()
+  const [editing, setEditing] = useState<number | null>(null)
+  const remove = useMutation<Prosthesis[], ApiError, number>({
+    mutationFn: (id) => unwrap(api.DELETE('/api/patients/{patientId}/prostheses/{id}', { params: { path: { patientId, id } } })),
+    onSuccess: (fresh) => client.setQueryData(['prostheses', patientId], fresh),
+  })
+  if (!list?.length) return null
+  return (
+    <section className="prostheses" aria-label="Протезы">
+      <h3>Протезы</h3>
+      <ul>
+        {list.map((p) => (
+          <li key={p.id} data-kind={p.kind}>
+            <span className="prosthesis-swatch" aria-hidden="true" />
+            <span>{prosthesisText(p)}{p.pontics.length ? <span className="hint"> · понтики {p.pontics.join(', ')}</span> : null}</span>
+            {!readOnly && (
+              <span className="prosthesis-actions">
+                <button type="button" className="btn small" data-tone="warn" onClick={() => setEditing(editing === p.id ? null : p.id)}>Изменить</button>
+                <button type="button" className="btn small" data-tone="bad" disabled={remove.isPending} onClick={() => remove.mutate(p.id)}
+                  title="Убрать отметку протеза — импланты на карте останутся">Убрать</button>
+              </span>
+            )}
+            {editing === p.id && <ProsthesisEdit patientId={patientId} p={p} onDone={() => setEditing(null)} />}
+          </li>
+        ))}
+      </ul>
+      {remove.error && <p className="error" role="alert">{remove.error.message}</p>}
+    </section>
+  )
+}
+
+function ProsthesisEdit({ patientId, p, onDone }: { patientId: number; p: Prosthesis; onDone: () => void }) {
+  const client = useQueryClient()
+  const [kind, setKind] = useState<ProsthesisKind>(p.kind)
+  const [bar, setBar] = useState(p.bar)
+  const [material, setMaterial] = useState(p.material ?? '')
+  const save = useMutation<Prosthesis[], ApiError>({
+    mutationFn: () => unwrap(api.PUT('/api/patients/{patientId}/prostheses/{id}', {
+      params: { path: { patientId, id: p.id } }, body: { kind, bar, material: material.trim() || undefined, note: p.note ?? undefined },
+    })),
+    onSuccess: (fresh) => {
+      client.setQueryData(['prostheses', patientId], fresh)
+      onDone()
+    },
+  })
+  return (
+    <form className="prosthesis-edit" aria-label="Изменить протез" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+      <div className="segments wrap" role="group" aria-label="Вид протеза">
+        {(Object.keys(PROSTHESIS_KINDS) as ProsthesisKind[]).map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{PROSTHESIS_KINDS[k][0]}</button>
+        ))}
+      </div>
+      <label className="check"><input type="checkbox" checked={bar} onChange={(e) => setBar(e.target.checked)} /> На балке</label>
+      <label className="field"><span>Материал</span>
+        <input list="prosthesis-materials-edit" maxLength={80} value={material} onChange={(e) => setMaterial(e.target.value)} />
+        <datalist id="prosthesis-materials-edit">{MATERIALS.map((m) => <option key={m} value={m} />)}</datalist>
+      </label>
+      {save.error && <p className="error" role="alert">{errorText(save.error)}</p>}
+      <div className="actions">
+        <button type="submit" className="btn primary" disabled={save.isPending}>Сохранить</button>
+        <button type="button" className="btn ghost" onClick={onDone}>Отмена</button>
+      </div>
+    </form>
+  )
+}

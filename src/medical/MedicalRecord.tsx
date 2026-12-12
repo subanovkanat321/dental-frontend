@@ -30,6 +30,8 @@ import { toothWork } from './planKinds'
 import { ToothFullscreen } from './ToothFullscreen'
 import { TeethViewSwitch, ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 import { useTeethView } from './teethView'
+import { ImplantFields, ProsthesesList, ProsthesisForm } from './FullArch'
+import { hasImplantInfo, implantText, PROSTHESIS_KINDS, prosthesisByTooth, type Implant, type ProsthesisKind } from './implants'
 import './toothChart.css'
 import { rowOpen } from '../lib/rowClick'
 import { EmptyState } from '../layout/EmptyState'
@@ -173,6 +175,13 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
 
 type MedTab = 'teeth' | 'history' | 'plan' | 'anamnesis' | 'files' | 'notes'
 
+/** Короткая метка импланта в клетке «Рядов»: Z скуловой, P птеригоидный, Б базальный, м мини; ∠ наклонный; МЮ мультиюнит. */
+function implantTag(i?: Implant | null): string {
+  if (!hasImplantInfo(i)) return ''
+  const kind = i.kind === 'ZYGOMATIC' ? 'Z' : i.kind === 'PTERYGOID' ? 'P' : i.kind === 'BASAL' ? 'Б' : i.kind === 'MINI' ? 'м' : ''
+  return `${kind}${i.axis === 'TILTED' ? '∠' : ''}${i.top === 'MULTI_UNIT' ? 'МЮ' : ''}`
+}
+
 /** Все состояния для общей панели нескольких зубов — как в редакторе одного зуба. */
 const ALL_STATES = Object.keys(TOOTH_STATES) as State[]
 
@@ -209,6 +218,14 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   const [full, setFull] = useState(false)
   const [view] = useTeethView()
   const byNumber = new Map((teeth ?? []).map((t) => [t.number, t]))
+  // Протезы на дугу (V442): полоса над зубами, понтики и список под картой
+  const prostheses = useQuery({
+    queryKey: ['prostheses', patientId],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/prostheses', { params: { path: { patientId } } })),
+    enabled: teeth != null,
+    retry: false,
+  })
+  const onProsthesis = prosthesisByTooth(prostheses.data)
   // Уголки клетки: план (из вкладки «План лечения») и «есть записи» — та же история, что под картой (один запрос на оба)
   const history = useTeethHistory(patientId)
   const withRecords = new Set((history.data ?? []).flatMap((v) => (v.teeth ?? []).map((t) => t.number)))
@@ -263,17 +280,22 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   const describe = (n: number) => {
     const t = byNumber.get(n)
     const state = t?.state ?? 'HEALTHY'
-    const label = withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals)
+    const p = onProsthesis.get(n)
+    const pontic = Boolean(p?.pontics.includes(n))
+    const implant = state === 'IMPLANT' ? implantText(n, t?.implant) : ''
+    const label = [withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals), implant,
+      p ? `${pontic ? 'понтик · ' : 'опора · '}${PROSTHESIS_KINDS[p.kind][1].toLowerCase()}` : ''].filter(Boolean).join(' · ')
     const w = work.get(n)
     const records = withRecords.has(n)
     const extra = [own.has(n) ? 'в этом приёме' : '', w?.plan.length ? 'по плану' : w?.done.length ? 'этап плана сделан' : '', records ? 'есть записи' : '',
       t?.note ? 'есть заметка' : ''].filter(Boolean).join(', ')
-    return { t, state, label, w, records, extra }
+    return { t, state, label, w, records, extra, p, pontic }
   }
   const archInfo = (n: number): ArchInfo => {
-    const { t, state, label, w, records, extra } = describe(n)
+    const { t, state, label, w, records, extra, p, pontic } = describe(n)
     return {
       state, surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`,
+      implant: t?.implant, prosthesis: p ? { id: p.id, kind: p.kind } : null, pontic,
       // Во вкладке «Зубы» — зуб как есть сейчас; план — только пометкой (номер цветом плана). «Каким станет» — во вкладке
       // «План» (владелец 2026-12-10: «в зубах показывать здоровым, пока не вылечили, в плане — что нужно сделать»)
       title: t?.note ? `${label}: ${t.note}` : label, highlight: Boolean(w?.plan.length), records, note: Boolean(t?.note),
@@ -299,16 +321,20 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   // Долгое нажатие (телефон) или правая кнопка (компьютер) — то же, что нажатие: добавить к выбору или снять (привычка с 2026-12-09)
   const longPress = useLongPress()
   const tooth = (n: number) => {
-    const { t, state, label, w, records, extra } = describe(n)
+    const { t, state, label, w, records, extra, p, pontic } = describe(n)
     const isPicked = picked.includes(n)
+    const tag = state === 'IMPLANT' ? implantTag(t?.implant) : ''
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state}
+        data-prosthesis={p?.kind}
         aria-label={`Зуб ${n}: ${label}${extra ? `, ${extra}` : ''}`} title={t?.note ? `${label}: ${t.note}` : label}
         aria-pressed={isPicked}
         {...(readOnly ? {} : longPress(() => sweep([n], !isPicked)))} onClick={() => tapTooth(n)}>
         {isPicked ? <span aria-hidden="true" className="tooth-check">✓</span> : <ToothCorners plan={w?.plan.length ? 'planned' : null} records={records} />}
         <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} ring />
         {t?.note && <span aria-hidden="true" className="tooth-dot">•</span>}
+        {tag && <span aria-hidden="true" className="tooth-implant-tag">{tag}</span>}
+        {pontic && <span aria-hidden="true" className="tooth-pontic-tag">П</span>}
       </button>
     )
   }
@@ -359,7 +385,11 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
           // Из приёма — «＋ Услуга на выбранные»: строкой в «Услуги» этого приёма (права — как у «＋ Услуга»; проверяет сервер)
           addService={visit ? (done) => (
             <TeethServiceAdd appointment={visit.appointment} me={visit.me} teeth={[...picked].sort((x, y) => x - y)} onDone={done} />
-          ) : undefined} />
+          ) : undefined}
+          // Протез на дугу — правка карты (журнал карты), не отметка приёма: из приёма тоже доступен
+          prosthesis={(done) => (
+            <ProsthesisForm patientId={patientId} picked={picked} teeth={teeth} onCancel={done} onDone={() => { done(); setPicked([]) }} />
+          )} />
       )}
       {/* Ассистент правку не открывает, но историю зуба видит — как медкарту */}
       {open != null && readOnly && (
@@ -395,6 +425,17 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         <ToothKeyItem kind="rdz" label={`Каналы по РДЗ${canalTeeth ? ` · ${canalTeeth}` : ''}`}
           title="Каналы с рабочей длиной: линия в своём корне, длина — по РДЗ; пунктир — РДЗ не измерена" />
       </p>
+      {(prostheses.data?.length || (teeth ?? []).some((t) => t.state === 'IMPLANT')) ? (
+        <p className="hint legend tooth-legend tooth-keys">
+          <span className="tooth-legend-item tooth-key">∠ наклонный имплант</span>
+          <span className="tooth-legend-item tooth-key">МЮ мультиюнит</span>
+          <span className="tooth-legend-item tooth-key">Z скуловой · P птеригоидный</span>
+          {[...new Set((prostheses.data ?? []).map((p) => p.kind))].map((k: ProsthesisKind) => (
+            <span key={k} className="tooth-legend-item tooth-key" data-prosthesis={k}><span className="prosthesis-swatch" aria-hidden="true" /> {PROSTHESIS_KINDS[k][0]}</span>
+          ))}
+          {prostheses.data?.some((p) => p.pontics.length) && <span className="tooth-legend-item tooth-key">П понтик</span>}
+        </p>
+      ) : null}
       {/* План — пометкой в уголке; что именно сделать и «каким станет» — во вкладке «План» */}
       {[...work.values()].some((w) => w.plan.length > 0) && (
         <p className="hint legend tooth-legend">
@@ -412,12 +453,14 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
                   <button type="button" className="row-link" onClick={() => only(t.number)}>{text}</button>
                 )}
                 {t.canals?.length ? <span className="hint canals-line"> · {canalsDetail(t.canals)}</span> : null}
+                {t.state === 'IMPLANT' && hasImplantInfo(t.implant) ? <span className="hint"> · {implantText(t.number, t.implant)}</span> : null}
                 {t.note && <span className="hint"> — {t.note}</span>}
               </li>
             )
           })}
         </ul>
       )}
+      <ProsthesesList patientId={patientId} list={prostheses.data} readOnly={readOnly} />
       {full && teeth && <ToothFullscreen teeth={teeth} dentition={dentition} patientName={patientName} onClose={() => setFull(false)} />}
     </section>
   )
@@ -465,6 +508,9 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], onShowPlan
   const [note, setNote] = useState(tooth?.note ?? '')
   const [surfaces, setSurfaces] = useState<Surface[]>(tooth?.surfaces ?? [])
   const [endo, setEndo] = useState<ToothEndo>(tooth?.endo ?? 'NONE')
+  // Имплант подробно (V442): не меняли — не отправляем, сервер оставит как был
+  const [implant, setImplant] = useState<Implant>(tooth?.implant ?? {})
+  const implantChanged = state === 'IMPLANT' && JSON.stringify(implant) !== JSON.stringify(tooth?.implant ?? {})
   // Поверхности — только у кариеса, лечения и пломбы; у коронки и прочих сервер их всё равно очистит
   const sent = hasSurfaces(state) ? surfaces : []
   // Каналы — у всех, кроме удалённого и импланта (сервер их там очистит)
@@ -476,10 +522,13 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], onShowPlan
   const sentCanals = hasCanals(state) && !sameCanals(canals, startCanals) ? fromDrafts(canals) : undefined
   const changed = state !== (tooth?.state ?? 'HEALTHY') || note.trim() !== (tooth?.note ?? '')
     || sent.join('') !== (hasSurfaces(tooth?.state) ? (tooth?.surfaces ?? []).join('') : '')
-    || sentEndo !== (tooth?.endo ?? 'NONE') || sentCanals != null
+    || sentEndo !== (tooth?.endo ?? 'NONE') || sentCanals != null || implantChanged
   const save = useMutation<Tooth[], ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/patients/{patientId}/teeth/{number}', {
-      params: { path: { patientId, number } }, body: { state, surfaces: sent, endo: sentEndo, canals: sentCanals, note: note.trim() || undefined },
+      params: { path: { patientId, number } }, body: {
+        state, surfaces: sent, endo: sentEndo, canals: sentCanals, note: note.trim() || undefined,
+        implant: implantChanged ? { kind: implant.kind, site: implant.site, axis: implant.axis, top: implant.top } : undefined,
+      },
     })),
     onSuccess: onSaved,
   })
@@ -504,6 +553,7 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], onShowPlan
         ))}
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
+      {state === 'IMPLANT' && <ImplantFields number={number} value={implant} onChange={setImplant} />}
       {hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
       {hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
       <label className="field"><span>Заметка</span>
