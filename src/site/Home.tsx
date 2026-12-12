@@ -20,6 +20,9 @@ import { TelegramPerks } from './TelegramPerks'
 
 type Lang = 'ru' | 'ky' | 'en'
 
+/** «Мои записи» пациента: в шапке и в подвале одна подпись. */
+const MY = { ru: 'Мои записи', ky: 'Менин жазылууларым', en: 'My appointments' } as const
+
 const TEXTS = {
   ru: {
     docTitle: 'Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке',
@@ -205,6 +208,11 @@ export function Home() {
             {/* Instagram Tish прямо в шапке (владелец 2026-12-09), значок без подписи — подпись в подвале */}
             <a className="home-insta" href={TISH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
               aria-label={`Tish в Instagram ${TISH_INSTAGRAM_NAME}`} title={TISH_INSTAGRAM_NAME}><InstagramIcon /></a>
+            {/* «Мои записи» пациента вне Telegram (ADR 0011 бэкенда) — в шапке, а не только в подвале: вернувшийся пациент ищет
+                свою запись сверху. На телефоне — круглый значок, как Instagram */}
+            <a className="home-insta home-my" href="/my" aria-label={MY[lang]} title={MY[lang]}>
+              <span aria-hidden="true">🗓</span><span className="home-my-text">{MY[lang]}</span>
+            </a>
             <HomeLang lang={lang} onChange={setLang} />
             {/* «Регистрация клиники» — в шапке на любом экране (2026-12-11, владелец: «добавь ещё что-то заметнее, типа
                 регистрация»): рамка цвета действия, не заливка — первый экран остаётся пациентам, залита только их «Найти».
@@ -316,7 +324,7 @@ export function Home() {
             <a href="/clinics">{t.allClinics}</a>
             <a href="/prices">{t.prices}</a>
             {/* «Мои записи» вне Telegram — вход подтверждением в боте (ADR 0011 бэкенда) */}
-            <a href="/my">{lang === 'ky' ? 'Менин жазылууларым' : lang === 'en' ? 'My appointments (in Russian)' : 'Мои записи'}</a>
+            <a href="/my">{lang === 'en' ? 'My appointments (in Russian)' : MY[lang]}</a>
             <a href="#faq">{t.faq}</a>
           </nav>
           <nav aria-label={t.clinics}>

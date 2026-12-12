@@ -29,6 +29,19 @@ export function MedAlerts({ an, compact = false }: { an?: Anamnesis; compact?: b
 }
 
 /**
+ * Ответ пациента в боте перед визитом на «Что-то изменилось в здоровье?» (V435 бэкенда) — сервер присылает только ответ
+ * новее последней правки анкеты. «Без изменений» — спокойной строкой; «есть изменения» — жёлтой плашкой: пока пациент не
+ * заполнил анкету по ссылке, уточнить перед лечением.
+ */
+export function BotHealthAnswer({ an }: { an?: Anamnesis }) {
+  if (!an?.botAnswer || !an.botAnsweredAt) return null
+  const when = shortDate(an.botAnsweredAt)
+  return an.botAnswer === 'SAME'
+    ? <p className="hint tone-ok">✓ Пациент подтвердил в боте {when}: в здоровье без изменений</p>
+    : <div className="med-alert" role="note">Пациент ответил в боте {when}: в здоровье есть изменения — анкету по ссылке ещё не заполнил, уточните перед лечением</div>
+}
+
+/**
  * Важное из анкеты пилюлей в шапке карточки приёма, у времени: «⚠ Аллергия: лидокаин · +1» (жёлтая, аллергия — красная).
  * Нажать — раскрыть весь список (как плашка) и «Анкета в медкарте ›». Только тому, кто видит медкарту: остальным в
  * карточке — нейтральный «❗ Важно для врача» без текста. Отметок нет — ничего.
@@ -140,6 +153,7 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
   return (
     <form className="anamnesis" aria-label="Анкета пациента" onSubmit={submit}>
       <MedAlerts an={an} />
+      <BotHealthAnswer an={an} />
       {/* Ассистент — только смотрит: поля выключены, без «Сохранить» */}
       <fieldset className="anamnesis-grid" disabled={readOnly}>
         {SECTIONS.map(([code, name]) => {

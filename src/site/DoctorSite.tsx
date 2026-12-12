@@ -11,6 +11,7 @@ import { SiteHeader } from './SiteHeader'
 import { doctorPath } from './doctorPath'
 import { educationItems } from './doctorEducation'
 import { servicePrice } from './doctorPrice'
+import { UnitNote } from './PriceHonesty'
 import type { FreeWindow } from './FreeToday'
 import { childrenBadge, openState, openText, siteColorSuffix } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
@@ -29,38 +30,41 @@ const TEXTS = {
   ru: {
     back: 'Назад', loading: 'Загрузка…', error: 'Не удалось загрузить страницу — обновите её через минуту.',
     gone: 'Врач не найден — возможно, он больше не принимает в этой клинике.', toClinic: 'Все врачи клиники', toCatalog: 'Все клиники',
-    book: 'Записаться к врачу', bookShort: 'Записаться', bookTg: 'Записаться в Telegram', experience: (n: number) => `Опыт ${n} ${years(n)}`,
+    book: 'Записаться к врачу', bookShort: 'Записаться', bookTg: 'Записаться в Telegram', bookSite: 'Записаться на сайте клиники', experience: (n: number) => `Опыт ${n} ${years(n)}`,
     languages: 'Приём на языках', about: 'О враче', education: 'Образование и сертификаты', services: 'Услуги и цены', min: 'мин',
     from: (n: string) => `от ${n} сом`, free: 'бесплатно', noPrice: 'по консультации', clinic: 'Клиника', dentist: 'Стоматолог', methods: 'Методики',
     bookTitle: 'Запись к врачу', bookSub: 'Онлайн, без звонков — выберите время, останется имя и телефон.', nearest: 'Ближайшее свободное время',
     today: 'Сегодня', tomorrow: 'Завтра', clinicSite: 'Сайт клиники', whatsapp: 'Написать в WhatsApp', call: 'Позвонить',
     waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Записаться на эту услугу',
-    servicesHint: 'Нажмите на услугу — откроется запись к этому врачу.', descr: (n: string, s: string, c: string, where: string) =>
+    servicesHint: 'Нажмите на услугу — откроется запись к этому врачу.', works: 'Работы врача: до и после',
+    worksNote: 'Фото опубликованы с письменного согласия пациентов, без имён.', workAlt: (n: number) => `Работа ${n}: до и после лечения`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — ${s.toLowerCase()} в клинике «${c}»${where ? `, ${where}` : ''}. Опыт, образование, услуги и цены, отзывы пациентов, онлайн-запись.`,
   },
   ky: {
     back: 'Артка', loading: 'Жүктөлүүдө…', error: 'Барак жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.',
     gone: 'Дарыгер табылган жок — балким, ал бул клиникада кабыл албай калган.', toClinic: 'Клиниканын бардык дарыгерлери', toCatalog: 'Бардык клиникалар',
-    book: 'Дарыгерге жазылуу', bookShort: 'Жазылуу', bookTg: 'Telegram аркылуу жазылуу', experience: (n: number) => `Тажрыйбасы ${n} жыл`,
+    book: 'Дарыгерге жазылуу', bookShort: 'Жазылуу', bookTg: 'Telegram аркылуу жазылуу', bookSite: 'Клиниканын сайтында жазылуу', experience: (n: number) => `Тажрыйбасы ${n} жыл`,
     languages: 'Кабыл алуу тилдери', about: 'Дарыгер жөнүндө', education: 'Билими жана сертификаттары', services: 'Кызматтар жана баалар', min: 'мүн.',
     from: (n: string) => `${n} сомдон баштап`, free: 'акысыз', noPrice: 'консультацияда', clinic: 'Клиника', dentist: 'Тиш дарыгери', methods: 'Ыкмалар',
     bookTitle: 'Дарыгерге жазылуу', bookSub: 'Онлайн, чалбай эле — убакытты тандаңыз, атыңыз жана телефонуңуз гана калат.', nearest: 'Жакынкы бош убакыт',
     today: 'Бүгүн', tomorrow: 'Эртең', clinicSite: 'Клиниканын сайты', whatsapp: 'WhatsApp’ка жазуу', call: 'Чалуу',
     waText: (name: string) => `Саламатсызбы! ${name} дарыгерге жазылгым келет 🦷`, bookService: 'Бул кызматка жазылуу',
-    servicesHint: 'Кызматты басыңыз — ушул дарыгерге жазылуу ачылат.', descr: (n: string, s: string, c: string, where: string) =>
+    servicesHint: 'Кызматты басыңыз — ушул дарыгерге жазылуу ачылат.', works: 'Дарыгердин иштери: чейин жана кийин',
+    worksNote: 'Сүрөттөр бейтаптардын жазуу жүзүндөгү макулдугу менен, аттарысыз жарыяланган.', workAlt: (n: number) => `${n}-иш: дарылоого чейин жана кийин`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — «${c}» клиникасында ${s.toLowerCase()}${where ? `, ${where}` : ''}. Тажрыйба, билим, кызматтар жана баалар, пикирлер, онлайн жазылуу.`,
   },
   en: {
     back: 'Back', loading: 'Loading…', error: 'Couldn’t load the page — please refresh in a minute.',
     gone: 'Dentist not found — they may no longer work at this clinic.', toClinic: 'All the clinic’s dentists', toCatalog: 'All clinics',
-    book: 'Book with this dentist', bookShort: 'Book', bookTg: 'Book in Telegram', experience: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`,
+    book: 'Book with this dentist', bookShort: 'Book', bookTg: 'Book in Telegram', bookSite: 'Book on the clinic’s site', experience: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`,
     languages: 'Languages', about: 'About the dentist', education: 'Education and certificates', services: 'Services and prices', min: 'min',
     from: (n: string) => `from ${n} som`, free: 'free', noPrice: 'after consultation', clinic: 'Clinic', dentist: 'Dentist', methods: 'Methods',
     bookTitle: 'Book with this dentist', bookSub: 'Online, no calls — choose a time, then just your name and phone.', nearest: 'Next free time',
     today: 'Today', tomorrow: 'Tomorrow', clinicSite: 'Clinic site', whatsapp: 'Message on WhatsApp', call: 'Call',
     // Сообщение в WhatsApp читает администратор клиники — по-русски
     waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Book this service',
-    servicesHint: 'Tap a service to book it with this dentist.', descr: (n: string, s: string, c: string, where: string) =>
+    servicesHint: 'Tap a service to book it with this dentist.', works: 'Before and after',
+    worksNote: 'Published with patients’ written consent, without names.', workAlt: (n: number) => `Case ${n}: before and after treatment`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — ${s.toLowerCase()} at ${c}${where ? `, ${where}` : ''}. Experience, education, services and prices, patient reviews, online booking.`,
   },
 }
@@ -150,7 +154,8 @@ export function DoctorSite() {
   // Бот — личной ссылкой врача (start=d_<код>_<id>) с меткой канала из адреса страницы (?from=doctor — «По ссылке врача»)
   const telegramUrl = withChannel(d.telegramUrl, channelSlug())
   const webHref = d.bookingUrl ? bookingHref() : null
-  const bookHref = webHref ?? telegramUrl ?? null
+  // Запись на своём сайте клиники (V439) — тогда ни формы, ни бота Tish
+  const bookHref = webHref ?? telegramUrl ?? d.ownBookingUrl ?? null
   return (
     <main className={`site-page clinic-site doctor-site${siteColorSuffix(clinic?.profile?.siteColor)}${bookHref ? ' with-dock' : ''}`}>
       <div className="cs-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
@@ -224,7 +229,7 @@ export function DoctorSite() {
                       <span className="ds-svc-name">{s.name}</span>
                       <span className="ds-svc-meta">
                         <span className="ds-chip num">{s.durationMinutes} {t.min}</span>
-                        <span className={`ds-price num${price.none ? ' none' : ''}`}>{price.text}</span>
+                        <span className={`ds-price num${price.none ? ' none' : ''}`}>{price.text}{!price.none && <UnitNote unit={s.unit} block />}</span>
                       </span>
                       {href && <span className="ds-svc-go" aria-hidden="true">›</span>}
                     </>
@@ -236,6 +241,22 @@ export function DoctorSite() {
                   )
                 })}
               </ul>
+            </section>
+          )}
+          {/* Работы «до / после» (V441 бэкенда): только с письменного согласия на каждую, без имён; снятая пропадает сразу */}
+          {(d.works ?? []).length > 0 && (
+            <section className="ds-card cs-glass" aria-labelledby="ds-works">
+              <h2 id="ds-works">{t.works}</h2>
+              <ul className="ds-works">
+                {(d.works ?? []).map((w, i) => (
+                  <li key={w.publicId}>
+                    <a href={w.imageUrl} target="_blank" rel="noopener noreferrer">
+                      <img src={w.thumbUrl} alt={t.workAlt(i + 1)} loading="lazy" referrerPolicy="no-referrer" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="ds-muted small">{t.worksNote}</p>
             </section>
           )}
           <ReviewList reviews={d.reviews} rating={d.rating} lang={lang} showDoctor={false} />
@@ -285,6 +306,7 @@ function BookCard({ d, t, slots, clinic, boxRef, webHref, telegramUrl, onBook }:
       <div className="ds-book-actions">
         {webHref && <a className="btn primary" href={webHref} onClick={onBook}>🗓 {t.book}</a>}
         {telegramUrl && <a className={webHref ? 'btn' : 'btn primary'} href={telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.bookTg}</a>}
+        {!webHref && !telegramUrl && d.ownBookingUrl && <a className="btn primary" href={d.ownBookingUrl} target="_blank" rel="noopener">🌐 {t.bookSite}</a>}
         {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a>}
         {phone && <a className="btn" href={`tel:+${phone}`}>{t.call} <span className="num nowrap">{formatPhone(phone)}</span></a>}
       </div>

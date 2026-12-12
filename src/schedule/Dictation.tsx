@@ -3,7 +3,6 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Spinner } from '../layout/Loading'
-import { CHEAT_STEPS } from './dictationCheat'
 import { ProposalReview } from './ProposalReview'
 import { reviewOf, type CurrentNote, type Review } from './review'
 
@@ -39,6 +38,15 @@ function clock(): number {
 }
 
 
+/** Подсказка до записи — одной строкой: врач понимает, что сказать, и только потом нажимает «Начать запись». */
+const DICTATION_HINT = 'Скажите зуб, что было и что сделали. Например: «36 — кариес, поставили пломбу».'
+/** «Что ещё можно сказать ›» — свёрнуто: нужно не каждый раз. */
+const DICTATION_MORE: { title: string; say: string }[] = [
+  { title: 'Другие зубы', say: '«46 — каналы, в следующий раз»' },
+  { title: 'Следующий визит', say: '«Контроль через две недели»' },
+  { title: 'Заметка', say: '«Жаловался на чувствительность»' },
+]
+
 function errorText(e: ApiError | null): string | null {
   return e ? Object.values(e.fieldErrors)[0] ?? e.message : null
 }
@@ -68,11 +76,13 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
   const [micProblem, setMicProblem] = useState('')
   const [review, setReview] = useState<Review | null>(null)
   const [saved, setSaved] = useState('')
+  // Запись хоть раз начиналась в этой диктовке: до этого — экран «прочитать и нажать «Начать запись»»
+  const [started, setStarted] = useState(false)
   const recognition = useRef<Recognition | null>(null)
   const Speech = speechRecognition()
   const canSpeak = Speech != null && !micProblem
 
-  // Врач хочет, чтобы запись шла (нажал «Надиктовать»/«Продолжить» и ещё не «Пауза»/«Готово»).
+  // Врач хочет, чтобы запись шла (нажал «Начать запись»/«Дописать» и ещё не «Стоп»/«Готово»).
   // Браузер сам заканчивает распознавание после тишины (Safari, Chrome) — тогда тихо начинаем заново.
   const wanted = useRef(false)
   const textNow = useRef('')
@@ -131,7 +141,7 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
         setMicProblem('Нет доступа к микрофону — разрешите его в браузере или напишите текстом')
       } else if (e.error === 'network') {
         wanted.current = false
-        setPauseNote('Нет связи с распознаванием речи — запись на паузе. Нажмите «🎤 Продолжить».')
+        setPauseNote('Нет связи с распознаванием речи — запись остановлена.')
       }
     }
     r.onend = () => {
@@ -153,7 +163,7 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
           q.restarts++
           if (begin()) return
         } else {
-          setPauseNote('Долго тихо — запись на паузе. Нажмите «🎤 Продолжить», когда будете готовы.')
+          setPauseNote('Долго тихо — запись остановлена.')
         }
       }
       wanted.current = false
@@ -172,8 +182,10 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
     setPauseNote('')
     quiet.current = { restarts: 0, since: clock() }
     wanted.current = true
-    if (begin()) setListening(true)
-    else wanted.current = false
+    if (begin()) {
+      setListening(true)
+      setStarted(true)
+    } else wanted.current = false
   }
   const stop = () => {
     wanted.current = false
@@ -185,8 +197,11 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
     setSaved('')
     putText('')
     setReview(null)
+    setPauseNote('')
+    setStarted(false)
+    // Запись не начинается сама (2026-12-11, владелец: «пока читаешь, запись идёт — надо сначала понять,
+    // потом записывать»): сначала одна строка подсказки и «🎤 Начать запись»
     go('speak')
-    if (canSpeak) listen()
   }
   useImperativeHandle(ref, () => ({ start }))
 
@@ -245,29 +260,64 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
   if (step === 'speak') {
     const busy = parse.isPending || waitingEnd
     const shown = listening && interim ? `${text} ${interim.trim()}`.trim() : text
+    const hasText = !!text.trim() || !!interim.trim()
+    const parseError = parse.error && parse.error.status !== 409 && <p className="error" role="alert">{errorText(parse.error)}</p>
+
+    // 1. До записи: прочитать одну строку и нажать «Начать запись»
+    if (canSpeak && !started && !listening && !text.trim()) {
+      return (
+        <section className="dictation" aria-label="Диктовка">
+          <h3>Диктовка</h3>
+          <p className="dictation-hint">{DICTATION_HINT}</p>
+          <MoreHint />
+          <div className="actions">
+            <button type="button" className="btn primary dictation-go" onClick={listen}>🎤 Начать запись</button>
+            <button type="button" className="btn ghost" onClick={cancel}>Отмена</button>
+          </div>
+          <p className="hint small">Звук не сохраняется</p>
+        </section>
+      )
+    }
+
+    // 2. Идёт запись: только индикатор, текст и «Готово» / «Стоп»
+    if (listening) {
+      return (
+        <section className="dictation" aria-label="Диктовка">
+          <p className="dictation-live" role="status"><span className="dictation-dot" aria-hidden="true" />Идёт запись…</p>
+          <textarea aria-label="Текст диктовки" rows={4} maxLength={5000} value={shown} readOnly
+            placeholder="Говорите — текст появится здесь" />
+          <div className="actions">
+            <button type="button" className="btn primary" disabled={!hasText || busy} onClick={toParse}>
+              {busy ? <><Spinner />Разбираем…</> : 'Готово'}</button>
+            <button type="button" className="btn" disabled={busy} onClick={stop}>Стоп</button>
+            <button type="button" className="btn ghost" onClick={cancel}>Отмена</button>
+          </div>
+          {parseError}
+        </section>
+      )
+    }
+
+    // 3. Остановлено (или браузер не распознаёт речь): поправить текст и «Разобрать»
     return (
       <section className="dictation" aria-label="Диктовка">
         <h3>Диктовка</h3>
-        <CheatSheet text={shown} />
-        {canSpeak ? (
-          listening
-            ? <p className="dictation-live" role="status">🔴 Слушаю… можно думать, запись не прервётся</p>
-            : <p className="hint small">{pauseNote || 'Запись на паузе — можно поправить текст.'}</p>
-        ) : (
-          <p className="hint small">{micProblem || 'Браузер не распознаёт речь.'} Нажмите микрофон на клавиатуре и говорите по шпаргалке — текст появится в поле.</p>
-        )}
-        <textarea aria-label="Текст диктовки" rows={4} maxLength={5000} value={shown}
-          readOnly={listening} placeholder={canSpeak ? 'Здесь появится сказанное' : 'Вставьте или напишите текст'} onChange={(e) => putText(e.target.value)} />
+        {!canSpeak && <>
+          <p className="hint small">{micProblem || 'Браузер не распознаёт речь.'} Нажмите микрофон на клавиатуре или напишите текстом.</p>
+          <p className="dictation-hint">{DICTATION_HINT}</p>
+          <MoreHint />
+        </>}
+        {canSpeak && pauseNote && <p className="hint small" role="status">{pauseNote}</p>}
+        <textarea aria-label="Текст диктовки" rows={4} maxLength={5000} value={text}
+          placeholder={canSpeak ? 'Здесь появится сказанное' : 'Вставьте или напишите текст'} onChange={(e) => putText(e.target.value)} />
         <div className="actions">
-          <button type="button" className="btn primary" disabled={(!text.trim() && !interim.trim()) || busy} onClick={toParse}>
-            {busy ? <><Spinner />Разбираем…</> : listening ? 'Готово' : 'Разобрать'}</button>
-          {canSpeak && (listening
-            ? <button type="button" className="btn" disabled={busy} onClick={stop}>Пауза</button>
-            : <button type="button" className="btn voice-btn" disabled={busy} onClick={listen}>🎤 Продолжить</button>)}
+          <button type="button" className="btn primary" disabled={!text.trim() || busy} onClick={toParse}>
+            {busy ? <><Spinner />Разбираем…</> : 'Разобрать'}</button>
+          {canSpeak && <button type="button" className="btn voice-btn" disabled={busy} onClick={listen}>
+            {text.trim() ? '🎤 Дописать' : '🎤 Начать запись'}</button>}
           <button type="button" className="btn ghost" onClick={cancel}>Отмена</button>
         </div>
-        <p className="hint small">Звук не сохраняется. Разбор — только по «{listening ? 'Готово' : 'Разобрать'}».</p>
-        {parse.error && parse.error.status !== 409 && <p className="error" role="alert">{errorText(parse.error)}</p>}
+        <p className="hint small">Звук не сохраняется</p>
+        {parseError}
       </section>
     )
   }
@@ -278,18 +328,14 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
   )
 }
 
-function CheatSheet({ text }: { text: string }) {
+/** «Что ещё можно сказать ›» — свёрнутый короткий список. */
+function MoreHint() {
   return (
-    <ol className="dictation-cheat" aria-label="Что сказать по порядку">
-      {CHEAT_STEPS.map((s, i) => {
-        const done = s.done?.(text) ?? false
-        return (
-          <li key={s.title} className={done ? 'done' : undefined}>
-            <span className="dictation-cheat-n" aria-hidden="true">{done ? '✓' : i + 1}</span>
-            <span><b>{s.title}{done && <span className="sr-only"> — сказано</span>}</b> {s.say}</span>
-          </li>
-        )
-      })}
-    </ol>
+    <details className="dictation-more">
+      <summary>Что ещё можно сказать <span aria-hidden="true">›</span></summary>
+      <ul aria-label="Что ещё можно сказать">
+        {DICTATION_MORE.map((m) => <li key={m.title}><b>{m.title}:</b> {m.say}</li>)}
+      </ul>
+    </details>
   )
 }

@@ -56,7 +56,8 @@ function usePreviousNotes(a: Appointment, enabled: boolean) {
  * под полем — «Сохранить как шаблон». Прошлые визиты — в «Продолжении лечения» (UX-аудит 2026-11-20).
  *
  * Пустая заметка в карточке (2026-12-11) — не форма, а одна крупная «🎤 Надиктовать» и тихая ссылка «или заполнить
- * вручную»: она открывает форму — «Жалобы», «Диагноз», «Заметка», чипы «＋ …», шаблон и прошлый визит; без разделов — поле.
+ * вручную»: она открывает форму — «Диагноз» (МКБ-10, «＋ своими словами» — ссылкой) и «Заметка», чипы «＋ Жалобы», «＋ Объективно»…,
+ * шаблон и прошлый визит; без разделов — одно поле.
  */
 export function VisitNote({ appointment: a, me, part }: { appointment: Appointment; me?: Me; part?: NotePart }) {
   const client = useQueryClient()
@@ -138,14 +139,16 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
 
   // Карточка приёма (2026-12-11, владелец: «зачем вручную отметить кнопка и там жалобы? надиктовать мы же для отметки зуба
   // делаем — оставь только это»; «диагноз, заметка и т. д. — в эту маленькую ссылку»): пустая заметка — одна крупная
-  // «🎤 Надиктовать» (зубы, план и заметка голосом) и тихая ссылка «или заполнить вручную» — обычная форма: «Жалобы»,
-  // «Диагноз», «Заметка», «＋» разделы, шаблон и прошлый визит. Есть текст — сразу форма. «По шагам» — без изменений
+  // «🎤 Надиктовать» (зубы, план и заметка голосом) и тихая ссылка «или заполнить вручную» — обычная форма: «Диагноз»,
+  // «Заметка», «＋» разделы (и «＋ Жалобы»), шаблон и прошлый визит. Есть текст — сразу форма. «По шагам» — без изменений
   const simple = !part
   const savedHas = sectionsMode ? hasText(base) : (note.data.note ?? '').trim() !== ''
   const voiceFirst = canTemplate && simple && !manual && !savedHas && !changed
   const startManual = () => {
     setManual(true)
-    if (sectionsMode) { setOpened(['complaints']); setOtherOpen(true) }
+    // Два поля — «Диагноз» (МКБ-10) и «Заметка» (в ней курсор); «Жалобы» — чипом рядом с «Объективно» (2026-12-11,
+    // владелец: «можно же всё в одном инпуте или хотя бы в двух: заметки и диагноз, чтобы не путать»)
+    if (sectionsMode) setOtherOpen(true)
   }
   const hasCodes = (sections.diagnosisCodes ?? []).length > 0
   // По шагам: разделы своего шага, жалобы и рекомендации — сразу полем (на шаге они главное)
@@ -171,7 +174,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   const setPart = (k: SectionKey | 'other', v: string) => setDraft((d) => ({ ...(d ?? base), [k]: v }))
   const canSaveTemplate = hasNote && !changed && canTemplate && (me?.admin || me?.doctorId != null || !me)
   const otherEmpty = !(sections.other ?? '').trim()
-  const voiceTitle = 'Скажите по шагам — зуб → что сделали → следующий визит. Шпаргалка будет на экране.'
+  const voiceTitle = 'Зубы, план и заметка голосом: сначала короткая подсказка, запись — по «Начать запись».'
 
   return (
     <>
@@ -216,7 +219,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
           {shownKeys.map((k) => k === 'diagnosis' ? (
             // «Диагноз» (шаг 3): МКБ-10 и свои формулировки подсказками, зуб — в чипе, и текст своими словами
             <div key={k} className="field note-section" role="group" aria-label="Диагноз"><span>{SECTION_TITLE[k]}</span>
-              <DiagnosisPicker codes={sections.diagnosisCodes ?? []} text={sections.diagnosis ?? ''} patientId={a.patient.id}
+              <DiagnosisPicker wordsLink={!part} codes={sections.diagnosisCodes ?? []} text={sections.diagnosis ?? ''} patientId={a.patient.id}
                 autoFocus={opened.includes(k) && !(sections.diagnosis ?? '') && !hasCodes}
                 onCodes={(codes) => setDraft((d) => ({ ...(d ?? base), diagnosisCodes: codes }))} onText={(v) => setPart('diagnosis', v)} />
               {dxHint && <span className="hint small">Диагноз попадёт в выписку и историю зуба</span>}

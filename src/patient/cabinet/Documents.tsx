@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { api, unwrap, type Schemas } from '../../api/client'
+import { api, ApiError, unwrap, type Schemas } from '../../api/client'
 import { download } from '../../lib/download'
 import { dateOf, somText } from '../../lib/time'
 import { dateYear, type Lang } from '../i18n'
@@ -10,6 +10,7 @@ import type { CT } from './texts'
 type Payment = Schemas['PatientDocumentsPayment']
 type Contract = Schemas['PatientDocumentsContract']
 type Prescription = Schemas['PatientDocumentsPrescription']
+type Work = Schemas['PatientDocumentsWork']
 
 /**
  * «Оплаты и документы» в кабинете: оплаченные приёмы с квитанцией, подписанный договор и назначения врача (с согласием на лечение) — только
@@ -22,17 +23,48 @@ export function Documents({ t, lang }: { t: CT; lang: Lang }) {
   const payments = docs.data?.payments ?? []
   const contracts = docs.data?.contracts ?? []
   const prescriptions = docs.data?.prescriptions ?? []
-  if (!payments.length && !contracts.length && !prescriptions.length) return null
+  const works = docs.data?.works ?? []
+  const [done, setDone] = useState(false)
+  if (!payments.length && !contracts.length && !prescriptions.length && !works.length && !done) return null
   return (
     <section className="cab-band" id="documents" aria-labelledby="cab-documents">
       <p className="cab-eyebrow">{t('docsEyebrow')}</p>
       <h2 id="cab-documents">{t('docsTitle')}</h2>
       <div className="cab-docs">
+        {done && <p className="cab-small" role="status">{t('docWorkDone')}</p>}
+        {works.map((w) => <WorkItem key={w.id} w={w} t={t} lang={lang} onDone={() => setDone(true)} />)}
         {prescriptions.map((p) => <PrescriptionItem key={`rx-${p.appointmentId}`} p={p} t={t} lang={lang} />)}
         {contracts.map((c) => <ContractItem key={c.id} c={c} t={t} lang={lang} />)}
         {payments.map((p) => <PaymentItem key={p.appointmentId} p={p} t={t} lang={lang} />)}
       </div>
     </section>
+  )
+}
+
+/**
+ * Своё фото «до и после» на странице врача (V441 бэкенда) — сверху: пациент должен знать, что оно на сайте, и снять его
+ * одной кнопкой. Снятое пропадает с сайта сразу, и клиника не может поставить его снова. Без подтверждения: снять — не
+ * опасно, вернуть можно новым согласием в клинике.
+ */
+function WorkItem({ w, t, lang, onDone }: { w: Work; t: CT; lang: Lang; onDone: () => void }) {
+  const client = useQueryClient()
+  const off = useMutation<unknown, ApiError>({
+    mutationFn: () => unwrap(api.POST('/api/patient/documents/works/{id}/withdraw', { params: { path: { id: w.id! } } })),
+    onSuccess: () => { onDone(); void client.invalidateQueries({ queryKey: ['patient-documents'] }) },
+    // Уже снято (404) — тоже «снято»: обновим список
+    onError: (e) => { if (e.status === 404) { onDone(); void client.invalidateQueries({ queryKey: ['patient-documents'] }) } },
+  })
+  return (
+    <article className="cab-glass cab-doc cab-work">
+      {w.thumbUrl ? <img className="cab-work-img" src={w.thumbUrl} alt="" loading="lazy" /> : <span className="cab-card-icon" aria-hidden="true">🦷</span>}
+      <div className="cab-doc-body">
+        <h3>{t('docWork')}</h3>
+        <p className="cab-muted">{[w.publishedAt && dateYear(lang, dateOf(w.publishedAt)), w.clinicName].filter(Boolean).join(' · ')}</p>
+        <p className="cab-small">{t('docWorkHint', { doctor: w.doctorName ?? '' })}</p>
+        {off.isError && off.error.status !== 404 && <p className="cab-small" role="alert">{t('docError')}</p>}
+      </div>
+      <button type="button" className="cab-btn small" disabled={off.isPending} onClick={() => off.mutate()}>{t('docWorkOff')}</button>
+    </article>
   )
 }
 

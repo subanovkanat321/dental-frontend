@@ -6,6 +6,7 @@ import type { Schemas } from '../api/client'
 import { appointment, me, openPay, openSend, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
+import { clinicMode } from '../test/whatsapp'
 
 type Appointment = Schemas['AppointmentView']
 type Me = Schemas['BookingViewsMe']
@@ -309,7 +310,7 @@ test('WhatsApp клиники подключён и «Отправить пац�
   }))
   const calls = backend(done(), { sent: { results: [{ item: 'RECEIPT', ok: true }, { item: 'MEMO', ok: true }, { item: 'PLAN', ok: true }], auto: true } })
   server.use(http.get('*/api/clinic/whatsapp', () => HttpResponse.json({
-    available: true, connected: true, confirmation: true, reminder: true, soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, auto: ['DOCUMENTS'],
+    available: true, connected: true, confirmation: true, reminder: true, soon: true, templates: [], recent: [], aiAnswers: false, aiReady: false, embedded: false, coexistence: false, voiceText: false, voiceAvailable: false, tokenInvalid: false, auto: ['DOCUMENTS'], ...clinicMode(true),
   } satisfies Schemas['WhatsAppAdminClinicView'])))
   renderApp()
   const b = await block()

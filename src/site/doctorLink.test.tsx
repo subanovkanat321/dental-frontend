@@ -14,7 +14,7 @@ import { withChannel, type ClinicPage, type WebBooked, type WebBookingInfo } fro
 const DOCTOR: DoctorPage = {
   id: 2, fullName: 'Бакыт Маматов', specialty: 'Хирург', languages: ['ru'], services: [{ name: 'Осмотр и консультация', durationMinutes: 30, priceSom: 500 }],
   rating: { count: 0 }, reviews: [], clinicName: 'Улыбка', clinicUrl: '/c/abc123', bookingUrl: '/c/abc123/d/2#book',
-  telegramUrl: 'https://t.me/tish_bot?start=d_abc123_2', clinicListed: true, pageUrl: '/c/abc123/d/2',
+  telegramUrl: 'https://t.me/tish_bot?start=d_abc123_2', clinicListed: true, pageUrl: '/c/abc123/d/2', works: [],
 }
 
 const CLINIC: ClinicPage = {

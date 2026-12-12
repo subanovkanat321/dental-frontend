@@ -222,3 +222,54 @@ test('«Работы»: готовые картинки клиники, филь
   expect(await screen.findByText('У этого врача готовых картинок нет')).toBeInTheDocument()
   expect(asked).toEqual([null, '2'])
 })
+
+test('«На сайт врача»: без письменного согласия и проверки «без примет» не отправить; отправили — «На сайте», «Снять с сайта» снимает', async () => {
+  let site: Schemas['BeforeAfterPublicationsState'] | undefined
+  let sent: unknown = null
+  let removed = false
+  server.use(
+    http.get('*/api/before-after/works', () => HttpResponse.json([
+      { fileId: 5, patientId: 77, patientName: 'Динара Вымышленная', createdAt: '2026-12-01T08:00:00Z', doctorId: 1, createdBy: 'Айгерим Садыкова', site },
+    ] satisfies Schemas['BeforeAfterWorksWork'][])),
+    http.put('*/api/patients/77/files/5/site', async ({ request }) => {
+      sent = await request.json()
+      site = { publicId: '0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10', doctorId: 1, doctorName: 'Айгерим Садыкова', consentSignedOn: '2026-12-10',
+        recordedBy: 'Айгерим Садыкова', withdrawnByPatient: false, onSite: true }
+      return HttpResponse.json(site)
+    }),
+    http.delete('*/api/patients/77/files/5/site', () => {
+      removed = true
+      site = { ...site!, onSite: false, withdrawnAt: '2026-12-11T08:00:00Z' }
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  renderTab()
+  await userEvent.click(screen.getByRole('button', { name: 'Работы' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'На сайт врача' }))
+  const form = screen.getByRole('form', { name: 'На сайт врача' })
+  const go = within(form).getByRole('button', { name: 'Опубликовать' })
+  expect(go).toBeDisabled()
+  await userEvent.click(within(form).getByLabelText('Пациент подписал согласие на публикацию этой работы на сайте'))
+  expect(go).toBeDisabled()
+  await userEvent.click(within(form).getByLabelText(/нет лица/))
+  await userEvent.click(go)
+  expect(await screen.findByText('✓ На сайте врача: Айгерим Садыкова')).toBeInTheDocument()
+  expect(sent).toMatchObject({ doctorId: 1, consentWritten: true, noIdentity: true })
+  expect((sent as { consentSignedOn: string }).consentSignedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Снять с сайта' }))
+  expect(await screen.findByRole('button', { name: 'На сайт врача' })).toBeInTheDocument()
+  expect(removed).toBe(true)
+})
+
+test('«На сайт врача»: снял сам пациент — снова не публикуется, у другой работы кнопка есть', async () => {
+  server.use(http.get('*/api/before-after/works', () => HttpResponse.json([
+    { fileId: 5, patientId: 77, patientName: 'Динара Вымышленная', createdAt: '2026-12-01T08:00:00Z', doctorId: 1,
+      site: { doctorId: 1, withdrawnByPatient: true, onSite: false, withdrawnAt: '2026-12-10T08:00:00Z' } },
+    { fileId: 6, patientId: 78, patientName: 'Бакыт Вымышленный', createdAt: '2026-12-01T08:00:00Z', doctorId: 1 },
+  ] satisfies Schemas['BeforeAfterWorksWork'][])))
+  renderTab()
+  await userEvent.click(screen.getByRole('button', { name: 'Работы' }))
+  expect(await screen.findByText('Пациент снял работу с сайта — снова не публикуется.')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'На сайт врача' })).toHaveLength(1)
+})

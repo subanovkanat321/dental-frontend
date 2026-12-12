@@ -113,10 +113,11 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       const lists = 'Списки пациентов'
       const reply = 'Ответить и сделать'
       return [{ key: 'all', title: 'Все', group: lists }, { key: 'booked', title: 'Записаны', group: lists },
+        // «Позвать снова» — третьим (2026-12-11, владелец): сразу после «Записаны», выше «Листа ожидания»
+        isAssistant(me) ? { key: 'recall', title: 'Профосмотр', group: lists } : { key: 'comeback', title: 'Позвать снова', group: lists },
         { key: 'waitlist', title: 'Лист ожидания', group: lists },
         // «Дни рождения» (2026-12-02, владелец: из «Расписания» — сюда, с числом, пока кого-то не поздравили)
         { key: 'birthdays', title: 'Дни рождения', group: lists },
-        isAssistant(me) ? { key: 'recall', title: 'Профосмотр', group: lists } : { key: 'comeback', title: 'Позвать снова', group: lists },
         // «Без бота» (2026-11-20) — кого пригласить в бот клиники: напоминания станут бесплатными
         { key: 'nobot', title: 'Без бота', group: lists },
         // «Вопросы» — из бота клиники и (с 2026-12-09) «Второе мнение» пациентов Tish города: пациент написал — надо ответить

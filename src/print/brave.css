@@ -28,3 +28,6 @@
   body.printing .brave-sheet { width: 210mm; height: 148mm; margin: 0; padding: 7mm; box-shadow: none; border-radius: 0; aspect-ratio: auto;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* Подарочный сертификат (аванс-подарок): та же рамка, сумма крупно */
+.gift-sheet .gift-sum { margin: 1mm 0 0; font-size: 28pt; font-weight: 800; color: #2F8F73; }
+@media (max-width: 640px) { .gift-sheet .gift-sum { font-size: 18pt; } }

@@ -45,6 +45,8 @@
                 <data android:pathPrefix="/r/" />
                 <data android:pathPrefix="/pay/" />
                 <data android:path="/plan" />
+                <data android:path="/my" />
+                <data android:path="/me" />
             </intent-filter>
         </activity>
 

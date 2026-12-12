@@ -190,6 +190,7 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
     faq: faqStd ? standard!.faq : saved.faq, faqStd,
     siteColor: saved.siteColor ?? 'TEAL',
     audience: saved.audience ?? 'MIXED',
+    ownBookingUrl: saved.ownBookingUrl ?? '',
   })
   const { dirty, commit } = useDirty(f)
   const faqOwn = f.faq.filter((x) => x.q.trim() || x.a.trim())
@@ -207,6 +208,8 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
         faqHidden: !f.faqStd && faqOwn.length === 0 && (Boolean(standard) || Boolean(saved.faqHidden)),
         siteColor: f.siteColor,
         audience: f.audience,
+        // Пусто — убрать: пациенты снова записываются в Tish
+        ownBookingUrl: f.ownBookingUrl.trim(),
       },
     })),
     onSuccess: (p) => {
@@ -319,6 +322,20 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
             </div>
           )}
           {errors.faq && <p className="error">{errors.faq}</p>}
+        </Group>
+
+        {/* Клиника со своей CRM и онлайн-записью на своём сайте (V439): в каталоге Tish — «Записаться» туда */}
+        <Group title="Запись на вашем сайте" hint="Только если у клиники своя программа и онлайн-запись на своём сайте. Обычно поле пустое — пациенты записываются в Tish.">
+          <div className="about-row">
+            <label className="field"><span>Ссылка на запись</span>
+              <input id="cs-field-ownBookingUrl" type="url" inputMode="url" value={f.ownBookingUrl} maxLength={300} placeholder="https://ваша-клиника.kg/zapis"
+                onChange={(e) => set({ ownBookingUrl: e.target.value })} /></label>
+            {f.ownBookingUrl.trim()
+              ? <p className="hint">«Записаться» в каталоге Tish, на вашей странице и у врачей откроет ваш сайт. Запись в Tish и бот для пациентов
+                  скроются. В ссылку добавим метку utm_source=tish.kg — в вашей аналитике будет видно пациентов от Tish.</p>
+              : <p className="hint">Пусто — пациенты записываются в Tish: на странице клиники, в каталоге и в Telegram.</p>}
+            {errors.ownBookingUrl && <p className="error">{errors.ownBookingUrl}</p>}
+          </div>
         </Group>
       </fieldset>
       {canEdit && <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Страница клиники сохранена" label="Сохранить страницу"

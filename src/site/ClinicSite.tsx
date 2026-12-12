@@ -250,9 +250,14 @@ export function ClinicSite() {
     )
   }
   const webBooking = Boolean(d.bookingUrl) && !d.settingUp
-  const online = !d.settingUp && Boolean(d.bookingUrl || telegramUrl)
+  // Запись на своём сайте клиники (V439, клиника со своей CRM): все «Записаться» страницы открывают её сайт
+  const own = d.settingUp ? null : d.ownBookingUrl ?? null
+  const online = !d.settingUp && Boolean(d.bookingUrl || telegramUrl || own)
   // «Записаться»: форма записи — в первом экране (к ней, как якорь #book у olio); формы нет — к блоку других способов
-  const book = () => scrollToSection(webBooking ? 'forma' : 'zapis')
+  const book = () => {
+    if (own && !webBooking && !telegramUrl) window.open(own, '_blank', 'noopener')
+    else scrollToSection(webBooking ? 'forma' : 'zapis')
+  }
   // «3 врача · запись к любому онлайн» и шапка формы: к форме записи и фокус на неё (шаг остаётся, где был: врача выбирают
   // после услуги — список врачей зависит от неё); лицо врача — запись заново с ним (key пересоздаёт мастер)
   const toForm = () => {
@@ -353,7 +358,7 @@ export function ClinicSite() {
       <ClinicFaq d={d} lang={lang} id="voprosy" />
       <ClinicContacts d={d} lang={lang} id="kontakty" onBook={online ? book : null} />
       <ClinicBooking ref={bookingRef} lang={lang} bookingUrl={d.settingUp ? null : d.bookingUrl} telegramUrl={d.settingUp ? null : telegramUrl}
-        settingUp={d.settingUp} phones={d.phones} whatsapp={d.whatsapp} promo={promo} onBook={book} />
+        ownBookingUrl={own} settingUp={d.settingUp} phones={d.phones} whatsapp={d.whatsapp} promo={promo} onBook={book} />
       <ClinicFooter info={contact} slogan={d.settingUp ? null : texts.slogan} address={d.address} lang={lang} />
       <ContactWidget info={contact} lang={lang} online={online} showBook={!(heroVisible || bookingVisible)} onBook={book} />
     </main>

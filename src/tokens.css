@@ -48,13 +48,13 @@
   --rail: #FFFFFF;
   --rail-text: #4C6268;
   /* Статусы приёма: заливка + текст (DESIGN.md → Colors) */
-  --req-bg: #DCE7FF; --req-ink: #1642A6;
-  --ok-bg: #D3F0DE; --ok-ink: #11683A;
-  --wait-bg: #FFEAC0; --wait-ink: #7A4600;
-  --bad-bg: #FFDCDC; --bad-ink: #A11F1F;
+  --req-bg: #D3E1FF; --req-ink: #1642A6;
+  --ok-bg: #C9EED7; --ok-ink: #11683A;
+  --wait-bg: #FFE3A6; --wait-ink: #7A4600;
+  --bad-bg: #FFD4D4; --bad-ink: #A11F1F;
   --done-bg: #E9EEEF; --done-ink: #4D6268;
-  --cash-bg: #FFE3CC; --cash-ink: #8A3605;
-  --chair-bg: #ECE6FA; --chair-ink: #55418F;
+  --cash-bg: #FFD9BB; --cash-ink: #8A3605;
+  --chair-bg: #E4DAFB; --chair-ink: #55418F;
   /* «Пришёл» (V234) — статус, а не акцент: бирюзовый в любом «Цвете программы» (синий спутался бы с «Заявкой») */
   --here-bg: #E0F2EF; --here-ink: #0B6E66; --here: #0E8A80;
   /* «Не напомнили» и прочее тихое: заливка светлее/темнее поля, чтобы блок не сливался с сеткой */
@@ -90,10 +90,10 @@
   --ico-learn: #7CC7E6; --ico-settings: #A9B8CB; --ico-platform: #A3A8F0; --ico-help: #F0A577; --ico-appearance: #E0A3CF; --ico-logout: #E89A9A;
   --ico-support: #86B6EA; --ico-instagram: #EE9AB8; --ico-memo: #A9D67C; --ico-data: #BDB0D2; --ico-ai: #C9A3F5; --ico-finance: #5CC48E;
   --status-ok: #7FD9A3; --status-wait: #F2C46D; --rail: #13252A; --rail-text: #93AAB0;
-  --req-bg: #22396A; --req-ink: #9DBBFF; --ok-bg: #17483A; --ok-ink: #7FD9A3;
-  --wait-bg: #4D3A12; --wait-ink: #F2C46D; --bad-bg: #57232A; --bad-ink: #FF9C9C;
-  --done-bg: #1A2B2F; --done-ink: #93AAB0; --cash-bg: #4F2F16; --cash-ink: #FFB27A; --quiet-bg: #1F343A;
-  --chair-bg: #33295A; --chair-ink: #C9BBFF; --here-bg: #133B39; --here-ink: #3CC6B9; --here: #2BB5A8;
+  --req-bg: #25407A; --req-ink: #A5C1FF; --ok-bg: #185240; --ok-ink: #86E0AA;
+  --wait-bg: #58420F; --wait-ink: #F5CB74; --bad-bg: #64252D; --bad-ink: #FFA8A8;
+  --done-bg: #1A2B2F; --done-ink: #93AAB0; --cash-bg: #5A3415; --cash-ink: #FFBA85; --quiet-bg: #1F343A;
+  --chair-bg: #3A2D68; --chair-ink: #CFC2FF; --here-bg: #133B39; --here-ink: #3CC6B9; --here: #2BB5A8;
   --shaky-mix: 12%; --paint-mix: 24%;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3); --panel-shadow: -8px 0 24px rgba(0, 0, 0, .35);
 }
@@ -108,10 +108,10 @@
   --ico-learn: #7CC7E6; --ico-settings: #A9B8CB; --ico-platform: #A3A8F0; --ico-help: #F0A577; --ico-appearance: #E0A3CF; --ico-logout: #E89A9A;
   --ico-support: #86B6EA; --ico-instagram: #EE9AB8; --ico-memo: #A9D67C; --ico-data: #BDB0D2; --ico-ai: #C9A3F5; --ico-finance: #5CC48E;
     --status-ok: #7FD9A3; --status-wait: #F2C46D; --rail: #13252A; --rail-text: #93AAB0;
-    --req-bg: #22396A; --req-ink: #9DBBFF; --ok-bg: #17483A; --ok-ink: #7FD9A3;
-    --wait-bg: #4D3A12; --wait-ink: #F2C46D; --bad-bg: #57232A; --bad-ink: #FF9C9C;
-    --done-bg: #1A2B2F; --done-ink: #93AAB0; --cash-bg: #4F2F16; --cash-ink: #FFB27A; --quiet-bg: #1F343A;
-    --chair-bg: #33295A; --chair-ink: #C9BBFF; --here-bg: #133B39; --here-ink: #3CC6B9; --here: #2BB5A8;
+    --req-bg: #25407A; --req-ink: #A5C1FF; --ok-bg: #185240; --ok-ink: #86E0AA;
+    --wait-bg: #58420F; --wait-ink: #F5CB74; --bad-bg: #64252D; --bad-ink: #FFA8A8;
+    --done-bg: #1A2B2F; --done-ink: #93AAB0; --cash-bg: #5A3415; --cash-ink: #FFBA85; --quiet-bg: #1F343A;
+    --chair-bg: #3A2D68; --chair-ink: #CFC2FF; --here-bg: #133B39; --here-ink: #3CC6B9; --here: #2BB5A8;
     --shaky-mix: 12%; --paint-mix: 24%;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3); --panel-shadow: -8px 0 24px rgba(0, 0, 0, .35);
   }
@@ -580,3 +580,63 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
     --v2-shadow: 0 1px 2px rgba(0, 0, 0, .35); --v2-shadow-float: 0 10px 30px rgba(0, 0, 0, .55), 0 0 0 1px #21383E;
   }
 }
+
+/*
+ * «Программа ярче» (2026-12-11, владелец: «чуть яркости, чуть цвета, чтобы цветнее были кнопки, ещё три точки»; DESIGN.md →
+ * «Ярче (с 2026-12-11)»). Токены — здесь, правила — src/ui-v2-color.css (только CRM: страницы с меню).
+ *   --accent-deep — второй цвет главной кнопки: заливка — градиент от --accent к нему (насыщеннее, но тот же оттенок).
+ *     Контраст текста на обоих концах ≥ 4,5:1: белый на #0C8379 — 4,6, на #08607A — 7,1; тёмная: #06201E на #2BB5A8 — 6,7,
+ *     на #1F98A8 — 5,0; синий: белый на #1A73E8 — 4,5, на #1450B8 — 7,3; тёмный синий: #061A33 на #4485E0 — 4,7.
+ *   --act-*-bg / --act-*-ink — кнопки по смыслу (data-tone, lib/buttonIcons.ts): мягкая заливка + цветной текст, ≥ 5,6:1
+ *     (свет) и ≥ 6,9:1 (тьма); --act-*-line — рамка; --wa и --tg — фирменные цвета мессенджеров (только рамка и значок).
+ *   --tile-shade — куда «уходит» градиент плитки-значка: в тёмной теме плитка светлая и рисунок тёмный — к белому
+ *     (контраст рисунка растёт, а не падает).
+ *   --focus — кольцо фокуса с клавиатуры, 3px.
+ */
+:root {
+  --accent-deep: #08607A;
+  --act-ok-bg: #DCF3E5; --act-ok-ink: #11683A; --act-ok-line: #9ED9B6;
+  --act-info-bg: #E2EBFF; --act-info-ink: #1A4FB8; --act-info-line: #AFC6F5;
+  --act-wa-bg: #D9F5E3; --act-wa-ink: #0D6B33; --act-wa-line: #7FD6A0; --wa: #25D366;
+  --act-tg-bg: #DDEFFB; --act-tg-ink: #0B5E8E; --act-tg-line: #93CBEE; --tg: #229ED9;
+  --act-warn-bg: #FFEFC9; --act-warn-ink: #7A4600; --act-warn-line: #F0C76A;
+  --act-cash-bg: #FFE5CF; --act-cash-ink: #8A3605; --act-cash-line: #F5B583;
+  --act-bad-bg: #FFE1E1; --act-bad-ink: #B01E1E; --act-bad-line: #F2A7A7;
+  --act-now-bg: #FFE3DC; --act-now-ink: #A2321C; --act-now-line: #F5A893;
+  --act-edit-bg: #FFF1D6; --act-edit-ink: #7A4600;
+  --tile-shade: #000000;
+  --focus: var(--accent);
+}
+:root[data-theme=dark] {
+  --accent-deep: #1F98A8;
+  --act-ok-bg: #173F31; --act-ok-ink: #86E0AA; --act-ok-line: #2A6B50;
+  --act-info-bg: #1D3260; --act-info-ink: #A7C3FF; --act-info-line: #34528F;
+  --act-wa-bg: #123F2A; --act-wa-ink: #6FE39B; --act-wa-line: #22704A;
+  --act-tg-bg: #14364C; --act-tg-ink: #8CCFF5; --act-tg-line: #255D80;
+  --act-warn-bg: #46360F; --act-warn-ink: #F5CB74; --act-warn-line: #7A5E1C;
+  --act-cash-bg: #4A2C15; --act-cash-ink: #FFB882; --act-cash-line: #7D4C25;
+  --act-bad-bg: #4F2228; --act-bad-ink: #FFA3A3; --act-bad-line: #84383F;
+  --act-now-bg: #4D2620; --act-now-ink: #FFA890; --act-now-line: #844034;
+  --act-edit-bg: #46360F; --act-edit-ink: #F5CB74;
+  --tile-shade: #FFFFFF;
+  --focus: var(--accent-hover);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --accent-deep: #1F98A8;
+    --act-ok-bg: #173F31; --act-ok-ink: #86E0AA; --act-ok-line: #2A6B50;
+    --act-info-bg: #1D3260; --act-info-ink: #A7C3FF; --act-info-line: #34528F;
+    --act-wa-bg: #123F2A; --act-wa-ink: #6FE39B; --act-wa-line: #22704A;
+    --act-tg-bg: #14364C; --act-tg-ink: #8CCFF5; --act-tg-line: #255D80;
+    --act-warn-bg: #46360F; --act-warn-ink: #F5CB74; --act-warn-line: #7A5E1C;
+    --act-cash-bg: #4A2C15; --act-cash-ink: #FFB882; --act-cash-line: #7D4C25;
+    --act-bad-bg: #4F2228; --act-bad-ink: #FFA3A3; --act-bad-line: #84383F;
+    --act-now-bg: #4D2620; --act-now-ink: #FFA890; --act-now-line: #844034;
+    --act-edit-bg: #46360F; --act-edit-ink: #F5CB74;
+    --tile-shade: #FFFFFF;
+    --focus: var(--accent-hover);
+  }
+}
+:root[data-accent=blue] { --accent-deep: #1450B8; }
+:root[data-accent=blue][data-theme=dark] { --accent-deep: #4485E0; }
+@media (prefers-color-scheme: dark) { :root[data-accent=blue]:not([data-theme]) { --accent-deep: #4485E0; } }

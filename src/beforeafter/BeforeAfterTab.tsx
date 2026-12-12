@@ -1,4 +1,4 @@
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { isPdfView } from '../medical/pdf'
 
@@ -296,6 +296,94 @@ function NewWork({ me, patient, onPatient }: { me: Me; patient: Picked | null; o
   )
 }
 
+type Work = Schemas['BeforeAfterWorksWork']
+type Site = Schemas['BeforeAfterPublicationsState']
+
+/**
+ * «На сайт врача» (V441 бэкенда): работа на странице врача на tish.kg — только с отдельным письменным согласием пациента на
+ * эту работу и проверкой «без лица, имени и примет». Имени пациента на сайте нет. Снять — одной кнопкой, сразу; снял сам
+ * пациент в кабинете — поставить снова нельзя. Ассистент только видит (согласие отмечает врач или руководитель).
+ */
+function SiteControl({ me, work }: { me: Me; work: Work }) {
+  const client = useQueryClient()
+  const site = work.site
+  const doctors = (me.doctors ?? []).filter((d) => d.active !== false)
+  const [open, setOpen] = useState(false)
+  const [doctorId, setDoctorId] = useState<number | null>(() => work.doctorId ?? me.doctorId ?? doctors[0]?.id ?? null)
+  const [signedOn, setSignedOn] = useState(() => todayIn())
+  const [written, setWritten] = useState(false)
+  const [clean, setClean] = useState(false)
+  const refresh = () => client.invalidateQueries({ queryKey: ['before-after', 'works'] })
+  const publish = useMutation<Site, ApiError>({
+    mutationFn: () => unwrap(api.PUT('/api/patients/{patientId}/files/{fileId}/site', {
+      params: { path: { patientId: work.patientId, fileId: work.fileId } },
+      body: { doctorId: doctorId ?? undefined, consentSignedOn: signedOn, consentWritten: written, noIdentity: clean },
+    })),
+    onSuccess: () => { setOpen(false); void refresh() },
+  })
+  const withdraw = useMutation<unknown, ApiError>({
+    mutationFn: () => unwrap(api.DELETE('/api/patients/{patientId}/files/{fileId}/site', {
+      params: { path: { patientId: work.patientId, fileId: work.fileId } },
+    })),
+    onSuccess: () => void refresh(),
+  })
+  const readOnly = isAssistant(me)
+  if (site?.onSite) {
+    return (
+      <div className="ba-site">
+        <span className="chip">✓ На сайте врача{site.doctorName ? `: ${site.doctorName}` : ''}</span>
+        <span className="hint small">Согласие от {site.consentSignedOn ? shortDate(`${site.consentSignedOn}T12:00:00Z`) : '—'}{site.recordedBy ? `, отметил(а) ${site.recordedBy}` : ''}</span>
+        {!readOnly && (
+          <button type="button" className="btn small" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>
+            {withdraw.isPending && <Spinner />}Снять с сайта
+          </button>
+        )}
+        {withdraw.error && <p className="error" role="alert">{withdraw.error.message}</p>}
+      </div>
+    )
+  }
+  if (site?.withdrawnByPatient) return <p className="hint small ba-site">Пациент снял работу с сайта — снова не публикуется.</p>
+  if (readOnly) return null
+  if (!open) {
+    return (
+      <div className="ba-site">
+        <button type="button" className="btn small" onClick={() => setOpen(true)}>На сайт врача</button>
+        {site && !site.withdrawnAt && <span className="hint small">Скрыта: в медкарте снято согласие на публикацию.</span>}
+      </div>
+    )
+  }
+  const err = publish.error
+  const field = (name: string) => err?.fieldErrors[name] && <p className="error" role="alert">{err.fieldErrors[name]}</p>
+  return (
+    <form className="ba-site ba-site-form" aria-label="На сайт врача" onSubmit={(e) => { e.preventDefault(); publish.mutate() }}>
+      <p className="hint small">Работа появится на странице врача на tish.kg без имени пациента. Нужно <strong>письменное</strong> согласие
+        пациента именно на эту работу — лист с подписью храните в клинике.</p>
+      {doctors.length > 1 && (
+        <label className="field"><span>На странице врача</span>
+          <select value={doctorId ?? ''} onChange={(e) => setDoctorId(Number(e.target.value))}>
+            {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+          </select>
+        </label>
+      )}
+      {field('doctorId')}
+      <label className="field"><span>Дата подписи согласия</span>
+        <input type="date" value={signedOn} max={todayIn()} required onChange={(e) => setSignedOn(e.target.value)} /></label>
+      {field('consentSignedOn')}
+      <label className="check"><input type="checkbox" checked={written} onChange={(e) => setWritten(e.target.checked)} />
+        <span>Пациент подписал согласие на публикацию этой работы на сайте</span></label>
+      {field('consentWritten')}
+      <label className="check"><input type="checkbox" checked={clean} onChange={(e) => setClean(e.target.checked)} />
+        <span>Проверил(а): на картинке нет лица (глаза закрыты), имени, татуировок и других примет пациента</span></label>
+      {field('noIdentity')}
+      {err && !Object.keys(err.fieldErrors).length && <p className="error" role="alert">{err.message}</p>}
+      <div className="ba-send">
+        <button type="submit" className="btn primary" disabled={!written || !clean || publish.isPending}>{publish.isPending && <Spinner />}Опубликовать</button>
+        <button type="button" className="btn" onClick={() => setOpen(false)}>Отмена</button>
+      </div>
+    </form>
+  )
+}
+
 /** «Работы»: готовые картинки «до / после» клиники (сервер — только пациенты, чью медкарту сотрудник видит), фильтр «врач». */
 function Works({ me, onNew }: { me: Me; onNew: () => void }) {
   const doctors = (me.doctors ?? []).filter((d) => d.active !== false)
@@ -328,6 +416,7 @@ function Works({ me, onNew }: { me: Me; onNew: () => void }) {
               <span>{w.patientName}</span>
               <span className="hint">{w.createdAt ? shortDate(w.createdAt) : ''}{w.createdBy ? ` · ${w.createdBy}` : ''}</span>
               {w.postText && <PostTextCopy text={w.postText} />}
+              <SiteControl me={me} work={w} />
             </li>
           ))}
         </ul>

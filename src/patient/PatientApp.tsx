@@ -4,7 +4,7 @@ import { phoneFromInput } from '../clinic/phone'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { api, ApiError, isUpdatingError, logout, type Schemas, unwrap, upload } from '../api/client'
+import { api, ApiError, botUsername, isUpdatingError, logout, type Schemas, unwrap, upload, WEB_CONFIG_KEY, webConfig } from '../api/client'
 import { download } from '../lib/download'
 import { Festive } from '../lib/Festive'
 import { dateOf, formatPhone, slotInstant, todayIn } from '../lib/time'
@@ -736,17 +736,55 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
   )
 }
 
+/** Ждём номер в /api/patient/me: tries раз через every мс. @return пришёл */
+async function waitPhone(tries: number, every: number, onPhone: (fresh: Me) => void): Promise<boolean> {
+  for (let i = 0; i < tries; i += 1) {
+    await new Promise((r) => setTimeout(r, every))
+    try {
+      const fresh = await unwrap(api.GET('/api/patient/me'))
+      if (fresh.phone) {
+        onPhone(fresh)
+        return true
+      }
+    } catch {
+      // повторим
+    }
+  }
+  return false
+}
+
 /**
  * Телефон — из Telegram: requestContact отдаёт номер боту, сервер сохраняет, ждём его в /api/patient/me.
+ * В браузере и приложении Tish (вход «через Telegram», ADR 0011 бэкенда) requestContact нет: открываем бота по ссылке
+ * «?start=pphone» — он присылает кнопку «📱 Поделиться номером», номер подтверждает сам Telegram; ждём его здесь до 2 минут.
+ * Поля для номера руками нет: чужой номер не подставить, а сервер и так берёт номер только из Telegram.
  * @param onPhone номер пришёл (и имя из Telegram, если есть)
  * @param onError текст ошибки на языке пациента; '' — ошибок нет (начали заново)
  */
 function useSharePhone(t: T, onPhone: (fresh: Me) => void, onError: (message: string) => void) {
   const [sharing, setSharing] = useState(false)
+  // Имя бота — заранее: окно Telegram открываем прямо по нажатию, иначе браузер его заблокирует
+  const bot = useQuery({ queryKey: WEB_CONFIG_KEY, queryFn: webConfig, staleTime: Infinity, enabled: !telegram(), select: botUsername })
+  const viaBot = async () => {
+    if (!bot.data) {
+      onError(t('openFromBot'))
+      return
+    }
+    openLink(`https://t.me/${bot.data}?start=pphone`)
+    setSharing(true)
+    onError(t('phoneInBot'))
+    const got = await waitPhone(60, 2000, (fresh) => { onError(''); onPhone(fresh) })
+    setSharing(false)
+    if (!got) onError(t('phoneLost'))
+  }
   const sharePhone = () => {
     onError('')
     const app = telegram()
-    if (!app?.requestContact) {
+    if (!app) {
+      void viaBot()
+      return
+    }
+    if (!app.requestContact) {
       onError(t('openFromBot'))
       return
     }
@@ -761,21 +799,9 @@ function useSharePhone(t: T, onPhone: (fresh: Me) => void, onError: (message: st
         return
       }
       setSharing(true)
-      for (let i = 0; i < 10; i += 1) {
-        await new Promise((r) => setTimeout(r, 800))
-        try {
-          const fresh = await unwrap(api.GET('/api/patient/me'))
-          if (fresh.phone) {
-            onPhone(fresh)
-            setSharing(false)
-            return
-          }
-        } catch {
-          // повторим
-        }
-      }
+      const got = await waitPhone(10, 800, onPhone)
       setSharing(false)
-      onError(t('phoneLost'))
+      if (!got) onError(t('phoneLost'))
     }
     try {
       app.requestContact((shared) => void received(shared))

@@ -12,6 +12,7 @@ import { DoctorPatientsEditor, DoctorSiteEditor, OwnDoctorHeader } from './Docto
 import { doctorRights, refreshDoctors } from './doctorRights'
 import { DoctorServices } from './DoctorServices'
 import { InviteLink } from './InviteLink'
+import { MyWhatsApp } from './MyWhatsApp'
 import { DoctorPhone, StaffPhone, type Doctor } from './PhoneParts'
 import { isPhoneLogin } from './texts'
 import { ChangeTelegram } from './TelegramChange'
@@ -115,6 +116,7 @@ export function DoctorPanel({ doctor: d, me, onClose, inline = false, afterProfi
           </section>
         )}
         {afterProfile}
+        {own && <MyWhatsApp />}
         {roles && (
           <section className="settings-group" aria-label="Роли">
             <h2>Роли</h2>

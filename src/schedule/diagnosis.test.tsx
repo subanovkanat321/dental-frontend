@@ -162,6 +162,10 @@ test('«Диагноз» пустой — всё равно полем; рабо
   const add = screen.getByRole('group', { name: 'Добавить раздел заметки' })
   expect(within(add).getByRole('button', { name: '＋ Объективно' })).toBeInTheDocument()
   expect(within(add).queryByRole('button', { name: '＋ Диагноз' })).not.toBeInTheDocument()
+  // «Своими словами» — по ссылке (2026-12-11): пока не нажали, поля нет
+  expect(screen.queryByRole('textbox', { name: 'Диагноз своими словами' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: '＋ своими словами' }))
+  expect(screen.getByRole('textbox', { name: 'Диагноз своими словами' })).toHaveFocus()
   // Не обязателен: пустой диагноз ничего не блокирует, подсказка уходит, как только диагноз есть
   await user.type(screen.getByRole('textbox', { name: 'Диагноз своими словами' }), 'кариес')
   expect(screen.queryByText('Диагноз попадёт в выписку и историю зуба')).not.toBeInTheDocument()
@@ -182,4 +186,11 @@ test('только чтение: поля диагноза нет', async () => 
   renderWith(<VisitNote appointment={visit} me={me} />)
   expect(await screen.findByText('Лечение: пломба')).toBeInTheDocument()
   expect(screen.queryByRole('combobox', { name: 'Диагноз по МКБ-10' })).not.toBeInTheDocument()
+})
+
+test('диагноз своими словами уже есть — полем сразу, без ссылки «＋ своими словами»', async () => {
+  backend({ note: 'Диагноз: Пульпит', sections: { diagnosis: 'Пульпит' }, editable: true, sectionsOn: true })
+  renderWith(<VisitNote appointment={visit} me={me} />)
+  expect(await screen.findByRole('textbox', { name: 'Диагноз своими словами' })).toHaveValue('Пульпит')
+  expect(screen.queryByRole('button', { name: '＋ своими словами' })).not.toBeInTheDocument()
 })

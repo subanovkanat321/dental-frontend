@@ -443,6 +443,27 @@ test('старый Telegram без requestContact 6.9 — подсказка о�
   expect(requestContact).not.toHaveBeenCalled()
 })
 
+test('в браузере (вход через Telegram) номер — кнопкой в боте: «Поделиться номером» открывает бота, номер подтягивается сам', async () => {
+  const tomorrow = addDays(todayIn(), 1)
+  let shared = false
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(patient({ patientLogin: true, phone: shared ? '996700111222' : undefined,
+      doctors: [{ id: 1, fullName: 'Айгерим Садыкова', active: true, telegramLinked: false }] }))),
+    http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot' })),
+    http.get('*/api/patient/free-days', () => HttpResponse.json([tomorrow])),
+    http.get('*/api/patient/slots', () => HttpResponse.json({ workingDay: true, starts: [slotInstant(tomorrow, 600)], taken: [], breaks: [] })),
+  )
+  const open = vi.spyOn(window, 'open').mockImplementation(() => { shared = true; return null })
+  const user = userEvent.setup()
+  renderApp()
+  await pickSlot(user, tomorrow, '10:00')
+  await user.click(await screen.findByRole('button', { name: 'Поделиться номером' }))
+  expect(open).toHaveBeenCalledWith('https://t.me/tish_test_bot?start=pphone', '_blank', 'noopener')
+  expect(screen.getByText(/нажмите внизу «📱 Поделиться номером» и вернитесь сюда/)).toBeInTheDocument()
+  expect(await screen.findByText('+996 700 111 222', {}, { timeout: 4000 })).toBeInTheDocument()
+  open.mockRestore()
+})
+
 test('перенос: запись дальше ленты — выбран первый день, а не несуществующий', async () => {
   fakeTelegram()
   const far = addDays(todayIn(), 40)

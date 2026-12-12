@@ -72,6 +72,7 @@ function ReviewSheet({ id, onClose }: { id: string; onClose: () => void }) {
     <Sheet label={v ? `Проверка протокола: ${v.title}` : 'Проверка протокола'} title={v ? `📋 ${v.title}` : '📋 Протокол'} onClose={onClose} wide>
       {view.isPending ? <Loading /> : view.error ? <p className="error" role="alert">{view.error.message}</p> : v && (
         <>
+          {v.reviewNote && <p className="notice tone-wait"><span className="notice-ico" aria-hidden="true">!</span><span>{v.reviewNote}</span></p>}
           <ProtocolBody view={v} />
           {v.plan.length > 0 && <p className="hint small">«Сделать планом»: {v.plan.map((s) => `этап ${s.stage} — ${s.title}`).join('; ')}</p>}
           {v.check ? (
