@@ -741,11 +741,17 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         <StatusPill appointment={a} options={statusMenu} disabled={action.isPending} />
         {statusMain && <button type="button" className={stepMode ? 'btn' : 'btn primary'} disabled={action.isPending || statusMain.disabled} onClick={statusMain.run}>{statusMain.label}</button>}
         {(statusMain || stepMode) && kind === 'step' && noShowLink && noShowButton}
+        {/* «Перенести» — в строке статуса, коротко (2026-12-12, владелец: «длину поправь или в одну строку»): полное
+            название (с «передать врачу») — в aria-label, видимый текст входит в него; врача меняют в той же форме */}
+        {movable && editing !== 'move' && (
+          <button type="button" className="btn appt-move-btn" aria-label={moveLabel} onClick={openMove}>
+            {a.status === 'REQUESTED' ? 'Другое время' : 'Перенести'}
+          </button>
+        )}
       </div>
-      {(movable || declinable) && editing !== 'move' && (
+      {declinable && editing !== 'move' && (
         <div className="appt-second" role="group" aria-label="Другие действия">
-          {movable && <button type="button" className="btn" onClick={openMove}>{moveLabel}</button>}
-          {declinable && <button type="button" className="btn" disabled={action.isPending} onClick={() => setReasonFor('CANCELLED')}>Отклонить</button>}
+          <button type="button" className="btn" disabled={action.isPending} onClick={() => setReasonFor('CANCELLED')}>Отклонить</button>
         </div>
       )}
       {/* Форма переноса — здесь же, под статусом: открылась там, где нажали */}
