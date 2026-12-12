@@ -49,17 +49,20 @@ export function HomeStats({ lang }: { lang: 'ru' | 'ky' | 'en' }) {
     void getJson<Stats>('/web/stats').then(({ data }) => setStats(data ?? null))
   }, [])
   const t = TEXTS[lang]
+  // Каждое число — одна аккуратная «таблетка» в строку: «🦷 6 клиник в каталоге» (владелец 2026-12-12 с телефона: голая
+  // крупная «6» своей строкой и подпись под ней выглядели оборванными). Клиники — ссылка в каталог /clinics.
   const items = [
-    stats?.clinics ? t.clinics(stats.clinics) : null,
-    stats?.visits ? t.visits(stats.visits) : null,
-    stats?.rating && stats.ratings ? t.rating(stats.rating, stats.ratings) : null,
-  ].filter((x): x is string[] => x != null)
+    stats?.clinics ? { key: 'clinics', icon: '🦷', text: t.clinics(stats.clinics), href: '/clinics' } : null,
+    stats?.visits ? { key: 'visits', icon: '', text: t.visits(stats.visits) } : null,
+    stats?.rating && stats.ratings ? { key: 'rating', icon: '', text: t.rating(stats.rating, stats.ratings) } : null,
+  ].filter((x) => x != null)
   if (!items.length) return null
   return (
     <ul className="home-stats" aria-label={t.label}>
-      {items.map(([value, text]) => (
-        <li key={text}><strong>{value}</strong><span>{text}</span></li>
-      ))}
+      {items.map(({ key, icon, text: [value, text], href }) => {
+        const body = <>{icon && <span className="home-stat-ico" aria-hidden="true">{icon}</span>}<strong>{value}</strong> {text}</>
+        return <li key={key}>{href ? <a className="home-stat" href={href}>{body}<span className="home-stat-go" aria-hidden="true">→</span></a> : <span className="home-stat">{body}</span>}</li>
+      })}
     </ul>
   )
 }

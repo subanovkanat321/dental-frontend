@@ -105,7 +105,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
       setOtherOpen(false)
     },
   })
-  // «Сохранить работу» (по шагам) — тот же PUT, что «Сохранить заметку»
+  // «Дальше ›» (по шагам) — тот же PUT, что «Сохранить заметку»
   useWorkSave('note', changed && note.data?.editable !== false ? save.mutateAsync : null)
 
   if (note.isPending || note.error) return null

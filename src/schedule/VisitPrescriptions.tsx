@@ -52,7 +52,7 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
       setRows(null)
     },
   })
-  // «Сохранить работу» (по шагам): открытая форма назначений — тем же PUT, что её «Сохранить»
+  // «Дальше ›» (по шагам): открытая форма назначений — тем же PUT, что её «Сохранить»
   useWorkSave('prescriptions', rows == null ? null : () => save.mutateAsync(rows.filter(filled).map(itemOf)))
 
   if (read.isPending || read.error) return null

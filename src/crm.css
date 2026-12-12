@@ -3190,6 +3190,10 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .mini-search:active { background: var(--sunken); }
 /* Заголовок раздела без подразделов («Лаборатория», «Для пациента») уже в шапке «‹ Название» — второй раз не показываем */
 .workspace:has(> .mini-head) .section:not([hidden]) .page-head .with-hint > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* …а «?» у него — в шапке рядом с лупой (TitleHint): шапка страницы только из скрытого заголовка — пустая строка, прячем и её
+   (2026-12-12, «Для пациента»). Есть инструменты в head-tools или ещё что-то в шапке — строка остаётся */
+.workspace:has(> .mini-head) .section:not([hidden]) .page-head:not(:has(> :not(.with-hint, .head-tools:empty))):not(:has(> .with-hint > :not(h1))) {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Компьютер: заголовок подраздела скрыт (он во вкладках) — «?» подраздела первым в строке инструментов, по центру строки */
 @media (min-width: 761px) { .page-head:has(> .sect-h1) > .head-tools > .help-hint { order: -1; margin: 0; align-self: center; } }
 
@@ -4362,23 +4366,28 @@ button.history-link:hover .history-text { color: var(--link); }
 .checklist-edit-actions { display: flex; gap: 2px; flex: none; }
 
 /* «Приём по шагам» (2026-12-09, «Я → Оформление → Карточка приёма»): полоска «Анамнез → Осмотр → Зубы → Услуги → Итог»,
-   блоки шага белой карточкой и «Сохранить работу» внизу (компьютер — липкая внизу карточки, телефон — как нижняя панель) */
+   блоки шага белой карточкой и «Дальше ›» внизу (компьютер — липкая внизу карточки, телефон — как нижняя панель) */
 .appt-card .appt-steps { display: grid; gap: 12px; padding-top: 0; border-top: 0; }
 .appt-card .appt-steps > *, .visit-step-part > * { min-width: 0; }
 /* Шапка карточки липкая — полоска шагов при переходе встаёт под ней, а не под неё */
 .visit-steps { padding: 8px; border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); scroll-margin-top: 96px; }
-.visit-steps ol { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
-.visit-steps li { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.visit-step-arrow { color: var(--hint); font-size: .8rem; }
-.visit-step { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px; border: 0; border-radius: 999px;
-  background: none; color: var(--text); font: inherit; cursor: pointer; white-space: nowrap; }
+/* Шаги (2026-12-12): у каждого — кружок и подпись под ним, и на телефоне (было: подпись только у текущего — «2, 3, ✓»
+   непонятно). Текущий — залитый кружок и жирная подпись, готовый — ✓, следующие — серые; линия между кружками — путь */
+.visit-steps ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.visit-steps li { position: relative; min-width: 0; }
+.visit-steps li + li::before { content: ""; position: absolute; top: 19px; right: calc(50% + 17px); left: calc(-50% + 17px); height: 2px;
+  background: var(--separator); }
+.visit-step { display: grid; justify-items: center; gap: 3px; width: 100%; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 10px;
+  background: none; color: var(--hint); font: inherit; cursor: pointer; }
 .visit-step:hover { background: var(--accent-soft); }
 .visit-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .visit-step-num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--crm-sunken, #E2E9E8);
-  font-weight: 600; font-size: .85rem; }
+  color: var(--text); font-weight: 600; font-size: .85rem; }
+.visit-step-label { max-width: 100%; overflow: hidden; font-size: .78rem; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.visit-step.done { color: var(--text); }
 .visit-step.done .visit-step-num { background: var(--accent-soft); color: var(--accent-ink); }
-.visit-step.current { background: var(--accent); color: var(--accent-text, #fff); font-weight: 600; }
-.visit-step.current .visit-step-num { background: rgba(255, 255, 255, .22); color: inherit; }
+.visit-step.current { color: var(--accent-ink, var(--accent)); font-weight: 700; }
+.visit-step.current .visit-step-num { background: var(--accent); color: var(--accent-text, #fff); box-shadow: 0 0 0 3px var(--accent-soft); }
 .visit-step-body { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); }
 .visit-step-part { display: grid; gap: 12px; }
 .visit-step-part[hidden] { display: none; }
@@ -4392,20 +4401,17 @@ button.history-link:hover .history-text { color: var(--link); }
 .visit-summary dl > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; }
 .visit-summary dt { color: var(--hint); }
 .visit-summary dd { margin: 0; }
+.visit-summary-status { margin: 0 0 6px; font-weight: 600; }
 .visit-save { position: sticky; bottom: 0; z-index: 4; display: grid; justify-items: center; gap: 4px; padding: 10px 14px 12px;
   border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); box-shadow: 0 -4px 12px rgba(15, 42, 48, .06); }
 .visit-save-row { display: flex; gap: 8px; width: min(100%, 520px); }
 .visit-save-main { flex: 1; min-height: 48px; font-size: 1rem; }
-.visit-save-next { flex: none; min-height: 48px; }
+.visit-save-back { flex: none; min-width: 48px; min-height: 48px; font-size: 1.2rem; }
 .visit-save-hint { margin: 0; text-align: center; }
-.appt-card .appt-bar.visit-save { display: grid; bottom: auto; border-width: 1px 0 0; border-radius: 0; }
-.appt-card:has(.appt-bar.visit-save) { padding-bottom: calc(110px + env(safe-area-inset-bottom)); scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+.appt-card .appt-bar.visit-save { display: grid; justify-content: stretch; bottom: auto; border-width: 1px 0 0; border-radius: 0; }
+.appt-card:has(.appt-bar.visit-save) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 @media (max-width: 640px) {
-  /* Телефон: у невыбранных шагов — только номер или ✓, подпись — у текущего */
-  .visit-step:not(.current) .visit-step-label { display: none; }
-  .visit-step:not(.current) { padding: 4px 6px; }
-  .visit-step-arrow { display: none; }
-  .visit-steps ol { justify-content: space-between; }
+  .visit-steps { padding: 6px 4px; }
   .visit-step-body { padding: 12px; }
 }
 
@@ -4452,3 +4458,8 @@ button.history-link:hover .history-text { color: var(--link); }
 .mine-me .mine-logout .menu-ico { display: none; }
 .mine-me .mine-logout .menu-text { flex: none; }
 .mine-me .mine-logout .menu-title { font-weight: 600; }
+
+/* «Анкеты нет · 📲 Отправить анкету» под пациентом в карточке приёма (2026-12-12); форма отправки — во всю ширину */
+.appt-anamnesis-send { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .9rem; }
+.appt-anamnesis-send > .hint::after { content: " ·"; }
+.appt-anamnesis-send > .home-sign { flex-basis: 100%; }

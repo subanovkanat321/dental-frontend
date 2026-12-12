@@ -77,7 +77,7 @@
   margin: 0; padding: 14px 16px; border: 0; border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: var(--v2-shadow);
 }
 .ui-v2 .appt-card > .danger-zone { padding: 12px 16px; }
-/* Приём по шагам: сама секция — без карточки; полоска шагов, шаг и «Сохранить работу» — каждая своей белой карточкой */
+/* Приём по шагам: сама секция — без карточки; полоска шагов, шаг и «Дальше ›» — каждая своей белой карточкой */
 .ui-v2 .appt-card > section.appt-steps { padding: 0; background: none; box-shadow: none; }
 .ui-v2 .appt-card :is(.visit-steps, .visit-step-body, .visit-save:not(.appt-bar)) { border: 0; border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: var(--v2-shadow); }
 .ui-v2 .appt-card .visit-step-body { padding: 16px; }

@@ -7,6 +7,7 @@ import { PosterTiles, TopicTiles } from './Tiles'
 import './learn.css'
 import { Loading } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
+import { TitleHint } from '../layout/section'
 
 const LessonDialog = lazy(() => import('./LessonDialog'))
 // Плакаты — свой чанк: просмотр во весь экран и кадры 1280 px нужны, только когда плакат открыли
@@ -33,8 +34,8 @@ export function LearnPage() {
       {/* Что здесь — в «?» у заголовка: абзац на две строки отодвигал плитки (шапка — одной строкой, PageHead) */}
       <header className="toolbar page-head">
         <div className="with-hint"><h1>Для пациента</h1>
-          <HelpHint title="Для пациента">Показать на консультации: зуб в разрезе, плакаты — на них удобно показывать «вот здесь» — и короткие
-            презентации: что это, почему лучше не откладывать, как проходит лечение и что делать после. Без цен и без данных пациента.</HelpHint>
+          <TitleHint><HelpHint title="Для пациента">Показать на консультации: зуб в разрезе, плакаты — на них удобно показывать «вот здесь» — и короткие
+            презентации: что это, почему лучше не откладывать, как проходит лечение и что делать после. Без цен и без данных пациента.</HelpHint></TitleHint>
         </div>
       </header>
       <div className="learn-start">
