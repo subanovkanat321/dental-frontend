@@ -246,7 +246,6 @@
        владелец 2026-11-25), без полоски — 8px от края */
     --v2-tab-bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px)); }
   .ui-v2 .workspace { padding: 16px 16px calc(112px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
-  .ui-v2 .shell:has(> .help-fab) .workspace { padding-bottom: calc(160px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
   .ui-v2 .card-block { padding: var(--v2-pad); }
   .ui-v2 .btn { min-height: var(--v2-control); }
   .ui-v2 .segments button { min-height: 40px; }
@@ -267,8 +266,12 @@
     background: var(--accent-soft); color: var(--accent-ink);
   }
   .ui-v2 .sidebar .nav.active .icon { color: var(--accent-ink); }
-  .ui-v2 .help-fab { bottom: calc(86px + var(--v2-tab-bottom) - var(--nav-drop, 0px)); right: 16px; width: 52px; height: 52px; border: 0;
-    box-shadow: var(--v2-shadow-float); }
+  /* Ассистент Tish посередине (crm.css, .ask-tab): у плавающей «таблетки» кольцо кружка — цвета страницы v2, вкладки поровну
+     (у «Расписания» нет лишней ширины — иначе кружок не по центру) */
+  .ui-v2 .sidebar nav:has(> .ask-tab) .nav[data-section=schedule] { flex-grow: 1; }
+  .ui-v2 .sidebar .nav.ask-tab { flex-basis: 64px; padding-bottom: 7px; }
+  .ui-v2 .nav.ask-tab .ask-orb { top: -26px; box-shadow: 0 0 0 6px var(--v2-page), 0 10px 22px -8px color-mix(in srgb, var(--accent) 80%, transparent); }
+  .ui-v2 .nav.ask-tab.open .ask-orb { box-shadow: 0 0 0 6px var(--v2-page); }
 
   /* Листы «Ещё» и подразделов — над плавающим меню, на тонированном фоне, строки — сгруппированными карточками */
   .ui-v2 .more-sheet, .ui-v2 .more-sheet.nav-sheet { bottom: 0; background: rgba(11, 34, 41, .32); }

@@ -844,8 +844,9 @@ details.agreement-box { max-height: none; }
 @media (max-width: 760px) {
   .day-bottom { position: fixed; z-index: 6; left: 10px; right: 10px; flex-wrap: nowrap; margin: 0;
     bottom: calc(72px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }
-  /* Круглая «💬 Помощь» — над полосой, а не поверх неё */
-  .shell:has(.day-bottom) > .help-fab { bottom: calc(124px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }
+  /* Кружок ассистента посередине меню (.ask-tab) выходит над панелью — полоса дня над ним, а не под ним */
+  .shell:has(.ask-tab) .day-bottom { bottom: calc(96px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }
+  .ui-v2 .shell:has(.ask-tab) .day-bottom { bottom: calc(112px + var(--v2-tab-bottom) - var(--nav-drop, 0px)); }
   .day-bottom .waiting-line { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 12px; font-size: .85rem;
     box-shadow: 0 2px 10px rgb(15 42 48 / .12); }
   .day-bottom .callbacks-line { flex: 0 0 auto; }
@@ -2211,9 +2212,35 @@ button.grid-head, .grid-head { border-top: 3px solid var(--doc, transparent); }
 .help-float .panel { position: static; max-height: min(80vh, 720px); overflow: auto; }
 @media (max-width: 760px) {
   .help-nav { display: none; }
-  /* Запас снизу под круглую кнопку: последняя строка списка докручивается выше неё (нижнее меню 72 + кнопка 44 + зазор) */
-  .shell:has(> .help-fab) .workspace { padding-bottom: calc(128px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
 }
+/* Ассистент Tish на телефоне — круглая кнопка посередине нижнего меню (Shell, askTab; 2026-12-12, как в банковском
+   приложении): кружок с градиентом цвета программы приподнят над панелью, кольцо цвета страницы — «вырез» в панели,
+   подпись «Tish AI» под ним. Вкладки по бокам — поровну, ячейка ассистента — 68px. Компьютер — .help-fab с тем же значком */
+.nav.ask-tab { display: none; }
+@media (max-width: 760px) {
+  /* Кружок выходит над панелью: меню не обрезает (.sidebar { overflow-x: hidden } ниже делал бы y — auto) */
+  .shell .sidebar:has(.ask-tab) { overflow: visible; }
+  /* Последняя строка докручивается выше кружка (старый вид v1; у v2 запас и так 112px) */
+  html:not(.ui-v2) .shell:has(.ask-tab) .workspace { padding-bottom: calc(96px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
+  .sidebar nav:has(> .ask-tab) .nav:not(.ask-tab) { flex: 1 1 0; }
+  .sidebar .nav.ask-tab { position: relative; display: flex; flex: 0 0 68px; justify-content: flex-end; overflow: visible;
+    background: none !important; color: var(--accent-ink); font-weight: 600; }
+  .nav.ask-tab .ask-orb { position: absolute; top: -24px; left: 50%; display: grid; place-items: center; width: 56px; height: 56px; max-width: none;
+    overflow: visible; border-radius: 50%; transform: translateX(-50%); color: var(--accent-text);
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+    box-shadow: 0 0 0 5px var(--page), 0 10px 20px -8px color-mix(in srgb, var(--accent) 80%, transparent); transition: transform .12s ease-out; }
+  .nav.ask-tab .ask-orb .assist-icon { width: 28px; height: 28px; }
+  .nav.ask-tab:active .ask-orb { transform: translateX(-50%) scale(.94); }
+  .nav.ask-tab:focus-visible { outline: none; }
+  .nav.ask-tab:focus-visible .ask-orb { outline: 3px solid var(--focus, var(--accent)); outline-offset: 7px; }
+  /* Чат открыт — кружок «нажат» */
+  .nav.ask-tab.open .ask-orb { box-shadow: 0 0 0 5px var(--page); }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .nav.ask-tab .ask-orb { transition: none; } }
+.help-fab.assist-fab { border: 0; color: var(--accent-text); background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+  box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--accent) 85%, transparent), var(--panel-shadow); }
+.help-fab.assist-fab:hover { color: var(--accent-text); background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent-deep) 100%); }
+.help-fab.assist-fab .assist-icon { width: 26px; height: 26px; }
 /* «Доступна новая версия» внизу по центру — тоже с запасом, пока видна */
 html:has(.pwa-toast) .workspace { padding-bottom: 76px; }
 @media (max-width: 760px) { html:has(.pwa-toast) .workspace { padding-bottom: calc(136px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); } }

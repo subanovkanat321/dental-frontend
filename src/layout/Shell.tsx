@@ -20,6 +20,7 @@ import { AdminNotices } from './AdminNotices'
 import { SetupHint } from '../clinic/SetupChecklist'
 import { OfflineNotice } from './OfflineNotice'
 import { ProfileNotice } from './ProfileNotice'
+import { AssistIcon } from './AssistIcon'
 import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
 import { NavSheet } from './NavSheet'
@@ -390,6 +391,36 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const listSub = section && isItemsPage(page) && listItem ? (subsBy[page] ?? []).find((s) => s.key === activeSub(page)) : undefined
   const headTitle = listSub ? listSub.title : miniTitle
   const headBack = listSub ? () => { if (confirmLeave()) backToList(page) } : backToGrid
+  /**
+   * Телефон: ИИ-ассистент Tish — круглая приподнятая кнопка посередине нижнего меню, между «Пациентами» и «Кассой» (2026-12-12,
+   * владелец: «добавь в нижние вкладки посередине AI-ассистента Tish», как в банковском приложении). Не вкладка — открывает
+   * чат поверх экрана (тот же, что «Помощь → Спросить помощника»); плавающей «💬» над меню больше нет. Встаёт после второго
+   * раздела снизу: по бокам по два, вкладки равной ширины.
+   */
+  const bottomMain = sections.filter((x) => !extra.includes(x))
+  const askAfter = phone && me.doctor && bottomMain.length ? bottomMain[Math.min(1, bottomMain.length - 1)]!.key : null
+  const askTab = (
+    <button type="button" className={help ? 'nav ask-tab open' : 'nav ask-tab'} data-tour="assistant"
+      aria-label="Ассистент Tish" aria-haspopup="dialog" aria-expanded={help != null}
+      onClick={() => {
+        if (help) {
+          closeHelpChat()
+          return
+        }
+        setMenu(null)
+        // Открыт лист «Уведомлений» или поиск — сначала он снимает свой шаг из истории, потом чат (lib/back)
+        if (bell || search) {
+          setBell(false)
+          setSearch(false)
+          whenHistorySettled(() => openHelpChat())
+          return
+        }
+        openHelpChat()
+      }}>
+      <span className="ask-orb" aria-hidden="true"><AssistIcon /></span>
+      <span className="ask-label" aria-hidden="true">Tish AI</span>
+    </button>
+  )
   const showFly = (key: Page, el: HTMLElement) => {
     const r = el.getBoundingClientRect()
     setFly({ key, top: r.top, left: r.right + 6 })
@@ -565,12 +596,14 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
         )}
         <nav aria-label="Разделы">
           {sections.map((s) => {
+            const askHere = s.key === askAfter
             const subs = subsBy[s.key] ?? []
             const open = subs.length > 0 && expanded(s.key)
             const sum = sumOf(counts, s.key, subs, loud)
             const total = sum.total
             return (
-              <div key={s.key} className={['nav-item', open ? 'open' : '', extra.includes(s) ? 'extra' : '', s.key === page && activeSub(s.key) ? 'sub-active' : ''].join(' ').trim()}
+              <Fragment key={s.key}>
+              <div className={['nav-item', open ? 'open' : '', extra.includes(s) ? 'extra' : '', s.key === page && activeSub(s.key) ? 'sub-active' : ''].join(' ').trim()}
                 onMouseEnter={(e) => enter(s.key, e.currentTarget)} onMouseLeave={leave}>
                 <div className="nav-row">
                   <button type="button" className={['nav', s.key === page ? 'active' : ''].join(' ').trim()} data-section={s.key} data-tour={`nav-${s.key}`}
@@ -607,6 +640,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
                   <FlyPanel top={fly.top} left={fly.left} title={s.title} onOpen={() => go(s.key)}>{subLinks(s.key, 'nav-subitem')}</FlyPanel>
                 )}
               </div>
+              {askHere && askTab}
+              </Fragment>
             )
           })}
           {/* Телефон: «Ещё» — сетка значков остальных разделов, свой аватар и «Помощь» (на компьютере кнопки нет) */}
@@ -687,11 +722,11 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
           <SectionHub me={me} section={hubSection} subs={subsBy[hub] ?? []} active={activeSub(hub)} counts={counts} loud={loud}
             onPick={(sub) => goSub(hub, sub)} onClose={closeSheet} />
         </> : headTitle != null && <MiniHead title={headTitle} onBack={headBack} backLabel={listSub ? `${listSub.title} — назад в список «${miniTitle}»` : undefined}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} hidden={hub != null} /><OfflineNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}<div className="hub-under" hidden={hub != null}>{children}</div></NavContext.Provider><PanelModal area={workspace} /></main>
-      {/* «💬 Помощь» — спросить помощника Tish, не уходя с экрана (ИИ по базе знаний; не знает — команде Tish). С 2026-11-30
-          и на компьютере — внизу справа (владелец: «в ноуте нету помощи внизу справа»), пункт в меню остаётся */}
-      {me.doctor && HELP_PAGES.includes(page) && !help && !hub && (
-        <button type="button" className="help-fab" onClick={() => openHelpChat()} aria-label="Помощь: спросить помощника Tish">
-          <span aria-hidden="true">💬</span>
+      {/* Ассистент Tish на компьютере — круглая кнопка внизу справа (с 2026-11-30, владелец: «в ноуте нету помощи внизу
+          справа»), пункт «Помощь» в меню остаётся. На телефоне вместо неё — кнопка посередине нижнего меню (askTab, 2026-12-12) */}
+      {me.doctor && !phone && HELP_PAGES.includes(page) && !help && (
+        <button type="button" className="help-fab assist-fab" onClick={() => openHelpChat()} aria-label="Ассистент Tish">
+          <AssistIcon />
         </button>
       )}
       {help && (

@@ -52,12 +52,18 @@ test('«Помощь» внизу меню (компьютер): список �
   window.location.hash = '#/settings'
   const tabs = await screen.findByRole('navigation', { name: 'Подразделы: Настройки' })
   expect(within(tabs).queryByRole('link', { name: 'Руководство' })).not.toBeInTheDocument()
-  // На главных экранах компьютера — круглая «💬» внизу справа (2026-11-30), тот же чат
+  // На главных экранах компьютера — круглая кнопка ассистента внизу справа (2026-11-30), тот же чат; значок — как в
+  // середине нижнего меню телефона (волна и искра), без эмодзи 💬
   window.location.hash = '#/schedule'
-  expect(await screen.findByRole('button', { name: 'Помощь: спросить помощника Tish' })).toBeInTheDocument()
+  const fab = await screen.findByRole('button', { name: 'Ассистент Tish' })
+  expect(fab).toHaveClass('help-fab')
+  expect(fab.querySelector('svg.assist-icon')).not.toBeNull()
+  expect(fab).not.toHaveTextContent('💬')
+  // Нижнего меню на компьютере нет — и кнопки посередине нет
+  expect(within(screen.getByRole('navigation', { name: 'Разделы' })).queryByRole('button', { name: 'Ассистент Tish' })).not.toBeInTheDocument()
 })
 
-test('телефон: «Помощь» — маленькая круглая кнопка на главных экранах (в меню её нет), открывает тот же чат', async () => {
+test('телефон: ассистент Tish — кнопка посередине нижнего меню (между «Пациентами» и «Кассой»), не вкладка; плавающей «💬» нет; открывает и закрывает тот же чат', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -66,12 +72,30 @@ test('телефон: «Помощь» — маленькая круглая к�
     http.get('*/api/support/chat', () => HttpResponse.json({ ai: true, dailyLimit: 20, usedToday: 0, maxLength: 1000 })),
   )
   renderApp()
-  const fab = await screen.findByRole('button', { name: 'Помощь: спросить помощника Tish' })
-  expect(fab).toHaveClass('help-fab')
-  expect(fab).toHaveTextContent('💬')
-  expect(fab).not.toHaveTextContent('Помощь')
-  await userEvent.click(fab)
+  const nav = await screen.findByRole('navigation', { name: 'Разделы' })
+  const ask = await within(nav).findByRole('button', { name: 'Ассистент Tish' })
+  // Посередине: два раздела слева, «Касса» и «Ещё» справа (скрытые в «Ещё» разделы — не в счёт)
+  const order = within(nav).getAllByRole('button').filter((b) => !b.closest('.nav-item.extra') && b.classList.contains('nav'))
+    .map((b) => b.getAttribute('aria-label') ?? b.querySelector('span')?.textContent)
+  expect(order).toEqual(['Расписание', 'Пациенты', 'Ассистент Tish', 'Касса', 'Ещё'])
+  // Кнопка, а не вкладка: не «текущая страница», открывает окно; значок — линейный SVG, подпись «Tish AI»
+  expect(ask).not.toHaveAttribute('aria-current')
+  expect(ask).toHaveAttribute('aria-haspopup', 'dialog')
+  expect(ask).toHaveAttribute('aria-expanded', 'false')
+  expect(ask.querySelector('svg.assist-icon')).not.toBeNull()
+  expect(ask).toHaveTextContent('Tish AI')
+  // Плавающей круглой «💬» над меню больше нет
+  expect(document.querySelector('.help-fab')).toBeNull()
+  expect(screen.queryByText('💬')).not.toBeInTheDocument()
+  await userEvent.click(ask)
   expect(await screen.findByRole('complementary', { name: 'Помощь' })).toBeInTheDocument()
+  expect(ask).toHaveAttribute('aria-expanded', 'true')
+  // Ещё нажатие — закрыть
+  await userEvent.click(ask)
+  await waitForSlow(() => expect(screen.queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument())
+  expect(ask).toHaveAttribute('aria-expanded', 'false')
+  // Раздел остался прежним: кнопка не переключает вкладку
+  expect(within(nav).getByRole('button', { current: 'page' })).toHaveAttribute('data-section', 'schedule')
 })
 
 test('телефон: «Ещё → Помощь» — страница «‹ Помощь» на весь экран, как разделы (не лист); пункт — свой экран, «назад» — в «Помощь», «‹» — в сетку', async () => {

@@ -138,7 +138,7 @@ test('кто уже прошёл тур — не видит его; «Помощ
   expect(marks).toEqual([])
 })
 
-test('телефон, регистратура: нижнее меню — «Касса» (к оплате) и в конце «Ещё: все разделы, профиль и Помощь»', async () => {
+test('телефон, регистратура: нижнее меню — «Касса» (к оплате), кружок ассистента и в конце «Ещё: все разделы, профиль и Помощь»', async () => {
   phone()
   unseen(reception)
   renderApp()
@@ -146,14 +146,15 @@ test('телефон, регистратура: нижнее меню — «Ка
   expect(titleOf(d)).toBe('Расписание — здесь день клиники')
   expect(d).toHaveTextContent('отправить на кассу')
   const titles = [titleOf(d)]
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     await userEvent.click(within(d).getByRole('button', { name: 'Дальше' }))
     await waitForSlow(() => expect(titleOf(screen.getByRole('dialog', { description: /./ }))).not.toBe(titles.at(-1)), { timeout: 5000 })
     d = screen.getByRole('dialog', { description: /./ })
     titles.push(titleOf(d))
   }
-  expect(titles).toEqual(['Расписание — здесь день клиники', '＋ Новая запись', 'Пациенты', 'Подразделы', 'Касса', 'Ещё: все разделы, профиль и Помощь'])
-  expect(d).toHaveTextContent('6 из 6')
+  // Кружок ассистента посередине нижнего меню — свой шаг перед «Ещё»
+  expect(titles).toEqual(['Расписание — здесь день клиники', '＋ Новая запись', 'Пациенты', 'Подразделы', 'Касса', 'Tish AI — ассистент', 'Ещё: все разделы, профиль и Помощь'])
+  expect(d).toHaveTextContent('7 из 7')
   expect(document.querySelector('.tour')).toHaveAttribute('data-tour-step', 'more')
   expect(within(d).getByRole('button', { name: 'Готово' })).toBeInTheDocument()
 })
@@ -191,10 +192,10 @@ test('команде платформы без клиники тур не пок
 test('шаги по роли и устройству', () => {
   const ids = (m: Me, p: boolean) => tourSteps(m, p).map((s) => s.id)
   expect(ids(me, false)).toEqual(['schedule', 'new', 'patients', 'tabs', 'cash', 'help'])
-  expect(ids(me, true)).toEqual(['schedule', 'new', 'patients', 'tabs', 'cash', 'more'])
+  expect(ids(me, true)).toEqual(['schedule', 'new', 'patients', 'tabs', 'cash', 'assistant', 'more'])
   // Ассистент денег не видит — «Кассы» нет
   expect(ids(assistant, false)).toEqual(['schedule', 'new', 'patients', 'tabs', 'help'])
-  expect(ids(assistant, true)).toEqual(['schedule', 'new', 'patients', 'tabs', 'more'])
+  expect(ids(assistant, true)).toEqual(['schedule', 'new', 'patients', 'tabs', 'assistant', 'more'])
   // «Касса» — что в ней у этого человека
   expect(tourSteps(reception, false).find((s) => s.id === 'cash')?.text).toMatch(/ждёт оплаты на кассе/)
   expect(tourSteps(doctor, false).find((s) => s.id === 'cash')?.text).toMatch(/Мой заработок/)
@@ -210,7 +211,8 @@ test('шаги по роли и устройству', () => {
     for (const p of [false, true]) {
       const n = tourSteps(m, p).length
       expect(n).toBeGreaterThanOrEqual(4)
-      expect(n).toBeLessThanOrEqual(6)
+      // Телефон — на шаг больше: кружок ассистента посередине нижнего меню
+      expect(n).toBeLessThanOrEqual(p ? 7 : 6)
     }
   }
 })
