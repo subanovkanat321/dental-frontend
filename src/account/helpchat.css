@@ -8,6 +8,17 @@
 .help-chat-left { margin-left: auto; font-size: .8rem; }
 .help-chat .help-chat-note { margin-top: -4px; font-size: .8rem; line-height: 1.35; }
 .help-chat textarea { resize: none; }
+/* Ассистент (2026-12-12): чипы-подсказки в приветствии — нажал, вопрос ушёл; свои реплики — справа, ответы с кнопками
+   бота (перевод в кнопки приложения): «✅ Да» — главная, остальные — обычные, рядами как в боте */
+.help-chat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.help-chat-chips .chip-btn { min-height: 40px; padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line, var(--separator)));
+  border-radius: 9999px; background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer; }
+.help-chat-chips .chip-btn:hover:not(:disabled) { border-color: var(--accent); }
+.help-chat-chips .chip-btn:disabled { opacity: .55; cursor: default; }
+.ticket-msg.assist-msg.mine { justify-self: end; max-width: 85%; }
+.assist-buttons { display: grid; gap: 6px; margin-top: 8px; }
+.assist-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.assist-row .btn { flex: 1 1 auto; min-height: 40px; }
 @media (max-width: 760px) {
   .help-float { left: 0; right: 0; bottom: auto; width: auto; top: var(--vv-top, 0px); height: var(--vv-height, 100dvh); z-index: 50;
     display: flex; align-items: flex-end; background: rgba(10, 25, 30, .38); cursor: pointer; animation: sheet-fade .15s ease-out; }
