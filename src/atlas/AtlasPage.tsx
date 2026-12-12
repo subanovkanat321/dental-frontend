@@ -24,7 +24,7 @@ export function AtlasPage({ route, onClose, byUrl = false }: { route: AtlasRoute
 
   return (
     <div className="atlas-page">
-      <Atlas initialMode={route.mode} initialTooth={route.tooth} onClose={onClose} fullscreen />
+      <Atlas initialView={route.view} initialMode={route.mode} initialTooth={route.tooth} onClose={onClose} fullscreen />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import { AtlasBoot, Loading } from '../layout/Loading'
 import { Select } from '../layout/Select'
 import type { AtlasMode } from '../atlas/ids'
+import type { AtlasRoute } from '../atlas/route'
 import { topicForService, topicInfo, TOPICS, type TopicSlug } from './catalog'
 
 // Слайды и рисунки — отдельным чанком: в карточке приёма только выбор темы
@@ -12,6 +13,11 @@ const AtlasPage = lazy(() => import('../atlas/AtlasPage'))
 
 /** Тема презентации → режим 3D-атласа: у кариеса — стадии, у каналов — эндо и т.д.; остальное — здоровый зуб. */
 const ATLAS_MODE: Partial<Record<TopicSlug, AtlasMode>> = { caries: 'caries', canals: 'endo', filling: 'filling', crown: 'crown', implant: 'implant' }
+/** Брекеты — свой вид атласа (вся челюсть), а не режим зуба. */
+function atlasRoute(topic: TopicSlug | undefined): AtlasRoute {
+  if (topic === 'braces') return { view: 'braces' }
+  return { mode: topic ? ATLAS_MODE[topic] : undefined }
+}
 
 /**
  * «Показать пациенту» в карточке приёма: открывается значком 📖 в шапке — строка «тема + Показать».
@@ -31,7 +37,7 @@ export function LessonPicker({ serviceName, patientId, onClose }: { serviceName?
         {TOPICS.map((t) => <option key={t.slug} value={t.slug}>{t.emoji} {t.title.ru}</option>)}
       </Select>
       <button type="button" className="btn" disabled={!info} onClick={() => setOpen(true)}>Показать</button>
-      <button type="button" className="btn" title="Интерактивный 3D-атлас: зуб в разрезе, челюсть, зуб мудрости" onClick={() => setAtlas(true)}>3D</button>
+      <button type="button" className="btn" title="Интерактивный 3D-атлас: зуб в разрезе, челюсть, зуб мудрости, импланты, брекеты" onClick={() => setAtlas(true)}>3D</button>
       <button type="button" className="btn ghost lesson-close" aria-label="Закрыть выбор темы" onClick={onClose}>✕</button>
       {open && info && (
         <Suspense fallback={<Loading variant="inline" />}>
@@ -40,7 +46,7 @@ export function LessonPicker({ serviceName, patientId, onClose }: { serviceName?
       )}
       {atlas && (
         <Suspense fallback={<AtlasBoot />}>
-          <AtlasPage route={{ mode: info ? ATLAS_MODE[info.slug] : undefined }} onClose={() => setAtlas(false)} />
+          <AtlasPage route={atlasRoute(info?.slug)} onClose={() => setAtlas(false)} />
         </Suspense>
       )}
     </div>

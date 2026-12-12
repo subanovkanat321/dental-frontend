@@ -7,6 +7,9 @@ import {
 import type { AtlasEngine, ScreenPoint } from './engine/engine'
 import type { BiteType } from './geometry/bite'
 import { isFdi } from './fdi'
+import type { ArchId } from './geometry/archModel'
+import type { OrthoId } from './geometry/orthoModel'
+import { ARCH_CHIPS, ARCH_INFO, ARCH_STEPS, BRACES_STEPS, ORTHO_CHIPS, ORTHO_INFO } from './procedures'
 import { atlasLabels, infoText } from './labels'
 import { Schematic } from './Schematic'
 import { hasWebGL } from './webgl'
@@ -57,6 +60,9 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const [status, setStatus] = useState<Status>(() => (hasWebGL() ? 'loading' : 'nogl'))
   const [error, setError] = useState('')
   const [step, setStep] = useState(0)
+  const [archId, setArchId] = useState<ArchId>('all4-lower')
+  const [orthoId, setOrthoId] = useState<OrthoId>('braces')
+  const [xray, setXray] = useState(true)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [engine, setEngine] = useState<AtlasEngine | null>(null)
   const labelRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -77,7 +83,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   }
   const t = UI[lang]
 
-  const labels = useMemo(() => atlasLabels(view, mode, fdi, wisdom, lang, roots), [view, mode, fdi, wisdom, lang, roots])
+  const labels = useMemo(() => atlasLabels(view, mode, fdi, wisdom, lang, roots, archId), [view, mode, fdi, wisdom, lang, roots, archId])
 
   // Движок: создаём один раз (three.js — динамическим import), убираем при закрытии (dispose)
   useEffect(() => {
@@ -133,11 +139,28 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   useEffect(() => { engine?.setRoots(roots) }, [engine, roots])
   useEffect(() => { engine?.setBite(bite) }, [engine, bite])
   useEffect(() => { engine?.setClosed(closed) }, [engine, closed])
+  useEffect(() => { engine?.setArch(archId) }, [engine, archId])
+  useEffect(() => { engine?.setOrtho(orthoId) }, [engine, orthoId])
+  useEffect(() => { engine?.setXray(xray) }, [engine, xray])
   useEffect(() => { engine?.setAnchors(labels.map((l) => l.at)) }, [engine, labels])
 
+  const restartSteps = () => {
+    stepRef.current = 0
+    setStep(0)
+  }
   const chooseView = (v: AtlasView) => {
     setView(v)
     setPart(null)
+    // Ролик вида «Импланты» и «Брекеты» при открытии идёт с начала
+    if (v === 'arch' || v === 'braces') restartSteps()
+  }
+  const chooseArch = (id: ArchId) => { setArchId(id); setPart(null); restartSteps() }
+  const chooseOrtho = (id: OrthoId) => { setOrthoId(id); restartSteps() }
+  /** «Назад/Дальше»: шаг сразу в подписи, движок играет его переход и ждёт. */
+  const goStep = (i: number) => {
+    stepRef.current = i
+    setStep(i)
+    engine?.stepTo(i)
   }
   const chooseMode = (m: AtlasMode) => {
     setMode(m)
@@ -145,8 +168,9 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
     stepRef.current = 0
     setStep(0)
   }
-  const steps = view === 'tooth' ? MODE_STEPS[mode] : undefined
-  const info = infoText(view, mode, stage, part, fdi, wisdom, lang)
+  const steps = view === 'tooth' ? MODE_STEPS[mode] : view === 'arch' ? ARCH_STEPS[archId] : view === 'braces' ? BRACES_STEPS[orthoId] : undefined
+  const info = view === 'arch' && !part ? ARCH_INFO[archId][lang] : view === 'braces' ? ORTHO_INFO[orthoId][lang] : infoText(view, mode, stage, part, fdi, wisdom, lang)
+  const shownStep = steps ? Math.min(step, steps.length - 1) : 0
   const biteInfo = BITES.find((b) => b.id === bite)!
   // Телефон, челюсть без выбранного зуба: в карточке под моделью — прикус (3 строки и «ещё»), а не подсказка
   const biteCard = narrow && view === 'jaw' && fdi == null && part == null && status !== 'nogl'
@@ -171,10 +195,10 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
       <header className="atlas-top">
         <strong className="atlas-title">{t.title}</strong>
         <div className="atlas-tabs" role="tablist" aria-label={t.title}>
-          {(['tooth', 'jaw', 'wisdom'] as const).map((v) => (
+          {(['tooth', 'jaw', 'wisdom', 'arch', 'braces'] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-label={t[v]} aria-selected={view === v} className={view === v ? 'active' : ''} onClick={() => chooseView(v)}>
               <span className="atlas-long">{t[v]}</span>
-              <span className="atlas-short" aria-hidden="true">{v === 'tooth' ? t.toothShort : v === 'wisdom' ? t.wisdomShort : t.jaw}</span>
+              <span className="atlas-short" aria-hidden="true">{SHORT_TAB[v](t)}</span>
             </button>
           ))}
         </div>
@@ -231,6 +255,17 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
 
       <footer className="atlas-bottom">
         {phoneInfo && narrow && <InfoCard info={phoneInfo} more={t.more} less={t.less} clamp />}
+        {steps && status !== 'nogl' && (
+          // Шаг ролика: «‹» и «›» по шагам, «↻» — с начала; на телефоне подпись между стрелками
+          <div className="atlas-steps">
+            <button type="button" className="atlas-step-nav" aria-label={t.prev} title={t.prev} disabled={shownStep === 0} onClick={() => goStep(shownStep - 1)}>‹</button>
+            <span className="atlas-step" aria-live="polite">{steps[shownStep]![lang]}</span>
+            <button type="button" className="atlas-step-nav" aria-label={t.next} title={t.next} disabled={shownStep >= steps.length - 1} onClick={() => goStep(shownStep + 1)}>›</button>
+            <button type="button" className="atlas-replay" aria-label={t.replay} title={t.replay} onClick={() => { restartSteps(); engine?.replay() }}>
+              <span aria-hidden="true">↻</span><span className="atlas-long" aria-hidden="true"> {t.replay}</span>
+            </button>
+          </div>
+        )}
         {view === 'tooth' && (
           <>
             {mode === 'caries' && (
@@ -244,17 +279,8 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
                 <input type="range" min={0} max={3} step={1} value={stage} aria-label={t.stage} onChange={(e) => setStage(Number(e.target.value))} />
               </div>
             )}
-            {steps && (
-              // Шаг ролика и «Повторить» — одной строкой: шаг слева, кнопка справа (на телефоне — только значок)
-              <div className="atlas-steps">
-                <span className="atlas-step">{steps[Math.min(step, steps.length - 1)]![lang]}</span>
-                <button type="button" className="atlas-replay" aria-label={t.replay} title={t.replay} onClick={() => engine?.replay()}>
-                  <span aria-hidden="true">↻</span><span className="atlas-long" aria-hidden="true"> {t.replay}</span>
-                </button>
-              </div>
-            )}
             {/* Состояния — лентой чипов: на телефоне в одну строку с прокруткой, а не 2 ряда крупных кнопок */}
-            <div className="atlas-modes atlas-chips" role="tablist" aria-label={t.tooth}>
+            <div className="atlas-modes atlas-chips atlas-fade" role="tablist" aria-label={t.tooth}>
               {MODES.map((m) => (
                 <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className={mode === m.id ? 'active' : ''} onClick={(e) => { chooseMode(m.id); reveal(e.currentTarget) }}>{m[lang]}</button>
               ))}
@@ -308,6 +334,25 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
             {!narrow && <label className="atlas-check"><input type="checkbox" checked={roots} onChange={(e) => toggleRoots(e.target.checked)} /> {t.roots}</label>}
           </div>
         )}
+        {view === 'arch' && (
+          <div className="atlas-arch">
+            <div className="atlas-chips atlas-fade" role="radiogroup" aria-label={t.arch}>
+              {ARCH_CHIPS.map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={archId === c.id} className={archId === c.id ? 'active' : ''}
+                  onClick={(e) => { chooseArch(c.id); reveal(e.currentTarget) }}>{c[lang]}</button>
+              ))}
+            </div>
+            {status !== 'nogl' && <label className="atlas-check"><input type="checkbox" checked={xray} onChange={(e) => setXray(e.target.checked)} /> {t.xray}</label>}
+          </div>
+        )}
+        {view === 'braces' && (
+          <div className="atlas-modes atlas-chips" role="radiogroup" aria-label={t.braces}>
+            {ORTHO_CHIPS.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={orthoId === c.id} className={orthoId === c.id ? 'active' : ''}
+                onClick={(e) => { chooseOrtho(c.id); reveal(e.currentTarget) }}>{c[lang]}</button>
+            ))}
+          </div>
+        )}
         {view === 'wisdom' && (
           <div className="atlas-modes atlas-chips">
             {WISDOM.map((w) => (
@@ -318,6 +363,11 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
       </footer>
     </div>
   )
+}
+
+/** Короткие подписи вкладок на телефоне: пять вкладок в одну строку. */
+const SHORT_TAB: Record<AtlasView, (t: (typeof UI)[Lang]) => string> = {
+  tooth: (t) => t.toothShort, jaw: (t) => t.jaw, wisdom: (t) => t.wisdomShort, arch: (t) => t.archShort, braces: (t) => t.bracesShort,
 }
 
 /** Телефон (как в atlas.css, max-width: 700px): описание под моделью, лента чипов, сетка номеров по кнопке. */

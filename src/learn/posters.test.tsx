@@ -24,7 +24,7 @@ const marksOf = (p: (typeof POSTERS)[number]): { shot: keyof typeof SHOTS; marks
   p.kind === 'anatomy' ? [{ shot: p.shot, marks: p.legend }] : p.panels.map((x) => ({ shot: x.shot, marks: x.marks }))
 
 test('плакаты: кадры 3D лежат в public/content/learn, у каждой подписи есть точка на кадре; тексты ru и ky, без цен', () => {
-  expect(POSTERS.map((p) => p.slug)).toEqual(['tooth', 'caries', 'gums', 'replace', 'wisdom'])
+  expect(POSTERS.map((p) => p.slug)).toEqual(['tooth', 'caries', 'gums', 'replace', 'wisdom', 'implant-steps', 'allon', 'allon-options', 'crown-steps', 'braces'])
   const dir = resolve(import.meta.dirname, '../../public/content/learn')
   for (const p of POSTERS) {
     const texts = [p.title, p.lead, p.note, ...(p.kind === 'anatomy' ? [p.alt, ...p.legend.map((r) => r.text)] : p.panels.flatMap((x) => [x.title, x.text, x.alt]))]
@@ -42,7 +42,10 @@ test('плакаты: кадры 3D лежат в public/content/learn, у ка�
   // «Если зуба нет» — новые сцены 3D на том же участке челюсти, что «пустое место»
   expect(marksOf(POSTERS[3]!).map((x) => x.shot)).toEqual(['gap-3', 'fix-implant', 'fix-bridge', 'fix-denture'])
   // Плакат есть у тем, где есть что показать на картинке
-  expect(TOPICS.filter((t) => posterForTopic(t.slug)).map((t) => t.slug)).toEqual(expect.arrayContaining(['caries', 'canals', 'gums', 'implant', 'extraction']))
+  expect(TOPICS.filter((t) => posterForTopic(t.slug)).map((t) => t.slug)).toEqual(expect.arrayContaining(['caries', 'canals', 'gums', 'implant', 'extraction', 'crown', 'braces']))
+  // Шаги из 3D-атласа: имплант, вся челюсть на имплантах, коронка, брекеты — без цен, со «схема типовая»
+  expect(marksOf(POSTERS.find((p) => p.slug === 'allon')!).map((x) => x.shot)).toEqual(['allon-empty', 'allon-implants', 'allon-mu', 'allon-final'])
+  for (const slug of ['implant-steps', 'allon', 'allon-options'] as const) expect(POSTERS.find((p) => p.slug === slug)!.note!.ru).toMatch(/типов/)
 })
 
 test('плакаты по умолчанию — только большие картинки: подписи и пояснения скрыты, «Подписи» их показывают и запоминаются', async () => {
@@ -140,8 +143,12 @@ test('плакаты с «Подписями» (прежний вид): ← → 
   expect(screen.getByRole('heading', { name: 'Дёсны: гингивит и пародонтит' })).toBeInTheDocument()
   expect(document.querySelector('.pst-panel.on')).toBeNull()
   fireEvent.keyDown(window, { key: 'End' })
-  expect(screen.getByRole('heading', { name: 'Зуб мудрости: когда он мешает' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Брекеты и элайнеры' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Следующий плакат' })).toBeDisabled()
+  for (const title of ['Как ставят коронку', 'Все зубы на имплантах: другие варианты', 'Все зубы на имплантах: All-on-4', 'Как ставят имплант', 'Зуб мудрости: когда он мешает']) {
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+  }
   fireEvent.keyDown(window, { key: 'ArrowLeft' })
   expect(screen.getByRole('heading', { name: 'Если зуба нет: чем заменить' })).toBeInTheDocument()
   expect(screen.getByText('Съёмный протез')).toBeInTheDocument()

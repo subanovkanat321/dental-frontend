@@ -7,7 +7,7 @@
 export type Lang = 'ru' | 'ky'
 export type L = Record<Lang, string>
 
-export type TopicSlug = 'caries' | 'canals' | 'extraction' | 'hygiene' | 'filling' | 'crown' | 'implant' | 'whitening' | 'gums' | 'kids'
+export type TopicSlug = 'caries' | 'canals' | 'extraction' | 'hygiene' | 'filling' | 'crown' | 'implant' | 'whitening' | 'gums' | 'kids' | 'braces'
 
 export type TopicInfo = { slug: TopicSlug; emoji: string; title: L }
 
@@ -22,6 +22,7 @@ export const TOPICS: TopicInfo[] = [
   { slug: 'whitening', emoji: '💎', title: { ru: 'Отбеливание', ky: 'Агартуу' } },
   { slug: 'gums', emoji: '🌸', title: { ru: 'Дёсны: гингивит и пародонтит', ky: 'Бүйлө: гингивит жана пародонтит' } },
   { slug: 'kids', emoji: '🧸', title: { ru: 'Детские зубы и герметизация', ky: 'Балдардын тиштери жана герметизация' } },
+  { slug: 'braces', emoji: '😁', title: { ru: 'Брекеты и элайнеры', ky: 'Брекеттер жана элайнерлер' } },
 ]
 
 /**
@@ -30,6 +31,7 @@ export const TOPICS: TopicInfo[] = [
  */
 const MATCH: [TopicSlug, string[]][] = [
   ['implant', ['имплант']],
+  ['braces', ['брекет', 'элайнер', 'ортодонт', 'ретейнер']],
   ['kids', ['детск', 'молочн', 'фиссур', 'герметиз', 'ребён', 'ребен']],
   ['canals', ['канал', 'пульпит', 'эндодонт', 'периодонтит', 'депульп']],
   ['extraction', ['удален', 'удалит', 'мудрост', 'экстракц']],

@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
 import { Atlas } from './Atlas'
-import { BITES, MODE_LABELS, MODES, numberedLabels, PARTS, type PartId } from './content'
+import { BITES, MODE_LABELS, MODE_STEPS, MODES, numberedLabels, PARTS, type PartId } from './content'
+import { ARCH_INFO, ARCH_STEPS, BRACES_STEPS } from './procedures'
 import type { AtlasEngine, EngineCallbacks } from './engine/engine'
 import { stepAt, groupsFor } from './engine/toothScene'
 import { ALL_FDI, fdiToIndex, indexToFdi, toothTitle } from './fdi'
@@ -22,6 +23,7 @@ vi.mock('./engine/engine', () => ({
     engine.api = {
       setView: vi.fn(), setMode: vi.fn(), setCariesStage: vi.fn(), setPart: vi.fn(), setTooth: vi.fn(), setWisdom: vi.fn(),
       setRoots: vi.fn(), setBite: vi.fn(), setClosed: vi.fn(), setAnchors: vi.fn(), replay: vi.fn(), resetView: vi.fn(), setCameraPose: vi.fn(), setCustom: vi.fn(), dispose: vi.fn(),
+      setArch: vi.fn(), setOrtho: vi.fn(), stepTo: vi.fn(), setXray: vi.fn(),
     }
     return engine.api
   },
@@ -127,6 +129,8 @@ describe('адрес атласа', () => {
     expect(readAtlasRoute('#/atlas/99', '/')).toEqual({})
     expect(readAtlasRoute('#/patients', '/')).toBeNull()
     expect(readAtlasRoute('', '/atlas')).toEqual({})
+    expect(readAtlasRoute('#/atlas/arch', '/')).toEqual({ view: 'arch' })
+    expect(readAtlasRoute('#/atlas/braces', '/')).toEqual({ view: 'braces' })
   })
 })
 
@@ -232,16 +236,66 @@ describe('<Atlas />', () => {
     expect(dots[1]!.style.visibility).toBe('hidden')
   })
 
-  it('шаг ролика и «Повторить» — одной строкой: шаг слева, кнопка-значок справа', async () => {
-    render(<Atlas initialMode="endo" />)
+  it('шаг ролика: «‹ подпись › ↻» — назад и дальше по шагам, «Повторить» с начала', async () => {
+    render(<Atlas initialMode="implant" />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())
     const row = document.querySelector<HTMLElement>('.atlas-steps')!
-    const [stepText, replay] = Array.from(row.children)
+    const [prev, stepText, next, replay] = Array.from(row.children)
     expect(stepText).toHaveClass('atlas-step')
-    expect(stepText).toHaveTextContent(/^1\./)
+    expect(stepText).toHaveTextContent(/^1\. .*сверление/)
+    expect(prev).toBeDisabled()
+    fireEvent.click(next!)
+    expect(engine.api!.stepTo).toHaveBeenLastCalledWith(1)
+    expect(stepText).toHaveTextContent(/^2\. Имплант вкручивают/)
+    // Движок сам дошёл до шага 3 (ролик) — подпись за ним
+    act(() => engine.cb!.onFrame([], 2))
+    expect(stepText).toHaveTextContent(/^3\. Формирователь/)
+    fireEvent.click(prev!)
+    expect(engine.api!.stepTo).toHaveBeenLastCalledWith(1)
     expect(replay).toBe(within(row).getByRole('button', { name: 'Повторить' }))
     fireEvent.click(replay!)
     expect(engine.api!.replay).toHaveBeenCalled()
+    expect(stepText).toHaveTextContent(/^1\./)
+  })
+
+  it('коронка — 4 шага: обточка, скан, временная, постоянная', () => {
+    expect(MODE_STEPS.crown!.map((s) => s.ru)).toEqual([
+      expect.stringMatching(/обтачивают/), expect.stringMatching(/слепок|скан/), expect.stringMatching(/временная/), expect.stringMatching(/цемент/),
+    ])
+  })
+
+  it('«Импланты»: сценарии, шаги и «Кость насквозь» уходят в движок; описание сценария', async () => {
+    render(<Atlas />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const api = engine.api!
+    fireEvent.click(screen.getByRole('tab', { name: 'Все зубы на имплантах' }))
+    expect(api.setView).toHaveBeenLastCalledWith('arch')
+    expect(api.setArch).toHaveBeenLastCalledWith('all4-lower')
+    expect(screen.getByRole('heading', { name: ARCH_INFO['all4-lower'].ru.name })).toBeInTheDocument()
+    expect(document.querySelector('.atlas-step')).toHaveTextContent(ARCH_STEPS['all4-lower'][0]!.ru)
+    // Метка нерва — что обходят наклонные импланты
+    expect(screen.getByRole('button', { name: 'нерв. Нижнечелюстной нерв' })).toBeInTheDocument()
+    const group = screen.getByRole('radiogroup', { name: 'Все зубы на имплантах' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'All-on-4 сверху' }))
+    expect(api.setArch).toHaveBeenLastCalledWith('all4-upper')
+    expect(screen.getByRole('button', { name: 'пазуха. Гайморова пазуха' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
+    expect(api.stepTo).toHaveBeenLastCalledWith(1)
+    expect(document.querySelector('.atlas-step')).toHaveTextContent(ARCH_STEPS['all4-upper'][1]!.ru)
+    expect(api.setXray).toHaveBeenLastCalledWith(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Кость насквозь' }))
+    expect(api.setXray).toHaveBeenLastCalledWith(false)
+  })
+
+  it('«Брекеты»: брекеты или элайнеры, шаги — в движок', async () => {
+    render(<Atlas initialView="braces" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const api = engine.api!
+    expect(api.setView).toHaveBeenLastCalledWith('braces')
+    expect(screen.getByRole('heading', { name: 'Брекеты' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Элайнеры (каппы)' }))
+    expect(api.setOrtho).toHaveBeenLastCalledWith('aligners')
+    expect(document.querySelector('.atlas-step')).toHaveTextContent(BRACES_STEPS.aligners[0]!.ru)
   })
 
   describe('телефон', () => {
@@ -256,11 +310,20 @@ describe('<Atlas />', () => {
     })
     afterEach(() => { window.matchMedia = original })
 
+    it('пять вкладок короткими подписями в одну строку', async () => {
+      render(<Atlas />)
+      await waitForSlow(() => expect(engine.api).not.toBeNull())
+      const tabs = within(screen.getByRole('tablist', { name: '3D-атлас' })).getAllByRole('tab')
+      expect(tabs.map((b) => b.querySelector('.atlas-short')!.textContent)).toEqual(['Разрез', 'Челюсть', 'Мудрости', 'Импланты', 'Брекеты'])
+    })
+
     it('состояния — одной лентой чипов, описание — под моделью, а не поверх', async () => {
       render(<Atlas />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
       const chips = screen.getByRole('tablist', { name: 'Зуб в разрезе' })
       expect(chips).toHaveClass('atlas-chips')
+      // Край ленты гаснет — видно, что дальше есть «Коронка» и «Имплант»
+      expect(chips).toHaveClass('atlas-fade')
       expect(within(chips).getAllByRole('tab').map((b) => b.textContent)).toEqual(MODES.map((m) => m.ru))
       fireEvent.click(within(chips).getByRole('tab', { name: 'Имплант' }))
       expect(engine.api!.setMode).toHaveBeenLastCalledWith('implant')

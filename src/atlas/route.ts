@@ -6,10 +6,12 @@ import { isFdi, isMode, type AtlasMode } from './ids'
 export interface AtlasRoute {
   mode?: AtlasMode
   tooth?: number
+  /** Вкладка «Импланты» (вся челюсть на имплантах) или «Брекеты». */
+  view?: 'arch' | 'braces'
 }
 
 /**
- * Атлас по адресу: «#/atlas», «#/atlas/caries», «#/atlas/36» (внутри CRM) или «/atlas» (ссылка для ТВ).
+ * Атлас по адресу: «#/atlas», «#/atlas/caries», «#/atlas/36», «#/atlas/arch» (импланты на всю челюсть), «#/atlas/braces» (внутри CRM) или «/atlas» (ссылка для ТВ).
  * В CRM атлас открывают из раздела «Для пациента» и из карточки приёма (кнопка «3D»), этот адрес — для ТВ.
  */
 export function readAtlasRoute(hash = window.location.hash, path = window.location.pathname): AtlasRoute | null {
@@ -18,6 +20,7 @@ export function readAtlasRoute(hash = window.location.hash, path = window.locati
   if (parts[0] !== 'atlas' && !fromPath) return null
   const arg = parts[0] === 'atlas' ? parts[1] : undefined
   if (arg && isMode(arg)) return { mode: arg }
+  if (arg === 'arch' || arg === 'braces') return { view: arg }
   if (arg && isFdi(Number(arg))) return { tooth: Number(arg) }
   return {}
 }

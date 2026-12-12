@@ -49,17 +49,21 @@ test('тема подбирается по услуге приёма; ссылк
   expect(topicForService('Лечение пародонтита')).toBe('gums')
   // Узкое раньше общего: детская пломба — «Детские зубы», а не «Пломба»
   expect(topicForService('Детская пломба')).toBe('kids')
+  expect(topicForService('Установка брекетов (металл)')).toBe('braces')
+  expect(topicForService('Консультация ортодонта')).toBe('braces')
+  expect(topicForService('Отбеливание в каппах')).toBe('whitening')
   expect(topicForService('Консультация')).toBeNull()
   expect(topicForService(null)).toBeNull()
   expect(lessonUrl('https://tish.kg', 'caries', 'abc123', 'ky')).toBe('https://tish.kg/learn/caries?c=abc123&lang=ky')
   expect(lessonUrl('', 'implant', null)).toBe('/learn/implant')
 })
 
-test('у каждой темы 4–5 слайдов: что это → … → что делать после; оба языка; ни цен, ни «Цены ожидания»', () => {
-  expect(TOPIC_LIST).toHaveLength(10)
+test('у каждой темы 4–6 слайдов: что это → … → что делать после; оба языка; ни цен, ни «Цены ожидания»', () => {
+  expect(TOPIC_LIST).toHaveLength(11)
   for (const t of TOPIC_LIST) {
     expect(t.slides.length).toBeGreaterThanOrEqual(4)
-    expect(t.slides.length).toBeLessThanOrEqual(5)
+    // 6 — только у импланта: отдельный слайд «Если зубов нет совсем» (All-on-4/6)
+    expect(t.slides.length).toBeLessThanOrEqual(t.slug === 'implant' ? 6 : 5)
     expect(t.slides[0]!.kind).toBe('what')
     for (const s of t.slides) {
       expect(s.title.ru && s.title.ky).toBeTruthy()
@@ -448,5 +452,6 @@ test('/learn — список тем; ссылки сохраняют код к�
   render(<LearnSite />)
   expect(screen.getByRole('heading', { name: 'Коротко о лечении зубов' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Имплант/ })).toHaveAttribute('href', '/learn/implant?c=abc123')
-  expect(screen.getAllByRole('link')).toHaveLength(10)
+  expect(screen.getAllByRole('link', { name: /Брекеты и элайнеры/ })[0]).toHaveAttribute('href', '/learn/braces?c=abc123')
+  expect(screen.getAllByRole('link')).toHaveLength(11)
 })

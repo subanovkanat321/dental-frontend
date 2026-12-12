@@ -4,6 +4,8 @@
  *
  *   shot.set({ view, mode, stage, wisdom, learn, pos, target, fov }) — сцена и камера (learn — сцена презентаций,
  *                                                              src/atlas/engine/learnScene.ts);
+ *   shot.set({ view: 'arch', arch, xray } | { view: 'braces', ortho }) — «Все зубы на имплантах» и «Брекеты»;
+ *   shot.step(n)                                               — шаг пошагового ролика (как «Дальше» в атласе);
  *   shot.replay()                                              — ролик режима с начала;
  *   await shot.advance(ms)                                     — сдвинуть время сцены;
  *   await shot.capture()                                       — PNG холста (с прозрачным фоном) и где на нём метки частей.
@@ -19,6 +21,8 @@
 import { MODE_LABELS, type AtlasMode, type AtlasView, type PartId, type WisdomPosition } from '../../src/atlas/content'
 import { createAtlasEngine, type AtlasEngine, type ScreenPoint } from '../../src/atlas/engine/engine'
 import { createLearnScene } from '../../src/atlas/engine/learnScene'
+import type { ArchId } from '../../src/atlas/geometry/archModel'
+import type { OrthoId } from '../../src/atlas/geometry/orthoModel'
 import { LEARN_ANCHORS, type LearnId } from '../../src/atlas/geometry/learnModel'
 
 type Vec = [number, number, number]
@@ -35,6 +39,10 @@ export interface ShotState {
   fov?: number
   /** Сцена презентаций (состояния сверх режимов атласа, src/atlas/engine/learnScene.ts); null — обратно к атласу. */
   learn?: LearnId | null
+  /** План «Все зубы на имплантах» и «кость насквозь» (вид arch), вид лечения у ортодонта (вид braces). */
+  arch?: ArchId
+  xray?: boolean
+  ortho?: OrthoId
   /** Свои точки частей: часть в ролике ещё не на месте (коронка над зубом) — точка там, где она в этот момент. */
   extra?: Partial<Record<PartId, Vec>>
 }
@@ -49,6 +57,7 @@ declare global {
       error(): string
       set(s: ShotState): void
       replay(): void
+      step(n: number): void
       advance(ms: number): Promise<void>
       capture(): Promise<{ png: string; points: Partial<Record<string, ShotPoint>> }>
     }
@@ -131,6 +140,9 @@ window.shot = {
       anchors = [...map]
     }
     engine.setAnchors(anchors.map(([, at]) => at))
+    if (s.arch) engine.setArch(s.arch)
+    if (s.ortho) engine.setOrtho(s.ortho)
+    if (s.xray != null) engine.setXray(s.xray)
     if (s.stage != null) engine.setCariesStage(s.stage)
     if (s.wisdom) engine.setWisdom(s.wisdom)
     if (s.pos && s.target) {
@@ -139,6 +151,7 @@ window.shot = {
     }
   },
   replay: () => engine.replay(),
+  step: (n) => engine.stepTo(n),
   advance(ms) {
     clock += ms
     // Пусть промисы движка (сетки из Web Worker, смена режима) успеют выполниться

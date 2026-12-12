@@ -10,7 +10,8 @@ export const MODE_MESHES: Record<AtlasMode, readonly ToothMeshName[]> = {
   caries: ['enamel', 'dentin', 'pulp', 'cementum', 'pdl', 'cortical', 'spongy', 'gum'],
   endo: ['enamelAccess', 'dentinAccess', 'pulp', 'gutta', 'cementum', 'pdl', 'cortical', 'spongy', 'gum'],
   filling: ['enamelPrep', 'dentinPrep', 'pulp', 'filling', 'cementum', 'pdl', 'cortical', 'spongy', 'gum'],
-  crown: ['dentinStump', 'crownCap', 'pulp', 'cementum', 'pdl', 'cortical', 'spongy', 'gum'],
+  // Коронка: сначала целый зуб (эмаль и дентин тают — обточка), под ним культя
+  crown: ['enamel', 'dentin', 'dentinStump', 'crownCap', 'pulp', 'cementum', 'pdl', 'cortical', 'spongy', 'gum'],
   implant: ['implantCortical', 'implantSpongy', 'implantGum', 'implantCrown'],
 }
 
@@ -24,8 +25,8 @@ export function groupsFor(mode: AtlasMode): ToothGroup[] {
 export const TIMELINE: Partial<Record<AtlasMode, { steps: readonly number[]; total: number }>> = {
   endo: { steps: [0, 1.6, 5.4], total: 7.8 },
   filling: { steps: [0, 1.0, 3.6], total: 4.8 },
-  crown: { steps: [0, 0.9], total: 2.8 },
-  implant: { steps: [0, 2.9, 3.9], total: 5.2 },
+  crown: { steps: [0, 2.4, 4.4, 6.6], total: 8.4 },
+  implant: { steps: [0, 2.2, 4.6, 7.4, 8.6], total: 10.0 },
 }
 
 export function stepAt(mode: AtlasMode, t: number): number {
@@ -66,7 +67,16 @@ export function createToothScene(m: Materials, load: (group: ToothGroup) => Prom
   const screw = buildScrew(m, disposables)
   const abutment = buildAbutment(m, disposables)
   const lamp = buildLamp(m, disposables)
-  root.add(vessels, file, screw, abutment, lamp)
+  const bur = buildBur(m, disposables)
+  const healing = buildHealingCap(m, disposables)
+  const scanner = buildScanner(m, disposables)
+  root.add(vessels, file, screw, abutment, lamp, bur, healing, scanner)
+  // Временная коронка — та же форма, что постоянная, но из пластмассы: светлее и матовее
+  const tempMat = m.ceramic.clone()
+  tempMat.color.set('#f6f2ea')
+  tempMat.roughness = 0.55
+  tempMat.clearcoat = 0.2
+  let tempCap: THREE.Mesh | null = null
 
   // Срез в режимах с анимацией: гуттаперча и пломба «наполняются» снизу вверх — плоскость отсечения поднимается
   const fillPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0)
@@ -76,6 +86,8 @@ export function createToothScene(m: Materials, load: (group: ToothGroup) => Prom
   let mode: AtlasMode = 'healthy'
   let stage = 0
   let started = 0
+  /** Остановка ролика (секунды): «назад/дальше» играют один шаг и ждут; Infinity — до конца. */
+  let stopAt = Infinity
   let part: PartId | null = null
   let token = 0
 
@@ -109,7 +121,16 @@ export function createToothScene(m: Materials, load: (group: ToothGroup) => Prom
     vessels.visible = mode !== 'implant' && mode !== 'endo'
     file.visible = mode === 'endo'
     screw.visible = abutment.visible = mode === 'implant'
-    lamp.visible = false
+    lamp.visible = bur.visible = healing.visible = scanner.visible = false
+    if (tempCap) tempCap.visible = false
+    // Обточка под коронку делает эмаль и дентин прозрачными — в других режимах они снова плотные
+    for (const mat of [m.enamel, m.dentin]) {
+      mat.transparent = false
+      mat.opacity = 1
+      mat.depthWrite = true
+      mat.needsUpdate = true
+    }
+    m.cortical.emissiveIntensity = m.spongy.emissiveIntensity = 0
     // Пульпит — пульпа воспалена: краснее и «светится»
     m.pulp.emissive.set(mode === 'caries' && stage === 3 ? '#ff2a1a' : '#000000')
     m.pulp.emissiveIntensity = mode === 'caries' && stage === 3 ? 0.35 : 0
@@ -117,6 +138,7 @@ export function createToothScene(m: Materials, load: (group: ToothGroup) => Prom
     m.pulp.opacity = 1
     m.pulp.needsUpdate = true
     started = time
+    stopAt = Infinity
   }
 
   return {
@@ -133,13 +155,21 @@ export function createToothScene(m: Materials, load: (group: ToothGroup) => Prom
       if (mode === 'caries') for (let s = 0; s < 4; s++) { const c = meshes.get(`caries${s}` as ToothMeshName); if (c) c.visible = s === stage }
     },
     setPart(next: PartId | null) { part = next },
-    replay(time: number) { started = time },
+    replay(time: number) { started = time; stopAt = Infinity },
+    /** Шаг ролика: сыграть только его и остановиться (кнопки «назад/дальше»). */
+    seek(step: number, time: number) {
+      const tl = TIMELINE[mode]
+      if (!tl) return
+      const i = Math.max(0, Math.min(tl.steps.length - 1, step))
+      started = time - tl.steps[i]!
+      stopAt = i < tl.steps.length - 1 ? tl.steps[i + 1]! - 0.001 : Infinity
+    },
     /** Заранее построить сетки остальных режимов, пока пациент смотрит на здоровый зуб. */
     prefetch: () => ensure(['caries', 'endo', 'filling', 'crown', 'implant']),
     get ready() { return loaded.has('base') },
     /** Кадр анимации: t — секунды с начала ролика. Возвращает номер шага для подписи. */
     update(time: number): number {
-      const t = time - started
+      const t = Math.min(time - started, stopAt)
       highlight(m, part, time)
       // Сосуды и нерв: чуть «пульсируют» — живая ткань
       vessels.children[0]?.scale.setScalar(1 + 0.04 * Math.sin(time * 6))
@@ -161,20 +191,76 @@ export function createToothScene(m: Materials, load: (group: ToothGroup) => Prom
         lamp.visible = cure
         m.filling.emissiveIntensity = cure ? 0.5 + 0.2 * Math.sin(t * 20) : 0
       } else if (mode === 'crown') {
+        // 1. Обточка: бор ходит вокруг коронки, эмаль и дентин тают — под ними культя
+        const prep = phase(t, 0.5, 2.2)
+        for (const mat of [m.enamel, m.dentin]) {
+          const fading = prep > 0 && prep < 1
+          if (mat.transparent !== fading) { mat.transparent = fading; mat.depthWrite = !fading; mat.needsUpdate = true }
+          mat.opacity = 1 - prep
+        }
+        for (const name of ['enamel', 'dentin'] as const) { const x = meshes.get(name); if (x) x.visible = prep < 1 }
+        bur.visible = t > 0.2 && t < 2.3
+        const a = t * 2.4
+        bur.position.set(0.02 + Math.cos(a) * 0.62, 0.55 + 0.12 * Math.sin(t * 9) + (1 - phase(t, 0.2, 0.6)) * 1.2, Math.sin(a) * 0.5)
+        bur.rotation.set(0, 0, 0.18)
+        ;(bur.userData.spin as THREE.Group).rotation.y = t * 40
+        // 2. Скан: сканер проходит над культей, синяя полоса света
+        scanner.visible = t > 2.4 && t < 4.4
+        const sw = phase(t, 2.6, 4.2)
+        scanner.position.set(-0.75 + 1.5 * sw, 1.25 + (1 - phase(t, 2.4, 2.7)) * 0.8, 0.05)
+        ;((scanner.userData.lightMat as THREE.MeshBasicMaterial)).opacity = 0.25 + 0.15 * Math.sin(t * 18)
+        // 3. Временная коронка: надели и в конце шага сняли
+        const capMesh = meshes.get('crownCap')
+        if (capMesh && !tempCap) {
+          tempCap = new THREE.Mesh(capMesh.geometry, tempMat)
+          tempCap.castShadow = true
+          root.add(tempCap)
+        }
+        if (tempCap) {
+          tempCap.visible = t > 4.4 && t < 6.6
+          tempCap.position.y = (1 - phase(t, 4.5, 5.3)) * 1.4 + phase(t, 6.0, 6.55) * 1.4
+        }
+        // 4. Постоянная — на цемент
         const cap = meshes.get('crownCap')
-        if (cap) cap.position.y = (1 - phase(t, 0.9, 2.6)) * 1.5
+        if (cap) {
+          cap.visible = t >= 6.6
+          cap.position.y = (1 - phase(t, 6.7, 8.1)) * 1.5
+        }
       } else if (mode === 'implant') {
-        const s = 1 - phase(t, 0, 2.8)
+        // 1. Разрез и пилотное сверление: фреза заходит в кость и выходит
+        bur.visible = t < 2.2
+        const down = phase(t, 0.2, 1.2), up = phase(t, 1.5, 2.1)
+        bur.position.set(0, 1.25 - 1.95 * down + 2.0 * up, 0)
+        bur.rotation.set(0, 0, 0)
+        ;(bur.userData.spin as THREE.Group).rotation.y = t * 40
+        // 2. Имплант вкручивают
+        const s = 1 - phase(t, 2.3, 4.4)
+        screw.visible = t >= 2.2
         screw.position.y = s * 1.3
         screw.rotation.y = s * Math.PI * 8
-        abutment.position.y = (1 - phase(t, 2.9, 3.8)) * 1.4
+        // 3. Формирователь десны и заживление: кость «прирастает» — тёплое свечение вокруг винта
+        healing.visible = t >= 4.6 && t < 7.7
+        healing.position.y = (1 - phase(t, 4.7, 5.4)) * 1.0 + phase(t, 7.2, 7.6) * 1.0
+        const glow = phase(t, 5.4, 6.4) * (1 - phase(t, 7.0, 7.4))
+        for (const mat of [m.cortical, m.spongy]) {
+          if (glow > 0) mat.emissive.set('#ffb347')
+          mat.emissiveIntensity = glow * (0.3 + 0.1 * Math.sin(t * 5))
+        }
+        // 4. Абатмент, 5. коронка
+        abutment.visible = t >= 7.4
+        abutment.position.y = (1 - phase(t, 7.5, 8.4)) * 1.4
         const crown = meshes.get('implantCrown')
-        if (crown) crown.position.y = (1 - phase(t, 3.9, 5.0)) * 1.5
+        if (crown) {
+          crown.visible = t >= 8.6
+          crown.position.y = (1 - phase(t, 8.7, 9.8)) * 1.5
+        }
       }
       return stepAt(mode, t)
     },
     dispose() {
       for (const g of disposables) g.dispose()
+      tempMat.dispose()
+      ;(scanner.userData.lightMat as THREE.Material).dispose()
       ;(lamp.userData.dispose as () => void)()
       meshes.clear()
     },
@@ -330,5 +416,55 @@ function buildLamp(m: Materials, bag: THREE.BufferGeometry[]): THREE.Group {
   const glowMat = new THREE.MeshBasicMaterial({ color: '#4aa8ff', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })
   g.add(new THREE.Mesh(body, m.steel), new THREE.Mesh(glow, glowMat))
   g.userData.dispose = () => glowMat.dispose()
+  return g
+}
+
+/** Бор (фреза): стальной стержень с алмазной головкой; вращается вокруг своей оси (userData.spin). */
+function buildBur(m: Materials, bag: THREE.BufferGeometry[]): THREE.Group {
+  const outer = new THREE.Group()
+  const spin = new THREE.Group()
+  const shaft = new THREE.CylinderGeometry(0.035, 0.035, 1.3, 16)
+  shaft.translate(0, 0.65 + 0.35, 0)
+  const tip = new THREE.CylinderGeometry(0.065, 0.045, 0.35, 20)
+  tip.translate(0, 0.175, 0)
+  const head = new THREE.CylinderGeometry(0.16, 0.16, 0.3, 24)
+  head.translate(0, 1.75, 0)
+  bag.push(shaft, tip, head)
+  spin.add(new THREE.Mesh(shaft, m.steel), new THREE.Mesh(tip, m.titaniumDark))
+  outer.add(spin, new THREE.Mesh(head, m.steel))
+  outer.userData.spin = spin
+  outer.visible = false
+  return outer
+}
+
+/** Формирователь десны: невысокий цилиндр на импланте, выступает над десной. */
+function buildHealingCap(m: Materials, bag: THREE.BufferGeometry[]): THREE.Group {
+  const g = new THREE.Group()
+  const profile = [[0, -0.18], [0.14, -0.18], [0.17, 0.0], [0.19, 0.14], [0.17, 0.2], [0, 0.2]].map(([r, y]) => new THREE.Vector2(r, y))
+  const geo = new THREE.LatheGeometry(profile, 40)
+  bag.push(geo)
+  const mesh = new THREE.Mesh(geo, m.titanium)
+  mesh.castShadow = true
+  g.add(mesh)
+  g.visible = false
+  return g
+}
+
+/** Внутриротовой сканер: светлый корпус и синяя полоса света под головкой. */
+function buildScanner(m: Materials, bag: THREE.BufferGeometry[]): THREE.Group {
+  const g = new THREE.Group()
+  const body = new THREE.CapsuleGeometry(0.16, 1.3, 6, 16)
+  body.rotateZ(Math.PI / 2 - 0.25)
+  body.translate(0.55, 0.25, 0)
+  const light = new THREE.ConeGeometry(0.42, 0.9, 32, 1, true)
+  light.translate(0, -0.45, 0)
+  bag.push(body, light)
+  const lightMat = new THREE.MeshBasicMaterial({ color: '#4aa8ff', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide })
+  const shell = new THREE.Mesh(body, m.ceramic)
+  const beam = new THREE.Mesh(light, lightMat)
+  g.add(shell, beam)
+  g.userData.light = beam
+  g.userData.lightMat = lightMat
+  g.visible = false
   return g
 }

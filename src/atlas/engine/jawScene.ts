@@ -215,7 +215,8 @@ const GUM_HALF: Record<JawShape, number> = {
  * Десна — «валик» вдоль дуги: сечение (к щеке, сверху над шейками, к языку) протягиваем по дуге с обеих
  * сторон. Между зубами край десны выше — межзубные сосочки, как у настоящей десны.
  */
-export function gumGeometry(upper: boolean): THREE.BufferGeometry {
+/** @param flat беззубая челюсть: без межзубных сосочков — ровный валик (вид «Импланты»). */
+export function gumGeometry(upper: boolean, flat = false): THREE.BufferGeometry {
   const q = upper ? [1, 2] : [4, 3]
   // Соседние зубы по порядку вдоль дуги: правая сторона (от 8 к 1), затем левая (от 1 к 8)
   const order = [...[8, 7, 6, 5, 4, 3, 2, 1].map((n) => q[0]! * 10 + n), ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => q[1]! * 10 + n)]
@@ -249,7 +250,7 @@ export function gumGeometry(upper: boolean): THREE.BufferGeometry {
       let nx = -along.y, nz = along.x
       // Центр дуги — примерно (0, −3.2): нормаль должна смотреть от него
       if (nx * base.x + nz * (base.z + 3.2) < 0) { nx = -nx; nz = -nz }
-      const papilla = Math.pow(a * 2, 3) * 0.16
+      const papilla = flat ? 0 : Math.pow(a * 2, 3) * 0.16
       for (const [pn, pd] of profile) {
         // Сосочек поднимаем только у края десны (верх сечения)
         const d = pd - papilla * Math.max(0, 1 - Math.max(pd, 0) / 0.35)

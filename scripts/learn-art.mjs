@@ -53,6 +53,8 @@ const FRAMES = {
   smile: { w: 900, h: 600, target: [0, 0.62, 0.5], pos: [0, 0.95, 6.4], fov: 26 },
   // Шкала оттенков: образцы на держателе
   shades: { w: 900, h: 520, ...cam([0, -0.28, 0], 6.3, 30, norm([0.0, 0.9, 3.0])) },
+  // Вся челюсть («Все зубы на имплантах», брекеты): камеру ставит сам атлас — как на экране вида
+  arch: { w: 900, h: 700 },
 }
 
 /**
@@ -68,9 +70,21 @@ const SHOTS = [
   ...[1, 2, 3].map((s) => ({ name: `caries-${s + 1}-close`, frame: 'crown', set: { view: 'tooth', mode: 'caries', stage: s } })),
   { name: 'filling', frame: 'tooth', set: { view: 'tooth', mode: 'filling' }, t: 5.4 },
   // Коронка ещё над зубом: точка подписи — где она в момент t (сдвиг по формулам ролика в engine/toothScene.ts)
-  { name: 'crown-fit', frame: 'tall', set: { view: 'tooth', mode: 'crown', extra: { crown: [0.45, 1.25, 0] } }, t: 1.75 },
-  { name: 'implant-parts', frame: 'tall', set: { view: 'tooth', mode: 'implant', extra: { crown: [0.4, 1.6, 0] } }, t: 4.3 },
-  { name: 'implant', frame: 'tooth', set: { view: 'tooth', mode: 'implant' }, t: 5.6 },
+  // (времена — по TIMELINE: коронка опускается на 6,7–8,1 с, у импланта коронка — на 8,7–9,8 с)
+  { name: 'crown-fit', frame: 'tall', set: { view: 'tooth', mode: 'crown', extra: { crown: [0.45, 1.25, 0] } }, t: 7.7 },
+  { name: 'implant-parts', frame: 'tall', set: { view: 'tooth', mode: 'implant', extra: { crown: [0.4, 1.6, 0] } }, t: 9.0 },
+  { name: 'implant', frame: 'tooth', set: { view: 'tooth', mode: 'implant' }, t: 10.0 },
+  // Шаги ролика «Коронка» и «Имплант» — плакаты «Как ставят …» (метки — как у кадров зуба)
+  ...[['prep', 1.6], ['scan', 3.6], ['temp', 5.6], ['done', 8.4]].map(([id, t]) => ({ name: `crown-step-${id}`, frame: 'tall', set: { view: 'tooth', mode: 'crown' }, t })),
+  ...[['drill', 1.4], ['screw', 4.5], ['heal', 6.6], ['abut', 8.5], ['done', 10.0]].map(([id, t]) => ({ name: `implant-step-${id}`, frame: 'tall', set: { view: 'tooth', mode: 'implant' }, t })),
+  // Вся челюсть на имплантах и брекеты: план и шаг пошагового ролика, без меток частей зуба
+  ...[
+    ['allon-empty', 'all4-lower', 0, false], ['allon-implants', 'all4-lower', 2, true], ['allon-mu', 'all4-lower', 3, true], ['allon-final', 'all4-lower', 5, false],
+    ['allon-upper', 'all4-upper', 2, true], ['allon6', 'all6', 2, true], ['allon-zygoma', 'zygoma', 2, true],
+    ['allon-bar', 'bar', 2, false], ['allon-locator', 'locator', 2, false],
+  ].map(([name, arch, step, xray]) => ({ name, frame: 'arch', set: { view: 'arch', arch, xray }, step, noLabels: true })),
+  ...[['braces-before', 'braces', 0], ['braces-on', 'braces', 2], ['braces-after', 'braces', 4], ['aligners', 'aligners', 2]]
+    .map(([name, ortho, step]) => ({ name, frame: 'arch', set: { view: 'braces', ortho }, step, noLabels: true })),
   // Сцены презентаций сверх режимов атласа (src/atlas/engine/learnScene.ts): тем же светом и материалами
   ...['pulp-dead', 'abscess', 'socket', 'kid', 'kid-caries', 'kid-deep', 'kid-lost'].map((id) => ({ name: id, frame: 'tooth', set: { learn: id } })),
   ...['plaque', 'tartar', 'gingivitis', 'tartar-below', 'perio', 'perio-severe'].map((id) => ({ name: id, frame: 'neck', set: { learn: id } })),
@@ -99,8 +113,8 @@ const CLIPS = [
   { name: 'filling-clip', frame: 'crown', mode: 'filling', from: 0.6, to: 4.8, speed: 1, hold: 0.8 },
   { name: 'canals-clip', mode: 'endo', from: 0.2, to: 7.8, speed: 1.6, hold: 0.8 },
   // Коронка опускается сверху — кадр выше, чтобы её было видно с начала
-  { name: 'crown-clip', frame: 'tall', mode: 'crown', from: 0.8, to: 2.8, speed: 0.8, hold: 1.2 },
-  { name: 'implant-clip', mode: 'implant', from: 0.4, to: 5.2, speed: 1.15, hold: 0.8 },
+  { name: 'crown-clip', frame: 'tall', mode: 'crown', from: 6.6, to: 8.4, speed: 0.8, hold: 1.2 },
+  { name: 'implant-clip', mode: 'implant', from: 0.2, to: 10.0, speed: 2.2, hold: 0.8 },
   // Сцены презентаций: заживление лунки, герметик, отбеливание (ролики — в engine/learnScene.ts)
   { name: 'socket-clip', learn: 'socket-heal', from: 0.2, to: 3.5, speed: 1, hold: 1.0 },
   { name: 'sealant-clip', frame: 'occlusal', learn: 'sealant-apply', from: 0.2, to: 3.8, speed: 1, hold: 0.8 },
@@ -183,7 +197,11 @@ async function shoot(browser, url, gen) {
     for (const s of shots) {
       const t0 = Date.now()
       await setScene(page, frame, s.set)
-      if (s.t != null) { await page.evaluate(() => window.shot.replay()); await advance(page, s.t * 1000) } else await advance(page, 1200)
+      if (s.step != null) {
+        // Шаг пошагового ролика: как «Дальше» в атласе — переход шага (до 4,5 с) и стоп
+        await page.evaluate((n) => window.shot.step(n), s.step)
+        await advance(page, 5000)
+      } else if (s.t != null) { await page.evaluate(() => window.shot.replay()); await advance(page, s.t * 1000) } else await advance(page, 1200)
       const { buf, points } = await capture(page)
       const png = path.join(TMP, `${s.name}.png`)
       fs.writeFileSync(png, buf)
