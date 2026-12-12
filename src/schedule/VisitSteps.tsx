@@ -7,11 +7,12 @@ import { visitToothText } from '../medical/toothStates'
 import { dateOf, somText } from '../lib/time'
 import { WorkSaveContext, type WorkRegistry } from '../lib/workSave'
 import { hasText } from './noteSections'
+import { lastStep, type StepKey } from './visitStepMemory'
 import type { NotePart } from './VisitNote'
 
 type Appointment = Schemas['AppointmentView']
 
-export type StepKey = 'anamnesis' | 'exam' | 'teeth' | 'services' | 'summary'
+export type { StepKey }
 
 const STEPS: readonly (readonly [StepKey, string])[] = [
   ['anamnesis', 'Анамнез'], ['exam', 'Осмотр'], ['teeth', 'Зубы'], ['services', 'Услуги'], ['summary', 'Итог'],
@@ -29,8 +30,12 @@ const WHAT: Record<string, string> = { note: 'заметка', prescriptions: '�
  * чек-лист…), только по шагам. Все блоки остаются смонтированными, невыбранные шаги — `hidden`: черновик заметки не
  * теряется при переходе. Заметка — один экземпляр на все шаги (часть по шагу), иначе разделы перезаписали бы друг друга.
  * ✓ у шага — по данным: жалобы записаны, осмотр/диагноз есть, зубы отмечены, услуги добавлены, приём состоялся.
- * «Сохранить работу» внизу — обычные сохранения блоков с черновиком (тот же PUT заметки, назначений, анкеты); зубы и
- * услуги сохраняются сразу при отметке, как всегда. На «Итоге» у идущего приёма — ещё и «Приём состоялся».
+ *
+ * Доработка 2026-12-12 (владелец: «чуть непонятно как работает по шагам, сделай удобнее»): у каждого шага подпись (и на
+ * телефоне), текущий — залит, готовые — ✓; внизу ОДНА главная кнопка «Дальше: Осмотр ›» — она сама сохраняет черновики
+ * (заметка, анкета, назначения — те же PUT) и ведёт к следующему шагу; переход по полоске тоже сначала сохраняет. Не
+ * сохранилось — остаёмся на шаге и пишем, что именно. На «Итоге» у идущего приёма — «Приём состоялся» (сохранит и отметит),
+ * после — «Сохранить». Длинной подсказки под кнопкой больше нет: подпись кнопки и есть подсказка.
  */
 export function VisitSteps({ appointment: a, before, note, after, prices, phone, canFinish, finishing, onFinish }: {
   appointment: Appointment
@@ -42,44 +47,55 @@ export function VisitSteps({ appointment: a, before, note, after, prices, phone,
   after: Partial<Record<StepKey, ReactNode>>
   prices: boolean
   phone: boolean
-  /** Приём идёт: «Сохранить работу» на «Итоге» отметит «Приём состоялся» */
+  /** Приём идёт: кнопка «Итога» — «Приём состоялся» */
   canFinish: boolean
   finishing: boolean
   onFinish: () => void
 }) {
-  const [step, setStep] = useState<StepKey>('anamnesis')
+  // Шаг помним на время работы вкладки: после «Приём состоялся» блок «Приём» уходит под оплату (монтируется заново) —
+  // врач остаётся на «Итоге», а не попадает снова на «Анамнез». В памяти, не в localStorage: только номер записи и шаг
+  const [step, setStepState] = useState<StepKey>(() => lastStep.get(a.id) ?? 'anamnesis')
+  const setStep = (to: StepKey) => {
+    lastStep.set(a.id, to)
+    setStepState(to)
+  }
   const [registry] = useState<WorkRegistry>(() => new Map())
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const barRef = useRef<HTMLElement>(null)
   const done = useStepsDone(a)
 
-  const go = (next: StepKey) => {
-    setStep(next)
+  /** Черновики шагов — тем же запросом, что их кнопки «Сохранить»; true — всё сохранилось (или нечего было) */
+  const flush = async (): Promise<boolean> => {
+    const entries = [...registry]
+    if (!entries.length) return true
+    setSaving(true)
+    const results = await Promise.allSettled(entries.map(([, f]) => f()))
+    setSaving(false)
+    const failed = entries.filter((_, i) => results[i]!.status === 'rejected').map(([k]) => WHAT[k] ?? k)
+    if (failed.length) setMessage({ ok: false, text: `Не сохранилось: ${failed.join(', ')} — причина в блоке` })
+    return failed.length === 0
+  }
+  const go = async (to: StepKey) => {
+    if (to === step || saving) return
     setMessage(null)
+    // Не сохранилось — остаёмся: ошибка видна в блоке этого шага
+    if (!(await flush())) return
+    setStep(to)
     // Новый шаг — с его начала: полоска шагов к верху карточки
     requestAnimationFrame(() => barRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }))
   }
-  const finish = step === 'summary' && canFinish
-  const save = async () => {
-    setSaving(true)
+  const finish = async () => {
     setMessage(null)
-    const entries = [...registry]
-    const results = await Promise.allSettled(entries.map(([, flush]) => flush()))
-    setSaving(false)
-    const failed = entries.filter((_, i) => results[i]!.status === 'rejected').map(([k]) => WHAT[k] ?? k)
-    if (failed.length) {
-      setMessage({ ok: false, text: `Не сохранилось: ${failed.join(', ')} — причина в блоке` })
-      return
-    }
-    if (finish) onFinish()
-    setMessage({ ok: true, text: entries.length ? 'Сохранено' : 'Всё уже сохранено' })
+    const had = registry.size > 0
+    if (!(await flush())) return
+    if (canFinish) onFinish()
+    else setMessage({ ok: true, text: had ? 'Сохранено' : 'Всё уже сохранено' })
   }
-  const hint = finish ? 'Сохранит заметку, анкету и назначения и отметит «Приём состоялся»'
-    : 'Заметка, анкета и назначения — одной кнопкой; зубы и услуги сохраняются сразу'
   const part = NOTE_PART[step]
   const index = STEPS.findIndex(([k]) => k === step)
   const next = STEPS[index + 1]
+  const busy = saving || finishing
 
   return (
     <WorkSaveContext.Provider value={registry}>
@@ -90,10 +106,9 @@ export function VisitSteps({ appointment: a, before, note, after, prices, phone,
             const ok = done[key] && !current
             return (
               <li key={key}>
-                {i > 0 && <span className="visit-step-arrow" aria-hidden="true">→</span>}
                 <button type="button" className={`visit-step${current ? ' current' : ''}${ok ? ' done' : ''}`}
                   aria-current={current ? 'step' : undefined} aria-label={`${i + 1}. ${label}${done[key] ? ' — готово' : ''}`}
-                  onClick={() => go(key)}>
+                  onClick={() => void go(key)}>
                   <span className="visit-step-num" aria-hidden="true">{ok ? '✓' : i + 1}</span>
                   <span className="visit-step-label" aria-hidden="true">{label}</span>
                 </button>
@@ -102,22 +117,30 @@ export function VisitSteps({ appointment: a, before, note, after, prices, phone,
           })}
         </ol>
       </nav>
-      <section className="visit-step-body" aria-label={`Шаг ${index + 1}: ${STEPS[index]![1]}`}>
-        {step === 'summary' && <StepsSummary appointment={a} prices={prices} />}
+      <section className="visit-step-body" aria-label={`Шаг ${index + 1} из ${STEPS.length}: ${STEPS[index]![1]}`}>
+        {step === 'summary' && <StepsSummary appointment={a} prices={prices} canFinish={canFinish} />}
         {STEPS.map(([key]) => before[key] != null && <div key={key} className="visit-step-part" hidden={key !== step}>{before[key]}</div>)}
         <div className="visit-step-part" hidden={part == null}>{note(part ?? 'exam')}</div>
         {STEPS.map(([key]) => after[key] != null && <div key={key} className="visit-step-part" hidden={key !== step}>{after[key]}</div>)}
       </section>
-      <div className={phone ? 'appt-bar visit-save' : 'visit-save'} role="group" aria-label="Сохранить работу">
+      <div className={phone ? 'appt-bar visit-save' : 'visit-save'} role="group" aria-label="Следующий шаг">
         <div className="visit-save-row">
-          <button type="button" className="btn primary visit-save-main" disabled={saving || finishing} onClick={() => void save()}>
-            {saving ? 'Сохраняем…' : 'Сохранить работу'}</button>
-          {/* Дальше — без прокрутки к полоске шагов наверху (на телефоне она уезжает за экран); черновики шагов не теряются */}
-          {next && <button type="button" className="btn visit-save-next" onClick={() => go(next[0])}>{next[1]} ›</button>}
+          {/* Назад — без прокрутки к полоске шагов наверху (на телефоне она уезжает за экран) */}
+          {index > 0 && (
+            <button type="button" className="btn visit-save-back" aria-label={`Назад: ${STEPS[index - 1]![1]}`} disabled={busy}
+              onClick={() => void go(STEPS[index - 1]![0])}>‹</button>
+          )}
+          {next ? (
+            <button type="button" className="btn primary visit-save-main" disabled={busy} onClick={() => void go(next[0])}>
+              {saving ? 'Сохраняем…' : `Дальше: ${next[1]} ›`}</button>
+          ) : (
+            <button type="button" className="btn primary visit-save-main" disabled={busy} onClick={() => void finish()}>
+              {saving || finishing ? 'Сохраняем…' : canFinish ? 'Приём состоялся' : 'Сохранить'}</button>
+          )}
         </div>
-        {message
-          ? <p className={message.ok ? 'tone-ok small visit-save-hint' : 'error small visit-save-hint'} role={message.ok ? 'status' : 'alert'}>{message.text}</p>
-          : <p className="hint small visit-save-hint">{hint}</p>}
+        {message && (
+          <p className={message.ok ? 'tone-ok small visit-save-hint' : 'error small visit-save-hint'} role={message.ok ? 'status' : 'alert'}>{message.text}</p>
+        )}
       </div>
     </WorkSaveContext.Provider>
   )
@@ -157,7 +180,7 @@ function useVisitTeeth(a: Appointment) {
 }
 
 /** «Что сделали» на «Итоге»: жалобы, зубы, услуги и сумма — коротко, по сохранённому. */
-function StepsSummary({ appointment: a, prices }: { appointment: Appointment; prices: boolean }) {
+function StepsSummary({ appointment: a, prices, canFinish }: { appointment: Appointment; prices: boolean; canFinish: boolean }) {
   const note = useNote(a)
   const teeth = useVisitTeeth(a)
   const complaints = (note.data?.sections?.complaints ?? '').trim()
@@ -170,6 +193,9 @@ function StepsSummary({ appointment: a, prices }: { appointment: Appointment; pr
   return (
     <section className="visit-summary" aria-label="Что сделали">
       <h3>Что сделали</h3>
+      {/* Итог ясно говорит, где приём: состоялся — зелёной строкой; идёт — подсказка к кнопке внизу */}
+      {a.status === 'DONE' ? <p className="tone-ok visit-summary-status" role="status">✓ Приём состоялся</p>
+        : canFinish ? <p className="hint small">Проверьте и нажмите внизу «Приём состоялся»</p> : null}
       {rows.length ? (
         <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       ) : <p className="hint small">Пока ничего не отмечено — шаги выше.</p>}

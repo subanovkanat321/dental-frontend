@@ -12,8 +12,9 @@ import { VisitPrescriptions } from './VisitPrescriptions'
 
 import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { useAnamnesis } from '../api/anamnesis'
+import { anamnesisStale, useAnamnesis } from '../api/anamnesis'
 import { AnamnesisBlock, MedAlertPill } from '../medical/Anamnesis'
+import { HomeSignButton } from '../contract/HomeSign'
 import { useVisitLayout } from '../lib/visitLayout'
 import { VisitSteps } from './VisitSteps'
 import { PatientFiles } from '../medical/PatientFiles'
@@ -188,6 +189,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const clinical = seesAllMoney(me) || a.doctorId === me.doctorId
     || Boolean(a.doctorId != null && me.assistantOf?.includes(a.doctorId))
   const anamnesis = useAnamnesis(a.patient.id, clinical && a.status !== 'CANCELLED')
+  const anamnesisDue = clinical && !isAssistant(me) && a.patient.id != null && a.status === 'SCHEDULED' && future
+    && !a.arrivedAt && !a.inChairAt && (anamnesis.data?.items?.length ?? 0) > 0 && anamnesisStale(anamnesis.data)
   // «Карта зубов и план лечения ›» — вся медкарта пациента; «Назад» — к приёму
   const medical = clinical && onMedical && a.patient ? () => onMedical(a.patient) : undefined
   const length = a.startAt && a.endAt ? (Date.parse(a.endAt) - Date.parse(a.startAt)) / 60_000 : 30
@@ -502,7 +505,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       before={{ summary: <ContinueTreatment appointment={a} open={a.status === 'SCHEDULED'} onMedical={medical} /> }}
       note={(part) => <VisitNote appointment={a} me={me} part={part} />}
       after={{
-        anamnesis: <AnamnesisBlock patientId={patientId} readOnly={isAssistant(me)} />,
+        anamnesis: <AnamnesisBlock patientId={patientId} readOnly={isAssistant(me)} compact />,
         exam: <PatientFiles patientId={patientId} readOnly={isAssistant(me)} compact defaultKind="PHOTO" takenOn={date} phone={contactPhone(a.patient)} />,
         teeth: (
           <>
@@ -604,10 +607,10 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   }[kind]
   // Оплата — вся в своём блоке и на телефоне (2026-11-21, владелец: «Принять оплату» внизу казалась последней кнопкой,
   // а «Бесплатно» — отдельно сверху): в нижней панели её нет, там следующий шаг и «⋯»
-  // По шагам на телефоне внизу — «Сохранить работу»; следующий шаг статуса — у пилюли, как на компьютере
+  // По шагам на телефоне внизу — «Дальше ›» шагов; следующий шаг статуса — у пилюли, как на компьютере
   const barMain = main && !payMain && !stepMode ? main : null
   // Компьютер: шаг, «Напомнить», «Подтвердил», «Записать снова» — у пилюли; оплата и следующий визит — в ленте
-  // По шагам «Приём состоялся» — «Сохранить работу» на «Итоге», отдельной кнопки у пилюли нет
+  // По шагам «Приём состоялся» — кнопка внизу на «Итоге», отдельной кнопки у пилюли нет
   const statusMain = (!phone || stepMode) && main && kind !== 'pay' && kind !== 'extra' && kind !== 'next-visit'
     && !(stepMode && kind === 'step' && step?.kind === 'done') ? main : null
   const noShowButton = (
@@ -730,6 +733,16 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             </div>
           )
         })()}
+        {/* «📲 Отправить анкету» (2026-12-12, владелец): анкеты нет или она старше года — отправить пациенту ссылку заранее,
+            вручную (сама уходит только «Анкета до визита» после онлайн-записи). Тот же «Заполнить дома», что в медкарте, и
+            те же, кто может там: врач приёма и руководитель (ассистент — только смотрит). Только у принятой будущей записи:
+            заявка ещё не принята, отменённая и прошедшая — не нужно. Заполнил — строка пропадает */}
+        {anamnesisDue && (
+          <div className="appt-anamnesis-send">
+            <span className="hint">{anamnesis.data?.updatedAt ? 'Анкета старше года' : 'Анкеты нет'}</span>
+            <HomeSignButton patientId={a.patient.id} kind="ANAMNESIS" label="📲 Отправить анкету" className="link" />
+          </div>
+        )}
         {/* Метки после записи (2026-11-24): «⋯ → Метки пациента» раскрывает те же чипы-переключатели, что в «Новой
             записи» (руководитель и регистратура); поставленные — словом в строке выше */}
         {canTag(me) && a.status !== 'CANCELLED' && tagging && (

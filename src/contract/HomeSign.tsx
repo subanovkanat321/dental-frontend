@@ -12,7 +12,14 @@ type Link = Schemas['HomeSignsLink']
  * телефоне. «В бот» — сервер отправит сам; нет бота — «Скопировать ссылку» (готовый текст для WhatsApp). В ссылке и тексте —
  * ни имени, ни медданных; живёт 7 дней, новая ссылка отменяет прежнюю. Результат появится в карточке сам.
  */
-export function HomeSignButton({ patientId, kind, doctorId }: { patientId: number; kind: 'CONTRACT' | 'ANAMNESIS'; doctorId?: number }) {
+export function HomeSignButton({ patientId, kind, doctorId, label, className = 'btn' }: {
+  patientId: number
+  kind: 'CONTRACT' | 'ANAMNESIS'
+  doctorId?: number
+  /** Своя подпись кнопки (карточка приёма: «📲 Отправить анкету»); отправка та же */
+  label?: string
+  className?: string
+}) {
   const [open, setOpen] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   const [noBot, setNoBot] = useState(false)
@@ -33,10 +40,10 @@ export function HomeSignButton({ patientId, kind, doctorId }: { patientId: numbe
   })
   const what = kind === 'CONTRACT' ? 'договор' : 'анкету'
   // Анкету не подписывают, а заполняют — подпись кнопки по делу
-  const title = kind === 'CONTRACT' ? '📲 Подписать дома' : '📲 Заполнить дома'
+  const title = label ?? (kind === 'CONTRACT' ? '📲 Подписать дома' : '📲 Заполнить дома')
   return (
     <>
-      <button type="button" className="btn" aria-expanded={open} onClick={() => { setOpen(!open); setDone(null); setNoBot(false); make.reset() }}>{title}</button>
+      <button type="button" className={className} aria-expanded={open} onClick={() => { setOpen(!open); setDone(null); setNoBot(false); make.reset() }}>{title}</button>
       {open && (
         <div className="home-sign" role="group" aria-label={`Отправить ${what} пациенту`}>
           <p className="hint small">Пациент откроет ссылку на телефоне и {kind === 'CONTRACT' ? 'подпишет договор пальцем' : 'заполнит анкету'}. Ссылка одноразовая, 7 дней.</p>

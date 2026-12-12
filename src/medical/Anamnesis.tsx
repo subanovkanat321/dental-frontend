@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { HomeSignButton } from '../contract/HomeSign'
-import { useAnamnesis } from '../api/anamnesis'
+import { anamnesisStale, useAnamnesis } from '../api/anamnesis'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { shortDate } from '../lib/time'
 import { Loading } from '../layout/Loading'
@@ -78,12 +78,30 @@ type Answer = { yes: boolean; text: string }
 /**
  * Анкета в медкарте: вопросы клиники галочками, «да» открывает «что именно». Одна на пациента —
  * врачи клиники видят одно и то же. Вопросы настраивают в «Настройки → Документы для пациента → Анкета».
+ * compact — шаг «Анамнез» карточки приёма по шагам (2026-12-12): заполнена — коротко «что важно» и «Изменить»,
+ * пустая — одна строка «Анкеты нет» с «Заполнить здесь» и «📲 Заполнить дома»; весь список галочек — по нажатию.
  */
-export function AnamnesisBlock({ patientId, readOnly = false }: { patientId: number; readOnly?: boolean }) {
+export function AnamnesisBlock({ patientId, readOnly = false, compact = false }: { patientId: number; readOnly?: boolean; compact?: boolean }) {
   const an = useAnamnesis(patientId)
+  const [editing, setEditing] = useState(false)
+  const title = an.data?.child ? 'Анкета ребёнка: развитие, привычки, аллергии' : 'Анкета: аллергии, болезни, лекарства'
+  if (compact && an.data && (an.data.items?.length ?? 0) > 0 && !editing) {
+    return (
+      <section className="card-block anamnesis-short" aria-label="Анкета пациента">
+        <h2>{an.data.child ? 'Анкета ребёнка' : 'Анкета'}</h2>
+        <AnamnesisSummary an={an.data} />
+        {!readOnly && (
+          <div className="actions">
+            <button type="button" className="btn" onClick={() => setEditing(true)}>{an.data.updatedAt ? 'Изменить' : 'Заполнить здесь'}</button>
+            {!an.data.updatedAt && <HomeSignButton patientId={patientId} kind="ANAMNESIS" />}
+          </div>
+        )}
+      </section>
+    )
+  }
   return (
     <section className="card-block">
-      <h2>{an.data?.child ? 'Анкета ребёнка: развитие, привычки, аллергии' : 'Анкета: аллергии, болезни, лекарства'}</h2>
+      <h2>{title}</h2>
       {an.isPending && <Loading />}
       {an.error && <p className="error">{an.error.message}</p>}
       {/* «Подписать дома» (V384): пациент заполнит анкету по одноразовой ссылке — ответы придут сюда с пометкой «пациент, дома» */}
@@ -93,12 +111,27 @@ export function AnamnesisBlock({ patientId, readOnly = false }: { patientId: num
   )
 }
 
+/** Коротко о заполненной анкете: что важно перед лечением (или «ничего важного»), когда и кем обновлена */
+function AnamnesisSummary({ an }: { an: Anamnesis }) {
+  if (!an.updatedAt) return <p className="hint">Анкеты нет — заполните здесь или отправьте пациенту.</p>
+  const important = (an.items ?? []).some((i) => i.alert && (i.yes || i.text) && i.kind !== 'TEXT')
+  return (
+    <>
+      <MedAlerts an={an} compact />
+      {!important && <p className="tone-ok">✓ Аллергий и важного не отмечено</p>}
+      <BotHealthAnswer an={an} />
+      <p className="hint small">Обновлена {shortDate(an.updatedAt)}{an.updatedBy ? ` · ${an.updatedBy}` : ''}
+        {anamnesisStale(an) ? ' — больше года назад, уточните' : ''}</p>
+    </>
+  )
+}
+
 function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Anamnesis; readOnly: boolean }) {
   const client = useQueryClient()
   const items = an.items ?? []
   const [answers, setAnswers] = useState<Record<number, Answer>>(() =>
     Object.fromEntries(items.map((i) => [i.questionId, { yes: Boolean(i.yes), text: i.text ?? '' }])))
-  // Что-то поменяли и не сохранили — «Сохранить работу» карточки приёма по шагам сохранит тем же PUT
+  // Что-то поменяли и не сохранили — «Дальше ›» карточки приёма по шагам сохранит тем же PUT
   const [touched, setTouched] = useState(false)
   const save = useMutation<Anamnesis, ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/patients/{patientId}/anamnesis', {
@@ -118,7 +151,7 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
     },
   })
   useWorkSave('anamnesis', touched && !readOnly ? save.mutateAsync : null)
-  // В карточке приёма по шагам своей кнопки нет — сохраняет общая «Сохранить работу»
+  // В карточке приёма по шагам своей кнопки нет — сохраняет общая «Дальше ›» внизу
   const shared = useInWorkSave()
   const set = (id: number, patch: Partial<Answer>) => {
     setTouched(true)
