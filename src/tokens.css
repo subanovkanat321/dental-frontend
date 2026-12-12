@@ -592,6 +592,9 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
  *   --tile-shade — куда «уходит» градиент плитки-значка: в тёмной теме плитка светлая и рисунок тёмный — к белому
  *     (контраст рисунка растёт, а не падает).
  *   --focus — кольцо фокуса с клавиатуры, 3px.
+ *   --promo-<вид>-from/-to — градиент слайда карусели «Новости и советы» (more/NewsCarousel.tsx, 2026-12-12): новость —
+ *     тёмный → цвет программы, совет — фиолетовый, «как сделать» — тёплый. Слайд тёмный в обеих темах (как баннер банка),
+ *     белый текст ≥ 6:1 на светлом конце, строка-акцент --promo-accent (жёлтая) ≥ 4,8:1 там же.
  */
 :root {
   --accent-deep: #08607A;
@@ -606,6 +609,10 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
   --act-edit-bg: #FFF1D6; --act-edit-ink: #7A4600;
   --tile-shade: #000000;
   --focus: var(--accent);
+  --promo-news-from: #073B45; --promo-news-to: #0A6B63;
+  --promo-tip-from: #2A1A55; --promo-tip-to: #6A3FB0;
+  --promo-story-from: #4A1E0C; --promo-story-to: #9A4316;
+  --promo-accent: #FFE27A;
 }
 :root[data-theme=dark] {
   --accent-deep: #1F98A8;
@@ -637,6 +644,6 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
     --focus: var(--accent-hover);
   }
 }
-:root[data-accent=blue] { --accent-deep: #1450B8; }
+:root[data-accent=blue] { --accent-deep: #1450B8; --promo-news-from: #0B2F66; --promo-news-to: #1458C4; }
 :root[data-accent=blue][data-theme=dark] { --accent-deep: #4485E0; }
 @media (prefers-color-scheme: dark) { :root[data-accent=blue]:not([data-theme]) { --accent-deep: #4485E0; } }

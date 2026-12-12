@@ -8,12 +8,13 @@ import { sectionHowto } from '../stories/howto'
 import { TIPS } from '../tips/catalog'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
-import { warmSections } from '../test/wait'
+import { waitForSlow, warmSections } from '../test/wait'
 import { SUB_HINT_KEY } from './section'
 
 /**
  * Страница раздела на телефоне (layout/SectionHub.tsx, 2026-12-10): второе нажатие на открытый раздел внизу — «‹ Пациенты»,
- * истории «как сделать» раздела по правам роли, подразделы строками, «Совет по разделу» и «Что нового в разделе».
+ * карусель «Новости и советы» раздела (новости по словам раздела, советы раздела, истории «как сделать» по правам роли),
+ * подразделы строками.
  * Данные вымышленные.
  */
 
@@ -59,34 +60,64 @@ async function openHub(page: string, title: string) {
   return screen.getByRole('region', { name: `Раздел «${title}»` })
 }
 
-const storyTitles = (hub: HTMLElement, title: string) => within(within(hub).getByRole('list', { name: `Как сделать: ${title}` }))
-  .getAllByRole('button').map((b) => b.querySelector('.story-label')?.textContent)
+/** Слайды карусели раздела по порядку: «подпись|заголовок» (листаем стрелкой «›»). */
+async function slidesOf(hub: HTMLElement): Promise<string[]> {
+  const box = within(hub).getByRole('region', { name: 'Новости и советы раздела' })
+  const n = Number(/из (\d+)/.exec(within(box).getByRole('group').getAttribute('aria-label')!)![1])
+  const out: string[] = []
+  for (let k = 0; k < n; k++) {
+    out.push(`${box.querySelector('.promo-label')!.textContent}|${box.querySelector('.promo-title')!.textContent}`)
+    if (n > 1) await userEvent.click(within(box).getByRole('button', { name: 'Следующий слайд' }))
+  }
+  return out
+}
 
-test('руководитель, «Пациенты»: истории раздела, совет только про «Пациентов», новости раздела; история открывается и ведёт куда надо', async () => {
+/** Дождаться новостей и советов (истории — сразу, остальное — после ответа сервера). */
+async function loaded(hub: HTMLElement, first: string) {
+  const box = await within(hub).findByRole('region', { name: 'Новости и советы раздела' })
+  await waitForSlow(() => expect(box.querySelector('.promo-label')?.textContent).toBe(first))
+  return box
+}
+
+test('руководитель, «Пациенты»: карусель раздела — новости раздела, советы про «Пациентов», истории; история ведёт куда надо', async () => {
   as(me)
   const hub = await openHub('patients', 'Пациенты')
-  expect(storyTitles(hub, 'Пациенты')).toEqual(['Позвать снова', 'Напоминания', 'Дни рождения', 'Без бота → в бот', 'Лист ожидания', 'План лечения'])
-  // Совет — про этот раздел: «Показать» ведёт в «Пациентов» или «Подробнее» — в главу «Пациенты» руководства
-  const tip = hub.querySelector<HTMLElement>('.tip-block')!
-  expect(within(tip).getByText('Совет по разделу')).toBeInTheDocument()
-  const tipId = TIPS.find((t) => t.title === within(tip).getByRole('heading', { level: 2 }).textContent)!
-  expect(tipInSection(tipId, 'patients')).toBe(true)
-  // «Что нового в разделе» — только новости со словами раздела: «Позвать снова» — да, «QR на оплату — пациент…» — нет
-  const news = within(hub).getByRole('region', { name: 'Что нового в разделе' })
-  expect(within(news).getAllByRole('button').map((b) => b.querySelector('.news-title')?.textContent)).toEqual(['💎 «Позвать снова»: план есть, не записались'])
+  const box = await loaded(hub, 'Новость · новое')
+  // Кружков, «Совета по разделу» и «Что нового в разделе» отдельными блоками больше нет
+  expect(within(hub).queryByRole('list', { name: /^Как сделать/ })).not.toBeInTheDocument()
+  expect(within(hub).queryByRole('region', { name: 'Что нового в разделе' })).not.toBeInTheDocument()
+  await waitForSlow(() => expect(Number(/из (\d+)/.exec(within(box).getByRole('group').getAttribute('aria-label')!)![1])).toBeGreaterThan(7))
+  const slides = await slidesOf(hub)
+  // Новости — только со словами раздела: «Позвать снова» — да, «QR на оплату — пациент…» — нет
+  expect(slides.filter((x) => x.startsWith('Новость'))).toEqual(['Новость · новое|«Позвать снова»: план есть, не записались'])
+  // Советы — про этот раздел: «Показать» ведёт в «Пациентов» или «Подробнее» — в главу «Пациенты» руководства
+  const tips = slides.filter((x) => x.startsWith('Совет|')).map((x) => x.slice('Совет|'.length))
+  expect(tips.length).toBeGreaterThan(0)
+  for (const title of tips) expect(tipInSection(TIPS.find((t) => t.title.endsWith(title))!, 'patients')).toBe(true)
+  expect(slides.filter((x) => x.startsWith('Как сделать|')).map((x) => x.slice('Как сделать|'.length)))
+    .toEqual(sectionHowto(me, 'patients').map((x) => x.title))
+  expect(sectionHowto(me, 'patients').map((x) => x.title.replace(/\s/g, ' ')))
+    .toEqual(['Позвать снова', 'Напоминания', 'Дни рождения', 'Без бота → в бот', 'Лист ожидания', 'План лечения'])
 
-  await userEvent.click(within(hub).getByRole('button', { name: /^Позвать снова/ }))
+  while (box.querySelector('.promo-title')?.textContent !== 'Позвать снова' || box.querySelector('.promo-label')?.textContent !== 'Как сделать') {
+    await userEvent.click(within(box).getByRole('button', { name: 'Следующий слайд' }))
+  }
+  await userEvent.click(within(box).getByRole('button', { name: /^Как сделать.*Позвать снова/ }))
   const story = await screen.findByRole('dialog')
   expect(within(story).getByRole('heading', { name: 'Кого позвать — считает Tish' })).toBeInTheDocument()
   await userEvent.click(within(story).getByRole('button', { name: 'Открыть «Позвать снова»' }))
   expect(window.location.hash).toBe('#/patients/comeback')
 })
 
-test('руководитель, «Касса»: истории про деньги; новостей раздела нет — блока нет', async () => {
+test('руководитель, «Касса»: истории про деньги; новостей раздела нет — в карусели их нет', async () => {
   as(me, { news: [NEWS.news![2]!] })
   const hub = await openHub('cash', 'Касса')
-  expect(storyTitles(hub, 'Касса')).toEqual(['Принять оплату', 'QR на оплату', 'Рассрочка', 'Цель месяца', 'Должники'])
-  expect(within(hub).queryByRole('region', { name: 'Что нового в разделе' })).not.toBeInTheDocument()
+  const box = await within(hub).findByRole('region', { name: 'Новости и советы раздела' })
+  await waitForSlow(() => expect(box.querySelector('.promo-label')?.textContent).toBe('Совет'))
+  const slides = await slidesOf(hub)
+  expect(slides.some((x) => x.startsWith('Новость'))).toBe(false)
+  expect(slides.filter((x) => x.startsWith('Как сделать|')).map((x) => x.slice('Как сделать|'.length)))
+    .toEqual(['Принять оплату', 'QR на оплату', 'Рассрочка', 'Цель месяца', 'Должники'])
 })
 
 test('истории по правам: ассистенту — без «Позвать снова» и без денег; регистратуре — без плана лечения; врачу — своя цель, без настройки QR', () => {

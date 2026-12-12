@@ -13906,6 +13906,7 @@ export interface components {
             groupDone: boolean;
             groupDue: boolean;
             used?: string[];
+            hidden: boolean;
         };
         PasswordControllerPasswordChange: {
             currentPassword?: string;

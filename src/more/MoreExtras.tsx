@@ -1,68 +1,18 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { useRequestCount } from '../patients/requestCount'
-import { openClinic, openMine, type Page } from '../lib/route'
+import { openClinic } from '../lib/route'
 import { isAssistant, seesAllMoney, seesOwnEarnings } from '../lib/roles'
 import { openLink, telegram } from '../lib/telegram'
-import { shortDate, somNumber, todayIn } from '../lib/time'
-import { useMedia } from '../lib/useMedia'
-import { howtoSets } from '../stories/howto'
-import { StoriesRow } from '../stories/StoriesRow'
-import type { StorySet } from '../stories/types'
-import { TIP_CARD_KEY } from '../tips/state'
-import { tipsFor, type Tip } from '../tips/catalog'
-import { newsInSection, tipInSection } from './sectionMatch'
+import { somNumber, todayIn } from '../lib/time'
 import './more.css'
 
 type Me = Schemas['BookingViewsMe']
-type News = Schemas['TishNewsControllerItem']
-
-/** Сколько новостей берём: две — на экране, остальные — под «Все новости» и слайдами «Что нового». */
-const NEWS_LIMIT = 10
-const NEWS_SHOWN = 2
-
-/** «Новости Tish» — последние, что владелец отправил в группу врачей (GET /api/tish-news). Общие для всех клиник. */
-function useTishNews(enabled: boolean) {
-  return useQuery({
-    queryKey: ['tish-news', NEWS_LIMIT],
-    queryFn: () => unwrap(api.GET('/api/tish-news', { params: { query: { limit: NEWS_LIMIT } } })),
-    enabled,
-    staleTime: 10 * 60_000,
-    retry: false,
-  })
-}
 
 function go(target: string) {
   window.location.hash = `/${target}`
-}
-
-/** Новости — наборы «Что нового»: каждая новость — слайд (заголовок, текст, дата). Версия — самая свежая новость. */
-function newsSet(news: News[]): StorySet {
-  return {
-    id: 'news',
-    title: 'Что нового',
-    icon: '📢',
-    tone: 'var(--accent)',
-    version: news[0]?.id ?? '0',
-    slides: news.filter((n) => n.title).map((n) => ({
-      key: n.id ?? n.title!,
-      title: n.title!,
-      text: n.text || undefined,
-      meta: n.sentAt ? `Новости Tish · ${shortDate(n.sentAt)}` : 'Новости Tish',
-    })),
-  }
-}
-
-/** Кружки-истории над «Ещё»: «Что нового» (если есть новости) и «Как сделать» по правам роли. */
-export function MoreStories({ me }: { me: Me }) {
-  const data = useTishNews(Boolean(me.doctor)).data
-  const sets = useMemo(() => {
-    const news = data?.news ?? []
-    return [...(news.length ? [newsSet(news)] : []), ...howtoSets(me)]
-  }, [data, me])
-  return <StoriesRow sets={sets} label="Истории: что нового и как сделать" />
 }
 
 /** Врачи, чей день видит человек: как в «Расписании» — ассистенту только его врачи. */
@@ -180,88 +130,4 @@ function plural(n: number, one: string, few: string, many: string): string {
   if (m10 === 1 && m100 !== 11) return one
   if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
   return many
-}
-
-/** Номер дня от 1970-01-01 — «совет дня» меняется раз в сутки, одинаково на всех устройствах человека. */
-function dayNumber(date: string): number {
-  return Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000)
-}
-
-/**
- * «Совет дня» в «Ещё» — тихой карточкой, без окна поверх (окно утром — TipOfDay, его можно выключить): те же советы по
- * правам роли (tips/catalog). Сегодняшний — тот, что сервер разрешил показать сегодня, иначе по дню; «Другой совет» —
- * следующий по кругу. «Показать» — туда, где это делается.
- */
-export function MoreTip({ me, section }: { me: Me; section?: Page }) {
-  const phone = useMedia('(max-width: 760px)')
-  const tips = useMemo(() => tipsFor(me, { phone, telegram: Boolean(telegram()) }, [], [])
-    .filter((t) => !section || tipInSection(t, section)), [me, phone, section])
-  const todayCard = useQuery({ queryKey: TIP_CARD_KEY, queryFn: () => null as string | null, enabled: false, initialData: null, staleTime: Infinity }).data
-  const start = useMemo(() => {
-    const i = tips.findIndex((t) => t.id === todayCard)
-    return i >= 0 ? i : tips.length ? dayNumber(todayIn()) % tips.length : 0
-  }, [tips, todayCard])
-  const [shift, setShift] = useState(0)
-  if (!tips.length) return null
-  const tip = tips[(start + shift) % tips.length]!
-  return (
-    <section className="more-card-block tip-block" aria-labelledby="more-tip-title">
-      <p className="more-block-kicker"><span aria-hidden="true">💡</span> {section ? 'Совет по разделу' : 'Совет дня'}</p>
-      <h2 id="more-tip-title" className="tip-block-title">{tip.title}</h2>
-      <p className="tip-block-text">{tip.text}</p>
-      <div className="tip-block-actions">
-        <TipAction tip={tip} />
-        {tips.length > 1 && <button type="button" className="btn small" onClick={() => setShift((s) => s + 1)}>Другой совет</button>}
-      </div>
-    </section>
-  )
-}
-
-function TipAction({ tip }: { tip: Tip }) {
-  const action = tip.action
-  if ('show' in action) {
-    const [page, ...rest] = action.show.split('/')
-    const open = () => ((page === 'me' || page === 'help') && rest.length ? openMine(page, rest.join('/')) : go(action.show))
-    return <button type="button" className="btn small primary" onClick={open}>Показать</button>
-  }
-  if ('link' in action) return <button type="button" className="btn small primary" onClick={() => openLink(action.link)}>Открыть</button>
-  return <button type="button" className="btn small primary" onClick={() => openMine('help', `guide/${action.guide}`)}>Подробнее</button>
-}
-
-/**
- * «Новости Tish» — две последние новости группы врачей: дата, заголовок и начало текста; нажатие раскрывает текст
- * целиком. «Все новости» — остальные из загруженных (до 10). Нет новостей (ещё ничего не отправляли) — блока нет.
- */
-export function TishNews({ me, section }: { me: Me; section?: Page }) {
-  const news = useTishNews(Boolean(me.doctor)).data?.news?.filter((n) => n.title && (!section || newsInSection(n, section))) ?? []
-  const [all, setAll] = useState(false)
-  const [open, setOpen] = useState<string | null>(null)
-  if (!news.length) return null
-  const shown = all ? news : news.slice(0, NEWS_SHOWN)
-  return (
-    <section className="more-card-block news-block" aria-labelledby="more-news-title">
-      <h2 id="more-news-title" className="more-block-title">{section ? 'Что нового в разделе' : 'Новости Tish'}</h2>
-      <ul className="news-list">
-        {shown.map((n) => {
-          const id = n.id ?? n.title!
-          const expanded = open === id
-          return (
-            <li key={id}>
-              <button type="button" className={expanded ? 'news-item open' : 'news-item'} aria-expanded={n.text ? expanded : undefined}
-                onClick={() => setOpen(expanded ? null : id)}>
-                {n.sentAt && <span className="news-date">{shortDate(n.sentAt)}</span>}
-                <span className="news-title">{n.title}</span>
-                {n.text && <span className="news-text">{n.text}</span>}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      {news.length > NEWS_SHOWN && (
-        <button type="button" className="news-all" aria-expanded={all} onClick={() => setAll((a) => !a)}>
-          {all ? 'Свернуть' : `Все новости · ${news.length}`}
-        </button>
-      )}
-    </section>
-  )
 }

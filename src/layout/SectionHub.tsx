@@ -1,11 +1,9 @@
-import { Fragment, useEffect, useMemo, useRef, type CSSProperties, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 
 import type { Schemas } from '../api/client'
 import type { Page } from '../lib/route'
 import { subHref } from '../lib/sub'
-import { MoreTip, TishNews } from '../more/MoreExtras'
-import { sectionHowto } from '../stories/howto'
-import { StoriesRow } from '../stories/StoriesRow'
+import { NewsCarousel } from '../more/NewsCarousel'
 import { countLabel, countOf, isLoud, type Counts, type Sub } from './nav'
 import { NavCount } from './NavCount'
 import { SubIcon } from './subIcons'
@@ -19,9 +17,9 @@ type Me = Schemas['BookingViewsMe']
  * строкой «Пациенты · Все ▾» над страницей; «‹», «назад» телефона, свайп от края и ещё одно нажатие на раздел — обратно
  * к экрану раздела (Shell: тот же шаг «назад», что был у листа, lib/back).
  *
- * Сверху вниз: истории «как сделать» по разделу (stories/howto.ts sectionHowto, по правам роли) → подразделы строками по
- * группам (значок в плашке, название, подсказка, число, «›»; открытый подсвечен) → «Совет по разделу» → «Что нового в
- * разделе» (новости Tish по словам раздела; нет — блока нет). Сводка и дела дня — не здесь, а на самом экране раздела
+ * Сверху вниз: карусель «Новости и советы» раздела (more/NewsCarousel.tsx, 2026-12-12: новости Tish по словам раздела,
+ * советы раздела и истории «как сделать» по разделу — одной лентой вместо трёх блоков) → подразделы строками по группам
+ * (значок в плашке, название, подсказка, число, «›»; открытый подсвечен). Сводка и дела дня — не здесь, а на самом экране раздела
  * (PatientsToday, CashToday): не дублируем.
  *
  * Строки, а не плитки: под названием помещается подсказка «что там», и строку 56px легче попасть пальцем, чем плитку в
@@ -53,14 +51,11 @@ export function SectionHub({ me, section, subs, active, counts, loud, onPick, on
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
-  const stories = useMemo(() => sectionHowto(me, page), [me, page])
   return (
     <section className="section-hub" aria-label={`Раздел «${section.title}»`} data-section={page}>
       <h1 className="sr-only">{section.title}</h1>
-      <StoriesRow sets={stories} label={`Как сделать: ${section.title}`} />
+      <NewsCarousel me={me} section={page} />
       <HubGroups listRef={list} page={page} title={section.title} subs={subs} active={active} counts={counts} loud={loud} onPick={onPick} />
-      <MoreTip me={me} section={page} />
-      <TishNews me={me} section={page} />
     </section>
   )
 }

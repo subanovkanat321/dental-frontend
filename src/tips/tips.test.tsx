@@ -27,7 +27,7 @@ const DESKTOP = { phone: false, telegram: false }
 /** Двойник сервера советов: помнит день показа, увиденные, «не показывать», приглашение. */
 function fakeTips(who: Me = me, start: Partial<View> = {}, groupUrl?: string) {
   const calls: string[] = []
-  let view: View = { today: '2026-11-19', ready: true, shownToday: false, seen: [], off: false, groupShows: 0, groupDone: false, groupDue: false, used: [], ...start }
+  let view: View = { today: '2026-11-19', ready: true, shownToday: false, seen: [], off: false, groupShows: 0, groupDone: false, groupDue: false, used: [], hidden: false, ...start }
   const recalc = () => { view = { ...view, ready: !view.off && !view.shownToday, groupDue: view.groupDue && !view.groupDone && !view.shownToday } }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
@@ -47,7 +47,7 @@ function fakeTips(who: Me = me, start: Partial<View> = {}, groupUrl?: string) {
     http.put('*/api/me/tips/off', async ({ request }) => {
       const { off } = await request.json() as Schemas['StaffTipsControllerOffRequest']
       calls.push(`off:${off}`)
-      view = { ...view, off }
+      view = { ...view, off, hidden: off }
       recalc()
       return HttpResponse.json(view)
     }),

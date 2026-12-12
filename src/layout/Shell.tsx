@@ -24,7 +24,8 @@ import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
 import { NavSheet } from './NavSheet'
 import { SectionHub } from './SectionHub'
-import { ClinicSiteCard, ClinicToday, MoreStories, MoreTip, TishNews } from '../more/MoreExtras'
+import { ClinicSiteCard, ClinicToday } from '../more/MoreExtras'
+import { NewsCarousel } from '../more/NewsCarousel'
 import { MiniHead, MoreGrid, type MoreTile } from './MoreGrid'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
 import { Avatar, HelpMenuItems, MeMenuItems, MenuPanel } from './MeMenu'
@@ -511,9 +512,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   ]
   const moreGrid = (
     <MoreGrid onSearch={openSearch} tiles={tiles}
-      stories={me.doctor ? <MoreStories me={me} /> : null}
+      promo={me.doctor ? <NewsCarousel me={me} /> : null}
       today={me.doctor ? <><ClinicToday me={me} /><ClinicSiteCard me={me} /></> : null}
-      bottom={me.doctor ? <><MoreTip me={me} /><TishNews me={me} /></> : null}
       who={(
       <button type="button" className="more-who-btn" aria-label={`${name}, ${role}: профиль, оформление, выход`} onClick={() => fromMore('me')}>
         <Avatar me={me} size="lg" />
@@ -652,6 +652,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {menu === 'help' && (
         <MenuPanel label="Помощь" anchor={helpButton} phone={phone} head={<><Icon name="help" /><h2>Помощь</h2></>} onClose={closeMenu}>
+          {/* Компьютер: новости и советы — здесь, сжатой каруселью (на телефоне — вверху «Ещё») */}
+          {!phone && me.doctor && <div className="help-promo"><NewsCarousel me={me} compact onGo={closeMenu} /></div>}
           <HelpMenuItems me={me} onChat={() => openHelpChat()} onPick={closeMenu} />
         </MenuPanel>
       )}

@@ -27,7 +27,9 @@ test('«Помощь» внизу меню (компьютер): список �
   await userEvent.click(item)
   const menu = screen.getByRole('dialog', { name: 'Помощь' })
   expect(item).toHaveAttribute('aria-expanded', 'true')
-  expect(within(menu).getAllByRole('button').map((b) => b.querySelector('.menu-title')?.textContent)).toEqual([
+  // Сверху — сжатая карусель «Новости и советы» (more/NewsCarousel.tsx; свои тесты — more/carousel.test.tsx)
+  expect(await within(menu).findByRole('region', { name: 'Новости и советы' })).toHaveClass('compact')
+  expect(within(menu).getAllByRole('button').filter((b) => !b.closest('.promo')).map((b) => b.querySelector('.menu-title')?.textContent)).toEqual([
     'Спросить помощника', 'Руководство', 'Написать в Tish', 'Конфиденциальность', 'Пройти тур ещё раз', 'Tish в Instagram',
   ])
   await userEvent.click(within(menu).getByRole('button', { name: /^Спросить помощника/ }))

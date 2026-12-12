@@ -32074,9 +32074,12 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "hidden" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "groupDone", "groupDue", "groupShows", "off", "ready", "shownToday" ]
+        "required" : [ "groupDone", "groupDue", "groupShows", "hidden", "off", "ready", "shownToday" ]
       },
       "PasswordControllerPasswordChange" : {
         "properties" : {

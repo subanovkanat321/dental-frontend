@@ -5,10 +5,11 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { appointment, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
 
 /**
- * «Ещё» на телефоне (2026-12-10): кружки-истории («Что нового» из новостей Tish и «Как сделать»), «Моя клиника сегодня»,
- * под плитками — «Совет дня» с «Другой совет» и «Новости Tish». Данные вымышленные.
+ * «Ещё» на телефоне (2026-12-10): карусель «Новости и советы» (2026-12-12; новости Tish, советы, «Как сделать»),
+ * «Моя клиника сегодня», «Сайт клиники». Сама карусель — more/carousel.test.tsx. Данные вымышленные.
  */
 
 type Me = Schemas['BookingViewsMe']
@@ -55,12 +56,30 @@ async function openMore() {
   return screen.findByRole('region', { name: 'Ещё разделы' })
 }
 
-test('руководитель: истории, «Моя клиника сегодня» с выручкой, совет дня и две новости; «Все новости» — остальные', async () => {
+/** Все слайды карусели по порядку: «подпись|заголовок» (листаем стрелкой «›»). */
+async function slidesOf(page: HTMLElement): Promise<string[]> {
+  const carousel = await within(page).findByRole('region', { name: 'Новости и советы' })
+  const n = Number(/из (\d+)/.exec(within(carousel).getByRole('group').getAttribute('aria-label')!)![1])
+  const out: string[] = []
+  for (let k = 0; k < n; k++) {
+    out.push(`${carousel.querySelector('.promo-label')!.textContent}|${carousel.querySelector('.promo-title')!.textContent}`)
+    if (n > 1) await userEvent.click(within(carousel).getByRole('button', { name: 'Следующий слайд' }))
+  }
+  return out
+}
+
+test('руководитель: сверху карусель «Новости и советы» (новые новости — первыми), «Моя клиника сегодня» с выручкой', async () => {
   as(me)
   const page = await openMore()
-  const stories = within(page).getByRole('list', { name: /^Истории/ })
-  expect(await within(stories).findByRole('button', { name: 'Что нового · новое' })).toBeInTheDocument()
-  expect(within(stories).getByRole('button', { name: 'Касса · новое' })).toBeInTheDocument()
+  // Кружков-историй, «Совета дня» и «Новостей Tish» отдельными блоками больше нет — всё в карусели
+  expect(within(page).queryByRole('list', { name: /^Истории/ })).not.toBeInTheDocument()
+  expect(within(page).queryByRole('region', { name: 'Новости Tish' })).not.toBeInTheDocument()
+  const carousel = await within(page).findByRole('region', { name: 'Новости и советы' })
+  await waitForSlow(() => expect(carousel.querySelector('.promo-title')?.textContent).toBe('QR на оплату'))
+  const slides = await slidesOf(page)
+  expect(slides.slice(0, 3)).toEqual(['Новость · новое|QR на оплату', 'Новость · новое|Склад: материалы и товары', 'Новость · новое|Рабочее время'])
+  expect(slides).toContain('Как сделать|Касса')
+  expect(slides.some((x) => x.startsWith('Совет|'))).toBe(true)
 
   const today = within(page).getByRole('region', { name: 'Моя клиника сегодня' })
   // Отменённые не в счёт: 2 приёма, 1 пришёл; заявки — с сервера; выручка — тем, кто видит деньги
@@ -71,34 +90,16 @@ test('руководитель: истории, «Моя клиника сего
   expect(window.location.hash).toBe('#/cash')
 })
 
-test('«Совет дня»: «Другой совет» показывает следующий; «Новости Tish»: две, раскрыть текст, «Все новости»', async () => {
-  as(me)
-  const page = await openMore()
-  const tipBlock = within(page).getByText('Совет дня').closest('section')!
-  const first = within(tipBlock).getByRole('heading').textContent
-  await userEvent.click(within(tipBlock).getByRole('button', { name: 'Другой совет' }))
-  expect(within(tipBlock).getByRole('heading').textContent).not.toBe(first)
-
-  const news = await within(page).findByRole('region', { name: 'Новости Tish' })
-  expect(within(news).getAllByRole('listitem')).toHaveLength(2)
-  const item = within(news).getByRole('button', { name: /QR на оплату/ })
-  expect(item).toHaveAttribute('aria-expanded', 'false')
-  await userEvent.click(item)
-  expect(item).toHaveAttribute('aria-expanded', 'true')
-  await userEvent.click(within(news).getByRole('button', { name: 'Все новости · 3' }))
-  expect(within(news).getAllByRole('listitem')).toHaveLength(3)
-})
-
-test('ассистент: без выручки и «Касса» в историях; нет новостей — нет «Что нового» и блока новостей', async () => {
+test('ассистент: без выручки и без «Касса» в карусели; нет новостей — первым идёт совет', async () => {
   as(assistant, { news: [] })
   const page = await openMore()
   const today = within(page).getByRole('region', { name: 'Моя клиника сегодня' })
   expect(await within(today).findByRole('button', { name: '2 приёма' })).toBeInTheDocument()
   expect(within(today).queryByRole('button', { name: /выручка/ })).not.toBeInTheDocument()
-  const stories = within(page).getByRole('list', { name: /^Истории/ })
-  expect(within(stories).queryByRole('button', { name: /^Касса/ })).not.toBeInTheDocument()
-  expect(within(stories).queryByRole('button', { name: /^Что нового/ })).not.toBeInTheDocument()
-  expect(within(page).queryByRole('region', { name: 'Новости Tish' })).not.toBeInTheDocument()
+  const slides = await slidesOf(page)
+  expect(slides[0]).toMatch(/^Совет\|/)
+  expect(slides).not.toContain('Как сделать|Касса')
+  expect(slides.some((x) => x.startsWith('Новость'))).toBe(false)
 })
 
 test('«Сайт клиники»: адрес на виду, «Открыть» и «Поделиться»; «Настроить» — только руководителю', async () => {

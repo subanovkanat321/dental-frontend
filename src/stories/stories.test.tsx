@@ -3,8 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import { me } from '../test/fixtures'
 import { howtoSets } from './howto'
-import { STORIES_SEEN_KEY } from './seen'
-import { StoriesRow } from './StoriesRow'
+import { STORIES_SEEN_KEY, useStoriesSeen } from './seen'
 import { StoryViewer } from './StoryViewer'
 import type { StorySet } from './types'
 
@@ -27,10 +26,20 @@ afterEach(() => {
   run.mockReset()
 })
 
-test('ряд: цветное кольцо у нового; просмотр — полоски, дальше/назад, следующий набор, «Открыть»; потом кольцо серое', async () => {
-  render(<StoriesRow sets={SETS} />)
-  const news = screen.getByRole('button', { name: 'Что нового · новое' })
-  await userEvent.click(news)
+/** Как карусель «Новости и советы» (more/NewsCarousel.tsx): просмотр с набора и «просмотрено» на устройстве. */
+function Viewer({ start }: { start: number }) {
+  const { isSeen, markSeen } = useStoriesSeen()
+  return (
+    <>
+      <p>{SETS.map((s) => `${s.id}:${isSeen(s) ? 'seen' : 'new'}`).join(' ')}</p>
+      <StoryViewer sets={SETS} start={start} onClose={() => {}} onShown={markSeen} autoMs={0} />
+    </>
+  )
+}
+
+test('просмотр — полоски, дальше/назад, следующий набор, «Открыть»; показанный до конца набор — просмотрен', async () => {
+  render(<Viewer start={0} />)
+  expect(screen.getByText('news:new howto-x:new')).toBeInTheDocument()
   const dialog = screen.getByRole('dialog', { name: 'Что нового' })
   expect(dialog).toHaveTextContent('Новость один')
   expect(dialog).toHaveTextContent('1 из 2')
@@ -45,22 +54,18 @@ test('ряд: цветное кольцо у нового; просмотр — 
   await userEvent.keyboard('{ArrowRight}{ArrowRight}')
   // После последнего слайда — следующий набор
   expect(screen.getByRole('dialog', { name: 'Склад' })).toHaveTextContent('Остатки')
+  expect(screen.getByText('news:seen howto-x:seen')).toBeInTheDocument()
   await userEvent.keyboard('{ArrowLeft}')
   expect(screen.getByRole('dialog', { name: 'Что нового' })).toHaveTextContent('Новость один')
   await userEvent.keyboard('{ArrowRight}')
   await userEvent.click(screen.getByRole('button', { name: 'Открыть' }))
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(run).toHaveBeenCalledTimes(1)
-  expect(screen.getByRole('button', { name: 'Что нового' })).toBeInTheDocument()
-  // «Склад» показан до последнего (единственного) слайда — тоже просмотрен
-  expect(screen.getByRole('button', { name: 'Склад' })).toBeInTheDocument()
 })
 
-test('новая версия набора — кольцо снова цветное; пустые наборы не показываются', () => {
-  localStorage.setItem(STORIES_SEEN_KEY, JSON.stringify({ news: 'n1' }))
-  render(<StoriesRow sets={[...SETS, { id: 'empty', title: 'Пусто', icon: '·', slides: [] }]} />)
-  expect(screen.getByRole('button', { name: 'Что нового · новое' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Пусто/ })).not.toBeInTheDocument()
+test('новая версия набора — снова новое', () => {
+  localStorage.setItem(STORIES_SEEN_KEY, JSON.stringify({ news: 'n1', 'howto-x': '1' }))
+  render(<Viewer start={1} />)
+  expect(screen.getByText('news:new howto-x:seen')).toBeInTheDocument()
 })
 
 test('закрыть: ✕, Esc, свайп вниз; после последнего слайда последнего набора — само', async () => {
