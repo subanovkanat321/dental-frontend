@@ -27,7 +27,7 @@ export function BookingLinks({ clinicCode }: { clinicCode: string }) {
       <h2>Ссылки для записи</h2>
       <p className="hint">Своя ссылка в каждое место — и в «Аналитике» видно, откуда пришли новые пациенты: «Пациенты от Tish».
         Ссылка ведёт на страницу клиники: запись в Telegram или прямо на сайте.</p>
-      <p className="hint">Есть свой сайт? <a href="#/settings/attract/site-widget">Кнопка онлайн-записи на ваш сайт</a> — окно записи Tish прямо на вашем сайте.</p>
+      <p className="hint">Есть свой сайт? <a href="#/settings/integrations/site-widget">Кнопка онлайн-записи на ваш сайт</a> — окно записи Tish прямо на вашем сайте.</p>
       {LINK_CHANNELS.map(({ slug, title, where }) => {
         const link = channelLink(origin, clinicCode, slug)
         return (
@@ -41,7 +41,7 @@ export function BookingLinks({ clinicCode }: { clinicCode: string }) {
               ? <p className="tone-ok small" role="status">Ссылка «{title}» скопирована</p>
               : <p className="hint small" role="status">Скопировать не получилось — нажмите на ссылку и удерживайте, затем «Копировать»</p>)}
             {slug === 'qr' && <QrBlock link={link} />}
-            {slug === 'instagram' && <a className="small booking-link-more" href="#/settings/attract/instagram">Автоответ в Директ и частые вопросы со ссылкой →</a>}
+            {slug === 'instagram' && <a className="small booking-link-more" href="#/settings/integrations/instagram">Автоответ в Директ и частые вопросы со ссылкой →</a>}
           </div>
         )
       })}

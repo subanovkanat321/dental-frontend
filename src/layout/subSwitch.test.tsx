@@ -235,7 +235,7 @@ test('телефон: «Настройки» из «Ещё» — мини-при
   const list = await screen.findByRole('region', { name: 'Настройки' })
   expect(screen.queryByRole('navigation', { name: 'Подразделы: Настройки' })).not.toBeInTheDocument()
   expect(within(list).getAllByRole('link').map((a) => a.querySelector('.hub-title')?.textContent))
-    .toEqual(['Главное', 'Сообщения пациентам', 'Привлечение пациентов', 'Документы для пациента', 'Приём', 'Пациенты и скидки', 'Клиника в Tish'])
+    .toEqual(['Главное', 'Сообщения пациентам', 'Привлечение пациентов', 'Документы для пациента', 'Интеграции', 'Приём', 'Пациенты и скидки', 'Клиника в Tish'])
   await userEvent.click(within(list).getByRole('link', { name: /^Клиника в Tish/ }))
   await waitFor(() => expect(window.location.hash).toBe('#/settings/account'))
   expect(await screen.findByRole('tab', { name: 'Коллеги' })).toHaveAttribute('aria-selected', 'true')

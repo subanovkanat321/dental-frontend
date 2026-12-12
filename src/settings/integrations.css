@@ -1,0 +1,26 @@
+/* «Настройки → Интеграции» (IntegrationsPage): «Подключено N из M» и одна карточка-список — значок, название, что даёт, статус › */
+.integrations { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.integr-group { display: grid; gap: 8px; max-width: 760px; }
+.integr-count { margin: 0 0 0 4px; font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--hint); }
+ul.card-block.integr-list { list-style: none; margin: 0; padding: 4px 0; gap: 0; overflow: hidden; }
+.integr-list li { margin: 0; padding: 0; max-width: none !important; }
+.integr-list li + li .integr-row::before { content: ''; position: absolute; top: 0; left: 64px; right: 0; border-top: 1px solid var(--line); }
+.integr-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; color: var(--text); text-decoration: none; }
+.integr-row:hover { background: color-mix(in srgb, var(--sunken) 70%, transparent); }
+.integr-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.integr-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  color: var(--integr-ico); background: color-mix(in srgb, var(--integr-ico) 16%, transparent); }
+.integr-ico svg { width: 20px; height: 20px; }
+.integr-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.integr-text strong { font-weight: 600; }
+.integr-text .hint { font-size: .88rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.integr-state { flex: none; font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.integr-state.on { color: var(--act-ok-ink); }
+.integr-state.off { color: var(--text); }
+.integr-state.setup, .integr-state.wait { color: var(--hint); font-weight: 500; }
+.integr-note { margin: 0 0 0 4px; }
+@media (max-width: 760px) {
+  .integr-row { padding: 10px 12px; gap: 10px; }
+  .integr-list li + li .integr-row::before { left: 58px; }
+  .integr-state { font-size: .85rem; }
+}

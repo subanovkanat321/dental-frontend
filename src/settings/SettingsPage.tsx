@@ -39,6 +39,7 @@ const CalendarPage = lazy(() => import('./CalendarPage').then((m) => ({ default:
 const ProfilePage = lazy(() => import('./ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const ReviewTimingPage = lazy(() => import('./ReviewTimingPage').then((m) => ({ default: m.ReviewTimingPage })))
 const MapsLinksPage = lazy(() => import('./MapsLinksPage').then((m) => ({ default: m.MapsLinksPage })))
+const IntegrationsPage = lazy(() => import('./IntegrationsPage').then((m) => ({ default: m.IntegrationsPage })))
 const InstagramPage = lazy(() => import('./InstagramPage').then((m) => ({ default: m.InstagramPage })))
 const SiteWidgetPage = lazy(() => import('./SiteWidgetPage').then((m) => ({ default: m.SiteWidgetPage })))
 const ReferralPage = lazy(() => import('./ReferralPage').then((m) => ({ default: m.ReferralPage })))
@@ -103,6 +104,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   maps: () => (me, back) => <MapsLinksPage me={me} onBack={back} />,
   'site-widget': () => (me, back) => <SiteWidgetPage me={me} onBack={back} />,
   instagram: () => (me, back) => <InstagramPage me={me} onBack={back} />,
+  overview: () => (me, back) => <IntegrationsPage me={me} onBack={back} />,
   tags: () => (me, back) => <TagsPage me={me} onBack={back} />,
   discounts: () => (me, back) => <DiscountsPage me={me} onBack={back} />,
   'visit-edit': () => (me, back) => <VisitEditPage me={me} onBack={back} />,
@@ -158,6 +160,8 @@ function TabbedItem({ item, me, back, initial }: { item: SettingsItem; me: Me; b
     const onHash = () => {
       const t = settingsTabInHash(item.key)
       if (t) setChosen(t)
+      // Адрес пункта без вкладки («назад» из вкладки, куда пришли строкой «Интеграций») — первая вкладка
+      else if (itemOf('settings') === item.key) setChosen(undefined)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)

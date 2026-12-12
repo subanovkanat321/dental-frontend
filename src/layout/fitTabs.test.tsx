@@ -107,12 +107,12 @@ test('всё влезло — кнопки «▾» нет, все вкладки
 
 test('«Настройки → Привлечение» на телефоне: вкладки пункта — одной строкой с прокруткой (как медкарта), все на месте, без «▾»', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
-  window.location.hash = '/settings/attract/instagram'
+  window.location.hash = '/settings/attract/referral'
   renderApp()
   const tabs = await screen.findByRole('tablist', { name: 'Привлечение пациентов' })
   expect(tabs.closest('.item-strip')).not.toBeNull()
   expect(within(tabs).getAllByRole('tab').length).toBeGreaterThan(4)
-  expect(within(tabs).getByRole('tab', { selected: true })).toHaveTextContent('Instagram')
+  expect(within(tabs).getByRole('tab', { selected: true })).toHaveTextContent('Друзья')
   expect(screen.queryByRole('button', { name: /^Все вкладки/ })).not.toBeInTheDocument()
   await userEvent.click(within(tabs).getByRole('tab', { name: 'Промокоды' }))
   await waitFor(() => expect(within(screen.getByRole('tablist', { name: 'Привлечение пациентов' })).getByRole('tab', { selected: true })).toHaveTextContent('Промокоды'))

@@ -56,9 +56,12 @@ const OLD: Record<string, string> = { team: 'clinic/staff', account: 'help/suppo
  * прочитал первым после hashchange, увидит одно и то же.
  */
 export function hashParts(): [string, string | undefined] {
-  const [name = '', item] = window.location.hash.replace(/^#\/?/, '').split('/')
+  const [name = '', item, tab] = window.location.hash.replace(/^#\/?/, '').split('/')
   let to: string | undefined
   if (name === 'settings' && item && MOVED[item]) to = MOVED[item]
+  // Вкладка переехала в другой пункт (2026-12-12: WhatsApp, Instagram, сайт и карты — в «Интеграции»):
+  // #/settings/messages/whatsapp → #/settings/integrations/whatsapp
+  else if (name === 'settings' && item && tab && SETTINGS_ALIAS[tab] && SETTINGS_ALIAS[tab] !== item && !SETTINGS_ALIAS[item]) to = `settings/${SETTINGS_ALIAS[tab]}/${tab}`
   // Пункт «Настроек», ставший вкладкой (2026-11-26): #/settings/reminder → #/settings/messages/reminder
   else if (name === 'settings' && item && SETTINGS_ALIAS[item]) to = `settings/${SETTINGS_ALIAS[item]}/${item}`
   else if (OLD[name]) to = OLD[name]

@@ -58,6 +58,12 @@ export const P = {
   news: <><path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z" /><path d="M17 9h3v10a2 2 0 0 1-2 2M8 9h5M8 13h5M8 17h3" /></>,
   card: <><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M2.5 10h19M6 15h4" /></>,
   database: <><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>,
+  // «Интеграции»: вилка (подключения к Telegram, WhatsApp, Instagram…) и значки строк списка (settings/IntegrationsPage)
+  plug: <><path d="M9 3v4M15 3v4M6.5 7h11v3a5.5 5.5 0 0 1-11 0z" /><path d="M12 15.5V21" /></>,
+  whatsapp: <><path d="M4 20l1.3-4A8 8 0 1 1 8.6 19z" /><path d="M9.5 9c.5 2.6 2.4 4.6 5 5.2l1-1.4-1.8-.9-.7.7a4 4 0 0 1-2-2l.7-.7-.9-1.8z" /></>,
+  camera: <><rect x="4" y="4" width="16" height="16" rx="4.5" /><circle cx="12" cy="12" r="3.6" /><path d="M16.6 7.4h.01" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></>,
+  pin: <><path d="M12 21s-6.5-6.2-6.5-11.5a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.3" /></>,
 } as const
 
 /** Рисунок каждого подраздела: раздел → ключ подраздела (как в `subsOf`). Новый подраздел — сюда же (тест `subIcons.test`). */
@@ -71,7 +77,7 @@ export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
   },
   clinic: { about: P.clinic, staff: P.people, services: P.tag, hours: P.clock, chairs: P.chair, beforeafter: P.image },
   // С 2026-11-26 — 6 пунктов с вкладками (settings/items)
-  settings: { main: P.checkList, messages: P.bell, attract: P.megaphone, documents: P.clipList, visits: P.layers, patients: P.tag, account: P.sliders },
+  settings: { main: P.checkList, messages: P.bell, attract: P.megaphone, documents: P.clipList, visits: P.layers, patients: P.tag, integrations: P.plug, account: P.sliders },
 }
 
 
@@ -81,7 +87,7 @@ export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
  * оттенок раздела. Разделы с ярким своим цветом (Пациенты, Касса, Склад) — одним оттенком: там он и так виден.
  */
 export const SUB_TONES: Partial<Record<Page, Record<string, string>>> = {
-  settings: { main: 'clinic', messages: 'stock', attract: 'instagram', documents: 'memo', visits: 'schedule', patients: 'patients', account: 'settings' },
+  settings: { main: 'clinic', messages: 'stock', attract: 'instagram', documents: 'memo', visits: 'schedule', patients: 'patients', integrations: 'support', account: 'settings' },
   clinic: { about: 'clinic', staff: 'patients', services: 'stock', hours: 'schedule', chairs: 'learn', beforeafter: 'instagram' },
   platform: {
     clinics: 'platform', analytics: 'patients', finance: 'finance', feedback: 'support', mailing: 'schedule',

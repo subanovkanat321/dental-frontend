@@ -38,7 +38,7 @@ test('телефон: «Настройки» из «Ещё» — список п
   expect(window.location.hash).toBe('#/settings')
   const rows = within(list).getAllByRole('link')
   expect(rows[0]).toHaveAccessibleName(/^Главное — Часы, цены/)
-  expect(within(list).getByRole('link', { name: /^Сообщения пациентам — Напоминания, оценка, WhatsApp/ })).toBeInTheDocument()
+  expect(within(list).getByRole('link', { name: /^Сообщения пациентам — Напоминания о приёме и долге, оценка/ })).toBeInTheDocument()
   expect(within(list).getByRole('heading', { name: 'Пациентам' })).toBeInTheDocument()
   expect(within(list).getByRole('heading', { name: 'Работа клиники' })).toBeInTheDocument()
   // Ни один пункт не открыт: ни вкладок пункта, ни полосы подразделов
