@@ -3190,6 +3190,10 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .mini-search:active { background: var(--sunken); }
 /* Заголовок раздела без подразделов («Лаборатория», «Для пациента») уже в шапке «‹ Название» — второй раз не показываем */
 .workspace:has(> .mini-head) .section:not([hidden]) .page-head .with-hint > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* …а «?» у него — в шапке рядом с лупой (TitleHint): шапка страницы только из скрытого заголовка — пустая строка, прячем и её
+   (2026-12-12, «Для пациента»). Есть инструменты в head-tools или ещё что-то в шапке — строка остаётся */
+.workspace:has(> .mini-head) .section:not([hidden]) .page-head:not(:has(> :not(.with-hint, .head-tools:empty))):not(:has(> .with-hint > :not(h1))) {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Компьютер: заголовок подраздела скрыт (он во вкладках) — «?» подраздела первым в строке инструментов, по центру строки */
 @media (min-width: 761px) { .page-head:has(> .sect-h1) > .head-tools > .help-hint { order: -1; margin: 0; align-self: center; } }
 
