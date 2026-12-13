@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ask } from '../lib/confirm'
-import { Fragment, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { SaveBar } from '../layout/SaveBar'
@@ -569,35 +569,52 @@ function RecallDefault({ admin, kids }: { admin: boolean; kids: boolean }) {
 }
 
 /**
- * «Справочник услуг»: типовые услуги по разделам — отметить свои и вписать цену «от», не набирая
- * прайс с нуля. Что у клиники уже есть, отмечено «есть» и второй раз не добавится (проверяет сервер).
+ * «Справочник услуг»: типовые услуги по разделам, у каждой — один переключатель «в прайсе» (2026-12-13,
+ * владелец: «включить и галочка путает — просто включить или выключить»). Включили — услуга сразу в прайсе
+ * с ценой «от» по Бишкеку и длительностью справочника; их можно тут же поправить в строке (сохраняется,
+ * когда ушли из поля). Выключили — скрыта (active = false), записи и история на месте. Своя скрытая
+ * услуга с тем же названием не задваивается — включается она (проверяет и сервер).
  */
 function CatalogPanel({ onClose, audience }: { onClose: () => void; audience?: Me['audience'] }) {
   useClose(onClose)
   const refresh = useRefreshServices()
   const sections = useQuery({ queryKey: ['service-catalog'], queryFn: () => unwrap(api.GET('/api/service-types/catalog')) })
   const own = useQuery({ queryKey: ['service-types'], queryFn: () => unwrap(api.GET('/api/service-types')) })
-  const enable = useEnableService()
-  const [picked, setPicked] = useState<Record<string, string>>({})
   const [done, setDone] = useState('')
-  const add = useMutation<Schemas['ServiceTypeControllerAdded'], ApiError>({
-    mutationFn: () => unwrap(api.POST('/api/service-types/catalog', {
-      body: { items: Object.entries(picked).map(([name, price]) => ({ name, priceSom: price === '' ? undefined : Number(price) })) },
-    })),
-    onSuccess: (r) => {
-      setPicked({})
-      setDone(`Добавлено услуг: ${r.added}`)
-      refresh()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const ownByName = new Map((own.data ?? []).map((s) => [nameKey(s.name), s]))
+
+  const put = (s: Service, change: Partial<Pick<Service, 'active' | 'priceSom' | 'durationMinutes'>>) => unwrap(api.PUT('/api/service-types/{id}', {
+    params: { path: { id: s.id } },
+    body: {
+      name: s.name, group: s.group, recallMonths: s.recallMonths ?? undefined,
+      active: change.active ?? s.active !== false,
+      priceSom: ('priceSom' in change ? change.priceSom : s.priceSom) ?? undefined,
+      durationMinutes: change.durationMinutes ?? s.durationMinutes,
     },
-  })
-  const count = Object.keys(picked).length
-  const toggle = (name: string, on: boolean, typical?: number | null) => {
+  }))
+  const run = async (name: string, job: () => Promise<unknown>, ok: string) => {
+    setBusy(name)
+    setError('')
     setDone('')
-    const next = { ...picked }
-    // Обычная цена «от» по Бишкеку — сразу в поле: поправить проще, чем вписать
-    if (on) next[name] = typical == null ? '' : String(typical)
-    else delete next[name]
-    setPicked(next)
+    try {
+      await job()
+      setDone(ok)
+      refresh()
+    } catch (e) {
+      setError(e instanceof ApiError ? Object.values(e.fieldErrors)[0] ?? e.message : 'Нет связи с сервером')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const turn = (name: string, on: boolean, mine: Service | undefined, typical?: number | null, minutes?: number) => {
+    if (mine) void run(name, () => put(mine, { active: on }), on ? `«${name}» — в прайсе` : `«${name}» — убрана из прайса`)
+    else if (on) {
+      void run(name, () => unwrap(api.POST('/api/service-types/catalog', {
+        body: { items: [{ name, priceSom: typical ?? undefined, durationMinutes: minutes == null ? undefined : Math.min(240, minutes) }] },
+      })), `«${name}» — в прайсе`)
+    }
   }
 
   return (
@@ -605,50 +622,40 @@ function CatalogPanel({ onClose, audience }: { onClose: () => void; audience?: M
       <header className="panel-head">
         <div>
           <h2>Справочник услуг</h2>
-          <span className="hint">Отметьте, что делаете, и проверьте цену «от»: где знаем, подставили обычную по Бишкеку. Отмеченные сразу встанут в прайс.</span>
+          <span className="hint">Включите, что делаете, — услуга сразу в прайсе. Цену «от» и время подставили обычные, поправьте под себя.</span>
         </div>
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
-      {sections.isPending && <Loading />}
+      {(sections.isPending || own.isPending) && <Loading />}
       {sections.error && <p className="error">{sections.error.message}</p>}
       {/* Взрослая клиника (V310 бэкенда) — без раздела «Детская стоматология»; детская — он первым */}
-      {sections.data?.filter((sec) => audience !== 'ADULTS' || sec.category !== 'Детская стоматология')
+      {own.data && sections.data?.filter((sec) => audience !== 'ADULTS' || sec.category !== 'Детская стоматология')
         .sort((a, b) => (audience === 'KIDS' ? Number(b.category === 'Детская стоматология') - Number(a.category === 'Детская стоматология') : 0))
         .map((sec) => {
-        const fresh = (sec.items ?? []).filter((i) => !i.added).length
+        const on = (sec.items ?? []).filter((i) => ownByName.get(nameKey(i.name!))?.active !== false && (i.added || ownByName.has(nameKey(i.name!)))).length
         return (
           <details key={sec.category} className="catalog-section">
-            <summary>{sec.category} <span className="hint">· {fresh ? `${fresh} новых` : 'всё есть'}</span></summary>
+            <summary>{sec.category} <span className="hint">· в прайсе {on} из {(sec.items ?? []).length}</span></summary>
             {(sec.items ?? []).map((item) => {
-              // Такая услуга у клиники есть, но не в прайсе — вернуть её, а не заводить вторую
-              const off = item.hiddenId == null ? undefined : own.data?.find((x) => x.id === item.hiddenId)
               const name = item.name!
-              // Одна строка — одна сетка: слева название и под ним серая строка, справа — одно действие в своей колонке
-              // (владелец 2026-12-13, скриншот: «че за каша» — переключатель гулял по строке, минуты переносились).
-              return off ? (
-                <div key={name} className="catalog-row">
-                  <span className="catalog-text"><span className="catalog-name">{name}</span><span className="hint">Скрыта — не в прайсе</span></span>
-                  <button type="button" className="btn small catalog-act" aria-label={`Включить: ${name}`} disabled={enable.isPending}
-                    onClick={() => enable.mutate(off, { onSuccess: () => setDone(`«${off.name}» — снова в прайсе`) })}>Включить</button>
-                </div>
-              ) : item.added ? (
-                <div key={name} className="catalog-row is-added">
-                  <span className="catalog-text"><span className="catalog-name">{name}</span><span className="hint">{item.durationMinutes} мин</span></span>
-                  <span className="catalog-act tone-ok">✓ В прайсе</span>
-                </div>
-              ) : (
-                <div key={name} className={name in picked ? 'catalog-row is-picked' : 'catalog-row'}>
-                  <label className="catalog-pick">
-                    <span className="catalog-text"><span className="catalog-name">{name}</span><span className="hint">{item.durationMinutes} мин</span></span>
-                    <input type="checkbox" className="catalog-act" checked={name in picked} onChange={(e) => toggle(name, e.target.checked, item.typicalPriceSom)} />
-                  </label>
-                  {name in picked && (
-                    <label className="catalog-price">
-                      <span className="hint">Цена от</span>
-                      <input type="number" min={0} inputMode="numeric" placeholder="0" aria-label={`Цена: ${name}`}
-                        value={picked[name]} onChange={(e) => setPicked({ ...picked, [name]: e.target.value })} />
-                      <span className="hint">сом</span>
-                    </label>
+              const mine = ownByName.get(nameKey(name)) ?? (item.hiddenId == null ? undefined : own.data.find((x) => x.id === item.hiddenId))
+              // «Есть» под другим названием (у клиники «Удаление зуба», в справочнике «… простое») — переключать нечего
+              const other = item.added && !mine
+              const inPrice = other || (mine != null && mine.active !== false)
+              return (
+                <div key={name} className={inPrice ? 'catalog-row is-on' : 'catalog-row'}>
+                  <span className="catalog-text">
+                    <span className="catalog-name">{name}</span>
+                    {!mine && <span className="hint">{other ? 'Уже есть в прайсе' : `${Math.min(240, item.durationMinutes ?? 0)} мин${item.typicalPriceSom ? ` · от ${somText(item.typicalPriceSom)}` : ''}`}</span>}
+                    {mine && !inPrice && <span className="hint">Не в прайсе</span>}
+                  </span>
+                  {!other && (
+                    <input type="checkbox" role="switch" className="switch catalog-act" aria-label={`В прайсе: ${name}`} checked={inPrice}
+                      disabled={busy != null} onChange={(e) => turn(name, e.target.checked, mine, item.typicalPriceSom, item.durationMinutes)} />
+                  )}
+                  {mine && inPrice && (
+                    <CatalogFields key={`${mine.id}-${mine.priceSom}-${mine.durationMinutes}`} service={mine} disabled={busy != null}
+                      onSave={(change) => run(name, () => put(mine, change), `«${name}» — сохранено`)} />
                   )}
                 </div>
               )
@@ -656,11 +663,49 @@ function CatalogPanel({ onClose, audience }: { onClose: () => void; audience?: M
           </details>
         )
       })}
-      {enable.error && <p className="error" role="alert">{enable.error.message}</p>}
-      {add.error && <p className="error" role="alert">{Object.values(add.error.fieldErrors)[0] ?? add.error.message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {done && <p className="tone-ok" role="status">{done}</p>}
-      <button type="button" className="btn primary" disabled={!count || add.isPending} onClick={() => add.mutate()}>
-        {count ? `Добавить выбранные (${count})` : 'Добавить выбранные'}</button>
     </aside>
   )
+}
+
+/** Цена «от» и время включённой услуги — прямо в строке справочника; сохраняем, когда ушли из поля. */
+function CatalogFields({ service, disabled, onSave }: {
+  service: Service
+  disabled: boolean
+  onSave: (change: { priceSom?: number; durationMinutes?: number }) => void
+}) {
+  const [price, setPrice] = useState(service.priceSom == null ? '' : String(service.priceSom))
+  const [minutes, setMinutes] = useState(String(service.durationMinutes))
+  const savePrice = () => {
+    // Пустое поле — без цены: ключ priceSom есть, значение undefined (put так и поймёт)
+    const next = price.trim() === '' ? undefined : Number(price)
+    if (next !== service.priceSom) onSave({ priceSom: next })
+  }
+  const saveMinutes = () => {
+    const next = Number(minutes)
+    if (minutes.trim() !== '' && next !== service.durationMinutes) onSave({ durationMinutes: next })
+  }
+  const enter = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur() }
+  return (
+    <div className="catalog-fields">
+      <label className="catalog-price">
+        <span className="hint">Цена от</span>
+        <input type="number" min={0} inputMode="numeric" placeholder="0" aria-label={`Цена: ${service.name}`} disabled={disabled}
+          value={price} onChange={(e) => setPrice(e.target.value)} onBlur={savePrice} onKeyDown={enter} />
+        <span className="hint">сом</span>
+      </label>
+      <label className="catalog-price">
+        <span className="hint">Время</span>
+        <input type="number" min={15} max={240} step={5} inputMode="numeric" aria-label={`Время, минут: ${service.name}`} disabled={disabled}
+          value={minutes} onChange={(e) => setMinutes(e.target.value)} onBlur={saveMinutes} onKeyDown={enter} />
+        <span className="hint">мин</span>
+      </label>
+    </div>
+  )
+}
+
+/** Название без регистра и лишних пробелов — как сервер сверяет «уже есть» (ServiceCatalog.key). */
+function nameKey(name: string | undefined): string {
+  return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
 }

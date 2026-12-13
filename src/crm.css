@@ -643,6 +643,9 @@ span.catalog-act { font-size: .85rem; font-weight: 600; white-space: nowrap; }
 .catalog-row input[type=checkbox].catalog-act { margin: 0; }
 .catalog-row.is-added .catalog-name { color: var(--hint); }
 .catalog-price { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+/* Включённая услуга справочника: «Цена от … сом» и «Время … мин» под названием, на телефоне — друг под другом */
+.catalog-fields { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.catalog-fields .catalog-price .hint:first-child { min-width: 56px; }
 .catalog-price input[type=number] { width: 110px; font: inherit; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
 /* «Услуги и цены»: подсказка над прайсом и свёрнутое «Ещё в справочнике клиники» (скрытые услуги) */
 .price-lead { margin: 0; font-weight: 600; }

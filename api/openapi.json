@@ -37783,6 +37783,12 @@
             "format" : "int32",
             "maximum" : 10000000,
             "minimum" : 0
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 15
           }
         },
         "required" : [ "name" ]

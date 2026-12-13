@@ -192,16 +192,24 @@ test('карточка услуги: раздел меняют в списке �
   expect(body).toMatchObject({ name: 'Лечение кариеса', group: 'KIDS' })
 })
 
-test('справочник: отметить типовые с ценой и добавить', async () => {
+test('справочник: переключатель «в прайсе» — сразу добавляет с обычной ценой и временем, их можно поправить в строке', async () => {
   let picked: unknown = null
+  let saved: unknown = null
+  let list: Schemas['ServiceTypeView'][] = [{ id: 2, name: 'Пломба', group: 'THERAPY', durationMinutes: 45, active: true, priceSom: 1500 }]
   server.use(
-    http.get('*/api/service-types', () => HttpResponse.json([])),
+    http.get('*/api/service-types', () => HttpResponse.json(list)),
     http.get('*/api/service-types/catalog', () => HttpResponse.json([
       { category: 'Терапия', items: [{ name: 'Лечение кариеса', durationMinutes: 60, added: false, typicalPriceSom: 2500 }, { name: 'Пломба', durationMinutes: 45, added: true }] },
     ] satisfies Schemas['ServiceTypeServiceCatalogSection'][])),
     http.post('*/api/service-types/catalog', async ({ request }) => {
       picked = await request.json()
+      list = [...list, { id: 3, name: 'Лечение кариеса', group: 'THERAPY', durationMinutes: 60, active: true, priceSom: 2500 }]
       return HttpResponse.json({ added: 1 } satisfies Schemas['ServiceTypeControllerAdded'])
+    }),
+    http.put('*/api/service-types/:id', async ({ request }) => {
+      saved = await request.json()
+      list = list.map((s) => (s.id === 3 ? { ...s, ...(saved as object) } : s))
+      return HttpResponse.json(list.find((s) => s.id === 3))
     }),
   )
   const user = userEvent.setup()
@@ -209,15 +217,21 @@ test('справочник: отметить типовые с ценой и д�
   await user.click(await screen.findByRole('button', { name: '＋ Добавить услугу из справочника' }))
   const panel = await screen.findByRole('complementary', { name: 'Справочник услуг' })
   await user.click(await within(panel).findByText('Терапия'))
-  expect(within(panel).getByText('✓ В прайсе')).toBeInTheDocument()
-  await user.click(within(panel).getByRole('checkbox', { name: /Лечение кариеса/ }))
-  // Обычная цена по Бишкеку уже в поле — поправляем
+  // Галочек и «Добавить выбранные» больше нет — один переключатель на строку
+  expect(within(panel).queryByRole('button', { name: /Добавить выбранные/ })).not.toBeInTheDocument()
+  expect(within(panel).getByRole('switch', { name: 'В прайсе: Пломба' })).toBeChecked()
+  const sw = within(panel).getByRole('switch', { name: 'В прайсе: Лечение кариеса' })
+  expect(sw).not.toBeChecked()
+  await user.click(sw)
+  expect(await within(panel).findByText('«Лечение кариеса» — в прайсе')).toBeInTheDocument()
+  expect(picked).toEqual({ items: [{ name: 'Лечение кариеса', priceSom: 2500, durationMinutes: 60 }] })
+  // Включена — цена и время тут же в строке; ушли из поля — сохранено
+  const minutes = await within(panel).findByRole('spinbutton', { name: 'Время, минут: Лечение кариеса' })
   expect(within(panel).getByRole('spinbutton', { name: 'Цена: Лечение кариеса' })).toHaveValue(2500)
-  await user.clear(within(panel).getByRole('spinbutton', { name: 'Цена: Лечение кариеса' }))
-  await user.type(within(panel).getByRole('spinbutton', { name: 'Цена: Лечение кариеса' }), '2000')
-  await user.click(within(panel).getByRole('button', { name: 'Добавить выбранные (1)' }))
-  expect(await within(panel).findByText('Добавлено услуг: 1')).toBeInTheDocument()
-  expect(picked).toEqual({ items: [{ name: 'Лечение кариеса', priceSom: 2000 }] })
+  await user.clear(minutes)
+  await user.type(minutes, '90{Enter}')
+  expect(await within(panel).findByText('«Лечение кариеса» — сохранено')).toBeInTheDocument()
+  expect(saved).toMatchObject({ name: 'Лечение кариеса', durationMinutes: 90, priceSom: 2500, active: true })
 })
 
 test('услуга: материалы по умолчанию — добавить со склада, поправить количество, убрать, сохранить', async () => {
@@ -577,17 +591,23 @@ test('«Ещё в справочнике клиники»: скрытые свё
   expect(within(block).getByRole('button', { name: /Ещё в справочнике клиники: 1/ })).toBeInTheDocument()
 })
 
-test('справочник: услуга уже есть у клиники, но не в прайсе — «Включить», а не вторая такая же', async () => {
+test('справочник: услуга есть у клиники, но скрыта — переключатель включает её, а не заводит вторую; выключить — снова скрыта', async () => {
   let list: Schemas['ServiceTypeView'][] = [{ id: 9, name: 'Синус-лифтинг', group: 'IMPLANTS', durationMinutes: 120, active: false }]
-  let enabled: unknown = null
+  const sent: unknown[] = []
+  let posted = false
   server.use(
     http.get('*/api/service-types', () => HttpResponse.json(list)),
     http.get('*/api/service-types/catalog', () => HttpResponse.json([
       { category: 'Имплантация', items: [{ name: 'Синус-лифтинг', durationMinutes: 120, added: true, hiddenId: 9 }] },
     ] satisfies Schemas['ServiceTypeServiceCatalogSection'][])),
+    http.post('*/api/service-types/catalog', () => {
+      posted = true
+      return HttpResponse.json({ added: 0 })
+    }),
     http.put('*/api/service-types/:id', async ({ request }) => {
-      enabled = await request.json()
-      list = [{ ...list[0]!, active: true }]
+      const body = await request.json() as { active: boolean }
+      sent.push(body)
+      list = [{ ...list[0]!, active: body.active }]
       return HttpResponse.json(list[0])
     }),
   )
@@ -596,10 +616,15 @@ test('справочник: услуга уже есть у клиники, но
   await user.click(await screen.findByRole('button', { name: '＋ Добавить услугу из справочника' }))
   const panel = await screen.findByRole('complementary', { name: 'Справочник услуг' })
   await user.click(await within(panel).findByText('Имплантация'))
-  expect(within(panel).getByText('Скрыта — не в прайсе')).toBeInTheDocument()
-  await user.click(await within(panel).findByRole('button', { name: 'Включить: Синус-лифтинг' }))
-  expect(await within(panel).findByText('«Синус-лифтинг» — снова в прайсе')).toBeInTheDocument()
-  expect(enabled).toMatchObject({ name: 'Синус-лифтинг', active: true })
+  expect(within(panel).getByText('Не в прайсе')).toBeInTheDocument()
+  await user.click(within(panel).getByRole('switch', { name: 'В прайсе: Синус-лифтинг' }))
+  expect(await within(panel).findByText('«Синус-лифтинг» — в прайсе')).toBeInTheDocument()
+  expect(sent[0]).toMatchObject({ name: 'Синус-лифтинг', active: true, durationMinutes: 120 })
+  await waitForSlow(() => expect(within(panel).getByRole('switch', { name: 'В прайсе: Синус-лифтинг' })).toBeChecked())
+  await user.click(within(panel).getByRole('switch', { name: 'В прайсе: Синус-лифтинг' }))
+  expect(await within(panel).findByText('«Синус-лифтинг» — убрана из прайса')).toBeInTheDocument()
+  expect(sent[1]).toMatchObject({ active: false })
+  expect(posted).toBe(false)
 })
 
 test('врач (не руководитель): прайс — только просмотр с подписью; в карточке услуги поля закрыты, материалы — его', async () => {

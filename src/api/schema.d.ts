@@ -16151,6 +16151,8 @@ export interface components {
             name: string;
             /** Format: int32 */
             priceSom?: number;
+            /** Format: int32 */
+            durationMinutes?: number;
         };
         ServiceTypeControllerPicks: {
             items: components["schemas"]["ServiceTypeControllerPick"][];
