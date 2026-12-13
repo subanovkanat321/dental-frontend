@@ -83,18 +83,17 @@ function duePage(extra: Partial<Schemas['PayRequisitesPage']> = {}): Schemas['Pa
 describe('телефон: оплатить без сканирования своего экрана', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  test('сумма → «Оплатить в MBank» → «Сохранить QR» → другой банк → реквизиты → QR свёрнут', async () => {
+  test('сумма → «Сохранить QR» (главная) → другой банк → реквизиты → QR свёрнут; кнопки банка пока нет', async () => {
     asPhone()
     window.history.replaceState(null, '', `/pay/${TOKEN}`)
     server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json(duePage())))
     render(<PayPage />)
-    const bank = await screen.findByRole('link', { name: 'Оплатить в MBank' })
-    expect(bank).toHaveAttribute('href', QR)
-    const save = screen.getByRole('button', { name: /Сохранить QR в галерею/ })
+    const save = await screen.findByRole('button', { name: /Сохранить QR в галерею/ })
+    expect(save).toHaveClass('primary')
+    expect(screen.queryByRole('link', { name: 'Оплатить в MBank' })).not.toBeInTheDocument()
     const other = screen.getByText('У меня другой банк')
     const show = screen.getByText('Показать QR')
-    // Порядок на экране: банк, сохранить, другой банк, QR
-    expect(bank.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Порядок на экране: сохранить, другой банк, QR
     expect(save.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(other.compareDocumentPosition(show) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // QR — внутри свёрнутого «Показать QR»
@@ -141,20 +140,20 @@ describe('телефон: оплатить без сканирования св�
     server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json(duePage())))
     render(<PayPage />)
     await userEvent.click(await screen.findByRole('button', { name: 'Кыргызча' }))
-    expect(screen.getByRole('link', { name: 'MBank аркылуу төлөө' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'MBank аркылуу төлөө' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Мен төлөдүм/ })).toBeInTheDocument()
     expect(screen.getByText('Менин башка банкым бар')).toBeInTheDocument()
   })
 
-  test('QR без суммы из напоминания: кнопка банка — сумму ввести самому; «Я оплатил(а)» нет', async () => {
+  test('QR без суммы из напоминания: «Сохранить QR», кнопки банка и «Я оплатил(а)» нет', async () => {
     asPhone()
     window.history.replaceState(null, '', `/pay/${TOKEN}`)
     server.use(http.get(`*/web/pay/${TOKEN}`, () => HttpResponse.json({
       clinicName: 'Стоматология «Тест»', bankQr: QR, bankName: 'MBank', paid: false, reported: false,
     } satisfies Schemas['PayRequisitesPage'])))
     render(<PayPage />)
-    expect(await screen.findByRole('link', { name: 'Оплатить в MBank' })).toHaveAttribute('href', QR)
-    expect(screen.getByText('Откроется приложение MBank — введите сумму из сообщения клиники.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Сохранить QR в галерею/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Оплатить в MBank' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Я оплатил/ })).not.toBeInTheDocument()
   })
 })

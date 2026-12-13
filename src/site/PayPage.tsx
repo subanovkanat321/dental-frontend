@@ -153,11 +153,18 @@ function QrOnlyPay({ page, token, t, phone }: { page: Page; token: string; t: T;
 }
 
 /**
+ * Кнопка «Оплатить в MBank» пока скрыта (решение владельца 2026-12-13): ссылка из QR МБанка (pay.payqr.kg) у пациентов
+ * открывалась в Safari с ошибкой, а не в приложении. Главное действие на телефоне — «Сохранить QR» и оплата по нему.
+ * Вернуть — true, когда банк даст ссылку, которая надёжно открывает приложение.
+ */
+const BANK_APP_BUTTON = false
+
+/**
  * «Оплатить в MBank»: ссылка из QR банка (https://…mbank.kg/…#данные). На телефоне с приложением этого банка откроется
  * приложение (универсальная ссылка) — сразу с суммой; другой банк — «У меня другой банк» ниже.
  */
 function BankButton({ link, bank, withSum, t }: { link: string; bank?: string | null; withSum: boolean; t: T }) {
-  if (!link.startsWith('https://')) return null
+  if (!BANK_APP_BUTTON || !link.startsWith('https://')) return null
   return (
     <div className="pay-bank">
       <a className="btn primary pay-bank-btn" href={link} rel="noopener noreferrer">
@@ -181,7 +188,7 @@ function SaveQr({ file, phone, t }: { file: File | null; phone: boolean; t: T })
   }
   return (
     <div className="pay-save">
-      <button type="button" className="btn pay-save-btn" onClick={() => void save()}>
+      <button type="button" className={BANK_APP_BUTTON ? 'btn pay-save-btn' : 'btn primary pay-save-btn'} onClick={() => void save()}>
         <span aria-hidden="true">⬇️</span> {t('paySaveQr')}</button>
       {state === 'idle' && <p className="hint small">{t('paySaveHint')}</p>}
       {state === 'saved' && <p className="hint small" role="status">{t('paySaved')}</p>}
