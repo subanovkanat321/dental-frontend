@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { ask } from '../lib/confirm'
 import { todayIn } from '../lib/time'
+import { DateInput } from '../layout/DateInput'
 import {
   ago, dateText, ELASTIC_SIZES, ELASTICS, FORCES, itemText, JAWS, KINDS, LIGATURE_COLORS, LIGATURES, lastOf, nextSize,
   SIDES, SPRING_MATERIALS, SPRINGS, WIRE_MATERIALS,
@@ -85,6 +86,9 @@ function OrthoNow({ log, patientId, readOnly }: { log: OrthoLog; patientId: numb
   for (const item of log.active.filter((i) => i.kind === 'SPRING' || i.kind === 'ELASTIC')) {
     rows.push({ key: String(item.id), title: item.jaw ? `${KINDS[item.kind].title} · ${JAWS[item.jaw].toLowerCase()}` : KINDS[item.kind].title, item })
   }
+  if (!log.active.length) {
+    return <p className="hint ortho-empty">Пока ничего не стоит.{readOnly ? '' : ' Начните с «＋ Дуга» — размер подскажем.'}</p>
+  }
   return (
     <div className="ortho-now" aria-label="Сейчас стоит">
       <ul>
@@ -131,15 +135,17 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
   const last = lastOf(items, kind)
   // Дуга и лигатуры: челюсть — как в прошлый раз ставили на обе (две записи в один день) или одну
   const lastBoth = last?.jaw != null && items.some((i) => i.kind === kind && i.placedOn === last.placedOn && i.jaw !== last.jaw)
-  const [jaw, setJaw] = useState<JawPick>(last?.jaw ? (lastBoth ? 'BOTH' : last.jaw) : 'BOTH')
+  // Пружину ставят между конкретными зубами одной челюсти — «Обе» ей не нужна
+  const [jaw, setJaw] = useState<JawPick>(kind === 'SPRING' ? last?.jaw ?? 'UPPER' : last?.jaw ? (lastBoth ? 'BOTH' : last.jaw) : 'BOTH')
   const lastWire = (j: JawPick) => lastOf(items, 'WIRE', j === 'BOTH' ? undefined : j)
   const [size, setSize] = useState<string>(kind === 'ELASTIC' ? last?.size ?? '' : '')
   const [shape, setShape] = useState<'ROUND' | 'RECT' | null>(null)
   const [material, setMaterial] = useState<Material | ''>(kind === 'WIRE' || kind === 'SPRING' ? last?.material ?? '' : '')
-  const [variant, setVariant] = useState<Variant | ''>(last?.variant ?? '')
+  // Лигатуры чаще всего эластичные — выбраны сразу; у резинок сторона по умолчанию — обе
+  const [variant, setVariant] = useState<Variant | ''>(last?.variant ?? (kind === 'LIGATURE' ? 'ELASTIC' : ''))
   const [detail, setDetail] = useState(kind === 'LIGATURE' ? last?.detail ?? '' : '')
   const [force, setForce] = useState<Force | ''>(last?.force ?? '')
-  const [side, setSide] = useState<Side | ''>(last?.side ?? '')
+  const [side, setSide] = useState<Side | ''>(last?.side ?? (kind === 'ELASTIC' ? 'BOTH' : ''))
   const [note, setNote] = useState('')
   const [placedOn, setPlacedOn] = useState(todayIn())
 
@@ -181,16 +187,21 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
     setSide(last.side ?? '')
   }
   const error = save.error ? Object.values(save.error.fieldErrors)[0] ?? save.error.message : null
-  const chips = <T extends string>(label: string, options: [T, string][], value: T | '', set: (v: T | '') => void, optional = true) => (
-    <div className="ortho-chips" role="group" aria-label={label}>
-      {options.map(([k, text]) => (
-        <button key={k} type="button" className="source-chip" aria-pressed={value === k} onClick={() => set(optional && value === k ? '' : k)}>{text}</button>
-      ))}
+  /** Группа кнопок-вариантов с подписью сверху («Размер», «Сила»…): без подписи «1/8″» и «Средние» непонятно, к чему. */
+  const chips = <T extends string>(label: string, options: [T, string][], value: T | '', set: (v: T | '') => void, optional = true,
+    caption = label) => (
+    <div className="ortho-group">
+      <span className="ortho-caption" aria-hidden="true">{caption}</span>
+      <div className="ortho-chips" role="group" aria-label={label}>
+        {options.map(([k, text]) => (
+          <button key={k} type="button" className="source-chip" aria-pressed={value === k} onClick={() => set(optional && value === k ? '' : k)}>{text}</button>
+        ))}
+      </div>
     </div>
   )
   return (
     <form className="ortho-form" aria-label={`Поставить: ${KINDS[kind].title.toLowerCase()}`} onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-      <div className="segments wrap" role="group" aria-label="Что ставим">
+      <div className="segments tabs ortho-kinds" role="group" aria-label="Что ставим">
         {(Object.keys(KINDS) as OrthoKind[]).map((k) => (
           <button key={k} type="button" aria-pressed={kind === k} onClick={() => onKind(k)}>{KINDS[k].title}</button>
         ))}
@@ -202,7 +213,7 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
       )}
       {kind !== 'ELASTIC' && (
         <div className="segments" role="group" aria-label="Челюсть">
-          {(['UPPER', 'LOWER', 'BOTH'] as const).map((j) => (
+          {(kind === 'SPRING' ? ['UPPER', 'LOWER'] as const : ['UPPER', 'LOWER', 'BOTH'] as const).map((j) => (
             <button key={j} type="button" aria-pressed={jaw === j} onClick={() => setJaw(j)}>{j === 'BOTH' ? 'Обе' : j === 'UPPER' ? 'Верхняя' : 'Нижняя'}</button>
           ))}
         </div>
@@ -214,6 +225,8 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
             <button type="button" aria-pressed={shown === 'ROUND'} onClick={() => setShape('ROUND')}>Круглая</button>
             <button type="button" aria-pressed={shown === 'RECT'} onClick={() => setShape('RECT')}>Прямоугольная</button>
           </div>
+          <div className="ortho-group">
+          <span className="ortho-caption" aria-hidden="true">Размер</span>
           <div className="ortho-chips ortho-sizes" role="group" aria-label="Размер дуги">
             {list.filter((s) => s.shape === shown).map((s: WireSize) => (
               <button key={s.size} type="button" className="source-chip" aria-pressed={wireSize === s.size} onClick={() => setSize(s.size)}
@@ -223,12 +236,13 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
               </button>
             ))}
           </div>
-          {chips('Материал дуги', WIRE_MATERIALS, material, setMaterial)}
+          </div>
+          {chips('Материал дуги', WIRE_MATERIALS, material, setMaterial, true, 'Материал')}
         </>
       )}
       {kind === 'LIGATURE' && (
         <>
-          {chips('Лигатуры', LIGATURES, variant, setVariant, false)}
+          {chips('Лигатуры', LIGATURES, variant, setVariant, false, 'Какие')}
           {variant === 'ELASTIC' && (
             <label className="field"><span>Цвет</span>
               <input list="ortho-colors" maxLength={60} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Например, синие" />
@@ -239,8 +253,8 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
       )}
       {kind === 'SPRING' && (
         <>
-          {chips('Пружина', SPRINGS, variant, setVariant, false)}
-          {chips('Материал пружины', SPRING_MATERIALS, material, setMaterial)}
+          {chips('Пружина', SPRINGS, variant, setVariant, false, 'Какая')}
+          {chips('Материал пружины', SPRING_MATERIALS, material, setMaterial, true, 'Материал')}
           <label className="field"><span>Между зубами</span>
             <input maxLength={60} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Например, 13–15" />
           </label>
@@ -248,8 +262,8 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
       )}
       {kind === 'ELASTIC' && (
         <>
-          {chips('Резинки', ELASTICS, variant, setVariant, false)}
-          {chips('Размер резинок', ELASTIC_SIZES.map((s) => [s, `${s}″`] as [string, string]), size, setSize)}
+          {chips('Резинки', ELASTICS, variant, setVariant, false, 'Тяга')}
+          {chips('Размер резинок', ELASTIC_SIZES.map((s) => [s, `${s}″`] as [string, string]), size, setSize, true, 'Размер')}
           {chips('Сила', FORCES, force, setForce)}
           {chips('Сторона', SIDES, side, setSide)}
           <label className="field"><span>Как носить</span>
@@ -260,7 +274,7 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
       )}
       <div className="ortho-form-row">
         <label className="field"><span>Дата</span>
-          <input type="date" value={placedOn} max={todayIn()} onChange={(e) => setPlacedOn(e.target.value || todayIn())} />
+          <DateInput value={placedOn} max={todayIn()} onChange={(e) => setPlacedOn(e.target.value || todayIn())} />
         </label>
         <label className="field"><span>Заметка</span>
           <input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -271,6 +285,7 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
         <button type="submit" className="btn primary" disabled={save.isPending || (kind === 'WIRE' && !wireSize) || (kind !== 'WIRE' && !variant)}>
           Сохранить
         </button>
+        {kind !== 'WIRE' && !variant && <span className="hint small">{kind === 'ELASTIC' ? 'Выберите тягу' : 'Выберите, какая'}</span>}
         <button type="button" className="btn ghost" onClick={onDone}>Отмена</button>
       </div>
     </form>

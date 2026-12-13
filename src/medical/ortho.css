@@ -27,3 +27,13 @@
 .ortho-history li { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 8px; font-size: .92rem; }
 .ortho-history li.removed { color: var(--hint); }
 .ortho-date { font-variant-numeric: tabular-nums; color: var(--hint); }
+.ortho-empty { margin: 0; }
+/* Строки «Сейчас» — плотные, без больших карточек */
+.ortho .ortho-now li { padding: 6px 8px; min-height: 0; border-radius: 10px; }
+.ortho-group { display: grid; gap: 4px; }
+.ortho-caption { font-size: .78rem; font-weight: 600; color: var(--hint); }
+.ortho-kinds { justify-self: stretch; }
+.ortho-kinds button { flex: 1 1 auto; }
+/* Поле даты не вылезает за край формы на телефоне */
+.ortho-form .field { min-width: 0; }
+.ortho-form .field input, .ortho-form .field button { max-width: 100%; box-sizing: border-box; }

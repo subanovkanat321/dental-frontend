@@ -102,3 +102,33 @@ test('«Сейчас»: дуга на каждой челюсти и резин�
   await user.click(within(screen.getByLabelText('Сейчас стоит')).getAllByRole('button', { name: 'Снять' }).at(-1)!)
   await waitForSlow(() => expect(removed).toBe('4'))
 })
+
+test('пусто — одна строка-подсказка; пружина — только одна челюсть; лигатуры — «Эластичные» сразу; резинки — с двух сторон', async () => {
+  const user = userEvent.setup()
+  let body: unknown
+  server.use(
+    http.post('*/api/patients/:id/ortho/items', async ({ request }) => {
+      body = await request.json()
+      return HttpResponse.json({ items: [], active: [] } satisfies Schemas['OrthoItemsLog'])
+    }),
+  )
+  wrap(<OrthoBlock patientId={7} readOnly={false} hint />)
+  expect(await screen.findByText(/Пока ничего не стоит/)).toBeInTheDocument()
+  expect(screen.queryByLabelText('Сейчас стоит')).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: '＋ Пружина' }))
+  const jaw = screen.getByRole('group', { name: 'Челюсть' })
+  expect(within(jaw).queryByRole('button', { name: 'Обе' })).not.toBeInTheDocument()
+  expect(within(jaw).getByRole('button', { name: 'Верхняя', pressed: true })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
+  expect(screen.getByText('Выберите, какая')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Лигатуры' }))
+  expect(within(screen.getByRole('group', { name: 'Лигатуры' })).getByRole('button', { name: 'Эластичные', pressed: true })).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Резинки' }))
+  expect(within(screen.getByRole('group', { name: 'Сторона' })).getByRole('button', { name: 'С двух сторон', pressed: true })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'II класс' }))
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(body).toMatchObject({ kind: 'ELASTIC', variant: 'CLASS_II', side: 'BOTH' }))
+})
