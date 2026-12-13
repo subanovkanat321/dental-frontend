@@ -13,6 +13,12 @@ import { CUT_X, TISSUES, type Tissue } from './geometry/toothModel'
 import { readAtlasRoute } from './route'
 import { waitForSlow } from '../test/wait'
 
+/** Выпадающий список атласа: открыть «<подпись>: <выбрано>» и выбрать пункт. */
+function choose(label: string, option: string | RegExp) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}: `) }))
+  fireEvent.click(within(screen.getByRole('listbox', { name: label })).getByRole('option', { name: option }))
+}
+
 // WebGL в jsdom нет: проверку подменяем, а движок three.js — фальшивкой, которая запоминает вызовы
 const webgl = vi.hoisted(() => ({ ok: true }))
 vi.mock('./webgl', () => ({ hasWebGL: () => webgl.ok }))
@@ -154,16 +160,19 @@ describe('<Atlas />', () => {
     const { unmount } = render(<Atlas />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())
     const api = engine.api!
-    fireEvent.click(screen.getByRole('tab', { name: 'Кариес' }))
+    choose('Состояние зуба', 'Кариес')
     expect(api.setMode).toHaveBeenLastCalledWith('caries')
-    fireEvent.click(screen.getByRole('radio', { name: /Пульпа/ }))
+    choose('Стадия', /Пульпа/)
     expect(api.setCariesStage).toHaveBeenLastCalledWith(3)
     expect(screen.getByRole('heading', { name: 'Кариес: пульпа' })).toBeInTheDocument()
     // Метки режима — в движок (точки модели), подписи — в легенду
     expect(api.setAnchors).toHaveBeenLastCalledWith(numberedLabels('caries').map((l) => l.at))
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Челюсть' }))
+    choose('Тема', 'Челюсть')
     expect(api.setView).toHaveBeenLastCalledWith('jaw')
+    // Сетка номеров — по «Зуб по номеру» (32 кнопки сразу — слишком много, 2026-12-13)
+    expect(screen.queryByRole('button', { name: '36' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Зуб по номеру/ }))
     fireEvent.click(screen.getByRole('button', { name: '36' }))
     expect(api.setTooth).toHaveBeenLastCalledWith(36)
     expect(screen.getByRole('heading', { name: '36 — первый моляр, низ слева' })).toBeInTheDocument()
@@ -180,25 +189,27 @@ describe('<Atlas />', () => {
     await waitForSlow(() => expect(engine.api).not.toBeNull())
     expect(engine.api!.setView).toHaveBeenLastCalledWith('jaw')
     expect(engine.api!.setTooth).toHaveBeenLastCalledWith(46)
-    expect(screen.getByRole('tab', { name: 'Жаак' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('button', { name: 'Тема: Жаак' })).toBeInTheDocument()
   })
 
   it('прикус: выбор вида смыкает челюсти и показывает, что это; «Раскрыть» / «Сомкнуть» — в движок', async () => {
     render(<Atlas initialView="jaw" />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())
     const api = engine.api!
-    const group = screen.getByRole('radiogroup', { name: 'Прикус' })
-    expect(within(group).getAllByRole('radio').map((b) => b.textContent)).toEqual(BITES.map((b) => b.ru.name))
+    fireEvent.click(screen.getByRole('button', { name: 'Прикус: Правильный' }))
+    const list = screen.getByRole('listbox', { name: 'Прикус' })
+    expect(within(list).getAllByRole('option').map((b) => b.textContent)).toEqual(BITES.map((b) => b.ru.name))
     // Сначала — как было: правильный прикус, челюсти разведены
-    expect(within(group).getByRole('radio', { name: 'Правильный' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(list).getByRole('option', { name: 'Правильный' })).toHaveAttribute('aria-selected', 'true')
     expect(api.setBite).toHaveBeenLastCalledWith('normal')
     expect(api.setClosed).toHaveBeenLastCalledWith(false)
     expect(screen.getByText(BITES[0]!.ru.text)).toBeInTheDocument()
 
-    fireEvent.click(within(group).getByRole('radio', { name: 'Глубокий' }))
+    fireEvent.click(within(list).getByRole('option', { name: 'Глубокий' }))
     expect(api.setBite).toHaveBeenLastCalledWith('deep')
     expect(api.setClosed).toHaveBeenLastCalledWith(true)
-    expect(within(group).getByRole('radio', { name: 'Глубокий' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('listbox', { name: 'Прикус' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Прикус: Глубокий' })).toBeInTheDocument()
     expect(screen.getByText(BITES.find((b) => b.id === 'deep')!.ru.text)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Раскрыть' }))
@@ -207,6 +218,7 @@ describe('<Atlas />', () => {
     expect(api.setClosed).toHaveBeenLastCalledWith(true)
     // Вид прикуса при этом не меняется; выбор зуба — работает как раньше
     expect(api.setBite).toHaveBeenLastCalledWith('deep')
+    fireEvent.click(screen.getByRole('button', { name: /Зуб по номеру/ }))
     fireEvent.click(screen.getByRole('button', { name: '36' }))
     expect(api.setTooth).toHaveBeenLastCalledWith(36)
   })
@@ -214,8 +226,7 @@ describe('<Atlas />', () => {
   it('прикус по-кыргызски; без WebGL выбора прикуса нет', async () => {
     const { unmount } = render(<Atlas initialView="jaw" lang="ky" />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())
-    const group = screen.getByRole('radiogroup', { name: 'Тиштешүү' })
-    fireEvent.click(within(group).getByRole('radio', { name: 'Мезиалдык' }))
+    choose('Тиштешүү', 'Мезиалдык')
     expect(engine.api!.setBite).toHaveBeenLastCalledWith('mesial')
     expect(screen.getByText(BITES.find((b) => b.id === 'mesial')!.ky.text)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ачуу' })).toBeInTheDocument()
@@ -223,7 +234,7 @@ describe('<Atlas />', () => {
 
     webgl.ok = false
     render(<Atlas initialView="jaw" />)
-    expect(screen.queryByRole('radiogroup', { name: 'Прикус' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Прикус: / })).toBeNull()
   })
 
   it('метки двигаются по кадрам движка, невидимые скрыты', async () => {
@@ -268,23 +279,22 @@ describe('<Atlas />', () => {
     render(<Atlas />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())
     const api = engine.api!
-    fireEvent.click(screen.getByRole('tab', { name: 'Все зубы на имплантах' }))
+    choose('Тема', 'Все зубы на имплантах')
     expect(api.setView).toHaveBeenLastCalledWith('arch')
     expect(api.setArch).toHaveBeenLastCalledWith('all4-lower')
     expect(screen.getByRole('heading', { name: ARCH_INFO['all4-lower'].ru.name })).toBeInTheDocument()
     expect(document.querySelector('.atlas-step')).toHaveTextContent(ARCH_STEPS['all4-lower'][0]!.ru)
     // Метка нерва — что обходят наклонные импланты
     expect(screen.getByRole('button', { name: 'нерв. Нижнечелюстной нерв' })).toBeInTheDocument()
-    const group = screen.getByRole('radiogroup', { name: 'Все зубы на имплантах' })
-    fireEvent.click(within(group).getByRole('radio', { name: 'All-on-4 сверху' }))
+    choose('Схема', 'All-on-4 сверху')
     expect(api.setArch).toHaveBeenLastCalledWith('all4-upper')
     expect(screen.getByRole('button', { name: 'пазуха. Гайморова пазуха' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
     expect(api.stepTo).toHaveBeenLastCalledWith(1)
     expect(document.querySelector('.atlas-step')).toHaveTextContent(ARCH_STEPS['all4-upper'][1]!.ru)
-    expect(api.setXray).toHaveBeenLastCalledWith(true)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Кость насквозь' }))
-    expect(api.setXray).toHaveBeenLastCalledWith(false)
+    // «Кость насквозь» — сама по шагам в движке (до протеза кость и десна прозрачные), галочки нет
+    expect(screen.queryByRole('checkbox', { name: /насквозь/ })).toBeNull()
+    expect(api.setXray).not.toHaveBeenCalled()
   })
 
   it('«Брекеты»: брекеты или элайнеры, шаги — в движок', async () => {
@@ -293,7 +303,7 @@ describe('<Atlas />', () => {
     const api = engine.api!
     expect(api.setView).toHaveBeenLastCalledWith('braces')
     expect(screen.getByRole('heading', { name: 'Брекеты' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', { name: 'Элайнеры (каппы)' }))
+    choose('Что ставим', 'Элайнеры (каппы)')
     expect(api.setOrtho).toHaveBeenLastCalledWith('aligners')
     expect(document.querySelector('.atlas-step')).toHaveTextContent(BRACES_STEPS.aligners[0]!.ru)
   })
@@ -310,22 +320,23 @@ describe('<Atlas />', () => {
     })
     afterEach(() => { window.matchMedia = original })
 
-    it('пять вкладок короткими подписями в одну строку', async () => {
-      render(<Atlas />)
+    it('тема — одним списком: на кнопке коротко, в списке полностью; значка «На весь экран» нет', async () => {
+      render(<Atlas initialView="arch" fullscreen />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
-      const tabs = within(screen.getByRole('tablist', { name: '3D-атлас' })).getAllByRole('tab')
-      expect(tabs.map((b) => b.querySelector('.atlas-short')!.textContent)).toEqual(['Разрез', 'Челюсть', 'Мудрости', 'Импланты', 'Брекеты'])
+      const topic = screen.getByRole('button', { name: 'Тема: Все зубы на имплантах' })
+      expect(topic.querySelector('.atlas-menu-short')).toHaveTextContent('Импланты')
+      fireEvent.click(topic)
+      expect(within(screen.getByRole('listbox', { name: 'Тема' })).getAllByRole('option').map((o) => o.textContent))
+        .toEqual(['Зуб в разрезе', 'Челюсть', 'Зуб мудрости', 'Все зубы на имплантах', 'Брекеты и элайнеры'])
+      expect(screen.queryByRole('button', { name: 'На весь экран' })).toBeNull()
     })
 
-    it('состояния — одной лентой чипов, описание — под моделью, а не поверх', async () => {
+    it('состояния — одним списком, описание — под моделью, а не поверх', async () => {
       render(<Atlas />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
-      const chips = screen.getByRole('tablist', { name: 'Зуб в разрезе' })
-      expect(chips).toHaveClass('atlas-chips')
-      // Край ленты гаснет — видно, что дальше есть «Коронка» и «Имплант»
-      expect(chips).toHaveClass('atlas-fade')
-      expect(within(chips).getAllByRole('tab').map((b) => b.textContent)).toEqual(MODES.map((m) => m.ru))
-      fireEvent.click(within(chips).getByRole('tab', { name: 'Имплант' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Состояние зуба: Здоровый' }))
+      expect(within(screen.getByRole('listbox', { name: 'Состояние зуба' })).getAllByRole('option').map((b) => b.textContent)).toEqual(MODES.map((m) => m.ru))
+      fireEvent.click(screen.getByRole('option', { name: 'Имплант' }))
       expect(engine.api!.setMode).toHaveBeenLastCalledWith('implant')
       // Описание — в нижней панели (холст ему не закрывает), компактное
       const info = screen.getByRole('heading', { name: PARTS.implant.ru.name }).closest('aside')!
@@ -356,7 +367,7 @@ describe('<Atlas />', () => {
       render(<Atlas initialView="jaw" />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
       expect(screen.getByRole('heading', { name: 'Прикус: правильный' }).closest('aside')).toHaveClass('compact')
-      fireEvent.click(screen.getByRole('radio', { name: 'Открытый' }))
+      choose('Прикус', 'Открытый')
       expect(screen.getByRole('heading', { name: 'Прикус: открытый' })).toBeInTheDocument()
       act(() => engine.cb!.onPickTooth(11))
       expect(screen.getByRole('heading', { name: '11 — центральный резец, верх справа' })).toBeInTheDocument()
@@ -387,7 +398,7 @@ describe('<Atlas />', () => {
       render(<Atlas initialView="wisdom" />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
       expect(screen.getByRole('button', { name: 'нерв. Нижнечелюстной нерв' })).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Корни близко к нерву' }))
+      choose('Положение', 'Корни близко к нерву')
       expect(engine.api!.setWisdom).toHaveBeenLastCalledWith('nerve')
       expect(screen.getByRole('heading', { name: 'Зуб мудрости: Корни близко к нерву' })).toBeInTheDocument()
     })

@@ -54,8 +54,8 @@ export interface AtlasEngine {
   setOrtho(id: OrthoId): void
   /** Шаг ролика (кнопки «назад/дальше»): сыграть только его и ждать. */
   stepTo(step: number): void
-  /** «Импланты»: кость и десна полупрозрачные (видно импланты внутри). */
-  setXray(on: boolean): void
+  /** «Импланты», только кадры слайдов (tools/learn-art): насквозь жёстко; в атласе — сам по шагам. */
+  setXray(on: boolean | null): void
   replay(): void
   resetView(): void
   /**
@@ -114,6 +114,8 @@ const MESH_PART: Record<string, PartId> = {
 }
 
 export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks): AtlasEngine {
+  // «Насквозь» на «Имплантах» — сам по шагам; true/false — только кадры слайдов (tools/learn-art)
+  let xrayForced: boolean | null = null
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   // Больше 2 — лишняя работа видеокарте без видимой разницы (4K-телевизор и так чёткий).
   // Слабое устройство (мало ядер или памяти) — сразу 1,5: на телефоне разница почти не видна
@@ -207,7 +209,6 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   let braces: BracesScene | null = null
   let archId: ArchId = 'all4-lower'
   let orthoId: OrthoId = 'braces'
-  let xray = true
   let jawShapes: Promise<Map<string, THREE.BufferGeometry>> | null = null
   const jawGeometry: THREE.BufferGeometry[] = []
   const shapes = () => (jawShapes ??= load('jaw').then((g) => { jawGeometry.push(...g.values()); return g }))
@@ -489,7 +490,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       if (v === 'arch' && !arch) {
         arch = createArchScene(materials, g)
         arch.setPlan(archId, now())
-        arch.setXray(xray)
+        arch.setXray(xrayForced)
         scene.add(arch.root)
       }
       if (v === 'braces' && !braces) {
@@ -706,15 +707,15 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       braces?.setPlan(id, now())
       busy(20)
     },
+    setXray(on) {
+      xrayForced = on
+      arch?.setXray(on)
+      busy(0.3)
+    },
     stepTo(step) {
       if (view === 'tooth') { tooth.seek(step, now()); busy(4) }
       else if (view === 'arch') { arch?.stepTo(step, now()); busy(6) }
       else if (view === 'braces') { braces?.stepTo(step, now()); busy(6) }
-    },
-    setXray(on) {
-      xray = on
-      arch?.setXray(on)
-      busy(0.3)
     },
     replay() {
       customStart = now()

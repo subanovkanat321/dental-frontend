@@ -53,7 +53,13 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
   root.add(content)
   let player: Player = createPlayer([0.6])
   let parts: Built | null = null
-  let xray = true
+  // «Насквозь» сам по шагам (2026-12-13, владелец: «имплант заходит в десну и не видно»): пока ставят импланты —
+  // десна и кость прозрачные, с протезом — плотные, как в жизни. Галочки нет; xray — 1…0, плавно за ~0,5 с
+  let xray = 1
+  let xrayAt = -1
+  let opaqueFrom = -1
+  /** Кадры слайдов (tools/learn-art): насквозь или нет — жёстко, без автомата по шагам. */
+  let forced: boolean | null = null
 
   function build(id: ArchId, time: number) {
     root.remove(content)
@@ -64,6 +70,9 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     parts = buildPlan(plan)
     player = createPlayer(plan.steps.map((_, i) => (i === 0 ? 0.6 : STEP_SECONDS)))
     player.start(time)
+    opaqueFrom = stepOf(plan, (a) => a.kind === 'prosthesis' || a.kind === 'denture')
+    xray = 1
+    xrayAt = time
     applyXray()
   }
 
@@ -219,21 +228,34 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     }
   }
 
+  const mix = (opaque: number, through: number) => opaque + (through - opaque) * xray
   function applyXray() {
-    gumMat.transparent = xray
-    gumMat.opacity = xray ? 0.32 : 1
-    gumMat.depthWrite = !xray
+    const see = xray > 0.01
+    const deep = xray > 0.5
+    gumMat.transparent = see
+    gumMat.opacity = mix(1, 0.32)
+    gumMat.depthWrite = !deep
     gumMat.needsUpdate = true
-    boneMat.opacity = xray ? 0.3 : 0.92
-    boneMat.emissiveIntensity = xray ? 0.5 : 0.25
-    boneMat.depthWrite = !xray
+    boneMat.opacity = mix(0.92, 0.3)
+    boneMat.emissiveIntensity = mix(0.25, 0.5)
+    boneMat.depthWrite = !deep
     for (const mat of [teethMat, acrylic]) {
-      mat.transparent = xray
-      mat.opacity = xray ? 0.55 : 1
-      mat.depthWrite = !xray
+      mat.transparent = see
+      mat.opacity = mix(1, 0.55)
+      mat.depthWrite = !deep
       mat.needsUpdate = true
     }
     boneMat.needsUpdate = true
+  }
+  /** Шаг → цель «насквозь»: до протеза — 1, с протезом — 0; подходим к цели плавно. */
+  function followXray(step: number, k: number, time: number) {
+    const auto = opaqueFrom >= 0 && (step > opaqueFrom || (step === opaqueFrom && k > 0.6)) ? 0 : 1
+    const target = forced == null ? auto : forced ? 1 : 0
+    const dt = xrayAt < 0 ? 0 : Math.min(0.1, Math.max(0, time - xrayAt))
+    xrayAt = time
+    if (xray === target) return
+    xray = target > xray ? Math.min(target, xray + dt * 2) : Math.max(target, xray - dt * 2)
+    applyXray()
   }
 
   function focus(f: ArchFocus | undefined, time: number) {
@@ -250,7 +272,8 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     setPlan(id: ArchId, time: number) { build(id, time) },
     replay(time: number) { player.start(time) },
     stepTo(step: number, time: number) { player.go(step, time) },
-    setXray(on: boolean) { xray = on; applyXray() },
+    /** Только для кадров слайдов: true/false — жёстко, null — сам по шагам (как в атласе). */
+    setXray(on: boolean | null) { forced = on; if (on != null) { xray = on ? 1 : 0; applyXray() } },
     /** Откуда смотреть: на нижнюю — спереди сверху, на верхнюю — спереди снизу (скуловые — шире, сбоку-спереди). */
     viewDir(): THREE.Vector3 {
       if (plan.id === 'zygoma') return new THREE.Vector3(0.75, -0.25, 1).normalize()
@@ -260,6 +283,7 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     update(time: number): number {
       const { step, k } = player.update(time)
       if (!parts) return step
+      followXray(step, k, time)
       for (const im of parts.implants) {
         const p = progressOf(im.intro, step, k)
         im.outer.visible = p > 0
