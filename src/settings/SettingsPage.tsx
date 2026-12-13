@@ -53,6 +53,7 @@ const DebtTextPage = lazy(() => import('./DebtTextPage').then((m) => ({ default:
 const ReminderTextPage = lazy(() => import('./ReminderTextPage').then((m) => ({ default: m.ReminderTextPage })))
 const VisitTemplatesPage = lazy(() => import('./VisitTemplatesPage').then((m) => ({ default: m.VisitTemplatesPage })))
 const PlanTemplatesPage = lazy(() => import('./PlanTemplatesPage').then((m) => ({ default: m.PlanTemplatesPage })))
+const ProtocolsPage = lazy(() => import('./ProtocolsPage').then((m) => ({ default: m.ProtocolsPage })))
 const AiPage = lazy(() => import('./AiPage').then((m) => ({ default: m.AiPage })))
 const ContractTemplatePage = lazy(() => import('../contract/ContractTemplatePage').then((m) => ({ default: m.ContractTemplatePage })))
 const TagsPage = lazy(() => import('./TagsPage').then((m) => ({ default: m.TagsPage })))
@@ -117,6 +118,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   ai: () => (_me, back) => <AiPage onBack={back} />,
   'visit-templates': () => (me, back) => <VisitTemplatesPage me={me} onBack={back} />,
   'plan-templates': () => (me, back) => <PlanTemplatesPage me={me} onBack={back} />,
+  protocols: () => (_me, back) => <ProtocolsPage onBack={back} />,
   // «Выйти на всех устройствах» — внизу «Моего профиля» (обычный «Выйти» — в блоке «Я»)
   profile: () => (me, back) => <ProfilePage me={me} onBack={back} footer={<LogoutSection />} />,
   appearance: (t) => (_me, back) => <AppearancePage title={t} onBack={back} />,

@@ -942,6 +942,66 @@
         }
       }
     },
+    "/api/protocols/{id}/check" : {
+      "put" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "clinicCheck",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TreatmentProtocolsCheckFields"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TreatmentProtocolsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "treatment-protocol-controller" ],
+        "operationId" : "clinicUncheck",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TreatmentProtocolsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/promo-codes/{id}" : {
       "put" : {
         "tags" : [ "promo-code-controller" ],
@@ -29269,6 +29329,149 @@
         },
         "required" : [ "enabled", "nativePush", "noTelegram" ]
       },
+      "TreatmentProtocolsCheckFields" : {
+        "properties" : {
+          "doctorName" : {
+            "type" : "string"
+          },
+          "checkedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "TreatmentProtocolsCheck" : {
+        "properties" : {
+          "doctorName" : {
+            "type" : "string"
+          },
+          "checkedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "due" : {
+            "type" : "boolean",
+            "description" : "проверке больше года — пора перепроверить"
+          }
+        },
+        "required" : [ "checkedOn", "doctorName", "due" ]
+      },
+      "TreatmentProtocolsItemView" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "ref" : {
+            "type" : "string"
+          },
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "ref", "text" ]
+      },
+      "TreatmentProtocolsPlanStepView" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "perTooth" : {
+            "type" : "boolean"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "perTooth", "stage", "title" ]
+      },
+      "TreatmentProtocolsSectionView" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TreatmentProtocolsItemView"
+            }
+          }
+        },
+        "required" : [ "items", "kind", "title" ]
+      },
+      "TreatmentProtocolsSourceView" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "publisher" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "publisher", "title", "url", "year" ]
+      },
+      "TreatmentProtocolsView" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "codes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/TreatmentProtocolsSourceView"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TreatmentProtocolsSectionView"
+            }
+          },
+          "plan" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TreatmentProtocolsPlanStepView"
+            }
+          },
+          "usesTeeth" : {
+            "type" : "boolean"
+          },
+          "check" : {
+            "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          },
+          "clinicCheck" : {
+            "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          },
+          "reviewNote" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "codes", "id", "plan", "sections", "source", "title", "usesTeeth" ]
+      },
       "PromoCodesRequest" : {
         "properties" : {
           "code" : {
@@ -29857,146 +30060,6 @@
             "type" : "string"
           }
         }
-      },
-      "TreatmentProtocolsCheckFields" : {
-        "properties" : {
-          "doctorName" : {
-            "type" : "string"
-          },
-          "checkedOn" : {
-            "type" : "string",
-            "format" : "date"
-          }
-        }
-      },
-      "TreatmentProtocolsCheck" : {
-        "properties" : {
-          "doctorName" : {
-            "type" : "string"
-          },
-          "checkedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "due" : {
-            "type" : "boolean",
-            "description" : "проверке больше года — пора перепроверить"
-          }
-        },
-        "required" : [ "checkedOn", "doctorName", "due" ]
-      },
-      "TreatmentProtocolsItemView" : {
-        "properties" : {
-          "text" : {
-            "type" : "string"
-          },
-          "ref" : {
-            "type" : "string"
-          },
-          "stage" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "ref", "text" ]
-      },
-      "TreatmentProtocolsPlanStepView" : {
-        "properties" : {
-          "title" : {
-            "type" : "string"
-          },
-          "stage" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "perTooth" : {
-            "type" : "boolean"
-          },
-          "serviceName" : {
-            "type" : "string"
-          },
-          "priceSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "perTooth", "stage", "title" ]
-      },
-      "TreatmentProtocolsSectionView" : {
-        "properties" : {
-          "kind" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "items" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/TreatmentProtocolsItemView"
-            }
-          }
-        },
-        "required" : [ "items", "kind", "title" ]
-      },
-      "TreatmentProtocolsSourceView" : {
-        "properties" : {
-          "title" : {
-            "type" : "string"
-          },
-          "publisher" : {
-            "type" : "string"
-          },
-          "year" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "url" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "publisher", "title", "url", "year" ]
-      },
-      "TreatmentProtocolsView" : {
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "codes" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "source" : {
-            "$ref" : "#/components/schemas/TreatmentProtocolsSourceView"
-          },
-          "sections" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/TreatmentProtocolsSectionView"
-            }
-          },
-          "plan" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/TreatmentProtocolsPlanStepView"
-            }
-          },
-          "usesTeeth" : {
-            "type" : "boolean"
-          },
-          "check" : {
-            "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
-          },
-          "reviewNote" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "codes", "id", "plan", "sections", "source", "title", "usesTeeth" ]
       },
       "PayControllerSettingsRequest" : {
         "properties" : {
@@ -46063,6 +46126,9 @@
             "format" : "int32"
           },
           "check" : {
+            "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
+          },
+          "clinicCheck" : {
             "$ref" : "#/components/schemas/TreatmentProtocolsCheck"
           }
         },

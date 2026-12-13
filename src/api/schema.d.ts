@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/protocols/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["clinicCheck"];
+        post?: never;
+        delete: operations["clinicUncheck"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/promo-codes/{id}": {
         parameters: {
             query?: never;
@@ -12782,6 +12798,57 @@ export interface components {
             noTelegram: boolean;
             nativePush: boolean;
         };
+        TreatmentProtocolsCheckFields: {
+            doctorName?: string;
+            /** Format: date */
+            checkedOn?: string;
+        };
+        TreatmentProtocolsCheck: {
+            doctorName: string;
+            /** Format: date */
+            checkedOn: string;
+            /** @description проверке больше года — пора перепроверить */
+            due: boolean;
+        };
+        TreatmentProtocolsItemView: {
+            text: string;
+            ref: string;
+            /** Format: int32 */
+            stage?: number;
+        };
+        TreatmentProtocolsPlanStepView: {
+            title: string;
+            /** Format: int32 */
+            stage: number;
+            perTooth: boolean;
+            serviceName?: string;
+            /** Format: int32 */
+            priceSom?: number;
+        };
+        TreatmentProtocolsSectionView: {
+            kind: string;
+            title: string;
+            items: components["schemas"]["TreatmentProtocolsItemView"][];
+        };
+        TreatmentProtocolsSourceView: {
+            title: string;
+            publisher: string;
+            /** Format: int32 */
+            year: number;
+            url: string;
+        };
+        TreatmentProtocolsView: {
+            id: string;
+            title: string;
+            codes: string[];
+            source: components["schemas"]["TreatmentProtocolsSourceView"];
+            sections: components["schemas"]["TreatmentProtocolsSectionView"][];
+            plan: components["schemas"]["TreatmentProtocolsPlanStepView"][];
+            usesTeeth: boolean;
+            check?: components["schemas"]["TreatmentProtocolsCheck"];
+            clinicCheck?: components["schemas"]["TreatmentProtocolsCheck"];
+            reviewNote?: string;
+        };
         PromoCodesRequest: {
             code?: string;
             description?: string;
@@ -13002,56 +13069,6 @@ export interface components {
         PublicReviewControllerHide: {
             hidden?: boolean;
             reason?: string;
-        };
-        TreatmentProtocolsCheckFields: {
-            doctorName?: string;
-            /** Format: date */
-            checkedOn?: string;
-        };
-        TreatmentProtocolsCheck: {
-            doctorName: string;
-            /** Format: date */
-            checkedOn: string;
-            /** @description проверке больше года — пора перепроверить */
-            due: boolean;
-        };
-        TreatmentProtocolsItemView: {
-            text: string;
-            ref: string;
-            /** Format: int32 */
-            stage?: number;
-        };
-        TreatmentProtocolsPlanStepView: {
-            title: string;
-            /** Format: int32 */
-            stage: number;
-            perTooth: boolean;
-            serviceName?: string;
-            /** Format: int32 */
-            priceSom?: number;
-        };
-        TreatmentProtocolsSectionView: {
-            kind: string;
-            title: string;
-            items: components["schemas"]["TreatmentProtocolsItemView"][];
-        };
-        TreatmentProtocolsSourceView: {
-            title: string;
-            publisher: string;
-            /** Format: int32 */
-            year: number;
-            url: string;
-        };
-        TreatmentProtocolsView: {
-            id: string;
-            title: string;
-            codes: string[];
-            source: components["schemas"]["TreatmentProtocolsSourceView"];
-            sections: components["schemas"]["TreatmentProtocolsSectionView"][];
-            plan: components["schemas"]["TreatmentProtocolsPlanStepView"][];
-            usesTeeth: boolean;
-            check?: components["schemas"]["TreatmentProtocolsCheck"];
-            reviewNote?: string;
         };
         PayControllerSettingsRequest: {
             details?: string;
@@ -19382,6 +19399,7 @@ export interface components {
             /** Format: int32 */
             sourceYear: number;
             check?: components["schemas"]["TreatmentProtocolsCheck"];
+            clinicCheck?: components["schemas"]["TreatmentProtocolsCheck"];
         };
         SurveySummary: {
             /** Format: int64 */
@@ -23040,6 +23058,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushControllerPushView"];
+                };
+            };
+        };
+    };
+    clinicCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreatmentProtocolsCheckFields"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreatmentProtocolsView"];
+                };
+            };
+        };
+    };
+    clinicUncheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreatmentProtocolsView"];
                 };
             };
         };

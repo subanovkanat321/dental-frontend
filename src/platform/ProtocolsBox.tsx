@@ -14,8 +14,9 @@ type View = Schemas['TreatmentProtocolsView']
 
 /**
  * «Платформа → Настройки → Протоколы лечения» (владелец): протоколы из сборки — выжимки официальных рекомендаций.
- * Клиники видят протокол только после отметки «Проверено врачом» (ФИО и дата): владелец открывает выжимку, врач сверяет
- * её с источником по ссылке и номерам пунктов, владелец ставит отметку. Сначала — непроверенные.
+ * Клиники видят все протоколы (непроверенные — с пометкой «не проверен», и могут отметить своим врачом для себя);
+ * отметка платформы «Проверено врачом» (ФИО и дата) — для всех клиник: владелец открывает выжимку, врач сверяет её с
+ * источником по ссылке и номерам пунктов, владелец ставит отметку. Сначала — непроверенные.
  */
 export function ProtocolsBox({ id }: { id?: string }) {
   const list = useQuery({ queryKey: ['platform-protocols'], queryFn: () => unwrap(api.GET('/api/platform/protocols')) })
@@ -24,13 +25,14 @@ export function ProtocolsBox({ id }: { id?: string }) {
   return (
     <section className="card-block" id={id} aria-label="Протоколы лечения">
       <h2>Протоколы лечения<HelpHint title="Протоколы лечения">У диагноза в заметке приёма врач клиники видит
-        «📋 Протокол» — выжимку клинических рекомендаций со ссылкой на источник. Только после отметки «Проверено врачом»:
-        откройте протокол, дайте врачу сверить его с источником по номерам пунктов и отметьте, кто и когда проверил.
-        Изменился текст протокола — нужна новая проверка.</HelpHint></h2>
+        «📋 Протокол» — выжимку клинических рекомендаций со ссылкой на источник. Пока нет отметки, клиники видят его с
+        пометкой «не проверен» и могут проверить сами — для своей клиники. Отметка здесь — для всех клиник: откройте
+        протокол, дайте врачу сверить его с источником по номерам пунктов и отметьте, кто и когда проверил. Изменился текст
+        протокола — нужна новая проверка.</HelpHint></h2>
       {list.isPending ? <Loading /> : list.error ? <p className="error" role="alert">{list.error.message}</p>
         : !list.data.length ? <p className="hint">Протоколов пока нет: их добавляют в код из официальных рекомендаций (protocols/README.md).</p> : (
           <>
-            <p className={waiting ? 'tone-wait strong' : 'hint'}>{waiting ? `Ждут проверки врачом: ${waiting} — клиники их не видят` : 'Все протоколы проверены врачом.'}</p>
+            <p className={waiting ? 'tone-wait strong' : 'hint'}>{waiting ? `Ждут проверки врачом: ${waiting} — клиники видят их с пометкой «не проверен»` : 'Все протоколы проверены врачом.'}</p>
             <ul className="plain-list">
               {list.data.map((p) => (
                 <li key={p.id}>
@@ -73,12 +75,12 @@ function ReviewSheet({ id, onClose }: { id: string; onClose: () => void }) {
       {view.isPending ? <Loading /> : view.error ? <p className="error" role="alert">{view.error.message}</p> : v && (
         <>
           {v.reviewNote && <p className="notice tone-wait"><span className="notice-ico" aria-hidden="true">!</span><span>{v.reviewNote}</span></p>}
-          <ProtocolBody view={v} />
+          <ProtocolBody view={v} platform />
           {v.plan.length > 0 && <p className="hint small">«Сделать планом»: {v.plan.map((s) => `этап ${s.stage} — ${s.title}`).join('; ')}</p>}
           {v.check ? (
             <div className="protocol-check">
               <button type="button" className="btn" disabled={uncheck.isPending}
-                onClick={async () => { if (await ask('Снять отметку? Клиники перестанут видеть этот протокол.')) uncheck.mutate() }}>Снять отметку</button>
+                onClick={async () => { if (await ask('Снять отметку? У клиник протокол снова будет «не проверен» (кроме тех, кто проверил сам).')) uncheck.mutate() }}>Снять отметку</button>
             </div>
           ) : (
             <form className="protocol-check" aria-label="Проверено врачом" onSubmit={(e) => { e.preventDefault(); check.mutate() }}>
@@ -90,7 +92,7 @@ function ReviewSheet({ id, onClose }: { id: string; onClose: () => void }) {
               <label className="field"><span>Дата проверки</span>
                 <input type="date" value={checkedOn} max={todayIn()} onChange={(e) => { check.reset(); setCheckedOn(e.target.value) }} /></label>
               {check.error?.fieldErrors.checkedOn && <p className="error small">{check.error.fieldErrors.checkedOn}</p>}
-              <button type="submit" className="btn primary" disabled={check.isPending || doctorName.trim().length < 3}>✓ Проверено врачом — показать клиникам</button>
+              <button type="submit" className="btn primary" disabled={check.isPending || doctorName.trim().length < 3}>✓ Проверено врачом — для всех клиник</button>
             </form>
           )}
           {err && !Object.keys(err.fieldErrors).length && <p className="error small" role="alert">{err.message}</p>}
