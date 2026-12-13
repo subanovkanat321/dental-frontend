@@ -209,7 +209,7 @@ test('справочник: отметить типовые с ценой и д�
   await user.click(await screen.findByRole('button', { name: '＋ Добавить услугу из справочника' }))
   const panel = await screen.findByRole('complementary', { name: 'Справочник услуг' })
   await user.click(await within(panel).findByText('Терапия'))
-  expect(within(panel).getByText('есть')).toBeInTheDocument()
+  expect(within(panel).getByText('✓ В прайсе')).toBeInTheDocument()
   await user.click(within(panel).getByRole('checkbox', { name: /Лечение кариеса/ }))
   // Обычная цена по Бишкеку уже в поле — поправляем
   expect(within(panel).getByRole('spinbutton', { name: 'Цена: Лечение кариеса' })).toHaveValue(2500)
@@ -596,7 +596,7 @@ test('справочник: услуга уже есть у клиники, но
   await user.click(await screen.findByRole('button', { name: '＋ Добавить услугу из справочника' }))
   const panel = await screen.findByRole('complementary', { name: 'Справочник услуг' })
   await user.click(await within(panel).findByText('Имплантация'))
-  expect(within(panel).getByText('· не в прайсе')).toBeInTheDocument()
+  expect(within(panel).getByText('Скрыта — не в прайсе')).toBeInTheDocument()
   await user.click(await within(panel).findByRole('button', { name: 'Включить: Синус-лифтинг' }))
   expect(await within(panel).findByText('«Синус-лифтинг» — снова в прайсе')).toBeInTheDocument()
   expect(enabled).toMatchObject({ name: 'Синус-лифтинг', active: true })

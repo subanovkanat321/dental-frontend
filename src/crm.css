@@ -627,8 +627,22 @@ p.pay-other-debt { display: block; }
 @media (min-width: 900px) { .service-chips { flex-wrap: wrap; overflow: visible; } }
 .catalog-section { border-top: 1px solid var(--separator); padding: 8px 0; }
 .catalog-section summary { cursor: pointer; font-weight: 600; }
-.catalog-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0 4px 4px; }
-.catalog-row input[type=number] { width: 96px; font: inherit; height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
+/* Строка справочника: слева название и серая строка под ним, справа — одна колонка действия одной ширины
+   (переключатель, «Включить» или «✓ В прайсе»), чтобы всё стояло ровно в столбик */
+.catalog-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; column-gap: 12px; row-gap: 6px;
+  min-height: 52px; padding: 8px 0 8px 4px; border-bottom: 1px solid var(--separator); }
+.catalog-row:last-child { border-bottom: 0; }
+.catalog-pick { display: contents; cursor: pointer; }
+.catalog-text { display: grid; gap: 2px; min-width: 0; }
+.catalog-name { overflow-wrap: anywhere; line-height: 1.3; }
+.catalog-text .hint { font-size: .82rem; }
+.catalog-act { justify-self: end; }
+span.catalog-act { font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.catalog-row .btn.catalog-act { width: 100%; padding-inline: 8px; }
+.catalog-row input[type=checkbox].catalog-act { margin: 0; }
+.catalog-row.is-added .catalog-name { color: var(--hint); }
+.catalog-price { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.catalog-price input[type=number] { width: 110px; font: inherit; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
 /* «Услуги и цены»: подсказка над прайсом и свёрнутое «Ещё в справочнике клиники» (скрытые услуги) */
 .price-lead { margin: 0; font-weight: 600; }
 .clinic-catalog { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--separator); }

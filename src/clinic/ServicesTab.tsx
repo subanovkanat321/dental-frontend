@@ -613,22 +613,36 @@ function CatalogPanel({ onClose, audience }: { onClose: () => void; audience?: M
             {(sec.items ?? []).map((item) => {
               // Такая услуга у клиники есть, но не в прайсе — вернуть её, а не заводить вторую
               const off = item.hiddenId == null ? undefined : own.data?.find((x) => x.id === item.hiddenId)
+              const name = item.name!
+              // Одна строка — одна сетка: слева название и под ним серая строка, справа — одно действие в своей колонке
+              // (владелец 2026-12-13, скриншот: «че за каша» — переключатель гулял по строке, минуты переносились).
               return off ? (
-              <div key={item.name} className="catalog-row"><span>{item.name} <span className="hint">· не в прайсе</span></span>
-                <button type="button" className="btn small" aria-label={`Включить: ${item.name}`} disabled={enable.isPending}
-                  onClick={() => enable.mutate(off, { onSuccess: () => setDone(`«${off.name}» — снова в прайсе`) })}>Включить</button></div>
-            ) : item.added ? (
-              <div key={item.name} className="catalog-row"><span>{item.name} <span className="hint">· {item.durationMinutes} мин</span></span><span className="hint tone-ok">есть</span></div>
-            ) : (
-              <div key={item.name} className="catalog-row">
-                <label className="check"><input type="checkbox" checked={item.name! in picked} onChange={(e) => toggle(item.name!, e.target.checked, item.typicalPriceSom)} />
-                  {item.name} <span className="hint">· {item.durationMinutes} мин</span></label>
-                {item.name! in picked && (
-                  <input type="number" min={0} inputMode="numeric" placeholder="цена" aria-label={`Цена: ${item.name}`}
-                    value={picked[item.name!]} onChange={(e) => setPicked({ ...picked, [item.name!]: e.target.value })} />
-                )}
-              </div>
-            )
+                <div key={name} className="catalog-row">
+                  <span className="catalog-text"><span className="catalog-name">{name}</span><span className="hint">Скрыта — не в прайсе</span></span>
+                  <button type="button" className="btn small catalog-act" aria-label={`Включить: ${name}`} disabled={enable.isPending}
+                    onClick={() => enable.mutate(off, { onSuccess: () => setDone(`«${off.name}» — снова в прайсе`) })}>Включить</button>
+                </div>
+              ) : item.added ? (
+                <div key={name} className="catalog-row is-added">
+                  <span className="catalog-text"><span className="catalog-name">{name}</span><span className="hint">{item.durationMinutes} мин</span></span>
+                  <span className="catalog-act tone-ok">✓ В прайсе</span>
+                </div>
+              ) : (
+                <div key={name} className={name in picked ? 'catalog-row is-picked' : 'catalog-row'}>
+                  <label className="catalog-pick">
+                    <span className="catalog-text"><span className="catalog-name">{name}</span><span className="hint">{item.durationMinutes} мин</span></span>
+                    <input type="checkbox" className="catalog-act" checked={name in picked} onChange={(e) => toggle(name, e.target.checked, item.typicalPriceSom)} />
+                  </label>
+                  {name in picked && (
+                    <label className="catalog-price">
+                      <span className="hint">Цена от</span>
+                      <input type="number" min={0} inputMode="numeric" placeholder="0" aria-label={`Цена: ${name}`}
+                        value={picked[name]} onChange={(e) => setPicked({ ...picked, [name]: e.target.value })} />
+                      <span className="hint">сом</span>
+                    </label>
+                  )}
+                </div>
+              )
             })}
           </details>
         )
