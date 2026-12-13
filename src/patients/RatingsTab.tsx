@@ -11,6 +11,7 @@ import { doctorOptions } from '../layout/doctorOptions'
 import { myDoctorDefault, seesAllMoney } from '../lib/roles'
 import { shortDate } from '../lib/time'
 import { CalmRow } from './CalmList'
+import { doctorPreset } from './doctorPreset'
 import { averageText, LONG_COMPLAINT, lowCount } from './ratings'
 import { ReviewAsksChip, ReviewAsksDialog } from '../schedule/AskReview'
 import { useReviewAsks } from '../schedule/reviewLinks'
@@ -30,14 +31,14 @@ export function AskForRatings() {
  * «💬 Попросить отзыв у N пациентов без Telegram ›» над оценками (2026-12-02, владелец: из «Расписания» — сюда; число — у
  * «Оценок» в меню). Кого — решает сервер (сегодня и вчера, без Telegram, врач — только свои). Нажать — список с WhatsApp.
  */
-function ReviewAsks({ me }: { me: Me }) {
-  const count = useReviewAsks(true).data?.length ?? 0
+function ReviewAsks({ me, doctorId }: { me: Me; doctorId: number | null }) {
+  const count = (useReviewAsks(true).data ?? []).filter((a) => doctorId == null || a.doctorId === doctorId).length
   const [open, setOpen] = useState(false)
   const doctorName = (id: number) => me.doctors?.find((d) => d.id === id)?.fullName ?? ''
   return (
     <>
       <ReviewAsksChip count={count} onOpen={() => setOpen(true)} />
-      {open && <ReviewAsksDialog doctorName={doctorName} onClose={() => setOpen(false)} />}
+      {open && <ReviewAsksDialog doctorName={doctorName} doctorId={doctorId} onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -56,7 +57,11 @@ export function RatingsTab({ me, onOpenAppointment, onOpenPatient }: {
   const [low, setLow] = useState(false)
   // Выбор врача — у руководителя, который видит всех врачей (остальным сервер и так отдаёт только их приёмы)
   const doctors = seesAllMoney(me) ? (me.doctors ?? []).filter((d) => d.active !== false) : []
-  const [doctorId, setDoctorId] = useState<number | null>(() => myDoctorDefault(me, doctors.map((d) => d.id)))
+  // Открыли карточкой «можно попросить оценку» при выбранном враче — с ним (doctorPreset)
+  const [doctorId, setDoctorId] = useState<number | null>(() => {
+    const preset = doctorPreset()
+    return preset != null && doctors.some((d) => d.id === preset) ? preset : myDoctorDefault(me, doctors.map((d) => d.id))
+  })
   const list = useInfiniteQuery<Page, ApiError>({
     queryKey: ['ratings', 'list', days, doctorId, low],
     queryFn: ({ pageParam }) => unwrap(api.GET('/api/appointments/ratings/list', {
@@ -77,7 +82,7 @@ export function RatingsTab({ me, onOpenAppointment, onOpenPatient }: {
         ответить: позвоните пациенту. Нажмите на строку — откроется приём. Отзыв словами пациент может разрешить показать на странице
         клиники в Tish («🌐 На сайте») — ответьте на него: ответ виден под отзывом. Удалить отзыв клиника не может — если в нём мат или
         неправда, напишите в поддержку Tish.</SubHelp>
-      <ReviewAsks me={me} />
+      <ReviewAsks me={me} doctorId={doctorId} />
       <HeadTools>
         <Segments label="Период" value={days} onChange={setDays} options={PERIODS.map(([value, label]) => ({ value, label }))} />
         {doctors.length > 1 && (

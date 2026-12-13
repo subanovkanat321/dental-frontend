@@ -98,3 +98,28 @@ test('сводка следует фильтру «Чьи пациенты»: в
   await waitFor(() => expect(other).toHaveTextContent(/пациентов\s*8/))
   expect(other).not.toHaveTextContent(/в боте|новых/)
 })
+
+test('выбран врач — «с планом» и «попросить оценку» по нему; нажатие открывает подраздел с этим врачом', async () => {
+  busy(me)
+  const ask = (appointmentId: number, doctorId: number) => ({ appointmentId, doctorId, startAt: `${todayIn()}T05:00:00Z`,
+    patient: { id: appointmentId, fullName: `Тест Пациент ${appointmentId}`, phone: `99655500${appointmentId}`, telegram: false } })
+  server.use(
+    // С планом: у врача 2 — 3 пациента, по клинике — 12; оценку можно попросить у двух пациентов врача 1 и одного врача 2
+    http.get('*/api/comebacks/plans', ({ request }) => {
+      const doctor = new URL(request.url).searchParams.get('doctorId')
+      const n = doctor === '2' ? 3 : 12
+      return HttpResponse.json({ patients: [], total: n, totalSom: 0, allPatients: n, allSom: 0, days: 30, doctors: [], sent: 0 } satisfies Schemas['ComebacksPlanBoard'])
+    }),
+    http.get('*/api/appointments/review-asks', () => HttpResponse.json([ask(901, 1), ask(902, 1), ask(903, 2)] as Schemas['ReviewLinksCandidate'][])),
+  )
+  renderApp()
+  await screen.findByRole('group', { name: 'Ваши пациенты' })
+  await choose(screen.getByRole('button', { name: /^Чьи пациенты:/ }), 'Дастан Т.')
+  await screen.findByRole('group', { name: 'Пациенты врача: Дастан Т.' })
+  const cards = await screen.findByRole('list', { name: 'Что сделать сегодня' })
+  await waitFor(() => expect(within(cards).getByRole('button', { name: /^3 — с планом, не записались/ })).toBeInTheDocument())
+  await waitFor(() => expect(within(cards).getByRole('button', { name: /^1 — можно попросить оценку/ })).toBeInTheDocument())
+  await userEvent.click(within(cards).getByRole('button', { name: /Позвать/ }))
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/patients\/comeback/))
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Врач: Дастан/ })).toBeInTheDocument())
+})

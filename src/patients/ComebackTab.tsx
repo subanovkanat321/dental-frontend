@@ -24,6 +24,7 @@ import { talkItems } from '../schedule/contactItems'
 import { TaskDialog } from '../tasks/TaskDialog'
 import { usePatientTags } from '../tags/tags'
 import { CalmRow, RowMenu } from './CalmList'
+import { doctorPreset } from './doctorPreset'
 import { DroppedList } from './DroppedList'
 import { GroupCall, MessageProgress } from './GroupCall'
 import { GroupEditor } from './GroupEditor'
@@ -119,7 +120,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const filter: CardKey = picked ?? (planned > 0 ? 'PLAN' : 'ALL')
   // Отборы карточки «План есть»: врач (кто видит всю клинику), давно ли был, звали ли, остаток плана
   // Врач у «План есть» — по умолчанию вся клиника (руководитель видит, сколько стоит вернуть всем; врачу сервер и так даёт своих)
-  const [planDoctor, setPlanDoctor] = useState<number | null>(null)
+  const [planDoctor, setPlanDoctor] = useState<number | null>(() => doctorPreset() ?? null)
   // «📨 Отправлен» внутри «План есть» (2026-12-10: бывшая карточка «План отправлен») — только кому отправили план
   const [planSent, setPlanSent] = useState(false)
   const [limit, setLimit] = useState(PAGE)

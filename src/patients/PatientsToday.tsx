@@ -5,6 +5,9 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { isAssistant, seesAllMoney } from '../lib/roles'
 import { NavContext } from '../layout/useSection'
 import { TodayBar, TodaySummary, TodayTop, type TodayCard, type TodayStat } from '../layout/TodayTop'
+import { useReviewAsks } from '../schedule/reviewLinks'
+import { setDoctorPreset } from './doctorPreset'
+import { seesPlans, usePlanBoard } from './planWaiting'
 
 /**
  * Что из «Пациентов» сделать сегодня — в порядке срочности: ключ подраздела, значок, текст, кнопка. Числа — те же, что в
@@ -21,6 +24,9 @@ const CARDS: { key: string; icon: string; text: string; action: string }[] = [
   { key: 'comeback', icon: '💎', text: 'с планом, не записались', action: 'Позвать' },
   { key: 'ratings', icon: '⭐', text: 'можно попросить оценку', action: 'Попросить' },
 ]
+
+/** Карточки, которые считаются по выбранному врачу: подраздел откроется с ним же (doctorPreset). */
+const DOCTOR_CARDS = new Set(['comeback', 'ratings'])
 
 /**
  * Верх списка «Пациенты» (2026-12-10): сводка «Пациентов N · новых за месяц M · в боте X %» и ряд дел одним нажатием.
@@ -44,13 +50,21 @@ export function PatientsToday({ me, all, doctorId }: { me: Me; all: number | und
     enabled: seesAllMoney(me) && whole })
 
   const visible = new Set((nav?.subs('patients') ?? []).map((s) => s.key))
-  const counts = nav?.counts ?? {}
+  // Выбран врач — «с планом, не записались» и «можно попросить оценку» по нему (2026-12-13, владелец: «эти данные не
+  // относятся к врачу»): те же запросы, что числа в меню, но с врачом; остальные карточки — дела клиники, как в меню
+  const plans = usePlanBoard({ doctorId, limit: 0 }, !whole && seesPlans(me) && visible.has('comeback'))
+  const asks = useReviewAsks(!whole && visible.has('ratings'))
+  const counts: Record<string, number | undefined> = { ...(nav?.counts ?? {}) }
+  if (!whole) {
+    counts['patients/comeback'] = plans.data?.allPatients ?? 0
+    counts['patients/ratings'] = (asks.data ?? []).filter((a) => a.doctorId === doctorId).length
+  }
   // «Лист ожидания» в меню серым — «сколько ждут всего»; карточка — только когда есть кого позвать (красное)
   const loud = (key: string) => nav?.loud?.has(`patients/${key}`) ?? false
   const cards: TodayCard[] = CARDS
     .filter((c) => visible.has(c.key) && (counts[`patients/${c.key}`] ?? 0) > 0 && (c.key !== 'waitlist' || loud(c.key)))
     .map((c) => ({ ...c, count: counts[`patients/${c.key}`]!, loud: loud(c.key) && c.key !== 'comeback',
-      onClick: () => nav?.go('patients', c.key) }))
+      onClick: () => { setDoctorPreset(DOCTOR_CARDS.has(c.key) ? doctorId : null); nav?.go('patients', c.key) } }))
 
   const stats: TodayStat[] = []
   if (typeof all === 'number' && all > 0) stats.push({ label: 'пациентов', value: String(all) })

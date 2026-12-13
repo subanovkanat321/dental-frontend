@@ -32,7 +32,7 @@ export function ReviewAsksChip({ count, onOpen }: { count: number; onOpen: () =>
  * Список «Попросите оценку»: по кнопке у каждого — WhatsApp с текстом и ссылкой. Массовой отправки нет: каждое
  * сообщение уходит своим нажатием, как остальные WhatsApp-кнопки.
  */
-export function ReviewAsksDialog({ doctorName, onClose }: { doctorName: (id: number) => string; onClose: () => void }) {
+export function ReviewAsksDialog({ doctorName, doctorId, onClose }: { doctorName: (id: number) => string; doctorId?: number | null; onClose: () => void }) {
   const asks = useReviewAsks(true)
   const send = useSendReview()
   // Отправленные — остаются в списке с «✓», пока окно открыто (сервер их уже не вернёт)
@@ -44,7 +44,7 @@ export function ReviewAsksDialog({ doctorName, onClose }: { doctorName: (id: num
     box.current?.focus()
     return () => back?.focus?.()
   }, [])
-  const rows = [...(asks.data ?? []), ...sent.filter((s) => !asks.data?.some((a) => a.appointmentId === s.appointmentId))]
+  const rows = [...(asks.data ?? []).filter((a) => doctorId == null || a.doctorId === doctorId), ...sent.filter((s) => !asks.data?.some((a) => a.appointmentId === s.appointmentId))]
     .sort((x, y) => x.startAt.localeCompare(y.startAt))
   const done = new Set(sent.map((s) => s.appointmentId))
 
