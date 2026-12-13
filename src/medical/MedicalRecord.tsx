@@ -31,6 +31,8 @@ import { ToothFullscreen } from './ToothFullscreen'
 import { TeethViewSwitch, ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 import { useTeethView } from './teethView'
 import { ImplantFields, ProsthesesList, ProsthesisForm } from './FullArch'
+import { OrthoBlock } from './Ortho'
+import { orthoFromServices } from './ortho'
 import { hasImplantInfo, implantText, PRESETS, presetFromServices, PROSTHESIS_KINDS, prosthesisByTooth, type Implant, type ProsthesisKind } from './implants'
 import './toothChart.css'
 import { rowOpen } from '../lib/rowClick'
@@ -475,6 +477,11 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         </ul>
       )}
       <ProsthesesList patientId={patientId} list={prostheses.data} readOnly={readOnly} />
+      {/* Брекеты (V446): что стоит сейчас — дуга, лигатуры, пружины, резинки; в приёме с услугой «Брекеты…» — сразу открыт */}
+      {teeth != null && (
+        <OrthoBlock patientId={patientId} readOnly={readOnly} appointmentId={visit?.appointment.id}
+          hint={orthoFromServices([...(visit?.appointment.services ?? []).map((l) => l.name), visit?.appointment.serviceName ?? ''])} />
+      )}
       {full && teeth && <ToothFullscreen teeth={teeth} dentition={dentition} patientName={patientName} onClose={() => setFull(false)} />}
     </section>
   )

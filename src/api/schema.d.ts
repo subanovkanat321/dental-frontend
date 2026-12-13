@@ -4948,6 +4948,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/ortho/items/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remove_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/medical-extract": {
         parameters: {
             query?: never;
@@ -9732,6 +9764,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_21"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/notes": {
         parameters: {
             query?: never;
@@ -10331,7 +10379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10436,6 +10484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ortho/wire-sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["wireSizes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/opening-debts": {
         parameters: {
             query?: never;
@@ -10443,7 +10507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_22"];
+        get: operations["list_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10459,7 +10523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_23"];
+        get: operations["list_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10526,7 +10590,7 @@ export interface paths {
         get: operations["get_21"];
         put?: never;
         post?: never;
-        delete: operations["remove_3"];
+        delete: operations["remove_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10539,7 +10603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_24"];
+        get: operations["list_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11083,7 +11147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_25"];
+        get: operations["list_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11339,7 +11403,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_26"];
+        get: operations["list_27"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12036,7 +12100,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/news/{id}": {
+    "/api/patients/{patientId}/ortho/items/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12052,6 +12116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/news/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_29"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/members/{telegramId}": {
         parameters: {
             query?: never;
@@ -12062,7 +12142,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["remove_4"];
+        delete: operations["remove_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12110,7 +12190,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_29"];
+        delete: operations["delete_30"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12158,7 +12238,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_30"];
+        delete: operations["delete_31"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16670,6 +16750,63 @@ export interface components {
             /** Format: int32 */
             leftDebtSom: number;
         };
+        OrthoItemsPlace: {
+            /** @enum {string} */
+            kind: "WIRE" | "LIGATURE" | "SPRING" | "ELASTIC";
+            /** Format: date */
+            placedOn?: string;
+            jaws?: ("UPPER" | "LOWER")[];
+            /** @enum {string} */
+            shape?: "ROUND" | "RECT";
+            size?: string;
+            /** @enum {string} */
+            material?: "NITI" | "CU_NITI" | "SS" | "TMA";
+            /** @enum {string} */
+            variant?: "ELASTIC" | "METAL" | "SELF_LIGATING" | "OPEN" | "CLOSED" | "CLASS_II" | "CLASS_III" | "VERTICAL" | "TRIANGLE" | "CROSS";
+            detail?: string;
+            /** @enum {string} */
+            force?: "LIGHT" | "MEDIUM" | "HEAVY";
+            /** @enum {string} */
+            side?: "LEFT" | "RIGHT" | "BOTH";
+            note?: string;
+            /** Format: int64 */
+            appointmentId?: number;
+        };
+        OrthoItemsItem: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "WIRE" | "LIGATURE" | "SPRING" | "ELASTIC";
+            /** Format: date */
+            placedOn: string;
+            /** @enum {string} */
+            jaw?: "UPPER" | "LOWER";
+            /** @enum {string} */
+            shape?: "ROUND" | "RECT";
+            size?: string;
+            label?: string;
+            /** @enum {string} */
+            material?: "NITI" | "CU_NITI" | "SS" | "TMA";
+            /** @enum {string} */
+            variant?: "ELASTIC" | "METAL" | "SELF_LIGATING" | "OPEN" | "CLOSED" | "CLASS_II" | "CLASS_III" | "VERTICAL" | "TRIANGLE" | "CROSS";
+            detail?: string;
+            /** @enum {string} */
+            force?: "LIGHT" | "MEDIUM" | "HEAVY";
+            /** @enum {string} */
+            side?: "LEFT" | "RIGHT" | "BOTH";
+            note?: string;
+            /** Format: int64 */
+            appointmentId?: number;
+            doctorName?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            removedAt?: string;
+        };
+        OrthoItemsLog: {
+            items: components["schemas"]["OrthoItemsItem"][];
+            active: components["schemas"]["OrthoItemsItem"][];
+        };
         MedicalExtractControllerPeriod: {
             /** Format: date */
             from?: string;
@@ -21013,6 +21150,12 @@ export interface components {
             taskTitle: string;
             messageText: string;
             history: components["schemas"]["SegmentServiceActionSummary"][];
+        };
+        OrthoItemsWireSize: {
+            size: string;
+            label: string;
+            /** @enum {string} */
+            shape: "ROUND" | "RECT";
         };
         OpeningDebtsView: {
             /** Format: int64 */
@@ -32867,6 +33010,55 @@ export interface operations {
             };
         };
     };
+    place: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrthoItemsPlace"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoItemsLog"];
+                };
+            };
+        };
+    };
+    remove_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoItemsLog"];
+                };
+            };
+        };
+    };
     extract: {
         parameters: {
             query?: never;
@@ -40931,6 +41123,28 @@ export interface operations {
             };
         };
     };
+    list_21: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoItemsLog"];
+                };
+            };
+        };
+    };
     patientNotes: {
         parameters: {
             query?: never;
@@ -41777,7 +41991,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_22: {
         parameters: {
             query?: {
                 done?: boolean;
@@ -41935,7 +42149,27 @@ export interface operations {
             };
         };
     };
-    list_22: {
+    wireSizes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoItemsWireSize"][];
+                };
+            };
+        };
+    };
+    list_23: {
         parameters: {
             query?: {
                 patientId?: number;
@@ -41957,7 +42191,7 @@ export interface operations {
             };
         };
     };
-    list_23: {
+    list_24: {
         parameters: {
             query?: never;
             header?: never;
@@ -42057,7 +42291,7 @@ export interface operations {
             };
         };
     };
-    remove_3: {
+    remove_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -42075,7 +42309,7 @@ export interface operations {
             };
         };
     };
-    list_24: {
+    list_25: {
         parameters: {
             query?: {
                 before?: number;
@@ -42810,7 +43044,7 @@ export interface operations {
             };
         };
     };
-    list_25: {
+    list_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -43173,7 +43407,7 @@ export interface operations {
             };
         };
     };
-    list_26: {
+    list_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -44162,6 +44396,29 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                patientId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoItemsLog"];
+                };
+            };
+        };
+    };
+    delete_29: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 id: number;
             };
             cookie?: never;
@@ -44177,7 +44434,7 @@ export interface operations {
             };
         };
     };
-    remove_4: {
+    remove_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -44239,7 +44496,7 @@ export interface operations {
             };
         };
     };
-    delete_29: {
+    delete_30: {
         parameters: {
             query?: never;
             header?: never;
@@ -44299,7 +44556,7 @@ export interface operations {
             };
         };
     };
-    delete_30: {
+    delete_31: {
         parameters: {
             query?: never;
             header?: never;

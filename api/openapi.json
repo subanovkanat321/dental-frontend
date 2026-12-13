@@ -13094,6 +13094,78 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/items" : {
+      "post" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "place",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrthoItemsPlace"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoItemsLog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/ortho/items/{id}/remove" : {
+      "post" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "remove_3",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoItemsLog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/medical-extract" : {
       "post" : {
         "tags" : [ "medical-extract-controller" ],
@@ -23366,6 +23438,33 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho" : {
+      "get" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "list_21",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoItemsLog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/notes" : {
       "get" : {
         "tags" : [ "chart-controller" ],
@@ -24439,7 +24538,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -24668,10 +24767,31 @@
         }
       }
     },
+    "/api/ortho/wire-sizes" : {
+      "get" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "wireSizes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrthoItemsWireSize"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -24701,7 +24821,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24795,7 +24915,7 @@
       },
       "delete" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "remove_3",
+        "operationId" : "remove_4",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -24806,7 +24926,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -25760,7 +25880,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -26205,7 +26325,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_26",
+        "operationId" : "list_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27641,10 +27761,45 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/items/{id}" : {
+      "delete" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "delete_28",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoItemsLog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_28",
+        "operationId" : "delete_29",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27664,7 +27819,7 @@
     "/api/members/{telegramId}" : {
       "delete" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "remove_4",
+        "operationId" : "remove_5",
         "parameters" : [ {
           "name" : "telegramId",
           "in" : "path",
@@ -27733,7 +27888,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_29",
+        "operationId" : "delete_30",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27793,7 +27948,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_30",
+        "operationId" : "delete_31",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -39076,6 +39231,144 @@
         },
         "required" : [ "leftDebtSom" ]
       },
+      "OrthoItemsPlace" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WIRE", "LIGATURE", "SPRING", "ELASTIC" ]
+          },
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "jaws" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "UPPER", "LOWER" ]
+            }
+          },
+          "shape" : {
+            "type" : "string",
+            "enum" : [ "ROUND", "RECT" ]
+          },
+          "size" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string",
+            "enum" : [ "NITI", "CU_NITI", "SS", "TMA" ]
+          },
+          "variant" : {
+            "type" : "string",
+            "enum" : [ "ELASTIC", "METAL", "SELF_LIGATING", "OPEN", "CLOSED", "CLASS_II", "CLASS_III", "VERTICAL", "TRIANGLE", "CROSS" ]
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "force" : {
+            "type" : "string",
+            "enum" : [ "LIGHT", "MEDIUM", "HEAVY" ]
+          },
+          "side" : {
+            "type" : "string",
+            "enum" : [ "LEFT", "RIGHT", "BOTH" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "kind" ]
+      },
+      "OrthoItemsItem" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WIRE", "LIGATURE", "SPRING", "ELASTIC" ]
+          },
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "jaw" : {
+            "type" : "string",
+            "enum" : [ "UPPER", "LOWER" ]
+          },
+          "shape" : {
+            "type" : "string",
+            "enum" : [ "ROUND", "RECT" ]
+          },
+          "size" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string",
+            "enum" : [ "NITI", "CU_NITI", "SS", "TMA" ]
+          },
+          "variant" : {
+            "type" : "string",
+            "enum" : [ "ELASTIC", "METAL", "SELF_LIGATING", "OPEN", "CLOSED", "CLASS_II", "CLASS_III", "VERTICAL", "TRIANGLE", "CROSS" ]
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "force" : {
+            "type" : "string",
+            "enum" : [ "LIGHT", "MEDIUM", "HEAVY" ]
+          },
+          "side" : {
+            "type" : "string",
+            "enum" : [ "LEFT", "RIGHT", "BOTH" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "removedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "createdAt", "id", "kind", "placedOn" ]
+      },
+      "OrthoItemsLog" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoItemsItem"
+            }
+          },
+          "active" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoItemsItem"
+            }
+          }
+        },
+        "required" : [ "active", "items" ]
+      },
       "MedicalExtractControllerPeriod" : {
         "properties" : {
           "from" : {
@@ -50241,6 +50534,21 @@
           }
         },
         "required" : [ "history", "inBot", "messageText", "name", "optedOut", "patients", "taskTitle", "total" ]
+      },
+      "OrthoItemsWireSize" : {
+        "properties" : {
+          "size" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "shape" : {
+            "type" : "string",
+            "enum" : [ "ROUND", "RECT" ]
+          }
+        },
+        "required" : [ "label", "shape", "size" ]
       },
       "OpeningDebtsView" : {
         "properties" : {

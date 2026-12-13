@@ -1,0 +1,29 @@
+/* Брекеты (V446): «Сейчас», форма «Добавить», история. Цвета — токены (тёмная тема и «Цвет программы» — сами) */
+.ortho { display: grid; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); }
+.ortho h3 { margin: 0; font-size: 1rem; }
+.ortho h4 { margin: 4px 0 0; font-size: .9rem; color: var(--hint); font-weight: 600; }
+.ortho-open { justify-self: start; margin-top: 8px; }
+.ortho li[data-kind=WIRE] { --ortho: var(--accent); }
+.ortho li[data-kind=LIGATURE] { --ortho: var(--ico-patients); }
+.ortho li[data-kind=SPRING] { --ortho: var(--ico-stock); }
+.ortho li[data-kind=ELASTIC] { --ortho: var(--ico-clinic); }
+.ortho-icon {
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; font-weight: 700;
+  background: color-mix(in srgb, var(--ortho, var(--accent)) 16%, var(--card)); color: var(--ortho, var(--accent));
+}
+.ortho-now ul, .ortho-history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ortho-now li { display: flex; align-items: center; gap: 10px; }
+.ortho-now li.empty { opacity: .7; }
+.ortho-now-text { display: grid; flex: 1; min-width: 0; }
+.ortho-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.ortho-form { display: grid; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sunken); }
+.ortho-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ortho-sizes .source-chip { min-width: 52px; font-variant-numeric: tabular-nums; }
+.ortho-sizes .source-chip[data-next] { border-style: dashed; border-color: var(--accent); }
+.ortho-next { font-weight: 400; font-size: .78rem; color: var(--hint); }
+.ortho-repeat { justify-self: start; text-align: left; }
+.ortho-form-row { display: grid; grid-template-columns: minmax(140px, 180px) 1fr; gap: 8px; }
+@media (max-width: 420px) { .ortho-form-row { grid-template-columns: 1fr; } }
+.ortho-history li { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 8px; font-size: .92rem; }
+.ortho-history li.removed { color: var(--hint); }
+.ortho-date { font-variant-numeric: tabular-nums; color: var(--hint); }

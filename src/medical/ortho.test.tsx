@@ -1,0 +1,104 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import type { ReactNode } from 'react'
+
+import type { Schemas } from '../api/client'
+import { todayIn } from '../lib/time'
+import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
+import { ago, itemText, nextSize, orthoFromServices, type OrthoItem } from './ortho'
+import { OrthoBlock } from './Ortho'
+
+// Вымышленный пациент 7: брекеты (V446)
+
+function wrap(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
+const wire = (o: Partial<OrthoItem>): OrthoItem => ({
+  id: 1, kind: 'WIRE', placedOn: '2026-11-12', jaw: 'UPPER', shape: 'ROUND', size: '0.016', label: '16', material: 'NITI',
+  createdAt: '2026-11-12T05:00:00Z', doctorName: 'Врач Ортодонт', ...o,
+})
+
+const SIZES: Schemas['OrthoItemsWireSize'][] = [
+  { size: '0.014', label: '14', shape: 'ROUND' }, { size: '0.016', label: '16', shape: 'ROUND' },
+  { size: '0.018', label: '18', shape: 'ROUND' }, { size: '0.016x0.022', label: '16×22', shape: 'RECT' },
+]
+
+test('подписи: дуга, лигатуры, пружина, резинки; следующая дуга по порядку; сколько стоит', () => {
+  expect(itemText(wire({}))).toBe('16 круглая NiTi')
+  expect(itemText(wire({ shape: 'RECT', size: '0.019x0.025', label: '19×25', material: 'SS' }))).toBe('19×25 прямоугольная сталь')
+  expect(itemText(wire({ kind: 'LIGATURE', variant: 'ELASTIC', detail: 'синие', shape: undefined, size: undefined, label: undefined, material: undefined })))
+    .toBe('Эластичные лигатуры, синие')
+  expect(itemText(wire({ kind: 'SPRING', variant: 'OPEN', detail: '13–15', shape: undefined, size: undefined, label: undefined })))
+    .toBe('Открывающая пружина NiTi, 13–15')
+  expect(itemText(wire({ kind: 'ELASTIC', jaw: undefined, variant: 'CLASS_II', size: '3/16', label: '3/16', force: 'MEDIUM', side: 'BOTH',
+    detail: 'круглосуточно', shape: undefined, material: undefined }))).toBe('Резинки II класс 3/16″, средние, с двух сторон · круглосуточно')
+  expect(nextSize(SIZES, '0.016')?.label).toBe('18')
+  expect(nextSize(SIZES, '0.018')?.label).toBe('16×22')
+  expect(nextSize(SIZES, undefined)?.label).toBe('14')
+  expect(ago('2026-11-12', '2026-12-10')).toBe('4 нед. назад')
+  expect(orthoFromServices(['Замена дуги'])).toBe(true)
+  expect(orthoFromServices(['Установка брекет-системы'])).toBe(true)
+  expect(orthoFromServices(['Пломба'])).toBe(false)
+})
+
+test('без записей — кнопка; открыли — «Дуга»: следующая подсвечена, обе челюсти одним сохранением', async () => {
+  const user = userEvent.setup()
+  let body: unknown
+  server.use(
+    http.get('*/api/ortho/wire-sizes', () => HttpResponse.json(SIZES)),
+    http.post('*/api/patients/:id/ortho/items', async ({ request }) => {
+      body = await request.json()
+      const item = wire({ id: 9, placedOn: todayIn(), size: '0.014', label: '14' })
+      return HttpResponse.json({ items: [item, { ...item, id: 10, jaw: 'LOWER' }], active: [item, { ...item, id: 10, jaw: 'LOWER' }] } satisfies Schemas['OrthoItemsLog'])
+    }),
+  )
+  wrap(<OrthoBlock patientId={7} readOnly={false} hint={false} appointmentId={44} />)
+  await user.click(await screen.findByRole('button', { name: /Брекеты: дуги/ }))
+  await user.click(screen.getByRole('button', { name: '＋ Дуга' }))
+  const sizes = await screen.findByRole('group', { name: 'Размер дуги' })
+  // Ещё не ставили — подсвечена первая по порядку, она же выбрана
+  expect(await within(sizes).findByRole('button', { name: "14 — следующая", pressed: true })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  expect(body).toMatchObject({ kind: 'WIRE', jaws: ['UPPER', 'LOWER'], size: '0.014', appointmentId: 44 })
+  const now = await screen.findByLabelText('Сейчас стоит')
+  expect(within(now).getAllByText('14 круглая NiTi')).toHaveLength(2)
+})
+
+test('«Сейчас»: дуга на каждой челюсти и резинки; следующая — после последней; «Как в прошлый раз»; снять', async () => {
+  const user = userEvent.setup()
+  const upper = wire({ id: 3 })
+  const lower = wire({ id: 2, jaw: 'LOWER', size: '0.014', label: '14' })
+  const elastic = wire({ id: 4, kind: 'ELASTIC', jaw: undefined, variant: 'CLASS_II', size: '3/16', label: '3/16', shape: undefined, material: undefined })
+  let removed: string | undefined
+  server.use(
+    http.get('*/api/ortho/wire-sizes', () => HttpResponse.json(SIZES)),
+    http.get('*/api/patients/:id/ortho', () => HttpResponse.json({ items: [elastic, upper, lower], active: [elastic, upper, lower] } satisfies Schemas['OrthoItemsLog'])),
+    http.post('*/api/patients/:id/ortho/items/:item/remove', ({ params }) => {
+      removed = params.item as string
+      return HttpResponse.json({ items: [elastic, upper, lower], active: [upper, lower] } satisfies Schemas['OrthoItemsLog'])
+    }),
+  )
+  wrap(<OrthoBlock patientId={7} readOnly={false} hint={false} />)
+  const now = await screen.findByLabelText('Сейчас стоит')
+  expect(within(now).getByText('Дуга · верх')).toBeInTheDocument()
+  expect(within(now).getByText('16 круглая NiTi')).toBeInTheDocument()
+  expect(within(now).getByText('14 круглая NiTi')).toBeInTheDocument()
+  expect(within(now).getByText('Резинки II класс 3/16″')).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'История брекетов' }).children).toHaveLength(3)
+
+  await user.click(screen.getByRole('button', { name: '＋ Дуга' }))
+  await user.click(screen.getByRole('button', { name: 'Верхняя' }))
+  expect(await screen.findByRole('button', { name: "18 — следующая", pressed: true })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Как в прошлый раз: 16 круглая/ }))
+  expect(screen.getByRole('button', { name: '16', pressed: true })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Отмена' }))
+
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  await user.click(within(screen.getByLabelText('Сейчас стоит')).getAllByRole('button', { name: 'Снять' }).at(-1)!)
+  await waitForSlow(() => expect(removed).toBe('4'))
+})
