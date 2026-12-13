@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
+import { readQrFromImage } from './readQr'
 
 type Settings = Schemas['PayRequisitesBankQrSettings']
 
@@ -35,11 +36,43 @@ export function BankQrField({ doctorId }: { doctorId?: number }) {
       setLink('')
     },
   })
+  // Подсказка под полем: буфер не прочитался, QR на фото не нашли или прочитали
+  const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null)
+  const [reading, setReading] = useState(false)
+  const photo = useRef<HTMLInputElement>(null)
   const paste = async () => {
+    setNote(null)
     try {
-      setLink((await navigator.clipboard.readText()).trim())
+      const text = (await navigator.clipboard.readText()).trim()
+      if (text) {
+        save.reset()
+        setLink(text)
+      } else {
+        setNote({ text: 'В буфере нет ссылки. Если банк дал картинку QR — нажмите «📷 Фото QR» и выберите её.', bad: true })
+      }
     } catch {
-      // браузер не дал прочитать буфер — вставят сами (Ctrl+V)
+      // Telegram и iPhone часто не дают странице читать буфер — вставят сами или возьмут картинку QR
+      setNote({ text: 'Телефон не дал вставить кнопкой: нажмите на поле и удерживайте → «Вставить». Если банк дал картинку QR — «📷 Фото QR».', bad: true })
+    }
+  }
+  const fromPhoto = async (file: File | undefined) => {
+    if (!file) return
+    setNote(null)
+    setReading(true)
+    try {
+      const text = await readQrFromImage(file)
+      if (text) {
+        save.reset()
+        setLink(text)
+        setNote({ text: 'QR прочитан с картинки — проверьте и нажмите «Сохранить QR».', bad: false })
+      } else {
+        setNote({ text: 'На картинке не нашли QR. Сделайте скриншот, где QR крупно и целиком, и выберите его снова.', bad: true })
+      }
+    } catch {
+      setNote({ text: 'Картинка не открылась. Выберите скриншот QR (JPEG или PNG).', bad: true })
+    } finally {
+      setReading(false)
+      if (photo.current) photo.current.value = ''
     }
   }
   if (st.isPending) return <Loading />
@@ -61,14 +94,19 @@ export function BankQrField({ doctorId }: { doctorId?: number }) {
         <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(link) }}>
           <p className="hint small">Пациент сканирует QR в приложении любого банка — сумма приёма уже вписана, ошибиться нельзя. Нужна ссылка из QR
             вашего банка: в приложении банка откройте свой QR для приёма оплаты → «Поделиться» → скопируйте. Или наведите камеру
-            телефона на печатный QR у кассы и скопируйте ссылку.</p>
+            телефона на печатный QR у кассы и скопируйте ссылку. Банк дал картинку QR, а не ссылку — сохраните её (или сделайте
+            скриншот) и нажмите «📷 Фото QR»: Tish прочитает ссылку сам, картинка никуда не отправляется.</p>
           <label className="field"><span>Ссылка из QR банка</span>
             <textarea rows={3} maxLength={1000} spellCheck={false} autoComplete="off" placeholder="https://app.mbank.kg/qr/#000201…"
               value={link} onChange={(e) => { save.reset(); setLink(e.target.value) }} /></label>
+          {note && <p className={note.bad ? 'hint small tone-wait' : 'hint small tone-ok'} role="status">{note.text}</p>}
           {save.error && <p className="error" role="alert">{save.error.fieldErrors.bankQr ?? save.error.message}</p>}
           <div className="actions">
             <button type="submit" className="btn primary" disabled={save.isPending || !link.trim()}>Сохранить QR</button>
             <button type="button" className="btn" onClick={() => void paste()}>📋 Вставить</button>
+            <button type="button" className="btn" disabled={reading} onClick={() => photo.current?.click()}>{reading ? 'Читаем QR…' : '📷 Фото QR'}</button>
+            <input ref={photo} type="file" accept="image/*" hidden aria-label="Картинка QR из банка"
+              onChange={(e) => void fromPhoto(e.target.files?.[0])} />
             {has && <button type="button" className="link" onClick={() => setEditing(false)}>Отмена</button>}
           </div>
         </form>
