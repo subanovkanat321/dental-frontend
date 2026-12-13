@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
 
 import type { Schemas } from '../api/client'
+import { choose } from '../test/select'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { ImplantFields, ProsthesesList, ProsthesisForm } from './FullArch'
@@ -53,8 +54,9 @@ test('«Протез на имплантах»: схема All-on-4 — один
   // Временный по умолчанию; меняем на постоянный и вписываем материал
   await userEvent.click(within(screen.getByRole('group', { name: 'Вид протеза' })).getByRole('button', { name: 'Постоянный несъёмный' }))
   await userEvent.type(screen.getByLabelText('Материал'), 'Цирконий')
-  expect(screen.getByRole('button', { name: 'Зуб 14: опора — имплант' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('button', { name: 'Зуб 13: промежуточная часть' })).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('button', { name: 'Зуб 14: имплант, наклонный' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Зуб 13: понтик' })).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('button', { name: 'Зуб 17: пусто' })).toHaveAttribute('aria-pressed', 'false')
   await userEvent.click(screen.getByRole('button', { name: 'Поставить на карту' }))
   await waitForSlow(() => expect(done).toHaveBeenCalled())
   expect(sent!.kind).toBe('FIXED_PERMANENT')
@@ -81,10 +83,10 @@ test('открыли кнопкой под картой с услугой All-on
   expect(screen.getByRole('button', { name: 'All-on-4' })).toHaveAttribute('aria-pressed', 'true')
   // Нижняя по умолчанию (чаще всего): опоры 42/32 прямые, 44/34 наклонные
   expect(within(screen.getByRole('group', { name: 'Челюсть' })).getByRole('button', { name: 'Нижняя' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('button', { name: 'Зуб 44: опора — имплант' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Зуб 44: имплант, наклонный' })).toBeInTheDocument()
   await userEvent.click(within(screen.getByRole('group', { name: 'Челюсть' })).getByRole('button', { name: 'Верхняя' }))
   expect(screen.getByRole('button', { name: 'All-on-4' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('button', { name: 'Зуб 14: опора — имплант' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Зуб 14: имплант, наклонный' })).toBeInTheDocument()
 })
 
 test('свои опоры: меньше двух — «Поставить» неактивна; «В план» — этап на каждый имплант и этап протеза', async () => {
@@ -96,9 +98,9 @@ test('свои опоры: меньше двух — «Поставить» не
   }))
   wrap(<ProsthesisForm patientId={2} picked={[33, 34, 43, 44]} onDone={() => {}} onCancel={() => {}} />)
   await userEvent.click(within(screen.getByRole('group', { name: 'Вид протеза' })).getByRole('button', { name: 'Съёмный на имплантах' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Зуб 43: промежуточная часть' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 43: понтик' }))
   expect(screen.getByRole('button', { name: 'Поставить на карту' })).toBeDisabled()
-  await userEvent.click(screen.getByRole('button', { name: 'Зуб 33: промежуточная часть' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 33: понтик' }))
   expect(screen.getByRole('button', { name: 'Поставить на карту' })).toBeEnabled()
   await userEvent.click(screen.getByRole('button', { name: 'В план лечения' }))
   await waitForSlow(() => expect(titles).toHaveLength(3))
@@ -107,6 +109,55 @@ test('свои опоры: меньше двух — «Поставить» не
     '33: Установка импланта: прямой, локатор · нижняя челюсть, межподбородочная зона',
     '—: Съёмный протез на имплантах: 44–34',
   ])
+})
+
+test('схема: пусто → имплант (ряд дотягивается), имплант → понтик, понтик с краю → пусто; «Списком» — клетки', async () => {
+  let sent: Schemas['ProsthesesCreate'] | null = null
+  server.use(http.post('*/api/patients/2/prostheses', async ({ request }) => {
+    sent = (await request.json()) as Schemas['ProsthesesCreate']
+    return HttpResponse.json({ teeth: [], prostheses: [] } satisfies Schemas['ProsthesesPlaced'])
+  }))
+  wrap(<ProsthesisForm patientId={2} picked={[]} initialJaw="lower" onDone={() => {}} onCancel={() => {}} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 43: пусто' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 33: пусто' }))
+  // Между опорами — понтики
+  expect(screen.getByRole('button', { name: 'Зуб 41: понтик' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 34: пусто' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 34: имплант, прямой' }))
+  expect(screen.getByRole('button', { name: 'Зуб 34: понтик' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 34: понтик' }))
+  expect(screen.getByRole('button', { name: 'Зуб 34: пусто' })).toBeInTheDocument()
+  // Тот же выбор — клетками
+  await userEvent.click(within(screen.getByRole('group', { name: 'Как отмечать' })).getByRole('button', { name: 'Списком' }))
+  expect(screen.getByRole('button', { name: 'Зуб 43: опора — имплант' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Зуб 42: промежуточная часть' })).toBeInTheDocument()
+  await userEvent.click(within(screen.getByRole('group', { name: 'Как отмечать' })).getByRole('button', { name: 'Схема' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Поставить на карту' }))
+  await waitForSlow(() => expect(sent).not.toBeNull())
+  expect(sent!.teeth).toEqual([43, 42, 41, 31, 32, 33])
+  expect(sent!.implants!.map((i) => i.number)).toEqual([43, 33])
+})
+
+test('опоры строкой: «▸» раскрывает одну опору; «Для всех: сверху» — всем сразу', async () => {
+  let sent: Schemas['ProsthesesCreate'] | null = null
+  server.use(http.post('*/api/patients/2/prostheses', async ({ request }) => {
+    sent = (await request.json()) as Schemas['ProsthesesCreate']
+    return HttpResponse.json({ teeth: [], prostheses: [] } satisfies Schemas['ProsthesesPlaced'])
+  }))
+  wrap(<ProsthesisForm patientId={2} picked={[]} initialPreset="all-on-4" initialJaw="lower" onDone={() => {}} onCancel={() => {}} />)
+  const list = screen.getByRole('list', { name: 'Импланты-опоры' })
+  expect(within(list).getAllByRole('listitem')).toHaveLength(4)
+  // Подробности свёрнуты: селектов нет, пока не раскрыли
+  expect(screen.queryByLabelText('Вид импланта 44')).toBeNull()
+  const head = within(list).getByRole('button', { name: /^Имплант 44: наклонный, мультиюнит — изменить$/ })
+  await userEvent.click(head)
+  expect(head).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(within(screen.getByRole('group', { name: 'Наклон импланта 44' })).getByRole('button', { name: 'Прямой' }))
+  await choose(screen.getByLabelText('Что на всех имплантах'), 'Абатмент')
+  await userEvent.click(screen.getByRole('button', { name: 'Поставить на карту' }))
+  await waitForSlow(() => expect(sent).not.toBeNull())
+  expect(sent!.implants!.find((i) => i.number === 44)!.implant!.axis).toBe('STRAIGHT')
+  expect(sent!.implants!.every((i) => i.implant?.top === 'ABUTMENT')).toBe(true)
 })
 
 test('окно зуба: наклон, вид и кость импланта; скуловой — кость «скуловая» по умолчанию', async () => {

@@ -10,9 +10,28 @@ import {
   type Jaw, type Prosthesis, type ProsthesisKind, type SupportDraft,
 } from './implants'
 import './implants.css'
+import { ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 
 type Tooth = Schemas['ToothView']
 type Step = Schemas['TreatmentStepView']
+
+/** Как отмечать опоры: «Схема» — челюсть без зубов, «Списком» — клетки номеров. Помним до перезагрузки страницы. */
+type PickView = 'scheme' | 'list'
+let lastPickView: PickView = 'scheme'
+
+const SCHEME_TEXTS: ArchTexts = {
+  jaw: 'Челюсть', upper: 'Верхняя', lower: 'Нижняя', both: 'Обе', hint: 'Нажмите место на челюсти', right: 'ПРАВАЯ', left: 'ЛЕВАЯ',
+}
+
+/** Коротко об опоре для строки списка: «наклонный · мультиюнит · скуловая кость». Кость — только если не по номеру зуба. */
+function supportChips(s: SupportDraft): string[] {
+  return [
+    s.kind !== 'REGULAR' ? IMPLANT_KINDS[s.kind].toLowerCase() : '',
+    IMPLANT_AXES[s.axis].toLowerCase(),
+    s.top ? IMPLANT_TOPS[s.top].toLowerCase() : 'без абатмента',
+    s.site !== siteFor(s.number, s.kind) ? IMPLANT_SITES[s.site].toLowerCase() : '',
+  ].filter(Boolean)
+}
 
 function errorText(e: ApiError | null): string | null {
   return e ? Object.values(e.fieldErrors)[0] ?? e.message : null
@@ -117,6 +136,46 @@ export function ProsthesisForm({ patientId, picked, teeth, onDone, onCancel, ini
     setSupports(supports.some((s) => s.number === n) ? supports.filter((s) => s.number !== n) : [...supports, newSupport(n, kind)])
   }
   const edit = (n: number, patch: Partial<SupportDraft>) => setSupports(supports.map((s) => (s.number === n ? { ...s, ...patch } : s)))
+  const [view, setViewState] = useState<PickView>(lastPickView)
+  const setView = (v: PickView) => {
+    lastPickView = v
+    setViewState(v)
+  }
+  const [open, setOpen] = useState<number | null>(null)
+  /**
+   * Схема: место вне ряда — имплант (ряд дотягивается до него, между — понтики); имплант — понтик; понтик в середине — снова
+   * имплант, понтик с краю ряда — пусто (ряд короче).
+   */
+  const tapSlot = (n: number) => {
+    setPreset(null)
+    if (supports.some((s) => s.number === n)) {
+      setSupports(supports.filter((s) => s.number !== n))
+      if (open === n) setOpen(null)
+      return
+    }
+    if (!row.includes(n)) {
+      setRow(span(jaw, [...row, n]))
+      setSupports([...supports, newSupport(n, kind)])
+      return
+    }
+    if (n === row[0] || n === row[row.length - 1]) {
+      setRow(row.filter((x) => x !== n))
+      return
+    }
+    setSupports([...supports, newSupport(n, kind)])
+  }
+  const slotInfo = (n: number): ArchInfo => {
+    const s = supports.find((x) => x.number === n)
+    const inRow = row.includes(n)
+    const prosthesis = inRow ? { id: 0, kind } : null
+    if (s) {
+      return {
+        state: 'IMPLANT', implant: { kind: s.kind, axis: s.axis, top: s.top || undefined, site: s.site }, prosthesis, pressed: true,
+        label: `Зуб ${n}: имплант, ${IMPLANT_AXES[s.axis].toLowerCase()}`,
+      }
+    }
+    return { state: 'MISSING', pontic: inRow, prosthesis, pressed: false, label: `Зуб ${n}: ${inRow ? 'понтик' : 'пусто'}` }
+  }
   const ordered = row.filter((n) => supports.some((s) => s.number === n)).map((n) => supports.find((s) => s.number === n)!)
   const enough = kind === 'BRIDGE' || ordered.length >= 2
 
@@ -168,7 +227,7 @@ export function ProsthesisForm({ patientId, picked, teeth, onDone, onCancel, ini
         ))}
       </div>
       <p className="hint small">
-        {preset ? PRESETS.find((p) => p.key === preset)!.hint + '. ' : 'Нажмите зубы-опоры ниже — или выберите схему. '}
+        {preset ? PRESETS.find((p) => p.key === preset)!.hint + '. ' : 'Отметьте импланты на челюсти ниже — или выберите схему. '}
         Схема — подсказка: точную решает хирург по КТ.
       </p>
       <div className="segments wrap" role="group" aria-label="Вид протеза">
@@ -176,45 +235,96 @@ export function ProsthesisForm({ patientId, picked, teeth, onDone, onCancel, ini
           <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{PROSTHESIS_KINDS[k][0]}</button>
         ))}
       </div>
-      <div className="prosthesis-row" role="group" aria-label={`Зубы протеза ${row[0] ?? ''}–${row[row.length - 1] ?? ''}: нажмите опоры`}>
-        {row.map((n) => {
-          const on = supports.some((s) => s.number === n)
-          return (
-            <button key={n} type="button" className={`prosthesis-tooth${on ? ' support' : ''}`} aria-pressed={on} onClick={() => toggle(n)}
-              aria-label={`Зуб ${n}: ${on ? 'опора — имплант' : 'промежуточная часть'}`}>
-              <span className="num">{n}</span>
-              <span aria-hidden="true" className="prosthesis-tooth-mark">{on ? '🔩' : 'П'}</span>
-            </button>
-          )
-        })}
+      <div className="segments" role="group" aria-label="Как отмечать">
+        <button type="button" aria-pressed={view === 'scheme'} onClick={() => setView('scheme')}>Схема</button>
+        <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>Списком</button>
       </div>
-      <p className="hint small">🔩 — опора (имплант), П — понтик (промежуточная часть: зуб будет отмечен удалённым{kind === 'BRIDGE' ? ', коронки остаются опорами' : ''}).</p>
+      {view === 'scheme' ? (
+        <div className="prosthesis-scheme" data-prosthesis={kind}>
+          <ToothArch schematic jawLock={jaw} picked={[]} multi={false} onTap={tapSlot} info={slotInfo} texts={SCHEME_TEXTS} swipe={false} />
+          <p className="hint small">
+            Винт — имплант-опора, пунктир — понтик (зуб будет отмечен удалённым{kind === 'BRIDGE' ? ', коронки остаются опорами' : ''}),
+            полоса — протез. Понтик с краю, нажатый ещё раз, — пусто.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="prosthesis-row" role="group" aria-label={`Зубы протеза ${row[0] ?? ''}–${row[row.length - 1] ?? ''}: нажмите опоры`}>
+            {row.map((n) => {
+              const on = supports.some((s) => s.number === n)
+              return (
+                <button key={n} type="button" className={`prosthesis-tooth${on ? ' support' : ''}`} aria-pressed={on} onClick={() => toggle(n)}
+                  aria-label={`Зуб ${n}: ${on ? 'опора — имплант' : 'промежуточная часть'}`}>
+                  <span className="num">{n}</span>
+                  <span aria-hidden="true" className="prosthesis-tooth-mark">{on ? '🔩' : 'П'}</span>
+                </button>
+              )
+            })}
+          </div>
+          {row.length === 0 && <p className="hint small" role="status">Зубов пока нет — выберите схему выше или отметьте на «Схеме».</p>}
+          <p className="hint small">🔩 — опора (имплант), П — понтик (промежуточная часть: зуб будет отмечен удалённым{kind === 'BRIDGE' ? ', коронки остаются опорами' : ''}).</p>
+        </>
+      )}
       {ordered.length > 0 && (
-        <ul className="support-list" aria-label="Импланты-опоры">
-          {ordered.map((s) => (
-            <li key={s.number}>
-              <b className="num">{s.number}</b>
-              <div className="segments" role="group" aria-label={`Наклон импланта ${s.number}`}>
-                {(Object.keys(IMPLANT_AXES) as ImplantAxis[]).map((a) => (
-                  <button key={a} type="button" aria-pressed={s.axis === a} onClick={() => edit(s.number, { axis: a })}>{IMPLANT_AXES[a]}</button>
-                ))}
-              </div>
-              <Select aria-label={`Вид импланта ${s.number}`} value={s.kind} onChange={(e) => {
-                const k = e.target.value as ImplantKind
-                edit(s.number, { kind: k, site: siteFor(s.number, k) })
-              }}>
-                {(Object.keys(IMPLANT_KINDS) as ImplantKind[]).map((k) => <option key={k} value={k}>{IMPLANT_KINDS[k]}</option>)}
-              </Select>
-              <Select aria-label={`Кость импланта ${s.number}`} value={s.site} onChange={(e) => edit(s.number, { site: e.target.value as ImplantSite })}>
-                {(Object.keys(IMPLANT_SITES) as ImplantSite[]).map((k) => <option key={k} value={k}>{IMPLANT_SITES[k]}</option>)}
-              </Select>
-              <Select aria-label={`Что на импланте ${s.number}`} value={s.top} onChange={(e) => edit(s.number, { top: e.target.value as ImplantTop | '' })}>
+        <div className="support-block">
+          {ordered.length > 1 && (
+            <label className="support-all"><span>Для всех: сверху</span>
+              <Select aria-label="Что на всех имплантах" value={ordered.every((s) => s.top === ordered[0]!.top) ? ordered[0]!.top : 'mixed'}
+                onChange={(e) => {
+                  if (e.target.value === 'mixed') return
+                  const top = e.target.value as ImplantTop | ''
+                  setSupports(supports.map((s) => ({ ...s, top })))
+                }}>
+                <option value="mixed" disabled>Разное</option>
                 <option value="">Ничего</option>
                 {(Object.keys(IMPLANT_TOPS) as ImplantTop[]).map((k) => <option key={k} value={k}>{IMPLANT_TOPS[k]}</option>)}
               </Select>
-            </li>
-          ))}
-        </ul>
+            </label>
+          )}
+          <ul className="support-list" aria-label="Импланты-опоры">
+            {ordered.map((s) => {
+              const expanded = open === s.number
+              return (
+                <li key={s.number} className={expanded ? 'open' : undefined}>
+                  <button type="button" className="support-head" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.number)}
+                    aria-label={`Имплант ${s.number}: ${supportChips(s).join(', ')} — ${expanded ? 'свернуть' : 'изменить'}`}>
+                    <b className="num">{s.number}</b>
+                    <span className="support-chips">{supportChips(s).map((c) => <span key={c} className="support-chip">{c}</span>)}</span>
+                    <span className="support-caret" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+                  </button>
+                  {expanded && (
+                    <div className="support-edit">
+                      <div className="segments" role="group" aria-label={`Наклон импланта ${s.number}`}>
+                        {(Object.keys(IMPLANT_AXES) as ImplantAxis[]).map((a) => (
+                          <button key={a} type="button" aria-pressed={s.axis === a} onClick={() => edit(s.number, { axis: a })}>{IMPLANT_AXES[a]}</button>
+                        ))}
+                      </div>
+                      <label className="field"><span>Вид</span>
+                        <Select aria-label={`Вид импланта ${s.number}`} value={s.kind} onChange={(e) => {
+                          const k = e.target.value as ImplantKind
+                          edit(s.number, { kind: k, site: siteFor(s.number, k) })
+                        }}>
+                          {(Object.keys(IMPLANT_KINDS) as ImplantKind[]).map((k) => <option key={k} value={k}>{IMPLANT_KINDS[k]}</option>)}
+                        </Select>
+                      </label>
+                      <label className="field"><span>Сверху</span>
+                        <Select aria-label={`Что на импланте ${s.number}`} value={s.top} onChange={(e) => edit(s.number, { top: e.target.value as ImplantTop | '' })}>
+                          <option value="">Ничего</option>
+                          {(Object.keys(IMPLANT_TOPS) as ImplantTop[]).map((k) => <option key={k} value={k}>{IMPLANT_TOPS[k]}</option>)}
+                        </Select>
+                      </label>
+                      <label className="field support-site"><span>Где стоит (кость)</span>
+                        <Select aria-label={`Кость импланта ${s.number}`} value={s.site} onChange={(e) => edit(s.number, { site: e.target.value as ImplantSite })}>
+                          {(Object.keys(IMPLANT_SITES) as ImplantSite[]).map((k) => <option key={k} value={k}>{IMPLANT_SITES[k]}</option>)}
+                        </Select>
+                      </label>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
       <div className="prosthesis-extra">
         <label className="check"><input type="checkbox" checked={bar} onChange={(e) => setBar(e.target.checked)} /> На балке</label>

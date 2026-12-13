@@ -51,6 +51,8 @@ export type ArchInfo = {
   prosthesis?: { id: number; kind: ProsthesisKind } | null
   /** зуб — промежуточная часть протеза (понтик): пунктирная коронка */
   pontic?: boolean
+  /** своё «нажато» для диктора (форма протеза: опора — да, остальное — нет); нет — по выбору */
+  pressed?: boolean
 }
 
 export type ArchJawView = 'upper' | 'lower' | 'both'
@@ -96,9 +98,10 @@ function wide(): boolean {
  * @param texts подписи (план пациента — ru/ky); нет — по-русски
  * @param swipe можно ли выбирать проведением пальца (план лечения: включается кнопкой, иначе палец листает страницу — как в медкарте)
  * @param quickExtra свой чип последним в строке «Быстро:» (план лечения — «☐ Провести по нескольким»)
+ * @param jawLock только эта челюсть, без переключателя (форма «Протез на имплантах» — челюсть выбирают в ней)
  */
 export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active, multi, onTap, onSweep, schematic = false,
-  jawLabels = ['Верхняя челюсть', 'Нижняя челюсть'], initialJaw, texts = RU_TEXTS, swipe = true, quickExtra }: {
+  jawLabels = ['Верхняя челюсть', 'Нижняя челюсть'], initialJaw, texts = RU_TEXTS, swipe = true, quickExtra, jawLock }: {
   dentition?: Dentition
   teeth?: readonly Charted[]
   info: (n: number) => ArchInfo
@@ -113,9 +116,11 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
   texts?: ArchTexts
   swipe?: boolean
   quickExtra?: ReactNode
+  jawLock?: 'upper' | 'lower'
 }) {
   const dragOn = Boolean(onSweep && multi && swipe)
-  const [jaw, setJaw] = useState<Jaw>(() => initialJaw ?? (wide() ? 'both' : 'upper'))
+  const [chosenJaw, setJaw] = useState<Jaw>(() => initialJaw ?? (wide() ? 'both' : 'upper'))
+  const jaw: Jaw = jawLock ?? chosenJaw
   const row = (numbers: number[]) => numbers.map((n) => toothAt(n, dentition, teeth)).filter((n): n is number => n != null)
   const upperRow = row(UPPER_ROW)
   const lowerRow = row(LOWER_ROW)
@@ -261,11 +266,13 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
 
   return (
     <div className="tooth-arch" data-jaw={jaw} data-dentition={dentition}>
-      <div className="segments arch-jaws" role="group" aria-label={texts.jaw}>
-        <button type="button" aria-pressed={jaw === 'upper'} onClick={() => setJaw('upper')}>{texts.upper}</button>
-        <button type="button" aria-pressed={jaw === 'lower'} onClick={() => setJaw('lower')}>{texts.lower}</button>
-        <button type="button" aria-pressed={jaw === 'both'} onClick={() => setJaw('both')}>{texts.both}</button>
-      </div>
+      {!jawLock && (
+        <div className="segments arch-jaws" role="group" aria-label={texts.jaw}>
+          <button type="button" aria-pressed={jaw === 'upper'} onClick={() => setJaw('upper')}>{texts.upper}</button>
+          <button type="button" aria-pressed={jaw === 'lower'} onClick={() => setJaw('lower')}>{texts.lower}</button>
+          <button type="button" aria-pressed={jaw === 'both'} onClick={() => setJaw('both')}>{texts.both}</button>
+        </div>
+      )}
       <svg className="arch-svg" viewBox={`${vx} 0 ${vw} ${vh}`} data-photo={photo || undefined} data-drag={dragOn || undefined}
         onPointerMove={dragOn ? onMove : undefined} onPointerUp={dragOn ? onUp : undefined} onPointerCancel={dragOn ? onUp : undefined}
         onPointerLeave={dragOn ? onUp : undefined}>
@@ -320,7 +327,7 @@ function JawView({ jaw, dy, label, texts, drag, photo, info, isPicked, active, m
         const picked = isPicked(t.n)
         return (
           <ArchToothView key={t.n} t={t} info={i} picked={picked} active={active === t.n} photo={photo}
-            pressed={multi ? picked : active !== undefined ? active === t.n : undefined} tabbable={tabStop === t.n}
+            pressed={i.pressed ?? (multi ? picked : active !== undefined ? active === t.n : undefined)} tabbable={tabStop === t.n}
             setRef={(el) => setRef(t.n, el)}
             onClick={() => onTap(t.n)} onPointerDown={onDown(t.n)} onKeyDown={onKey(t.n)} onFocus={() => onFocus(t.n)} />
         )
