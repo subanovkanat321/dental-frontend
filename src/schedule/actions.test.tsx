@@ -349,7 +349,12 @@ test('новая запись: у врача выбраны услуги — т�
   // Обратно к врачу 2: «Чистку» он не оказывает — её нет, выбор снят
   await pickDoctorChip(panel, 'Дастан Т.')
   expect(servicesChosen(panel)).toHaveTextContent('Выберите услугу…')
+  // Не молча: почему снята и кто её делает
+  expect(within(panel).getByRole('alert')).toHaveTextContent(/^Дастан.* не делает услугу «Чистка» — снята\. Делает: Айгерим/)
   expect((await serviceOptionsShown(panel)).join('|')).not.toContain('Чистка')
+  // Выбрали другую — подсказка ушла
+  await pickService(panel, 'Удаление зуба')
+  expect(within(panel).queryByText(/не делает услугу/)).not.toBeInTheDocument()
 })
 
 test('новая запись: услуги не из прайса (скрытые) не предлагаются — ни в «Частых», ни в разделах', async () => {

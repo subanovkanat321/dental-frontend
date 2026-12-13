@@ -195,6 +195,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   const freeDays = useFreeDays(doctorId, calMonth, duration)
   // Несколько услуг на запись (шаг 5А): первая — главная; serviceId — она (подстановки этапа плана, «Записать снова»)
   const [serviceIds, setServiceIds] = useState<number[]>(slot.serviceId != null ? [slot.serviceId] : [])
+  // Сменили врача, а он не делает выбранную услугу — она снята; почему — пишем под полем «Услуга»
+  const [droppedNote, setDroppedNote] = useState<string | null>(null)
   // Карточки плана, выбранные к услугам: «Лечение кариеса · зубы 16, 26» — строка × 2
   const [planPicks, setPlanPicks] = useState<PlanPick[]>([])
   const serviceId: number | '' = serviceIds[0] ?? ''
@@ -569,9 +571,16 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   const durationField = <DurationField value={duration} onChange={(d) => { touch('duration'); setDuration(d) }} />
   // Услуги выбранного врача (выбраны у него — только они, иначе все услуги клиники)
   const activeServices = servicesOfDoctor(services.data ?? [], me.doctorServices, doctorId)
-  // Врач сменился (и нажатием в другую колонку), а выбранную услугу он не оказывает — снять выбор
+  // Врач сменился (и нажатием в другую колонку), а выбранную услугу он не оказывает — снять выбор и сказать об этом
+  // (2026-12-13, владелец: «услуга просто сбрасывается — покажи, что врач её не делает»), с теми, кто делает
   if (services.data && serviceIds.some((id) => !activeServices.some((sv) => sv.id === id))) {
+    const dropped = serviceIds.filter((id) => !activeServices.some((sv) => sv.id === id))
+    const names = dropped.map((id) => services.data.find((sv) => sv.id === id)?.name).filter(Boolean)
+    const who = doctors.find((d) => d.id === doctorId)?.fullName ?? 'Этот врач'
+    const can = doctors.filter((d) => d.id !== doctorId && dropped.every((id) => servicesOfDoctor(services.data, me.doctorServices, d.id).some((sv) => sv.id === id)))
     setServiceIds(serviceIds.filter((id) => activeServices.some((sv) => sv.id === id)))
+    setDroppedNote(`${who} не делает ${names.length > 1 ? 'услуги' : 'услугу'} ${names.map((n) => `«${n}»`).join(', ')} — снята.`
+      + (can.length ? ` Делает: ${can.map((d) => d.fullName).join(', ')}.` : ' Выберите другую услугу.'))
   }
   const picked = serviceIds.map((id) => activeServices.find((sv) => sv.id === id)).filter((sv): sv is Service => sv != null)
   // Карточки плана — только у выбранных услуг (врач сменился и услугу снял — её карточки не в счёт)
@@ -617,6 +626,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   // Услуги — одним полем с поиском (ServicePicker, 2026-11-20): несколько — чипами с ✕ и «＋ Ещё услуга…»
   const pickServices = (next: number[], picks: PlanPick[] = activePicks) => {
     touch('service')
+    setDroppedNote(null)
     const added = next.length > serviceIds.length
     const kept = picks.filter((p) => next.includes(p.serviceId))
     setServiceIds(next)
@@ -859,6 +869,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
             )}
             <ServicePicker multiple aria-label="Услуга" services={activeServices} values={serviceIds} prices={!isAssistant(me)}
               placeholder={planGroups.groups.length > 0 ? 'Или другая услуга…' : 'Выберите услугу…'} onChange={pickServices} />
+            {droppedNote && <p className="notice tone-bad small service-dropped" role="alert">{droppedNote}</p>}
             {(picked.length > 1 || picked.some((sv) => qtyOf(sv.id) > 1)) && (
               <span className="hint small" data-testid="services-sum">
                 {picked.length > 1 ? `${picked.length} услуги` : `${picked[0]!.name} × ${qtyOf(picked[0]!.id)}`} · {durationText(byServices)}
