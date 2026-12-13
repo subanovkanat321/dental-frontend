@@ -63,8 +63,9 @@ test('шаг 1: поиск от 3 букв — клиники из 2ГИС; вы
   const { queries, sent } = backend()
   const user = userEvent.setup()
   show()
-  // Формы ещё нет — сначала поиск; меньше 3 букв — не ищем
-  expect(screen.queryByRole('form', { name: 'Регистрация клиники' })).not.toBeInTheDocument()
+  // Поиск сверху, пустая форма сразу под ним (2026-12-13); меньше 3 букв — не ищем
+  expect(await screen.findByRole('form', { name: 'Регистрация клиники' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /заполнить вручную/ })).not.toBeInTheDocument()
   await search(user, 'де')
   expect(screen.getByText('Введите хотя бы 3 буквы — покажем клиники из 2ГИС')).toBeInTheDocument()
 
@@ -92,7 +93,7 @@ test('шаг 1: поиск от 3 букв — клиники из 2ГИС; вы
   expect(Object.keys(sent[0]!)).not.toContain('link')
 })
 
-test('«Не моя клиника» — снова поиск; «Моей клиники нет» — пустая форма без номера лида', async () => {
+test('«Не моя клиника» — снова поиск; не нашли — пустая форма под поиском, без номера лида', async () => {
   const { sent } = backend()
   const user = userEvent.setup()
   show()
@@ -100,12 +101,11 @@ test('«Не моя клиника» — снова поиск; «Моей кл�
   await user.click(within(await screen.findByRole('list', { name: 'Найденные клиники' })).getByRole('button', { name: /Стоматология Дентал Тест/ }))
   await user.click(await screen.findByRole('button', { name: 'Не моя клиника' }))
   expect(await screen.findByRole('region', { name: 'Найдите свою клинику' })).toBeInTheDocument()
-  expect(screen.queryByRole('form', { name: 'Регистрация клиники' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('note', { name: 'Ваша клиника' })).not.toBeInTheDocument()
 
   // Ничего не нашли — подсказка и ручное заполнение
   await search(user, 'нет такой')
   expect(await screen.findByText(/Не нашли «нет такой»/)).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Моей клиники нет — заполнить вручную' }))
   const form = await screen.findByRole('form', { name: 'Регистрация клиники' })
   expect(within(form).getByRole('textbox', { name: 'Название клиники' })).toHaveValue('')
   expect(within(form).queryByRole('textbox', { name: 'Адрес' })).not.toBeInTheDocument()
@@ -172,7 +172,7 @@ describe('личная ссылка из сообщения клинике: /sta
     show()
     await user.click(await screen.findByRole('button', { name: 'Не моя клиника' }))
     expect(await screen.findByRole('region', { name: 'Найдите свою клинику' })).toBeInTheDocument()
-    expect(screen.queryByRole('form', { name: 'Регистрация клиники' })).not.toBeInTheDocument()
+    expect(within(await screen.findByRole('form', { name: 'Регистрация клиники' })).getByRole('textbox', { name: 'Название клиники' })).toHaveValue('')
   })
 
   test('код не найден (404) — обычный поиск, адрес чистый', async () => {
@@ -182,7 +182,7 @@ describe('личная ссылка из сообщения клинике: /sta
     show()
     expect(await screen.findByRole('region', { name: 'Найдите свою клинику' })).toBeInTheDocument()
     expect(tokens).toEqual([TOKEN])
-    expect(screen.queryByRole('form', { name: 'Регистрация клиники' })).not.toBeInTheDocument()
+    expect(within(await screen.findByRole('form', { name: 'Регистрация клиники' })).getByRole('textbox', { name: 'Название клиники' })).toHaveValue('')
     expect(window.location.pathname + window.location.search).toBe('/start')
   })
 

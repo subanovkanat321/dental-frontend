@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { expect } from 'vitest'
 
-/** /start: шаг 1 «Найдите свою клинику» → «Моей клиники нет — заполнить вручную» → форма регистрации. */
+/** /start: форма регистрации видна сразу, под поиском «Найдите свою клинику» — не нашли, заполняют вручную. */
 export async function manualForm(): Promise<HTMLElement> {
-  await userEvent.click(await screen.findByRole('button', { name: 'Моей клиники нет — заполнить вручную' }))
+  expect(await screen.findByText('Не нашли свою клинику — заполните вручную ниже')).toBeInTheDocument()
   return screen.findByRole('form', { name: 'Регистрация клиники' })
 }

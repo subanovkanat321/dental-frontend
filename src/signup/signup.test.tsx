@@ -89,9 +89,10 @@ test('/start открывается без входа — форма регис�
   server.use(http.get('*/api/patient/me', () => HttpResponse.json({ detail: 'Войдите' }, { status: 401 })))
   window.history.replaceState(null, '', '/start')
   renderApp()
-  expect(await screen.findByRole('heading', { name: 'Подключить Tish бесплатно' })).toBeInTheDocument()
-  // Оффер — «Регистрация клиники», как на /go, /join и /about; срок не обещаем
-  expect(screen.getByText(/Tish бесплатный: всё приложение, без оплаты, пробного срока/)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Подключить Tish' })).toBeInTheDocument()
+  // Без «бесплатно» и сроков (2026-12-13, владелец): только «за пару минут»
+  expect(screen.getByText('Клиника — за пару минут, без заявки и звонка.')).toBeInTheDocument()
+  expect(screen.queryByText(/бесплатн/)).not.toBeInTheDocument()
   expect(screen.queryByText(/дней|месяц/)).not.toBeInTheDocument()
   // Выбора «частный врач / клиника» и галочки «тоже веду приём» нет: кто регистрируется — руководитель и врач
   const form = await manualForm()

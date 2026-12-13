@@ -104,7 +104,7 @@ export function SignupPage({ onDone = () => window.location.assign('/'), userAge
   const [urlCity] = useState(() => signupCityFromUrl())
   /** С этого устройства недавно отправляли код на почту, а шаг не восстановился — подсказка над формой. */
 
-  useEffect(() => { document.title = 'Подключить Tish бесплатно' }, [])
+  useEffect(() => { document.title = 'Подключить Tish' }, [])
 
   // Пришли по ссылке-приглашению другой клиники (/join?ref=… → /start?ref=…): код уходит с формой, сверху — кто пригласил
   const [ref] = useState(() => refFromUrl())
@@ -328,20 +328,19 @@ export function SignupPage({ onDone = () => window.location.assign('/'), userAge
     const toSearch = () => { setError(null); setPick({ kind: 'search' }) }
     formBody = (
       <div className="signup-step" hidden={step.kind !== 'form'}>
-        <h1>Подключить Tish бесплатно</h1>
+        <h1>Подключить Tish</h1>
         {inApp && <InAppHint app={inApp.app} os={inApp.os} />}
         {invite.data && (
           <p className="tone-ok signup-invite" role="note">🎁 Вас пригласила клиника «{invite.data.clinicName}»</p>
         )}
-        <p className="hint">Tish бесплатный: всё приложение, без оплаты, пробного срока и ограничений. Клиника — за пару минут, без заявки и звонка.</p>
+        <p className="hint">Клиника — за пару минут, без заявки и звонка.</p>
         {!w.telegram && !w.email && <p className="error" role="alert">Регистрация сейчас недоступна — напишите нам, подключим вручную.</p>}
         {pick.kind === 'search' && invitedPending && <p className="hint" role="status"><Spinner />Открываем вашу клинику…</p>}
         {pick.kind === 'search' && invitedInTish && (
           <p className="tone-ok" role="note">«{invitedInTish.name}» уже в Tish — попросите доступ у руководителя клиники или <a href="/login">войдите</a>.</p>
         )}
         {pick.kind === 'search' && !invitedPending && (
-          <ClinicSearch onPick={(found) => { setError(null); setPick({ kind: 'lead', lead: found }) }}
-            onManual={() => { setError(null); setPick({ kind: 'manual' }) }} />
+          <ClinicSearch onPick={(found) => { setError(null); setPick({ kind: 'lead', lead: found }) }} />
         )}
         {lead && (
           <div className="signup-picked" role="note" aria-label="Ваша клиника">
@@ -355,7 +354,8 @@ export function SignupPage({ onDone = () => window.location.assign('/'), userAge
         {pick.kind === 'manual' && (
           <button type="button" className="link signup-alt signup-back-search" onClick={toSearch}>← Найти свою клинику в списке</button>
         )}
-        {pick.kind !== 'search' && <form key={lead ? `lead-${lead.id}` : 'manual'} ref={formRef} className="form narrow invite-form signup-form" aria-label="Регистрация клиники"
+        {/* Форма видна сразу и под поиском (2026-12-13): не нашли клинику в 2ГИС — заполняют вручную, без лишней кнопки */}
+        {!(pick.kind === 'search' && (invitedPending || invitedInTish)) && <form key={lead ? `lead-${lead.id}` : 'manual'} ref={formRef} className="form narrow invite-form signup-form" aria-label="Регистрация клиники"
           onSubmit={(ev: FormEvent) => {
             ev.preventDefault()
             void start(emailMode || !w.telegram ? 'EMAIL' : 'TELEGRAM')
@@ -424,7 +424,7 @@ export function SignupPage({ onDone = () => window.location.assign('/'), userAge
       <div className="login-card">
         <div className="login-intro">
           <a href="/about" aria-label="О Tish"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="Тишка — талисман Tish" width={96} height={92} /></a>
-          <p className="login-lead">Tish бесплатный: онлайн-запись пациентов, расписание, медкарта, касса и склад. Клиника готова за 5 минут —
+          <p className="login-lead">Tish — онлайн-запись пациентов, расписание, медкарта, касса и склад. Клиника готова за 5 минут —
             с телефона или компьютера.</p>
           <a className="login-about" href="/about">Подробнее о Tish →</a>
         </div>
@@ -494,7 +494,7 @@ function cityOption(city?: string | null): string {
  * 300 мс после последней буквы. Уже подключённая — без кнопки, с «Уже в Tish — попросите доступ у руководителя клиники».
  * Поле — без value (как форма ниже: во встроенном браузере Instagram клавиатура не любит перерисовок поля).
  */
-function ClinicSearch({ onPick, onManual }: { onPick: (clinic: SignupClinic) => void; onManual: () => void }) {
+function ClinicSearch({ onPick }: { onPick: (clinic: SignupClinic) => void }) {
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
   useEffect(() => {
@@ -519,7 +519,7 @@ function ClinicSearch({ onPick, onManual }: { onPick: (clinic: SignupClinic) => 
         <p className="error" role="alert">{found.error instanceof ApiError ? found.error.message : 'Нет связи с сервером'}</p>
       )}
       {enough && found.isSuccess && list.length === 0 && (
-        <p className="hint" role="status">Не нашли «{query}». Попробуйте другое слово или заполните вручную.</p>
+        <p className="hint" role="status">Не нашли «{query}». Попробуйте другое слово или заполните форму ниже.</p>
       )}
       {list.length > 0 && (
         <ul className="signup-clinics" aria-label="Найденные клиники">
@@ -544,7 +544,7 @@ function ClinicSearch({ onPick, onManual }: { onPick: (clinic: SignupClinic) => 
           })}
         </ul>
       )}
-      <button type="button" className="btn signup-manual" onClick={onManual}>Моей клиники нет — заполнить вручную</button>
+      <p className="hint small signup-manual">Не нашли свою клинику — заполните вручную ниже</p>
     </section>
   )
 }

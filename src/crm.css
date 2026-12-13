@@ -3592,7 +3592,7 @@ p.expense-owner { display: block; }
 .signup-page .signup-clinic-where { color: var(--hint); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .signup-page .signup-clinic.in-tish { opacity: .85; }
 .signup-page .signup-clinic-note { font-size: .875rem; }
-.signup-page .signup-manual { width: 100%; }
+.signup-page .signup-manual { margin: 8px 0 0; }
 /* Выбранная клиника над формой: название, адрес и «Не моя клиника» */
 .signup-page .signup-picked { display: grid; gap: 4px; width: 100%; padding: 12px; border-radius: var(--r-md); background: var(--accent-soft); text-align: left; }
 .signup-page .signup-picked .hint { margin: 0; }
