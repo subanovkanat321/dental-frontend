@@ -8,7 +8,7 @@ import type { Schemas } from '../api/client'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { ImplantFields, ProsthesesList, ProsthesisForm } from './FullArch'
-import { applyPreset, implantStepTitle, implantText, PRESETS, prosthesisText, siteFor, span } from './implants'
+import { applyPreset, implantStepTitle, implantText, presetFromServices, PRESETS, prosthesisText, siteFor, span } from './implants'
 import { ToothArch } from './ToothArch'
 
 // Вымышленный пациент 2: All-on-4 и протез на дугу (V442)
@@ -66,6 +66,25 @@ test('«Протез на имплантах»: схема All-on-4 — один
     { number: 22, implant: { kind: 'REGULAR', axis: 'STRAIGHT', top: 'MULTI_UNIT', site: 'MAXILLA_FRONT' } },
     { number: 24, implant: { kind: 'REGULAR', axis: 'TILTED', top: 'MULTI_UNIT', site: 'MAXILLA_SIDE' } },
   ])
+})
+
+test('услуга приёма → схема: «All-on-4 под ключ» — All-on-4, верх/низ из названия, скуловые — верх', () => {
+  expect(presetFromServices(['All-on-4 под ключ (одна челюсть)'])).toEqual({ preset: 'all-on-4', jaw: null })
+  expect(presetFromServices(['Профчистка', 'All-on-6, нижняя челюсть'])).toEqual({ preset: 'all-on-6', jaw: 'lower' })
+  expect(presetFromServices(['Скуловой имплант'])).toEqual({ preset: 'zygoma', jaw: 'upper' })
+  expect(presetFromServices(['Съёмный протез на балке'])).toEqual({ preset: 'overdenture', jaw: null })
+  expect(presetFromServices(['Установка импланта', ''])).toBeNull()
+})
+
+test('открыли кнопкой под картой с услугой All-on-4: схема уже выбрана, челюсть — переключателем, схема едет за ней', async () => {
+  wrap(<ProsthesisForm patientId={2} picked={[]} initialPreset="all-on-4" onDone={() => {}} onCancel={() => {}} />)
+  expect(screen.getByRole('button', { name: 'All-on-4' })).toHaveAttribute('aria-pressed', 'true')
+  // Нижняя по умолчанию (чаще всего): опоры 42/32 прямые, 44/34 наклонные
+  expect(within(screen.getByRole('group', { name: 'Челюсть' })).getByRole('button', { name: 'Нижняя' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Зуб 44: опора — имплант' })).toBeInTheDocument()
+  await userEvent.click(within(screen.getByRole('group', { name: 'Челюсть' })).getByRole('button', { name: 'Верхняя' }))
+  expect(screen.getByRole('button', { name: 'All-on-4' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Зуб 14: опора — имплант' })).toBeInTheDocument()
 })
 
 test('свои опоры: меньше двух — «Поставить» неактивна; «В план» — этап на каждый имплант и этап протеза', async () => {

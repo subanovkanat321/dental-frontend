@@ -68,26 +68,38 @@ export function ImplantFields({ number, value, onChange }: { number: number; val
  *
  * @param picked выбранные зубы — из них челюсть и ряд (сплошной: от первого до последнего)
  */
-export function ProsthesisForm({ patientId, picked, teeth, onDone, onCancel }: {
+export function ProsthesisForm({ patientId, picked, teeth, onDone, onCancel, initialPreset, initialJaw }: {
   patientId: number; picked: readonly number[]; teeth?: readonly Tooth[]; onDone: () => void; onCancel: () => void
+  /** Открыли кнопкой под картой из приёма с услугой «All-on-4…» — сразу эта схема (ключ PRESETS) и челюсть. */
+  initialPreset?: string | null; initialJaw?: Jaw | null
 }) {
   const client = useQueryClient()
   const jaws = [...new Set(picked.filter((n) => n < 50).map(jawOf))]
-  const [jaw, setJaw] = useState<Jaw>(jaws.length === 1 ? jaws[0]! : 'upper')
-  const [kind, setKind] = useState<ProsthesisKind>('FIXED_TEMPORARY')
+  const startJaw: Jaw = jaws.length === 1 ? jaws[0]! : initialJaw ?? (initialPreset === 'zygoma' ? 'upper' : 'lower')
+  const start = initialPreset && !picked.length ? PRESETS.find((p) => p.key === initialPreset && p.supports[startJaw].length > 0) : undefined
+  const [jaw, setJaw] = useState<Jaw>(startJaw)
+  const [kind, setKind] = useState<ProsthesisKind>(start?.kind ?? 'FIXED_TEMPORARY')
   const [bar, setBar] = useState(false)
   const [material, setMaterial] = useState('')
-  const [preset, setPreset] = useState<string | null>(null)
-  const [row, setRow] = useState<number[]>(() => span(jaw, picked.filter((n) => jawOf(n) === jaw)))
-  // Опоры по умолчанию — зубы ряда, которые уже имплант на карте (подробности — как на карте)
-  const [supports, setSupports] = useState<SupportDraft[]>(() => row.flatMap((n) => {
+  const [preset, setPreset] = useState<string | null>(start?.key ?? null)
+  const [row, setRow] = useState<number[]>(() => (start ? applyPreset(start, startJaw).teeth : span(jaw, picked.filter((n) => jawOf(n) === jaw))))
+  // Опоры по умолчанию — схема, если открыли с ней; иначе зубы ряда, которые уже имплант на карте
+  const [supports, setSupports] = useState<SupportDraft[]>(() => (start ? applyPreset(start, startJaw).supports : row.flatMap((n) => {
     const t = teeth?.find((x) => x.number === n)
     if (t?.state !== 'IMPLANT') return []
     const i = t.implant
     return [{ number: n, kind: i?.kind ?? 'REGULAR', axis: i?.axis ?? 'STRAIGHT', top: i?.top ?? 'MULTI_UNIT', site: i?.site ?? siteFor(n, i?.kind) }]
-  }))
+  })))
   const changeJaw = (j: Jaw) => {
     setJaw(j)
+    // Схема выбрана — та же схема на другой челюсти (если там она есть); иначе — ряд из выбранных зубов
+    const same = preset ? PRESETS.find((p) => p.key === preset && p.supports[j].length > 0) : undefined
+    if (same) {
+      const r = applyPreset(same, j)
+      setRow(r.teeth)
+      setSupports(r.supports)
+      return
+    }
     setPreset(null)
     setRow(span(j, picked.filter((n) => jawOf(n) === j)))
     setSupports([])
@@ -141,7 +153,8 @@ export function ProsthesisForm({ patientId, picked, teeth, onDone, onCancel }: {
   return (
     <section className="prosthesis-form" aria-label="Протез на имплантах">
       <h3>Протез на имплантах</h3>
-      {jaws.length > 1 && (
+      {/* Выбор челюсти: зубы с двух челюстей или ни одного (открыли кнопкой под картой) */}
+      {jaws.length !== 1 && (
         <div className="segments" role="group" aria-label="Челюсть">
           <button type="button" aria-pressed={jaw === 'upper'} onClick={() => changeJaw('upper')}>Верхняя</button>
           <button type="button" aria-pressed={jaw === 'lower'} onClick={() => changeJaw('lower')}>Нижняя</button>

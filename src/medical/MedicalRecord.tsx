@@ -31,7 +31,7 @@ import { ToothFullscreen } from './ToothFullscreen'
 import { TeethViewSwitch, ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 import { useTeethView } from './teethView'
 import { ImplantFields, ProsthesesList, ProsthesisForm } from './FullArch'
-import { hasImplantInfo, implantText, PROSTHESIS_KINDS, prosthesisByTooth, type Implant, type ProsthesisKind } from './implants'
+import { hasImplantInfo, implantText, PRESETS, presetFromServices, PROSTHESIS_KINDS, prosthesisByTooth, type Implant, type ProsthesisKind } from './implants'
 import './toothChart.css'
 import { rowOpen } from '../lib/rowClick'
 import { EmptyState } from '../layout/EmptyState'
@@ -214,6 +214,9 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   const [picked, setPicked] = useState<number[]>([])
   const open = picked.length === 1 ? picked[0]! : null
   const multi = picked.length > 1 && !readOnly
+  // Протез на имплантах кнопкой под картой; схема — по услугам приёма («All-on-4 под ключ» → All-on-4)
+  const [archForm, setArchForm] = useState(false)
+  const archHint = presetFromServices([...(visit?.appointment.services ?? []).map((l) => l.name), visit?.appointment.serviceName ?? ''])
   const cardRef = useRef<HTMLElement>(null)
   const [full, setFull] = useState(false)
   const [view] = useTeethView()
@@ -373,6 +376,17 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       )}
       {!readOnly && !anyPicked && (
         <p className="hint small tooth-pick-hint">Нажмите зуб — откроется его карточка; нажмите несколько — поставите им одно состояние.</p>
+      )}
+      {/* Протез на имплантах (All-on-4/6, скуловые, съёмный) — кнопкой сразу под картой, а не только после выбора
+          нескольких зубов (2026-12-13, владелец не нашёл). В приёме с услугой «All-on-4…» — подсвечена и открывает эту схему */}
+      {!readOnly && !anyPicked && !archForm && (
+        <button type="button" className={archHint ? 'btn primary arch-prosthesis-open' : 'btn arch-prosthesis-open'} onClick={() => setArchForm(true)}>
+          🦷 {archHint ? `Отметить ${PRESETS.find((p) => p.key === archHint.preset)?.title ?? 'протез'}: импланты и протез` : 'Протез на имплантах: All-on-4, All-on-6…'}
+        </button>
+      )}
+      {!readOnly && !anyPicked && archForm && (
+        <ProsthesisForm patientId={patientId} picked={[]} teeth={teeth} initialPreset={archHint?.preset} initialJaw={archHint?.jaw}
+          onCancel={() => setArchForm(false)} onDone={() => setArchForm(false)} />
       )}
       {/* Сразу под картой (не после легенды): на телефоне выбранный зуб и его карточка ближе друг к другу */}
       {multi && (

@@ -194,3 +194,19 @@ export function prosthesisByTooth(list?: readonly Prosthesis[]): Map<number, Pro
   for (const p of list ?? []) for (const n of p.teeth) out.set(n, p)
   return out
 }
+
+/**
+ * Схема по услугам приёма (2026-12-13, владелец: «сделал услугу All-on-4 — как это отметить?»): кнопка под картой
+ * открывает протез сразу с ней. Челюсть — если в названии услуги есть «верх/низ».
+ */
+export function presetFromServices(names: readonly string[]): { preset: string; jaw: Jaw | null } | null {
+  for (const raw of names) {
+    const n = raw.toLowerCase()
+    const jaw: Jaw | null = /нижн|низ/.test(n) ? 'lower' : /верхн|верх/.test(n) ? 'upper' : null
+    if (/all[\s-]*on[\s-]*4/.test(n)) return { preset: 'all-on-4', jaw }
+    if (/all[\s-]*on[\s-]*[68]/.test(n)) return { preset: 'all-on-6', jaw }
+    if (/скулов/.test(n)) return { preset: 'zygoma', jaw: 'upper' }
+    if (/съ[её]мн.*(имплант|балк|замк|локатор)|на балке|на замках|локатор/.test(n)) return { preset: 'overdenture', jaw }
+  }
+  return null
+}
