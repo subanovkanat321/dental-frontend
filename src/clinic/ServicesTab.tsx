@@ -168,16 +168,24 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
           <table className="table services-table" aria-label="Услуги">
             <thead><tr><th>Услуга</th><th className="r">Длительность</th><th className="r">Цена</th><th className="r">Профосмотр</th></tr></thead>
             <tbody>
-              {groupServices(shown).map(({ group: g, items }) => (
+              {groupServices(shown).map(({ group: g, items }) => {
+                // Одна услуга в разделе — показываем сразу, без сворачивания: лишнее нажатие ради одной строки
+                const single = items.length === 1
+                const open = single || isOpen(g)
+                return (
                 <Fragment key={g}>
                   <tr className="group-row">
                     <th colSpan={4} scope="colgroup">
-                      <button type="button" className="group-toggle" aria-expanded={isOpen(g)} onClick={() => toggle(g)}>
-                        <span className="group-chev" aria-hidden="true">{isOpen(g) ? '▾' : '▸'}</span> {`${groupLabel(g)} · ${items.length}`}
-                      </button>
+                      {single
+                        ? <span className="group-toggle group-single">{groupLabel(g)}</span>
+                        : (
+                          <button type="button" className="group-toggle" aria-expanded={open} onClick={() => toggle(g)}>
+                            <span className="group-chev" aria-hidden="true">{open ? '▾' : '▸'}</span> {`${groupLabel(g)} · ${items.length}`}
+                          </button>
+                          )}
                     </th>
                   </tr>
-                  {isOpen(g) && items.map((s) => (
+                  {open && items.map((s) => (
                     <tr key={s.id} {...rowOpen(editable && (() => setOpened(s.id)), s.id === opened && 'active')}>
                       <td>{editable ? <button type="button" className="row-link" onClick={() => setOpened(s.id)}>{s.name}</button> : s.name}</td>
                       <td className="r num nowrap">{s.durationMinutes} мин</td>
@@ -187,7 +195,8 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
                     </tr>
                   ))}
                 </Fragment>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         ) : hiddenFound.length ? <p className="hint">В прайсе не нашли — есть ниже, в справочнике клиники.</p> : (

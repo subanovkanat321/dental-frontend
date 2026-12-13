@@ -61,7 +61,7 @@ test('услуги: таблица по группам, правка и нова
   const user = userEvent.setup()
   renderApp()
   const table = await screen.findByRole('table', { name: 'Услуги' })
-  expect(within(table).getByRole('columnheader', { name: 'Терапия · 1' })).toBeInTheDocument()
+  expect(within(table).getByRole('columnheader', { name: 'Терапия' })).toBeInTheDocument()
   expect(within(table).queryByRole('columnheader', { name: /Другое/ })).not.toBeInTheDocument()
   expect(within(table).getByText('от 2 500 сом')).toBeInTheDocument()
   // Скрытая — не в прайсе, а ниже, в «Ещё в справочнике клиники»
@@ -144,7 +144,7 @@ test('«Услуги и цены»: поиск без регистра и «ё/�
     'Детская стоматология · 3', 'Другое · 1',
   ])
   expect(within(table).getAllByRole('columnheader').slice(4).map((h) => h.textContent?.replace(/^[▾▸] /, ''))).toEqual([
-    'Осмотр и консультация · 1', 'Профилактика и гигиена · 2', 'Терапия · 3', 'Хирургия · 2', 'Детская стоматология · 3', 'Другое · 1',
+    'Осмотр и консультация', 'Профилактика и гигиена · 2', 'Терапия · 3', 'Хирургия · 2', 'Детская стоматология · 3', 'Другое',
   ])
 
   // Чип — только этот раздел; ещё раз — все
