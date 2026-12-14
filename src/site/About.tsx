@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, OFFER, signupLink, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tishWhatsapp } from '../lib/brand'
+import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
-import { useDemoEnabled } from './web'
+import { getJson, useDemoEnabled, type Links } from './web'
 import './about.css'
 
 /*
@@ -19,11 +19,27 @@ const IMG = `${import.meta.env.BASE_URL}about/`
  * Заявка «Помогите подключить» — вторая кнопка, форма на /join#form.
  */
 const START = signupLink('about')
-const ABOUT_CONTACTS = {
-  instagram: TISH_INSTAGRAM,
-  telegram: TISH_TELEGRAM,
-  whatsapp: tishWhatsapp('Здравствуйте! Хочу узнать про Tish для клиники'),
-  phone: `tel:+${TISH_PHONE}`,
+/**
+ * Связь с Tish — из «Сведений о платформе» (GET /web/links), как на главной: поменяли номер в «Платформе» — он и здесь
+ * (до 2026-12-14 номера были вшиты в страницу). Пусто или сервер не ответил — адреса по умолчанию (lib/brand.ts).
+ */
+function useContacts() {
+  const [links, setLinks] = useState<Links>({})
+  useEffect(() => {
+    void getJson<Links>('/web/links').then(({ data }) => setLinks(data ?? {}))
+  }, [])
+  const wa = (links.supportWhatsapp || TISH_WHATSAPP).replace(/\D/g, '')
+  const phone = (links.supportPhones?.[0] || links.supportPhone || TISH_PHONE).replace(/\D/g, '')
+  const telegram = links.supportUrl && tgHandle(links.supportUrl) ? links.supportUrl : TISH_TELEGRAM
+  return {
+    instagram: TISH_INSTAGRAM,
+    telegram,
+    telegramName: tgHandle(telegram) ?? '@veratti_16',
+    whatsapp: tishWhatsapp('Здравствуйте! Хочу узнать про Tish для клиники', wa),
+    whatsappNumber: localPhone(wa),
+    phone: `tel:+${phone}`,
+    phoneNumber: localPhone(phone),
+  }
 }
 
 type Shot = { src: string; alt: string; w?: number; h?: number }
@@ -267,6 +283,7 @@ export function About() {
   const { active, pastHero, atContacts } = useScrollState()
   const year = new Date().getFullYear()
   const demo = useDemoEnabled()
+  const ABOUT_CONTACTS = useContacts()
   return (
     <div className="about">
       <header className="about-top">
@@ -385,15 +402,15 @@ export function About() {
               <li><a href={ABOUT_CONTACTS.instagram} target="_blank" rel="noopener noreferrer">
                 <span className="ico" aria-hidden="true">📸</span><span><small>Instagram</small>{' '}<strong>{TISH_INSTAGRAM_NAME}</strong></span></a></li>
               <li><a href={ABOUT_CONTACTS.whatsapp} target="_blank" rel="noopener noreferrer">
-                <span className="ico" aria-hidden="true">💬</span><span><small>WhatsApp</small>{' '}<strong className="num">0773 565 895</strong></span></a></li>
+                <span className="ico" aria-hidden="true">💬</span><span><small>WhatsApp</small>{' '}<strong className="num">{ABOUT_CONTACTS.whatsappNumber}</strong></span></a></li>
               <li><a href={TISH_CHANNEL} target="_blank" rel="noopener noreferrer">
                 <span className="ico" aria-hidden="true">📣</span><span><small>Канал для стоматологов</small>{' '}<strong>Tish в Telegram</strong></span></a></li>
               <li><a href={ABOUT_CONTACTS.telegram} target="_blank" rel="noopener noreferrer">
-                <span className="ico" aria-hidden="true">✈️</span><span><small>Telegram</small>{' '}<strong>@veratti_16</strong></span></a></li>
+                <span className="ico" aria-hidden="true">✈️</span><span><small>Telegram</small>{' '}<strong>{ABOUT_CONTACTS.telegramName}</strong></span></a></li>
               <li><a href={ABOUT_CONTACTS.phone}>
-                <span className="ico" aria-hidden="true">📞</span><span><small>Телефон</small>{' '}<strong className="num">0558 162 998</strong></span></a></li>
+                <span className="ico" aria-hidden="true">📞</span><span><small>Телефон</small>{' '}<strong className="num">{ABOUT_CONTACTS.phoneNumber}</strong></span></a></li>
             </ul>
-            <p className="about-site">tish.kg</p>
+            <p className="about-site"><a href="/">tish.kg</a></p>
           </div>
         </section>
       </main>

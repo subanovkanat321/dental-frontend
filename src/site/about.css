@@ -128,6 +128,8 @@
 .about-contacts small { color: var(--hint); font-size: .875rem; }
 .about-contacts strong { font: 600 1.25rem/1.25 var(--display); overflow-wrap: anywhere; }
 .about-site { margin-top: 28px !important; font: 600 1.5rem var(--display); color: var(--accent); }
+.about-site a { color: inherit; text-decoration: none; }
+.about-site a:hover { text-decoration: underline; }
 .about-footer { padding: 28px 16px calc(28px + env(safe-area-inset-bottom)); text-align: center; color: var(--hint); font-size: .9rem; }
 .about-footer a { color: var(--link); text-underline-offset: 3px; }
 

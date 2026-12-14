@@ -4519,4 +4519,3 @@ button.history-link:hover .history-text { color: var(--link); }
 .appt-anamnesis-send { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .9rem; }
 .appt-anamnesis-send > .hint::after { content: " ·"; }
 .appt-anamnesis-send > .home-sign { flex-basis: 100%; }
-.signup-search .signup-intro { margin: 0 0 8px; color: var(--hint); }
