@@ -269,55 +269,20 @@ test('квитанция со скидками строк (V258): «Коронк
   expect(sheet).not.toHaveTextContent('Постоянный')
 })
 
-const TOKEN = 'a'.repeat(43)
-
-test('квитанция с долгом: «Как оплатить» с реквизитами и QR на листе, в бот — без ссылки, следом картинка QR', async () => {
-  backend(done())
-  server.use(http.get('*/api/appointments/:id/receipt', () => HttpResponse.json({
-    ...RECEIPT, telegram: true,
-    pay: { details: 'MBANK 0555 000 111\n(Стоматология «Тест»)', qrToken: TOKEN, payUrl: `https://tish.kg/pay/${TOKEN}`, doctor: false },
-    text: `🧾 Квитанция об оплате\n\nОсталось оплатить: 2 000 сом\nКак оплатить: MBANK 0555 000 111, (Стоматология «Тест»)\nQR для оплаты: https://tish.kg/pay/${TOKEN}`,
-    telegramText: '🧾 Квитанция об оплате\n\nОсталось оплатить: 2 000 сом\nКак оплатить: MBANK 0555 000 111, (Стоматология «Тест»)',
-  } satisfies Schemas['ReceiptsReceiptView'])))
-  renderApp()
-  const panel = await card(/Бакыт М\./)
-  await userEvent.click(await within(panel).findByRole('button', { name: 'Просмотр: квитанция' }))
-  // Реквизиты есть — подсказки добавить их нет
-  expect(within(panel).queryByText(/Добавьте реквизиты и QR/)).not.toBeInTheDocument()
-  // Просмотр открывается на листе-чеке; текст — вкладкой «💬 Сообщение»
-  await userEvent.click(within(panel).getByRole('button', { name: '💬 Сообщение' }))
-  // Telegram: текст для бота (без ссылки) и подсказка про картинку QR
-  const bubble = within(panel).getByRole('document', { name: 'Предпросмотр: квитанция' })
-  expect(bubble).toHaveTextContent('Как оплатить: MBANK 0555 000 111')
-  expect(bubble.textContent).not.toContain('/pay/')
-  expect(within(panel).getByText('📎 Следом бот пришлёт картинку QR для оплаты.')).toBeInTheDocument()
-  // WhatsApp — со ссылкой на страницу QR
-  await userEvent.click(within(within(panel).getByRole('region', { name: 'Просмотр: квитанция' })).getByRole('button', { name: /WhatsApp/ }))
-  expect(within(panel).getByRole('document', { name: 'Предпросмотр: квитанция' })).toHaveTextContent(`QR для оплаты: https://tish.kg/pay/${TOKEN}`)
-
-  // Лист: блок «Как оплатить» с реквизитами и QR
-  await userEvent.click(within(panel).getByRole('button', { name: '📄 Лист' }))
-  const paper = within(panel).getByRole('document', { name: 'Лист: квитанция' })
-  const pay = within(paper).getByRole('region', { name: 'Как оплатить' })
-  expect(pay).toHaveTextContent('MBANK 0555 000 111')
-  expect(within(pay).getByRole('img', { name: 'QR для оплаты' })).toHaveAttribute('src', `/web/pay/${TOKEN}/qr`)
-  // A4 — тот же блок (чек — по умолчанию)
-  await userEvent.click(within(panel).getByRole('button', { name: 'A4' }))
-  expect(within(within(panel).getByRole('document', { name: 'Лист: квитанция' })).getByRole('region', { name: 'Как оплатить' })).toBeInTheDocument()
-})
-
-test('квитанция с долгом без реквизитов: подсказка руководителю, где добавить реквизиты и QR', async () => {
+test('квитанция с долгом: только «Осталось оплатить» — реквизитов и QR нет; подсказка про «Напомнить о долге»', async () => {
   backend(done())
   renderApp()
   const panel = await card(/Бакыт М\./)
-  const hint = await within(panel).findByText(/Добавьте реквизиты и QR для оплаты/)
-  expect(within(hint).getByRole('link', { name: 'Клиника → О клинике → Предоплата за запись' })).toHaveAttribute('href', '#/clinic/about')
+  expect(await within(panel).findByText(/пришлёт «Напомнить о долге»/)).toBeInTheDocument()
   await userEvent.click(within(panel).getByRole('button', { name: 'Просмотр: квитанция' }))
   await userEvent.click(within(panel).getByRole('button', { name: '📄 Лист' }))
-  expect(within(within(panel).getByRole('document', { name: 'Лист: квитанция' })).queryByRole('region', { name: 'Как оплатить' })).not.toBeInTheDocument()
+  const paper = within(panel).getByRole('document', { name: 'Лист: квитанция' })
+  expect(paper).toHaveTextContent('Осталось оплатить')
+  expect(within(paper).queryByRole('region', { name: 'Как оплатить' })).not.toBeInTheDocument()
+  expect(within(paper).queryByRole('img', { name: 'QR для оплаты' })).not.toBeInTheDocument()
 })
 
-test('оплачено полностью: ни «Как оплатить», ни подсказки про реквизиты', async () => {
+test('оплачено полностью: подсказки про долг нет', async () => {
   backend(done({ paidSom: 5000, debtSom: 0 }))
   server.use(http.get('*/api/appointments/:id/receipt', () => HttpResponse.json({
     ...RECEIPT, paidSom: 5000, debtSom: 0,
@@ -325,11 +290,9 @@ test('оплачено полностью: ни «Как оплатить», н�
   renderApp()
   const panel = await card(/Бакыт М\./)
   await userEvent.click(await within(panel).findByRole('button', { name: 'Просмотр: квитанция' }))
-  expect(within(panel).queryByText(/Добавьте реквизиты и QR/)).not.toBeInTheDocument()
+  expect(within(panel).queryByText(/Напомнить о долге/)).not.toBeInTheDocument()
   await userEvent.click(within(panel).getByRole('button', { name: '📄 Лист' }))
-  const paper = within(panel).getByRole('document', { name: 'Лист: квитанция' })
-  expect(paper).toHaveTextContent('Оплачено полностью')
-  expect(within(paper).queryByRole('region', { name: 'Как оплатить' })).not.toBeInTheDocument()
+  expect(within(panel).getByRole('document', { name: 'Лист: квитанция' })).toHaveTextContent('Оплачено полностью')
 })
 
 test('номер квитанции: выдаётся при первом «🔍 Просмотре», один раз; на A4 — «№ 000123 от …» и подписи врача и пациента, на чеке — только номер', async () => {

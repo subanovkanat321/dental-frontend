@@ -163,7 +163,7 @@ export function MemoPaper({ appointment: a, memo: m }: { appointment: Appointmen
  *
  * @param sendable false — карточка приёма: только «🔍 Просмотр» и печать, отправляет общий блок «Отправить пациенту»
  */
-export function ReceiptDocs({ appointment: a, me, sendable = true, only }: {
+export function ReceiptDocs({ appointment: a, sendable = true, only }: {
   appointment: Appointment; me: Me; sendable?: boolean
   /** Один документ без переключателя — строка «Квитанция» или «Акт» блока «Отправить пациенту»: там только «🔍 Просмотр» */
   only?: DocKind
@@ -198,10 +198,8 @@ export function ReceiptDocs({ appointment: a, me, sendable = true, only }: {
           <button type="button" aria-pressed={act} onClick={() => setKind('ACT')}>📄 Акт выполненных работ</button>
         </div>
       )}
-      {!act && r.debtSom > 0 && !r.pay && <NoPayHint admin={Boolean(me.admin)} />}
+      {!act && r.debtSom > 0 && <DebtHint />}
       <DocActions key={kind} compact={only != null} label={act ? 'акт выполненных работ' : 'квитанция'} phone={contactPhone(a.patient)} message={r} onOpen={issue}
-        note={(channel) => !act && channel === 'TELEGRAM' && r.pay?.qrToken
-          ? <p className="hint small">📎 Следом бот пришлёт картинку QR для оплаты.</p> : null}
         send={sendable ? () => unwrap(api.POST('/api/appointments/{id}/receipt/send', { params: { path: { id }, query: { kind } } })) : undefined}
         paper={act
           ? { render: () => <ActSheet r={r} />, image: { fileName: 'akt.png' } }
@@ -232,27 +230,15 @@ function SignLines({ left = 'Подпись врача', right = 'Подпись
   )
 }
 
-/** Долг есть, реквизитов и QR нет ни у клиники, ни у врача: пациент не узнает из квитанции, куда платить. */
-function NoPayHint({ admin }: { admin: boolean }) {
-  const where = 'Клиника → О клинике → Предоплата за запись'
+/**
+ * Долг есть: в квитанции только «Осталось оплатить» — реквизитов и QR в ней нет (владелец 2026-12-14). Их пациенту шлёт
+ * «Напомнить о долге».
+ */
+function DebtHint() {
   return (
     <p className="hint small receipt-no-pay">
-      💳 Добавьте реквизиты и QR для оплаты — «{admin ? <a href="#/clinic/about">{where}</a> : where}», чтобы пациент знал, куда
-      оплатить долг. {admin ? '' : 'Заполняет руководитель. '}Врач на аренде кресла — свои в «Моём профиле» → «Как оплатить мне».
+      💳 Реквизиты и QR для оплаты остатка пришлёт «Напомнить о долге» — «Касса → Должники» или «⋯» в карточке пациента.
     </p>
-  )
-}
-
-/** «Как оплатить» на листе квитанции: реквизиты и QR (картинка — открытая страница QR /web/pay/<токен>/qr, как у /pay). */
-function PayBlock({ pay }: { pay: NonNullable<Receipt['pay']> }) {
-  return (
-    <section className="receipt-pay" aria-label="Как оплатить">
-      <div>
-        <h2>Как оплатить</h2>
-        {pay.details ? <p className="receipt-pay-details">{pay.details}</p> : <p>Отсканируйте QR в приложении банка</p>}
-      </div>
-      {pay.qrToken && <img className="receipt-pay-qr" src={`/web/pay/${pay.qrToken}/qr`} alt="QR для оплаты" />}
-    </section>
   )
 }
 
@@ -320,7 +306,6 @@ export function ReceiptSheet({ r, narrow }: { r: Receipt; narrow: boolean }) {
       {r.advanceSom != null && <p className="total">Оплачено с аванса: {somText(r.advanceSom)}</p>}
       {r.advanceSom != null && r.advanceLeftSom != null && <p className="total">Остаток аванса: {somText(r.advanceLeftSom)}</p>}
       <p className="total">{r.debtSom ? `Осталось оплатить: ${somText(r.debtSom)}` : 'Оплачено полностью'}</p>
-      {r.debtSom > 0 && r.pay && <PayBlock pay={r.pay} />}
       {/* A4 — подписи врача и пациента (документ на руки); чек 80 мм — компактно, как раньше */}
       {narrow ? <div className="signatures"><span>Принял ____________________</span></div> : <SignLines />}
       <p className="fiscal">Не является фискальным чеком</p>

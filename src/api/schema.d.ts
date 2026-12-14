@@ -18178,12 +18178,6 @@ export interface components {
             /** Format: int32 */
             discountSom?: number;
         };
-        ReceiptsPay: {
-            details?: string;
-            qrToken?: string;
-            payUrl?: string;
-            doctor: boolean;
-        };
         ReceiptsPayment: {
             /** Format: date-time */
             paidAt?: string;
@@ -18216,8 +18210,6 @@ export interface components {
             /** Format: int32 */
             advanceLeftSom?: number;
             lines?: components["schemas"]["ReceiptsLine"][];
-            pay?: components["schemas"]["ReceiptsPay"];
-            telegramText?: string;
             /** Format: int32 */
             linesDiscountSom?: number;
             /** Format: int32 */
