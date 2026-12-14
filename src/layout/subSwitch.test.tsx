@@ -260,7 +260,7 @@ test('компьютер: Касса — все 10 вкладок; Платфо�
   window.location.hash = '/platform/outreach'
   renderApp()
   const platform = await tabs('Платформа')
-  expect(within(platform).getAllByRole('link').map((a) => a.textContent)).toEqual(['Клиники', 'Аналитика', 'Финансы', 'Обратная связь',
+  expect(within(platform).getAllByRole('link').map((a) => a.textContent)).toEqual(['Клиники', 'Аналитика', 'Цели врачей', 'Финансы', 'Обратная связь',
     'Рассылка клиникам', 'Здоровье', 'Расход ИИ', 'Настройки'])
   expect(within(platform).getByRole('link', { name: 'Рассылка клиникам' })).toHaveAttribute('aria-current', 'page')
   expect(window.location.hash).toBe('#/platform/mailing/one')

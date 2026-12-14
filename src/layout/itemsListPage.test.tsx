@@ -103,7 +103,7 @@ test('телефон: «Платформа» — список с числами 
   const list = await hub('Платформа')
   expect(await within(list).findByRole('link', { name: /^Обратная связь.*2/ })).toBeInTheDocument()
   expect(within(list).getByRole('link', { name: /^Клиники.*1/ })).toBeInTheDocument()
-  expect(within(list).getAllByRole('link')).toHaveLength(8)
+  expect(within(list).getAllByRole('link')).toHaveLength(9)
 })
 
 test('компьютер — как раньше: #/settings открывает первый пункт, списка нет', async () => {

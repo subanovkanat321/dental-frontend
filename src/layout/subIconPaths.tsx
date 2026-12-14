@@ -72,7 +72,7 @@ export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
   cash: { money: P.banknote, day: P.coins, earnings: P.wallet, analytics: P.trend, expenses: P.receipt, debtors: P.debtor, salary: P.envelope, stats: P.bars, report: P.doc, month: P.clipCheck },
   stock: { materials: P.box, spending: P.cart, purchase: P.receipt },
   platform: {
-    clinics: P.buildings, analytics: P.trend, finance: P.coins, feedback: P.chat, mailing: P.send,
+    clinics: P.buildings, analytics: P.trend, goals: P.bars, finance: P.coins, feedback: P.chat, mailing: P.send,
     ai: P.sparkles, health: P.pulse, settings: P.sliders,
   },
   clinic: { about: P.clinic, staff: P.people, services: P.tag, hours: P.clock, chairs: P.chair, beforeafter: P.image },
@@ -90,7 +90,7 @@ export const SUB_TONES: Partial<Record<Page, Record<string, string>>> = {
   settings: { main: 'clinic', messages: 'stock', attract: 'instagram', documents: 'memo', visits: 'schedule', patients: 'patients', integrations: 'support', account: 'settings' },
   clinic: { about: 'clinic', staff: 'patients', services: 'stock', hours: 'schedule', chairs: 'learn', beforeafter: 'instagram' },
   platform: {
-    clinics: 'platform', analytics: 'patients', finance: 'finance', feedback: 'support', mailing: 'schedule',
+    clinics: 'platform', analytics: 'patients', goals: 'learn', finance: 'finance', feedback: 'support', mailing: 'schedule',
     ai: 'ai', health: 'logout', settings: 'settings',
   },
 }

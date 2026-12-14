@@ -90,3 +90,15 @@
 .hub-row.on .hub-title { color: var(--accent-ink); font-weight: 600; }
 .hub-row.on .hub-ico { background: var(--card); }
 .hub-row.on .menu-chev { color: var(--accent-ink); }
+/* «Профили врачей»: лист со всеми врачами — аватар, имя, специализация, «Открыть», «Поделиться», «›» */
+.doctor-profiles { list-style: none; margin: 0; padding: 0; display: grid; }
+.doctor-profile-item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 12px 0; }
+.doctor-profile-item + .doctor-profile-item { border-top: 1px solid var(--separator); }
+.doctor-profile-item .doctor-avatar { width: 48px; height: 48px; }
+.doctor-profile-item .more-link-actions { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }
+
+/* «Цели врачей ›» под цифрами «Моей клиники сегодня» — строка, как «Мои цифры» врача (стили не в лениво грузимом чанке) */
+.clinic-goals-line { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 10px 0 0;
+  border: 0; border-top: 1px solid var(--separator); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.clinic-goals-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doctor-profile-item .more-link-actions .btn { padding-inline: 10px; font-size: .85rem; min-width: 0; }

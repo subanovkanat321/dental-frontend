@@ -21,9 +21,10 @@ import { SectionTitle } from '../layout/section'
 import { useSection } from '../layout/useSection'
 import { ItemsList } from '../layout/ItemsList'
 import { useItemsList } from '../layout/itemPages'
+import { PlatformGoalsTab } from '../more/DoctorGoals'
 
 type Me = Schemas['BookingViewsMe']
-type Tab = 'clinics' | 'analytics' | 'finance' | 'feedback' | 'mailing' | 'health' | 'ai' | 'settings'
+type Tab = 'clinics' | 'analytics' | 'goals' | 'finance' | 'feedback' | 'mailing' | 'health' | 'ai' | 'settings'
 
 const FEEDBACK = [{ value: 'tickets', label: 'Обращения' }, { value: 'surveys', label: 'Опросы' }, { value: 'reviews', label: 'Отзывы пациентов' }] as const
 const MAILING = [{ value: 'one', label: 'По одной (WhatsApp и Instagram)' }, { value: 'all', label: 'Всем сразу (руководителям)' }, { value: 'staff', label: 'Уведомление всем' }] as const
@@ -78,6 +79,7 @@ export function PlatformPage({ me }: { me: Me }) {
         : feedback === 'reviews' ? inMain(<ReviewsTab />) : inMain(<SurveysTab />))}
       {tab === 'settings' && <SettingsTab header={header} onPanel={setPanel} />}
       {tab === 'analytics' && inMain(<AnalyticsTab />)}
+      {tab === 'goals' && inMain(<PlatformGoalsTab />)}
       {tab === 'finance' && inMain(<FinanceTab />)}
       {tab === 'mailing' && (mailing === 'all' ? inMain(<BroadcastTab />) : mailing === 'staff' ? inMain(<StaffNoticeTab />)
         : <OutreachTab header={header} onPanel={setPanel} />)}

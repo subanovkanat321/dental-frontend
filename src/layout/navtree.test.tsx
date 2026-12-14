@@ -231,9 +231,9 @@ test('телефон: внизу «Расписание», «Пациенты»,
   await userEvent.click(within(nav()).getByRole('button', { name: 'Ещё' }))
   expect(window.location.hash).toBe('#/more')
   const more = await screen.findByRole('region', { name: 'Ещё разделы' })
-  // Карусель «Новости и советы», «Моя клиника сегодня» (more/) — свои тесты; здесь — аватар, значки и поиск под ними (2026-12-14)
+  // Карусель «Новости и советы», «Моя клиника сегодня» (more/) — свои тесты; здесь — аватар, поиск сразу под ним и значки (2026-12-14)
   expect(within(more).getAllByRole('button').filter((b) => !b.closest('.promo, .more-card-block')).map((b) => b.textContent?.trim())).toEqual([
-    expect.stringContaining('Айгерим Садыкова'), 'Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Уведомления', 'Помощь', 'Поиск по Tish',
+    expect.stringContaining('Айгерим Садыкова'), 'Поиск по Tish', 'Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Уведомления', 'Помощь',
   ])
   await userEvent.click(within(more).getByRole('button', { name: 'Клиника' }))
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/clinic/))

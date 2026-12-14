@@ -29,7 +29,8 @@ export type MoreTile = {
  * С 2026-12-12 над ними — карусель «Новости и советы» (more/NewsCarousel.tsx): новости Tish, советы и «как сделать» одной
  * лентой слайдов вместо кружков-историй, «Совета дня» и «Новостей Tish» под плитками.
  * С 2026-12-14 (владелец: «вкладки нужны видны сразу… не опускай их прям низко»): плитки — сразу под «…сегодня», на
- * телефоне 390×844 первый ряд виден без прокрутки; «Сайт клиники» и «Мой профиль врача» — строками под плитками, поиск — ниже.
+ * телефоне 390×844 первый ряд виден без прокрутки; «Сайт клиники» и «Мой профиль врача» — строками под плитками.
+ * С 2026-12-14 (владелец: «поиск подними») поиск — сразу под аватаром, над каруселью; первый ряд плиток всё ещё на экране.
  */
 export function MoreGrid({ who, onSearch, tiles, promo, today, links }: {
   /** Кнопка «свой аватар → страница «Я»» */
@@ -47,6 +48,9 @@ export function MoreGrid({ who, onSearch, tiles, promo, today, links }: {
     <section className="more-grid-page" aria-label="Ещё разделы">
       <h1 className="sr-only">Ещё</h1>
       {who}
+      <button type="button" className="more-search" data-section="search" onClick={onSearch}>
+        <SearchIcon /> <span>Поиск по Tish</span>
+      </button>
       {promo}
       {today}
       <ul className="more-grid">
@@ -64,9 +68,6 @@ export function MoreGrid({ who, onSearch, tiles, promo, today, links }: {
         ))}
       </ul>
       {links}
-      <button type="button" className="more-search" data-section="search" onClick={onSearch}>
-        <SearchIcon /> <span>Поиск по Tish</span>
-      </button>
     </section>
   )
 }

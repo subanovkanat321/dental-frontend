@@ -1,0 +1,18 @@
+/* Цели врачей (руководитель и платформа): карточки с полосами — на телефоне без прокрутки вбок; цвета — токены */
+.dgoals-page { display: grid; gap: 12px; }
+.dgoals-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); }
+.dgoals-summary b { font-size: 1.15rem; }
+.dgoals-sort { max-width: 260px; }
+.dgoals-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px; align-items: end; }
+.dgoals-behind { align-self: center; }
+.dgoals-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.dgoals-card { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); }
+.dgoals-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.dgoals-name { display: grid; min-width: 0; }
+.dgoals-name b { overflow-wrap: anywhere; }
+.dgoals-percent { flex: none; font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+.dgoals-percent[data-tone=done] { color: var(--ok-ink); }
+.dgoals-percent[data-tone=behind] { color: var(--wait-ink, var(--hint)); }
+.dgoals-bar { display: grid; gap: 3px; }
+.dgoals-bar-head { display: flex; justify-content: space-between; gap: 8px; font-size: .88rem; }
+.dgoals-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; }

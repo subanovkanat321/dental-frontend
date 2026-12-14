@@ -143,3 +143,51 @@ test('у клиники нет кода — ссылок нет', async () => {
   await within(page).findByRole('region', { name: 'Моя клиника сегодня' })
   expect(within(page).queryByRole('list', { name: 'Мои ссылки' })).not.toBeInTheDocument()
 })
+
+test('поиск — сразу под аватаром, выше карусели и плиток', async () => {
+  as(me)
+  const page = await openMore()
+  const search = within(page).getByRole('button', { name: 'Поиск по Tish' })
+  const grid = page.querySelector('.more-grid')!
+  expect(search.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  const promo = page.querySelector('.promo')
+  if (promo) expect(search.compareDocumentPosition(promo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('руководитель-не-врач: строка «Профили врачей» — лист врачей со ссылками, «Поделиться» и «›»', async () => {
+  as({ ...me, doctorId: undefined, clinic: { ...me.clinic!, code: 'smile' },
+    doctors: [...me.doctors!, { id: 3, fullName: 'Уволен Тестов', active: false, telegramLinked: false }] })
+  const writeText = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } })
+  const page = await openMore()
+  const links = within(page).getByRole('list', { name: 'Мои ссылки' })
+  expect(within(links).queryByText('Мой профиль врача')).not.toBeInTheDocument()
+  const row = within(links).getByText('Профили врачей').closest('li')!
+  expect(row).toHaveTextContent('2 врача')
+  await userEvent.click(within(row).getByRole('button', { name: 'Открыть' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Профили врачей' })
+  const list = within(sheet).getByRole('list', { name: 'Страницы врачей' })
+  expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+  expect(within(list).getByRole('link', { name: 'Дастан Т.: открыть страницу' }))
+    .toHaveAttribute('href', `${window.location.origin}/c/smile/d/2?from=doctor`)
+  await userEvent.click(within(list).getByRole('button', { name: 'Дастан Т.: поделиться' }))
+  expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/c/smile/d/2?from=doctor`)
+  await userEvent.click(within(list).getByRole('button', { name: 'Айгерим Садыкова: настроить профиль' }))
+  expect(window.location.hash).toMatch(/^#\/clinic\/staff/)
+})
+
+test('руководитель-врач: и «Мой профиль врача», и «Профили врачей»', async () => {
+  as({ ...me, clinic: { ...me.clinic!, code: 'smile' } })
+  const page = await openMore()
+  const links = within(page).getByRole('list', { name: 'Мои ссылки' })
+  expect(within(links).getByText('Мой профиль врача')).toBeInTheDocument()
+  expect(within(links).getByText('Профили врачей')).toBeInTheDocument()
+})
+
+test('врач без руководства — только свой профиль', async () => {
+  as({ ...me, admin: false, clinic: { ...me.clinic!, code: 'smile' } })
+  const page = await openMore()
+  const links = within(page).getByRole('list', { name: 'Мои ссылки' })
+  expect(within(links).getByText('Мой профиль врача')).toBeInTheDocument()
+  expect(within(links).queryByText('Профили врачей')).not.toBeInTheDocument()
+})

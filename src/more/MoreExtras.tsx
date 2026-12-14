@@ -9,6 +9,9 @@ import { isAssistant, seesAllMoney, seesOwnEarnings } from '../lib/roles'
 import { openLink, telegram } from '../lib/telegram'
 import { somNumber, todayIn } from '../lib/time'
 import { MyStatsStrip } from './MyStats'
+import { doctorsText, summaryLine, useClinicGoals } from './doctorGoalsMath'
+import { DoctorAvatar } from '../lib/DoctorAvatar'
+import { Sheet } from '../layout/Sheet'
 import './more.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -71,7 +74,26 @@ export function ClinicToday({ me }: { me: Me }) {
         ))}
       </div>
       <MyStatsStrip me={me} />
+      <ClinicGoalsLine me={me} />
     </section>
+  )
+}
+
+/** Руководитель, который видит всех врачей (и платформа в клинике) — «Цели врачей» и «Профили врачей». */
+const headOf = (me: Me) => Boolean(me.admin) && seesAllMoney(me)
+
+/**
+ * «Цели врачей ›» под цифрами дня — руководителю (2026-12-14, владелец: «цели покажи и мне»): «3 врача · в среднем 72%
+ * цели». Нажать — «Я → Цели врачей». Пока грузится или врачей нет — ничего.
+ */
+function ClinicGoalsLine({ me }: { me: Me }) {
+  const q = useClinicGoals(headOf(me))
+  if (!headOf(me) || !q.data?.rows.length) return null
+  return (
+    <button type="button" className="clinic-goals-line" onClick={() => openMine('me', 'goals')} aria-label={`Цели врачей: ${summaryLine(q.data.rows)}`}>
+      <span><b>Цели врачей</b> <span className="hint">· {summaryLine(q.data.rows)}</span></span>
+      <span className="clinic-today-link" aria-hidden="true">›</span>
+    </button>
   )
 }
 
@@ -144,7 +166,61 @@ export function MoreLinks({ me }: { me: Me }) {
             setTimeout(() => document.querySelector('section[aria-label="Профиль на сайте"]')?.scrollIntoView?.({ block: 'start' }), 400)
           }} />
       )}
+      {headOf(me) && <DoctorProfilesRow me={me} code={code} />}
     </ul>
+  )
+}
+
+/**
+ * «Профили врачей» — руководителю (2026-12-14, владелец: «где профиль врача — думал рядом с ссылкой сайта клиники»):
+ * строкой «N врачей», нажать — лист со всеми работающими врачами: рисунок или фото, имя и специализация, страница врача
+ * /c/<код>/d/<id> — «Открыть», «Поделиться» и «›» — настроить профиль в «Клиника → Персонал».
+ */
+function DoctorProfilesRow({ me, code }: { me: Me; code: string }) {
+  const [open, setOpen] = useState(false)
+  const list = (me.doctors ?? []).filter((d) => d.active !== false)
+  if (!list.length) return null
+  return (
+    <li className="more-link-row">
+      <span className="more-link-ico" aria-hidden="true">👩‍⚕️</span>
+      <span className="more-link-text">
+        <span className="more-link-title">Профили врачей</span>
+        <span className="hint small">{doctorsText(list.length)} · страницы для записи</span>
+      </span>
+      <span className="more-link-actions">
+        <button type="button" className="btn small" onClick={() => setOpen(true)}>Открыть</button>
+      </span>
+      {open && (
+        <Sheet label="Профили врачей" title="Профили врачей" onClose={() => setOpen(false)}>
+          <ul className="doctor-profiles" aria-label="Страницы врачей">
+            {list.map((d) => <DoctorProfileItem key={d.id} doctor={d} code={code} />)}
+          </ul>
+        </Sheet>
+      )}
+    </li>
+  )
+}
+
+function DoctorProfileItem({ doctor, code }: { doctor: NonNullable<Me['doctors']>[number]; code: string }) {
+  const [note, setNote] = useState<string | null>(null)
+  const url = doctorLink(window.location.origin, code, doctor.id)
+  const name = doctor.fullName ?? 'Врач'
+  return (
+    <li className="doctor-profile-item">
+      <DoctorAvatar doc={doctor} />
+      <span className="more-link-text">
+        <span className="more-link-title">{name}</span>
+        <span className="hint small">{doctor.specialty || 'Специализация не указана'}</span>
+        {note && <span className="hint small" role="status">{note}</span>}
+      </span>
+      <span className="more-link-actions">
+        <a className="btn small ghost" href={url} target="_blank" rel="noopener noreferrer" aria-label={`${name}: открыть страницу`}
+          onClick={(e) => { if (telegram()) { e.preventDefault(); openLink(url) } }}>Открыть</a>
+        <button type="button" className="btn small" aria-label={`${name}: поделиться`}
+          onClick={() => void shareLink(name, 'Запишитесь к врачу онлайн:', url, 'на страницу врача').then(setNote)}>Поделиться</button>
+        <button type="button" className="btn small ghost" aria-label={`${name}: настроить профиль`} onClick={() => openClinic('staff')}>Настроить ›</button>
+      </span>
+    </li>
   )
 }
 

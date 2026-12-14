@@ -22806,6 +22806,24 @@
         }
       }
     },
+    "/api/platform/doctor-goals" : {
+      "get" : {
+        "tags" : [ "doctor-stats-controller" ],
+        "operationId" : "platform_2",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorStatsTable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/demo/entries" : {
       "get" : {
         "tags" : [ "demo-controller" ],
@@ -47749,6 +47767,90 @@
           }
         }
       },
+      "DoctorStatsRow" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitsGoal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "newPatients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "newPatientsGoal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rating" : {
+            "type" : "number"
+          },
+          "reviews" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "patientsGoal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitsPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "newPatientsPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "patientsPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "goalPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "doctorId", "goalPercent", "name", "newPatients", "newPatientsGoal", "newPatientsPercent", "patients", "patientsGoal", "patientsPercent", "reviews", "visits", "visitsGoal", "visitsPercent" ]
+      },
+      "DoctorStatsTable" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DoctorStatsRow"
+            }
+          }
+        },
+        "required" : [ "month", "rows" ]
+      },
       "DemoControllerEntries" : {
         "properties" : {
           "days" : {
@@ -51908,63 +52010,6 @@
           }
         },
         "required" : [ "doctorId", "doctorName", "fiveStars", "goals", "lastMonth", "month", "patients", "reviews", "thisMonth", "topServices", "visits", "workDaysLeft" ]
-      },
-      "DoctorStatsRow" : {
-        "properties" : {
-          "doctorId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "visits" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "visitsGoal" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "newPatients" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "newPatientsGoal" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "revenueSom" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "rating" : {
-            "type" : "number"
-          },
-          "reviews" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "patients" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "doctorId", "name", "newPatients", "newPatientsGoal", "patients", "reviews", "visits", "visitsGoal" ]
-      },
-      "DoctorStatsTable" : {
-        "properties" : {
-          "month" : {
-            "type" : "string"
-          },
-          "rows" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/DoctorStatsRow"
-            }
-          }
-        },
-        "required" : [ "month", "rows" ]
       },
       "CityDirectoryViewsCities" : {
         "properties" : {

@@ -26,8 +26,8 @@ function as(who: Me, stats = STATS) {
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
     http.get('*/api/doctor-stats', () => HttpResponse.json(stats)),
     http.get('*/api/doctor-stats/clinic', () => HttpResponse.json({ month: '2026-12', rows: [
-      { doctorId: 1, name: 'Айгерим Садыкова', visits: 95, visitsGoal: 140, newPatients: 6, newPatientsGoal: 10, revenueSom: 120000, rating: 4.8, reviews: 31, patients: 75 },
-      { doctorId: 2, name: 'Дастан Т.', visits: 40, visitsGoal: 50, newPatients: 2, newPatientsGoal: 5, reviews: 0, patients: 20 },
+      { doctorId: 1, name: 'Айгерим Садыкова', visits: 95, visitsGoal: 140, newPatients: 6, newPatientsGoal: 10, revenueSom: 120000, rating: 4.8, reviews: 31, patients: 75, patientsGoal: 79, visitsPercent: 67, newPatientsPercent: 60, patientsPercent: 94, goalPercent: 64 },
+      { doctorId: 2, name: 'Дастан Т.', visits: 40, visitsGoal: 50, newPatients: 2, newPatientsGoal: 5, reviews: 0, patients: 20, patientsGoal: 23, visitsPercent: 80, newPatientsPercent: 40, patientsPercent: 86, goalPercent: 60 },
     ] } satisfies Schemas['DoctorStatsTable'])),
   )
 }

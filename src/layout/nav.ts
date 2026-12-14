@@ -43,7 +43,7 @@ const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
     materials: 'Материалы и товары: остатки, списание', spending: 'Покупки по месяцам', purchase: 'Что купить у поставщиков',
   },
   platform: {
-    clinics: 'Все клиники и тарифы', analytics: 'Рост и активность', finance: 'Оплаты клиник', feedback: 'Обращения и опросы',
+    clinics: 'Все клиники и тарифы', analytics: 'Рост и активность', goals: 'Цели месяца всех врачей', finance: 'Оплаты клиник', feedback: 'Обращения и опросы',
     mailing: 'WhatsApp и бот руководителям', health: 'Ошибки и задачи сервера', ai: 'Сколько тратит ИИ',
     settings: 'Договор и тарифы',
   },
@@ -156,7 +156,7 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       // Вошёл по короткому паролю (me.platformPasswordShort, ADR 0009 бэкенда): раздел — одна подсказка, без подразделов
       if (!me.platform) return []
       if (!me.owner) return [{ key: 'clinics', title: 'Клиники' }, { key: 'feedback', title: 'Опросы' }]
-      return [['clinics', 'Клиники'], ['analytics', 'Аналитика'], ['finance', 'Финансы'], ['feedback', 'Обратная связь'],
+      return [['clinics', 'Клиники'], ['analytics', 'Аналитика'], ['goals', 'Цели врачей'], ['finance', 'Финансы'], ['feedback', 'Обратная связь'],
         ['mailing', 'Рассылка клиникам'], ['health', 'Здоровье'], ['ai', 'Расход ИИ'], ['settings', 'Настройки']]
         .map(([key, title]) => ({ key: key!, title: title! }))
     case 'clinic':

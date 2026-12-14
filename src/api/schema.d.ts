@@ -9428,6 +9428,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/doctor-goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/demo/entries": {
         parameters: {
             query?: never;
@@ -20068,6 +20084,43 @@ export interface components {
         PlatformFinanceSettings: {
             lastUsdRate?: number;
         };
+        DoctorStatsRow: {
+            /** Format: int64 */
+            doctorId: number;
+            name: string;
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            visitsGoal: number;
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int32 */
+            newPatientsGoal: number;
+            /** Format: int64 */
+            revenueSom?: number;
+            rating?: number;
+            /** Format: int32 */
+            reviews: number;
+            /** Format: int32 */
+            patients: number;
+            /** Format: int32 */
+            patientsGoal: number;
+            /** Format: int32 */
+            visitsPercent: number;
+            /** Format: int32 */
+            newPatientsPercent: number;
+            /** Format: int32 */
+            patientsPercent: number;
+            /** Format: int32 */
+            goalPercent: number;
+            /** Format: int64 */
+            clinicId?: number;
+            clinicName?: string;
+        };
+        DoctorStatsTable: {
+            month: string;
+            rows: components["schemas"]["DoctorStatsRow"][];
+        };
         DemoControllerEntries: {
             days: components["schemas"]["DemoControllerEntryDay"][];
             /** Format: int32 */
@@ -21728,30 +21781,6 @@ export interface components {
             /** Format: int32 */
             workDaysLeft: number;
             rank?: components["schemas"]["DoctorStatsRank"];
-        };
-        DoctorStatsRow: {
-            /** Format: int64 */
-            doctorId: number;
-            name: string;
-            /** Format: int32 */
-            visits: number;
-            /** Format: int32 */
-            visitsGoal: number;
-            /** Format: int32 */
-            newPatients: number;
-            /** Format: int32 */
-            newPatientsGoal: number;
-            /** Format: int64 */
-            revenueSom?: number;
-            rating?: number;
-            /** Format: int32 */
-            reviews: number;
-            /** Format: int32 */
-            patients: number;
-        };
-        DoctorStatsTable: {
-            month: string;
-            rows: components["schemas"]["DoctorStatsRow"][];
         };
         CityDirectoryViewsCities: {
             city: string;
@@ -40835,6 +40864,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformFinanceFinance"];
+                };
+            };
+        };
+    };
+    platform_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorStatsTable"];
                 };
             };
         };
