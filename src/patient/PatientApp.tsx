@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { api, ApiError, botUsername, isUpdatingError, logout, type Schemas, unwrap, upload, WEB_CONFIG_KEY, webConfig } from '../api/client'
 import { download } from '../lib/download'
+import { ask } from '../lib/confirm'
 import { Festive } from '../lib/Festive'
 import { dateOf, formatPhone, slotInstant, todayIn } from '../lib/time'
 import { OfflineNotice } from '../layout/OfflineNotice'
@@ -194,6 +195,7 @@ export default function PatientApp({ me }: { me: Me }) {
   if (!me.bookingEnabled) {
     return (
       <div className="patient center">
+        <PatientTop me={me} t={t} lang={lang} onLang={setLang} />
         <p>{t('serviceBot')}</p>
         {me.clinicContact && <p>{t('bookBy', { phone: me.clinicContact })}</p>}
       </div>
@@ -204,7 +206,7 @@ export default function PatientApp({ me }: { me: Me }) {
   if (me.clinic?.settingUp && !bookings.length) {
     return (
       <div className="patient center">
-        <LangSwitch lang={lang} onChange={setLang} />
+        <PatientTop me={me} t={t} lang={lang} onLang={setLang} />
         <p role="status">{t('settingUp')}</p>
         {me.clinicContact && <p>{t('callClinic', { phone: me.clinicContact })}</p>}
       </div>
@@ -237,7 +239,7 @@ export default function PatientApp({ me }: { me: Me }) {
     <div className="patient with-tabs">
       {/* Новогоднее оформление с 1.12 по 10.01 (lib/Festive); клиника может выключить в «О клинике» */}
       <Festive clinicOff={me.clinic?.festiveOff} />
-      {current.name !== 'privacy' && <LangSwitch lang={lang} onChange={setLang} />}
+      {current.name !== 'privacy' && <PatientTop me={me} t={t} lang={lang} onLang={setLang} />}
       <OfflineNotice text={t('offline')} updatingText={t('updatingNotice')} />
       {notice && <p className="notice tone-ok" role="status">{notice}</p>}
       {me.elsewhere?.booking?.startAt && current.name !== 'privacy' && current.name !== 'find' && <Elsewhere ctx={ctx} />}
@@ -262,10 +264,6 @@ export default function PatientApp({ me }: { me: Me }) {
         back={current.back ? () => ctx.go(current.back!) : null} />}
       {current.name === 'teeth' && <TeethScreen t={t} lang={lang} back={current.back ? () => ctx.go(current.back!) : null}
         onPlan={(id) => ctx.go({ name: 'plan', back: current, id })} onBook={() => ctx.go({ name: 'book', back: current })} />}
-      {/* Вошёл на сайте или в приложении (ADR 0011 бэкенда) — «Выйти» внизу главной; в Telegram выходить некуда */}
-      {me.patientLogin && current.name === 'home' && (
-        <p className="patient-web-logout"><button type="button" className="link" onClick={() => void logout().finally(() => window.location.assign('/my'))}>{t('webLogout')}</button></p>
-      )}
       {current.name !== 'privacy' && <TabBar ctx={ctx} />}
     </div>
   )
@@ -414,6 +412,24 @@ function Elsewhere({ ctx }: { ctx: Ctx }) {
       <span>📅 {t('elsewhere', { clinic: e.clinicName ?? '', when: whenAt(lang, e.booking!.startAt!) })}</span>
       <button type="button" className="btn" disabled={open.isPending} onClick={() => open.mutate()}>{t('elsewhereOpen')}</button>
       {open.error && <p className="error" role="alert">{errorText(t, open.error, me.clinicContact)}</p>}
+    </div>
+  )
+}
+
+/**
+ * Шапка на каждом экране: язык и — если вошёл на сайте или в приложении (ADR 0011 бэкенда, me.patientLogin) —
+ * «Выйти» с подтверждением. В Telegram Mini App вход — сам Telegram, выходить некуда: кнопки нет.
+ * После выхода — /my: там экран входа пациента и ссылка «Вход для клиник» (сотрудник вернётся в CRM).
+ */
+function PatientTop({ me, t, lang, onLang }: { me: Me; t: T; lang: Lang; onLang: (l: Lang) => void }) {
+  const leave = () => void ask(t('logoutAsk'), { ok: t('logout'), danger: true })
+    .then((ok) => {
+      if (ok) void logout().finally(() => window.location.assign('/my'))
+    })
+  return (
+    <div className="patient-top">
+      <LangSwitch lang={lang} onChange={onLang} />
+      {me.patientLogin && <button type="button" className="patient-logout" onClick={leave}>{t('logout')}</button>}
     </div>
   )
 }
@@ -1021,7 +1037,7 @@ function whose(t: T, b: Booking): string {
 function MyBookingsScreen({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
   const { t, lang } = ctx
   return (
-    <section className="screen">
+    <section className="screen my-bookings-screen">
       <BackButton onBack={null} />
       <ClinicSwitch ctx={ctx} />
       <Hero t={t} title={t('myBookings')} subtitle={t('waitingYou')} />
