@@ -27,6 +27,7 @@ import { ItemsList } from '../layout/ItemsList'
 import { useItemsList } from '../layout/itemPages'
 import { getWaApp, isAndroid, setWaApp, type WaApp } from '../lib/whatsappApp'
 import { useVisitLayout, VISIT_LAYOUTS } from '../lib/visitLayout'
+import { MyStatsPage } from '../more/MyStats'
 
 // Экраны пунктов — своими чанками: список «Настроек» открывается сразу (~10 КБ вместо ~110 КБ),
 // код «Договора» или «Услуг» скачивается, только когда пункт открыли
@@ -122,6 +123,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   // «Выйти на всех устройствах» — внизу «Моего профиля» (обычный «Выйти» — в блоке «Я»)
   profile: () => (me, back) => <ProfilePage me={me} onBack={back} footer={<LogoutSection />} />,
   appearance: (t) => (_me, back) => <AppearancePage title={t} onBack={back} />,
+  stats: (t) => (me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><MyStatsPage me={me} /></div>,
   notifications: (t) => (_me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><Notifications /></div>,
   install: (t) => (_me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><InstallApp /></div>,
   calendar: () => (_me, back) => <CalendarPage onBack={back} />,

@@ -1,6 +1,6 @@
 import type { Schemas } from '../api/client'
 import { ActionMenu, type ActionItem } from '../layout/ActionMenu'
-import { canTag, colorEmoji, tagsOf, usePatientTags, useToggleTag, VIP } from './tags'
+import { canTag, colorEmoji, missingReady, tagsOf, usePatientTags, useReadyTag, useToggleTag, VIP } from './tags'
 
 type Patient = Schemas['PatientView']
 type Me = Schemas['BookingViewsMe']
@@ -45,6 +45,7 @@ export function PatientTagsLine({ patient, me }: { patient: Patient; me: Me }) {
   const editable = canTag(me)
   const tags = usePatientTags(editable || (patient.tagIds?.length ?? 0) > 0)
   const toggle = useToggleTag(patient.id)
+  const ready = useReadyTag(patient.id)
   const shown = tagsOf(patient, tags.data, false)
   const list = tags.data ?? []
   if (!editable && !shown.length) return null
@@ -61,12 +62,16 @@ export function PatientTagsLine({ patient, me }: { patient: Patient; me: Me }) {
     disabled: toggle.isPending,
     onSelect: () => toggle.mutate({ tagId: t.id, on: !ids.has(t.id) }),
   }))
+  // Подсказки, которых у клиники ещё нет: «＋ Боится» — заведётся и встанет пациенту одним нажатием
+  for (const r of missingReady(list)) {
+    items.push({ label: `＋ ${r.name}`, icon: r.icon, disabled: ready.isPending, onSelect: () => ready.mutate(r.name) })
+  }
   return (
     <div className="patient-tags">
       <ActionMenu label="Метки пациента" buttonLabel={shown.length ? `Метки: ${shown.map((t) => t.name).join(', ')}. Изменить` : 'Добавить метку'}
         className="patient-tags-btn" caret={false} items={items}
         content={chips ? <>{chips}<span className="tag-edit" aria-hidden="true">✎</span></> : <span className="link small">＋ Метка</span>} />
-      {toggle.error && <p className="error" role="alert">{toggle.error.message}</p>}
+      {(toggle.error ?? ready.error) && <p className="error" role="alert">{(toggle.error ?? ready.error)!.message}</p>}
     </div>
   )
 }

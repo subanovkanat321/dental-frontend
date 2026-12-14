@@ -28,16 +28,20 @@ export type MoreTile = {
  * С 2026-12-10 (владелец: «как главная банковского приложения»): под аватаром — «Моя клиника сегодня», поиск и плитки.
  * С 2026-12-12 над ними — карусель «Новости и советы» (more/NewsCarousel.tsx): новости Tish, советы и «как сделать» одной
  * лентой слайдов вместо кружков-историй, «Совета дня» и «Новостей Tish» под плитками.
+ * С 2026-12-14 (владелец: «вкладки нужны видны сразу… не опускай их прям низко»): плитки — сразу под «…сегодня», на
+ * телефоне 390×844 первый ряд виден без прокрутки; «Сайт клиники» и «Мой профиль врача» — строками под плитками, поиск — ниже.
  */
-export function MoreGrid({ who, onSearch, tiles, promo, today }: {
+export function MoreGrid({ who, onSearch, tiles, promo, today, links }: {
   /** Кнопка «свой аватар → страница «Я»» */
   who: ReactNode
   onSearch: () => void
   tiles: MoreTile[]
   /** Карусель «Новости и советы» под аватаром (more/NewsCarousel.tsx) */
   promo?: ReactNode
-  /** «Моя клиника сегодня» — над поиском */
+  /** «Моя клиника сегодня» (и «Мои цифры» строкой) — сразу над плитками */
   today?: ReactNode
+  /** «Сайт клиники» и «Мой профиль врача» строками — под плитками (more/MoreExtras.tsx) */
+  links?: ReactNode
 }) {
   return (
     <section className="more-grid-page" aria-label="Ещё разделы">
@@ -45,9 +49,6 @@ export function MoreGrid({ who, onSearch, tiles, promo, today }: {
       {who}
       {promo}
       {today}
-      <button type="button" className="more-search" data-section="search" onClick={onSearch}>
-        <SearchIcon /> <span>Поиск по Tish</span>
-      </button>
       <ul className="more-grid">
         {tiles.map((t) => (
           <li key={t.key}>
@@ -62,6 +63,10 @@ export function MoreGrid({ who, onSearch, tiles, promo, today }: {
           </li>
         ))}
       </ul>
+      {links}
+      <button type="button" className="more-search" data-section="search" onClick={onSearch}>
+        <SearchIcon /> <span>Поиск по Tish</span>
+      </button>
     </section>
   )
 }

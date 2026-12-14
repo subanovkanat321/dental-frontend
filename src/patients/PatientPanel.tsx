@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useAnamnesis } from '../api/anamnesis'
 import { MedAlertPill } from '../medical/Anamnesis'
+import { QuickAllergy } from '../medical/QuickAllergy'
 import { useClose } from '../lib/useClose'
 import { canEditDoctor, isAssistant, seesAdvance, seesMoneyOf, seesAllMoney } from '../lib/roles'
 import { debtLine, remindedText, seesDebts } from '../lib/debt'
@@ -287,6 +288,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           </span>
           {/* Важное из анкеты — той же пилюлей, что в карточке приёма (один вид предупреждения во всём продукте) */}
           <MedAlertPill an={anamnesis.data} onOpen={patient ? () => onMedical(patient) : undefined} />
+          {/* «＋ Аллергия» одним нажатием или «Аллергий нет · проверено» — в ту же анкету (ассистент анкету не правит) */}
+          {patient && anamnesis.data && !isAssistant(me) && <QuickAllergy patientId={patient.id} an={anamnesis.data} />}
           <KidInfo patient={patient} />
           {/* Свои метки клиники (V239): чипы; руководитель и регистратура нажимают — список с ✓ */}
           {patient && <PatientTagsLine patient={patient} me={me} />}
