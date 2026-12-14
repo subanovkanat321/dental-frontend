@@ -50,11 +50,8 @@
 .more-link-title { font-weight: 600; line-height: 1.25; }
 .more-link-url { overflow: hidden; color: var(--link); font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
 .more-link-actions { display: flex; flex: none; align-items: center; gap: 4px; }
+.more-link-actions .btn:not(.ghost) { padding-inline: 10px; font-size: .85rem; }
 .more-link-actions .ghost { min-width: 36px; font-size: 1.2rem; }
-
-/* Карусель «Новости и советы» в «Ещё» — ниже, чтобы плитки были видны сразу */
-.more-grid-page .promo-slide { min-height: 104px; padding-top: 12px; padding-bottom: 30px; }
-.more-grid-page .promo-art { font-size: 2.4rem; }
 
 /*
  * Страница раздела телефона (layout/SectionHub.tsx, 2026-12-10): «‹ Пациенты», подразделы строками
