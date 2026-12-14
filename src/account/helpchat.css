@@ -35,3 +35,7 @@
 @media (prefers-reduced-motion: reduce) {
   .help-float, .help-float .panel.help-chat { animation: none; }
 }
+/* Готовые вопросы (бэкенд QuickAsk): «Ещё вопросы ▾» — тише остальных; пометка ответа «⚡ без ИИ» */
+.help-chat-chips .chip-btn.ghost { border-style: dashed; color: var(--hint); }
+.help-chat-free { margin: 6px 0 0; }
+.assist-template { font-size: .78rem; }

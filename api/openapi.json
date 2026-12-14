@@ -3216,6 +3216,43 @@
         }
       }
     },
+    "/api/patients/{patientId}/anamnesis/allergy" : {
+      "put" : {
+        "tags" : [ "medical-record-controller" ],
+        "operationId" : "setAllergy",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnamnesisAllergyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnamnesisView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}" : {
       "put" : {
         "tags" : [ "patient-controller" ],
@@ -13925,6 +13962,43 @@
         }
       }
     },
+    "/api/patients/{id}/ready-tags" : {
+      "post" : {
+        "tags" : [ "patient-tags-controller" ],
+        "operationId" : "ready",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientTagsControllerReadyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}/not-duplicate/{otherId}" : {
       "post" : {
         "tags" : [ "merge-controller" ],
@@ -18177,6 +18251,53 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/assist/quick" : {
+      "get" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "quick",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AssistChatQuickChip"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "ask_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssistChatQuick"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistChatAnswered"
+                }
+              }
+            }
           }
         }
       }
@@ -32392,6 +32513,23 @@
           "botAnsweredAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "noAllergyAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "noAllergyBy" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AnamnesisAllergyRequest" : {
+        "properties" : {
+          "none" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
           }
         }
       },
@@ -39853,6 +39991,13 @@
           }
         }
       },
+      "PatientTagsControllerReadyRequest" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
       "FamilyControllerJoin" : {
         "properties" : {
           "relativeId" : {
@@ -41736,15 +41881,15 @@
         },
         "required" : [ "auto", "lang" ]
       },
-      "AssistChatPress" : {
+      "AssistChatQuick" : {
         "properties" : {
-          "data" : {
+          "id" : {
             "type" : "string",
-            "maxLength" : 64,
+            "maxLength" : 32,
             "minLength" : 0
           }
         },
-        "required" : [ "data" ]
+        "required" : [ "id" ]
       },
       "AssistChatAnswered" : {
         "properties" : {
@@ -41765,9 +41910,12 @@
           },
           "keepButtons" : {
             "type" : "boolean"
+          },
+          "template" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "handled", "keepButtons", "rows" ]
+        "required" : [ "handled", "keepButtons", "rows", "template" ]
       },
       "AssistChatChatButton" : {
         "properties" : {
@@ -41785,6 +41933,16 @@
           }
         },
         "required" : [ "text" ]
+      },
+      "AssistChatPress" : {
+        "properties" : {
+          "data" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "data" ]
       },
       "AssistDraftRequest" : {
         "properties" : {
@@ -52284,6 +52442,17 @@
           }
         },
         "required" : [ "fileId", "patientId" ]
+      },
+      "AssistChatQuickChip" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "label" ]
       },
       "VisitReportsSent" : {
         "properties" : {

@@ -176,7 +176,7 @@ describe('ассистент: рабочие вопросы — сначала �
       http.post('*/api/assist/chat', async ({ request }) => {
         asked.push(await request.json())
         return HttpResponse.json({
-          handled: true, keepButtons: false,
+          handled: true, keepButtons: false, template: false,
           text: '❓ Завтра не подтвердили: 1\n10:00 — Тестова А.',
           rows: [[{ text: 'Открыть приём', link: 'appointment=5' }]],
         } satisfies Answered)
@@ -184,6 +184,8 @@ describe('ассистент: рабочие вопросы — сначала �
     )
     const { user, panel } = await openChat()
     const chips = within(panel).getByRole('group', { name: 'Быстрые вопросы' })
+    // Сервер не прислал готовых вопросов (старый бэкенд) — прежние подсказки
+    await within(chips).findByRole('button', { name: 'Кто не подтвердил' })
     expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Расписание на сегодня', 'Кто не подтвердил', 'Свободные окна завтра'])
     await user.click(within(chips).getByRole('button', { name: 'Кто не подтвердил' }))
     expect(await within(panel).findByText(/Завтра не подтвердили: 1/)).toBeInTheDocument()
@@ -196,19 +198,58 @@ describe('ассистент: рабочие вопросы — сначала �
     await waitForSlow(() => expect(screen.queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument())
   })
 
+  test('готовые вопросы по роли: 5 на виду и «Ещё вопросы ▾»; ответ — программа по шаблону, «⚡ без ИИ», в ИИ не уходит', async () => {
+    const quick: unknown[] = []
+    let chat = 0
+    let support = 0
+    const CHIPS: Schemas['AssistChatQuickChip'][] = [
+      { id: 'TODAY', label: 'Мой день сегодня' }, { id: 'NEXT', label: 'Кто следующий' }, { id: 'TOMORROW', label: 'Завтра у меня' },
+      { id: 'UNCONFIRMED', label: 'Кто не подтвердил завтра' }, { id: 'CALL', label: 'Кому позвонить' }, { id: 'TASKS', label: 'Мои задачи' },
+      { id: 'DEBTS', label: 'Долги моих пациентов' },
+    ]
+    server.use(
+      http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+      http.post('*/api/support/chat', () => { support++; return HttpResponse.json(thread('—')) }),
+      http.post('*/api/assist/chat', () => { chat++; return HttpResponse.json({ handled: false, rows: [], keepButtons: false, template: false } satisfies Answered) }),
+      http.get('*/api/assist/quick', () => HttpResponse.json(CHIPS)),
+      http.post('*/api/assist/quick', async ({ request }) => {
+        quick.push(await request.json())
+        return HttpResponse.json({
+          handled: true, keepButtons: false, template: true,
+          text: '💳 Должны 1 пациент — всего 2 000 сом:\n• Тестова А. — 2 000 сом',
+          rows: [[{ text: 'Открыть должников', link: 'screen=debtors' }]],
+        } satisfies Answered)
+      }),
+    )
+    const { user, panel } = await openChat()
+    const chips = within(panel).getByRole('group', { name: 'Быстрые вопросы' })
+    expect(await within(chips).findByRole('button', { name: 'Мой день сегодня' })).toBeInTheDocument()
+    expect(within(chips).queryByRole('button', { name: 'Долги моих пациентов' })).not.toBeInTheDocument()
+    expect(within(panel).getByText(/лимит не тратится/)).toBeInTheDocument()
+    await user.click(within(chips).getByRole('button', { name: 'Ещё вопросы ▾' }))
+    await user.click(within(chips).getByRole('button', { name: 'Долги моих пациентов' }))
+    expect(await within(panel).findByText(/Должны 1 пациент/)).toBeInTheDocument()
+    expect(quick).toEqual([{ id: 'DEBTS' }])
+    expect(within(panel).getByText(/без ИИ — лимит не тратится/)).toBeInTheDocument()
+    expect(chat).toBe(0)
+    expect(support).toBe(0)
+    await user.click(within(panel).getByRole('button', { name: 'Открыть должников' }))
+    await waitForSlow(() => expect(screen.queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument())
+  })
+
   test('«запиши …» — карточка; ничего не меняется до «✅ Да»; после ответа кнопки под карточкой убраны', async () => {
     const pressed: unknown[] = []
     server.use(
       http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
       http.post('*/api/assist/chat', () => HttpResponse.json({
-        handled: true, keepButtons: false,
+        handled: true, keepButtons: false, template: false,
         text: '📅 Записать?\n🦷 Пробный Б.\n⏰ пятница, 15:00–15:30',
         rows: [[{ text: '✅ Да', data: 'as:tok_0123456789abcd:y' }], [{ text: '✏️ Изменить', link: 'assist=tok_0123456789abcd' }],
           [{ text: '✖ Отмена', data: 'as:tok_0123456789abcd:n' }]],
       } satisfies Answered)),
       http.post('*/api/assist/press', async ({ request }) => {
         pressed.push(await request.json())
-        return HttpResponse.json({ handled: true, keepButtons: false, text: '✅ Записал: Пробный Б., пятница, 15:00.', rows: [] } satisfies Answered)
+        return HttpResponse.json({ handled: true, keepButtons: false, template: false, text: '✅ Записал: Пробный Б., пятница, 15:00.', rows: [] } satisfies Answered)
       }),
     )
     const { user, panel } = await openChat()
@@ -235,7 +276,7 @@ describe('ассистент: рабочие вопросы — сначала �
       http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
       http.post('*/api/assist/chat', () => (fail
         ? HttpResponse.json({ status: 409, detail: 'Демо' }, { status: 409, headers: { 'Content-Type': 'application/problem+json' } })
-        : HttpResponse.json({ handled: false, rows: [], keepButtons: false } satisfies Answered))),
+        : HttpResponse.json({ handled: false, rows: [], keepButtons: false, template: false } satisfies Answered))),
       http.post('*/api/support/chat', async ({ request }) => {
         bodies.push(await request.json())
         return HttpResponse.json(thread('Меню → Врачи → «Добавить».'))

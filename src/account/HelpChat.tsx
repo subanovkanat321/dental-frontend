@@ -12,12 +12,19 @@ import './helpchat.css'
 type Thread = Schemas['SupportTicketsThread']
 type Answered = Schemas['AssistChatAnswered']
 type ChatButton = Schemas['AssistChatChatButton']
+type QuickChip = Schemas['AssistChatQuickChip']
 
-/** Реплика разговора с ассистентом — только в памяти окна (не в localStorage: там могут быть имена пациентов). */
-type Line = { key: number; mine: boolean; text: string; rows?: ChatButton[][] }
+/**
+ * Реплика разговора с ассистентом — только в памяти окна (не в localStorage: там могут быть имена пациентов).
+ * template — ответ готового вопроса: считала программа, не ИИ («⚡ без ИИ — лимит не тратится»).
+ */
+type Line = { key: number; mine: boolean; text: string; rows?: ChatButton[][]; template?: boolean }
 
-/** Подсказки в приветствии — частые рабочие вопросы; ассистент понимает их и без ИИ (бэкенд AssistRules). */
-const CHIPS = ['Расписание на сегодня', 'Кто не подтвердил', 'Свободные окна завтра'] as const
+/** Сервер не ответил списком готовых вопросов (старый бэкенд, сеть) — прежние подсказки: их тоже понимают без ИИ. */
+const FALLBACK = ['Расписание на сегодня', 'Кто не подтвердил', 'Свободные окна завтра'] as const
+
+/** Готовых вопросов на виду сразу; остальные — под «Ещё вопросы ▾». */
+export const QUICK_SHOWN = 5
 
 /**
  * Чат «Ассистент Tish» (кнопка посередине нижнего меню телефона, круглая справа внизу на компьютере, «Помощь → Спросить
@@ -46,6 +53,9 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
   const [id, setId] = useState<number | undefined>(ticketId)
   const [text, setText] = useState('')
   const info = useQuery({ queryKey: ['support-chat'], queryFn: () => unwrap(api.GET('/api/support/chat')) })
+  // Готовые вопросы — по роли (бэкенд QuickAsk): врачу «Мой день сегодня», «Кому позвонить»; отвечает программа, не ИИ
+  const chips = useQuery({ queryKey: ['assist-quick'], queryFn: () => unwrap(api.GET('/api/assist/quick')), staleTime: 10 * 60_000, retry: false })
+  const [allChips, setAllChips] = useState(false)
   const thread = useQuery({
     queryKey: ['support-ticket', '/api/support', id],
     queryFn: () => unwrap(api.GET('/api/support/tickets/{id}', { params: { path: { id: id! } } })),
@@ -73,11 +83,18 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
       setText('')
     },
     onSuccess: (a, q) => {
-      if (a.handled) push({ mine: false, text: a.text ?? '', rows: a.rows })
+      if (a.handled) push({ mine: false, text: a.text ?? '', rows: a.rows, template: a.template })
       else ask.mutate(q)
     },
     // Ассистент недоступен (сеть, демо) — вопрос не теряем: техподдержке, как раньше
     onError: (_e, q) => ask.mutate(q),
+  })
+  // Готовый вопрос: код — серверу, ответ из данных по шаблону, без ИИ и без лимита
+  const quick = useMutation<Answered, ApiError, QuickChip>({
+    mutationFn: (c) => unwrap(api.POST('/api/assist/quick', { body: { id: c.id } })),
+    onMutate: (c) => push({ mine: true, text: c.label }),
+    onSuccess: (a) => push({ mine: false, text: a.text ?? '', rows: a.rows, template: a.template }),
+    onError: (e) => push({ mine: false, text: e.message }),
   })
   const press = useMutation<Answered, ApiError, { line: number; button: ChatButton }>({
     mutationFn: ({ button }) => unwrap(api.POST('/api/assist/press', { body: { data: button.data! } })),
@@ -107,7 +124,7 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
   }, [text])
   const left = info.data ? Math.max(0, info.data.dailyLimit - info.data.usedToday) : null
   const closed = t?.status === 'CLOSED'
-  const busy = ask.isPending || assist.isPending
+  const busy = ask.isPending || assist.isPending || quick.isPending
   // Открыта переписка с техподдержкой — дописываем в неё; иначе — сначала ассистенту
   const send = (q: string) => {
     if (!q.trim() || busy) return
@@ -137,15 +154,31 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
         <>
           <p className="hint">Спросите словами: «запиши Бакыта на пятницу в 15:00», «Асель не пришла» — или как что-то сделать в Tish. Изменения — только после вашего «✅ Да».</p>
           <div className="help-chat-chips" role="group" aria-label="Быстрые вопросы">
-            {CHIPS.map((c) => <button key={c} type="button" className="chip-btn" disabled={busy} onClick={() => send(c)}>{c}</button>)}
+            {chips.data && chips.data.length > 0 ? (
+              <>
+                {(allChips ? chips.data : chips.data.slice(0, QUICK_SHOWN)).map((c) => (
+                  <button key={c.id} type="button" className="chip-btn" disabled={busy} onClick={() => quick.mutate(c)}>{c.label}</button>
+                ))}
+                {chips.data.length > QUICK_SHOWN && (
+                  <button type="button" className="chip-btn ghost" aria-expanded={allChips} onClick={() => setAllChips(!allChips)}>
+                    {allChips ? 'Меньше ▴' : 'Ещё вопросы ▾'}
+                  </button>
+                )}
+              </>
+            ) : chips.isPending ? null : (
+              FALLBACK.map((c) => <button key={c} type="button" className="chip-btn" disabled={busy} onClick={() => send(c)}>{c}</button>)
+            )}
           </div>
+          {chips.data && chips.data.length > 0 && (
+            <p className="hint small help-chat-free">⚡ На готовые вопросы отвечает сама программа — лимит не тратится.</p>
+          )}
         </>
       )}
       {thread.error && <p className="error">{thread.error.message}</p>}
       <div className="ticket-thread" aria-live="polite">
         {lines.map((l) => (
           <div key={`a${l.key}`} className={l.mine ? 'ticket-msg assist-msg mine' : 'ticket-msg assist-msg from-platform'}>
-            {!l.mine && <p className="hint">Tish AI</p>}
+            {!l.mine && <p className="hint">Tish AI{l.template && <span className="assist-template"> · ⚡ без ИИ — лимит не тратится</span>}</p>}
             <p className="assist-text">{l.text}</p>
             {l.rows && l.rows.length > 0 && (
               <div className="assist-buttons">
@@ -161,7 +194,7 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
             )}
           </div>
         ))}
-        {assist.isPending && <p className="hint"><Spinner />Ассистент думает…</p>}
+        {(assist.isPending || quick.isPending) && <p className="hint"><Spinner />{quick.isPending ? 'Считаем…' : 'Ассистент думает…'}</p>}
         {messages.map((m) => (
           <div key={m.id} className={m.fromPlatform ? 'ticket-msg from-platform' : 'ticket-msg'}>
             <p className="hint">{m.fromBot ? '🤖 ' : ''}{m.author} · {m.createdAt ? `${shortDate(m.createdAt)} ${timeOf(m.createdAt)}` : ''}</p>

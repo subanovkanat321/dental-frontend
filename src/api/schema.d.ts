@@ -1060,6 +1060,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/anamnesis/allergy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setAllergy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}": {
         parameters: {
             query?: never;
@@ -5236,6 +5252,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/ready-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ready"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/not-duplicate/{otherId}": {
         parameters: {
             query?: never;
@@ -7102,6 +7134,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["receive_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/quick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["quick"];
+        put?: never;
+        post: operations["ask_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14025,6 +14073,13 @@ export interface components {
             botAnswer?: string;
             /** Format: date-time */
             botAnsweredAt?: string;
+            /** Format: date-time */
+            noAllergyAt?: string;
+            noAllergyBy?: string;
+        };
+        AnamnesisAllergyRequest: {
+            none?: boolean;
+            text?: string;
         };
         PatientRequest: {
             fullName: string;
@@ -16998,6 +17053,9 @@ export interface components {
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
             reason?: string;
         };
+        PatientTagsControllerReadyRequest: {
+            name?: string;
+        };
         FamilyControllerJoin: {
             /** Format: int64 */
             relativeId?: number;
@@ -17769,20 +17827,24 @@ export interface components {
             lang: "RU" | "KY";
             auto: boolean;
         };
-        AssistChatPress: {
-            data: string;
+        AssistChatQuick: {
+            id: string;
         };
         AssistChatAnswered: {
             handled: boolean;
             text?: string;
             rows: components["schemas"]["AssistChatChatButton"][][];
             keepButtons: boolean;
+            template: boolean;
         };
         AssistChatChatButton: {
             text: string;
             data?: string;
             link?: string;
             url?: string;
+        };
+        AssistChatPress: {
+            data: string;
         };
         AssistDraftRequest: {
             token: string;
@@ -21866,6 +21928,10 @@ export interface components {
             postText?: string;
             site?: components["schemas"]["BeforeAfterPublicationsState"];
         };
+        AssistChatQuickChip: {
+            id: string;
+            label: string;
+        };
         VisitReportsSent: {
             text?: string;
             ai: boolean;
@@ -24886,6 +24952,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MedicalRecordControllerAnswers"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnamnesisView"];
+                };
+            };
+        };
+    };
+    setAllergy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnamnesisAllergyRequest"];
             };
         };
         responses: {
@@ -33602,6 +33694,32 @@ export interface operations {
             };
         };
     };
+    ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientTagsControllerReadyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientView"];
+                };
+            };
+        };
+    };
     notDuplicate: {
         parameters: {
             query?: never;
@@ -37092,6 +37210,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    quick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistChatQuickChip"][];
+                };
+            };
+        };
+    };
+    ask_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistChatQuick"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistChatAnswered"];
+                };
             };
         };
     };

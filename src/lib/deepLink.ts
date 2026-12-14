@@ -8,6 +8,7 @@ import type { Schemas } from '../api/client'
  * на этого пациента, ?patientCard=ID — карточка пациента, ?question=ID — вопрос пациента, ?supply=ID — материал на складе,
  * ?screen=month-report&month=2026-11 — «Касса → Отчёт за месяц» за этот месяц;
  * ?screen=cash|stats|earnings|support|support-tickets|pay-requests|survey|shifts|learn|agreement — раздел;
+ * ?screen=comeback — «Пациенты → Позвать снова», ?screen=debtors — «Касса → Должники» (готовые вопросы Tish AI);
  * ?screen=tasks&task=ID — «Пациенты → Задачи» (напоминание о задаче); ?screen=waitlist — «Пациенты → Лист ожидания»; ?screen=birthdays — «Пациенты → Дни рождения» (🔔 «Сегодня день рождения у N»); ?screen=leads — «Пациенты → Задачи», блок «📞 Перезвонить» сверху (раньше расписание и «Обращения»); ?screen=lab&order=ID — «Склад → Лаборатория»,
  * этот заказ (предупреждение «завтра примерка»); ?doctor=ID — «День»
  * этого врача (уведомление о приёмах коллеги), можно вместе с ?day=tomorrow;
@@ -123,6 +124,9 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'ratings') return { page: 'patients', tab: 'ratings' }
   if (screen === 'questions') return { page: 'patients', tab: 'questions' }
   if (screen === 'stock') return { page: 'stock' }
+  // Готовые вопросы Tish AI (бэкенд QuickAsk): «Открыть «Позвать снова»», «Открыть должников»
+  if (screen === 'comeback') return { page: 'patients', tab: 'comeback' }
+  if (screen === 'debtors') return { page: 'cash', tab: 'debtors' }
   if (screen === 'ai') return { page: 'settings', tab: 'ai' }
   // «WhatsApp клиники отключился» (Meta сбросила токен) — «Настройки → WhatsApp» с кнопкой «Подключить WhatsApp»
   if (screen === 'whatsapp') return { page: 'settings', tab: 'whatsapp' }

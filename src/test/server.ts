@@ -127,7 +127,9 @@ export const server = setupServer(
   http.get('*/api/me/account-deletion', () => HttpResponse.json({ allowed: true, lastAdmin: false, admin: false, doctor: false, platform: false } satisfies Schemas['AccountDeletionPreview'])),
   http.get('*/api/support/clinic-deletion', () => HttpResponse.json({} satisfies Schemas['SupportTicketsClinicDeletion'])),
   // Чат ассистента: по умолчанию «не его» — вопрос уходит помощнику техподдержки, как до 2026-12-12 (account/HelpChat.tsx)
-  http.post('*/api/assist/chat', () => HttpResponse.json({ handled: false, rows: [], keepButtons: false } satisfies Schemas['AssistChatAnswered'])),
+  http.post('*/api/assist/chat', () => HttpResponse.json({ handled: false, rows: [], keepButtons: false, template: false } satisfies Schemas['AssistChatAnswered'])),
+  // Готовые вопросы Tish AI: по умолчанию сервер их не прислал — в приветствии прежние подсказки
+  http.get('*/api/assist/quick', () => HttpResponse.json([] satisfies Schemas['AssistChatQuickChip'][])),
   http.get('*/api/me/password', () => HttpResponse.json({ phoneLogin: false, passwordSet: false, temporary: false, telegram: false, telegramCode: false } satisfies Schemas['PasswordControllerPasswordState'])),
   // «Мой профиль → Почта»: по умолчанию почта на сервере не настроена — блока нет (почту проверяет profileEmail.test)
   http.get('*/api/me/email', () => HttpResponse.json({ email: undefined, phoneLogin: false, available: false } satisfies Schemas['MyEmailControllerMyEmail'])),
