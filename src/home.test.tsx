@@ -122,7 +122,7 @@ test('глава «Для клиник»: «Регистрация клиник�
   // Последний призыв: начать, WhatsApp Tish, звонок и вход
   const final = screen.getByRole('region', { name: 'Меньше рутины — больше пациентов и спокойствия' })
   expect(within(final).getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', '/start?from=home')
-  expect(within(final).getByRole('link', { name: 'Написать в WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996773565895\?text=/))
+  expect(within(final).getByRole('link', { name: 'Написать в WhatsApp' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/996558162998\?text=/))
   expect(within(final).getByRole('link', { name: /Позвонить/ })).toHaveAttribute('href', 'tel:+996558162998')
   expect(within(final).getByRole('link', { name: 'Вход для клиник →' })).toHaveAttribute('href', '/login')
   // Липкие кнопки телефона спрятаны, пока их не показал IntersectionObserver

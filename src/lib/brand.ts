@@ -51,7 +51,8 @@ export const INSTAGRAM_SIGNUP = '/start?from=instagram'
  * платформе» (GET /web/links: supportWhatsapp, supportUrl), а эти — если там пусто или сервер не ответил.
  */
 export const TISH_TELEGRAM = 'https://t.me/veratti_16'
-export const TISH_WHATSAPP = '996773565895'
+// WhatsApp и телефон — один номер (владелец 2026-12-14)
+export const TISH_WHATSAPP = '996558162998'
 export const TISH_PHONE = '996558162998'
 
 /** Ссылка WhatsApp Tish с готовым первым сообщением; number — из «Сведений о платформе», иначе {@link TISH_WHATSAPP}. */

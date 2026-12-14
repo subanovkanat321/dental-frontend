@@ -56,8 +56,8 @@ test('сайт-визитка /about: герой, части ролика, за�
   const contacts = within(screen.getByRole('region', { name: /Меньше рутины/ }))
   expect(contacts.getByRole('link', { name: /Instagram @tish\.app\.kg/ })).toHaveAttribute('href', 'https://www.instagram.com/tish.app.kg/')
   expect(contacts.getByRole('link', { name: /Telegram @veratti_16/ })).toHaveAttribute('href', 'https://t.me/veratti_16')
-  const wa = contacts.getByRole('link', { name: /WhatsApp 0773 565 895/ })
-  expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/996773565895\?text=/)
+  const wa = contacts.getByRole('link', { name: /WhatsApp 0558 162 998/ })
+  expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/996558162998\?text=/)
   expect(decodeURIComponent(new URL(wa.getAttribute('href')!).search)).toContain('Хочу узнать про Tish для клиники')
   expect(contacts.getByRole('link', { name: /Телефон 0558 162 998/ })).toHaveAttribute('href', 'tel:+996558162998')
   // Внешние ссылки — в новой вкладке и без доступа к нашей странице
