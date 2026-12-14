@@ -161,10 +161,10 @@ function ClinicTable() {
             {q.data.rows.map((r) => (
               <tr key={r.doctorId}>
                 <th scope="row">{r.name}</th>
-                <td className="num">{r.visits} / {r.visitsGoal}</td>
-                <td className="num">{r.newPatients} / {r.newPatientsGoal}</td>
-                <td className="num">{r.revenueSom != null ? somNumber(r.revenueSom) : '—'}</td>
-                <td className="num">{r.rating != null ? `${String(r.rating).replace('.', ',')} (${r.reviews})` : '—'}</td>
+                <td className="num" data-label="Приёмы / цель">{r.visits} / {r.visitsGoal}</td>
+                <td className="num" data-label="Новые / цель">{r.newPatients} / {r.newPatientsGoal}</td>
+                <td className="num" data-label="Выручка">{r.revenueSom != null ? somNumber(r.revenueSom) : '—'}</td>
+                <td className="num" data-label="Оценка">{r.rating != null ? `${String(r.rating).replace('.', ',')} (${r.reviews})` : '—'}</td>
               </tr>
             ))}
           </tbody>

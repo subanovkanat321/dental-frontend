@@ -36,3 +36,12 @@
 .mystats-table th, .mystats-table td { padding: 6px; border-bottom: 1px solid var(--separator); text-align: right; white-space: nowrap; }
 .mystats-table th[scope=row], .mystats-table thead th:first-child { text-align: left; }
 .mystats-table thead th { color: var(--hint); font-weight: 500; }
+/* Телефон: таблица врачей — карточками (имя сверху, 4 цифры с подписями), без прокрутки вбок */
+@media (max-width: 520px) {
+  .mystats-table thead { display: none; }
+  .mystats-table, .mystats-table tbody { display: block; }
+  .mystats-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--separator); }
+  .mystats-table th[scope=row] { grid-column: 1 / -1; padding: 0 0 2px; border: 0; white-space: normal; }
+  .mystats-table td { display: flex; justify-content: space-between; gap: 6px; padding: 0; border: 0; }
+  .mystats-table td::before { content: attr(data-label); color: var(--hint); font-size: .8rem; }
+}
