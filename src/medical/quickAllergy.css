@@ -1,0 +1,6 @@
+/* «＋ Аллергия» в шапке карточки пациента (2026-12-14) */
+.quick-allergy-add, .quick-allergy-none { justify-self: start; text-align: left; }
+.quick-allergy-none { color: var(--hint); }
+.quick-allergy { display: grid; gap: 12px; }
+.quick-allergy input { width: 100%; box-sizing: border-box; }
+.quick-allergy-chips { display: flex; flex-wrap: wrap; gap: 6px; }

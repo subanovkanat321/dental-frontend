@@ -10,12 +10,38 @@ type Me = Schemas['BookingViewsMe']
 /** Код встроенной метки «ВИП» (V239 бэкенда): та же отметка, что patient.vip — в расписании она ⭐, а не точкой. */
 export const VIP = 'VIP'
 
-/** Не больше меток у клиники и символов в названии — как на сервере (PatientTags; с готовыми метками V255 — 12). */
-export const MAX_TAGS = 12
+/** Не больше меток у клиники и символов в названии — как на сервере (PatientTags; с подсказками 2026-12-14 — 16). */
+export const MAX_TAGS = 16
 export const MAX_NAME = 20
 
 /** Готовые метки (V255 бэкенда, PatientTags.DEFAULTS) — каких нет, вернёт «＋ Добавить готовые». */
 export const DEFAULT_TAG_NAMES = ['Друг', 'Родственник', 'Знакомый знакомого', 'Сотрудник клиники', 'По рекомендации']
+
+/**
+ * Метки-подсказки (PatientTags.READY бэкенда): как вести себя с пациентом. В «＋ Метка» — кнопками, если такой у клиники
+ * ещё нет; нажатие заводит её и ставит пациенту (регистратура тоже). Без оценочных: пациент вправе запросить свои данные.
+ */
+export const READY_TAGS: { name: string; icon: string }[] = [
+  { name: 'Боится', icon: '😨' }, { name: 'Ребёнок', icon: '👶' }, { name: 'Пожилой', icon: '👵' },
+  { name: 'Особые потребности', icon: '♿' }, { name: 'Опаздывает', icon: '⏰' },
+]
+
+/** Подсказки, которых у клиники нет по названию (без учёта регистра и пробелов). */
+export function missingReady(list: Tag[] | undefined): { name: string; icon: string }[] {
+  const taken = new Set((list ?? []).map((t) => (t.name ?? '').trim().toLowerCase()))
+  return READY_TAGS.filter((r) => !taken.has(r.name.toLowerCase()))
+}
+
+/** «＋ Боится»: завести метку-подсказку и поставить пациенту (POST /api/patients/{id}/ready-tags). */
+export function useReadyTag(patientId: number) {
+  const client = useQueryClient()
+  return useMutation<Patient, ApiError, string>({
+    mutationFn: (name) => unwrap(api.POST('/api/patients/{id}/ready-tags', { params: { path: { id: patientId } }, body: { name } })),
+    onSuccess: () => {
+      for (const key of ['patient-card', 'appointments', 'appointment', 'patients', 'patient-tags']) void client.invalidateQueries({ queryKey: [key] })
+    },
+  })
+}
 
 /** Готовые метки, которых у клиники нет по названию (без учёта регистра и пробелов, как сервер). */
 export function missingDefaults(list: Tag[] | undefined): string[] {

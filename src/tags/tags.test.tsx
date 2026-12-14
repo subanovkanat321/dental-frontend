@@ -107,11 +107,11 @@ describe('«Настройки → Пациенты и скидки → Метк
     expect(await within(form).findByRole('alert')).toHaveTextContent('Такая метка уже есть')
     view.unmount()
 
-    list = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: `Метка ${i + 1}`, color: 'gray', position: i, patients: 0 }))
+    list = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, name: `Метка ${i + 1}`, color: 'gray', position: i, patients: 0 }))
     renderApp()
-    await screen.findByText('Метка 12')
+    await screen.findByText('Метка 16')
     expect(screen.queryByRole('form', { name: 'Новая метка' })).not.toBeInTheDocument()
-    expect(screen.getByText(/Это 12 меток/)).toBeInTheDocument()
+    expect(screen.getByText(/Это 16 меток/)).toBeInTheDocument()
   })
 })
 
@@ -166,6 +166,24 @@ describe('шапка карточки пациента', () => {
     await userEvent.click(within(screen.getByRole('menu', { name: 'Метки пациента' })).getByRole('menuitemradio', { name: /ВИП/ }))
     expect(await within(card).findByRole('img', { name: 'ВИП — особое внимание' })).toBeInTheDocument()
     expect(sent).toEqual([{ tagId: 3, on: true }, { tagId: 1, on: true }])
+  })
+
+  test('«＋ Метка»: подсказки, которых у клиники нет, — одним нажатием (регистратура)', async () => {
+    backend({ id: 9, fullName: 'Вымышленный Арсен', phone: '996700223009', telegram: false, tagIds: [] },
+      { who: { ...me, admin: false, reception: true, doctorId: undefined } })
+    let body: unknown
+    server.use(http.post('*/api/patients/:id/ready-tags', async ({ request }) => {
+      body = await request.json()
+      return HttpResponse.json({ id: 9, fullName: 'Вымышленный Арсен', phone: '996700223009', telegram: false, tagIds: [4] } satisfies Patient)
+    }))
+    const card = await openCard('Вымышленный Арсен')
+    await userEvent.click(await within(card).findByRole('button', { name: 'Добавить метку' }))
+    const menu = screen.getByRole('menu', { name: 'Метки пациента' })
+    // «Боится» и «Опаздывает» у клиники уже есть — их подсказок нет
+    expect(within(menu).queryByRole('menuitem', { name: /＋ Боится/ })).not.toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: /＋ Пожилой/ })).toBeInTheDocument()
+    await userEvent.click(within(menu).getByRole('menuitem', { name: /＋ Ребёнок/ }))
+    await waitForSlow(() => expect(body).toEqual({ name: 'Ребёнок' }))
   })
 
   test('врач видит метки чипами, но не меняет; без меток и денег — строк нет', async () => {
