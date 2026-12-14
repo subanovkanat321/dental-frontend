@@ -354,4 +354,37 @@
 .patient .doctor-row { cursor: default; align-items: flex-start; }
 .patient .doctor-row .btn { justify-self: start; margin-top: 4px; }
 .patient .clinic-name { margin: 0; font: 700 1.1rem var(--display); }
-.patient-web-logout { text-align: center; margin: 8px 0 0; }
+
+/* Шапка: язык и «Выйти» (только вход на сайте/в приложении; в Telegram кнопки нет) */
+.patient-top { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 4px; }
+.patient-top .lang-switch { margin-bottom: 0; }
+.patient-logout { min-height: 36px; padding: 4px 14px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
+  color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; }
+.patient-logout:hover { border-color: var(--line-strong, var(--separator)); }
+
+/*
+ * Ноутбук (от 900px): не узкая «телефонная» колонка, а страница — шире контейнер, вкладки сверху (как у сайта),
+ * длинные списки — в две колонки. Пошаговые формы (запись, перенос) остаются в колонке 640px: длинные строки
+ * формы на всю ширину читаются хуже. Телефон и Telegram — как были.
+ */
+@media (min-width: 900px) {
+  .patient.with-tabs { display: flex; flex-direction: column; max-width: 1080px; padding: 0 40px 48px; }
+  .patient.with-tabs > .patient-top { order: -2; padding-top: 16px; }
+  .patient.with-tabs > .tab-bar { order: -1; position: sticky; top: 0; left: auto; right: auto; bottom: auto; margin: 8px 0 20px;
+    justify-content: flex-start; gap: 4px; padding: 6px; border: 1px solid var(--separator); border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 42, 48, .05); }
+  /* Сверху вкладки главной кнопке не мешают — не прячем */
+  .patient.with-tabs:has(.main-button-bar) > .tab-bar { display: flex; }
+  .patient.with-tabs > .tab-bar .tab { flex: 0 1 auto; max-width: none; height: 44px; flex-direction: row; gap: 8px; padding: 0 18px; border-radius: 10px; }
+  .patient.with-tabs > .tab-bar .tab:hover { background: var(--sunken); }
+  .patient .tab-bar .tab .tab-label { font-size: .95rem; }
+  .patient.with-tabs > .tab-bar .tab-icon { font-size: 1.1rem; }
+  .patient.with-tabs > .tab-bar .tab[aria-current=page] { background: var(--accent-soft); }
+  .patient.with-tabs > .tab-bar .tab[aria-current=page]::before { display: none; }
+  .patient .my-bookings, .patient .find-list, .patient .smile-list, .patient .news-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .patient .my-bookings > li > .doctor-card { height: 100%; }
+  .patient .free-today-list { grid-auto-columns: minmax(240px, 32%); }
+  /* Экраны одного дела (запись, перенос, план, новости) — колонкой; обзорные (главная, поиск, улыбка, список записей) — во всю ширину */
+  .patient.with-tabs > .screen:not(.home, .find, .smile, .bonuses, .my-bookings-screen) { width: 100%; max-width: 720px; margin-inline: auto; }
+  .main-button-bar .btn { max-width: 640px; }
+}
