@@ -3,10 +3,12 @@ import { useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { useRequestCount } from '../patients/requestCount'
-import { openClinic } from '../lib/route'
+import { doctorLink } from '../lib/channels'
+import { openClinic, openMine } from '../lib/route'
 import { isAssistant, seesAllMoney, seesOwnEarnings } from '../lib/roles'
 import { openLink, telegram } from '../lib/telegram'
 import { somNumber, todayIn } from '../lib/time'
+import { MyStatsStrip } from './MyStats'
 import './more.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -68,59 +70,81 @@ export function ClinicToday({ me }: { me: Me }) {
           </button>
         ))}
       </div>
+      <MyStatsStrip me={me} />
     </section>
   )
 }
 
-/**
- * «Сайт клиники» в «Ещё» (владелец 2026-12-10: «сайт не замечают»): короткая ссылка tish.kg/<код> на виду —
- * «Открыть», «Поделиться» (в WhatsApp, Instagram — системным меню; нет меню — копируем) и «Настроить» в «Клиника →
- * О клинике → Мой сайт», где процент заполнения и QR. Кода у клиники нет — блока нет.
- */
-export function ClinicSiteCard({ me }: { me: Me }) {
-  const code = me.clinic?.code
+/** Поделиться ссылкой: меню «Поделиться» телефона, иначе — скопировать; ответ — подсказка под строкой или null. */
+async function shareLink(title: string, text: string, link: string, short: string): Promise<string | null> {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text, url: link })
+      return null
+    }
+    await navigator.clipboard.writeText(link)
+    return `Ссылка ${short} скопирована`
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return null
+    return 'Не получилось — нажмите на адрес и удерживайте, затем «Копировать»'
+  }
+}
+
+/** Строка-ссылка: значок, название, короткий адрес, «Поделиться» и «Настроить ›». */
+function LinkRow({ icon, title, short, url, shareTitle, shareText, onSetup, setupLabel }: {
+  icon: string; title: string; short: string; url: string; shareTitle: string; shareText: string
+  onSetup?: () => void; setupLabel: string
+}) {
   const [note, setNote] = useState<string | null>(null)
+  return (
+    <li className="more-link-row">
+      <span className="more-link-ico" aria-hidden="true">{icon}</span>
+      <span className="more-link-text">
+        <span className="more-link-title">{title}</span>
+        <a className="more-link-url" href={url} target="_blank" rel="noopener noreferrer"
+          onClick={(e) => { if (telegram()) { e.preventDefault(); openLink(url) } }}>{short}</a>
+        {note && <span className="hint small" role="status">{note}</span>}
+      </span>
+      <span className="more-link-actions">
+        <button type="button" className="btn small" aria-label={`${title}: поделиться`}
+          onClick={() => void shareLink(shareTitle, shareText, url, short).then(setNote)}>Поделиться</button>
+        {onSetup && <button type="button" className="btn small ghost" aria-label={setupLabel} onClick={onSetup}>›</button>}
+      </span>
+    </li>
+  )
+}
+
+/**
+ * Ссылки под плитками «Ещё» (2026-12-14, владелец: «вкладки нужны видны сразу… добавь сюда ссылку на профиль врача»):
+ * «Сайт клиники» (tish.kg/<код>, было большой карточкой над плитками — 2026-12-10, «сайт не замечают») и «Мой профиль
+ * врача» — его страница /c/<код>/d/<id> с записью только к нему (#20). Каждая — строкой: адрес, «Поделиться» и «›» —
+ * настроить: сайт — руководителю («Клиника → О клинике → Мой сайт»), профиль — сам врач («Мой профиль → Профиль на сайте»).
+ * Кода клиники нет — строк нет.
+ */
+export function MoreLinks({ me }: { me: Me }) {
+  const code = me.clinic?.code
   if (!code) return null
   const origin = window.location.origin
-  const url = `${origin}/c/${code}`
-  const short = `${window.location.host}/${code}`
-  const share = async () => {
-    const link = `${origin}/${code}`
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: me.clinic?.brandName ?? me.clinic?.name ?? 'Сайт клиники', text: 'Запись онлайн, врачи и цены', url: link })
-        return
-      }
-      await navigator.clipboard.writeText(link)
-      setNote(`Ссылка ${short} скопирована`)
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return
-      setNote('Не получилось — нажмите на адрес и удерживайте, затем «Копировать»')
-    }
-  }
+  const host = window.location.host
+  const doctor = me.doctorId != null && !isAssistant(me) ? (me.doctors ?? []).find((d) => d.id === me.doctorId && d.active !== false) : undefined
   return (
-    <section className="more-card-block site-card" aria-labelledby="site-card-title">
-      <div className="site-card-head">
-        <span className="site-card-ico" aria-hidden="true">🌐</span>
-        <div className="site-card-text">
-          <span id="site-card-title" className="more-block-title">Сайт клиники</span>
-          <a className="site-card-url" href={url} target="_blank" rel="noopener noreferrer"
-            onClick={(e) => { if (telegram()) { e.preventDefault(); openLink(url) } }}>{short}</a>
-        </div>
-      </div>
-      <p className="site-card-hint">Пациенты смотрят врачей и цены и записываются сами. Дайте ссылку в Instagram, 2ГИС и WhatsApp.</p>
-      <div className="site-card-actions">
-        <button type="button" className="btn small primary" onClick={() => openLink(url)}>Открыть</button>
-        <button type="button" className="btn small" onClick={() => void share()}>Поделиться</button>
-        {me.admin && (
-          <button type="button" className="btn small ghost" onClick={() => {
-            openClinic('about')
-            setTimeout(() => document.getElementById('my-site')?.scrollIntoView({ block: 'start' }), 400)
-          }}>Настроить ›</button>
-        )}
-      </div>
-      {note && <p className="hint small" role="status">{note}</p>}
-    </section>
+    <ul className="more-links" aria-label="Мои ссылки">
+      <LinkRow icon="🌐" title="Сайт клиники" short={`${host}/${code}`} url={`${origin}/c/${code}`}
+        shareTitle={me.clinic?.brandName ?? me.clinic?.name ?? 'Сайт клиники'} shareText="Запись онлайн, врачи и цены"
+        setupLabel="Настроить сайт клиники"
+        onSetup={me.admin ? () => {
+          openClinic('about')
+          setTimeout(() => document.getElementById('my-site')?.scrollIntoView({ block: 'start' }), 400)
+        } : undefined} />
+      {doctor && (
+        <LinkRow icon="🩺" title="Мой профиль врача" short={`${host}/c/${code}/d/${doctor.id}`} url={doctorLink(origin, code, doctor.id)}
+          shareTitle={doctor.fullName ?? 'Запись к врачу'} shareText="Запишитесь ко мне онлайн:" setupLabel="Настроить мой профиль врача"
+          onSetup={() => {
+            openMine('me', 'profile')
+            setTimeout(() => document.querySelector('section[aria-label="Профиль на сайте"]')?.scrollIntoView?.({ block: 'start' }), 400)
+          }} />
+      )}
+    </ul>
   )
 }
 

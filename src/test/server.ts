@@ -264,6 +264,13 @@ export const server = setupServer(
   http.get('*/api/tasks/summary', () => HttpResponse.json({ overdue: 0 } satisfies Schemas['TaskControllerSummary'])),
   // «Новости Tish» в «Ещё» (2026-12-10): по умолчанию ещё ничего не отправляли
   http.get('*/api/tish-news', () => HttpResponse.json({ news: [] } satisfies Schemas['TishNewsControllerView'])),
+  // «Мои цифры» врача (2026-12-14): полоска в «Моей клинике сегодня» и страница «Я → Мои цифры»
+  http.get('*/api/doctor-stats', () => HttpResponse.json({
+    doctorId: 1, doctorName: 'Айгерим Садыкова', visits: 0, patients: 0, month: '2026-12',
+    thisMonth: { visits: 0, newPatients: 0 }, lastMonth: { visits: 0, newPatients: 0 }, reviews: 0, fiveStars: 0,
+    topServices: [], goals: [], workDaysLeft: 0,
+  } satisfies Schemas['DoctorStatsView'])),
+  http.get('*/api/doctor-stats/clinic', () => HttpResponse.json({ month: '2026-12', rows: [] } satisfies Schemas['DoctorStatsTable'])),
   // 🔔 Колокольчик (V278): по умолчанию пусто — ни числа, ни уведомлений
   http.get('*/api/me/notifications/unread', () => HttpResponse.json({ unread: 0 } satisfies Schemas['BellControllerUnreadView'])),
   http.get('*/api/me/notifications', () => HttpResponse.json({ items: [], unread: 0, hasMore: false } satisfies Schemas['BellControllerNotificationsView'])),

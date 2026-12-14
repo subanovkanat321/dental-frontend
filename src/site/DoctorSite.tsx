@@ -37,7 +37,8 @@ const TEXTS = {
     today: 'Сегодня', tomorrow: 'Завтра', clinicSite: 'Сайт клиники', whatsapp: 'Написать в WhatsApp', call: 'Позвонить',
     waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Записаться на эту услугу',
     servicesHint: 'Нажмите на услугу — откроется запись к этому врачу.', works: 'Работы врача: до и после',
-    worksNote: 'Фото опубликованы с письменного согласия пациентов, без имён.', workAlt: (n: number) => `Работа ${n}: до и после лечения`, descr: (n: string, s: string, c: string, where: string) =>
+    worksNote: 'Фото опубликованы с письменного согласия пациентов, без имён.',
+    proofYears: (n: number) => `${n} ${years(n)} опыта`, proofVisits: 'приёмов в Tish', proofPatients: 'пациентов', proofLabel: 'Врач в цифрах', workAlt: (n: number) => `Работа ${n}: до и после лечения`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — ${s.toLowerCase()} в клинике «${c}»${where ? `, ${where}` : ''}. Опыт, образование, услуги и цены, отзывы пациентов, онлайн-запись.`,
   },
   ky: {
@@ -50,7 +51,8 @@ const TEXTS = {
     today: 'Бүгүн', tomorrow: 'Эртең', clinicSite: 'Клиниканын сайты', whatsapp: 'WhatsApp’ка жазуу', call: 'Чалуу',
     waText: (name: string) => `Саламатсызбы! ${name} дарыгерге жазылгым келет 🦷`, bookService: 'Бул кызматка жазылуу',
     servicesHint: 'Кызматты басыңыз — ушул дарыгерге жазылуу ачылат.', works: 'Дарыгердин иштери: чейин жана кийин',
-    worksNote: 'Сүрөттөр бейтаптардын жазуу жүзүндөгү макулдугу менен, аттарысыз жарыяланган.', workAlt: (n: number) => `${n}-иш: дарылоого чейин жана кийин`, descr: (n: string, s: string, c: string, where: string) =>
+    worksNote: 'Сүрөттөр бейтаптардын жазуу жүзүндөгү макулдугу менен, аттарысыз жарыяланган.',
+    proofYears: (n: number) => `${n} жыл тажрыйба`, proofVisits: 'Tish’теги кабыл алуу', proofPatients: 'бейтап', proofLabel: 'Дарыгер сандарда', workAlt: (n: number) => `${n}-иш: дарылоого чейин жана кийин`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — «${c}» клиникасында ${s.toLowerCase()}${where ? `, ${where}` : ''}. Тажрыйба, билим, кызматтар жана баалар, пикирлер, онлайн жазылуу.`,
   },
   en: {
@@ -64,7 +66,8 @@ const TEXTS = {
     // Сообщение в WhatsApp читает администратор клиники — по-русски
     waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Book this service',
     servicesHint: 'Tap a service to book it with this dentist.', works: 'Before and after',
-    worksNote: 'Published with patients’ written consent, without names.', workAlt: (n: number) => `Case ${n}: before and after treatment`, descr: (n: string, s: string, c: string, where: string) =>
+    worksNote: 'Published with patients’ written consent, without names.',
+    proofYears: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`, proofVisits: 'visits in Tish', proofPatients: 'patients', proofLabel: 'In numbers', workAlt: (n: number) => `Case ${n}: before and after treatment`, descr: (n: string, s: string, c: string, where: string) =>
       `${n} — ${s.toLowerCase()} at ${c}${where ? `, ${where}` : ''}. Experience, education, services and prices, patient reviews, online booking.`,
   },
 }
@@ -144,6 +147,8 @@ export function DoctorSite() {
     )
   }
   const education = educationItems(d.education)
+  const exp = d.experienceYears ?? 0
+  const proof = d.proofVisits != null || d.proofPatients != null
   const kids = childrenBadge(d.childrenFrom, lang)
   const groupOf = new Map((clinic?.services ?? []).filter((s) => s.group && s.group !== 'OTHER').map((s) => [s.name.trim().toLowerCase(), s.group!]))
   const serviceUrl = (name: string) => {
@@ -170,8 +175,17 @@ export function DoctorSite() {
             <a className="ds-clinic-link" href={d.clinicUrl}>{d.clinicName} <span aria-hidden="true">›</span></a>
             <h1 id="ds-name">{d.fullName}</h1>
             <p className="ds-specialty">{tidyRole(d.specialty) ?? t.dentist}</p>
+            {/* «Врач в цифрах» (2026-12-14): опыт, «150+ приёмов в Tish», «70+ пациентов» — числа сервер округляет вниз и
+                отдаёт только от порога (у новенького их нет — тогда опыт, как раньше, пилюлей) */}
+            {proof ? (
+              <ul className="ds-proof" aria-label={t.proofLabel}>
+                {exp > 0 && <li><b className="num">{exp}</b><span>{t.proofYears(exp).replace(/^\d+ /, '')}</span></li>}
+                {d.proofVisits != null && <li><b className="num">{d.proofVisits}+</b><span>{t.proofVisits}</span></li>}
+                {d.proofPatients != null && <li><b className="num">{d.proofPatients}+</b><span>{t.proofPatients}</span></li>}
+              </ul>
+            ) : null}
             <p className="ds-facts">
-              {d.experienceYears != null && d.experienceYears > 0 && <span className="ds-fact">{t.experience(d.experienceYears)}</span>}
+              {!proof && exp > 0 && <span className="ds-fact">{t.experience(exp)}</span>}
               <RatingBadge rating={d.rating} lang={lang} className="ds-fact" />
             </p>
             {(d.languages.length > 0 || kids) && (

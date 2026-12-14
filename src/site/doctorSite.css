@@ -30,6 +30,11 @@
 .ds-fact { display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 12px; border-radius: 999px; background: var(--cs-glass-strong);
   border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; white-space: nowrap; }
 .ds-fact .site-rating-star { color: var(--cs-star); }
+/* «Врач в цифрах»: 2–3 крупных числа плашками (опыт, приёмы в Tish, пациенты) */
+.ds-proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; max-width: 420px; padding: 0; list-style: none; }
+.ds-proof li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--cs-glass-strong); }
+.ds-proof b { font-weight: 700; font-size: 1.45rem; line-height: 1.1; letter-spacing: -.02em; color: var(--accent-ink); }
+.ds-proof span { color: var(--cs-muted); font-size: .8rem; line-height: 1.25; }
 .ds-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .ds-badge { padding: 3px 11px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .85rem; font-weight: 600; }
 .ds-badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
@@ -120,6 +125,7 @@ a.ds-svc:hover .ds-svc-name { color: var(--accent-ink); }
   .ds-hero-text { justify-items: center; }
   .ds-clinic-link { justify-self: center; }
   .ds-facts, .ds-badges, .ds-methods { justify-content: center; }
+  .ds-proof { width: 100%; margin-inline: auto; }
   .ds-photo { width: 132px; border-radius: 50%; }
   .ds-card, .doctor-site .site-reviews, .ds-book, .ds-clinic { padding: 18px 16px; }
   .ds-svc, a.ds-svc { grid-template-columns: minmax(0, 1fr) 14px; }

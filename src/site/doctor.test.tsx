@@ -232,3 +232,19 @@ test('работы «до / после»: миниатюры без имён и 
   expect(within(works).getByRole('link')).toHaveAttribute('href', '/web/works/0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10')
   expect(within(works).getByText(/письменного согласия пациентов, без имён/)).toBeInTheDocument()
 })
+
+test('«Врач в цифрах»: опыт, «30+ приёмов в Tish», «20+ пациентов» плитками; нет чисел — опыт пилюлей, как раньше', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  server.use(http.get('*/web/doctor', () => HttpResponse.json({ ...DOCTOR, proofVisits: 150, proofPatients: 70 } satisfies DoctorPage)),
+    http.get('*/web/clinic', () => HttpResponse.json(CLINIC)))
+  const { unmount } = render(<DoctorSite />)
+  const proof = await screen.findByRole('list', { name: 'Врач в цифрах' })
+  expect(within(proof).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['14лет опыта', '150+приёмов в Tish', '70+пациентов'])
+  expect(screen.queryByText('Опыт 14 лет')).not.toBeInTheDocument()
+  unmount()
+
+  server.use(http.get('*/web/doctor', () => HttpResponse.json(DOCTOR)))
+  render(<DoctorSite />)
+  expect(await screen.findByText('Опыт 14 лет')).toBeInTheDocument()
+  expect(screen.queryByRole('list', { name: 'Врач в цифрах' })).not.toBeInTheDocument()
+})

@@ -1,0 +1,38 @@
+/* «Мои цифры» (2026-12-14): строка в «Моя клиника сегодня» и страница #/more/stats. Цвета — токены */
+.mystats-strip {
+  display: grid; gap: 6px; width: 100%; margin-top: 2px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--separator);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mystats-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mystats-strip-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .9rem; }
+.mystats-goal { display: grid; gap: 4px; }
+.mystats-goal + .mystats-goal { margin-top: 6px; }
+.mystats-goal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mystats-goal-title { font-weight: 500; }
+.mystats-goal.compact .mystats-goal-title { color: var(--hint); font-size: .82rem; font-weight: 400; }
+.mystats-goal-num { white-space: nowrap; }
+.mystats-goal.compact .mystats-goal-num { font-size: .85rem; }
+.mystats-bar { position: relative; display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--sunken); }
+.mystats-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); }
+.mystats-bar.thin { height: 5px; }
+.mystats-goal.compact .mystats-bar { height: 6px; }
+.mystats-basis { color: var(--hint); }
+
+.mystats-page { display: grid; gap: 12px; }
+.mystats-hero { gap: 8px; }
+.mystats-big { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 1.05rem; }
+.mystats-big b { font: 700 2rem / 1.1 var(--display); letter-spacing: -.02em; }
+.mystats-rank { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.mystats-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mystats-badges li { padding: 4px 10px; border-radius: 999px; background: var(--sunken); font-size: .85rem; }
+.mystats-next { display: grid; gap: 4px; }
+.mystats-compare { width: 100%; border-collapse: collapse; }
+.mystats-compare th, .mystats-compare td { padding: 6px 4px; border-bottom: 1px solid var(--separator); text-align: right; }
+.mystats-compare th[scope=row] { text-align: left; font-weight: 400; }
+.mystats-compare thead th { color: var(--hint); font-size: .8rem; font-weight: 500; }
+.mystats-facts ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mystats-table-wrap { overflow-x: auto; }
+.mystats-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.mystats-table th, .mystats-table td { padding: 6px; border-bottom: 1px solid var(--separator); text-align: right; white-space: nowrap; }
+.mystats-table th[scope=row], .mystats-table thead th:first-child { text-align: left; }
+.mystats-table thead th { color: var(--hint); font-weight: 500; }

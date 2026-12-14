@@ -102,28 +102,44 @@ test('ассистент: без выручки и без «Касса» в ка
   expect(slides.some((x) => x.startsWith('Новость'))).toBe(false)
 })
 
-test('«Сайт клиники»: адрес на виду, «Открыть» и «Поделиться»; «Настроить» — только руководителю', async () => {
+test('под плитками — строки «Сайт клиники» и «Мой профиль врача»: адрес, «Поделиться», «›» настроить', async () => {
   as({ ...me, clinic: { ...me.clinic!, code: 'smile' } })
-  const open = vi.fn()
-  vi.stubGlobal('open', open)
   const page = await openMore()
-  const site = within(page).getByRole('region', { name: 'Сайт клиники' })
-  expect(within(site).getByRole('link', { name: `${window.location.host}/smile` })).toHaveAttribute('href', `${window.location.origin}/c/smile`)
-  await userEvent.click(within(site).getByRole('button', { name: 'Открыть' }))
-  expect(open).toHaveBeenCalledWith(`${window.location.origin}/c/smile`, '_blank', 'noopener')
-  expect(within(site).getByRole('button', { name: 'Настроить ›' })).toBeInTheDocument()
+  const links = within(page).getByRole('list', { name: 'Мои ссылки' })
+  // Плитки — выше ссылок: их видно на первом экране
+  const grid = page.querySelector('.more-grid')!
+  expect(grid.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(links).getByRole('link', { name: `${window.location.host}/smile` })).toHaveAttribute('href', `${window.location.origin}/c/smile`)
+  expect(within(links).getByRole('link', { name: `${window.location.host}/c/smile/d/1` }))
+    .toHaveAttribute('href', `${window.location.origin}/c/smile/d/1?from=doctor`)
+  expect(within(links).getByRole('button', { name: 'Сайт клиники: поделиться' })).toBeInTheDocument()
+  expect(within(links).getByRole('button', { name: 'Настроить сайт клиники' })).toBeInTheDocument()
+  await userEvent.click(within(links).getByRole('button', { name: 'Настроить мой профиль врача' }))
+  expect(window.location.hash).toBe('#/me/profile')
 })
 
-test('«Сайт клиники»: у ассистента без «Настроить»; без кода клиники — блока нет', async () => {
+test('«Поделиться» без системного меню — копирует ссылку на профиль врача', async () => {
+  as({ ...me, clinic: { ...me.clinic!, code: 'smile' } })
+  const writeText = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } })
+  const page = await openMore()
+  const links = within(page).getByRole('list', { name: 'Мои ссылки' })
+  await userEvent.click(within(links).getByRole('button', { name: 'Мой профиль врача: поделиться' }))
+  expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/c/smile/d/1?from=doctor`)
+  expect(await within(links).findByRole('status')).toHaveTextContent('скопирована')
+})
+
+test('ассистент: только «Сайт клиники» без «Настроить»; без кода клиники — строк нет', async () => {
   as({ ...assistant, clinic: { ...me.clinic!, code: 'smile' } })
   const page = await openMore()
-  const site = within(page).getByRole('region', { name: 'Сайт клиники' })
-  expect(within(site).queryByRole('button', { name: 'Настроить ›' })).not.toBeInTheDocument()
+  const links = within(page).getByRole('list', { name: 'Мои ссылки' })
+  expect(within(links).getAllByRole('listitem')).toHaveLength(1)
+  expect(within(links).queryByRole('button', { name: 'Настроить сайт клиники' })).not.toBeInTheDocument()
 })
 
-test('«Сайт клиники»: у клиники нет кода — блока нет', async () => {
+test('у клиники нет кода — ссылок нет', async () => {
   as(me)
   const page = await openMore()
   await within(page).findByRole('region', { name: 'Моя клиника сегодня' })
-  expect(within(page).queryByRole('region', { name: 'Сайт клиники' })).not.toBeInTheDocument()
+  expect(within(page).queryByRole('list', { name: 'Мои ссылки' })).not.toBeInTheDocument()
 })

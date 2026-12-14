@@ -10900,6 +10900,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/doctor-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stats_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctor-stats/clinic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["table"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/directory": {
         parameters: {
             query?: never;
@@ -11627,7 +11659,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["stats_1"];
+        get: operations["stats_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18724,6 +18756,10 @@ export interface components {
             artGender?: string;
             ownBookingUrl?: string;
             works: components["schemas"]["PublishedWorksShown"][];
+            /** Format: int32 */
+            proofVisits?: number;
+            /** Format: int32 */
+            proofPatients?: number;
         };
         DoctorPagesSvc: {
             name: string;
@@ -21578,6 +21614,90 @@ export interface components {
             leftSom: number;
             /** Format: int32 */
             days: number;
+        };
+        DoctorStatsGoal: {
+            kind: string;
+            /** Format: int32 */
+            target: number;
+            /** Format: int32 */
+            done: number;
+            basis: string;
+            /** Format: int32 */
+            average?: number;
+            /** Format: int32 */
+            percent: number;
+            /** Format: int32 */
+            perDay?: number;
+        };
+        DoctorStatsMonth: {
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int64 */
+            revenueSom?: number;
+        };
+        DoctorStatsRank: {
+            metric: string;
+            /** Format: int32 */
+            place: number;
+            /** Format: int32 */
+            of: number;
+        };
+        DoctorStatsTop: {
+            name: string;
+            /** Format: int32 */
+            count: number;
+        };
+        DoctorStatsView: {
+            /** Format: int64 */
+            doctorId: number;
+            doctorName: string;
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            patients: number;
+            month: string;
+            thisMonth: components["schemas"]["DoctorStatsMonth"];
+            lastMonth: components["schemas"]["DoctorStatsMonth"];
+            rating?: number;
+            /** Format: int32 */
+            reviews: number;
+            /** Format: int32 */
+            fiveStars: number;
+            /** Format: int32 */
+            returningPercent?: number;
+            topServices: components["schemas"]["DoctorStatsTop"][];
+            /** Format: int32 */
+            busiestWeekday?: number;
+            goals: components["schemas"]["DoctorStatsGoal"][];
+            /** Format: int32 */
+            workDaysLeft: number;
+            rank?: components["schemas"]["DoctorStatsRank"];
+        };
+        DoctorStatsRow: {
+            /** Format: int64 */
+            doctorId: number;
+            name: string;
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            visitsGoal: number;
+            /** Format: int32 */
+            newPatients: number;
+            /** Format: int32 */
+            newPatientsGoal: number;
+            /** Format: int64 */
+            revenueSom?: number;
+            rating?: number;
+            /** Format: int32 */
+            reviews: number;
+            /** Format: int32 */
+            patients: number;
+        };
+        DoctorStatsTable: {
+            month: string;
+            rows: components["schemas"]["DoctorStatsRow"][];
         };
         CityDirectoryViewsCities: {
             city: string;
@@ -42718,6 +42838,48 @@ export interface operations {
             };
         };
     };
+    stats_1: {
+        parameters: {
+            query?: {
+                doctorId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorStatsView"];
+                };
+            };
+        };
+    };
+    table: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorStatsTable"];
+                };
+            };
+        };
+    };
     directoryList: {
         parameters: {
             query?: {
@@ -43716,7 +43878,7 @@ export interface operations {
             };
         };
     };
-    stats_1: {
+    stats_2: {
         parameters: {
             query?: {
                 weeks?: number;

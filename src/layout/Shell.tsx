@@ -25,7 +25,7 @@ import { Icon } from './Icon'
 import { SubIcon } from './subIcons'
 import { NavSheet } from './NavSheet'
 import { SectionHub } from './SectionHub'
-import { ClinicSiteCard, ClinicToday } from '../more/MoreExtras'
+import { ClinicToday, MoreLinks } from '../more/MoreExtras'
 import { NewsCarousel } from '../more/NewsCarousel'
 import { MiniHead, MoreGrid, type MoreTile } from './MoreGrid'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
@@ -544,7 +544,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const moreGrid = (
     <MoreGrid onSearch={openSearch} tiles={tiles}
       promo={me.doctor ? <NewsCarousel me={me} /> : null}
-      today={me.doctor ? <><ClinicToday me={me} /><ClinicSiteCard me={me} /></> : null}
+      today={me.doctor ? <ClinicToday me={me} /> : null}
+      links={me.doctor ? <MoreLinks me={me} /> : null}
       who={(
       <button type="button" className="more-who-btn" aria-label={`${name}, ${role}: профиль, оформление, выход`} onClick={() => fromMore('me')}>
         <Avatar me={me} size="lg" />
