@@ -12,7 +12,7 @@ type Profile = Schemas['DoctorProfile']
 
 const MAX_METHODS = 12
 
-const LANGUAGES: [string, string][] = [['ru', 'Русский'], ['ky', 'Кыргызча'], ['en', 'English'], ['uz', 'Oʻzbekcha'], ['kk', 'Қазақша'], ['tr', 'Türkçe']]
+const LANGUAGES: [string, string][] = [['ru', 'Русский'], ['ky', 'Кыргызча'], ['en', 'English']]
 
 /**
  * «Профиль на сайте» в карточке врача (V282 бэкенда): специализация, с какого года работает (опыт на странице считается
