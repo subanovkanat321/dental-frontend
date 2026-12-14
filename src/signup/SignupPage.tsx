@@ -509,7 +509,10 @@ function ClinicSearch({ onPick }: { onPick: (clinic: SignupClinic) => void }) {
   const list = enough ? found.data ?? [] : []
   return (
     <section className="signup-search" aria-label="Найдите свою клинику">
-      <h2>Найдите свою клинику</h2>
+      <h2>Ваша клиника, скорее всего, уже у нас</h2>
+      {/* Владелец 2026-12-14: не сухое «Найдите свою клинику», а объяснить, что база готова и вручную — минута */}
+      <p className="signup-intro">Мы заранее добавили в Tish стоматологии из 2ГИС. Найдите свою — название,
+        адрес и город подставятся сами.</p>
       <label className="field"><span>Название или адрес</span>
         <input type="search" name="clinicSearch" maxLength={100} autoComplete="off" enterKeyHint="search"
           placeholder="Например, «Улыбка» или «Токтогула»" onChange={(ev) => setText(ev.target.value)} /></label>
@@ -519,7 +522,7 @@ function ClinicSearch({ onPick }: { onPick: (clinic: SignupClinic) => void }) {
         <p className="error" role="alert">{found.error instanceof ApiError ? found.error.message : 'Нет связи с сервером'}</p>
       )}
       {enough && found.isSuccess && list.length === 0 && (
-        <p className="hint" role="status">Не нашли «{query}». Попробуйте другое слово или заполните форму ниже.</p>
+        <p className="hint" role="status">Не нашли «{query}». Попробуйте другое слово — или заполните вручную ниже, это займёт минуту.</p>
       )}
       {list.length > 0 && (
         <ul className="signup-clinics" aria-label="Найденные клиники">
@@ -544,7 +547,7 @@ function ClinicSearch({ onPick }: { onPick: (clinic: SignupClinic) => void }) {
           })}
         </ul>
       )}
-      <p className="hint small signup-manual">Не нашли свою клинику — заполните вручную ниже</p>
+      <p className="hint small signup-manual">Не нашли свою клинику? Заполните вручную ниже — это займёт минуту.</p>
     </section>
   )
 }
