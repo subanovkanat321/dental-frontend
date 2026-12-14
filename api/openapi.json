@@ -3216,6 +3216,43 @@
         }
       }
     },
+    "/api/patients/{patientId}/anamnesis/allergy" : {
+      "put" : {
+        "tags" : [ "medical-record-controller" ],
+        "operationId" : "setAllergy",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnamnesisAllergyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnamnesisView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}" : {
       "put" : {
         "tags" : [ "patient-controller" ],
@@ -13921,6 +13958,43 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/patients/{id}/ready-tags" : {
+      "post" : {
+        "tags" : [ "patient-tags-controller" ],
+        "operationId" : "ready",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientTagsControllerReadyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientView"
+                }
+              }
+            }
           }
         }
       }
@@ -32437,6 +32511,23 @@
           "botAnsweredAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "noAllergyAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "noAllergyBy" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AnamnesisAllergyRequest" : {
+        "properties" : {
+          "none" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
           }
         }
       },
@@ -39894,6 +39985,13 @@
             "enum" : [ "CASH", "TRANSFER", "CARD", "ADVANCE" ]
           },
           "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PatientTagsControllerReadyRequest" : {
+        "properties" : {
+          "name" : {
             "type" : "string"
           }
         }

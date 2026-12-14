@@ -99,7 +99,7 @@ export const SYNONYMS: readonly (readonly [target: string, words: string])[] = [
   ['s:platform/settings', 'протокол, протоколы, протоколы лечения, справочник лабораторий, тарифы, договор с клиникой'],
   ['s:settings/visits/visit-checklist', 'чек-лист, чеклист, чек лист приема, список приема, не забыть на приеме'],
   ['s:settings/visits/visit-edit', 'правка приема, изменить прошедший прием, редактировать прием'],
-  ['s:settings/patients/tags', 'метка, метки, вип, vip, теги, тег'],
+  ['s:settings/patients/tags', 'метка, метки, вип, vip, теги, тег, боится, ребенок, пожилой, опаздывает, особые потребности'],
   ['s:settings/patients/discounts', 'скидка, скидки, кто дает скидку'],
   ['s:settings/account/plan', 'пригласить коллегу, тариф, оплата tish, бесплатно, сколько стоит tish'],
   ['s:settings/account/agreement', 'договор с tish, подписать договор, договор тиш'],

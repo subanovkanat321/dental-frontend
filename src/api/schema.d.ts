@@ -1060,6 +1060,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/anamnesis/allergy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setAllergy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}": {
         parameters: {
             query?: never;
@@ -5230,6 +5246,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recallInvited"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{id}/ready-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ready"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14057,6 +14089,13 @@ export interface components {
             botAnswer?: string;
             /** Format: date-time */
             botAnsweredAt?: string;
+            /** Format: date-time */
+            noAllergyAt?: string;
+            noAllergyBy?: string;
+        };
+        AnamnesisAllergyRequest: {
+            none?: boolean;
+            text?: string;
         };
         PatientRequest: {
             fullName: string;
@@ -17029,6 +17068,9 @@ export interface components {
             /** @enum {string} */
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
             reason?: string;
+        };
+        PatientTagsControllerReadyRequest: {
+            name?: string;
         };
         FamilyControllerJoin: {
             /** Format: int64 */
@@ -25006,6 +25048,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MedicalRecordControllerAnswers"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnamnesisView"];
+                };
+            };
+        };
+    };
+    setAllergy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnamnesisAllergyRequest"];
             };
         };
         responses: {
@@ -33719,6 +33787,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientTagsControllerReadyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientView"];
+                };
             };
         };
     };
