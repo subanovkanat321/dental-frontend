@@ -4,7 +4,7 @@ import { fromPrice, searchClinic, sortedHits, type CatalogService } from './serv
 
 /**
  * Фильтры и порядок каталога клиник поверх поиска по услуге (serviceSearch): «Открыто сейчас», «Работают в выходные»,
- * «Детский врач», языки приёма («Кыргызча», «English»…), «Наркоз/седация», «КТ на месте», «Детская зона», «All-on-4», «Акции», «Проверенные», «Рассрочка», цена «до N сом» и
+ * «Детский врач», языки приёма («Кыргызча», «English»), «Наркоз/седация», «КТ на месте», «Детская зона», «All-on-4», «Акции», «Проверенные», «Рассрочка», цена «до N сом» и
  * «📍 Рядом со мной». Одна логика
  * для каталога сайта /clinics (src/site/Directory.tsx) и поиска стоматолога в Mini App (src/patient/FindScreen.tsx).
  * Только показ: цены и признаки присылает сервер (/web/clinics), фронт их не считает. Расстояние «N км» — на клиенте:
@@ -13,15 +13,16 @@ import { fromPrice, searchClinic, sortedHits, type CatalogService } from './serv
 export type CatalogFlag = 'open' | 'weekend' | 'kidsClinic' | 'kids' | LangFlag | 'promo' | 'verified' | 'installments' | 'anesthesia' | 'ct' | 'kidsZone' | 'allOn'
 
 /**
- * Языки приёма врача (профиль врача, V282 и V299 бэкенда) — фильтры «🗣 Кыргызча», «🗣 English»… Русский не фильтр: на нём
- * принимают все.
+ * Языки приёма врача (профиль врача, V282 и V299 бэкенда) — фильтры «🗣 Кыргызча» и «🗣 English». Русский не фильтр: на нём
+ * принимают все. Узбекский, казахский и турецкий врач может отметить в профиле, но фильтром их нет (владелец 2026-12-14:
+ * в каталоге только кыргызский, русский и английский).
  */
-export type LangFlag = 'ky' | 'en' | 'uz' | 'kk' | 'tr'
+export type LangFlag = 'ky' | 'en'
 
-export const LANG_FLAGS: readonly LangFlag[] = ['ky', 'en', 'uz', 'kk', 'tr']
+export const LANG_FLAGS: readonly LangFlag[] = ['ky', 'en']
 
 /** Подписи языков на самих языках — одинаковые на русской и кыргызской странице (кроме «Кыргызча» — она в текстах). */
-export const LANG_LABELS: Record<Exclude<LangFlag, 'ky'>, string> = { en: '🗣 English', uz: '🗣 Oʻzbekcha', kk: '🗣 Қазақша', tr: '🗣 Türkçe' }
+export const LANG_LABELS: Record<Exclude<LangFlag, 'ky'>, string> = { en: '🗣 English' }
 
 /** Все фильтры по порядку чипов. */
 export const CATALOG_FLAGS: CatalogFlag[] = ['open', 'weekend', 'kidsClinic', 'kids', ...LANG_FLAGS, 'anesthesia', 'ct', 'kidsZone', 'allOn', 'promo', 'verified', 'installments']
