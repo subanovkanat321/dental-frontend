@@ -17,14 +17,17 @@ import './ortho.css'
  * «Добавить» одним-двумя нажатиями: следующая дуга по порядку подсвечена, «Как в прошлый раз» заполняет форму. Ниже — вся
  * история. Просьба ортодонта: «не помню, какую дугу ставил в прошлый раз».
  *
- * Блок раскрыт, когда у пациента уже есть записи или в приёме услуга про брекеты; иначе — маленькая кнопка.
+ * Блок раскрыт, когда у пациента уже есть записи или в приёме услуга про брекеты; иначе — маленькая кнопка, и то если
+ * клиника ставит брекеты (offered: такая услуга в прайсе).
  */
-export function OrthoBlock({ patientId, readOnly, hint, appointmentId }: {
+export function OrthoBlock({ patientId, readOnly, hint, appointmentId, offered = true }: {
   patientId: number
   readOnly: boolean
   /** В приёме услуга про брекеты: блок сразу открыт */
   hint: boolean
   appointmentId?: number
+  /** В прайсе клиники есть брекеты/ортодонтия (или прайс пуст) — показать кнопку «Брекеты» */
+  offered?: boolean
 }) {
   const log = useQuery({
     queryKey: ['ortho', patientId],
@@ -36,7 +39,7 @@ export function OrthoBlock({ patientId, readOnly, hint, appointmentId }: {
   const items = log.data?.items ?? []
   if (!log.data) return null
   if (!items.length && !hint && !opened) {
-    if (readOnly) return null
+    if (readOnly || !offered) return null
     return (
       <button type="button" className="btn ortho-open" onClick={() => setOpened(true)}>🦷 Брекеты: дуги, лигатуры, резинки</button>
     )

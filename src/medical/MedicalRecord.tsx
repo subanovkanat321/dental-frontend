@@ -71,6 +71,12 @@ function denied(error: unknown): string | null {
  *   адреса, что у зубов в карточке приёма (сервер пишет и карту, и отметку приёма: «История по визитам», выписка), а у
  *   нескольких выбранных зубов — «＋ Услуга на выбранные» в счёт приёма. Без visit — обычная карта зубов
  */
+/** Услуги прайса про протез на имплантах: All-on-4/6, скуловые, съёмный на имплантах, имплантация вообще. */
+const ARCH_SERVICE = /имплант|all[\s-]*on|скулов/i
+
+/** Услуги прайса про брекеты и ортодонтию. */
+const ORTHO_SERVICE = /брекет|ортодонт|элайнер|трейнер|лигатур/i
+
 export function MedicalRecord({ patient, onBack, backLabel = '← К списку', readOnly = false, tab: initialTab = 'teeth', visit }: {
   patient: Patient; onBack: () => void; backLabel?: string; readOnly?: boolean; tab?: MedTab; visit?: Visit
 }) {
@@ -238,6 +244,13 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   // Услуга из прайса уточняет вид работы (за канал, работа с каналами); ассистенту прайс не нужен — хватает названия этапа
   const services = useQuery({ queryKey: ['service-types'], queryFn: () => unwrap(api.GET('/api/service-types')), enabled: !readOnly, staleTime: 5 * 60_000 })
   const work = toothWork(plan, (id) => (id == null ? undefined : services.data?.find((x) => x.id === id)))
+  // Протез на имплантах и брекеты — кнопками, только если клиника это делает (владелец 2026-12-14: «All-on-4 стоит
+  // показывать, если в клинике нет таких услуг?»): такая услуга в прайсе, услуга приёма или уже есть записи у пациента.
+  // Прайс пустой (новая клиника) — показываем: не знаем, что она делает
+  const offers = (group: Schemas['ServiceTypeView']['group'], re: RegExp) => services.data != null
+    && (services.data.length === 0 || services.data.some((x) => x.active && (x.group === group || re.test(x.name))))
+  const showArch = archHint != null || Boolean(prostheses.data?.length) || offers('IMPLANTS', ARCH_SERVICE)
+  const offersOrtho = offers('ORTHODONTICS', ORTHO_SERVICE)
   // Отмеченные зубы списком — заметки видно сразу, без нажатия на каждый (на телефоне подсказки нет)
   const marked = (teeth ?? []).filter((t) => t.state !== 'HEALTHY' || t.note || (t.endo && t.endo !== 'NONE') || t.canals?.length).sort((x, y) => x.number - y.number)
   const counts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.state!]: (acc[t.state!] ?? 0) + 1 }), {})
@@ -381,7 +394,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       )}
       {/* Протез на имплантах (All-on-4/6, скуловые, съёмный) — кнопкой сразу под картой, а не только после выбора
           нескольких зубов (2026-12-13, владелец не нашёл). В приёме с услугой «All-on-4…» — подсвечена и открывает эту схему */}
-      {!readOnly && !anyPicked && !archForm && (
+      {!readOnly && !anyPicked && !archForm && showArch && (
         <button type="button" className={archHint ? 'btn primary arch-prosthesis-open' : 'btn arch-prosthesis-open'} onClick={() => setArchForm(true)}>
           🦷 {archHint ? `Отметить ${PRESETS.find((p) => p.key === archHint.preset)?.title ?? 'протез'}: импланты и протез` : 'Протез на имплантах: All-on-4, All-on-6…'}
         </button>
@@ -403,9 +416,9 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
             <TeethServiceAdd appointment={visit.appointment} me={visit.me} teeth={[...picked].sort((x, y) => x - y)} onDone={done} />
           ) : undefined}
           // Протез на дугу — правка карты (журнал карты), не отметка приёма: из приёма тоже доступен
-          prosthesis={(done) => (
+          prosthesis={showArch ? (done) => (
             <ProsthesisForm patientId={patientId} picked={picked} teeth={teeth} onCancel={done} onDone={() => { done(); setPicked([]) }} />
-          )} />
+          ) : undefined} />
       )}
       {/* Ассистент правку не открывает, но историю зуба видит — как медкарту */}
       {open != null && readOnly && (
@@ -479,7 +492,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       <ProsthesesList patientId={patientId} list={prostheses.data} readOnly={readOnly} />
       {/* Брекеты (V446): что стоит сейчас — дуга, лигатуры, пружины, резинки; в приёме с услугой «Брекеты…» — сразу открыт */}
       {teeth != null && (
-        <OrthoBlock patientId={patientId} readOnly={readOnly} appointmentId={visit?.appointment.id}
+        <OrthoBlock patientId={patientId} readOnly={readOnly} appointmentId={visit?.appointment.id} offered={offersOrtho}
           hint={orthoFromServices([...(visit?.appointment.services ?? []).map((l) => l.name), visit?.appointment.serviceName ?? ''])} />
       )}
       {full && teeth && <ToothFullscreen teeth={teeth} dentition={dentition} patientName={patientName} onClose={() => setFull(false)} />}
