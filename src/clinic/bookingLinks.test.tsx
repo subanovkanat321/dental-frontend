@@ -16,7 +16,7 @@ beforeEach(() => {
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/clinic', () => HttpResponse.json(clinic)),
-    http.get('*/api/clinic/deposit', () => HttpResponse.json({ mode: 'OFF', hasQr: false } satisfies Schemas['DepositsSettings'])),
+    http.get('*/api/clinic/deposit', () => HttpResponse.json({ mode: 'OFF', hasQr: false, noShows: 2 } satisfies Schemas['DepositsSettings'])),
     http.get('*/api/service-types', () => HttpResponse.json([])),
   )
 })

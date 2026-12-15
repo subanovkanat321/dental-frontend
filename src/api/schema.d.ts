@@ -15138,18 +15138,22 @@ export interface components {
         };
         DepositControllerSettingsRequest: {
             /** @enum {string} */
-            mode?: "OFF" | "NEW" | "ALL";
+            mode?: "OFF" | "NEW" | "ALL" | "NO_SHOW";
             /** Format: int32 */
             amountSom?: number;
             details?: string;
+            /** Format: int32 */
+            noShows?: number;
         };
         DepositsSettings: {
             /** @enum {string} */
-            mode?: "OFF" | "NEW" | "ALL";
+            mode?: "OFF" | "NEW" | "ALL" | "NO_SHOW";
             /** Format: int32 */
             amountSom?: number;
             details?: string;
             hasQr: boolean;
+            /** Format: int32 */
+            noShows: number;
         };
         ClinicControllerDebtTemplate: {
             debtTemplate?: string;

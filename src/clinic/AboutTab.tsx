@@ -322,7 +322,9 @@ function Preview({ f, hours, fill, page }: { f: AboutFields; hours: string; fill
 }
 
 type Deposit = Schemas['DepositsSettings']
-const MODES: [NonNullable<Deposit['mode']>, string][] = [['OFF', 'Не просить'], ['NEW', 'Новых пациентов'], ['ALL', 'Всех через бота']]
+const MODES: [NonNullable<Deposit['mode']>, string][] = [['OFF', 'Не просить'], ['NEW', 'Новых пациентов'], ['NO_SHOW', 'Кто пропускал приёмы'], ['ALL', 'Всех через бота']]
+/** «Кто пропускал приёмы»: после скольких неявок в клинике (идея из разбора Booka, 2026-12-15). */
+const NO_SHOWS = [1, 2, 3]
 
 /**
  * Предоплата за запись: кто записался через бота, переводит её по QR и жмёт «Я оплатил(а)»;
@@ -341,14 +343,15 @@ function DepositForm({ st, onSaved }: { st: Deposit; onSaved: (d: Deposit) => vo
   const [mode, setMode] = useState(st.mode ?? 'OFF')
   const [amount, setAmount] = useState(st.amountSom == null ? '' : String(st.amountSom))
   const [details, setDetails] = useState(st.details ?? '')
+  const [noShows, setNoShows] = useState(st.noShows)
   const [done, setDone] = useState('')
-  const { dirty, commit } = useDirty({ mode, amount, details })
+  const { dirty, commit } = useDirty({ mode, amount, details, noShows })
   // Новый QR — перечитать картинку (hasQr остаётся true)
   const [qrVersion, setQrVersion] = useState(0)
   const qrImage = useBlobUrl(st.hasQr ? `/api/clinic/deposit/qr?v=${qrVersion}` : null)
   const qrUrl = qrImage && qrImage !== 'error' ? qrImage.url : null
   const save = useMutation<Deposit, ApiError>({
-    mutationFn: () => unwrap(api.PUT('/api/clinic/deposit', { body: { mode, amountSom: amount === '' ? undefined : Number(amount), details } })),
+    mutationFn: () => unwrap(api.PUT('/api/clinic/deposit', { body: { mode, amountSom: amount === '' ? undefined : Number(amount), details, noShows: mode === 'NO_SHOW' ? noShows : undefined } })),
     onSuccess: (d) => {
       commit()
       onSaved(d)
@@ -375,7 +378,7 @@ function DepositForm({ st, onSaved }: { st: Deposit; onSaved: (d: Deposit) => vo
       onSaved(d)
     },
   })
-  const errorText = (e: ApiError | null) => e && (e.fieldErrors.amountSom ?? e.fieldErrors.details ?? e.fieldErrors.file ?? e.message)
+  const errorText = (e: ApiError | null) => e && (e.fieldErrors.amountSom ?? e.fieldErrors.noShows ?? e.fieldErrors.details ?? e.fieldErrors.file ?? e.message)
 
   return (
     <section className="card-block">
@@ -386,6 +389,13 @@ function DepositForm({ st, onSaved }: { st: Deposit; onSaved: (d: Deposit) => vo
         <div className="segments" role="group" aria-label="Когда просить предоплату">
           {MODES.map(([code, name]) => <button key={code} type="button" aria-pressed={mode === code} onClick={() => { setDone(''); save.reset(); setMode(code) }}>{name}</button>)}
         </div>
+        {mode === 'NO_SHOW' && <>
+          <span className="hint">Бот попросит предоплату, если пациент уже столько раз не пришёл в вашу клинику (запись с отметкой «Не пришёл»):</span>
+          <div className="segments" role="group" aria-label="После скольких неявок">
+            {NO_SHOWS.map((n) => <button key={n} type="button" aria-pressed={noShows === n} onClick={() => { setDone(''); save.reset(); setNoShows(n) }}>
+              {n === 1 ? 'После 1 неявки' : `После ${n} неявок`}</button>)}
+          </div>
+        </>}
         <label className="field"><span>Сколько, сом</span>
           <input type="number" min={1} inputMode="numeric" placeholder="Например: 1000" value={amount} onChange={(e) => { setDone(''); save.reset(); setAmount(e.target.value) }} /></label>
         <label className="field"><span>Как перевести (номер, банк, получатель)</span>

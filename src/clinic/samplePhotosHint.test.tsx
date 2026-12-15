@@ -18,7 +18,7 @@ function serve(photos: Schemas['ClinicPhotosPhoto'][], doctors: Schemas['ClinicP
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/clinic', () => HttpResponse.json(clinic)),
-    http.get('*/api/clinic/deposit', () => HttpResponse.json({ mode: 'OFF', hasQr: false } satisfies Schemas['DepositsSettings'])),
+    http.get('*/api/clinic/deposit', () => HttpResponse.json({ mode: 'OFF', hasQr: false, noShows: 2 } satisfies Schemas['DepositsSettings'])),
     http.get('*/api/service-types', () => HttpResponse.json([])),
     http.get('*/api/clinic/profile', () => HttpResponse.json(empty)),
     http.get('*/api/clinic/photos', () => HttpResponse.json(photos)),

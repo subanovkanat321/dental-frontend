@@ -35150,7 +35150,7 @@
         "properties" : {
           "mode" : {
             "type" : "string",
-            "enum" : [ "OFF", "NEW", "ALL" ]
+            "enum" : [ "OFF", "NEW", "ALL", "NO_SHOW" ]
           },
           "amountSom" : {
             "type" : "integer",
@@ -35158,6 +35158,10 @@
           },
           "details" : {
             "type" : "string"
+          },
+          "noShows" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -35165,7 +35169,7 @@
         "properties" : {
           "mode" : {
             "type" : "string",
-            "enum" : [ "OFF", "NEW", "ALL" ]
+            "enum" : [ "OFF", "NEW", "ALL", "NO_SHOW" ]
           },
           "amountSom" : {
             "type" : "integer",
@@ -35176,9 +35180,13 @@
           },
           "hasQr" : {
             "type" : "boolean"
+          },
+          "noShows" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "hasQr" ]
+        "required" : [ "hasQr", "noShows" ]
       },
       "ClinicControllerDebtTemplate" : {
         "properties" : {

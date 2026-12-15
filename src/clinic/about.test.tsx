@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -17,7 +17,7 @@ beforeEach(() => {
   window.location.hash = '/clinic/about'
   server.use(
     http.get('*/api/clinic', () => HttpResponse.json(clinic)),
-    http.get('*/api/clinic/deposit', () => HttpResponse.json({ mode: 'OFF', hasQr: false } satisfies Schemas['DepositsSettings'])),
+    http.get('*/api/clinic/deposit', () => HttpResponse.json({ mode: 'OFF', hasQr: false, noShows: 2 } satisfies Schemas['DepositsSettings'])),
     http.get('*/api/service-types', () => HttpResponse.json([])),
     // «Страница клиники» и «Мой сайт» (V291) ниже формы
     http.get('*/api/clinic/profile', () => HttpResponse.json({ amenities: [], faq: [] } satisfies Schemas['ClinicProfile'])),
@@ -47,7 +47,7 @@ test('админ: сохранить «О клинике» с днями и What
     }),
     http.put('*/api/clinic/deposit', async ({ request }) => {
       deposit = await request.json()
-      return HttpResponse.json({ mode: 'NEW', amountSom: 1000, hasQr: false } satisfies Schemas['DepositsSettings'])
+      return HttpResponse.json({ mode: 'NEW', amountSom: 1000, hasQr: false, noShows: 2 } satisfies Schemas['DepositsSettings'])
     }),
   )
   const user = userEvent.setup()
@@ -74,6 +74,14 @@ test('админ: сохранить «О клинике» с днями и What
   await user.click(screen.getByRole('button', { name: 'Сохранить предоплату' }))
   expect(await screen.findByText('Предоплата сохранена')).toBeInTheDocument()
   expect(deposit).toEqual({ mode: 'NEW', amountSom: 1000, details: '' })
+
+  // «Кто пропускал приёмы»: выбрать, после скольких неявок (по умолчанию 2)
+  await user.click(screen.getByRole('button', { name: 'Кто пропускал приёмы' }))
+  const times = screen.getByRole('group', { name: 'После скольких неявок' })
+  expect(within(times).getByRole('button', { name: 'После 2 неявок' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(within(times).getByRole('button', { name: 'После 3 неявок' }))
+  await user.click(screen.getByRole('button', { name: 'Сохранить предоплату' }))
+  await waitFor(() => expect(deposit).toEqual({ mode: 'NO_SHOW', amountSom: 1000, details: '', noShows: 3 }))
 
   // «Удалить все записи» переехал в «Данные» — под выгрузку
   expect(screen.queryByRole('button', { name: 'Удалить все записи' })).not.toBeInTheDocument()
