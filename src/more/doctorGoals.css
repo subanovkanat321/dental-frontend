@@ -1,18 +1,56 @@
-/* Цели врачей (руководитель и платформа): карточки с полосами — на телефоне без прокрутки вбок; цвета — токены */
+/*
+ * Цели врачей (руководитель и платформа), дизайн 2026-12-15: карточка — инициалы, имя, статус по темпу месяца и кольцо
+ * % цели; полосы с меткой «где надо быть сегодня» и «ещё N». Цвета — только токены; отстающим — мягкий жёлтый, не красный.
+ */
 .dgoals-page { display: grid; gap: 12px; }
-.dgoals-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); }
-.dgoals-summary b { font-size: 1.15rem; }
+.dgoals-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dgoals-tile { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); font-size: .85rem; color: var(--hint); }
+.dgoals-tile b { font: 700 1.5rem / 1.1 var(--display); letter-spacing: -.02em; color: var(--text); }
+.dgoals-tile.ok b { color: var(--ok-ink); }
+.dgoals-legend { display: flex; align-items: center; gap: 6px; margin: -4px 0 0; }
 .dgoals-sort { max-width: 260px; }
 .dgoals-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px; align-items: end; }
 .dgoals-behind { align-self: center; }
-.dgoals-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.dgoals-card { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); }
-.dgoals-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.dgoals-name { display: grid; min-width: 0; }
+
+.dgoals-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.dgoals-card { position: relative; display: grid; align-content: start; gap: 10px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); overflow: hidden; }
+/* Тонкая полоса сверху — цвет статуса: видно с одного взгляда по всей сетке */
+.dgoals-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent); }
+.dgoals-card[data-state=done]::before { background: var(--ok-ink); }
+.dgoals-card[data-state=behind]::before { background: var(--wait-ink); }
+
+.dgoals-head { display: flex; align-items: center; gap: 10px; }
+.dgoals-avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-ink); font: 700 .95rem / 1 var(--display); }
+.dgoals-name { flex: 1; display: grid; gap: 2px; min-width: 0; }
 .dgoals-name b { overflow-wrap: anywhere; }
-.dgoals-percent { flex: none; font-size: 1.35rem; font-weight: 700; color: var(--accent); }
-.dgoals-percent[data-tone=done] { color: var(--ok-ink); }
-.dgoals-percent[data-tone=behind] { color: var(--wait-ink, var(--hint)); }
-.dgoals-bar { display: grid; gap: 3px; }
+.dgoals-state { justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--accent-soft); color: var(--accent-ink); }
+.dgoals-state[data-state=done] { background: var(--ok-bg); color: var(--ok-ink); }
+.dgoals-state[data-state=behind] { background: var(--wait-bg); color: var(--wait-ink); }
+
+.dgoals-ring { position: relative; flex: none; width: 56px; height: 56px; }
+.dgoals-ring svg { width: 100%; height: 100%; }
+.dgoals-ring circle { fill: none; stroke-width: 6; }
+.dgoals-ring-bg { stroke: var(--sunken); }
+.dgoals-ring-fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray .4s ease; }
+.dgoals-ring[data-state=done] .dgoals-ring-fill { stroke: var(--ok-ink); }
+.dgoals-ring[data-state=behind] .dgoals-ring-fill { stroke: var(--wait-ink); }
+.dgoals-ring-num { position: absolute; inset: 0; display: grid; place-items: center; font-size: .9rem; font-weight: 700; }
+
+.dgoals-bar { display: grid; gap: 4px; }
 .dgoals-bar-head { display: flex; justify-content: space-between; gap: 8px; font-size: .88rem; }
-.dgoals-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
+.dgoals-left { color: var(--hint); font-size: .8rem; }
+.dgoals-left.ok { color: var(--ok-ink); }
+.dgoals-track { position: relative; display: block; }
+.dgoals-track .mystats-bar { height: 7px; }
+.dgoals-track .mystats-bar[data-done] > span { background: var(--ok-ink); }
+/* Метка темпа: где по-хорошему должна быть полоса сегодня */
+.dgoals-pace, .dgoals-pace-sample { display: block; width: 2px; height: 13px; border-radius: 1px; background: var(--text); opacity: .45; }
+.dgoals-pace { position: absolute; top: -3px; transform: translateX(-1px); }
+.dgoals-pace-sample { display: inline-block; height: 12px; }
+
+.dgoals-foot { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.dgoals-chip { padding: 2px 8px; border-radius: 999px; background: var(--sunken); font-size: .8rem; }
+
+@media (prefers-reduced-motion: reduce) { .dgoals-ring-fill { transition: none; } }
+@media (max-width: 380px) { .dgoals-tile b { font-size: 1.25rem; } }

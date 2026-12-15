@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { plural } from '../lib/plural'
+import { todayIn } from '../lib/time'
 
 /** Расчёты «Целей врачей» без компонентов: сортировка, итог, строка-сводка и запрос таблицы клиники. */
 type Row = Schemas['DoctorStatsRow']
@@ -44,3 +45,29 @@ export function useClinicGoals(enabled: boolean) {
   })
 }
 
+
+/**
+ * Темп месяца: сколько % месяца прошло к сегодняшнему дню по Бишкеку (15 декабря — 48%). Прошедший месяц — 100%.
+ * На полосах — метка «где надо быть сегодня», у карточки — «в темпе / ниже темпа».
+ */
+export function monthPace(month: string, today = todayIn()): number {
+  if (!today.startsWith(month)) return today > month ? 100 : 0
+  const [y = 0, m = 1, d = 1] = today.split('-').map(Number)
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return Math.round((d / days) * 100)
+}
+
+export type GoalState = 'done' | 'ontrack' | 'behind'
+
+/** Выполнил — «done»; не дальше 10 пунктов от темпа месяца — «ontrack»; иначе «behind» (без красного: не стыдим). */
+export function goalState(percent: number, pace: number): GoalState {
+  if (percent >= 100) return 'done'
+  return percent >= pace - 10 ? 'ontrack' : 'behind'
+}
+
+export const GOAL_STATE_TEXT: Record<GoalState, string> = { done: 'Цель выполнена', ontrack: 'Идёт в темпе', behind: 'Ниже темпа месяца' }
+
+/** «АС» из «Айгерим Садыкова», «Д» из «Дастан». */
+export function initials(name: string): string {
+  return name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('')
+}

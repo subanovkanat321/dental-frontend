@@ -4,9 +4,10 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { me, renderApp } from '../test/fixtures'
+import { fixNow } from '../test/now'
 import { server } from '../test/server'
 import { choose } from '../test/select'
-import { goalsSummary, sortGoals, summaryLine } from './doctorGoalsMath'
+import { goalState, goalsSummary, initials, monthPace, sortGoals, summaryLine } from './doctorGoalsMath'
 
 /**
  * «Цели врачей» (2026-12-14): руководителю — «Я → Цели врачей» и строка в «Моей клинике сегодня»; владельцу платформы —
@@ -49,6 +50,21 @@ test('итог и порядок: среднее %, сколько выполн�
   expect(sortGoals(CLINIC, 'new').map((r) => r.doctorId)).toEqual([3, 2, 1])
 })
 
+test('темп месяца, статус и инициалы (дизайн 2026-12-15)', () => {
+  expect(monthPace('2026-12', '2026-12-15')).toBe(48)
+  expect(monthPace('2026-12', '2026-12-31')).toBe(100)
+  expect(monthPace('2026-11', '2026-12-01')).toBe(100)
+  expect(monthPace('2027-01', '2026-12-15')).toBe(0)
+  expect(monthPace('2026-02', '2026-02-14')).toBe(50)
+  // Выполнил — «готово»; до 10 пунктов ниже темпа — «в темпе»; дальше — «ниже темпа» (мягкий жёлтый, не красный)
+  expect(goalState(100, 48)).toBe('done')
+  expect(goalState(40, 48)).toBe('ontrack')
+  expect(goalState(37, 48)).toBe('behind')
+  expect(initials('Айгерим Садыкова')).toBe('АС')
+  expect(initials('Дастан Т.')).toBe('ДТ')
+  expect(initials('  Бакыт  ')).toBe('Б')
+})
+
 test('руководитель: строка «Цели врачей ›» в «Ещё» ведёт на страницу с карточками и полосами', async () => {
   as(me)
   window.location.hash = '/more'
@@ -66,8 +82,27 @@ test('руководитель: строка «Цели врачей ›» в «
   expect(within(first).getByRole('progressbar', { name: 'Новые пациенты: 1 из 5' })).toBeInTheDocument()
   expect(within(first).getByRole('progressbar', { name: 'Пациентов всего: 20 из 25' })).toBeInTheDocument()
   expect(first).toHaveTextContent('Выручка 120 000 сом')
+  // Дизайн 2026-12-15: «ещё N» до цели и статус по темпу месяца у каждой карточки
+  expect(first).toHaveTextContent('10 из 40 · ещё 30')
+  // Тестовое «сейчас» — ноябрь, месяц данных — декабрь: темпа ещё нет, все «в темпе», метки и подписи нет
+  expect(first.querySelector('.dgoals-state')).toHaveTextContent('Идёт в темпе')
+  expect(within(page).queryByText(/где надо быть сегодня/)).not.toBeInTheDocument()
   await choose(within(page).getByRole('combobox', { name: 'Порядок врачей' }), 'По приёмам')
   expect(names(list)).toEqual(['Бакыт Примеров', 'Дастан Т.', 'Айгерим Садыкова'])
+})
+
+test('15 декабря: метка темпа на полосах, отстающий — «Ниже темпа месяца», выполнивший — «Цель выполнена»', async () => {
+  fixNow('2026-12-15T12:00:00+06:00')
+  as(me)
+  window.location.hash = '/me/goals'
+  renderApp()
+  const page = await screen.findByRole('region', { name: 'Цели врачей' })
+  expect(await within(page).findByText(/где надо быть сегодня: прошло 48% месяца/)).toBeInTheDocument()
+  const cards = within(within(page).getByRole('list', { name: 'Врачи клиники' })).getAllByRole('listitem')
+  expect(cards.map((c) => c.querySelector('.dgoals-state')?.textContent)).toEqual(['Цель выполнена', 'Идёт в темпе', 'Идёт в темпе'])
+  // Метка — на «Приёмах» и «Новых»; у «Пациентов всего» (итог к концу месяца) и у выполненной полосы — нет
+  expect(cards[1]!.querySelectorAll('.dgoals-pace')).toHaveLength(2)
+  expect(cards[0]!.querySelectorAll('.dgoals-pace')).toHaveLength(0)
 })
 
 test('врач без руководства не видит строки «Цели врачей»', async () => {
