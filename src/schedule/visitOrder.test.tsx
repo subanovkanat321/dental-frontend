@@ -96,3 +96,20 @@ test('врач этого приёма (и руководитель) — «Пр�
   expect(within(visit).queryByRole('button', { name: /^Приём/ })).toBeNull()
   expect(within(visit).getByRole('region', { name: 'Материалы на приёме' })).toBeInTheDocument()
 })
+
+test('руководитель на чужом приёме, который ещё не начался: в «Приёме» — строка «Медкарта», не пусто (2026-12-15)', async () => {
+  // Заявка к Дастану (id 2): заметки и зубов приёма ещё нет, прошлых заметок и плана тоже — раньше блок раскрывался пустым
+  backend('REQUESTED', 2)
+  server.use(
+    http.get('*/api/patients/:id/notes', () => HttpResponse.json([])),
+    http.get('*/api/patients/:id/plan', () => HttpResponse.json([])),
+  )
+  localStorage.setItem('crm.schedule.view.v2', 'all')
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  const visit = within(panel).getByRole('region', { name: 'Приём' })
+  await userEvent.click(within(visit).getByRole('button', { name: /^Приём/ }))
+  await userEvent.click(within(visit).getByRole('button', { name: /Медкарта: зубы, план, снимки/ }))
+  expect(await screen.findByRole('heading', { name: /Медкарта · Бакыт М\./ })).toBeInTheDocument()
+})

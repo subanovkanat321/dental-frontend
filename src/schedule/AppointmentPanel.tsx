@@ -534,9 +534,15 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       }} />
   )
   // Блоки «Приёма» — одни и те же; руководителю на чужом приёме — внутри свёрнутой строки
+  const teethRow = canEdit && visitTools && clinical && a.patient.id != null
   const visitBlocks = (
     <>
-          {clinical && <ContinueTreatment appointment={a} open={visitTools && a.status === 'SCHEDULED'} onMedical={medical} />}
+          {clinical && <ContinueTreatment appointment={a} open={visitTools && a.status === 'SCHEDULED'} onMedical={teethRow ? medical : undefined} />}
+          {/* Строки «Зубы и медкарта» ещё нет (приём не начался: завтра, утром) — медкарта всё равно одной строкой, иначе
+              «Приём» у руководителя раскрывался пустым (2026-12-15, владелец: «медкарта не открывается») */}
+          {clinical && medical && !teethRow && (
+            <button type="button" className="link appt-medical" onClick={medical}>🦷 Медкарта: зубы, план, снимки ›</button>
+          )}
           {/* Чек-лист приёма (V374): только если клиника включила его (V410, иначе сервер отдаёт пустой список — блока нет) */}
           {canEdit && visitTools && clinical && a.patient.id != null && <VisitChecklist appointment={a} />}
           {doctorView && servicesBlock}
@@ -548,7 +554,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
               медкарте сначала зубы открываются»): нажали — сразу «Зубы» медкарты в режиме этого приёма (отметки идут в приём,
               «＋ Услуга на выбранные» — в его счёт); справа — зубы этого приёма. Отдельных строк «План лечения» и «Снимки» нет.
               Править приём нельзя (закрыт, чужой, ассистент) — медкарта как обычно */}
-          {canEdit && visitTools && clinical && a.patient.id != null && (
+          {teethRow && (
             <VisitTeeth appointment={a} me={me} onMedical={medical} readOnly={teethReadOnly} title={medical ? 'Зубы и медкарта' : undefined}
               onOpen={medical && onMedical ? () => onMedical(a.patient, 'teeth', teethReadOnly ? undefined : a) : undefined} />
           )}
