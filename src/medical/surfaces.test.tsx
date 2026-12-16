@@ -121,8 +121,8 @@ test('выбор зубов без отдельной кнопки: 1 зуб —
   expect(within(editor).getByRole('button', { name: /Кариес/ })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('button', { name: /^Зуб 16: Кариес/ })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.queryByRole('region', { name: 'Действия с выбранными зубами' })).not.toBeInTheDocument()
-  // «＋ Ещё зуб» — к карте, выбор остаётся
-  await userEvent.click(within(editor).getByRole('button', { name: '＋ Ещё зуб' }))
+  // «＋ Выбрать несколько зубов» — к карте, выбор остаётся
+  await userEvent.click(within(editor).getByRole('button', { name: '＋ Выбрать несколько зубов' }))
   expect(screen.getByRole('form', { name: 'Зуб 16' })).toBeInTheDocument()
   // Второй зуб — общая панель вместо карточки
   await userEvent.click(screen.getByRole('button', { name: 'Зуб 26: Здоров' }))

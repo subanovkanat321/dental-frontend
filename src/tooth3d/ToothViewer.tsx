@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState } from 'react'
+
+import { createToothView, type ToothLook, type ToothView } from './scene'
+
+/**
+ * Canvas «большого зуба» (scene.ts): грузит модель, крутится, поворачивается пальцем или мышью. Ленивый чанк вместе с
+ * three.js — открывают через React.lazy из окна зуба (medical/BigTooth.tsx). Не вышло (нет модели, WebGL отказал) —
+ * onFail: окно покажет плоскую схему зуба.
+ */
+export default function ToothViewer({ number, look, onFail }: { number: number; look: ToothLook; onFail: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const view = useRef<ToothView | null>(null)
+  const [ready, setReady] = useState(false)
+  const fail = useRef(onFail)
+  useEffect(() => {
+    fail.current = onFail
+  })
+  const key = `${number}|${look.state ?? ''}|${(look.surfaces ?? []).join('')}|${look.endo ?? ''}`
+
+  useEffect(() => {
+    const el = canvas.current
+    if (!el) return
+    let dead = false
+    let observer: ResizeObserver | null = null
+    setReady(false)
+    // Видеокарта сбросила WebGL (слабый телефон, много вкладок) — вместо белого квадрата плоская схема
+    const lost = (e: Event) => { e.preventDefault(); if (!dead) fail.current() }
+    el.addEventListener('webglcontextlost', lost)
+    createToothView(el, number, look).then((v) => {
+      if (dead) { v.dispose(); return }
+      view.current = v
+      const fit = () => v.resize(el.clientWidth, el.clientHeight)
+      fit()
+      observer = new ResizeObserver(fit)
+      observer.observe(el)
+      setReady(true)
+    }).catch(() => { if (!dead) fail.current() })
+    return () => {
+      dead = true
+      el.removeEventListener('webglcontextlost', lost)
+      observer?.disconnect()
+      view.current?.dispose()
+      view.current = null
+    }
+    // look читаем через key: новый объект с теми же значениями не пересоздаёт сцену
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  // Поворот: тянем пальцем/мышью (стрелки клавиатуры — тоже)
+  const from = useRef<{ x: number; y: number } | null>(null)
+  return (
+    <div className="tooth3d">
+      <canvas ref={canvas} className="tooth3d-canvas" tabIndex={0} role="img"
+        aria-label={`Зуб ${number} в 3D. Поверните пальцем или стрелками`}
+        onPointerDown={(e) => { from.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture?.(e.pointerId) }}
+        onPointerMove={(e) => {
+          if (!from.current) return
+          view.current?.drag(e.clientX - from.current.x, e.clientY - from.current.y)
+          from.current = { x: e.clientX, y: e.clientY }
+        }}
+        onPointerUp={() => { from.current = null }}
+        onPointerCancel={() => { from.current = null }}
+        onKeyDown={(e) => {
+          const step: Record<string, [number, number]> = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }
+          const d = step[e.key]
+          if (!d) return
+          e.preventDefault()
+          view.current?.drag(d[0], d[1])
+        }} />
+      {!ready && <p className="tooth3d-loading" aria-live="polite">Загружаем зуб…</p>}
+    </div>
+  )
+}

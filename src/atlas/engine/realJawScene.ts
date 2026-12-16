@@ -102,6 +102,9 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
     inner.push(mesh)
     upperJaw.add(mesh)
   }
+  // Кадр «вид целиком» — по зубам и костям: пазухи выше обрезанной кости и хвост нерва раздували его, и с галочкой
+  // «Корни, кость и нерв» челюсть становилась мельче (владелец, 2026-12-16)
+  for (const o of [...inner, ...canals]) o.userData.noFit = true
   const pickable = [maxilla, mandible, ...inner]
 
   /** Вид: обычный — кость плотнее, зубы целые; «КТ» — всё прозрачнее, внутри каналы, нерв, пазухи. */

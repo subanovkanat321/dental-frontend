@@ -209,3 +209,17 @@
 .ui-v3 .shell .tile-grid > .survey-tile { background: linear-gradient(140deg, color-mix(in srgb, var(--v3-a) 6%, var(--sunken)), color-mix(in srgb, var(--v3-b) 6%, var(--sunken))); }
 .ui-v3 .shell .tile-grid > .survey-tile:first-child { background: var(--v3-grad); color: var(--accent-text); box-shadow: 0 16px 32px -20px var(--v3-glow); }
 .ui-v3 .shell .tile-grid > .survey-tile:first-child :is(b, span, small, p, .hint) { color: inherit; }
+
+/* Пустой подраздел — за Тишкой и фразой большой белый зуб сайта (public/about/hero-tooth.svg) вместо голого
+   фона (владелец, 2026-12-16); медленно «дышит», как на главной. В тёмной теме — едва заметный силуэт */
+.ui-v3 .shell .empty-state.fill { position: relative; isolation: isolate; }
+.ui-v3 .shell .empty-state.fill::before {
+  content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(620px, 96%); aspect-ratio: 640 / 560;
+  translate: -50% -56%; background: url('/about/hero-tooth.svg') center / contain no-repeat;
+  filter: drop-shadow(0 30px 40px color-mix(in srgb, var(--v3-b) 14%, transparent)); pointer-events: none;
+  animation: v3-empty-float 9s ease-in-out infinite alternate;
+}
+@keyframes v3-empty-float { to { transform: translateY(-10px) rotate(-1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .ui-v3 .shell .empty-state.fill::before { animation: none; } }
+:root.ui-v3[data-theme=dark] .shell .empty-state.fill::before { opacity: .07; filter: none; }
+@media (prefers-color-scheme: dark) { :root.ui-v3:not([data-theme]) .shell .empty-state.fill::before { opacity: .07; filter: none; } }

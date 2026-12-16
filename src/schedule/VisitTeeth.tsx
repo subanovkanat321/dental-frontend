@@ -10,7 +10,7 @@ import { TeethViewSwitch, ToothArch, type ArchInfo } from '../medical/ToothArch'
 import { useTeethView } from '../medical/teethView'
 import { dentitionOf } from '../medical/dentition'
 import { ToothFullscreen } from '../medical/ToothFullscreen'
-import { ToothFigure, ToothPreview } from '../medical/ToothGlyph'
+import { ToothFigure } from '../medical/ToothGlyph'
 import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from '../medical/toothStates'
 import { EndoPicker } from '../medical/EndoPicker'
 import { CanalsEditor } from '../medical/CanalsEditor'
@@ -18,6 +18,7 @@ import { draftError, fromDrafts, sameCanals, toDrafts, type Canal } from '../med
 import { EditButton } from '../layout/EditButton'
 import { revealOnMount } from '../lib/reveal'
 import { contactPhone } from '../lib/guardian'
+import { BigToothPreview } from '../medical/BigTooth'
 import { ToothHistoryButton } from '../medical/ToothHistory'
 import { useLongPress } from '../medical/longPress'
 import { TeethServiceAdd } from './TeethServiceAdd'
@@ -107,7 +108,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
     if (picked.length < 2) many.reset()
     setPicked(picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n])
   }
-  /** «＋ Ещё зуб» из карточки зуба: к формуле, выбор остаётся. */
+  /** «＋ Выбрать несколько зубов» из карточки зуба: к формуле, выбор остаётся. */
   const backToChart = () => {
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     boxRef.current?.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
@@ -170,7 +171,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
       {/* Формула закрыта — «На весь экран» значком рядом с кнопкой; открыта — в её шапке */}
       {!readOnly && !picking && (
         <div className="chart-head">
-          <button type="button" className="btn" onClick={() => setPicking(true)}>{marked.length ? '＋ Ещё зуб' : '＋ Отметить зуб'}</button>
+          <button type="button" className="btn" onClick={() => setPicking(true)}>{marked.length ? '＋ Отметить ещё зуб' : '＋ Отметить зуб'}</button>
           {patientId != null && fullButton}
         </div>
       )}
@@ -219,7 +220,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
   )
 }
 
-/** @param onMore «＋ Ещё зуб»: к формуле, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
+/** @param onMore «＋ Выбрать несколько зубов»: к формуле, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
 export function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, onChartEndo, onChartCanals, onSaved, onCancel, onMore }: {
   appointmentId: number
   number: number
@@ -260,12 +261,12 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state && !canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <ToothPreview number={number} state={state ?? undefined} surfaces={surfaces} endo={state ? sentEndo : undefined}
-          canals={canalsError ? undefined : fromDrafts(canals)} />
+        <BigToothPreview number={number} patientId={patientId} phone={phone}
+          look={{ state: state ?? onChart, surfaces: state ? surfaces : undefined, endo: state ? sentEndo : onChartEndo, canals: canalsError ? onChartCanals : fromDrafts(canals) }} />
         <div>
           <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>
         </div>
-        <button type="button" className="btn small more-teeth" onClick={onMore} title="Нажмите ещё зубы на формуле — поставите им одно состояние">＋ Ещё зуб</button>
+        <button type="button" className="btn small more-teeth" onClick={onMore} title="Вернуться к карте и нажать ещё зубы — поставите им всем одно состояние">＋ Выбрать несколько зубов</button>
       </div>
       <div className="segments wrap" role="group" aria-label="Что сделали">
         {VISIT_STATES.map((k) => (

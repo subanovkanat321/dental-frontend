@@ -354,7 +354,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const root = v === 'jaw' ? jaw?.root : v === 'wisdom' ? wisdom?.root : v === 'arch' ? arch?.root : braces?.root
     if (!root) return out
     root.updateMatrixWorld()
-    root.traverseVisible((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh) add(mesh.geometry, mesh.matrixWorld) })
+    root.traverseVisible((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && !mesh.userData.noFit) add(mesh.geometry, mesh.matrixWorld) })
     return out
   }
 
@@ -372,12 +372,13 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
    * Нет модели (ещё грузится) — стартовое расстояние из CAMERAS.
    */
   const basis = { x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3() }
-  function fitView(v: AtlasView): { target: THREE.Vector3; dir: THREE.Vector3; distance: number } {
+  function fitView(v: AtlasView, front = false): { target: THREE.Vector3; dir: THREE.Vector3; distance: number } {
     const c = CAMERAS[v]
     const dir = new THREE.Vector3(...c.pos).sub(new THREE.Vector3(...c.target)).normalize()
     // Дистальный и мезиальный прикус видно сбоку: челюсть — вполоборота
     // С костью и нервом — тоже вполоборота (слева у пациента): канал под молярами спереди закрывают зубы
-    if (v === 'jaw') dir.applyAxisAngle(UP, SIDE_BITES.includes(bite) ? SIDE_YAW : roots ? ROOTS_YAW : 0)
+    const yaw = v === 'jaw' && !front ? (SIDE_BITES.includes(bite) ? SIDE_YAW : roots ? ROOTS_YAW : 0) : 0
+    if (yaw) dir.applyAxisAngle(UP, yaw)
     if (v === 'arch' && arch) dir.copy(arch.viewDir())
     if (v === 'braces' && braces) dir.copy(braces.viewDir())
     const fallback = { target: new THREE.Vector3(...c.target), dir, distance: startDistance(c) }
@@ -411,6 +412,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       const fy = Math.max(halfH - (label ? LABEL_Y : EDGE), height * 0.15) / (height / 2)
       d = Math.max(d, z + x / (tan * camera.aspect * fx), z + y / (tan * fy))
     }
+    // Вполоборота ветви челюсти шире, и кадр «целиком» отъезжал: зубы мельчали от галочки «Корни, кость и нерв»
+    // (владелец, 2026-12-16). Камера не дальше, чем спереди, — зубы того же размера, края ветвей могут уйти за кадр
+    if (yaw) d = Math.min(d, fitView(v, true).distance)
     return { target, dir, distance: Math.max(d, 0.5) }
   }
 

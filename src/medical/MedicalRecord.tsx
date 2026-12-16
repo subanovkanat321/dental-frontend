@@ -15,9 +15,10 @@ import { PatientFiles } from './PatientFiles'
 import { ToothFormula } from './ToothFormula'
 import { DentitionSwitch } from './DentitionSwitch'
 import { dentitionByAge, type Dentition } from './dentition'
-import { ToothCorners, ToothFigure, ToothKeyItem, ToothLegendItem, ToothPreview } from './ToothGlyph'
+import { ToothCorners, ToothFigure, ToothKeyItem, ToothLegendItem } from './ToothGlyph'
 import { TeethHistory } from './TeethHistory'
 import { useTeethHistory } from './teethHistory'
+import { BigToothPreview } from './BigTooth'
 import { ToothHistoryButton } from './ToothHistory'
 import { SurfacePicker } from './SurfaceDiagram'
 import { MultiToothPanel } from './MultiTeeth'
@@ -330,7 +331,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
     if (picked.length < 2) batch.reset()
     setPicked(add ? [...picked, ...numbers.filter((n) => !picked.includes(n))] : picked.filter((n) => !numbers.includes(n)))
   }
-  /** «＋ Ещё зуб» из карточки зуба: вернуться к карте, выбор остаётся. */
+  /** «＋ Выбрать несколько зубов» из карточки зуба: вернуться к карте, выбор остаётся. */
   const backToChart = () => {
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     cardRef.current?.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
@@ -423,7 +424,11 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       {/* Ассистент правку не открывает, но историю зуба видит — как медкарту */}
       {open != null && readOnly && (
         <div className="tooth-editor" role="group" aria-label={`Зуб ${open}`}>
-          <h3>Зуб {open}</h3>
+          <div className="tooth-editor-head">
+            <BigToothPreview number={open} patientId={patientId} phone={contactPhone(patient)}
+              look={{ state: byNumber.get(open)?.state, surfaces: byNumber.get(open)?.surfaces, endo: byNumber.get(open)?.endo, canals: byNumber.get(open)?.canals }} />
+            <h3>Зуб {open}</h3>
+          </div>
           <ToothHistoryButton patientId={patientId} number={open} phone={contactPhone(patient)} />
         </div>
       )}
@@ -524,7 +529,7 @@ const CHART_ARCH_TEXTS: ArchTexts = {
   jaw: 'Челюсть', upper: 'Верхняя', lower: 'Нижняя', both: 'Обе', hint: 'Нажмите зуб — или несколько зубов', right: 'ПРАВАЯ', left: 'ЛЕВАЯ',
 }
 
-/** @param onMore «＋ Ещё зуб»: к карте, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
+/** @param onMore «＋ Выбрать несколько зубов»: к карте, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
 function ToothEditor({ patientId, number, tooth, phone, planned = [], onShowPlan, onSaved, onCancel, onPlan, onMore }: {
   patientId: number
   number: number
@@ -569,11 +574,12 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], onShowPlan
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (!canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <ToothPreview number={number} state={state} surfaces={surfaces} endo={sentEndo} canals={canalsError ? tooth?.canals : fromDrafts(canals)} />
+        <BigToothPreview number={number} patientId={patientId} phone={phone}
+          look={{ state, surfaces, endo: sentEndo, canals: canalsError ? tooth?.canals : fromDrafts(canals) }} />
         <div>
           <h3>Зуб {number}{tooth?.updatedAt ? <span className="hint"> · {tooth.doctorName ? `${tooth.doctorName}, ` : ''}{shortDate(tooth.updatedAt)}</span> : null}</h3>
         </div>
-        <button type="button" className="btn small more-teeth" onClick={onMore} title="Нажмите ещё зубы на карте — поставите им одно состояние">＋ Ещё зуб</button>
+        <button type="button" className="btn small more-teeth" onClick={onMore} title="Вернуться к карте и нажать ещё зубы — поставите им всем одно состояние">＋ Выбрать несколько зубов</button>
       </div>
       {planned.length > 0 && (
         <p className="hint tooth-plan-note">

@@ -132,8 +132,8 @@ test('«изменить»: в редакторе — то, что уже отм
   const calls = backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }), me,
     [{ number: 46, state: 'TREATING', note: 'каналы' }])
   const block = await expand(await inline(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 })))
-  // Зубы уже отмечены — раскрытие показывает список, формула — только по «＋ Ещё зуб»
-  expect(await within(block).findByRole('button', { name: '＋ Ещё зуб' })).toBeInTheDocument()
+  // Зубы уже отмечены — раскрытие показывает список, формула — только по «＋ Отметить ещё зуб»
+  expect(await within(block).findByRole('button', { name: '＋ Отметить ещё зуб' })).toBeInTheDocument()
   expect(within(block).queryByRole('button', { name: /^Зуб \d\d:/ })).not.toBeInTheDocument()
   await userEvent.click(await within(block).findByRole('button', { name: 'Изменить зуб 46' }))
   const editor = within(block).getByRole('form', { name: 'Зуб 46' })
@@ -167,7 +167,7 @@ test('ассистент: формула в строке (не из распис
   expect(within(block).getByRole('button', { name: /^Зубы/ })).toHaveTextContent('36')
   await expand(block)
   expect(await within(block).findByText('36 · Пломба')).toBeInTheDocument()
-  expect(within(block).queryByRole('button', { name: /Отметить зуб|Ещё зуб|Изменить|Убрать/ })).not.toBeInTheDocument()
+  expect(within(block).queryByRole('button', { name: /Отметить зуб|Отметить ещё зуб|Выбрать несколько зубов|Изменить|Убрать/ })).not.toBeInTheDocument()
 })
 
 test('регистратура: блока нет и зубы не запрашиваются', async () => {
@@ -306,7 +306,7 @@ test('выбор зуба в приёме: зубы прошлых визито�
     { number: 36, state: 'FILLING' }, { number: 45, state: 'FILLING', surfaces: ['O'] }, { number: 11, state: 'CROWN' },
   ] satisfies Schemas['ToothView'][])))
   const block = await expand(await inline(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 })))
-  await userEvent.click(await within(block).findByRole('button', { name: '＋ Ещё зуб' }))
+  await userEvent.click(await within(block).findByRole('button', { name: '＋ Отметить ещё зуб' }))
   const crown = await within(block).findByRole('button', { name: /^Зуб 11: на карте: .*оронка/ })
   expect(crown).toHaveAttribute('data-state', 'CROWN')
   expect(within(block).getByRole('button', { name: /^Зуб 45: на карте:/ })).toHaveAttribute('data-state', 'FILLING')
@@ -353,8 +353,8 @@ test('зубы приёма «Дугой»: переключатель запо�
   await userEvent.click(within(block).getByRole('button', { name: 'Снять выбор' }))
   await userEvent.click(t(16))
   expect(within(block).getByRole('form', { name: 'Зуб 16' })).toBeInTheDocument()
-  // «＋ Ещё зуб» в карточке — к формуле, выбор остаётся; второй зуб — общая панель; «Отмена» карточки — закрыть формулу
-  await userEvent.click(within(within(block).getByRole('form', { name: 'Зуб 16' })).getByRole('button', { name: '＋ Ещё зуб' }))
+  // «＋ Выбрать несколько зубов» в карточке — к формуле, выбор остаётся; второй зуб — общая панель; «Отмена» карточки — закрыть формулу
+  await userEvent.click(within(within(block).getByRole('form', { name: 'Зуб 16' })).getByRole('button', { name: '＋ Выбрать несколько зубов' }))
   await userEvent.click(t(17))
   expect(within(block).getByRole('region', { name: 'Действия с выбранными зубами' })).toHaveTextContent('Выбрано зубов: 2')
   await userEvent.click(t(17))
@@ -370,7 +370,7 @@ test('первичный приём: ничего лишнего — ни гал
   expect(await within(block).findByText('46 · Коронка')).toBeInTheDocument()
   expect(within(block).queryByRole('button', { name: /было до нас/i })).not.toBeInTheDocument()
 
-  await userEvent.click(within(block).getByRole('button', { name: '＋ Ещё зуб' }))
+  await userEvent.click(within(block).getByRole('button', { name: '＋ Отметить ещё зуб' }))
   await userEvent.click(within(block).getByRole('button', { name: 'Зуб 36: не отмечен' }))
   const editor = within(block).getByRole('form', { name: 'Зуб 36' })
   await userEvent.click(within(editor).getByRole('button', { name: /Пломба/ }))
