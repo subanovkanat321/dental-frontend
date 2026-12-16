@@ -1,8 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { getJson, useDemoEnabled, type Links } from './web'
+import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
+import { useTilt } from './motion'
 import './about.css'
 
 /*
@@ -47,8 +49,17 @@ type Visual =
   | { kind: 'duo'; desktop: Shot; phone: Shot }
   | { kind: 'phones'; phones: Shot[] }
   | { kind: 'stack'; main: Shot; second: Shot }
+  /** Живая переписка с ботом рядом с экраном записи (2026-12-16) */
+  | { kind: 'chat'; phone: Shot }
 
-type Part = { id: string; nav: string; eyebrow: string; title: ReactNode; text: ReactNode; points?: string[]; visual: Visual }
+/**
+ * @param chip плашка, что «всплывает» над картинкой — главное слайда одной строкой
+ * @param tone фон слайда: dark — тёмная полоса со скосом (3D-атлас), soft — мягко тонированная
+ */
+type Part = {
+  id: string; nav: string; eyebrow: string; title: ReactNode; text: ReactNode; points?: string[]; visual: Visual
+  chip?: string; tone?: 'dark' | 'soft'
+}
 
 const desk = (name: string, alt: string, h = 1000): Shot => ({ src: `${IMG}${name}.webp`, alt, w: 1600, h })
 const phone = (name: string, alt: string): Shot => ({ src: `${IMG}${name}.webp`, alt, w: 600, h: 1298 })
@@ -57,31 +68,16 @@ const PARTS: Part[] = [
   {
     id: 'booking', nav: 'Запись', eyebrow: 'Запись и напоминания',
     title: <>Пациент записывается сам</>,
-    text: <>По ссылке клиники или в Telegram, на русском или кыргызском — ночью, в выходные, когда удобно ему. Видит только свободное время: двойной записи не будет.
-      Мама записывает ребёнка со своего Telegram.</>,
-    points: [
-      'Накануне Tish сам напоминает о приёме',
-      'Пациент нажимает «Приду» — и вы это видите',
-      'Нет Telegram — напоминание уходит в WhatsApp одной кнопкой',
-      'Молчит — повторное напоминание одной кнопкой, другим текстом',
-    ],
-    visual: { kind: 'phones', phones: [
-      phone('phone-booking', 'Самозапись пациента: выбор услуги, переключатель «Русский / Кыргызча»'),
-      phone('phone-time', 'Самозапись пациента: свободное время утром, днём и вечером, занятое зачёркнуто'),
-      phone('phone-ky', 'Самозапись на кыргызском: «Кызматты тандаңыз»'),
-    ] },
+    text: <>Ночью и в выходные, на русском или кыргызском — видит только свободное время.</>,
+    points: ['Накануне Tish сам напоминает о приёме', 'Нет Telegram — напоминание уходит в WhatsApp одной кнопкой'],
+    visual: { kind: 'chat', phone: phone('phone-time', 'Самозапись пациента: свободное время утром, днём и вечером, занятое зачёркнуто') },
   },
   {
     id: 'site', nav: 'Свой сайт', eyebrow: 'Сайт клиники',
     title: <>У клиники — свой сайт с онлайн-записью</>,
-    text: <>Каждой клинике в Tish — готовый сайт по короткому адресу tish.kg/ваша-клиника: врачи, услуги и цены, фото, отзывы,
-      частые вопросы, как добраться и запись онлайн. Сайт сразу заполнен из ваших данных — поменять тексты и добавить фото можно в любой момент.</>,
-    points: [
-      'Пациенты находят клинику в каталоге tish.kg — по услуге, цене и свободному времени',
-      'Запись с сайта сразу попадает в расписание врача',
-      'Ссылка и QR-код — для Instagram, 2ГИС и ресепшена',
-      'Страницы видны в Google — без отдельного программиста и оплаты',
-    ],
+    text: <>Готовый сайт tish.kg/ваша-клиника: врачи, цены, отзывы и запись онлайн — сразу из ваших данных.</>,
+    points: ['Запись с сайта сразу попадает в расписание врача'],
+    chip: '🔎 Нашли в каталоге tish.kg', tone: 'soft',
     visual: { kind: 'duo',
       desktop: desk('clinic-site', 'Сайт клиники в Tish: название, слоган, оценка, «Проверена Tish», «Записаться онлайн», разделы и цифры'),
       phone: phone('phone-clinic-site', 'Сайт клиники на телефоне: «Записаться онлайн», Telegram, WhatsApp, цифры клиники') },
@@ -89,13 +85,9 @@ const PARTS: Part[] = [
   {
     id: 'reception', nav: 'Регистратура', eyebrow: 'Регистратура и врачи',
     title: <>Вся клиника — на одном экране</>,
-    text: <>Регистратура видит день каждого врача, заявки из бота, кто подтвердил, кто ещё молчит и кто ждёт оплаты.
-      Напомнить в Telegram или WhatsApp — кнопкой прямо в строке.</>,
-    points: [
-      'Врач — в телефоне: свой день, свои пациенты, «✓ Состоялся» одним касанием',
-      'Регистратура и врачи видят одно и то же — без звонков и переписок',
-      'Два врача на одном кресле — Tish не даст записать на занятое кресло и предупредит врача кресла',
-    ],
+    text: <>Регистратура видит день каждого врача: кто подтвердил, кто молчит, кто ждёт оплаты.</>,
+    points: ['Два врача на одном кресле — Tish не даст записать на занятое кресло'],
+    chip: '✅ Напомнили: 5 из 5',
     visual: { kind: 'duo',
       desktop: desk('reception', 'Расписание на компьютере: день двух врачей колонками, заявка из бота, кнопки напоминания TG и WA'),
       phone: phone('phone-schedule', 'Завтрашний день в телефоне: «Напомнили: 5 из 5», «Подтвердил» и «Ждём ответа»') },
@@ -103,9 +95,8 @@ const PARTS: Part[] = [
   {
     id: 'quick', nav: 'Быстрая запись', eyebrow: 'Запись по телефону',
     title: <>Записать — <span className="about-hl">за пять секунд</span></>,
-    text: <>Пациент звонит — нажали на свободное время и ввели имя или номер. Tish сам найдёт пациента и покажет, когда он был.
-      Услуга, врач и время уже подставлены — осталось «Записать».</>,
-    points: ['Нет в базе — «＋ Новый пациент» с именем и номером прямо здесь', 'Отменили — лист ожидания подскажет, кого записать на освободившееся время'],
+    text: <>Нажали на свободное время, ввели имя или номер — «Записать».</>,
+    chip: '⏱ 5 секунд', tone: 'soft',
     visual: { kind: 'duo',
       desktop: desk('new', 'Новая запись на компьютере: пациент найден по имени, услуга, врач и время, кнопка «Записать»'),
       phone: phone('phone-new', 'Новая запись в телефоне: одно поле для имени или номера и маленькое поле времени') },
@@ -113,13 +104,9 @@ const PARTS: Part[] = [
   {
     id: 'visit', nav: 'Приём', eyebrow: 'На приёме',
     title: <>Всё важное — <span className="about-hl">ещё до осмотра</span></>,
-    text: <>Аллергия из анкеты и долг — сверху красным, ниже — когда пациент был и что делали. Заметка о приёме шаблоном или голосом,
-      зубы, план лечения, снимки и материалы — в той же карточке.</>,
-    points: [
-      'Карта зубов с корнями и каналами — на компьютере и в телефоне',
-      'План лечения по этапам: «Что сделали сегодня?» — одним нажатием',
-      'После приёма — сообщение пациенту и памятка, что можно и чего нельзя',
-    ],
+    text: <>Аллергия и долг — сверху красным, ниже — история, зубы и план лечения.</>,
+    points: ['План лечения по этапам: «Что сделали сегодня?» — одним нажатием'],
+    chip: '⚠️ Аллергия: лидокаин',
     visual: { kind: 'duo',
       desktop: desk('card', 'Карточка приёма на компьютере: «Аллергия: лидокаин», «Долг 2 000 сом», прошлый визит, заметка, зубы и план лечения'),
       phone: phone('phone-card', 'Карточка приёма в телефоне и кнопка «Приём состоялся»') },
@@ -127,9 +114,8 @@ const PARTS: Part[] = [
   {
     id: 'atlas', nav: '3D-атлас', eyebrow: 'Показать пациенту',
     title: <>Зуб в разрезе. В 3D</>,
-    text: <>Чтобы пациент понял, зачем лечить, врач выводит на большой экран, как растёт кариес, как лечат каналы, как ставят имплант.
-      По каждой услуге — короткая презентация простыми словами, на русском и кыргызском.</>,
-    points: ['Пациент видит своими глазами — и решение принимает спокойно'],
+    text: <>Врач показывает на экране, как растёт кариес и как ставят имплант — пациенту понятно, зачем лечить.</>,
+    tone: 'dark',
     visual: { kind: 'stack',
       main: desk('atlas', '3D-атлас: зуб в разрезе, кариес дошёл до дентина', 900),
       second: desk('learn', '«Для пациента»: 3D-атлас, плакаты и презентации по услугам') },
@@ -137,12 +123,9 @@ const PARTS: Part[] = [
   {
     id: 'recall', nav: 'Позвать снова', eyebrow: 'Позвать снова',
     title: <>Незаконченный план — <span className="about-hl">деньги, которые уже ваши</span></>,
-    text: <>Но лежат не в кассе. Tish сам находит тех, кого стоит позвать снова: лечение не закончено, не пришли, отменили, пора на осмотр.
-      Одно нажатие — и пациент получает приглашение. А вы видите, сколько из них вернулись.</>,
-    points: [
-      'Можно звать автоматически — Tish сам отправит приглашение в срок',
-      'Лист ожидания: кто хотел пораньше и когда ему удобно',
-    ],
+    text: <>Tish сам находит, кого позвать: лечение не закончено, не пришли, пора на осмотр.</>,
+    points: ['Можно звать автоматически — Tish сам отправит приглашение в срок'],
+    chip: '📨 Приглашение отправлено', tone: 'soft',
     visual: { kind: 'stack',
       main: desk('comeback', '«Позвать снова»: бросили лечение, не пришли, пора на осмотр — с суммой плана и кнопкой «Пригласить»'),
       second: desk('waitlist', 'Лист ожидания: пациенты, удобное им время и кнопка «Записать»') },
@@ -150,12 +133,9 @@ const PARTS: Part[] = [
   {
     id: 'money', nav: 'Деньги', eyebrow: 'Деньги',
     title: <>Не «примерно». <span className="about-hl">В цифрах</span></>,
-    text: <>Оплата прямо в карточке приёма: наличные, карта, перевод, частями. Касса за день и за месяц, долги — одним списком.</>,
-    points: [
-      'Материалы списываются с приёма, склад сам предупредит, что заканчивается',
-      'Зарплата врачей считается сама — процент, оклад или аренда кресла',
-      'Общие расходы клиники — аренда, свет, техник — делятся между врачами: видно, сколько каждый приносит чистыми',
-    ],
+    text: <>Оплата в карточке приёма, касса за день и месяц, долги — одним списком.</>,
+    points: ['Общие расходы клиники делятся между врачами: видно, сколько каждый приносит чистыми'],
+    chip: '📊 Зарплата посчитана сама',
     visual: { kind: 'stack',
       main: desk('money', 'Касса за месяц: поступления по способам оплаты и последние оплаты'),
       second: desk('stock', 'Склад: материалы, сколько осталось и минимум') },
@@ -163,27 +143,20 @@ const PARTS: Part[] = [
   {
     id: 'order', nav: 'Порядок', eyebrow: 'Порядок в клинике',
     title: <>У каждого — свои права</>,
-    text: <>Регистратура не видит медкарты, ассистент — денег. Важные действия — в журнале: кто отменил или перенёс запись, кто принял
-      оплату, кто поменял цену. Ни одна запись не пропадёт молча.</>,
-    points: [
-      'Сотрудник входит по Telegram или по логину и паролю',
-      'Данные клиники видит только клиника',
-    ],
+    text: <>Регистратура не видит медкарты, ассистент — денег. Важные действия — в журнале.</>,
+    chip: '🔒 Регистратура не видит медкарту', tone: 'soft',
     visual: { kind: 'stack',
       main: desk('journal', 'Журнал действий: кто перенёс или отменил запись, принял оплату, поменял цену'),
       second: desk('staff', 'Персонал: врачи, руководитель, регистратура и ассистент — у каждого свои права') },
   },
 ]
 
-/** Первый экран — по тексту ролика v6: что получает клиника, пятью пунктами. */
-const HERO_POINTS: ReactNode[] = [
-  <><strong>Самозапись 24/7</strong> на русском и кыргызском. Напоминания уходят сами — пустых кресел меньше</>,
-  <><strong>ИИ-помощник</strong> отвечает пациентам в Telegram и записывает их, заполняет медкарту по вашей диктовке
-    и отправляет пациенту понятный отчёт после приёма</>,
-  <><strong>Расписание, медкарта, касса, зарплата и склад</strong> — в одном приложении. С телефона и компьютера, без установки</>,
-  <><strong>Перенесём ваши данные</strong> из другой программы или Excel — ничего не потеряется</>,
-  <><strong>Бесплатно</strong> — всё приложение, без оплаты, пробного срока и ограничений по числу врачей</>,
-  <>Tish <strong>помогает зарабатывать больше</strong>. Чего-то не хватает — наши разработчики <strong>сделают под вас</strong></>,
+/** Бегущая строка под первым экраном — что есть в Tish, коротко (всё правда, без «скоро»). */
+const MARQUEE: string[][] = [
+  ['📅 Самозапись 24/7', '🔔 Напоминания накануне', '🤖 ИИ-помощник в Telegram', '🗣 Русский и кыргызский', '🦷 Карта зубов',
+    '📋 План лечения по этапам', '🎤 Заметка голосом', '🧊 3D-атлас для пациента'],
+  ['💳 Касса и долги', '📦 Склад материалов', '👩‍⚕️ Зарплата врачей', '🌐 Сайт клиники', '⏳ Лист ожидания', '↩ Позвать снова',
+    '🔒 Права сотрудников', '📜 Журнал действий'],
 ]
 
 /** «Как начать за 5 минут» — те же шаги, что на /start. */
@@ -215,7 +188,7 @@ const FAQ: [string, ReactNode][] = [
 
 /** Номера-«слайды» для точек справа: герой, идея, части, для кого, контакты. */
 const NAV: [string, string][] = [['start', 'Tish'], ['idea', 'Главное'], ...PARTS.map((p): [string, string] => [p.id, p.nav]),
-  ['scale', 'Для кого'], ['how', 'Как начать'], ['faq', 'Вопросы'], ['contacts', 'Контакты']]
+  ['channels', 'Каналы'], ['scale', 'Для кого'], ['how', 'Как начать'], ['faq', 'Вопросы'], ['contacts', 'Контакты']]
 
 function Img({ shot, eager, className }: { shot: Shot; eager?: boolean; className?: string }) {
   return <img className={className} src={shot.src} alt={shot.alt} width={shot.w} height={shot.h}
@@ -231,18 +204,32 @@ function Phone({ shot, eager }: { shot: Shot; eager?: boolean }) {
 
 function VisualView({ v }: { v: Visual }) {
   switch (v.kind) {
+    case 'chat': return <div className="vis vis-chat"><ChatScene /><Phone shot={v.phone} /></div>
     case 'duo': return <div className="vis vis-duo"><Desktop shot={v.desktop} /><Phone shot={v.phone} /></div>
     case 'phones': return <div className="vis vis-phones">{v.phones.map((p) => <Phone key={p.src} shot={p} />)}</div>
     case 'stack': return <div className="vis vis-stack"><Desktop shot={v.main} /><Desktop shot={v.second} /></div>
   }
 }
 
-/** Первый экран — кадры приложения: расписание на компьютере и день врача в телефоне (ролик убран 2026-11-27). */
+/**
+ * Первый экран — кадры приложения: расписание на компьютере и день врача в телефоне (ролик убран 2026-11-27). С 2026-12-16
+ * экран «лежит» и выпрямляется прокруткой, вокруг всплывают плашки того, что Tish делает сам (вымышленные пациенты).
+ */
 function HeroShots() {
+  const tilt = useTilt<HTMLDivElement>()
   return (
-    <div className="vis vis-duo hero-vis" data-reveal>
-      <Desktop shot={desk('day', 'Расписание клиники на компьютере: день всех врачей, следующий пациент и «Требует внимания»')} eager />
-      <Phone shot={phone('phone-day', 'Свой день врача в телефоне')} eager />
+    <div ref={tilt} className="hero-stage">
+      <div className="hero-glow" aria-hidden="true" />
+      <div className="vis vis-duo hero-vis">
+        <Desktop shot={desk('day', 'Расписание клиники на компьютере: день всех врачей, следующий пациент и «Требует внимания»')} eager />
+        <Phone shot={phone('phone-day', 'Свой день врача в телефоне')} eager />
+      </div>
+      <ul className="hero-chips" aria-hidden="true">
+        <li style={{ '--i': 0 } as CSSProperties}>✅ Айгуль Т. подтвердила запись</li>
+        <li style={{ '--i': 1 } as CSSProperties}>🤖 Бот ответил за 3 секунды</li>
+        <li style={{ '--i': 2 } as CSSProperties}>🔔 Напомнили завтрашним: 12</li>
+        <li style={{ '--i': 3 } as CSSProperties}>💳 Оплата 4 500 сом</li>
+      </ul>
     </div>
   )
 }
@@ -301,13 +288,13 @@ export function About() {
 
       <main>
         <section id="start" className="about-slide about-hero" aria-labelledby="about-title">
+          <div className="hero-bg" aria-hidden="true"><i /><i /><i /></div>
           <div className="about-inner hero-grid">
             <div className="hero-copy" data-reveal>
-              <p className="about-eyebrow">Программа для стоматологий Кыргызстана</p>
+              <p className="about-eyebrow pill"><span className="live-dot" aria-hidden="true" /> Программа для стоматологий Кыргызстана</p>
               <h1 id="about-title">Сколько пациентов вы теряете, потому что <span className="about-hl">не успели ответить?</span></h1>
               <p className="about-lead"><strong>Tish — программа для стоматологии, которая работает за вас круглосуточно.</strong> Для
                 частного врача и для большой клиники.</p>
-              <ul className="about-points hero-points">{HERO_POINTS.map((x, i) => <li key={i}>{x}</li>)}</ul>
               <div className="about-ctas">
                 <a className="about-btn primary" href={START}>{OFFER}</a>
                 {demo && <a className="about-btn" href={DEMO_PATH}><span aria-hidden="true">👀</span> Посмотреть демо</a>}
@@ -322,19 +309,29 @@ export function About() {
           <a className="about-scroll" href="#idea" aria-label="Листайте вниз"><span aria-hidden="true">↓</span></a>
         </section>
 
+        <Marquee rows={MARQUEE} />
+
         <section id="idea" className="about-slide about-statement" aria-labelledby="about-idea">
           <div className="about-inner narrow" data-reveal>
-            <h2 id="about-idea">Хорошая клиника держится не только на лечении</h2>
+            <h2 id="about-idea"><ScrollWords text="Хорошая клиника держится не только на лечении" accent={['не', 'только', 'на', 'лечении']} /></h2>
             <ul className="about-promises">
               <li><span aria-hidden="true">🧑‍⚕️</span><span>Ни один пациент <strong>не потерялся</strong></span></li>
               <li><span aria-hidden="true">📅</span><span>Ни одна запись <strong>не забыта</strong></span></li>
               <li><span aria-hidden="true">💰</span><span>Каждый сом <strong>на своём месте</strong></span></li>
             </ul>
+            <ul className="about-stats" aria-label="Tish в цифрах">
+              <Stat value={24} suffix="/7" label="запись и ответы бота" />
+              <Stat value={5} suffix=" мин" label="и клиника готова" />
+              <Stat value={2} suffix=" языка" label="русский и кыргызский" />
+              <Stat value={0} suffix=" сом" label="без оплаты и пробного срока" />
+            </ul>
           </div>
         </section>
 
         {PARTS.map((p, i) => (
-          <section key={p.id} id={p.id} className={`about-slide about-part${i % 2 ? ' flip' : ''}`} aria-labelledby={`about-${p.id}`}>
+          <section key={p.id} id={p.id} className={`about-slide about-part${i % 2 ? ' flip' : ''}${p.tone ? ` tone-${p.tone}` : ''}`}
+            aria-labelledby={`about-${p.id}`}>
+            <span className="part-ghost num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
             <div className="about-inner part-grid">
               <div className="part-copy" data-reveal>
                 <p className="about-eyebrow"><span className="num">{String(i + 1).padStart(2, '0')}</span> {p.eyebrow}</p>
@@ -342,10 +339,22 @@ export function About() {
                 <p className="about-lead">{p.text}</p>
                 {p.points && <ul className="about-points">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>}
               </div>
-              <div className="part-vis" data-reveal><VisualView v={p.visual} /></div>
+              <div className="part-vis" data-reveal>
+                <VisualView v={p.visual} />
+                {p.chip && <span className="part-chip" aria-hidden="true">{p.chip}</span>}
+              </div>
             </div>
           </section>
         ))}
+
+        <section id="channels" className="about-slide about-statement about-hub" aria-labelledby="about-channels">
+          <div className="about-inner narrow" data-reveal>
+            <p className="about-eyebrow pill">Все пути пациента</p>
+            <h2 id="about-channels">Откуда бы ни пришёл пациент — <span className="about-hl">запись в одном расписании</span></h2>
+            <p className="about-lead">Бот, сайт, каталог, Instagram, звонок — всё попадает в один день врача.</p>
+            <HubScene />
+          </div>
+        </section>
 
         <section id="scale" className="about-slide about-statement" aria-labelledby="about-scale">
           <div className="about-inner narrow" data-reveal>
@@ -354,9 +363,7 @@ export function About() {
               <div className="about-card"><span className="ico" aria-hidden="true">🧑‍⚕️</span><strong>Частный врач</strong><span>одно кресло — запись, медкарта и касса в телефоне</span></div>
               <div className="about-card"><span className="ico" aria-hidden="true">🏥</span><strong>Большая клиника</strong><span>десятки сотрудников — у каждого свои права</span></div>
             </div>
-            <p className="about-lead">Начать можно сразу: работаете в другой программе или в Excel — <strong>перенесём пациентов и записи</strong>.
-              Не хватает чего-то для вашей клиники? <strong>Просто скажите — наши разработчики сделают это для вас.</strong> Многое из того,
-              что вы видите здесь, появилось по просьбам врачей.</p>
+            <p className="about-lead">Работаете в другой программе или в Excel — <strong>перенесём пациентов и записи</strong>. Не хватает чего-то — <strong>скажите, сделаем</strong>.</p>
           </div>
         </section>
 
@@ -388,6 +395,7 @@ export function About() {
         </section>
 
         <section id="contacts" className="about-slide about-final" aria-labelledby="about-final">
+          <div className="final-bg" aria-hidden="true"><i /><i /></div>
           <div className="about-inner narrow" data-reveal>
             <h2 id="about-final">Меньше рутины — <span className="about-hl">больше пациентов и спокойствия</span></h2>
             <p className="about-lead">{FREE_LINE} Клиника создаётся за пару минут,
