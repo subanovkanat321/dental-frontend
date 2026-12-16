@@ -8703,6 +8703,33 @@
         }
       }
     },
+    "/web/ask-tish" : {
+      "post" : {
+        "tags" : [ "sales-chat" ],
+        "operationId" : "askTish",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesChatAsk"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/whatsapp/webhook" : {
       "get" : {
         "tags" : [ "webhook-controller" ],
@@ -37738,6 +37765,29 @@
           }
         },
         "required" : [ "part", "serviceName" ]
+      },
+      "SalesChatAsk" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "history" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesChatTurn"
+            }
+          }
+        }
+      },
+      "SalesChatTurn" : {
+        "properties" : {
+          "question" : {
+            "type" : "string"
+          },
+          "answer" : {
+            "type" : "string"
+          }
+        }
       },
       "WaitlistControllerAdd" : {
         "properties" : {

@@ -1,0 +1,38 @@
+/* «Вопрос о Tish?» (AskTish): кнопка-пилюля справа внизу страниц для клиник, по нажатию — чат над ней.
+   Телефон — чат на всю ширину снизу; /about на телефоне — выше «липких» кнопок (.raised). */
+.ask-tish { position: fixed; right: 16px; bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); z-index: 40;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.ask-tish-btn { min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 600;
+  background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 14px rgb(0 0 0 / .2); }
+.ask-tish-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.ask-tish.open .ask-tish-btn { background: var(--card); color: var(--text); }
+.ask-tish-panel { width: min(380px, calc(100vw - 32px)); max-height: min(560px, calc(100dvh - 120px)); display: grid;
+  grid-template-rows: auto 1fr auto auto auto; background: var(--card); color: var(--text); border: 1px solid var(--separator);
+  border-radius: 16px; box-shadow: 0 12px 32px rgb(0 0 0 / .18); overflow: hidden; }
+.ask-tish-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--separator); }
+.ask-tish-close { width: 36px; height: 36px; border: 0; background: none; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.ask-tish-log { overflow-y: auto; padding: 12px; display: grid; gap: 8px; align-content: start; background: var(--page); }
+.ask-tish-turn { display: grid; gap: 8px; }
+.ask-tish-msg { margin: 0; max-width: 88%; padding: 8px 12px; border-radius: 4px 14px 14px 14px; white-space: pre-wrap;
+  overflow-wrap: anywhere; line-height: 1.45; font-size: .95rem; background: var(--card); border: 1px solid var(--separator); justify-self: start; }
+.ask-tish-msg.me { justify-self: end; border-radius: 14px 4px 14px 14px; background: var(--accent-soft); border-color: transparent; }
+.ask-tish-typing { opacity: .7; }
+.ask-tish-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-tish-examples button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--card);
+  color: var(--text); font: inherit; font-size: .88rem; cursor: pointer; }
+.ask-tish-cta { display: flex; gap: 8px; padding: 10px 12px 0; }
+.ask-tish-cta a { flex: 1; min-height: 40px; display: grid; place-items: center; border-radius: 10px; font-weight: 600; text-decoration: none; }
+.ask-tish-join { background: var(--accent); color: var(--accent-text); }
+.ask-tish-wa { flex: 0 0 auto !important; padding: 0 14px; background: #25d366; color: #fff; }
+.ask-tish-form { display: flex; gap: 8px; padding: 10px 12px; }
+.ask-tish-form input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px;
+  background: var(--page); color: var(--text); font: inherit; }
+.ask-tish-form button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent);
+  color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+.ask-tish-form button:disabled { opacity: .5; cursor: default; }
+.ask-tish-note { margin: 0; padding: 0 12px 10px; font-size: .78rem; opacity: .7; }
+@media (max-width: 640px) {
+  .ask-tish.raised { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .ask-tish.open { left: 8px; right: 8px; }
+  .ask-tish-panel { width: 100%; }
+}

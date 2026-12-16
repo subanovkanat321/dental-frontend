@@ -3220,6 +3220,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/ask-tish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["askTish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/whatsapp/webhook": {
         parameters: {
             query?: never;
@@ -16151,6 +16167,14 @@ export interface components {
             phones?: string[];
             whatsapp?: string;
             telegramUrl?: string;
+        };
+        SalesChatAsk: {
+            text?: string;
+            history?: components["schemas"]["SalesChatTurn"][];
+        };
+        SalesChatTurn: {
+            question?: string;
+            answer?: string;
         };
         WaitlistControllerAdd: {
             /** Format: int64 */
@@ -29884,6 +29908,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebBookingServiceTimeRequested"];
+                };
+            };
+        };
+    };
+    askTish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesChatAsk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
         };
