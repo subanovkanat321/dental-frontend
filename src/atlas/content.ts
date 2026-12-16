@@ -335,6 +335,8 @@ const UI_RU = {
   prev: 'Назад',
   next: 'Дальше',
   typical: 'Схема типовая',
+  // Атрибуция по лицензии CC BY-SA (models/CREDITS.md): кости и зубы «Челюсти» — из BodyParts3D
+  credit: 'Анатомия: BodyParts3D © DBCLS',
 }
 export const UI: Record<Lang, Record<keyof typeof UI_RU, string>> = {
   ru: UI_RU,
@@ -365,6 +367,7 @@ export const UI: Record<Lang, Record<keyof typeof UI_RU, string>> = {
     openJaws: 'Ачуу',
     lang: 'Русский',
     langShort: 'RU',
+    credit: 'Анатомия: BodyParts3D © DBCLS',
     arch: 'Бардык тиштер импланттарда',
     archShort: 'Импланттар',
     braces: 'Брекеттер жана элайнерлер',

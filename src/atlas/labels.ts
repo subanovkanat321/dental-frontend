@@ -1,7 +1,8 @@
 import { CARIES_STAGES, numberedLabels, PARTS, UI, WISDOM, type AtlasMode, type AtlasView, type Lang, type PartId, type WisdomPosition } from './content'
 import { fdiToIndex, toothTitle } from './fdi'
-import { jawBoneAnchors, wisdomNerveAnchor } from './geometry/boneModel'
-import { toothTip, wisdomAnchor } from './geometry/jawModel'
+import { wisdomNerveAnchor } from './geometry/boneModel'
+import { wisdomAnchor } from './geometry/jawModel'
+import { realJawAnchors, realToothTip } from './geometry/realJaw'
 import { ARCH_PLANS, archSinus, canalPolyline, type ArchId } from './geometry/archModel'
 
 /** Метка на экране: номер, часть (для подписи) и точка в 3D. */
@@ -39,9 +40,9 @@ export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null
   }
   if (view === 'tooth') return numberedLabels(mode).map((l) => ({ key: `${mode}-${l.part}`, n: l.n, part: l.part, at: l.at }))
   if (view === 'jaw') {
-    const out: ShownLabel[] = fdi != null && fdiToIndex(fdi) != null ? [{ key: `fdi-${fdi}`, n: fdi, title: toothTitle(fdi, lang), at: toothTip(fdi) }] : []
+    const out: ShownLabel[] = fdi != null && fdiToIndex(fdi) != null ? [{ key: `fdi-${fdi}`, n: fdi, title: toothTitle(fdi, lang), at: realToothTip(fdi) }] : []
     if (roots) {
-      const a = jawBoneAnchors()
+      const a = realJawAnchors()
       for (const part of ['nerve', 'jawbone', 'sinus'] as const) out.push({ key: `j${part}`, n: SHORT[part][lang], part, at: a[part] })
     }
     return out

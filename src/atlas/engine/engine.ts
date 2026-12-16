@@ -5,7 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { AtlasMode, AtlasView, PartId, WisdomPosition } from '../content'
 import { ALL_FDI } from '../fdi'
 import type { BiteType } from '../geometry/bite'
-import { toothTip } from '../geometry/jawModel'
+import { loadRealJaw, realToothTip } from '../geometry/realJaw'
 import { CUT_X, type ToothGroup } from '../geometry/toothModel'
 import type { MeshData } from '../geometry/mesher'
 import type { GeometryRequest, GeometryResponse } from '../geometry/worker'
@@ -13,7 +13,8 @@ import type { ArchId } from '../geometry/archModel'
 import type { OrthoId } from '../geometry/orthoModel'
 import { createArchScene, type ArchScene } from './archScene'
 import { createBracesScene, type BracesScene } from './bracesScene'
-import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } from './jawScene'
+import { createWisdomScene, type WisdomScene } from './jawScene'
+import { createRealJawScene, type RealJawScene } from './realJawScene'
 import { createMaterials, type Materials } from './materials'
 import { createPost } from './post'
 import { createToothScene, TIMELINE } from './toothScene'
@@ -104,7 +105,7 @@ const MIN_ZOOM = 0.85
 const startDistance = (c: (typeof CAMERAS)[AtlasView]) => Math.hypot(c.pos[0] - c.target[0], c.pos[1] - c.target[1], c.pos[2] - c.target[2])
 
 /** Вершины всех зубов челюсти — точки меток для подгонки камеры. */
-const JAW_TIPS = ALL_FDI.map(toothTip)
+const JAW_TIPS = ALL_FDI.map(realToothTip)
 
 /** Меш сцены «зуб» → часть атласа (нажали на ткань — открыли её описание). */
 const MESH_PART: Record<string, PartId> = {
@@ -214,7 +215,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
 
   const tooth = createToothScene(materials, load)
   scene.add(tooth.root)
-  let jaw: JawScene | null = null
+  let jaw: RealJawScene | null = null
   let wisdom: WisdomScene | null = null
   let arch: ArchScene | null = null
   let braces: BracesScene | null = null
@@ -483,28 +484,30 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     }
     if ((v === 'jaw' && !jaw) || (v === 'wisdom' && !wisdom) || (v === 'arch' && !arch) || (v === 'braces' && !braces)) {
       cb.onLoading(true)
-      const g = await shapes()
+      // «Челюсть» — настоящая анатомия (jaw.glb); остальным видам — процедурные формы из воркера
+      const real = v === 'jaw' ? await loadRealJaw() : null
+      const g = v === 'jaw' ? null : await shapes()
       if (disposed) return
-      if (v === 'jaw' && !jaw) {
-        jaw = createJawScene(materials, g)
+      if (v === 'jaw' && !jaw && real) {
+        jaw = createRealJawScene(materials, real)
         jaw.select(tooth_fdi)
         jaw.setRoots(roots)
         jaw.setBite(bite, now(), false)
         jaw.setClosed(closed, now(), false)
         scene.add(jaw.root)
       }
-      if (v === 'wisdom' && !wisdom) {
+      if (v === 'wisdom' && !wisdom && g) {
         wisdom = createWisdomScene(materials, g)
         wisdom.setPosition(wisdomPos, -10)
         scene.add(wisdom.root)
       }
-      if (v === 'arch' && !arch) {
+      if (v === 'arch' && !arch && g) {
         arch = createArchScene(materials, g)
         arch.setPlan(archId, now())
         arch.setXray(xrayForced)
         scene.add(arch.root)
       }
-      if (v === 'braces' && !braces) {
+      if (v === 'braces' && !braces && g) {
         braces = createBracesScene(materials, g)
         braces.setPlan(orthoId, now())
         scene.add(braces.root)
@@ -638,7 +641,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const w = canvas.clientWidth, h = canvas.clientHeight
     // Челюсть: метка выбранного зуба едет вместе с нижней челюстью (смыкание, вид прикуса)
     // Метки кости и нерва на нижней челюсти — тоже с ней
-    const tip = view === 'jaw' && tooth_fdi != null ? toothTip(tooth_fdi) : null
+    const tip = view === 'jaw' && tooth_fdi != null ? realToothTip(tooth_fdi) : null
     const live = view === 'jaw' && jaw && !custom
       ? anchors.map((a) => (tip && a[0] === tip[0] && a[1] === tip[1] && a[2] === tip[2] ? jaw!.labelPoint(tooth_fdi!) : jaw!.livePoint(a)))
       : anchors
