@@ -19576,6 +19576,43 @@
         }
       }
     },
+    "/api/appointments/{id}/late" : {
+      "post" : {
+        "tags" : [ "appointment-controller" ],
+        "operationId" : "late",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppointmentRequestsLate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/in-chair" : {
       "post" : {
         "tags" : [ "appointment-controller" ],
@@ -28353,6 +28390,10 @@
           "inChairAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "lateMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "cancelReason" : {
             "type" : "string",
@@ -43070,6 +43111,19 @@
           }
         },
         "required" : [ "telegram" ]
+      },
+      "AppointmentRequestsLate" : {
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "version" ]
       },
       "AppointmentRequestsInChair" : {
         "properties" : {

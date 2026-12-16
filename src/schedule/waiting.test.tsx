@@ -21,3 +21,14 @@ test('долгое ожидание (15 мин и больше) выделено
   rerender(<Waiting a={{ status: 'SCHEDULED', arrivedAt: at(20) }} />)
   expect(screen.getByText('ждёт 20 мин')).toHaveClass('long')
 })
+
+test('«Опаздывает» (V448): пока не пришёл — «⏰ +15 мин»; пришёл или приём прошёл — не показываем', () => {
+  const { rerender, container } = render(<Waiting a={{ status: 'SCHEDULED', lateMinutes: 15 }} />)
+  expect(screen.getByText('⏰ +15 мин')).toHaveClass('long')
+  rerender(<Waiting a={{ status: 'REQUESTED', lateMinutes: 5 }} />)
+  expect(screen.getByText('⏰ +5 мин')).toBeInTheDocument()
+  rerender(<Waiting a={{ status: 'SCHEDULED', lateMinutes: 15, arrivedAt: at(1) }} />)
+  expect(screen.queryByText(/⏰/)).not.toBeInTheDocument()
+  rerender(<Waiting a={{ status: 'DONE', lateMinutes: 15 }} />)
+  expect(container).toBeEmptyDOMElement()
+})

@@ -258,6 +258,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const arrive = (arrived: boolean) => action.mutate({ kind: 'arrived', body: { version: a.version, arrived } })
   // «В кресле» (V235) — «Начать приём»: сервер отметит и «Пришёл», если её не ставили
   const seat = (inChair: boolean) => action.mutate({ kind: 'inChair', body: { version: a.version, inChair } })
+  // «Опаздывает» (V448): пациент предупредил — в день приёма, пока не пришёл и приём не закончился; null — снять
+  const late = (minutes: number | null) => action.mutate({ kind: 'late', body: { version: a.version, minutes: minutes ?? undefined } })
+  const lateRow = canEdit && active && date === todayIn() && !a.arrivedAt && !a.inChairAt && !ended
   // «Отменён» / «Неявка» — окно с причинами (V235) вместо простого вопроса
   const [reasonFor, setReasonFor] = useState<'CANCELLED' | 'NO_SHOW' | null>(null)
   // Ответ пациента — пунктом списка статуса (вместо ряда «Подтвердил / Перенос / Нет ответа»). «Просит перенести» —
@@ -778,6 +781,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           </button>
         )}
       </div>
+      {lateRow && <LateRow minutes={a.lateMinutes ?? null} disabled={action.isPending} onLate={late} />}
       {declinable && editing !== 'move' && (
         <div className="appt-second" role="group" aria-label="Другие действия">
           <button type="button" className="btn" disabled={action.isPending} onClick={() => setReasonFor('CANCELLED')}>Отклонить</button>
@@ -908,4 +912,29 @@ function cancelText(a: Appointment): string | null {
     : null
   if (reason && who) return `${reason} · отменил(а) ${who}`
   return reason ?? (who ? `Отменил(а) ${who}` : null)
+}
+
+const LATE_CHOICES = [5, 10, 15, 30]
+
+/**
+ * «Опаздывает» (V448, идея из разбора Dentas): пациент позвонил «опоздаю на 15 минут» — одно нажатие, в расписании видно
+ * «⏰ +15 мин». Отметили — строка «⏰ Опаздывает на 15 мин» и «Снять»; «Пришёл» снимает отметку сам (сервер).
+ */
+function LateRow({ minutes, disabled, onLate }: { minutes: number | null; disabled: boolean; onLate: (m: number | null) => void }) {
+  if (minutes != null) {
+    return (
+      <p className="appt-late" role="status">
+        <span className="appt-late-mark">⏰ Опаздывает на {minutes} мин</span>
+        <button type="button" className="link" disabled={disabled} onClick={() => onLate(null)}>Снять</button>
+      </p>
+    )
+  }
+  return (
+    <div className="appt-late" role="group" aria-label="Пациент опаздывает">
+      <span className="hint small">⏰ Опаздывает:</span>
+      {LATE_CHOICES.map((m) => (
+        <button key={m} type="button" className="chip" disabled={disabled} onClick={() => onLate(m)}>+{m} мин</button>
+      ))}
+    </div>
+  )
 }

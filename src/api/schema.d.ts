@@ -7700,6 +7700,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/late": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["late"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/in-chair": {
         parameters: {
             query?: never;
@@ -12437,6 +12453,8 @@ export interface components {
             arrivedAt?: string;
             /** Format: date-time */
             inChairAt?: string;
+            /** Format: int32 */
+            lateMinutes?: number;
             /** @enum {string} */
             cancelReason?: "CHANGED_MIND" | "DUPLICATE" | "ILL" | "OTHER_TIME" | "CLINIC" | "OTHER" | "PATIENT";
             cancelNote?: string;
@@ -18303,6 +18321,12 @@ export interface components {
             url?: string;
             text?: string;
             telegram: boolean;
+        };
+        AppointmentRequestsLate: {
+            /** Format: int64 */
+            version: number;
+            /** Format: int32 */
+            minutes?: number;
         };
         AppointmentRequestsInChair: {
             /** Format: int64 */
@@ -38325,6 +38349,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PayQrServicePayQrLink"];
+                };
+            };
+        };
+    };
+    late: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentRequestsLate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentView"];
                 };
             };
         };

@@ -27,6 +27,7 @@ type Action =
   | { kind: 'reply'; body: Schemas['AppointmentRequestsChangeReply'] }
   | { kind: 'arrived'; body: Schemas['AppointmentRequestsArrived'] }
   | { kind: 'inChair'; body: Schemas['AppointmentRequestsInChair'] }
+  | { kind: 'late'; body: Schemas['AppointmentRequestsLate'] }
   | { kind: 'remindTelegram' }
   | { kind: 'deposit'; body: Schemas['DepositControllerAction'] }
   | { kind: 'undo'; body: Schemas['AppointmentRequestsUndo'] }
@@ -82,6 +83,8 @@ export function sendAppointmentAction(id: number, action: Action): Promise<Appoi
       return unwrap(api.POST('/api/appointments/{id}/arrived', { ...path, body: action.body }))
     case 'inChair':
       return unwrap(api.POST('/api/appointments/{id}/in-chair', { ...path, body: action.body }))
+    case 'late':
+      return unwrap(api.POST('/api/appointments/{id}/late', { ...path, body: action.body }))
     case 'remindTelegram':
       return unwrap(api.POST('/api/appointments/{id}/remind-telegram', path))
     case 'undo':

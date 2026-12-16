@@ -44,6 +44,13 @@ function backend(a: Appointment, who: Schemas['BookingViewsMe'] = me) {
       current = { ...current, arrivedAt: body.arrived ? new Date().toISOString() : undefined, version: current.version + 1 }
       return HttpResponse.json(current)
     }),
+    // «Опаздывает» (V448): minutes — на сколько, без поля — снять
+    http.post('*/api/appointments/:id/late', async ({ request }) => {
+      const body = await request.json() as { minutes?: number }
+      sent.push({ late: body.minutes ?? null })
+      current = { ...current, lateMinutes: body.minutes, version: current.version + 1 }
+      return HttpResponse.json(current)
+    }),
     // «В кресле» (V235): как сервер — «Пришёл» ставится вместе, если не было
     http.post('*/api/appointments/:id/in-chair', async ({ request }) => {
       const body = await request.json() as { inChair: boolean }
@@ -359,6 +366,30 @@ test('клиника отмечает приход — следующий шаг
   expect(sent).toEqual([{ arrived: true }, { inChair: true }, { status: 'DONE' }])
   // После приёма главная — оплата
   expect(within(panel).getByRole('button', { name: 'Принять оплату' })).toBeInTheDocument()
+})
+
+test('«Опаздывает» (V448): пациент позвонил — «+15 мин» одним нажатием, в карточке и расписании «⏰»; «Снять» убирает', async () => {
+  fixNow(`${todayIn()}T09:50:00+06:00`, { frozen: true })
+  const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { version: 1 }))
+  renderApp()
+  const panel = await open(/Бакыт М\./)
+  const late = within(panel).getByRole('group', { name: 'Пациент опаздывает' })
+  await userEvent.click(within(late).getByRole('button', { name: '+15 мин' }))
+  expect(await within(panel).findByText('⏰ Опаздывает на 15 мин')).toBeInTheDocument()
+  // В блоке записи «Дня» — значок
+  expect((await screen.findAllByText('⏰ +15 мин')).length).toBeGreaterThan(0)
+  await userEvent.click(within(panel).getByRole('button', { name: 'Снять' }))
+  expect(await within(panel).findByRole('group', { name: 'Пациент опаздывает' })).toBeInTheDocument()
+  expect(sent).toEqual([{ late: 15 }, { late: null }])
+})
+
+test('«Опаздывает» — только в день приёма и пока не пришёл', async () => {
+  // Приём 00:05–00:35 ещё идёт: прячем только из-за «Пришёл»
+  fixNow(`${todayIn()}T00:10:00+06:00`, { frozen: true })
+  backend(appointment(10, 1, '00:05', 'Бакыт М.', { version: 1, arrivedAt: new Date().toISOString() }))
+  renderApp()
+  const panel = await open(/Бакыт М\./)
+  expect(within(panel).queryByRole('group', { name: 'Пациент опаздывает' })).toBeNull()
 })
 
 test('клиника отмечает приход — «В кресле» в списке статусов: «Пришёл» снимает только кресло, «Записан» — обе отметки', async () => {
