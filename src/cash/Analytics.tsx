@@ -14,6 +14,7 @@ import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
 import { ExpensivePlansTile } from './ExpensivePlansTile'
 import { PlanFunnelTile } from './PlanFunnelTile'
+import { CardCheckTile } from './CardCheckTile'
 import { MonthForecastTile } from './MonthForecastTile'
 import { AdSpendTile } from './AdSpendTile'
 import { BotTile } from './BotTile'
@@ -152,6 +153,8 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
       {/* Воронка планов лечения (волна 2) — рядом, те же права; планы, начатые в период; выбран врач — его воронка */}
       {valid && <PlanFunnelTile me={me} from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
+      {/* «Проверка карт» (2026-12-16): приёмы без заметки, диагноза или договора — права и «всё дописано» решает сервер */}
+      {valid && <CardCheckTile from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
       {/* Сколько пациентов в боте — вся клиника (ассистенту сервер считает только его врачей); выбран врач — не показываем */}
       {doctorId == null && <BotTile />}
       {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}

@@ -102,6 +102,9 @@ export const server = setupServer(
   http.get('*/api/appointments/:id/referral-offers', () => HttpResponse.json([] satisfies Schemas['PatientReferralsOffer'][])),
   http.get('*/api/patients/:id/referral', () => HttpResponse.json({ enabled: false, invited: 0, came: 0, rewardsAvailable: 0, rewardsUsed: 0,
     friends: [] } satisfies Schemas['PatientReferralsCard'])),
+  // «Проверка карт» в «Аналитике»: по умолчанию всё дописано — плитки нет
+  http.get('*/api/reports/card-check', () => HttpResponse.json({ visits: 0, noNote: 0, noDiagnosis: 0, noConsent: 0, checks: ['NOTE'],
+    rows: [], total: 0 } satisfies Schemas['CardChecksReport'])),
   http.get('*/api/reports/referrals', ({ request }) => {
     const q = new URL(request.url).searchParams
     return HttpResponse.json({ from: q.get('from')!, to: q.get('to')!, enabled: false, invited: 0, came: 0, revenueSom: 0, rewardsGiven: 0,

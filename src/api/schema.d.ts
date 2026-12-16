@@ -9092,6 +9092,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/card-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/push": {
         parameters: {
             query?: never;
@@ -9659,7 +9675,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_4"];
+        get: operations["report_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11147,7 +11163,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_5"];
+        get: operations["report_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11979,7 +11995,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_6"];
+        get: operations["report_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12027,7 +12043,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_7"];
+        get: operations["report_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -19735,6 +19751,33 @@ export interface components {
             /** Format: int32 */
             rewardsUsed: number;
             top: components["schemas"]["PatientReferralsInviter"][];
+        };
+        CardChecksReport: {
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            noNote: number;
+            /** Format: int32 */
+            noDiagnosis: number;
+            /** Format: int32 */
+            noConsent: number;
+            checks: ("NOTE" | "DIAGNOSIS" | "CONSENT")[];
+            rows: components["schemas"]["CardChecksRow"][];
+            /** Format: int32 */
+            total: number;
+        };
+        CardChecksRow: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: int64 */
+            patientId: number;
+            patient: string;
+            /** Format: int64 */
+            doctorId: number;
+            doctor: string;
+            gaps: ("NOTE" | "DIAGNOSIS" | "CONSENT")[];
         };
         PurchaseViewsDraftGroup: {
             /** Format: int64 */
@@ -40586,6 +40629,31 @@ export interface operations {
             };
         };
     };
+    report_4: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                doctorId?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardChecksReport"];
+                };
+            };
+        };
+    };
     view_8: {
         parameters: {
             query?: never;
@@ -41388,7 +41456,7 @@ export interface operations {
             };
         };
     };
-    report_4: {
+    report_5: {
         parameters: {
             query?: {
                 month?: string;
@@ -43469,7 +43537,7 @@ export interface operations {
             };
         };
     };
-    report_5: {
+    report_6: {
         parameters: {
             query: {
                 from: string;
@@ -44629,7 +44697,7 @@ export interface operations {
             };
         };
     };
-    report_6: {
+    report_7: {
         parameters: {
             query: {
                 from: string;
@@ -44697,7 +44765,7 @@ export interface operations {
             };
         };
     };
-    report_7: {
+    report_8: {
         parameters: {
             query?: {
                 month?: string;

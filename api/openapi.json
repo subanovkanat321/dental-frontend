@@ -22256,6 +22256,58 @@
         }
       }
     },
+    "/api/reports/card-check" : {
+      "get" : {
+        "tags" : [ "card-check-controller" ],
+        "operationId" : "report_4",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CardChecksReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/push" : {
       "get" : {
         "tags" : [ "push-controller" ],
@@ -23243,7 +23295,7 @@
     "/api/platform/ai-usage" : {
       "get" : {
         "tags" : [ "ai-usage-controller" ],
-        "operationId" : "report_4",
+        "operationId" : "report_5",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -25891,7 +25943,7 @@
     "/api/diagnoses/report" : {
       "get" : {
         "tags" : [ "diagnosis-controller" ],
-        "operationId" : "report_5",
+        "operationId" : "report_6",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -27478,7 +27530,7 @@
     "/api/appointments/promo-codes" : {
       "get" : {
         "tags" : [ "promo-report-controller" ],
-        "operationId" : "report_6",
+        "operationId" : "report_7",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -27582,7 +27634,7 @@
     "/api/appointments/from-tish" : {
       "get" : {
         "tags" : [ "tish-report-controller" ],
-        "operationId" : "report_7",
+        "operationId" : "report_8",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -46806,6 +46858,78 @@
           }
         },
         "required" : [ "came", "enabled", "from", "invited", "revenueSom", "rewardsGiven", "rewardsUsed", "to", "top" ]
+      },
+      "CardChecksReport" : {
+        "properties" : {
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noNote" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noDiagnosis" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noConsent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "checks" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT" ]
+            }
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CardChecksRow"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "checks", "noConsent", "noDiagnosis", "noNote", "rows", "total", "visits" ]
+      },
+      "CardChecksRow" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patient" : {
+            "type" : "string"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "gaps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT" ]
+            }
+          }
+        },
+        "required" : [ "appointmentId", "doctor", "doctorId", "gaps", "patient", "patientId", "startAt" ]
       },
       "PurchaseViewsDraftGroup" : {
         "properties" : {
