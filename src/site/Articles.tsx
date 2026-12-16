@@ -48,8 +48,10 @@ function ArticleIndex() {
     <main className="site-page wide prices-page tish-look">
       <SiteHeader />
       <Crumbs />
-      <h1>Полезно знать</h1>
-      <p className="hint">Простыми словами о лечении зубов — с ценами клиник Tish и записью онлайн.</p>
+      <div className="prices-hero">
+        <h1>Полезно <span className="tl-grad">знать</span></h1>
+        <p className="hint">Простыми словами о лечении зубов — с ценами клиник Tish и записью онлайн.</p>
+      </div>
       {list === null ? <Loading className="site-message" text="Загрузка…" /> : list === 'error' ? (
         <p className="site-message">Не удалось загрузить статьи — обновите страницу через минуту.</p>
       ) : <ArticleCards list={list} />}

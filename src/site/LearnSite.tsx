@@ -48,7 +48,7 @@ export function LearnSite() {
           <button type="button" aria-pressed={lang === 'ru'} onClick={() => setLang('ru')}>Русский</button>
           <button type="button" aria-pressed={lang === 'ky'} onClick={() => setLang('ky')}>Кыргызча</button>
         </div>
-        <h1>{lang === 'ky' ? 'Тиш дарылоо тууралуу кыскача' : 'Коротко о лечении зубов'}</h1>
+        <h1>{lang === 'ky' ? <>Тиш дарылоо тууралуу <span className="tl-grad">кыскача</span></> : <>Коротко о <span className="tl-grad">лечении зубов</span></>}</h1>
         <p className="hint">{lang === 'ky' ? 'Жөнөкөй сөздөр жана иллюстрациялар менен — бир мүнөттө.' : 'Простыми словами и с иллюстрациями — за минуту.'}</p>
         <TopicTiles lang={lang} href={(t) => lessonUrl('', t.slug, code, lang)} />
       </main>
