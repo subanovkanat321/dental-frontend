@@ -599,3 +599,63 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .catalog-why li.main { color: var(--text); font-weight: 600; }
 .site-page .catalog-title:focus { outline: none; }
 .site-page .catalog-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+
+/* ── Новый стиль страниц Tish (как /about и главная, владелец 2026-12-16): класс tish-look на <main> ──
+   Только страницы самого Tish (/crm, /join, каталог, цены, статьи, «Узнать», /go, Instagram). Сайты клиник и документы
+   пациентам — без него: у клиник свой цвет. Перелив бирюза → индиго, белые карточки, появление при прокрутке без JS. */
+.tish-look { --tl-a: #0A8278; --tl-b: #5145E8; --tl-grad: linear-gradient(120deg, var(--tl-a), var(--tl-b)); }
+:root[data-theme=dark] .tish-look { --tl-a: #2FC4B2; --tl-b: #8C82FF; }
+.tish-look .tl-grad, .tish-look h1 .tl-grad { background: var(--tl-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tish-look .tl-pill { display: inline-flex; align-items: center; gap: 8px; justify-self: start; width: fit-content; padding: 6px 14px; border-radius: 999px;
+  font-size: .85rem; font-weight: 700; color: var(--tl-a); background: color-mix(in srgb, var(--tl-a) 10%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--tl-a) 22%, transparent); }
+.tish-look .tl-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tl-grad); }
+.tish-look .btn.primary { border: none; background: var(--tl-grad); color: #fff; box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--tl-b) 70%, transparent);
+  transition: transform .2s, box-shadow .2s, filter .2s; }
+.tish-look .btn.primary:hover { transform: translateY(-2px); filter: saturate(1.15); box-shadow: 0 16px 34px -12px color-mix(in srgb, var(--tl-b) 80%, transparent); }
+.tish-look .btn:not(.primary) { transition: transform .2s, border-color .2s; }
+.tish-look .btn:not(.primary):hover { transform: translateY(-2px); border-color: var(--tl-b); }
+/* Шапка: светлый первый экран с зубом на фоне */
+.tish-look .site-hero { position: relative; isolation: isolate; overflow: hidden; padding: 24px; border-radius: 24px;
+  background: linear-gradient(150deg, color-mix(in srgb, #fff 92%, var(--tl-a)), color-mix(in srgb, #fff 88%, var(--tl-b)));
+  border: 1px solid color-mix(in srgb, var(--tl-b) 14%, transparent); box-shadow: 0 30px 70px -45px color-mix(in srgb, var(--tl-b) 70%, transparent); }
+.tish-look .site-hero::after { content: ''; position: absolute; z-index: -1; right: -6%; top: -18%; width: min(420px, 70%); aspect-ratio: 640 / 560;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .5; pointer-events: none; }
+:root[data-theme=dark] .tish-look .site-hero { background: var(--card); }
+:root[data-theme=dark] .tish-look .site-hero::after { opacity: .1; }
+/* Возможности — белые карточки, лёгкий подъём при наведении */
+.tish-look .site-features li { padding: 16px; border-radius: 18px; background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--tl-b) 10%, var(--separator)); box-shadow: 0 14px 30px -26px rgba(27, 36, 64, .5);
+  transition: transform .25s, box-shadow .25s, border-color .25s; }
+.tish-look .site-features li:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tl-b) 35%, transparent);
+  box-shadow: 0 20px 40px -26px color-mix(in srgb, var(--tl-b) 60%, transparent); }
+.tish-look .site-features .ico { width: 44px; height: 44px; border-radius: 14px;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--tl-a) 16%, var(--card)), color-mix(in srgb, var(--tl-b) 16%, var(--card))); }
+@media (min-width: 760px) { .tish-look.wide .site-features { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+/* Вопросы — карточки */
+.tish-look details { border-radius: 16px; background: var(--card); border: 1px solid var(--separator); padding: 14px 18px; }
+.tish-look details + details { margin-top: 8px; }
+.tish-look details[open] { border-color: color-mix(in srgb, var(--tl-b) 30%, transparent); }
+/* Финальная полоса призыва */
+.tish-look .tl-band { display: grid; gap: 14px; align-items: center; margin-top: 36px; padding: 24px; border-radius: 26px; color: #fff;
+  background: var(--tl-grad); box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--tl-b) 80%, transparent); }
+.site-page.tish-look .tl-band h2 { color: #fff; font-size: 1.4rem; }
+.tish-look .tl-band p { color: rgba(255, 255, 255, .88); }
+.tish-look .tl-band img { width: 80px; height: auto; }
+.tish-look .tl-band .btn { background: #fff; color: var(--tl-b) !important; border: none; }
+.tish-look .tl-band .btn.primary { background: #fff; color: var(--tl-b) !important; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .4); }
+.tish-look .tl-band .btn:not(.primary) { background: rgba(255, 255, 255, .16); color: #fff !important; }
+@media (min-width: 760px) { .tish-look .tl-band { grid-template-columns: auto 1fr auto; padding: 28px 32px; } .tish-look .tl-band .site-ctas { margin: 0; } }
+/* Полоска прокрутки сверху и появление блоков при прокрутке — средствами CSS (где браузер умеет) */
+@supports (animation-timeline: scroll()) {
+  .tish-look::before { content: ''; position: fixed; z-index: 60; left: 0; top: 0; height: 3px; width: 100%; background: var(--tl-grad);
+    transform-origin: left; animation: tl-progress linear both; animation-timeline: scroll(root); pointer-events: none; }
+  @keyframes tl-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tish-look .site-features li, .tish-look details, .tish-look .tl-band, .tish-look .tl-reveal {
+      animation: tl-rise both cubic-bezier(.2, .8, .2, 1); animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    @keyframes tl-rise { from { opacity: 0; transform: translateY(24px) scale(.98); } }
+  }
+}

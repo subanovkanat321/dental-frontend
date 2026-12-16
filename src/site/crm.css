@@ -1,8 +1,43 @@
-/* Лендинг /crm (Crm.tsx): заголовки разделов с отступом, частые вопросы — как на страницах цен. */
-.crm-page > h2 { margin-top: 28px; margin-bottom: 10px; }
+/* Лендинг /crm (Crm.tsx), стиль /about (tish-look в site.css): первый экран с кадрами программы, цифры, карточки, 3D, вопросы. */
+.tish-look.crm-page > h2 { margin-top: 40px; margin-bottom: 14px; font-size: 1.45rem; }
 .crm-page .site-ctas { flex-wrap: wrap; }
-.crm-faq details { border-bottom: 1px solid var(--separator); padding: 10px 0; }
-.crm-faq details:last-child { border-bottom: none; }
 .crm-faq summary { cursor: pointer; font-weight: 600; }
 .crm-faq details p { margin-top: 8px; color: var(--hint); }
 .crm-page > .hint { margin-top: 24px; }
+
+.crm-hero { position: relative; isolation: isolate; display: grid; gap: 28px; align-items: center; margin-top: 8px; padding: 28px 22px; border-radius: 28px;
+  background: linear-gradient(150deg, color-mix(in srgb, #fff 90%, var(--tl-a)), color-mix(in srgb, #fff 86%, var(--tl-b)));
+  border: 1px solid color-mix(in srgb, var(--tl-b) 14%, transparent); overflow: hidden; }
+.crm-hero::before { content: ''; position: absolute; z-index: -1; left: 40%; top: -20%; width: 70%; aspect-ratio: 640 / 560; opacity: .55;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat; animation: crm-float 9s ease-in-out infinite alternate; }
+@keyframes crm-float { to { transform: translateY(18px) rotate(-3deg); } }
+:root[data-theme=dark] .crm-hero { background: var(--card); }
+:root[data-theme=dark] .crm-hero::before { opacity: .1; }
+.crm-hero-copy { display: grid; gap: 14px; }
+.tish-look .crm-hero h1 { font-size: clamp(1.8rem, 4.2vw, 3rem); line-height: 1.08; letter-spacing: -.02em; }
+.crm-lead { font-size: 1.05rem; line-height: 1.55; color: var(--hero-ink, var(--text)); max-width: 60ch; }
+.crm-hero-vis { position: relative; padding-right: 14%; }
+.crm-desk { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 30px 70px -30px rgba(27, 36, 64, .55), 0 0 0 1px rgba(27, 36, 64, .08);
+  transform: perspective(1400px) rotateY(-8deg) rotateX(3deg); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.crm-hero-vis:hover .crm-desk { transform: none; }
+.crm-phone { position: absolute; right: 0; bottom: -8%; width: 28%; height: auto; border-radius: 18px; border: 4px solid #111827;
+  box-shadow: 0 24px 50px -20px rgba(27, 36, 64, .6); animation: crm-float 7s ease-in-out infinite alternate-reverse; }
+@media (min-width: 900px) {
+  .crm-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); padding: 48px 44px; }
+}
+
+.crm-stats { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.crm-stats li { display: grid; gap: 2px; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--separator); text-align: center; }
+.crm-stats strong { font: 800 1.7rem/1.1 var(--display); }
+.crm-stats span { font-size: .85rem; color: var(--hint); }
+@media (min-width: 760px) { .crm-stats { grid-template-columns: repeat(4, 1fr); } }
+
+.crm-atlas { display: grid; gap: 22px; align-items: center; margin-top: 44px; padding: 26px 22px; border-radius: 28px;
+  background: linear-gradient(160deg, var(--card), color-mix(in srgb, var(--tl-b) 6%, var(--card)));
+  border: 1px solid color-mix(in srgb, var(--tl-b) 12%, var(--separator)); }
+.crm-atlas-copy { display: grid; gap: 12px; }
+.tish-look .crm-atlas h2 { font-size: 1.6rem; }
+.crm-atlas-copy > p:not(.tl-pill) { color: var(--hint); line-height: 1.55; }
+.crm-shot img { display: block; width: 100%; height: auto; border-radius: 18px; }
+@media (min-width: 900px) { .crm-atlas { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); padding: 36px; } }
+@media (prefers-reduced-motion: reduce) { .crm-hero::before, .crm-phone { animation: none; } }

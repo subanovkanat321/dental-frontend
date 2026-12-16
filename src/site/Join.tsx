@@ -105,7 +105,7 @@ export function Join() {
   const err = (k: string) => errors[k] && <p className="error">{errors[k]}</p>
   return (
     // Ноутбук (от 1000px): сверху шапка и Тишка, ниже две колонки — слева о Tish и «Бесплатно», справа заявка в карточке
-    <main className="site-page wide join-page">
+    <main className="site-page wide join-page tish-look">
       <SiteHeader signup={false} />
       {invite && (
         <div className="site-promo site-invite" role="note" aria-label="Приглашение">
@@ -117,8 +117,9 @@ export function Join() {
       <div className="site-hero">
         {/* Тишка — как логотип: на главную приложения (расписание; без входа — вход) */}
         <a className="site-hero-home" href="/" aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>
-        <div><h1>Запись пациентов для стоматологии</h1>
-          <p>Пациенты записываются в Telegram, бот напоминает о приёме. Работать можно в Telegram и на сайте — с телефона и компьютера.</p>
+        <div><h1>Запись пациентов для стоматологии — <span className="tl-grad">бесплатно</span></h1>
+          <p>Пациенты записываются сами круглосуточно — в Telegram и на сайте клиники. Бот напоминает о приёме, а вы видите расписание,
+            кассу и долги с телефона или компьютера. Клиника готова за 5 минут.</p>
           <p className="site-ctas"><a className="btn primary" href={startHref}>{OFFER}</a>
             <a className="btn" href="#form">{HELP_OFFER}</a></p></div>
       </div>

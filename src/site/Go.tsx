@@ -39,7 +39,7 @@ export function Go() {
   const demo = useDemoEnabled()
   return (
     // Ноутбук: слева — клиникам, справа — пациентам и контакты
-    <main className="site-page wide go-page">
+    <main className="site-page wide go-page tish-look">
       <header className="site-hero">
         {/* Тишка — как логотип: на главную приложения (расписание; без входа — вход) */}
         <a className="site-hero-home" href="/" aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>

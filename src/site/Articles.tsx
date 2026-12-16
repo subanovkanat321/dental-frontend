@@ -45,7 +45,7 @@ function ArticleIndex() {
     void getJson<ArticleSummary[]>('/web/articles').then(({ data }) => setList(data ?? 'error'))
   }, [])
   return (
-    <main className="site-page wide prices-page">
+    <main className="site-page wide prices-page tish-look">
       <SiteHeader />
       <Crumbs />
       <h1>Полезно знать</h1>
@@ -79,10 +79,10 @@ function ArticleView({ slug }: { slug: string }) {
     // Как <title> от nginx (SeoController): поисковик видит одно и то же до и после JS
     if (page) document.title = `${page.title} | Tish`
   }, [page])
-  if (!state) return <main className="site-page wide prices-page"><SiteHeader /><Loading className="site-message" text="Загрузка…" /></main>
+  if (!state) return <main className="site-page wide prices-page tish-look"><SiteHeader /><Loading className="site-message" text="Загрузка…" /></main>
   if (!page) {
     return (
-      <main className="site-page wide prices-page">
+      <main className="site-page wide prices-page tish-look">
         <SiteHeader />
         <Crumbs />
         <div className="site-message">
@@ -94,7 +94,7 @@ function ArticleView({ slug }: { slug: string }) {
   }
   const checklist = page.prices ? checklistForTopic(page.prices.slug) : null
   return (
-    <main className="site-page wide prices-page article-page">
+    <main className="site-page wide prices-page article-page tish-look">
       <SiteHeader />
       <Crumbs title={page.title} />
       <article className="article-body">

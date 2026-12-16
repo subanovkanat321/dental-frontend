@@ -41,7 +41,7 @@ function PriceIndex() {
     void getJson<PriceTopic[]>('/web/prices').then(({ data }) => setTopics(data ?? 'error'))
   }, [])
   return (
-    <main className="site-page wide prices-page">
+    <main className="site-page wide prices-page tish-look">
       <SiteHeader />
       <Crumbs />
       <h1>Цены на стоматологию</h1>
@@ -84,10 +84,10 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
     // Как <title> от nginx (SeoController): поисковик видит одно и то же до и после JS
     if (page) document.title = `${page.h1} | Tish`
   }, [page])
-  if (!state) return <main className="site-page wide prices-page"><SiteHeader /><Loading className="site-message" text="Загрузка…" /></main>
+  if (!state) return <main className="site-page wide prices-page tish-look"><SiteHeader /><Loading className="site-message" text="Загрузка…" /></main>
   if (!page) {
     return (
-      <main className="site-page wide prices-page">
+      <main className="site-page wide prices-page tish-look">
         <SiteHeader />
         <Crumbs />
         <div className="site-message">
@@ -98,7 +98,7 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
     )
   }
   return (
-    <main className="site-page wide prices-page">
+    <main className="site-page wide prices-page tish-look">
       <SiteHeader />
       <Crumbs title={page.title} />
       <h1>{page.h1}</h1>

@@ -43,7 +43,7 @@ export function LearnSite() {
 
   if (!topic) {
     return (
-      <main className="site-page learn-site">
+      <main className="site-page learn-site tish-look">
         <div className="lang-switch" role="group" aria-label="Тил / Язык">
           <button type="button" aria-pressed={lang === 'ru'} onClick={() => setLang('ru')}>Русский</button>
           <button type="button" aria-pressed={lang === 'ky'} onClick={() => setLang('ky')}>Кыргызча</button>

@@ -204,7 +204,7 @@ export function Directory() {
   const withPoints = entries.some((e) => e.point)
   return (
     // Ноутбук: карточки клиник сеткой в 2–3 колонки (site.css, .site-grid)
-    <main className="site-page wide has-fab">
+    <main className="site-page wide has-fab tish-look">
       {/* Сотрудники клиник набирают tish.kg и попадают сюда — вход в CRM видно сразу, маленькой ссылкой в шапке (2026-12-04,
           владелец: «слишком много места заняли» — отдельной полосы и большой шапки больше нет, «Подобрать клинику» — на первом экране) */}
       <SiteHeader back={t.back}>

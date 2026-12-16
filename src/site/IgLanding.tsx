@@ -54,7 +54,7 @@ export function IgLanding({ go = (url: string) => window.location.assign(url) }:
     setTimeout(() => searchRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 0)
   }
   return (
-    <main className="site-page ig-page">
+    <main className="site-page ig-page tish-look">
       <header className="site-hero ig-hero">
         <a className="site-hero-home" href="/go" aria-label="Tish — все ссылки"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={72} height={69} /></a>
         <div>

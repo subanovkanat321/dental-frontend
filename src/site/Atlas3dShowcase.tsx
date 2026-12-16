@@ -5,6 +5,7 @@ import type { AtlasEngine, ScreenPoint } from '../atlas/engine/engine'
 import { atlasLabels, type ShownLabel } from '../atlas/labels'
 import { ARCH_STEPS, BRACES_STEPS } from '../atlas/procedures'
 import { hasWebGL } from '../atlas/webgl'
+import './atlasShowcase.css'
 
 /** Сцена витрины: что показать, метки на модели и подпись (у сцены с шагами подпись идёт за роликом). */
 interface Scene {
