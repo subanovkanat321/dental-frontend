@@ -25560,6 +25560,33 @@
         }
       }
     },
+    "/api/huddle" : {
+      "get" : {
+        "tags" : [ "huddle-controller" ],
+        "operationId" : "day_2",
+        "parameters" : [ {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HuddleDay"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/finance/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
@@ -26604,7 +26631,7 @@
     "/api/cash-day" : {
       "get" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "day_2",
+        "operationId" : "day_3",
         "parameters" : [ {
           "name" : "day",
           "in" : "query",
@@ -51964,6 +51991,86 @@
           }
         },
         "required" : [ "labs", "totalSom" ]
+      },
+      "HuddleDay" : {
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "visits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HuddleVisit"
+            }
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "withDebt" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "withPlan" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "planLeftSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "date", "debtSom", "patients", "planLeftSom", "visits", "withDebt", "withPlan" ]
+      },
+      "HuddleVisit" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "planLeftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "overdueSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "firstVisit" : {
+            "type" : "boolean"
+          },
+          "birthday" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "appointmentId", "birthday", "debtSom", "doctor", "doctorId", "firstVisit", "fullName", "overdueSom", "patientId", "planLeftSom", "startAt" ]
       },
       "NetMonthClinic" : {
         "properties" : {

@@ -10932,6 +10932,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/huddle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["day_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finance/net-month": {
         parameters: {
             query?: never;
@@ -11531,7 +11547,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["day_2"];
+        get: operations["day_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21769,6 +21785,41 @@ export interface components {
             /** Format: int64 */
             totalSom: number;
             labs: components["schemas"]["LabControllerDebt"][];
+        };
+        HuddleDay: {
+            /** Format: date */
+            date: string;
+            visits: components["schemas"]["HuddleVisit"][];
+            /** Format: int32 */
+            patients: number;
+            /** Format: int32 */
+            withDebt: number;
+            /** Format: int64 */
+            debtSom: number;
+            /** Format: int32 */
+            withPlan: number;
+            /** Format: int64 */
+            planLeftSom: number;
+        };
+        HuddleVisit: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: int64 */
+            patientId: number;
+            fullName: string;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: int64 */
+            doctorId: number;
+            doctor: string;
+            /** Format: int32 */
+            debtSom: number;
+            /** Format: int32 */
+            planLeftSom: number;
+            /** Format: int32 */
+            overdueSom: number;
+            firstVisit: boolean;
+            birthday: boolean;
         };
         NetMonthClinic: {
             /** Format: date */
@@ -43292,6 +43343,28 @@ export interface operations {
             };
         };
     };
+    day_2: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HuddleDay"];
+                };
+            };
+        };
+    };
     clinic_4: {
         parameters: {
             query: {
@@ -44089,7 +44162,7 @@ export interface operations {
             };
         };
     };
-    day_2: {
+    day_3: {
         parameters: {
             query: {
                 day: string;

@@ -10,6 +10,7 @@ import { EarningsSummary } from '../earnings/EarningsWidgets'
 import { OnDuty } from '../team/OnDuty'
 import { EmptyState } from '../layout/EmptyState'
 import { serviceLabel } from './lineLabel'
+import { HuddleBlock } from './HuddleBlock'
 
 type Appointment = Schemas['AppointmentView']
 
@@ -76,6 +77,9 @@ export function DaySummary({ date, today, all, doctorName, requests, waiting, to
         {/* Дни рождения, «Попросите оценку» и окна листа ожидания — с 2026-12-02 в «Пациентах» (числа у пункта меню) */}
         <AttentionStats requests={requests} waiting={waiting} toPay={toPay} low={low} onOpen={onOpen} onNavigate={onNavigate} calm={calm} />
       </section>
+
+      {/* «Летучка» (2026-12-16): о ком помнить — долг, рассрочка, план, первый визит, день рождения */}
+      <HuddleBlock date={date} all={all} onOpen={onOpen} />
 
       {free.length > 0 && (
         <section className="ds-block">

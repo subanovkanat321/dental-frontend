@@ -297,6 +297,8 @@ export const server = setupServer(
   http.get('*/api/labs', () => HttpResponse.json([] satisfies Schemas['LabView'][])),
   // Вопросы пациентов (V142): по умолчанию новых нет — бейджа у «Пациентов» нет
   http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 0 } satisfies Schemas['QuestionControllerNewCount'])),
+  // «Летучка» в «Сводке дня»: по умолчанию пациентов с пометками нет — блока нет
+  http.get('*/api/huddle', ({ request }) => HttpResponse.json({ date: new URL(request.url).searchParams.get('date') ?? '2026-01-01', visits: [], patients: 0, withDebt: 0, debtSom: 0, withPlan: 0, planLeftSom: 0 } satisfies Schemas['HuddleDay'])),
   // «Потенциал лечения» в «Аналитике»: по умолчанию живых планов нет — плитки нет
   http.get('*/api/plans/potential', () => HttpResponse.json({ all: { count: 0, leftSom: 0 }, notBooked: { count: 0, leftSom: 0 }, proposed: { count: 0, leftSom: 0 }, agreed: { count: 0, leftSom: 0 }, inProgress: { count: 0, leftSom: 0 }, call: [] } satisfies Schemas['PlanStatesPotential'])),
   http.get('*/api/patient-questions/week', () => HttpResponse.json({ asked: 0, aiAnswered: 0, aiBooked: 0, night: 0, notBooked: 0, slow: 0, lost: [] } satisfies Schemas['PatientQuestionsWeek'])),
