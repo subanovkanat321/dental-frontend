@@ -91,7 +91,7 @@ export function Tour() {
       <main>
         <section className="tour-hero" aria-labelledby="tour-title">
           <p className="tour-eyebrow">Тур по Tish · 2 минуты</p>
-          <h1 id="tour-title">Как клиника работает в Tish — за {TOUR_STEPS.length} шагов</h1>
+          <h1 id="tour-title">Как клиника работает в Tish — <span className="tour-grad">за {TOUR_STEPS.length} шагов</span></h1>
           <p className="tour-lead">От записи пациента до кассы. Скриншоты — настоящая программа на вымышленной клинике.</p>
         </section>
 
@@ -144,7 +144,7 @@ export function Tour() {
         </section>
 
         <section className="tour-final" aria-labelledby="tour-final">
-          <h2 id="tour-final">Попробуйте на своей клинике — бесплатно</h2>
+          <h2 id="tour-final">Попробуйте на своей клинике — <span className="tour-grad">бесплатно</span></h2>
           <p className="tour-lead">{FREE_LINE} Клиника создаётся за пару минут — с телефона или компьютера.</p>
           <div className="tour-ctas">
             <a className="tour-btn primary big" href={TOUR_START}>{TOUR_TRY}</a>
