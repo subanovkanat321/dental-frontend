@@ -111,7 +111,7 @@ const engine: AtlasEngine = createAtlasEngine(canvas, {
   onPickTooth: () => undefined,
   onPickPart: () => undefined,
   onError: (m) => { error = m },
-})
+}, { transparent: true, studio: true })
 engine.setAnchors(anchors.map(([, at]) => at))
 
 window.shot = {

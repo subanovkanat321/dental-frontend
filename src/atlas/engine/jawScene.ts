@@ -139,7 +139,8 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
       roots = show
       for (const b of bones) b.root.visible = show
       m.gumJaw.transparent = show
-      m.gumJaw.opacity = show ? 0.38 : 1
+      // Почти прозрачная: на «КТ» десны не видно, но где она — понятно
+      m.gumJaw.opacity = show ? 0.22 : 1
       m.gumJaw.depthWrite = !show
       m.gumJaw.needsUpdate = true
     },

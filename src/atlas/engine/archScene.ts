@@ -30,10 +30,12 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
 
   // Свои материалы: прозрачность «насквозь» и подсветка не должны трогать «Челюсть» и разрез
   const gumMat = own(cloneSurface(m.gumJaw))
-  const boneMat = own(m.jawBone.clone())
+  // Кость здесь — привычная, цвета слоновой кости (цветная «как на КТ» — только у «Челюсти»)
+  const ivory = (mat: THREE.MeshPhysicalMaterial) => { mat.color.set('#fff3dc'); mat.emissive.set('#e9d5ad'); mat.clearcoat = 0; mat.roughness = 0.85; return mat }
+  const boneMat = own(ivory(m.jawBone.clone()))
   const nerveMat = own(m.nerve.clone())
   const sinusMat = own(m.sinus.clone())
-  const zygomaMat = own(m.jawBone.clone())
+  const zygomaMat = own(ivory(m.jawBone.clone()))
   zygomaMat.opacity = 0.5
   const teethMat = own(cloneSurface(m.toothJaw))
   const acrylic = own(applySurface(new THREE.MeshPhysicalMaterial({ color: '#d0627a', roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.08, sheen: 0.2, sheenColor: new THREE.Color('#ffc6cc') }), { kind: 'gum', sss: 0.35, sssColor: '#ff7a80' }))
@@ -95,7 +97,7 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     bone.root.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
-      if (mesh.material === m.jawBone) mesh.material = boneMat
+      if (mesh.material === m.jawBone || mesh.material === m.jawBoneUpper) mesh.material = boneMat
       else if (mesh.material === m.nerve) mesh.material = nerveMat
       // Маленькие пазухи «Челюсти» прячем — у этой сцены своя, крупнее (archSinus)
       else if (mesh.material === m.sinus) mesh.visible = false

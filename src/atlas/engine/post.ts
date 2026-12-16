@@ -26,8 +26,11 @@ export interface Post {
   dispose(): void
 }
 
-export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, enabled: boolean): Post {
-  const background = backgroundTexture()
+export function createPost(
+  renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera,
+  { enabled, transparent }: { enabled: boolean; transparent: boolean },
+): Post {
+  const background = transparent ? null : backgroundTexture()
   scene.background = background
   if (!enabled) {
     return {
@@ -35,7 +38,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       setSize: () => {},
       off: () => {},
       on: false,
-      dispose: () => background.dispose(),
+      dispose: () => background?.dispose(),
     }
   }
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
@@ -50,6 +53,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   ao.normalMaterial.side = THREE.DoubleSide
   composer.addPass(ao)
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.12, 0.3, 0.97)
+  // Свечение складывается и в прозрачность — на прозрачном холсте вокруг модели был бы «туман»
+  bloom.enabled = !transparent
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
   let on = true
@@ -77,7 +82,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       bloom.dispose()
       composer.dispose()
       target.dispose()
-      background.dispose()
+      background?.dispose()
     },
   }
 }

@@ -39,10 +39,12 @@ export function createMaterials() {
     gumJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.14, sheen: 0.35, sheenColor: new THREE.Color('#ffc6cc'), side: THREE.DoubleSide }),
     // Кость «как на снимке»: полупрозрачная, со своим тёплым свечением — иначе на тёмном фоне она серая
     boneGlass: phys({ color: '#fff3dc', emissive: new THREE.Color('#e9d5ad'), emissiveIntensity: 0.7, roughness: 0.85, transparent: true, opacity: 0.72, depthWrite: false }),
-    // Кость челюстей на «Челюсти» — прозрачнее: сквозь неё видны корни и нерв в канале
-    jawBone: phys({ color: '#fff3dc', emissive: new THREE.Color('#e9d5ad'), emissiveIntensity: 0.5, roughness: 0.85, transparent: true, opacity: 0.3, depthWrite: false }),
-    // Стенка нижнечелюстного канала — тёмная полупрозрачная трубка вокруг нерва
-    canal: phys({ color: '#9c6b45', roughness: 0.7, transparent: true, opacity: 0.32, depthWrite: false }),
+    // Кость челюстей на «Челюсти» — «как на КТ» (2026-12-16, по примеру 3D у Diagnocat): полупрозрачная и цветная —
+    // нижняя синяя, верхняя фиолетовая; сквозь неё видны корни и нерв в канале. Своё свечение — на тёмном фоне не серая
+    jawBone: phys({ color: '#6f9cf0', emissive: new THREE.Color('#2a4fb8'), emissiveIntensity: 0.45, roughness: 0.55, clearcoat: 0.3, transparent: true, opacity: 0.42, depthWrite: false }),
+    jawBoneUpper: phys({ color: '#b296f2', emissive: new THREE.Color('#6a45c8'), emissiveIntensity: 0.45, roughness: 0.55, clearcoat: 0.3, transparent: true, opacity: 0.42, depthWrite: false }),
+    // Стенка нижнечелюстного канала — светящаяся красная трубка вокруг нерва (как канал на КТ)
+    canal: phys({ color: '#ff6b7d', emissive: new THREE.Color('#c41f3c'), emissiveIntensity: 0.55, roughness: 0.45, transparent: true, opacity: 0.5, depthWrite: false }),
     // Гайморова пазуха — полость с воздухом: голубоватая, почти прозрачная
     sinus: phys({ color: '#cfeaf6', emissive: new THREE.Color('#5aa7c8'), emissiveIntensity: 0.3, roughness: 0.3, transparent: true, opacity: 0.3, depthWrite: false }),
   }

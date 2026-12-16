@@ -114,7 +114,15 @@ const MESH_PART: Record<string, PartId> = {
   gutta: 'gutta', filling: 'filling', crownCap: 'crown', implantCrown: 'crown',
 }
 
-export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks): AtlasEngine {
+/** Настройки холста. Кадры для презентаций (tools/learn-art): прозрачный фон и обработка всегда (там нет «медленно»). */
+export interface EngineOptions {
+  /** Прозрачный фон холста (без градиента сцены и без свечения — оно портит прозрачность). */
+  transparent?: boolean
+  /** Студийная обработка: true — всегда, false — никогда; по умолчанию — если устройство не слабое. */
+  studio?: boolean
+}
+
+export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks, opts: EngineOptions = {}): AtlasEngine {
   // «Насквозь» на «Имплантах» — сам по шагам; true/false — только кадры слайдов (tools/learn-art)
   let xrayForced: boolean | null = null
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
@@ -179,7 +187,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   floor.receiveShadow = true
   scene.add(floor)
   // Студийная обработка кадра (объём в щелях, блеск бликов) — post.ts; на слабом устройстве — обычный рендер
-  const post = createPost(renderer, scene, camera, !weakDevice())
+  const post = createPost(renderer, scene, camera, { enabled: opts.studio ?? !weakDevice(), transparent: !!opts.transparent })
 
   const materials = createMaterials()
 

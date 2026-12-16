@@ -132,7 +132,7 @@ export function createLowerBone(m: Materials): BoneParts {
 export function createUpperBone(m: Materials): BoneParts {
   const geos: THREE.BufferGeometry[] = []
   const root = new THREE.Group()
-  const bone = mesh(boneGeometry(true), m.jawBone, 'jawbone', 2, geos)
+  const bone = mesh(boneGeometry(true), m.jawBoneUpper, 'jawbone', 2, geos)
   const sinusGeo = new THREE.SphereGeometry(1, 24, 16)
   const sh = sinusShape()
   const sinuses = [1, -1].map((side, i) => {
