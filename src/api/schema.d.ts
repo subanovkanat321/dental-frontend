@@ -7492,6 +7492,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["repeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/reminder-opened": {
         parameters: {
             query?: never;
@@ -18205,6 +18221,21 @@ export interface components {
             version: number;
             /** @enum {string} */
             reply: "NONE" | "CONFIRMED" | "RESCHEDULE" | "NO_ANSWER";
+        };
+        AppointmentRequestsRepeat: {
+            /** Format: int32 */
+            everyWeeks?: number;
+            /** Format: int32 */
+            count?: number;
+        };
+        AppointmentSeriesResult: {
+            created?: components["schemas"]["AppointmentView"][];
+            skipped?: components["schemas"]["AppointmentSeriesSkipped"][];
+        };
+        AppointmentSeriesSkipped: {
+            /** Format: date */
+            date?: string;
+            reason?: string;
         };
         ReceiptsLine: {
             name?: string;
@@ -38021,6 +38052,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
+    repeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentRequestsRepeat"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentSeriesResult"];
                 };
             };
         };

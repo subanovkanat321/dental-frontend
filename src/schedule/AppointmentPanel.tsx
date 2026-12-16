@@ -38,6 +38,7 @@ import { ContinueTreatment } from './ContinueTreatment'
 import { VisitTeeth } from './VisitTeeth'
 import { ReferralUpcoming } from '../refer/ReferralNote'
 import { DepositBox } from './DepositBox'
+import { RepeatSeries } from './RepeatSeries'
 import { useWaitlist } from '../api/settings'
 import { PayReportNote } from './PayReportNote'
 import { PaymentBox } from './PaymentBox'
@@ -160,6 +161,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // Из «⋯ → Откуда узнал о клинике» и «⋯ → Продать товар» — форма по месту (пустые строки на карточке не стоят)
   const [sourceOpen, setSourceOpen] = useState(false)
   const [selling, setSelling] = useState(false)
+  // «⋯ → Повторить запись»: курс или ортодонтия — серия записей вперёд (RepeatSeries)
+  const [repeating, setRepeating] = useState(false)
   // Этап приёма: заметка, материалы и диктовка — когда приём начинается (за 15 минут), пациент пришёл или приём прошёл;
   // утром карточка дневного приёма короткая: напомнить, перенести, связаться (подсказку «Показать сейчас» убрали 2026-12-11)
   const nowMinutes = useNowMinutes()
@@ -656,6 +659,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       ? { label: 'Попросить предоплату', icon: 'pay' as const, group: more, onSelect: () => { setExtra('deposit'); toAdding() } } : null,
     canEdit && rare.includes('waitlist') && !waiting && extra !== 'waitlist'
       ? { label: 'В лист ожидания', hint: 'хочет раньше', icon: 'clock' as const, group: more, onSelect: () => { setExtra('waitlist'); toAdding() } } : null,
+    canEdit && a.status !== 'CANCELLED' && a.patient.id != null && !repeating
+      ? { label: 'Повторить запись', hint: 'курс, ортодонтия', icon: 'repeat' as const, group: more, onSelect: () => { setRepeating(true); toAdding() } } : null,
     canTag(me) && a.status !== 'CANCELLED' && !tagging
       ? { label: 'Метки пациента', hint: (a.patient.tagIds?.length ?? 0) > 0 ? 'изменить' : 'ВИП, боится, друг…', icon: 'tag' as const, group: more,
           onSelect: () => { setTagging(true); requestAnimationFrame(() => scrollTo('.appt-tagging')) } } : null,
@@ -843,10 +848,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
 
       {/* Добавленное из «⋯» (2026-12-11): пустых «＋ …» на карточке нет — форма открывается здесь, внизу.
           Уже в листе ожидания — строка листа; попрошенная предоплата — блоком выше */}
-      {canEdit && (newPromo || newSource || depositForm || waitlistRow) && (
+      {canEdit && (newPromo || newSource || depositForm || waitlistRow || repeating) && (
         <div className="rare appt-adding">
           {newPromo && <PromoEdit appointment={a} onDone={close} />}
           {newSource && <SourceLine patient={a.patient} canEdit compact admin={Boolean(me.admin)} startOpen onClose={() => setSourceOpen(false)} />}
+          {repeating && <RepeatSeries appointment={a} onClose={() => setRepeating(false)} />}
           {depositForm && <DepositBox key="none" appointment={a} asking onCancel={() => setExtra(null)} />}
           {waitlistRow && a.patient && (
             <div className="sub-form"><WaitlistBox patient={a.patient} me={me} defaultMinutes={length} onCancel={() => setExtra(null)} /></div>

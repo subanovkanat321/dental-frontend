@@ -383,6 +383,32 @@ test('«Опаздывает» (V448): пациент позвонил — «+15
   expect(sent).toEqual([{ late: 15 }, { late: null }])
 })
 
+test('«⋯ → Повторить запись»: раз в 2 недели × 3 — сервер записывает серию, занятую дату показывает с причиной', async () => {
+  const sent = backend(appointment(12, 1, '23:00', 'Нурлан Т.', { version: 1 }))
+  let body: unknown
+  server.use(http.post('*/api/appointments/:id/repeat', async ({ request }) => {
+    body = await request.json()
+    const day = todayIn()
+    return HttpResponse.json({
+      created: [appointment(101, 1, '23:00', 'Нурлан Т.', { startAt: `${addDays(day, 14)}T17:00:00Z` }),
+        appointment(103, 1, '23:00', 'Нурлан Т.', { startAt: `${addDays(day, 42)}T17:00:00Z` })],
+      skipped: [{ date: addDays(day, 28), reason: 'Время занято' }],
+    } satisfies Schemas['AppointmentSeriesResult'])
+  }))
+  renderApp()
+  const panel = await open(/Нурлан Т\./)
+  await cardMenu(panel)
+  await userEvent.click(screen.getByRole('menuitem', { name: /^Повторить запись/ }))
+  const form = within(panel).getByRole('group', { name: 'Повторить запись' })
+  await userEvent.click(within(form).getByRole('button', { name: 'Раз в 2 нед' }))
+  await userEvent.click(within(form).getByRole('button', { name: '3' }))
+  await userEvent.click(within(form).getByRole('button', { name: 'Записать 3 визита' }))
+  expect(await within(panel).findByText(/Записано: 2/)).toBeInTheDocument()
+  expect(within(panel).getByText(/не записали: Время занято/)).toBeInTheDocument()
+  expect(body).toEqual({ everyWeeks: 2, count: 3 })
+  expect(sent).toEqual([])
+})
+
 test('«Опаздывает» — только в день приёма и пока не пришёл', async () => {
   // Приём 00:05–00:35 ещё идёт: прячем только из-за «Пришёл»
   fixNow(`${todayIn()}T00:10:00+06:00`, { frozen: true })

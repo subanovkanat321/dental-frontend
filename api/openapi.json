@@ -19147,6 +19147,43 @@
         }
       }
     },
+    "/api/appointments/{id}/repeat" : {
+      "post" : {
+        "tags" : [ "appointment-controller" ],
+        "operationId" : "repeat",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppointmentRequestsRepeat"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentSeriesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/reminder-opened" : {
       "post" : {
         "tags" : [ "appointment-controller" ],
@@ -42833,6 +42870,45 @@
           }
         },
         "required" : [ "reply", "version" ]
+      },
+      "AppointmentRequestsRepeat" : {
+        "properties" : {
+          "everyWeeks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AppointmentSeriesResult" : {
+        "properties" : {
+          "created" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AppointmentView"
+            }
+          },
+          "skipped" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AppointmentSeriesSkipped"
+            }
+          }
+        }
+      },
+      "AppointmentSeriesSkipped" : {
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
       },
       "ReceiptsLine" : {
         "properties" : {
