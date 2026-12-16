@@ -42,6 +42,8 @@ test('«ИИ в клинике»: диктовка включается отде
   const dictation = await screen.findByRole('region', { name: 'ИИ разбирает голосовую диктовку' })
   const reports = screen.getByRole('region', { name: 'ИИ пишет отчёты пациенту' })
   expect(dictation).toHaveTextContent('В ИИ уходит текст диктовки — без имени и телефона пациента')
+  // Доверие руководителя (Dr. Mazin п.2): одной строкой, что ИИ не видит имён и телефонов
+  expect(screen.getByText(/ИИ не видит имён и телефонов пациентов/)).toBeInTheDocument()
   // Тот же переключатель — и ИИ-черновики приглашений «Позвать снова»
   expect(reports).toHaveTextContent('приглашений «Позвать снова»')
   const reportBox = within(reports).getByRole('checkbox')
