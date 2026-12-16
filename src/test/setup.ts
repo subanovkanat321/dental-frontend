@@ -56,10 +56,10 @@ import { resetUpdatingRecovery } from '../layout/useUpdatingRecovery'
 import { resetRequestsOpenForTest } from '../schedule/requestsOpen'
 afterEach(() => { setUpdating(false); resetUpdatingRecovery(); resetRequestsOpenForTest(); document.title = '' })
 
-// Оформление по умолчанию — v2 (lib/uiVersion.ts, с 2026-11-25): в приложении класс ставит applyUi() в main.tsx,
-// в тестах — здесь, чтобы разметка (isUiV2(): пункты «Настроек», нижнее меню, пустой список) была как у людей.
+// Оформление по умолчанию — v2 + v3 (lib/uiVersion.ts, v3 с 2026-12-16): в приложении классы ставит applyUi() в
+// main.tsx, в тестах — здесь, чтобы разметка (isUiV2(): пункты «Настроек», нижнее меню, пустой список) была как у людей.
 // Тест старого вида снимает класс сам
-beforeEach(() => { document.documentElement.classList.add('ui-v2') })
+beforeEach(() => { document.documentElement.classList.add('ui-v2', 'ui-v3') })
 
 // Вид расписания на компьютере по умолчанию — «Список» (с 2026-11-25, schedule/viewMode.ts). Тесты сетки написаны под
 // «День» — им умолчание «День» (многие тесты чистят localStorage, поэтому не ключом, а в модуле). Настоящее умолчание

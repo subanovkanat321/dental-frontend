@@ -10,20 +10,20 @@ import { server } from '../test/server'
 afterEach(() => {
   window.location.hash = ''
   localStorage.clear()
-  document.documentElement.classList.remove('ui-v3')
 })
 
-test('«Я → Оформление → Новый дизайн»: включает пробу сразу и запоминает на устройстве, выключает обратно', async () => {
+test('«Я → Оформление → Новый дизайн»: включён по умолчанию, снять галочку — классический вид на устройстве, вернуть — обратно', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
   window.location.hash = '/me/appearance'
   renderApp()
   const section = await screen.findByRole('region', { name: 'Новый дизайн' })
-  const box = within(section).getByRole('checkbox', { name: 'Попробовать новый дизайн Tish' })
-  expect(box).not.toBeChecked()
-  await userEvent.click(box)
-  expect(document.documentElement.classList.contains('ui-v3')).toBe(true)
-  expect(localStorage.getItem(UI_KEY)).toBe('v3')
+  const box = within(section).getByRole('checkbox', { name: 'Новый дизайн Tish' })
+  expect(box).toBeChecked()
   await userEvent.click(box)
   expect(document.documentElement.classList.contains('ui-v3')).toBe(false)
+  expect(document.documentElement.classList.contains('ui-v2')).toBe(true)
+  expect(localStorage.getItem(UI_KEY)).toBe('v2-classic')
+  await userEvent.click(box)
+  expect(document.documentElement.classList.contains('ui-v3')).toBe(true)
   expect(localStorage.getItem(UI_KEY)).toBeNull()
 })

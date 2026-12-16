@@ -326,8 +326,8 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
         <h2>Новый дизайн</h2>
         <div className="card-block">
           <label className="check"><input type="checkbox" checked={v3} onChange={(e) => { setUiV3(e.target.checked); setV3(e.target.checked) }} />
-            Попробовать новый дизайн Tish</label>
-          <p className="hint small">Ярче и живее, как наш сайт: градиентные кнопки, мягкие отсветы. Работа та же — меняется только вид. Только на этом устройстве, выключить можно здесь же.</p>
+            Новый дизайн Tish</label>
+          <p className="hint small">Ярче и живее, как наш сайт: градиентные кнопки, мягкие отсветы. Если привычнее прежний вид — снимите галочку: только на этом устройстве, вернуть можно здесь же.</p>
         </div>
       </section>
       <section className="settings-group" aria-label="Тема">
