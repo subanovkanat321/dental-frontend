@@ -35,6 +35,8 @@ import { OpinionScreen } from './OpinionScreen'
 import { DoctorsScreen, HomeScreen } from './HomeScreen'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
+import '../ui-v3-tokens.css'
+import './patientV3.css'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 

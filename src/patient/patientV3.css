@@ -1,0 +1,78 @@
+/*
+ * UI v3 «как сайт» для Mini App и «Моего кабинета» пациента (DESIGN.md → «UI v3», этап 3, 2026-12-16).
+ * Только под классом ui-v3 на <html> (lib/uiVersion.ts: `?ui=v3`, например tish.kg/my?ui=v3); без него файл ничего
+ * не меняет. Токены — src/ui-v3-tokens.css. Логика, тексты и порядок экранов те же — меняется только вид.
+ * Запись на сайтах клиник (/c/…) не затронута: там свои цвета клиники и applyUi не вызывается.
+ */
+
+/* Фон — мягкие отсветы, как на сайте; один неподвижный слой */
+.ui-v3 .patient { isolation: isolate; }
+.ui-v3 .patient::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(90vw 50vh at 100% 0%, var(--v3-aura-b), transparent 70%),
+    radial-gradient(90vw 50vh at 0% 100%, var(--v3-aura-a), transparent 70%);
+}
+
+/* Шапка с Тишкой или фото врача — залита градиентом, с силуэтом зуба, как баннеры сайта */
+.ui-v3 .patient .hero {
+  position: relative; overflow: hidden; isolation: isolate; padding: 20px 18px; border-radius: 24px;
+  background: var(--v3-grad); color: var(--accent-text); box-shadow: 0 22px 44px -26px var(--v3-glow);
+}
+.ui-v3 .patient .hero::after {
+  content: ''; position: absolute; z-index: -1; right: -6%; bottom: -46%; width: 38%; aspect-ratio: 640 / 560;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .14; pointer-events: none;
+}
+.ui-v3 .patient .hero :is(h1, h2, p, .hero-doctor) { color: inherit; }
+.ui-v3 .patient .hero p { opacity: .9; }
+/* Тишка — на светлой «подушке», чтобы рисунок читался на цветном фоне */
+.ui-v3 .patient .hero img:not(.hero-photo) { padding: 6px; border-radius: 20px; background: color-mix(in srgb, #fff 88%, transparent); }
+.ui-v3 .patient .hero img.hero-photo { box-shadow: 0 0 0 3px color-mix(in srgb, #fff 70%, transparent); }
+
+/* Шаги записи: полоски пройденного и текущего — градиентом */
+.ui-v3 .patient .wiz-progress li:is(.done, .current) .wiz-bar { background: var(--v3-grad); }
+.ui-v3 .patient .wiz-progress li.current .wiz-bar { box-shadow: 0 4px 10px -4px var(--v3-glow); }
+
+/* Карточки выбора (причина, врач, услуга): мягкая тень и цветная рамка, под пальцем — чуть приподнимаются */
+.ui-v3 .patient :is(.wiz-card, .wiz-fold, .clinic-card) {
+  border-color: var(--v3-line); border-radius: 18px; box-shadow: var(--v3-shadow);
+}
+.ui-v3 .patient .wiz-card { transition: transform .15s ease-out, box-shadow .15s ease-out, border-color .15s; }
+.ui-v3 .patient .wiz-card:hover { border-color: color-mix(in srgb, var(--v3-b) 40%, var(--separator)); }
+.ui-v3 .patient .wiz-card:active { transform: scale(.985); }
+.ui-v3 .patient .wiz-card[aria-pressed=true] { border-color: transparent; box-shadow: 0 0 0 2px var(--accent), var(--v3-shadow); }
+/* Значок услуги — плитка с лёгким отливом двух цветов */
+.ui-v3 .patient .wiz-card .svc-emoji {
+  border-radius: 14px; background: linear-gradient(140deg, color-mix(in srgb, var(--v3-a) 12%, var(--card)), color-mix(in srgb, var(--v3-b) 12%, var(--card)));
+}
+.ui-v3 .patient .wiz-card .price { color: var(--accent-deep); }
+
+/* Главные кнопки (вне Telegram — своя «Записаться»), выбранный язык */
+.ui-v3 .patient .btn.primary { border: 0; background: var(--v3-grad); color: var(--accent-text); box-shadow: 0 12px 26px -14px var(--v3-glow); }
+.ui-v3 .patient .lang-switch button[aria-pressed=true] { border-color: transparent; background: var(--v3-grad); color: var(--accent-text); }
+
+/* Нижнее меню — плавающая «таблетка»-стекло, открытая вкладка — с градиентной подложкой */
+.ui-v3 .patient.with-tabs { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.ui-v3 .tab-bar {
+  left: 10px; right: 10px; max-width: 560px; margin-inline: auto; bottom: max(8px, env(safe-area-inset-bottom)); padding: 4px; border: 0; border-radius: 30px;
+  background: color-mix(in srgb, var(--card) 82%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 0 0 1px var(--v3-line), 0 18px 40px -18px color-mix(in srgb, var(--v3-b) 45%, rgba(15, 42, 48, .5));
+}
+.ui-v3 .tab-bar .tab { border-radius: 26px; }
+.ui-v3 .tab-bar .tab[aria-current=page] {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--v3-a) 15%, var(--card)), color-mix(in srgb, var(--v3-b) 12%, var(--card)));
+}
+.ui-v3 .tab-bar .tab[aria-current=page]::before { content: none; }
+
+/* Движение: экран и карточки появляются по очереди (только при входе на экран), без движения — если так в системе */
+@keyframes pv3-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-v3 .patient .screen > * { animation: pv3-in .28s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .ui-v3 .patient .screen > :nth-child(2) { animation-delay: 30ms; }
+  .ui-v3 .patient .screen > :nth-child(3) { animation-delay: 60ms; }
+  .ui-v3 .patient .screen > :nth-child(n+4) { animation-delay: 90ms; }
+  .ui-v3 .patient .wiz-list > .wiz-card { animation: pv3-in .28s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .ui-v3 .patient .wiz-list > .wiz-card:nth-child(2) { animation-delay: 40ms; }
+  .ui-v3 .patient .wiz-list > .wiz-card:nth-child(3) { animation-delay: 80ms; }
+  .ui-v3 .patient .wiz-list > .wiz-card:nth-child(n+4) { animation-delay: 120ms; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-v3 .patient .wiz-card:active { transform: none; } }
