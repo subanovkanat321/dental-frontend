@@ -13,6 +13,7 @@ import { TishChart } from './TishChart'
 import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
 import { ExpensivePlansTile } from './ExpensivePlansTile'
+import { PotentialTile } from './PotentialTile'
 import { PlanFunnelTile } from './PlanFunnelTile'
 import { CardCheckTile } from './CardCheckTile'
 import { MonthForecastTile } from './MonthForecastTile'
@@ -149,6 +150,8 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       {seesAll && doctorId == null && <TishChart month={kind === 'month' ? month : null} />}
       {/* «Бросили лечение» — свои пациенты врача или вся клиника (сервер); выбран другой врач — не показываем */}
       {(doctorId == null || doctorId === me.doctorId) && <DroppedTile />}
+      {/* «Потенциал лечения» (2026-12-16): сколько осталось сделать по живым планам и кого позвать — те же права */}
+      {(doctorId == null || doctorId === me.doctorId) && <PotentialTile onOpenPatient={onOpenPatient} />}
       {/* «Дорогие планы» (All-on-4 и др.) — рядом, те же права: свои пациенты врача или вся клиника */}
       {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
       {/* Воронка планов лечения (волна 2) — рядом, те же права; планы, начатые в период; выбран врач — его воронка */}

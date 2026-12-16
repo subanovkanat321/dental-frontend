@@ -23375,6 +23375,34 @@
         }
       }
     },
+    "/api/plans/potential" : {
+      "get" : {
+        "tags" : [ "plan-state-controller" ],
+        "operationId" : "potential",
+        "parameters" : [ {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 10
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanStatesPotential"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/plans/installments/due" : {
       "get" : {
         "tags" : [ "installment-due-controller" ],
@@ -49177,6 +49205,72 @@
           }
         },
         "required" : [ "assigned", "scans", "signed" ]
+      },
+      "PlanStatesPotential" : {
+        "properties" : {
+          "all" : {
+            "$ref" : "#/components/schemas/PlanStatesPotentialStage"
+          },
+          "notBooked" : {
+            "$ref" : "#/components/schemas/PlanStatesPotentialStage"
+          },
+          "proposed" : {
+            "$ref" : "#/components/schemas/PlanStatesPotentialStage"
+          },
+          "agreed" : {
+            "$ref" : "#/components/schemas/PlanStatesPotentialStage"
+          },
+          "inProgress" : {
+            "$ref" : "#/components/schemas/PlanStatesPotentialStage"
+          },
+          "call" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanStatesPotentialCall"
+            }
+          }
+        },
+        "required" : [ "agreed", "all", "call", "inProgress", "notBooked", "proposed" ]
+      },
+      "PlanStatesPotentialCall" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROPOSED", "AGREED", "IN_PROGRESS", "COMPLETED", "REFUSED" ]
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastVisit" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "doctor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fullName", "leftSom", "patientId", "status" ]
+      },
+      "PlanStatesPotentialStage" : {
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "count", "leftSom" ]
       },
       "PlanStatesFunnel" : {
         "properties" : {

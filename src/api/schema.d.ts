@@ -9732,6 +9732,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/potential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["potential"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans/installments/due": {
         parameters: {
             query?: never;
@@ -20677,6 +20693,32 @@ export interface components {
             /** Format: date-time */
             remindedAt?: string;
             admins?: components["schemas"]["AgreementsAdminChannels"];
+        };
+        PlanStatesPotential: {
+            all: components["schemas"]["PlanStatesPotentialStage"];
+            notBooked: components["schemas"]["PlanStatesPotentialStage"];
+            proposed: components["schemas"]["PlanStatesPotentialStage"];
+            agreed: components["schemas"]["PlanStatesPotentialStage"];
+            inProgress: components["schemas"]["PlanStatesPotentialStage"];
+            call: components["schemas"]["PlanStatesPotentialCall"][];
+        };
+        PlanStatesPotentialCall: {
+            /** Format: int64 */
+            patientId: number;
+            fullName: string;
+            /** @enum {string} */
+            status: "PROPOSED" | "AGREED" | "IN_PROGRESS" | "COMPLETED" | "REFUSED";
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: date-time */
+            lastVisit?: string;
+            doctor?: string;
+        };
+        PlanStatesPotentialStage: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int64 */
+            leftSom: number;
         };
         PlanStatesFunnel: {
             /** Format: date */
@@ -41550,6 +41592,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformInfoInfo"];
+                };
+            };
+        };
+    };
+    potential: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanStatesPotential"];
                 };
             };
         };
