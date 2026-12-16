@@ -15,7 +15,7 @@ function backend(reports: Setting, dictation: Setting, who: Schemas['BookingView
   usage: Schemas['AiUsageStoreCounter'] = { month: '2026-11', used: 120, limit: 600 }, post: Setting = { available: reports.available, on: false },
   bot: Setting = { available: reports.available, on: false }) {
   const puts: [string, Change][] = []
-  const state = { 'visit-report-ai': reports, 'dictation-ai': dictation, 'post-ai': post, 'bot-ai': bot }
+  const state = { 'visit-report-ai': reports, 'dictation-ai': dictation, 'post-ai': post, 'bot-ai': bot, 'bot-nudge': { available: reports.available, on: false } }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
     http.get('*/api/clinic/ai-usage', () => HttpResponse.json(usage)),
@@ -154,4 +154,20 @@ test('«Проверить бота»: пример вопроса — отве�
   await userEvent.click(within(box).getByRole('button', { name: 'Начать заново' }))
   expect(within(box).queryByRole('log')).not.toBeInTheDocument()
   expect(within(box).getByRole('button', { name: 'Сколько стоит чистка?' })).toBeInTheDocument()
+})
+
+test('«Бот напоминает замолчавшим»: без ответов в боте не нажать; включили бот — включается отдельно', async () => {
+  const puts = backend({ available: true, on: true }, { available: true, on: false })
+  renderApp()
+  openItem('ai')
+  const nudge = await screen.findByRole('region', { name: 'Бот напоминает замолчавшим' })
+  expect(nudge).toHaveTextContent('один раз')
+  const box = within(nudge).getByRole('checkbox')
+  await waitForSlow(() => expect(within(nudge).getByText('Сначала включите «ИИ отвечает пациентам в боте».')).toBeInTheDocument())
+  expect(box).toBeDisabled()
+  await userEvent.click(within(screen.getByRole('region', { name: 'ИИ отвечает пациентам в боте' })).getByRole('checkbox'))
+  await waitForSlow(() => expect(box).toBeEnabled())
+  await userEvent.click(box)
+  await waitForSlow(() => expect(box).toBeChecked())
+  expect(puts).toEqual([['bot-ai', { on: true }], ['bot-nudge', { on: true }]])
 })

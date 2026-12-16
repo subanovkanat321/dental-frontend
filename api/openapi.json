@@ -6364,6 +6364,50 @@
         }
       }
     },
+    "/api/clinic/bot-nudge" : {
+      "get" : {
+        "tags" : [ "visit-report-controller" ],
+        "operationId" : "botNudge",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitReportControllerAiSetting"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "visit-report-controller" ],
+        "operationId" : "setBotNudge",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitReportControllerAiChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitReportControllerAiSetting"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/bot-ai" : {
       "get" : {
         "tags" : [ "visit-report-controller" ],

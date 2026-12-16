@@ -34,6 +34,13 @@ const SWITCHES = [
     warning: 'ИИ отвечает пациентам сам, без проверки сотрудником. Он не ставит диагнозы и не советует лечение, но может ошибиться — заполните «Клиника → О клинике, Рабочее время, Услуги и цены, Персонал» и время от времени просматривайте его ответы.',
     needsReports: true,
   },
+  {
+    key: 'bot-nudge',
+    path: '/api/clinic/bot-nudge',
+    title: 'Бот напоминает замолчавшим',
+    hint: 'Человек спросил бота (цену, часы, «подумаю») и не записался — на следующий день, с 10:00 до 19:00, бот один раз вежливо пишет: «Подобрать вам удобное время? Ближайшее свободное: …» с кнопкой записи. Не пишет, если человек записался, писал после, вопрос ушёл вам или ему уже напоминали за 30 дней. Вопрос пациента в напоминании не повторяется. Только Telegram: в WhatsApp первым писать можно лишь шаблоном Meta.',
+    needsBot: true,
+  },
 ] as const
 
 type Switch = (typeof SWITCHES)[number]
@@ -70,16 +77,20 @@ function AiSwitch({ s }: { s: Switch }) {
     onSuccess: (now) => {
       client.setQueryData([s.key], now)
       // Выключили общий ИИ — сервер выключил и ответы в боте
-      if (s.key === REPORTS_KEY && !now.on) void client.invalidateQueries({ queryKey: ['bot-ai'] })
+      if ((s.key === REPORTS_KEY || s.key === 'bot-ai') && !now.on) {
+        void client.invalidateQueries({ queryKey: ['bot-ai'] })
+        void client.invalidateQueries({ queryKey: ['bot-nudge'] })
+      }
     },
   })
-  // Общее согласие — тот же запрос, что у первого переключателя (из кэша)
+  // От чего зависит: ответы в боте — от общего согласия, напоминания — от ответов в боте (тот же запрос, из кэша)
+  const parent = 'needsReports' in s ? SWITCHES[0] : 'needsBot' in s ? SWITCHES[3] : null
   const reports = useQuery<Setting, ApiError>({
-    queryKey: [REPORTS_KEY],
-    queryFn: () => unwrap(api.GET('/api/clinic/visit-report-ai')),
-    enabled: 'needsReports' in s,
+    queryKey: [parent?.key ?? REPORTS_KEY],
+    queryFn: () => unwrap(api.GET(parent?.path ?? '/api/clinic/visit-report-ai')),
+    enabled: parent != null,
   })
-  const blocked = 'needsReports' in s && reports.data != null && !reports.data.on && !setting.data?.on
+  const blocked = parent != null && reports.data != null && !reports.data.on && !setting.data?.on
   const now = setting.data
   return (
     <section className="card-block" aria-label={s.title}>
@@ -89,7 +100,9 @@ function AiSwitch({ s }: { s: Switch }) {
       </label>
       <p className="hint small">{s.hint}</p>
       {'warning' in s && <p className="notice tone-wait">⚠️ {s.warning}</p>}
-      {now?.available && blocked && <p className="hint small">Сначала включите «ИИ пишет отчёты пациенту» — это общее согласие клиники на ИИ.</p>}
+      {now?.available && blocked && <p className="hint small">{parent?.key === 'bot-ai'
+        ? 'Сначала включите «ИИ отвечает пациентам в боте».'
+        : 'Сначала включите «ИИ пишет отчёты пациенту» — это общее согласие клиники на ИИ.'}</p>}
       {now && !now.available && <p className="hint small">{now.on
         ? 'ИИ на сервере сейчас не подключён — бот отвечает по шаблонам из данных клиники. Выключить можно.'
         : 'ИИ на сервере не подключён — включить пока нельзя. Тексты составляются по шаблонам.'}</p>}
