@@ -24937,6 +24937,24 @@
         }
       }
     },
+    "/api/patient-questions/week" : {
+      "get" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "week",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientQuestionsWeek"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-questions/new-count" : {
       "get" : {
         "tags" : [ "question-controller" ],
@@ -50961,6 +50979,27 @@
           }
         },
         "required" : [ "ai", "aiAvailable", "botAi" ]
+      },
+      "PatientQuestionsWeek" : {
+        "properties" : {
+          "asked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "aiAnswered" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "aiBooked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "night" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "aiAnswered", "aiBooked", "asked", "night" ]
       },
       "QuestionControllerNewCount" : {
         "properties" : {

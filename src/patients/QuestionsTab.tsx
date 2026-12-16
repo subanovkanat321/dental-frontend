@@ -12,6 +12,7 @@ import { Loading, Spinner } from '../layout/Loading'
 import { HeadTools, SubHelp } from '../layout/PageHead'
 import { CalmRow } from './CalmList'
 import { isLate, QUESTION_LATE_MS } from '../lib/late'
+import { plural } from '../lib/plural'
 
 type Question = Schemas['PatientQuestionsQuestionView']
 
@@ -65,6 +66,25 @@ function aiShort(q: Question): string {
 }
 
 /**
+ * Сводка за 7 дней одной тихой строкой (ИИ-админ, п.6): «За 7 дней: 12 вопросов · ИИ ответил сам на 7 · записал 2 ·
+ * ночью 4». Ночь — 21:00–09:00, как в утренней сводке: видно, что заявки не теряются, пока регистратура спит.
+ * Писем не было — строки нет.
+ */
+function WeekLine() {
+  const week = useQuery({
+    queryKey: ['patient-questions', 'week'],
+    queryFn: () => unwrap(api.GET('/api/patient-questions/week')),
+  })
+  const w = week.data
+  if (!w?.asked) return null
+  const parts = [`За 7 дней: ${w.asked} ${plural(w.asked, 'вопрос', 'вопроса', 'вопросов')}`]
+  if (w.aiAnswered) parts.push(`ИИ ответил сам на ${w.aiAnswered}`)
+  if (w.aiBooked) parts.push(`записал ${w.aiBooked}`)
+  if (w.night) parts.push(`ночью (21–09) ${w.night}`)
+  return <p className="hint small num q-week" aria-label="Вопросы за 7 дней">💬 {parts.join(' · ')}</p>
+}
+
+/**
  * «Пациенты → Вопросы»: что пациенты написали боту (не запись и не отзыв). Сервер показывает только
  * тех, кого сотрудник видит: регистратура и админ — всех, врач при «независимых врачах» — своих.
  */
@@ -80,6 +100,7 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
           ))}
         </div>
       </HeadTools>
+      <WeekLine />
       {list.isPending && <Loading />}
       {list.error && <p className="error">{list.error.message}</p>}
       {list.isSuccess && list.data.botAi && (

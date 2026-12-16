@@ -134,10 +134,13 @@ test('ИИ-администратор бота: «🤖 Ответил ИИ» с 
       const done = new URL(request.url).searchParams.get('done') === 'true'
       return HttpResponse.json({ questions: questions.filter((q) => (q.status !== 'NEW') === done), ai: true, aiAvailable: true, botAi: true } satisfies Schemas['QuestionControllerQuestionList'])
     }),
+    http.get('*/api/patient-questions/week', () => HttpResponse.json({ asked: 12, aiAnswered: 7, aiBooked: 2, night: 4 } satisfies Schemas['PatientQuestionsWeek'])),
     http.get('*/api/patient-questions/:id', ({ params }) => HttpResponse.json(questions.find((q) => q.id === Number(params.id)))),
   )
   renderApp()
   await userEvent.click(await findSub(/Вопросы/))
+  // Сводка за 7 дней одной строкой — сколько ИИ снял с регистратуры
+  expect(await screen.findByLabelText('Вопросы за 7 дней')).toHaveTextContent('За 7 дней: 12 вопросов · ИИ ответил сам на 7 · записал 2 · ночью (21–09) 4')
   // Пояснение про ИИ — не абзацем над списком, а в «?» полосы вкладок
   await userEvent.click(await screen.findByRole('button', { name: 'Подсказка: Вопросы' }))
   expect(screen.getByRole('note', { name: 'Подсказка: Вопросы' })).toHaveTextContent(/сначала отвечает ИИ-помощник/)

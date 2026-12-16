@@ -10564,6 +10564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient-questions/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-questions/new-count": {
         parameters: {
             query?: never;
@@ -21360,6 +21376,16 @@ export interface components {
             ai: boolean;
             aiAvailable: boolean;
             botAi: boolean;
+        };
+        PatientQuestionsWeek: {
+            /** Format: int32 */
+            asked: number;
+            /** Format: int32 */
+            aiAnswered: number;
+            /** Format: int32 */
+            aiBooked: number;
+            /** Format: int32 */
+            night: number;
         };
         QuestionControllerNewCount: {
             /** Format: int32 */
@@ -42652,6 +42678,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    week: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestionsWeek"];
                 };
             };
         };
