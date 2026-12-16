@@ -36,7 +36,7 @@ export function createMaterials() {
     // Зубы челюсти: цвет по вершинам (тёплая шейка, полупрозрачный режущий край — считает воркер)
     toothJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.4, clearcoat: 0.85, clearcoatRoughness: 0.08, specularIntensity: 0.7 }),
     // Десна челюсти: цвет по вершинам (у края светлее, к переходной складке краснее), влажная
-    gumJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.14, sheen: 0.35, sheenColor: new THREE.Color('#ffc6cc'), side: THREE.DoubleSide }),
+    gumJaw: phys({ color: '#ffffff', vertexColors: true, roughness: 0.58, clearcoat: 0.35, clearcoatRoughness: 0.22, sheen: 0.35, sheenColor: new THREE.Color('#ffc6cc'), side: THREE.DoubleSide }),
     // Кость «как на снимке»: полупрозрачная, со своим тёплым свечением — иначе на тёмном фоне она серая
     boneGlass: phys({ color: '#fff3dc', emissive: new THREE.Color('#e9d5ad'), emissiveIntensity: 0.7, roughness: 0.85, transparent: true, opacity: 0.72, depthWrite: false }),
     // Кость челюстей на «Челюсти» — «как на КТ» (2026-12-16, по примеру 3D у Diagnocat): полупрозрачная и цветная —

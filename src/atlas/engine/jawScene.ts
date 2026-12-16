@@ -47,7 +47,7 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     places.push({ group: place, x: p.x, y: p.y, z: p.z, upper: p.upper })
     ;(p.upper ? upperJaw : lowerJaw).add(place)
   }
-  const gums = [gumGeometry(true), gumGeometry(false)]
+  const gums = [gumGeometry(true, false, GUM_DEEP), gumGeometry(false, false, GUM_DEEP)]
   // Исходные вершины десны: при выдвижении передних зубов десна гнётся вместе с ними (тот же сдвиг по z)
   const gumBase = gums.map((g) => Float32Array.from(g.getAttribute('position').array))
   gums.forEach((geo, i) => {
@@ -55,12 +55,30 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     mesh.receiveShadow = true
     ;(i === 0 ? upperJaw : lowerJaw).add(mesh)
   })
-  // Кость челюстей с каналом и нервом (нижняя) и пазухами (верхняя): видна вместе с корнями
+  // Кость челюстей с каналом и нервом (нижняя) и пазухами (верхняя). Видна всегда, «как на КТ» (2026-12-16, по примеру
+  // Diagnocat): над короткой десной — плотная цветная кость; с «Корнями» — прозрачная, внутри корни, нерв и пазухи
   const bones = [createUpperBone(m), createLowerBone(m)]
   bones.forEach((b, i) => {
-    b.root.visible = false
     ;(i === 0 ? upperJaw : lowerJaw).add(b.root)
   })
+  const inner = bones.flatMap((b) => b.pickable.filter((o) => o.material !== m.jawBone && o.material !== m.jawBoneUpper))
+  // Цвета кости: плотная — глубже (пастель на свету выглядела игрушкой), прозрачная — светлее (иначе сквозь неё темно)
+  const BONE_COLORS = new Map([[m.jawBone, ['#4c7bd6', '#6f9cf0']], [m.jawBoneUpper, ['#8a6bd6', '#b296f2']]] as const)
+  const boneLook = (show: boolean) => {
+    for (const mat of [m.jawBone, m.jawBoneUpper]) {
+      mat.color.set(BONE_COLORS.get(mat)![show ? 1 : 0])
+      mat.roughness = show ? 0.55 : 0.68
+      mat.opacity = show ? 0.42 : 1
+      mat.transparent = show
+      mat.depthWrite = !show
+      // Плотной кости своё свечение не нужно: без него свет и тени дают объём (иначе — плоская «конфета»)
+      mat.emissiveIntensity = show ? 0.45 : 0.12
+      mat.needsUpdate = true
+    }
+    // Нерв, канал и пазухи внутри кости — только с «Корнями»
+    for (const o of inner) o.visible = show
+  }
+  boneLook(false)
   // Кость гнётся вместе с передними зубами, как десна: [геометрия, верхняя ли, исходные вершины]
   const bendable = [
     ...gums.map((g, i) => ({ geo: g, upper: i === 0, base: gumBase[i]! })),
@@ -137,7 +155,7 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     /** Корни видны сквозь полупрозрачную десну, вместе с ними — кость челюстей, канал с нервом и пазухи. */
     setRoots(show: boolean) {
       roots = show
-      for (const b of bones) b.root.visible = show
+      boneLook(show)
       m.gumJaw.transparent = show
       // Почти прозрачная: на «КТ» десны не видно, но где она — понятно
       m.gumJaw.opacity = show ? 0.22 : 1
@@ -217,13 +235,21 @@ const GUM_HALF: Record<JawShape, number> = {
  * сторон. Между зубами край десны выше — межзубные сосочки, как у настоящей десны.
  */
 /** @param flat беззубая челюсть: без межзубных сосочков — ровный валик (вид «Импланты»). */
-export function gumGeometry(upper: boolean, flat = false): THREE.BufferGeometry {
+/** Десна «Челюсти» короче (доля глубины ниже края десны): выше — кость «как на КТ». */
+const GUM_DEEP = 0.5
+
+/** Высота сосочка (фестона) у зуба по номеру 1…8: резцы и клык — выше, моляры — ниже. */
+const SCALLOP = [0, 0.34, 0.32, 0.3, 0.24, 0.22, 0.17, 0.15, 0.14] as const
+
+/** deep < 1 — десна ниже (короче к переходной складке): на «Челюсти» под ней видна кость «как на КТ». */
+export function gumGeometry(upper: boolean, flat = false, deep = 1): THREE.BufferGeometry {
   const q = upper ? [1, 2] : [4, 3]
   // Соседние зубы по порядку вдоль дуги: правая сторона (от 8 к 1), затем левая (от 1 к 8)
   const order = [...[8, 7, 6, 5, 4, 3, 2, 1].map((n) => q[0]! * 10 + n), ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => q[1]! * 10 + n)]
   const P = order.map((n) => toothPlacement(n))
   // Сечение: (n — от середины валика к щеке, d — от шейки вглубь челюсти)
-  const profile = smoothProfile([[0.7, 1.75], [0.98, 1.15], [1.03, 0.4], [0.82, -0.08], [0.3, -0.12], [-0.3, -0.12], [-0.8, -0.08], [-0.99, 0.4], [-0.96, 1.15], [-0.68, 1.75]])
+  const profile = smoothProfile(([[0.7, 1.75], [0.98, 1.15], [1.03, 0.4], [0.82, -0.08], [0.3, -0.12], [-0.3, -0.12], [-0.8, -0.08], [-0.99, 0.4], [-0.96, 1.15], [-0.68, 1.75]] as [number, number][])
+    .map(([n, d]): [number, number] => [n, d > 0.4 ? 0.4 + (d - 0.4) * deep : d]))
   const verts: number[] = []
   const colors: number[] = []
   const rows: number[] = []
@@ -251,12 +277,19 @@ export function gumGeometry(upper: boolean, flat = false): THREE.BufferGeometry 
       let nx = -along.y, nz = along.x
       // Центр дуги — примерно (0, −3.2): нормаль должна смотреть от него
       if (nx * base.x + nz * (base.z + 3.2) < 0) { nx = -nx; nz = -nz }
-      const papilla = flat ? 0 : Math.pow(a * 2, 3) * 0.16
+      // Живая десна (2026-12-16, по примеру 3D у Diagnocat): край — фестоном вокруг каждого зуба, между зубами —
+      // острый сосочек; у передних зубов фестон выше, у моляров ниже. Высота плавно переходит к соседу — без шва
+      const scallopOf = (i: number) => SCALLOP[Math.min(8, order[i]! % 10)]!
+      const h = ni >= 0 && ni < P.length ? scallopOf(t) + (scallopOf(ni) - scallopOf(t)) * a : scallopOf(t)
+      const papilla = flat ? 0 : h * Math.pow(0.5 - 0.5 * Math.cos(Math.PI * 2 * a), 1.4)
+      // Над корнем снаружи — валик (возвышение лунки), между корнями — ложбинка
+      const ridge = flat ? 0 : 0.07 * Math.cos(Math.PI * 2 * a)
       for (const [pn, pd] of profile) {
-        // Сосочек поднимаем только у края десны (верх сечения)
-        const d = pd - papilla * Math.max(0, 1 - Math.max(pd, 0) / 0.35)
+        // Сосочек поднимаем у края десны (верх сечения), к переходной складке — на нет
+        const d = pd - papilla * Math.max(0, 1 - Math.max(pd, 0) / 0.7)
         const y = upper ? base.y + d : base.y - d
-        verts.push(base.x + nx * pn * half * 2, y, base.z + nz * pn * half * 2)
+        const bulge = pn > 0 ? 1 + ridge * Math.min(1, Math.max(pd, 0) / 0.4) * Math.max(0, 1 - Math.max(pd - 1, 0)) : 1
+        verts.push(base.x + nx * pn * half * 2 * bulge, y, base.z + nz * pn * half * 2 * bulge)
         colors.push(...gumColor(d))
       }
       rows.push(rowCount++)
@@ -283,7 +316,8 @@ export function gumGeometry(upper: boolean, flat = false): THREE.BufferGeometry 
  * коралловая, ниже переходной складки слизистая краснее (там тонкий эпителий и сосуды ближе).
  */
 const GUM_STOPS: readonly (readonly [number, number, number, number])[] = [
-  [-0.1, 0.94, 0.66, 0.66], [0.12, 0.9, 0.57, 0.58], [0.75, 0.86, 0.5, 0.52], [1.2, 0.78, 0.36, 0.42], [1.8, 0.74, 0.32, 0.38],
+  // Насыщеннее, «коралловее» (2026-12-16): прежняя бледно-розовая десна выглядела пластиковой
+  [-0.1, 0.93, 0.6, 0.6], [0.12, 0.88, 0.48, 0.5], [0.75, 0.84, 0.4, 0.43], [1.2, 0.74, 0.29, 0.35], [1.8, 0.66, 0.24, 0.3],
 ]
 function gumColor(d: number): [number, number, number] {
   let i = 0
