@@ -270,16 +270,28 @@ export function colorize(name: JawShape, mesh: MeshData, metrics: { crownH: numb
  * Процедурные сетки форм с цветом по вершинам (см. toothColor) и AO (мешер) — для картинок «Для пациента».
  * Шаг крупнее, чем у разреза: зуб на дуге маленький.
  */
-export function buildProceduralJawShapes(step = 0.03): [JawShape, MeshData][] {
-  return (Object.keys(SHAPES) as JawShape[]).map((name) => {
+export function buildProceduralJawShapes(step = 0.03, withCanals = false): [string, MeshData][] {
+  const shapes = (Object.keys(SHAPES) as JawShape[]).map((name) => {
     const g = makeGrid([-0.75, -2.2, -0.75], [0.75, 1.2, 0.75], step)
     const mesh = surfaceNets(g, sample(g, SHAPES[name]))
     const colors = new Float32Array(mesh.positions.length)
     for (let v = 0; v < mesh.positions.length; v += 3) toothColor(name, mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!, colors, v)
     mesh.colors = colors
-    return [name, mesh]
+    return [name, mesh] as [string, MeshData]
   })
+  // Каналы (2026-12-16, «как на КТ»): та же форма, утопленная внутрь — у верхушки на CANAL_DEPTH, у шейки глубже
+  // (иначе широкая шейка даёт пятно, а не канал); только в корне, ниже шейки. Сетка мельче: каналы тонкие
+  if (!withCanals) return shapes
+  const canals = (Object.keys(SHAPES) as JawShape[]).map((name): [string, MeshData] => {
+    const f = SHAPES[name]
+    const g = makeGrid([-0.6, -2.0, -0.6], [0.6, 0.6, 0.6], step * 0.8)
+    return [`${name}:canal`, surfaceNets(g, sample(g, (x, y, z) => Math.max(f(x, y, z) + CANAL_DEPTH + 0.16 * smoothstep(-1.1, -0.15, y), y + 0.15)))]
+  })
+  return [...shapes, ...canals]
 }
+
+/** Насколько канал тоньше зуба: стенка корня. */
+const CANAL_DEPTH = 0.065
 
 /**
  * Формы 3D-челюсти: пока процедурные (2026-12-02, владелец: «3D зубы поправь срочно» — настоящие сетки BodyParts3D

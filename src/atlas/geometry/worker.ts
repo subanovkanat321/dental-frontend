@@ -15,7 +15,7 @@ const tooth = createToothBuilder()
 self.onmessage = (e: MessageEvent<GeometryRequest>) => {
   const { group } = e.data
   try {
-    const meshes: [string, MeshData][] = group === 'jaw' ? buildProceduralJawShapes() : tooth.build(group)
+    const meshes: [string, MeshData][] = group === 'jaw' ? buildProceduralJawShapes(0.03, true) : tooth.build(group)
     const transfer: Transferable[] = []
     for (const [, m] of meshes) {
       transfer.push(m.positions.buffer, m.normals.buffer, m.indices.buffer)

@@ -53,7 +53,8 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const [part, setPart] = useState<PartId | null>(null)
   const [fdi, setFdi] = useState<number | null>(startTooth)
   const [wisdom, setWisdom] = useState<WisdomPosition>('vertical')
-  const [roots, setRoots] = useState(false)
+  // «Корни, кость и нерв» включены сразу: челюсть «как на КТ» — главный вид (владелец, 2026-12-16)
+  const [roots, setRoots] = useState(true)
   const [bite, setBite] = useState<BiteType>('normal')
   // Челюсти разведены (как всегда было), «Сомкнуть» или выбор прикуса — смыкаются
   const [closed, setClosed] = useState(false)

@@ -6,6 +6,7 @@ import {
   WISDOM_BONE, wisdomCanalRise,
 } from '../geometry/boneModel'
 import type { Materials } from './materials'
+import { anatomicLowerBone, anatomicUpperBone, palateGeometry } from './anatomyBone'
 
 /**
  * Сетки кости и канала с нервом для «Челюсти» и «Зуба мудрости». Формулы — geometry/boneModel.ts.
@@ -117,10 +118,10 @@ function bundle(keys: readonly (readonly [number, number, number])[], nKeys: rea
 }
 
 /** Нижняя челюсть: тело с началом ветвей и каналы с нервом с обеих сторон. */
-export function createLowerBone(m: Materials): BoneParts {
+export function createLowerBone(m: Materials, anatomic = false): BoneParts {
   const geos: THREE.BufferGeometry[] = []
   const root = new THREE.Group()
-  const bone = mesh(boneGeometry(false), m.jawBone, 'jawbone', 2, geos)
+  const bone = mesh(anatomic ? anatomicLowerBone() : boneGeometry(false), m.jawBone, 'jawbone', 2, geos)
   const inner: THREE.Mesh[] = []
   const keys = canalKeys(), nKeys = nerveKeys()
   for (const mirror of [false, true]) bundle(keys, nKeys, mirror, m, geos, inner)
@@ -129,10 +130,12 @@ export function createLowerBone(m: Materials): BoneParts {
 }
 
 /** Верхняя челюсть: альвеолярный отросток и гайморовы пазухи над корнями моляров. */
-export function createUpperBone(m: Materials): BoneParts {
+export function createUpperBone(m: Materials, anatomic = false): BoneParts {
   const geos: THREE.BufferGeometry[] = []
   const root = new THREE.Group()
-  const bone = mesh(boneGeometry(true), m.jawBoneUpper, 'jawbone', 2, geos)
+  const bone = mesh(anatomic ? anatomicUpperBone() : boneGeometry(true), m.jawBoneUpper, 'jawbone', 2, geos)
+  // Нёбо — только у анатомической кости
+  if (anatomic) root.add(mesh(palateGeometry(), m.jawBoneUpper, 'jawbone', 2, geos))
   const sinusGeo = new THREE.SphereGeometry(1, 24, 16)
   const sh = sinusShape()
   const sinuses = [1, -1].map((side, i) => {

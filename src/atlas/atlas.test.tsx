@@ -373,11 +373,11 @@ describe('<Atlas />', () => {
       expect(screen.getByRole('heading', { name: '11 — центральный резец, верх справа' })).toBeInTheDocument()
     })
 
-    it('челюсть: «Корни и нерв» — метки кости, нерва и пазухи; нажали на нерв — его подпись', async () => {
+    it('челюсть: «Корни и нерв» включены сразу — метки кости, нерва и пазухи; нажали на нерв — его подпись', async () => {
       render(<Atlas initialView="jaw" />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
-      expect(screen.queryByRole('button', { name: /Нижнечелюстной нерв/ })).toBeNull()
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Корни и нерв' }))
+      // Вид «как на КТ» — главный (2026-12-16): галочка стоит сразу
+      expect(screen.getByRole('checkbox', { name: 'Корни и нерв' })).toBeChecked()
       expect(engine.api!.setRoots).toHaveBeenLastCalledWith(true)
       fireEvent.click(screen.getByRole('button', { name: 'нерв. Нижнечелюстной нерв' }))
       expect(screen.getByRole('heading', { name: 'Нижнечелюстной нерв' })).toBeInTheDocument()
@@ -408,7 +408,7 @@ describe('<Atlas />', () => {
       await waitForSlow(() => expect(engine.api).not.toBeNull())
       expect(screen.queryByRole('button', { name: '36' })).toBeNull()
       fireEvent.click(screen.getByRole('checkbox', { name: 'Корни и нерв' }))
-      expect(engine.api!.setRoots).toHaveBeenLastCalledWith(true)
+      expect(engine.api!.setRoots).toHaveBeenLastCalledWith(false)
       const toggle = screen.getByRole('button', { name: /Зуб по номеру/ })
       expect(toggle).toHaveAttribute('aria-expanded', 'false')
       fireEvent.click(toggle)

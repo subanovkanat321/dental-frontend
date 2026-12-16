@@ -61,6 +61,8 @@ export function createMaterials() {
   applySurface(m.gum, { kind: 'gum', ao: true, sss: 0.6, sssColor: '#ff7a70' })
   applySurface(m.gumJaw, { kind: 'gum', sss: 0.6, sssColor: '#ff7a70' })
   for (const mat of [m.caries, m.cariesSpot, m.gutta, m.filling]) applySurface(mat, { kind: 'plain', ao: true })
+  xray(m.jawBone)
+  xray(m.jawBoneUpper)
   return {
     ...m,
     dispose() {
@@ -100,4 +102,20 @@ function trabecularTexture(): THREE.Texture {
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 4
   return tex
+}
+
+/**
+ * «Рентген» для прозрачной кости (как 3D по КТ): там, где на кость смотрят в лоб, она почти прозрачна, у краёв, где
+ * луч идёт по касательной, — плотнее и светлее. Так видна форма кости, а корни и нерв сквозь неё не теряются.
+ * Действует только на прозрачную кость: у непрозрачной альфа не учитывается.
+ */
+function xray(mat: THREE.MeshPhysicalMaterial) {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float xrayEdge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
+      diffuseColor.a = clamp(diffuseColor.a * mix(0.55, 2.1, xrayEdge), 0.0, 1.0);
+      outgoingLight += emissive * xrayEdge * 0.9;
+      #include <opaque_fragment>`)
+  }
+  mat.customProgramCacheKey = () => 'xray'
 }

@@ -27,6 +27,11 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
   const highlight = cloneSurface(m.toothJaw)
   highlight.color.set('#62d8cb')
   highlight.emissive.set('#0e8a80')
+  // Свой материал зубов: на «КТ» он полупрозрачный, а m.toothJaw делят другие виды (брекеты, импланты)
+  const toothMat = cloneSurface(m.toothJaw)
+  // Каналы с пульпой (геометрия «форма:canal» из воркера) — красные, видны сквозь полупрозрачный зуб на «КТ»
+  const canalMat = new THREE.MeshStandardMaterial({ color: '#ff2d4f', emissive: '#d0103a', emissiveIntensity: 0.9, roughness: 0.45 })
+  const canals: THREE.Mesh[] = []
   const teeth: THREE.Mesh[] = []
   for (const fdi of ALL_FDI) {
     const p = toothPlacement(fdi)
@@ -36,7 +41,15 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     place.position.set(p.x, p.y, p.z)
     place.rotation.set(0, p.rotY, p.upper ? Math.PI : 0, 'YXZ')
     const flip = p.mirror ? -1 : 1
-    const mesh = new THREE.Mesh(shapes.get(shapeOf(fdi)), m.toothJaw)
+    const mesh = new THREE.Mesh(shapes.get(shapeOf(fdi)), toothMat)
+    const canalGeo = shapes.get(`${shapeOf(fdi)}:canal`)
+    if (canalGeo) {
+      const c = new THREE.Mesh(canalGeo, canalMat)
+      c.visible = false
+      c.raycast = () => {}
+      mesh.add(c)
+      canals.push(c)
+    }
     mesh.rotation.set(p.torque, flip * p.twist, flip * p.tip, 'YXZ')
     mesh.scale.set(flip * p.scale, p.scale, p.scale)
     mesh.castShadow = true
@@ -57,7 +70,7 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
   })
   // Кость челюстей с каналом и нервом (нижняя) и пазухами (верхняя). Видна всегда, «как на КТ» (2026-12-16, по примеру
   // Diagnocat): над короткой десной — плотная цветная кость; с «Корнями» — прозрачная, внутри корни, нерв и пазухи
-  const bones = [createUpperBone(m), createLowerBone(m)]
+  const bones = [createUpperBone(m, true), createLowerBone(m, true)]
   bones.forEach((b, i) => {
     ;(i === 0 ? upperJaw : lowerJaw).add(b.root)
   })
@@ -146,7 +159,7 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     /** Кость, нерв, пазуха — для нажатия; пусто, пока они скрыты (луч three.js видимость не проверяет). */
     pickable: () => (roots ? pickable : []),
     select(fdi: number | null) {
-      if (selected != null) teeth[selected]!.material = m.toothJaw
+      if (selected != null) teeth[selected]!.material = toothMat
       selected = fdi == null ? null : fdiToIndex(fdi)
       if (selected != null) teeth[selected]!.material = highlight
     },
@@ -154,11 +167,16 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     setRoots(show: boolean) {
       roots = show
       boneLook(show)
+      // На «КТ» десны почти нет (розовая рядом с цветной костью — «два цвета», владелец 2026-12-16): лишь намёк у шеек
       m.gumJaw.transparent = show
-      // Почти прозрачная: на «КТ» десны не видно, но где она — понятно
-      m.gumJaw.opacity = show ? 0.22 : 1
+      m.gumJaw.opacity = show ? 0.08 : 1
       m.gumJaw.depthWrite = !show
       m.gumJaw.needsUpdate = true
+      // Зубы полупрозрачные — внутри красные каналы, как на снимке КТ
+      toothMat.transparent = show
+      toothMat.opacity = show ? 0.62 : 1
+      toothMat.needsUpdate = true
+      for (const c of canals) c.visible = show
     },
     /** Вид прикуса; animate = false — сразу в конечное положение (без анимаций в системе). */
     setBite(next: BiteType, time: number, animate: boolean) {
@@ -217,6 +235,8 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
       for (const g of gums) g.dispose()
       for (const b of bones) b.dispose()
       highlight.dispose()
+      toothMat.dispose()
+      canalMat.dispose()
     },
   }
 }
