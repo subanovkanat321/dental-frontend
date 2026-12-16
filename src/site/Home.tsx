@@ -28,6 +28,7 @@ const TEXTS = {
     docTitle: 'Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке',
     forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', nav: 'Главное меню', connect: OFFER_I18N.ru.full, connectShort: OFFER_I18N.ru.short,
     clinicAsk: 'Вы клиника?', whatTish: 'Что умеет Tish ↓',
+    banner: ['Вы клиника? ', 'Tish сейчас бесплатный', ': расписание, касса и запись через бота в одном месте →'],
     eyebrow: 'Онлайн-запись к стоматологу', title: 'Запишитесь к стоматологу без звонков',
     tagline: 'Выберите клинику и врача, посмотрите свободное время и запишитесь за минуту — на сайте или в Telegram.',
     search: 'Клиника, врач, адрес или услуга', find: 'Найти', cities: 'Город', allCities: 'Все города',
@@ -54,6 +55,7 @@ const TEXTS = {
     docTitle: 'Tish — Бишкекте тиш дарыгерине онлайн жазылуу',
     forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
     clinicAsk: 'Сиз клиникасызбы?', whatTish: 'Tish эмне кыла алат ↓',
+    banner: ['Клиникасызбы? ', 'Tish азыр акысыз', ': график, касса жана бот аркылуу жазылуу бир жерде →'],
     eyebrow: 'Тиш дарыгерине онлайн жазылуу', title: 'Тиш дарыгерине чалбай эле жазылыңыз',
     tagline: 'Клиниканы жана дарыгерди тандап, бош убакытты көрүп, бир мүнөттө жазылыңыз — сайтта же Telegram аркылуу.',
     search: 'Клиника, дарыгер, дарек же кызмат', find: 'Издөө', cities: 'Шаар', allCities: 'Бардык шаарлар',
@@ -80,6 +82,7 @@ const TEXTS = {
     docTitle: 'Tish — book a dentist online in Bishkek',
     forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', nav: 'Main menu', connect: OFFER_I18N.en.full, connectShort: OFFER_I18N.en.short,
     clinicAsk: 'Are you a clinic?', whatTish: 'What Tish can do ↓',
+    banner: ['Are you a clinic? ', 'Tish is free for now', ': schedule, cash desk and booking via the bot in one place →'],
     eyebrow: 'Book a dentist online', title: 'Book a dentist without calling',
     tagline: 'Choose a clinic and a dentist, see free times and book in a minute — on the site or in Telegram.',
     search: 'Clinic, dentist, address or service', find: 'Search', cities: 'City', allCities: 'All cities',
@@ -194,7 +197,9 @@ export function Home() {
   const root = useRef<HTMLDivElement>(null)
   useReveal(root)
   return (
-    <div className={`home${HOME_COLOR_CLASS}`} ref={root}>
+    <div className={`home home-main${HOME_COLOR_CLASS}`} ref={root}>
+      {/* Дизайн /about на главной (владелец 2026-12-16): полоска прокрутки, зуб на фоне героя, перелив бирюза → индиго */}
+      <div className="home-progress" aria-hidden="true" />
       <SiteBg />
       <Festive />
       <header className={scrolled ? 'home-top scrolled' : 'home-top'}>
@@ -229,6 +234,7 @@ export function Home() {
 
       <main>
         <section className="home-hero" aria-labelledby="home-title">
+          <div className="home-hero-tooth" aria-hidden="true" />
           <div className="home-wrap home-hero-grid">
             <div className="home-hero-copy">
               <p className="home-eyebrow"><span className="home-dot" aria-hidden="true" />{t.eyebrow}</p>
@@ -307,6 +313,14 @@ export function Home() {
           {/* Записался на сайте без Telegram — как подключить бота: «Поделиться номером» подтянет запись (PatientPhoneLink) */}
           <TelegramPerks lang={lang} compact className="home-tg-perks" />
         </section>
+
+        {/* Плашка со скосом и Тишкой (как на /about) — перед главой «Для клиник» */}
+        <div className="home-wrap home-banner-wrap reveal">
+          <a className="home-banner" href="#for-clinics">
+            <span>{t.banner[0]}<strong>{t.banner[1]}</strong>{t.banner[2]}</span>
+            <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} loading="lazy" />
+          </a>
+        </div>
 
         {/* Раздел для клиник — только ru и ky (клиники Кыргызстана): с English страницы — по-русски */}
         <HomeForClinics lang={lang === 'en' ? 'ru' : lang} links={links} />

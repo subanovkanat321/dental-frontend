@@ -376,3 +376,68 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .home .home-footer .home-contacts a:hover { border-color: var(--footer-accent); background: rgba(255, 255, 255, .09); }
 .home .home-footer nav a:hover, .home .home-footer .home-legal a:hover { color: var(--link); }
 .home .home-footer a:focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 2px; }
+
+/* ==========================================================================================================
+ * Дизайн /about на главной tish.kg (владелец 2026-12-16: «перенеси на tish.kg»). Только главная (.home-main), не /clinics.
+ * Бирюза Tish + индиго-фиолетовый: заголовок и главные кнопки — переливом, большой мягкий зуб на фоне первого экрана
+ * (public/about/hero-tooth.svg), полоска прокрутки сверху, плашка со скосом и Тишкой перед главой «Для клиник».
+ * Поиск, список клиник и «Записаться» — на прежних местах.
+ * ========================================================================================================== */
+.home-main {
+  --brand-a: #0A8278; --brand-b: #5145E8;
+  --grad: linear-gradient(120deg, var(--brand-a), var(--brand-b));
+  --grad-text: linear-gradient(100deg, #0E9E90 0%, #4F55EA 55%, #9A5CF5 100%);
+}
+:root[data-theme=dark] .home-main { --grad-text: linear-gradient(100deg, #3CD6C4, #8F8BFF 60%, #C29BFF); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .home-main { --grad-text: linear-gradient(100deg, #3CD6C4, #8F8BFF 60%, #C29BFF); }
+}
+
+/* Первый экран: светлый серо-лиловый фон, чтобы белый зуб читался; зуб медленно «дышит» */
+.home-main .home-hero { position: relative; isolation: isolate; overflow-x: clip;
+  background: linear-gradient(180deg, #E6E9F1 0%, #EEF0F6 55%, color-mix(in srgb, #EEF0F6 0%, transparent) 100%); }
+.home-hero-tooth { position: absolute; z-index: -1; left: 50%; top: 2%; width: min(980px, 84vw); aspect-ratio: 640 / 560; translate: -50% 0;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat; pointer-events: none;
+  animation: home-tooth 9s ease-in-out infinite alternate; }
+@keyframes home-tooth { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-18px) rotate(1.5deg); } }
+@media (max-width: 759px) { .home-hero-tooth { top: 16%; width: 125vw; opacity: .8; } .home-main .home-hero { padding-bottom: 28px; } }
+:root[data-theme=dark] .home-main .home-hero { background: none; }
+:root[data-theme=dark] .home-hero-tooth { opacity: .14; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .home-main .home-hero { background: none; }
+  :root:not([data-theme=light]) .home-hero-tooth { opacity: .14; }
+}
+
+/* Заголовок, номера шагов, точка — переливом */
+.home-main h1 { background: var(--grad-text); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  color: var(--brand-b); }
+.home-main .home-dot, .home-main .home-step-n { background: var(--grad); color: #fff; }
+
+/* Главные кнопки («Найти», «Начать бесплатно») — перелив и мягкое свечение */
+.home-main .home-btn-primary { background: var(--grad); border-color: transparent; color: #fff;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--brand-b) 28%, transparent); transition: box-shadow .2s, translate .2s; }
+.home-main .home-btn-primary:hover { border-color: transparent; translate: 0 -1px; box-shadow: 0 10px 28px color-mix(in srgb, var(--brand-b) 38%, transparent); }
+
+/* Полоска прокрутки сверху — где браузер умеет «анимацию от прокрутки» */
+.home-progress { display: none; }
+@supports (animation-timeline: scroll()) {
+  .home-progress { display: block; position: fixed; inset: 0 0 auto; height: 3px; z-index: 30; background: var(--grad);
+    transform-origin: 0 50%; scale: 0 1; animation: home-progress linear both; animation-timeline: scroll(root); }
+  @keyframes home-progress { to { scale: 1 1; } }
+}
+
+/* Плашка со скосом и Тишкой перед «Для клиник» */
+.home-banner-wrap { padding-top: 40px; }
+.home-banner { position: relative; display: block; padding: 26px 150px 26px 32px; background: var(--grad); color: #fff !important;
+  text-decoration: none; clip-path: polygon(0 14%, 100% 0, 100% 86%, 0 100%); border-radius: 6px; }
+.home-banner span { display: block; font: 600 clamp(1.05rem, 2.2vw, 1.45rem)/1.3 var(--display); letter-spacing: -.01em; }
+.home-banner strong { font-weight: 700; color: #DCFFF9; }
+.home-banner img { position: absolute; right: 24px; bottom: -6px; width: 112px; height: auto; rotate: -8deg; }
+.home-banner:hover img { animation: home-tishka .9s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes home-tishka { 0% { translate: 0 20px; } 100% { translate: 0 0; } }
+@media (max-width: 759px) {
+  .home-banner { padding: 30px 108px 34px 18px; clip-path: polygon(0 10%, 100% 0, 100% 90%, 0 100%); }
+  .home-banner span { font-size: 1rem; }
+  .home-banner img { right: 8px; width: 92px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-hero-tooth, .home-progress, .home-banner img { animation: none !important; } }
