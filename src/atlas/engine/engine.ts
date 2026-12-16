@@ -15,6 +15,7 @@ import { createArchScene, type ArchScene } from './archScene'
 import { createBracesScene, type BracesScene } from './bracesScene'
 import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } from './jawScene'
 import { createMaterials, type Materials } from './materials'
+import { createPost } from './post'
 import { createToothScene, TIMELINE } from './toothScene'
 
 /** Точка метки на экране (в CSS-пикселях холста) и видна ли она с этой стороны. */
@@ -177,6 +178,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   scene.add(floor)
+  // Студийная обработка кадра (объём в щелях, блеск бликов) — post.ts; на слабом устройстве — обычный рендер
+  const post = createPost(renderer, scene, camera, !weakDevice())
 
   const materials = createMaterials()
 
@@ -515,6 +518,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const w = parent?.clientWidth || canvas.clientWidth || 1
     const h = parent?.clientHeight || canvas.clientHeight || 1
     renderer.setSize(w, h, false)
+    post.setSize(w, h, pixelRatio)
     camera.aspect = w / h
     // На узком экране (телефон стоя) — отодвинуть камеру, чтобы модель влезла
     camera.fov = w / h < 0.9 ? 42 : 30
@@ -582,7 +586,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const avg = sum / count
     sum = count = 0
     if (avg < SLOW_FRAME_MS) return
-    if (pixelRatio > 1) {
+    // Первой уходит обработка кадра: она дороже всего, а модель без неё та же
+    if (post.on) post.off()
+    else if (pixelRatio > 1) {
       pixelRatio = Math.max(1, pixelRatio - 0.5)
       renderer.setPixelRatio(pixelRatio)
       resize()
@@ -619,7 +625,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     else if (view === 'braces' && braces) step = braces.update(t)
     else wisdom?.update(t)
     if (t < busyUntil) renderer.shadowMap.needsUpdate = true
-    renderer.render(scene, camera)
+    post.render()
     // Метки: проекция на экран. На разрезе метка лежит на плоскости среза — с обратной стороны не видна
     const w = canvas.clientWidth, h = canvas.clientHeight
     // Челюсть: метка выбранного зуба едет вместе с нижней челюстью (смыкание, вид прикуса)
@@ -769,6 +775,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       env.dispose()
       pmrem.dispose()
       room.dispose()
+      post.dispose()
       renderer.dispose()
       // Освободить контекст WebGL сразу: у браузера их лимит (~16), атлас могут открывать много раз
       renderer.forceContextLoss()
