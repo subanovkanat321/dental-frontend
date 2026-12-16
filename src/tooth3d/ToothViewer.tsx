@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import type { StoryStep } from '../medical/bigToothText'
 import { createToothView, type ToothLook, type ToothView } from './scene'
 
 /**
@@ -7,14 +8,36 @@ import { createToothView, type ToothLook, type ToothView } from './scene'
  * three.js — открывают через React.lazy из окна зуба (medical/BigTooth.tsx). Не вышло (нет модели, WebGL отказал) —
  * onFail: окно покажет плоскую схему зуба.
  */
-export default function ToothViewer({ number, look, onFail }: { number: number; look: ToothLook; onFail: () => void }) {
+export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd }: {
+  number: number; look: ToothLook; onFail: () => void
+  /** «Как лечили»: новый token — рассказ сначала, 0 — остановить (зуб как на карте). */
+  story?: { token: number; steps: readonly StoryStep[] }
+  onStoryStep?: (i: number) => void
+  onStoryEnd?: () => void
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<ToothView | null>(null)
   const [ready, setReady] = useState(false)
   const fail = useRef(onFail)
+  const cb = useRef({ onStoryStep, onStoryEnd })
   useEffect(() => {
     fail.current = onFail
+    cb.current = { onStoryStep, onStoryEnd }
   })
+  // Рассказ включают и до того, как сцена готова: запускаем, когда появится
+  const run = useRef(story)
+  const runStory = (v: ToothView) => {
+    const s = run.current
+    if (!s?.token) { v.stop(); return }
+    v.play(s.steps, (i) => cb.current.onStoryStep?.(i), () => cb.current.onStoryEnd?.())
+  }
+  const token = story?.token ?? 0
+  useEffect(() => {
+    run.current = story
+    if (view.current) runStory(view.current)
+    // story читаем через token: новый объект с тем же token рассказ не перезапускает
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token])
   const key = `${number}|${look.state ?? ''}|${(look.surfaces ?? []).join('')}|${look.endo ?? ''}`
 
   useEffect(() => {
@@ -33,6 +56,7 @@ export default function ToothViewer({ number, look, onFail }: { number: number; 
       fit()
       observer = new ResizeObserver(fit)
       observer.observe(el)
+      if (run.current?.token) runStory(v)
       setReady(true)
     }).catch(() => { if (!dead) fail.current() })
     return () => {

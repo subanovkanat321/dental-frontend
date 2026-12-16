@@ -59,3 +59,40 @@ export function legendOf(n: number, look: BigToothLook): { color: string; text: 
   }
   return out
 }
+
+/** Шаг рассказа «Как лечили»: сцена (tooth3d/scene.ts) знает, как показать каждый ключ. */
+export type StoryStep = 'caries' | 'clean' | 'pulpitis' | 'nerve' | 'canals' | 'fill' | 'prep' | 'crown' | 'socket' | 'implant' | 'implantCrown'
+
+const STORY_TEXT: Record<StoryStep, string> = {
+  caries: 'Был кариес — бактерии разрушали эмаль',
+  clean: 'Кариес убрали, зуб очистили',
+  pulpitis: 'Воспалился нерв зуба — от этого была боль',
+  nerve: 'Воспалённый нерв убрали',
+  canals: 'Каналы очистили и запломбировали до самой верхушки корня',
+  fill: 'Поставили пломбу — зуб снова целый',
+  prep: 'Зуб подготовили под коронку',
+  crown: 'Надели коронку — она защищает зуб, как шлем',
+  socket: 'На этом месте зуба не было',
+  implant: 'Поставили имплант — искусственный корень из титана',
+  implantCrown: 'На имплант надели коронку — как настоящий зуб',
+}
+
+/**
+ * «Как лечили» (2026-12-16): по тому, что сейчас на карте, — шаги лечения простыми словами, для пациента. Порядок —
+ * как у врача: убрать кариес, потом каналы, потом пломба или коронка. Лечить нечего (здоров, кариес ещё не лечили) —
+ * пусто, кнопки не будет.
+ */
+export function treatmentStory(look: BigToothLook): { step: StoryStep; text: string }[] {
+  const state = look.state ?? 'HEALTHY'
+  const endo = hasCanals(state) ? look.endo ?? 'NONE' : 'NONE'
+  const steps: StoryStep[] = []
+  if (state === 'IMPLANT') steps.push('socket', 'implant', 'implantCrown')
+  else {
+    if (state === 'FILLING') steps.push('caries', 'clean')
+    if (endo !== 'NONE') steps.push('pulpitis', 'nerve')
+    if (endo === 'CANALS_FILLED') steps.push('canals')
+    if (state === 'FILLING') steps.push('fill')
+    if (state === 'CROWN') steps.push('prep', 'crown')
+  }
+  return steps.map((step) => ({ step, text: STORY_TEXT[step] }))
+}

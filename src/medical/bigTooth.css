@@ -51,3 +51,16 @@
   .big-tooth { animation: big-tooth-in .22s cubic-bezier(.2, .8, .2, 1) backwards; }
 }
 @keyframes big-tooth-in { from { opacity: 0; transform: translateY(16px); } }
+
+/* «Как лечили»: подпись шага и кнопка под сценой */
+.big-tooth-story { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; width: min(100%, 760px); margin: 0 auto; text-align: center; }
+.big-tooth-step { margin: 0; min-height: 1.5em; color: #fff; font-size: 1.05rem; flex: 1 1 260px; }
+.big-tooth-step b { display: inline-block; margin-right: 6px; padding: 1px 9px; border-radius: 999px; font-size: .8rem; background: rgba(255, 255, 255, .16); }
+.big-tooth-play {
+  flex: none; min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+  background: linear-gradient(120deg, #13A89A, #5B4FE0); box-shadow: 0 10px 24px -10px rgba(91, 79, 224, .8);
+}
+.big-tooth-play[aria-pressed=true] { background: rgba(255, 255, 255, .16); box-shadow: none; }
+.big-tooth-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.big-tooth-done { margin: 14px 0 4px; }
+.big-tooth-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 3px; }

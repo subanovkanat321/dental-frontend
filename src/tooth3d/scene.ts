@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { cropCrown, realToothFrame, realToothGeometry, taperedTube } from '../atlas/engine/realParts'
 import { xray } from '../atlas/engine/materials'
 import { loadRealJaw, realTooth, type RealMesh } from '../atlas/geometry/realJaw'
-import { TOOTH3D_COLORS } from '../medical/bigToothText'
+import { TOOTH3D_COLORS, type StoryStep } from '../medical/bigToothText'
 import type { Surface, ToothEndo, ToothState } from '../medical/toothStates'
 
 /**
@@ -115,6 +115,13 @@ function implantBody(length: number, radius: number): THREE.BufferGeometry {
 export interface ToothView {
   /** Поворот пальцем/мышью: смещение в пикселях. */
   drag(dx: number, dy: number): void
+  /**
+   * «Как лечили»: шаги по очереди (появление ~1.4 с, пауза ~2 с), onStep — номер шага, onEnd — рассказ кончился
+   * (зуб снова как на карте). Неизвестные сцене шаги — просто пауза с подписью.
+   */
+  play(steps: readonly StoryStep[], onStep: (i: number) => void, onEnd: () => void): void
+  /** Прервать рассказ: зуб — как на карте. */
+  stop(): void
   resize(width: number, height: number): void
   dispose(): void
 }
@@ -169,42 +176,63 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   }))
 
   // Внутри: камера пульпы и каналы (по настоящим каналам модели). Нет зуба или имплант — нет и пульпы
-  if (!missing && !implant) {
-    const endo = look.endo ?? 'NONE'
-    const color = endo === 'NONE' ? COLORS.pulp : COLORS.endo
-    const mat = endo === 'PULP_REMOVED' ? solid(COLORS.endo, 0.35, 0.25) : solid(color, endo === 'CANALS_FILLED' ? 0.95 : 0.7, endo === 'CANALS_FILLED' ? 0.8 : 0.5)
-    const chamber = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 24, 16)), mat)
+  const endo = look.endo ?? 'NONE'
+  // Камера пульпы и каналы одним материалом; геометрия общая у «живого» нерва рассказа и у итога
+  const chamberGeo = keep(new THREE.SphereGeometry(1, 24, 16))
+  const canalGeos = t.canals.flatMap((line) => {
+    const raw = line.map((v) => new THREE.Vector3(...v).applyMatrix4(toLocal))
+    if (raw.length < 2) return []
+    // От камеры пульпы к верхушке: канал начинается в камере, а не висит отдельно под ней
+    if (raw[0]!.y < raw[raw.length - 1]!.y) raw.reverse()
+    const pts = smooth([new THREE.Vector3(box.cx, box.top * 0.24, box.cz), ...raw])
+    return [keep(taperedTube(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 0.045, 0.016))]
+  })
+  // Самая нижняя точка каналов — докуда «течёт» пломба в рассказе
+  const apexY = Math.min(0, ...canalGeos.map((g) => { g.computeBoundingBox(); return g.boundingBox!.min.y }))
+  const pulpSet = (mat: THREE.Material): THREE.Mesh[] => {
+    const chamber = new THREE.Mesh(chamberGeo, mat)
     chamber.scale.set(box.hw * 0.5, box.top * 0.15, box.hd * 0.45)
     chamber.position.set(box.cx, box.top * 0.24, box.cz)
-    chamber.renderOrder = 2
-    root.add(chamber)
-    for (const line of t.canals) {
-      const raw = line.map((v) => new THREE.Vector3(...v).applyMatrix4(toLocal))
-      if (raw.length < 2) continue
-      // От камеры пульпы к верхушке: канал начинается в камере, а не висит отдельно под ней
-      if (raw[0]!.y < raw[raw.length - 1]!.y) raw.reverse()
-      const pts = smooth([chamber.position.clone(), ...raw])
-      const tube = new THREE.Mesh(keep(taperedTube(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 0.045, 0.016)), mat)
-      tube.renderOrder = 2
-      root.add(tube)
+    const out = [chamber, ...canalGeos.map((g) => new THREE.Mesh(g, mat))]
+    for (const m of out) { m.renderOrder = 2; root.add(m) }
+    return out
+  }
+  let pulpMat: THREE.MeshStandardMaterial | null = null
+  let livePulp: THREE.MeshStandardMaterial | null = null
+  if (!missing && !implant) {
+    const color = endo === 'NONE' ? COLORS.pulp : COLORS.endo
+    pulpMat = endo === 'PULP_REMOVED' ? solid(COLORS.endo, 0.35, 0.25) : solid(color, endo === 'CANALS_FILLED' ? 0.95 : 0.7, endo === 'CANALS_FILLED' ? 0.8 : 0.5)
+    pulpSet(pulpMat)
+    // Рассказ: до лечения каналов внутри был живой (потом воспалённый) нерв
+    if (endo !== 'NONE') {
+      livePulp = solid(COLORS.pulp, 0.7, 0.5)
+      livePulp.visible = false
+      pulpSet(livePulp)
     }
   }
 
   // Пятна на поверхностях: кариес — поменьше, пломба/лечение — шире
   const spotColor = state === 'CARIES' ? COLORS.caries : state === 'FILLING' ? COLORS.filling : state === 'TREATING' ? COLORS.treating : null
-  if (spotColor) {
-    const surfaces = look.surfaces?.length ? look.surfaces : (['O'] as const)
-    const size = Math.max(box.hw, box.hd)
-    const g = keep(spots(tooth, surfaces.map((x) => spotCentre(x, box)), size * (state === 'CARIES' ? 0.8 : 0.9), spotColor))
+  const surfaces = look.surfaces?.length ? look.surfaces : (['O'] as const)
+  const spotMesh = (color: string, caries: boolean) => {
+    const g = keep(spots(tooth, surfaces.map((x) => spotCentre(x, box)), Math.max(box.hw, box.hd) * (caries ? 0.8 : 0.9), color))
     const mat = own(new THREE.MeshStandardMaterial({
-      vertexColors: true, transparent: true, depthWrite: false, roughness: 0.4, emissive: spotColor, emissiveIntensity: state === 'CARIES' ? 0.3 : 0.45,
+      vertexColors: true, transparent: true, depthWrite: false, roughness: 0.4, emissive: color, emissiveIntensity: caries ? 0.3 : 0.45,
       polygonOffset: true, polygonOffsetFactor: -2,
     }))
     const m = new THREE.Mesh(g, mat)
     m.renderOrder = 6
     root.add(m)
+    return mat
   }
+  const spotMat = spotColor ? spotMesh(spotColor, state === 'CARIES') : null
+  // Рассказ о пломбе начинается с кариеса на тех же поверхностях
+  const oldCaries = state === 'FILLING' ? spotMesh(COLORS.caries, true) : null
+  if (oldCaries) oldCaries.visible = false
 
+  let capMat: THREE.MeshStandardMaterial | null = null
+  let capMesh: THREE.Mesh | null = null
+  let screw: THREE.Mesh | null = null
   // Коронка (и коронка на импланте): та же коронка зуба, чуть больше, «керамика»
   if (state === 'CROWN' || implant) {
     const whole = keep(realToothGeometry(model.fdi, meshes)!)
@@ -214,15 +242,15 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     cap.scale(1.06, 1.04, 1.06)
     cap.translate(box.cx, 0, box.cz)
     cap.computeVertexNormals()
-    const capMat = solid(COLORS.crown, implant ? 0.95 : 0.6, 0.3)
+    capMat = solid(COLORS.crown, implant ? 0.95 : 0.6, 0.3)
     capMat.side = THREE.DoubleSide
     capMat.depthWrite = implant
-    const m = new THREE.Mesh(cap, capMat)
-    m.renderOrder = 7
-    root.add(m)
+    capMesh = new THREE.Mesh(cap, capMat)
+    capMesh.renderOrder = 7
+    root.add(capMesh)
   }
   if (implant) {
-    const screw = new THREE.Mesh(keep(implantBody(t.rootLen * 0.85, Math.min(box.hw, box.hd) * 0.42)), own(new THREE.MeshStandardMaterial({
+    screw = new THREE.Mesh(keep(implantBody(t.rootLen * 0.85, Math.min(box.hw, box.hd) * 0.42)), own(new THREE.MeshStandardMaterial({
       color: COLORS.implant, metalness: 0.85, roughness: 0.28, emissive: '#334455', emissiveIntensity: 0.4,
     })))
     screw.position.set(box.cx, 0, box.cz)
@@ -256,7 +284,86 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   camera.position.set(0, radius * 0.15, dist)
   camera.lookAt(0, 0, 0)
 
+  // ---------- «Как лечили» ----------
+  // Итог (как на карте) запоминаем: рассказ начинает «до лечения» и шаг за шагом возвращает к нему
+  const finalOpacity = new Map<THREE.Material, number>(mats.map((m) => [m, m.opacity]))
+  const fade = (m: THREE.Material | null, p: number) => {
+    if (!m) return
+    m.opacity = (finalOpacity.get(m) ?? 1) * p
+    m.visible = p > 0.001
+  }
+  // Пломба каналов «течёт» сверху вниз: плоскость отсечения в осях зуба, в мир — каждый кадр (зуб вращается)
+  const fillPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6)
+  const worldPlane = new THREE.Plane()
+  let fillLevel = -1e6
+  const capY = capMesh?.position.y ?? 0
+  const lift = box.top * 1.4
+  const before = () => {
+    fade(spotMat, 0); fade(oldCaries, 0); fade(livePulp, 0)
+    if (endo !== 'NONE') fade(pulpMat, 0)
+    if (state === 'CROWN' || implant) fade(capMat, 0)
+    if (screw) screw.visible = false
+    fillLevel = -1e6
+    glass.emissiveIntensity = 0.35
+  }
+  const after = () => {
+    for (const [m, o] of finalOpacity) { m.opacity = o; m.visible = true }
+    if (oldCaries) oldCaries.visible = false
+    if (livePulp) livePulp.visible = false
+    if (capMesh) capMesh.position.y = capY
+    if (screw) { screw.visible = true; screw.position.y = 0; screw.rotation.y = 0 }
+    fillLevel = -1e6
+    glass.emissiveIntensity = 0.35
+  }
+  const ease = (p: number) => 1 - (1 - p) ** 3
+  const show: Partial<Record<StoryStep, (p: number, time: number) => void>> = {
+    caries: (p) => fade(oldCaries, ease(p)),
+    clean: (p) => fade(oldCaries, 1 - ease(p)),
+    pulpitis: (p, time) => {
+      fade(livePulp, 1)
+      // Воспаление: нерв краснеет и «пульсирует»
+      if (livePulp) {
+        livePulp.color.set(COLORS.pulp).lerp(new THREE.Color('#ff3b4e'), ease(p))
+        livePulp.emissive.copy(livePulp.color)
+        livePulp.emissiveIntensity = 0.5 + 0.35 * ease(p) * (0.5 + 0.5 * Math.sin(time * 6))
+      }
+    },
+    nerve: (p) => { fade(livePulp, 1 - ease(p)); if (endo === 'PULP_REMOVED') fade(pulpMat, ease(p)) },
+    canals: (p) => {
+      fade(pulpMat, 1)
+      fillLevel = box.top * 0.45 + (apexY - 0.05 - box.top * 0.45) * ease(p)
+    },
+    fill: (p) => fade(spotMat, ease(p)),
+    prep: (p, time) => { glass.emissiveIntensity = 0.35 + 0.4 * Math.sin(Math.PI * p) * (0.6 + 0.4 * Math.sin(time * 5)) },
+    crown: (p) => { fade(capMat, ease(p)); if (capMesh) capMesh.position.y = capY + lift * (1 - ease(p)) },
+    implant: (p) => {
+      if (!screw) return
+      screw.visible = true
+      screw.position.y = t.rootLen * 0.9 * (1 - ease(p))
+      screw.rotation.y = -(1 - ease(p)) * Math.PI * 6
+    },
+    implantCrown: (p) => { fade(capMat, ease(p)); if (capMesh) capMesh.position.y = capY + lift * (1 - ease(p)) },
+  }
+  const RISE = 1400, HOLD = 2100
+  let story: { steps: readonly StoryStep[]; start: number; at: number; onStep: (i: number) => void; onEnd: () => void } | null = null
+  const tick = (now: number) => {
+    if (!story) return
+    const el = now - story.start
+    const i = Math.floor(el / (RISE + HOLD))
+    if (i >= story.steps.length) { const end = story.onEnd; story = null; after(); end(); return }
+    if (i !== story.at) {
+      // Шаг пропущен (вкладка спала) — довести прошлые до конца
+      for (let k = Math.max(0, story.at); k < i; k++) show[story.steps[k]!]?.(1, now / 1000)
+      story.at = i
+      story.onStep(i)
+    }
+    const p = still ? 1 : Math.min(1, (el - i * (RISE + HOLD)) / RISE)
+    show[story.steps[i]!]?.(p, now / 1000)
+  }
+
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+  renderer.localClippingEnabled = true
+  if (pulpMat) pulpMat.clippingPlanes = [worldPlane]
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -272,6 +379,10 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     // Само вращается, пока не трогают (3 с после касания — ждёт)
     if (!still && now - lastDrag > 3000) yaw += dt * 0.35
     pivot.rotation.set(pitch, yaw, 0)
+    tick(now)
+    pivot.updateMatrixWorld(true)
+    fillPlane.constant = -fillLevel
+    worldPlane.copy(fillPlane).applyMatrix4(root.matrixWorld)
     renderer.render(scene, camera)
     raf = requestAnimationFrame(frame)
   }
@@ -282,6 +393,18 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       lastDrag = performance.now()
       yaw += dx * 0.01
       pitch = Math.max(-0.9, Math.min(0.9, pitch + dy * 0.01))
+    },
+    play(steps, onStep, onEnd) {
+      before()
+      // Подготовка к первому шагу: всё, что «до» него, уже на месте (например, живой нерв до воспаления)
+      if (steps.includes('pulpitis') && !steps.includes('caries')) fade(livePulp, 1)
+      if (steps.includes('caries') && endo !== 'NONE') fade(livePulp, 1)
+      story = { steps, start: performance.now(), at: -1, onStep, onEnd }
+    },
+    stop() {
+      if (!story) return
+      story = null
+      after()
     },
     resize(width, height) {
       if (width <= 0 || height <= 0) return

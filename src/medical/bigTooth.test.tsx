@@ -8,7 +8,7 @@ import { createQueryClient } from '../api/queryClient'
 import { modelOf } from '../tooth3d/scene'
 import { server } from '../test/server'
 import { BigToothPreview } from './BigTooth'
-import { legendOf, toothName } from './bigToothText'
+import { legendOf, toothName, treatmentStory } from './bigToothText'
 
 /** «Зуб крупно»: окно из рисунка зуба, подписи цветов, история зуба внутри. Врачи вымышленные. В jsdom нет WebGL — плоская схема. */
 const CARD: Schemas['ToothHistoryCard'] = {
@@ -69,6 +69,9 @@ test('нажали рисунок зуба — зуб крупно: назван
   expect(await within(dialog).findByRole('region', { name: 'История зуба 36' })).toHaveTextContent('Иванова')
   // В jsdom нет WebGL: вместо 3D — тот же зуб схемой, без подсказки «поверните»
   expect(within(dialog).queryByText(/Поверните пальцем/)).not.toBeInTheDocument()
+  // «Как лечили» без 3D — списком в «Сейчас»
+  expect(within(now).getByRole('list')).toHaveTextContent('Был кариес')
+  expect(within(now).getAllByRole('listitem')).toHaveLength(6)
   await userEvent.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
@@ -80,4 +83,17 @@ test('без пациента (приём без карты) — зуб круп
   expect(within(dialog).queryByRole('region', { name: 'История зуба 36' })).not.toBeInTheDocument()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Закрыть' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('«Как лечили»: шаги по карте в порядке лечения, лечить нечего — пусто', () => {
+  const steps = (look: Parameters<typeof treatmentStory>[0]) => treatmentStory(look).map((s) => s.step)
+  expect(steps({ state: 'FILLING', endo: 'CANALS_FILLED' })).toEqual(['caries', 'clean', 'pulpitis', 'nerve', 'canals', 'fill'])
+  expect(steps({ state: 'FILLING' })).toEqual(['caries', 'clean', 'fill'])
+  expect(steps({ state: 'CROWN', endo: 'CANALS_FILLED' })).toEqual(['pulpitis', 'nerve', 'canals', 'prep', 'crown'])
+  expect(steps({ state: 'TREATING', endo: 'PULP_REMOVED' })).toEqual(['pulpitis', 'nerve'])
+  expect(steps({ state: 'IMPLANT' })).toEqual(['socket', 'implant', 'implantCrown'])
+  expect(steps({ state: 'CARIES' })).toEqual([])
+  expect(steps({ state: 'HEALTHY' })).toEqual([])
+  expect(steps({ state: 'MISSING', endo: 'CANALS_FILLED' })).toEqual([])
+  expect(treatmentStory({ state: 'CROWN' })[1]!.text).toMatch(/коронку/)
 })
