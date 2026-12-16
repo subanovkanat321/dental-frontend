@@ -51,7 +51,7 @@ export type BookPreset = { doctorId?: number; serviceId?: number; duration?: num
 const REASONS: Record<Reason, string> = {
   PLAN: 'Лечение не закончено',
   CANCELLED: 'Отменил запись',
-  NO_SHOW: 'Не пришёл',
+  NO_SHOW: 'Неявка',
   RECALL: 'Пора на осмотр',
 }
 
@@ -477,7 +477,7 @@ function PlanMeta({ c }: { c: Candidate }) {
   return (
     <>
       <span className="num calm-meta-strong">{somText(c.planSom)}</span>
-      {c.lastVisit && <span>не был {daysSince(c.lastVisit)} дн.</span>}
+      {c.lastVisit && <span>без визита {daysSince(c.lastVisit)} дн.</span>}
       <span className={invited ? undefined : 'cb-not-invited'}>{invited ? `${invitedVerb(c)} ${agoText(invited)}` : 'ещё не звали'}</span>
     </>
   )
@@ -493,7 +493,7 @@ function MemberRows({ members, onOpen, onBook }: { members: Members; onOpen: (pa
           <CalmRow key={p.patientId} open={() => onOpen(p.patientId)} name={p.fullName}
             flags={p.optedOut ? <span className="chip calm-flag s-quiet" title="Нажал в боте «Не присылать такие сообщения»">без сообщений</span> : undefined}
             sub={[p.reason, p.doctor].filter(Boolean).join(' · ')}
-            meta={<span>{p.lastVisit ? `был ${shortDate(p.lastVisit)}` : 'ещё не был'}</span>}
+            meta={<span>{p.lastVisit ? `визит ${shortDate(p.lastVisit)}` : 'визитов не было'}</span>}
             action={<ContactMenu items={talkItems({ phone: p.phone })} />}
             menu={(
               <RowMenu label={`Ещё: ${p.fullName}`} items={[
@@ -519,7 +519,7 @@ function reasonLine(c: Candidate): string {
     return [reason, c.cancelled.service, c.cancelled.startAt && shortDate(c.cancelled.startAt, true)].filter(Boolean).join(' · ')
   }
   if (c.reason === 'RECALL' && c.recallDueOn) return [`Пора на осмотр с ${dueText(c.recallDueOn)}`, c.recallService].filter(Boolean).join(' · ')
-  return [reason, c.lastVisit ? `был ${agoText(c.lastVisit)}` : null].filter(Boolean).join(' · ')
+  return [reason, c.lastVisit ? `визит ${agoText(c.lastVisit)}` : null].filter(Boolean).join(' · ')
 }
 
 /** Подробности — в форме приглашения, где они нужны: кто и когда отменил, звали ли, статус плана, срок осмотра. */

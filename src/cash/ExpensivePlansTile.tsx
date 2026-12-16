@@ -64,7 +64,7 @@ export function ExpensivePlansTile() {
               <span className="ep-meta">
                 {p.status ? PLAN_STATUS_TEXT[p.status] : 'План'}
                 {p.leftSom < p.totalSom && ` · осталось ${somText(p.leftSom)}`}
-                {p.lastVisit ? ` · был ${shortDate(p.lastVisit)}` : ' · ещё не был'}
+                {p.lastVisit ? ` · визит ${shortDate(p.lastVisit)}` : ' · визитов не было'}
                 {p.invitedAt && ` · звали ${shortDate(p.invitedAt)}`}
                 {p.booked ? ' · записан' : !p.quiet && p.status !== 'REFUSED' && p.silentDays > 0 && ` · тишина ${daysText(p.silentDays)}`}
                 {p.doctor && ` · ${p.doctor}`}

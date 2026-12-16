@@ -165,7 +165,7 @@ export function RecallTab({ onOpen, onBook }: { onOpen: (patientId: number) => v
       <ul className="calm-list" aria-label="Позвать на профосмотр">
         {rows.map((r) => (
           <CalmRow key={r.patient?.id} open={() => onOpen(r.patient!.id)} name={r.patient?.fullName}
-            sub={[r.lastVisit ? `был ${shortDate(r.lastVisit)}` : null, r.serviceName,
+            sub={[r.lastVisit ? `визит ${shortDate(r.lastVisit)}` : null, r.serviceName,
               r.dueOn ? `пора с ${dueText(r.dueOn)}${r.months != null ? ` (через ${monthsText(r.months)})` : ''}` : null].filter(Boolean).join(' · ')}
             meta={r.invitedAt ? `звали ${agoText(r.invitedAt)}` : 'ещё не звали'}
             action={contactPhone(r.patient) ? <button type="button" className="btn" onClick={() => void invite(r.patient!, r.months, r.invitedAt)}>WhatsApp</button>

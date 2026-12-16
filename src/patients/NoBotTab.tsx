@@ -51,7 +51,7 @@ export function NoBotTab({ onOpen }: { onOpen: (patientId: number) => void }) {
               meta={(
                 <>
                   {r.nextVisit ? <span className="calm-meta-strong">записан {shortDate(r.nextVisit, true)}</span>
-                    : <span>{r.lastVisit ? `был ${shortDate(r.lastVisit)}` : 'ещё не был'}</span>}
+                    : <span>{r.lastVisit ? `визит ${shortDate(r.lastVisit)}` : 'визитов не было'}</span>}
                   {r.invitedAt && <span className="hint small">{invitedHint(r.invitedAt)}</span>}
                 </>
               )}

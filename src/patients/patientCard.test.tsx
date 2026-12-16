@@ -40,11 +40,11 @@ const openCard = async (name: string) => {
   return screen.findByRole('complementary', { name: 'Карточка пациента' })
 }
 
-test('новый пациент: одно пустое состояние «Ещё не был в клинике» и «Пригласить в бот», без плиток и пустых разделов', async () => {
+test('новый пациент: одно пустое состояние «Приёмов в клинике ещё не было» и «Пригласить в бот», без плиток и пустых разделов', async () => {
   backend({ patient: { id: 3, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }, done: 0, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] })
   renderApp()
   const panel = await openCard('Нурлан К.')
-  expect(await within(panel).findByText('Ещё не был в клинике')).toBeInTheDocument()
+  expect(await within(panel).findByText('Приёмов в клинике ещё не было')).toBeInTheDocument()
   expect(within(panel).getByRole('button', { name: '📲 Пригласить в бот' })).toBeInTheDocument()
   for (const gone of ['Визитов', 'Следующий', 'не записан', 'Нет будущих записей', 'Визитов ещё не было', 'Предстоящие']) {
     expect(panel).not.toHaveTextContent(gone)
@@ -102,7 +102,7 @@ test('«⋯» шапки: задача и лаборатория; регистр
   const user = userEvent.setup()
   renderApp()
   const panel = await openCard('Нурлан К.')
-  await within(panel).findByText('Ещё не был в клинике')
+  await within(panel).findByText('Приёмов в клинике ещё не было')
   expect(within(panel).queryByRole('button', { name: '＋ Задача' })).toBeNull()
   await user.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
   const menu = within(panel).getByRole('menu', { name: 'Ещё действия' })

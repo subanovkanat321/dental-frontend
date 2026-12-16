@@ -16,7 +16,7 @@ const entry = (id: number, who: string, text: string, at: string, category: Entr
 const settings: Schemas['AuditControllerSettings'] = {
   actions: [
     { code: 'appointment.create', category: 'APPOINTMENTS', title: 'Новая запись (сотрудником)', mandatory: false, enabled: true },
-    { code: 'appointment.no-show', category: 'APPOINTMENTS', title: '«Не пришёл»', mandatory: false, enabled: true },
+    { code: 'appointment.no-show', category: 'APPOINTMENTS', title: '«Неявка»', mandatory: false, enabled: true },
     { code: 'appointment.cancel', category: 'APPOINTMENTS', title: 'Отмена записи', mandatory: true, enabled: true },
     { code: 'money.payment', category: 'MONEY', title: 'Отметка оплаты приёма', mandatory: true, enabled: true },
   ],
@@ -43,7 +43,7 @@ beforeEach(() => {
       }
       return HttpResponse.json({
         items: [
-          entry(1, 'Айгерим Садыкова', 'отметил(а) «Не пришёл»: запись на 04.11.2026 09:00, врач Айгерим Садыкова', '2026-11-04T03:30:00Z'),
+          entry(1, 'Айгерим Садыкова', 'отметил(а) «Неявка»: запись на 04.11.2026 09:00, врач Айгерим Садыкова', '2026-11-04T03:30:00Z'),
           entry(2, 'Жылдыз', 'отметил(а) оплату 1 500 сом приёма на 03.11.2026 11:00, врач Дастан Т.', '2026-11-03T05:10:00Z', 'MONEY'),
         ],
         next: 'c1', total: 3,
@@ -58,7 +58,7 @@ afterEach(() => {
 test('журнал: фильтры уходят на сервер, «Показать ещё» — по курсору, пусто по фильтру', async () => {
   const user = userEvent.setup()
   renderApp()
-  expect(await screen.findByText(/отметил\(а\) «Не пришёл»/)).toBeInTheDocument()
+  expect(await screen.findByText(/отметил\(а\) «Неявка»/)).toBeInTheDocument()
   expect(screen.getByText('Всего: 3, показано 2')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Показать ещё (осталось 1)' }))
@@ -104,11 +104,11 @@ test('«Настроить журнал»: обязательные — с за�
   expect(within(region).getAllByText('записывается всегда')).toHaveLength(2)
   expect(within(region).getByRole('button', { name: 'Сохранить' })).toBeDisabled()
 
-  await user.click(within(region).getByRole('checkbox', { name: '«Не пришёл»' }))
+  await user.click(within(region).getByRole('checkbox', { name: '«Неявка»' }))
   await user.click(within(region).getByRole('button', { name: 'Сохранить' }))
   // Своё окно подтверждения: что перестанет записываться
   const dialog = await screen.findByRole('alertdialog')
-  expect(dialog).toHaveTextContent('Выключить запись: «Не пришёл»?')
+  expect(dialog).toHaveTextContent('Выключить запись: «Неявка»?')
   await user.click(within(dialog).getByRole('button', { name: 'Выключить' }))
   await waitForSlow(() => expect(saved).toEqual({ disabled: ['appointment.no-show'] }))
 })

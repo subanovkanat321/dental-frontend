@@ -105,7 +105,7 @@ export function timelineText(i: TimelineItem): string {
     case 'BOOKED': return `Записали на ${when(i.appointmentAt)}${i.previousAt ? ` · перенесли с ${when(i.previousAt)}` : ''}`
     case 'REQUESTED': return `Записался сам${via(i.detail)} на ${when(i.appointmentAt)}${i.previousAt ? ` · перенесли с ${when(i.previousAt)}` : ''}`
     case 'DONE': return 'Приём состоялся'
-    case 'NO_SHOW': return `Не пришёл на приём ${when(i.appointmentAt)}`
+    case 'NO_SHOW': return `Неявка на приём ${when(i.appointmentAt)}`
     case 'CANCELLED': {
       const reason = i.extra && i.extra !== 'PATIENT' && i.extra in REASON_TEXT ? ` · ${REASON_TEXT[i.extra as CancelReason].toLowerCase()}` : ''
       return `${i.byPatient ? 'Пациент отменил' : 'Отменили'} запись на ${when(i.appointmentAt)}${reason}`

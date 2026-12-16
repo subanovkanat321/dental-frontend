@@ -66,7 +66,7 @@ test('«💎 План есть, не записались» — первая к�
   const items = within(list).getAllByRole('listitem')
   expect(items[0]).toHaveTextContent('Вымышленная Асель')
   expect(items[0]).toHaveTextContent('52 000 сом')
-  expect(items[0]).toHaveTextContent(/не был \d+ дн\./)
+  expect(items[0]).toHaveTextContent(/без визита \d+ дн\./)
   expect(items[0]).toHaveTextContent('ещё не звали')
   expect(items[1]).toHaveTextContent('Вымышленный Бек')
   expect(items[1]).toHaveTextContent(/звали .*назад/)

@@ -375,7 +375,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
 
       {/* Новый пациент — одно спокойное пустое состояние вместо трёх («0 / не записан», «Нет будущих», «Визитов не было») */}
       {shown === 'visits' && visits.length === 0 && (
-        <EmptyState compact title="Ещё не был в клинике"
+        <EmptyState compact title="Приёмов в клинике ещё не было"
           action={botInviteOf.item ? <button type="button" className="link" onClick={botInviteOf.item.onSelect}>📲 Пригласить в бот</button> : undefined} />
       )}
       {shown === 'visits' && visits.length > 0 && (

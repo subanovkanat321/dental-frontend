@@ -82,7 +82,7 @@ test('«Позвать снова» → «Бросили лечение» (ст�
   expect(items).toHaveLength(2)
   expect(items[0]).toHaveTextContent('Бакыт М.')
   expect(items[0]).toHaveTextContent('Согласован')
-  expect(items[0]).toHaveTextContent('ещё не был')
+  expect(items[0]).toHaveTextContent('визитов не было')
   expect(items[1]).toHaveTextContent('В работе')
   // Срок несделанного этапа прошёл (V241) — пометка в строке; у Бакыта срока нет
   expect(within(items[1]!).getByText('просрочен этап')).toHaveAttribute('title', 'Срок этапа: до 1 нояб')

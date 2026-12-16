@@ -83,7 +83,7 @@ export function PatientTableRow({ p, open, active, money, doctors, colorDoctors,
       <span className="calm-meta pl-phone-meta">
         {p.nextVisit
           ? <span className="calm-meta-strong">записан {shortDate(p.nextVisit, true)}</span>
-          : p.lastVisit ? `был ${shortDate(p.lastVisit)}` : 'ещё не был'}
+          : p.lastVisit ? `визит ${shortDate(p.lastVisit)}` : 'визитов не было'}
       </span>
       <span className="pl-cell pl-doctor">
         {doctor && (
@@ -99,7 +99,7 @@ export function PatientTableRow({ p, open, active, money, doctors, colorDoctors,
           {(p.advanceSom ?? 0) > 0 && <span className="pl-advance" title="Аванс пациента (семьи)">+{somNumber(p.advanceSom!)} аванс</span>}
         </span>
       )}
-      <span className="pl-cell pl-last">{p.lastVisit ? <>был {pastDate(p.lastVisit)}</> : <span className="pl-none">ещё не был</span>}</span>
+      <span className="pl-cell pl-last">{p.lastVisit ? <>визит {pastDate(p.lastVisit)}</> : <span className="pl-none">визитов не было</span>}</span>
       <span className="pl-cell pl-next">{p.nextVisit ? <span className="calm-meta-strong">{shortDate(p.nextVisit, true)}</span> : null}</span>
       <span className="pl-cell pl-tags">
         {shownTags.map((t) => <span key={t.id} className="tag-chip" title={t.name}><span className={`tag-dot tag-${t.color ?? 'gray'}`} aria-hidden="true" /><span className="tag-chip-text">{t.name}</span></span>)}

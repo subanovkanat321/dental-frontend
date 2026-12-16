@@ -198,8 +198,8 @@ test('«＋ Новая запись» на всех врачах: выбрали
   await within(form).findByLabelText('О пациенте')
   // «＋ Новая запись» на «Все врачи» — врач по умолчанию: подставили лечащего (Дастан)
   await waitFor(() => expect(chosenDoctor(form)).toBe('Дастан Т.'))
-  // Новый пациент без визитов — «Ещё не был в клинике» не показываем тому, у кого визиты есть
-  expect(form).not.toHaveTextContent('Ещё не был в клинике')
+  // Новый пациент без визитов — «Приёмов в клинике ещё не было» не показываем тому, у кого визиты есть
+  expect(form).not.toHaveTextContent('Приёмов в клинике ещё не было')
 })
 
 test('регистратура: «Записать на следующий визит» — услуга, врач и срок следующего этапа без плана (GET /plan/next)', async () => {
@@ -324,7 +324,7 @@ test('карточка плана × 2 вручную: коронка добав
   })]))
 })
 
-test('пустой поиск — недавние; найденные — с возрастом, «был …» и представителем; номер без «·»; «Ещё» свёрнуто; после записи — тост', async () => {
+test('пустой поиск — недавние; найденные — с возрастом, «визит …» и представителем; номер без «·»; «Ещё» свёрнуто; после записи — тост', async () => {
   const today = todayIn()
   const lastVisit = at(addDays(today, -15), '10:00')
   const birth = `${Number(today.slice(0, 4)) - 38}-01-01`
@@ -360,12 +360,12 @@ test('пустой поиск — недавние; найденные — с в
   // Ничего не ввели — списка недавних нет (владелец 2026-12-10): сразу вставить номер
   expect(within(form).getByRole('button', { name: '📋 Вставить номер' })).toBeInTheDocument()
   expect(within(form).queryByRole('list', { name: 'Недавние пациенты' })).not.toBeInTheDocument()
-  // Ввели — тёзки различаются: возраст, «был …» (из недавних), у ребёнка — мама
+  // Ввели — тёзки различаются: возраст, «визит …» (из недавних), у ребёнка — мама
   await user.type(within(form).getByLabelText('Имя или номер'), 'Бакыт')
   const found = await within(form).findByRole('list', { name: 'Найденные пациенты' })
   expect(within(form).queryByRole('list', { name: 'Недавние пациенты' })).not.toBeInTheDocument()
   const rows = within(found).getAllByRole('button')
-  expect(rows[0]).toHaveTextContent(`38 лет · был ${shortDate(lastVisit, true).replace(/,.*$/, '')}`)
+  expect(rows[0]).toHaveTextContent(`38 лет · визит ${shortDate(lastVisit, true).replace(/,.*$/, '')}`)
   expect(rows[1]).toHaveTextContent('7 лет · мама Гульнара Т. · +996 777 222 333')
   await user.click(rows[0]!)
   // Выбранный: имя и номер — без «·» в конце имени

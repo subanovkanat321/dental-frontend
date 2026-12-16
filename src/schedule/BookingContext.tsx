@@ -55,7 +55,7 @@ export function BookingContext({ patientId, me, date, onOpenAppointment }: {
       <MedAlertPill an={anamnesis.data} />
       {last
         ? <p className="hint small">Был <span className="num">{shortDate(last.startAt).replace(` ${todayIn().slice(0, 4)}`, '')}</span>{who(last)}</p>
-        : upcoming.length === 0 && <p className="hint small">Ещё не был в клинике</p>}
+        : upcoming.length === 0 && <p className="hint small">Приёмов в клинике ещё не было</p>}
     </div>
   )
 }

@@ -50,7 +50,7 @@ test('таблица: сначала кто был недавно; сортир�
   const aigul = within(screen.getByRole('list', { name: 'Пациенты' })).getAllByRole('listitem')[0]!
   expect(aigul).toHaveTextContent(/\+996 700 333 444/)
   expect(aigul).toHaveTextContent(/записан 5 нояб/)
-  expect(within(screen.getByRole('list', { name: 'Пациенты' })).getAllByRole('listitem')[1]).toHaveTextContent(/был 10 янв 2026/)
+  expect(within(screen.getByRole('list', { name: 'Пациенты' })).getAllByRole('listitem')[1]).toHaveTextContent(/визит 10 янв 2026/)
   expect(screen.queryByText('Telegram')).toBeNull()
 
   // Порядок — один выпадающий список вместо заголовков колонок
@@ -222,7 +222,7 @@ test('колонки компьютера: врач с кружком, долг 
   expect(bakyt.querySelector('.pl-doctor')).toHaveTextContent('Дастан Т.')
   expect(bakyt.querySelector('.pl-doctor .avatar')).toHaveTextContent('ДТ')
   expect(bakyt.querySelector('.pl-debt')).toHaveTextContent(/−3\s000 сом/)
-  expect(bakyt.querySelector('.pl-last')).toHaveTextContent('был 10 янв')
+  expect(bakyt.querySelector('.pl-last')).toHaveTextContent('визит 10 янв')
   const aigul = row('Айгуль Т.')
   expect(aigul.querySelector('.pl-doctor')).toHaveTextContent('Айгерим С.')
   expect(aigul.querySelector('.pl-advance')).toHaveTextContent(/\+5\s000 аванс/)

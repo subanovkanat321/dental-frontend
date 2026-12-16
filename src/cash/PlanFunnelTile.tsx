@@ -151,7 +151,7 @@ function StagePatients({ me, from, to, stage, doctorId, onOpenPatient }: {
             meta={(
               <>
                 {r.leftSom > 0 && <span className="num calm-meta-strong">{somText(r.leftSom)}</span>}
-                <span>{r.lastVisit ? `был ${shortDate(r.lastVisit)}` : 'ещё не был'}</span>
+                <span>{r.lastVisit ? `визит ${shortDate(r.lastVisit)}` : 'визитов не было'}</span>
               </>
             )}
             action={(

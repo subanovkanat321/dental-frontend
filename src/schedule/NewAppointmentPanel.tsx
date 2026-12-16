@@ -101,7 +101,7 @@ function foundMeta(p: Patient, lastVisit?: string | null): string {
   const guardian = g?.fullName ? `${g.relation && g.relation !== 'OTHER' ? `${GUARDIAN_RELATION[g.relation]} ` : 'предст. '}${shortName(g.fullName)}` : null
   return [
     age != null ? yearsText(age) : null,
-    lastVisit ? `был ${shortDate(lastVisit, true).replace(/,.*$/, '')}` : null,
+    lastVisit ? `визит ${shortDate(lastVisit, true).replace(/,.*$/, '')}` : null,
     guardian,
     (p.phone ?? g?.phone) ? formatPhone((p.phone ?? g?.phone)!) : null,
   ].filter(Boolean).join(' · ')

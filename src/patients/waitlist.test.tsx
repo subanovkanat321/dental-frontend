@@ -143,7 +143,7 @@ test('ассистент — «Профосмотр»: WhatsApp — отметк
   const table = await screen.findByRole('list', { name: 'Позвать на профосмотр' })
   expect(table).toHaveTextContent('ещё не звали')
   // Строка: последний визит · услуга, с какого дня пора и какой срок применён (считает сервер); одна кнопка — WhatsApp
-  expect(table).toHaveTextContent(/был 10 янв 2026 · Коррекция брекетов · пора с 10 февраля( 2026)? \(через 1 мес\.\)/)
+  expect(table).toHaveTextContent(/визит 10 янв 2026 · Коррекция брекетов · пора с 10 февраля( 2026)? \(через 1 мес\.\)/)
   expect(within(table).queryByRole('button', { name: /^Записать( ·|$)/ })).toBeNull()
   await userEvent.click(within(table).getByRole('button', { name: 'WhatsApp' }))
   expect(opened[0]).toContain('https://api.whatsapp.com/send/?phone=996700333444&text=')
