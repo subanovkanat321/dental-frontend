@@ -127,9 +127,9 @@ const boneCrest = (x: number) => -0.26 + 0.07 * smoothstep(0.55, 1.05, Math.abs(
 /** Кость: форма отростка на толщину десны внутрь; ниже края десны (−0,62) — плавно выходит на поверхность. Тоньше край не делать: слой тоньше шага сетки рвётся. */
 export const boneBox = (x: number, y: number, z: number) =>
   smax(jawBlob(x, y, z) + 0.055 * smoothstep(-0.95, -0.5, y), y - boneCrest(x), 0.12)
-/** Десна — внешний слой отростка от его верха до −0,62 (дальше — кость под слизистой). */
-export const gumBox = (x: number, y: number, z: number) =>
-  smax(smin(jawBlob(x, y, z), gumCuff(x, z), 0.18), -(y + 0.62), 0.08)
+/** Десна — внешний слой отростка от его верха до −0,62 (дальше — кость под слизистой); drop — край ниже (убыль кости). */
+export const gumBox = (x: number, y: number, z: number, drop = 0) =>
+  smax(smin(jawBlob(x, y, z), gumCuff(x, z), 0.18), -(y + drop + 0.62), 0.08)
 /** Валик десны вокруг шейки: отросток к верху сужается, без валика по бокам зуба торчала бы шейка. */
 const gumCuff = (x: number, z: number) => (Math.hypot(x / 0.66, z / 0.56) - 1) * 0.5
 

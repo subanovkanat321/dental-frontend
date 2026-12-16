@@ -244,8 +244,9 @@ function buildSection(id: keyof typeof SECTION, step: number): LearnMesh[] {
   const Tg = sample(gG, toothF)
   const attach = o.deposit === 'below' ? -0.2 - loss * 0.6 : 0.02
   const pocket = (y: number) => (o.swollen ? 0.035 * smoothstep(attach - 0.04, attach + 0.06, y) : 0)
+  // Край десны ниже при убыли кости — но не ниже сетки десны (−0,75): у края сетки сетка рвётся «гребёнкой»
   const gum = mesh(gG, (x, y, z, n) => {
-    const box = gumBox(x, y + loss * 0.55, z) - (o.swollen ? 0.025 * Math.exp(-Math.max(neckCollar(x, z), 0) * 3) : 0)
+    const box = gumBox(x, y, z, Math.min(loss * 0.55, 0.09)) - (o.swollen ? 0.025 * Math.exp(-Math.max(neckCollar(x, z), 0) * 3) : 0)
     return Math.max(smax(box, y - gumAt(x, z), 0.08), -bone(x, y, z), -(Tg[n]! + 0.004 - pocket(y)), cutF(x, z))
   })
   add('gum', 'gum', tintGum(gum, (x, _y, z) => (o.swollen ? 0.55 + 0.6 * Math.exp(-Math.max(neckCollar(x, z), 0) * 2.5) : 0)))

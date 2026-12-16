@@ -21,8 +21,9 @@ const GEN = path.join(ROOT, 'src/learn/shots.gen.ts')
 const TMP = process.env.LEARN_ART_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 'learn-art-'))
 const ONLY = process.env.LEARN_ART ? process.env.LEARN_ART.split(',') : null
 const DRAFT = !!process.env.LEARN_ART_DRAFT
-/** Цвет пластины под рисунком слайда (.lsn-art в learn.css): фон роликов — в нём, без шва. */
-const PLATE = '0xf4f7f7'
+/** Фон роликов: почти чёрный — на тёмной «студийной» пластине (.lsn-art-3d в learn.css) ролик кладётся через
+ * mix-blend-mode: lighten, и фон исчезает в градиенте пластины, без шва. */
+const PLATE = '0x0b1018'
 const FPS = 24
 
 /** Камера: смотрим на target с направления атласа (спереди-справа-сверху, видны обе плоскости среза). */
