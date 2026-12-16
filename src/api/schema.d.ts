@@ -7108,6 +7108,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bot-ai/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tryBot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/birthdays/{patientId}/greet": {
         parameters: {
             query?: never;
@@ -17900,6 +17916,22 @@ export interface components {
         CareMemoControllerLinked: {
             /** Format: int32 */
             services: number;
+        };
+        BotTrialTurn: {
+            question?: string;
+            answer?: string;
+        };
+        QuestionControllerTrial: {
+            text?: string;
+            history?: components["schemas"]["BotTrialTurn"][];
+        };
+        BotTrialReply: {
+            text?: string;
+            /** @enum {string} */
+            source?: "AI" | "TEMPLATE" | "HANDOFF";
+            handOff: boolean;
+            /** Format: int32 */
+            left: number;
         };
         BirthdayControllerGreet: {
             /** @enum {string} */
@@ -37359,6 +37391,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    tryBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionControllerTrial"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotTrialReply"];
+                };
             };
         };
     };

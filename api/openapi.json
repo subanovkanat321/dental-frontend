@@ -18181,6 +18181,34 @@
         }
       }
     },
+    "/api/bot-ai/try" : {
+      "post" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "tryBot",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionControllerTrial"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BotTrialReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/birthdays/{patientId}/greet" : {
       "post" : {
         "tags" : [ "birthday-controller" ],
@@ -42002,6 +42030,48 @@
           }
         },
         "required" : [ "services" ]
+      },
+      "BotTrialTurn" : {
+        "properties" : {
+          "question" : {
+            "type" : "string"
+          },
+          "answer" : {
+            "type" : "string"
+          }
+        }
+      },
+      "QuestionControllerTrial" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "history" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BotTrialTurn"
+            }
+          }
+        }
+      },
+      "BotTrialReply" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "AI", "TEMPLATE", "HANDOFF" ]
+          },
+          "handOff" : {
+            "type" : "boolean"
+          },
+          "left" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "handOff", "left" ]
       },
       "BirthdayControllerGreet" : {
         "properties" : {

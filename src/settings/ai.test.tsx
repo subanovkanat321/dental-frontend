@@ -126,3 +126,32 @@ test('«ИИ отвечает пациентам в боте»: предупре
   await waitForSlow(() => expect(box).not.toBeChecked())
   expect(puts).toEqual([['visit-report-ai', { on: true }], ['bot-ai', { on: true }], ['visit-report-ai', { on: false }]])
 })
+
+test('«Проверить бота»: пример вопроса — ответ ИИ; второй вопрос уходит с прошлой репликой; «Начать заново» очищает', async () => {
+  backend({ available: true, on: true }, { available: true, on: false })
+  const bodies: Schemas['QuestionControllerTrial'][] = []
+  server.use(http.post('*/api/bot-ai/try', async ({ request }) => {
+    const body = await request.json() as Schemas['QuestionControllerTrial']
+    bodies.push(body)
+    const reply: Schemas['BotTrialReply'] = bodies.length === 1
+      ? { text: 'Чистка зубов — от 2500 сом.', source: 'AI', handOff: false, left: 39 }
+      : { text: '', source: 'HANDOFF', handOff: true, left: 38 }
+    return HttpResponse.json(reply)
+  }))
+  renderApp()
+  openItem('ai')
+  const box = await screen.findByRole('region', { name: 'Проверить бота' })
+  await userEvent.click(within(box).getByRole('button', { name: 'Сколько стоит чистка?' }))
+  expect(await within(box).findByText('Чистка зубов — от 2500 сом.')).toBeInTheDocument()
+  expect(within(box).getByText('🤖 Ответил ИИ')).toBeInTheDocument()
+  expect(within(box).getByText(/осталось проверок: 39/)).toBeInTheDocument()
+
+  await userEvent.type(within(box).getByRole('textbox', { name: 'Вопрос как от пациента' }), 'Позовите администратора')
+  await userEvent.click(within(box).getByRole('button', { name: 'Спросить' }))
+  expect(await within(box).findByText('👤 Передал бы администратору')).toBeInTheDocument()
+  expect(bodies[1]).toEqual({ text: 'Позовите администратора', history: [{ question: 'Сколько стоит чистка?', answer: 'Чистка зубов — от 2500 сом.' }] })
+
+  await userEvent.click(within(box).getByRole('button', { name: 'Начать заново' }))
+  expect(within(box).queryByRole('log')).not.toBeInTheDocument()
+  expect(within(box).getByRole('button', { name: 'Сколько стоит чистка?' })).toBeInTheDocument()
+})

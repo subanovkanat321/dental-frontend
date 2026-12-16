@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { BotTrial } from './BotTrial'
 import { SubHeader } from './SubHeader'
 
 type Setting = Schemas['VisitReportControllerAiSetting']
@@ -53,6 +54,7 @@ export function AiPage({ onBack }: { onBack: () => void }) {
       <p className="hint">Что клиника доверяет ИИ (Claude). Каждое — отдельно; включает и выключает руководитель клиники.
         Если ИИ не работает (выключен, не ответил, временно недоступен), Tish сам составляет тексты по шаблонам из данных клиники и приёма.</p>
       {SWITCHES.map((s) => <AiSwitch key={s.key} s={s} />)}
+      <BotTrial />
     </section>
   )
 }

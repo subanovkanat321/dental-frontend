@@ -4523,3 +4523,11 @@ button.history-link:hover .history-text { color: var(--link); }
 .appt-anamnesis-send { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .9rem; }
 .appt-anamnesis-send > .hint::after { content: " ·"; }
 .appt-anamnesis-send > .home-sign { flex-basis: 100%; }
+/* «Настройки → ИИ → Проверить бота» (2026-12-16): вопрос «пациента» справа, ответ бота слева, как в мессенджере */
+.bot-trial { display: grid; gap: 8px; }
+.bot-trial-chat { max-height: 420px; overflow-y: auto; }
+.bot-trial-turn { display: grid; gap: 4px; }
+.bot-trial-turn > p { margin: 0; }
+.bot-trial .bot-trial-question { justify-self: end; border-radius: 12px 4px 12px 12px; background: var(--accent-soft); border-color: transparent; }
+.bot-trial-form { display: flex; gap: 8px; }
+.bot-trial-form input { flex: 1; min-width: 0; }
