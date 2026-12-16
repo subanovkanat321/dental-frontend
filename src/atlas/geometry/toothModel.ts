@@ -106,8 +106,32 @@ export const enamelThickness = (y: number) => 0.13 * smoothstep(-0.02, 0.38, y)
 /** Цемент — тонкий слой только на корне. */
 export const cementThickness = (y: number) => 0.045 * (1 - smoothstep(-0.12, 0, y))
 
-export const boneBox = (x: number, y: number, z: number) => sdRoundBox(x, y + 1.25, z, 1.12, 1.03, 0.76, 0.1)
-export const gumBox = (x: number, y: number, z: number) => sdRoundBox(x, y + 0.2, z, 1.15, 0.42, 0.79, 0.1)
+/**
+ * Кусок челюсти вокруг зуба — не коробка (2026-12-16, владелец: «квадрат не очень смотрится»), а альвеолярный отросток,
+ * как на КТ: «суперэллипсоид» (между шаром и коробкой) — концы и дно скруглены, у гребня уже, книзу шире.
+ * Снаружи — десна (её внешняя форма), кость — та же форма на толщину десны внутрь. Расстояние — оценка (×0,6):
+ * толщины слоёв по ней не тоньше заданных.
+ */
+const JAW_P = 2.6
+const JAW_CY = -1.15
+function jawBlob(x: number, y: number, z: number): number {
+  const yy = y - JAW_CY
+  const ry = yy > 0 ? 1.2 : 1.15
+  const down = Math.min(Math.max(-yy / 1.15, 0), 1)
+  const c = 0.66 + 0.1 * down
+  const k = (Math.abs(x / 1.1) ** JAW_P + Math.abs(yy / ry) ** JAW_P + Math.abs(z / c) ** JAW_P) ** (1 / JAW_P)
+  return (k - 1) * 0.6
+}
+/** Гребень кости: у зуба −0,26, к соседям (по краям) поднимается — межзубные перегородки. */
+const boneCrest = (x: number) => -0.26 + 0.07 * smoothstep(0.55, 1.05, Math.abs(x))
+/** Кость: форма отростка на толщину десны внутрь; ниже края десны (−0,62) — плавно выходит на поверхность. Тоньше край не делать: слой тоньше шага сетки рвётся. */
+export const boneBox = (x: number, y: number, z: number) =>
+  smax(jawBlob(x, y, z) + 0.055 * smoothstep(-0.95, -0.5, y), y - boneCrest(x), 0.12)
+/** Десна — внешний слой отростка от его верха до −0,62 (дальше — кость под слизистой). */
+export const gumBox = (x: number, y: number, z: number) =>
+  smax(smin(jawBlob(x, y, z), gumCuff(x, z), 0.18), -(y + 0.62), 0.08)
+/** Валик десны вокруг шейки: отросток к верху сужается, без валика по бокам зуба торчала бы шейка. */
+const gumCuff = (x: number, z: number) => (Math.hypot(x / 0.66, z / 0.56) - 1) * 0.5
 
 /**
  * Насколько далеко от шейки зуба (по горизонтали): десна у зуба выше (десневой край), дальше — ниже.
@@ -257,12 +281,16 @@ const TOOTH_MAX = [0.78, 1.06, 0.66] as const
 export function inToothBox(x: number, y: number, z: number): boolean {
   return x > TOOTH_MIN[0] && x < TOOTH_MAX[0] && y > TOOTH_MIN[1] && y < TOOTH_MAX[1] && z > TOOTH_MIN[2] && z < TOOTH_MAX[2]
 }
-/** Вне коробки зуба формулы не считаем: расстояние до коробки — оценка снизу, знак верный. */
+/**
+ * Вне коробки зуба формулы не считаем: расстояние до коробки — оценка снизу, знак верный.
+ * Запас 0,1 — больше самого толстого слоя от корня (связка, 0,075): иначе у стенки коробки получался тонкий
+ * «слой связки», и он проступал сквозь круглую кость розовыми полосами.
+ */
 export function toothBoxDistance(x: number, y: number, z: number): number {
   const dx = Math.max(TOOTH_MIN[0] - x, 0, x - TOOTH_MAX[0])
   const dy = Math.max(TOOTH_MIN[1] - y, 0, y - TOOTH_MAX[1])
   const dz = Math.max(TOOTH_MIN[2] - z, 0, z - TOOTH_MAX[2])
-  return Math.hypot(dx, dy, dz) + 0.05
+  return Math.hypot(dx, dy, dz) + 0.1
 }
 
 export const toothT = (x: number, y: number, z: number) => smin(crownOuter(x, y, z), rootOuter(x, y, z), 0.12)

@@ -128,7 +128,7 @@ const HEALTHY: readonly Label[] = [
   { part: 'cementum', at: [0.455, -1.0, 0] },
   { part: 'pdl', at: [0.51, -1.45, 0] },
   { part: 'bone', at: [0.85, -1.3, 0] },
-  { part: 'gum', at: [0.85, -0.12, 0] },
+  { part: 'gum', at: [0.68, -0.18, 0] },
 ]
 
 export const MODE_LABELS: Record<AtlasMode, readonly Label[]> = {
@@ -157,14 +157,14 @@ export const MODE_LABELS: Record<AtlasMode, readonly Label[]> = {
     { part: 'crown', at: [0.5, 0.55, 0] },
     { part: 'stump', at: [0.3, 0.35, 0] },
     { part: 'pulp', at: [0.0, 0.2, 0] },
-    { part: 'gum', at: [0.85, -0.12, 0] },
+    { part: 'gum', at: [0.68, -0.18, 0] },
     { part: 'bone', at: [0.85, -1.3, 0] },
   ],
   implant: [
     { part: 'crown', at: [0.4, 0.5, 0] },
     { part: 'abutment', at: [0.0, 0.05, 0] },
     { part: 'implant', at: [0.0, -0.9, 0] },
-    { part: 'gum', at: [0.85, -0.12, 0] },
+    { part: 'gum', at: [0.68, -0.18, 0] },
     { part: 'bone', at: [0.85, -1.3, 0] },
   ],
 }

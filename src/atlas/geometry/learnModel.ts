@@ -685,7 +685,7 @@ export { CUT_X, hill }
  * Точки подписей на сценах (координаты модели): к ним ведут выноски на кадре. Ключ — подпись презентации
  * (src/learn/callouts.ts). На разрезе точка лежит на плоскости среза z = 0, внутри своей ткани.
  */
-const SECTION_BASE = { enamel: [0.45, 0.6, 0], dentin: [0.38, 0.2, 0], pulp: [0.05, 0.2, 0], canal: [-0.3, -1.0, 0.03], cementum: [0.455, -1.0, 0], gum: [0.85, -0.12, 0], bone: [0.85, -1.3, 0] } satisfies Record<string, Vec>
+const SECTION_BASE = { enamel: [0.45, 0.6, 0], dentin: [0.38, 0.2, 0], pulp: [0.05, 0.2, 0], canal: [-0.3, -1.0, 0.03], cementum: [0.455, -1.0, 0], gum: [0.68, -0.18, 0], bone: [0.85, -1.3, 0] } satisfies Record<string, Vec>
 const perioGum = (loss: number): Vec => [0.85, -0.13 - 0.36 * loss, 0]
 /** Кость в кадре «шейка» (ниже — за краем кадра). */
 const NECK_BONE: Vec = [0.85, -0.85, 0]
@@ -704,12 +704,12 @@ export const LEARN_ANCHORS: Record<LearnId, Partial<Record<string, Vec>>> = {
   'crack-split': { ...SECTION_BASE, crack: [0.09, -0.6, 0], filling: [0.0, 0.7, 0] },
   sealant: { sealant: [-0.1, 0.72, 0.02] },
   'sealant-apply': {},
-  socket: { clot: [0.32, -0.7, 0], gum: [0.85, -0.12, 0], bone: [0.85, -1.3, 0] },
+  socket: { clot: [0.32, -0.7, 0], gum: [0.68, -0.18, 0], bone: [0.85, -1.3, 0] },
   'socket-heal': {},
-  kid: { baby: [0.32, 0.45, 0], germ: [0.2, -0.75, 0], gum: [0.85, -0.12, 0], bone: [0.85, -1.3, 0] },
+  kid: { baby: [0.32, 0.45, 0], germ: [0.2, -0.75, 0], gum: [0.68, -0.18, 0], bone: [0.85, -1.3, 0] },
   'kid-caries': { baby: [0.32, 0.45, 0], germ: [0.2, -0.75, 0], caries: [0.02, 0.48, 0] },
   'kid-deep': { baby: [0.32, 0.45, 0], germ: [0.2, -0.75, 0], caries: [0.02, 0.45, 0], lesion: [0.02, -0.42, 0] },
-  'kid-lost': { germ: [0.2, -0.75, 0], gum: [0.85, -0.12, 0], bone: [0.85, -1.3, 0] },
+  'kid-lost': { germ: [0.2, -0.75, 0], gum: [0.68, -0.18, 0], bone: [0.85, -1.3, 0] },
   'wisdom-tilt': { wisdom: [1.1, -0.2, 0.3], bone: [0.6, -1.6, 0] },
   'wisdom-half': { wisdom: [0.95, 0.25, 0.3], hood: [1.55, 0.3, 0.3], gum: [-0.6, -0.05, 0] },
   'wisdom-decay': { wisdom: [1.1, 0.05, 0.3], caries: [0.44, 0.2, 0.3] },
