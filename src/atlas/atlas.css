@@ -101,7 +101,8 @@
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 22px; border-radius: 12px;
   background: var(--a-panel); color: var(--a-text); font-size: 1.1rem;
 }
-.atlas-loading.error { color: #ffb4b4; max-width: 80%; }
+.atlas-loading.error { color: #ffd2d2; max-width: 80%; display: grid; gap: 8px; }
+.atlas-error-detail { font-size: 11px; opacity: .6; overflow-wrap: anywhere; }
 
 /* Низ: ширина постоянная (кнопки не прыгают от длины подписи шага), сверху вниз — шаг ролика и один ряд управления */
 .atlas-bottom { display: grid; justify-items: center; gap: 10px; padding: 8px 20px 18px; }
