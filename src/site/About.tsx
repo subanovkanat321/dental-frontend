@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
@@ -6,6 +6,9 @@ import { getJson, useDemoEnabled, type Links } from './web'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
 import { useTilt } from './motion'
 import './about.css'
+
+// three.js и модели — отдельным чанком: страница открывается так же быстро, 3D догружается у блока атласа
+const Atlas3dShowcase = lazy(() => import('./Atlas3dShowcase'))
 
 /*
  * Сайт-визитка для клиник (/about): одна длинная страница. Первый экран — текст бывшего рекламного ролика v6
@@ -51,6 +54,8 @@ type Visual =
   | { kind: 'stack'; main: Shot; second: Shot }
   /** Живая переписка с ботом рядом с экраном записи (2026-12-16) */
   | { kind: 'chat'; phone: Shot }
+  /** Живой 3D-атлас (Atlas3dShowcase); скриншоты — если нет WebGL или 3D не загрузилось. */
+  | { kind: 'live3d'; main: Shot; second: Shot }
 
 /**
  * @param chip плашка, что «всплывает» над картинкой — главное слайда одной строкой
@@ -114,9 +119,11 @@ const PARTS: Part[] = [
   {
     id: 'atlas', nav: '3D-атлас', eyebrow: 'Показать пациенту',
     title: <>Зуб в разрезе. В 3D</>,
-    text: <>Врач показывает на экране, как растёт кариес и как ставят имплант — пациенту понятно, зачем лечить.</>,
-    tone: 'dark',
-    visual: { kind: 'stack',
+    text: <>Врач поворачивает зуб на экране и показывает: вот кариес, вот нерв, вот как встанет имплант. Пациент видит своими глазами — и ему проще сказать «да», а не «я подумаю».</>,
+    points: ['Зуб в разрезе, каналы, имплант, импланты на всю челюсть и брекеты — по шагам, с подписями', 'По-русски и по-кыргызски — на компьютере, в телефоне и на ТВ в кабинете'],
+    // Светлый слайд (владелец 2026-12-16: «фон светлее, белый лучше»); перед ним — плашка «Сделано в Кыргызстане»
+    tone: 'soft',
+    visual: { kind: 'live3d',
       main: desk('atlas', '3D-атлас: зуб в разрезе, кариес дошёл до дентина', 900),
       second: desk('learn', '«Для пациента»: 3D-атлас, плакаты и презентации по услугам') },
   },
@@ -208,6 +215,10 @@ function VisualView({ v }: { v: Visual }) {
     case 'duo': return <div className="vis vis-duo"><Desktop shot={v.desktop} /><Phone shot={v.phone} /></div>
     case 'phones': return <div className="vis vis-phones">{v.phones.map((p) => <Phone key={p.src} shot={p} />)}</div>
     case 'stack': return <div className="vis vis-stack"><Desktop shot={v.main} /><Desktop shot={v.second} /></div>
+    case 'live3d': {
+      const shots = <div className="vis vis-stack"><Desktop shot={v.main} /><Desktop shot={v.second} /></div>
+      return <Suspense fallback={shots}><Atlas3dShowcase fallback={shots} /></Suspense>
+    }
   }
 }
 
@@ -331,7 +342,7 @@ export function About() {
         </section>
 
         {PARTS.map((p, i) => (<Fragment key={p.id}>
-          {p.tone === 'dark' && (
+          {p.id === 'atlas' && (
             <div className="about-banner" data-reveal>
               <p>Сделано в Кыргызстане — <strong>вместе с практикующими стоматологами</strong></p>
               <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} loading="lazy" />

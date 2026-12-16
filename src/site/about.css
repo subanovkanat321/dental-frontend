@@ -580,3 +580,69 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
 :root[data-theme=dark] .about-hero { background: none; }
 :root[data-theme=dark] .hero-tooth { opacity: .14; }
 @media (prefers-reduced-motion: reduce) { .hero-tooth { animation: none !important; } }
+
+/* ── Живой 3D-атлас (Atlas3dShowcase): светлая сцена, подписи частей едут за моделью, полоска автопоказа ── */
+.vis-3d { display: grid; gap: 14px; width: 100%; }
+.vis-3d-stage { position: relative; aspect-ratio: 4 / 3; border-radius: 26px; overflow: hidden;
+  background: radial-gradient(110% 80% at 50% 35%, #ffffff 0%, #f6f8fc 55%, #e9eef7 100%);
+  box-shadow: 0 40px 90px -40px rgba(81, 69, 232, .45), 0 18px 40px -24px rgba(10, 130, 120, .35), 0 0 0 1px rgba(16, 24, 40, .06); }
+/* Мягкое «пятно света» под моделью и медленно плывущий перелив по краю */
+.vis-3d-stage::before { content: ''; position: absolute; inset: -40%; pointer-events: none; opacity: .5;
+  background: conic-gradient(from 0deg, rgba(10, 130, 120, .14), rgba(81, 69, 232, .14), rgba(10, 130, 120, .14));
+  filter: blur(60px); animation: vis3d-swirl 18s linear infinite; }
+@keyframes vis3d-swirl { to { transform: rotate(360deg); } }
+.vis-3d.paused .vis-3d-stage::before { animation-play-state: paused; }
+.vis-3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.vis-3d-canvas:active { cursor: grabbing; }
+/* Телефон: палец листает страницу, модель крутится сама */
+@media (pointer: coarse) { .vis-3d-canvas { pointer-events: none; } .vis-3d-drag { display: none; } }
+
+/* Подписи частей: точка на модели и плашка над ней; появляются по очереди */
+.vis-3d-tags { position: absolute; inset: 0; pointer-events: none; }
+.vis-3d-tag { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.vis-3d-tag::before { content: ''; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: #fff; border: 2px solid #5145E8; box-shadow: 0 0 0 6px rgba(81, 69, 232, .18); animation: vis3d-ping 2.4s ease-out infinite; }
+.vis-3d-tag > span { position: absolute; left: 12px; bottom: 8px; white-space: nowrap; padding: 4px 10px; border-radius: 999px;
+  font-size: .78rem; font-weight: 700; color: #1b2440; background: rgba(255, 255, 255, .9); backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px -8px rgba(27, 36, 64, .35), 0 0 0 1px rgba(81, 69, 232, .14);
+  animation: vis3d-tag-in .5s calc(.6s + var(--i) * .12s) both cubic-bezier(.2, .8, .2, 1); }
+.vis-3d-tag.left > span, .vis-3d-tag.edge > span { left: auto; right: 12px; }
+.vis-3d-tag.off { opacity: 0; }
+.vis-3d-tag { transition: opacity .25s; }
+@keyframes vis3d-tag-in { from { opacity: 0; transform: translateY(6px) scale(.9); } }
+@keyframes vis3d-ping { 0% { box-shadow: 0 0 0 0 rgba(81, 69, 232, .35); } 70%, 100% { box-shadow: 0 0 0 10px rgba(81, 69, 232, 0); } }
+
+.vis-3d-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
+  color: #5b6478; font-size: .95rem; }
+.vis-3d-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(81, 69, 232, .15); border-top-color: #5145E8;
+  animation: vis3d-swirl .9s linear infinite; }
+.vis-3d-caption { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 14px; margin: 0; padding: 10px 14px;
+  border-radius: 16px; color: #1b2440; font-size: .92rem; line-height: 1.45;
+  background: rgba(255, 255, 255, .82); backdrop-filter: blur(10px); box-shadow: 0 10px 30px -18px rgba(27, 36, 64, .45);
+  animation: vis3d-caption-in .45s both cubic-bezier(.2, .8, .2, 1); }
+.vis-3d-caption strong { background: linear-gradient(120deg, #0A8278, #5145E8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes vis3d-caption-in { from { opacity: 0; transform: translateY(10px); } }
+
+.vis-3d-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vis-3d-chips button { position: relative; overflow: hidden; font: inherit; font-size: .88rem; font-weight: 600; padding: 8px 14px;
+  border-radius: 999px; cursor: pointer; color: #2b3550; background: #fff; border: 1px solid rgba(27, 36, 64, .12);
+  transition: background .2s, border-color .2s, transform .2s, box-shadow .2s; }
+.vis-3d-chips button:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -10px rgba(27, 36, 64, .35); }
+.vis-3d-chips button.on { color: #fff; border-color: transparent; background: linear-gradient(120deg, #0A8278, #5145E8);
+  box-shadow: 0 10px 24px -10px rgba(81, 69, 232, .7); }
+/* Автопоказ: полоска на кнопке — сколько осталось до следующей сцены */
+.vis-3d-chips button.timed::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+  background: rgba(255, 255, 255, .85); transform-origin: left; animation: vis3d-hold var(--hold) linear both; }
+.vis-3d.paused .vis-3d-chips button.timed::after { animation-play-state: paused; }
+@keyframes vis3d-hold { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.vis-3d-credit { margin: 0; font-size: .75rem; color: var(--about-muted, #6b7385); }
+.vis-3d-credit a { color: inherit; }
+@media (max-width: 759px) {
+  .vis-3d-stage { aspect-ratio: 1 / 1.05; border-radius: 20px; }
+  .vis-3d-caption { font-size: .86rem; left: 10px; right: 10px; bottom: 10px; }
+  .vis-3d-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 8px; }
+  .vis-3d-chips button { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vis-3d-stage::before, .vis-3d-tag::before, .vis-3d-tag > span, .vis-3d-caption { animation: none; }
+}
