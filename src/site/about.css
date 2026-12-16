@@ -556,3 +556,27 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
   .about-progress, .about-btn.with-tishka img, .about-banner img { animation: none !important; }
   .about-faq details { rotate: 0deg !important; transition: none; }
 }
+
+/* Большой мягкий зуб на фоне первого экрана (владелец 2026-12-16, «вот этот зуб на заднем фоне нравится» — скрин diagnocat;
+   рисунок свой: public/about/hero-tooth.svg). Фон героя — светлый серо-лиловый, чтобы белый зуб читался; зуб медленно
+   «дышит», а при прокрутке уходит вниз и чуть растёт (где браузер умеет анимацию от прокрутки). */
+.about-hero { background: linear-gradient(180deg, #E6E9F1 0%, #EEF0F6 45%, var(--page) 100%); }
+.hero-tooth { position: absolute; z-index: -1; left: 50%; top: 4%; width: min(1040px, 84vw); aspect-ratio: 640 / 560; translate: -50% 0;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat;
+  pointer-events: none; user-select: none; animation: tooth-breathe 9s ease-in-out infinite alternate; }
+@keyframes tooth-breathe { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-18px) rotate(1.5deg); } }
+@supports (animation-timeline: view()) {
+  .hero-tooth { animation: tooth-breathe 9s ease-in-out infinite alternate, tooth-scroll linear both; animation-timeline: auto, scroll(root);
+    animation-range: normal, 0 100vh; animation-composition: replace, add; }
+  @keyframes tooth-scroll { to { scale: 1.12; opacity: .55; } }
+}
+@media (max-width: 759px) {
+  .hero-tooth { top: 20%; width: 125vw; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .about-hero { background: none; }
+  :root:not([data-theme=light]) .hero-tooth { opacity: .14; }
+}
+:root[data-theme=dark] .about-hero { background: none; }
+:root[data-theme=dark] .hero-tooth { opacity: .14; }
+@media (prefers-reduced-motion: reduce) { .hero-tooth { animation: none !important; } }

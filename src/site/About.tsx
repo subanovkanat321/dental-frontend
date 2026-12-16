@@ -290,6 +290,7 @@ export function About() {
       <main>
         <section id="start" className="about-slide about-hero" aria-labelledby="about-title">
           <div className="hero-bg" aria-hidden="true"><i /><i /><i /></div>
+          <div className="hero-tooth" aria-hidden="true" />
           <div className="about-inner hero-grid">
             <div className="hero-copy" data-reveal>
               <p className="about-eyebrow pill"><span className="live-dot" aria-hidden="true" /> Программа для стоматологий Кыргызстана</p>
