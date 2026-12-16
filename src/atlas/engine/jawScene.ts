@@ -62,20 +62,18 @@ export function createJawScene(m: Materials, shapes: Map<string, THREE.BufferGeo
     ;(i === 0 ? upperJaw : lowerJaw).add(b.root)
   })
   const inner = bones.flatMap((b) => b.pickable.filter((o) => o.material !== m.jawBone && o.material !== m.jawBoneUpper))
-  // Цвета кости: плотная — глубже (пастель на свету выглядела игрушкой), прозрачная — светлее (иначе сквозь неё темно)
-  const BONE_COLORS = new Map([[m.jawBone, ['#4c7bd6', '#6f9cf0']], [m.jawBoneUpper, ['#8a6bd6', '#b296f2']]] as const)
+  // Кость всегда прозрачная, как на КТ (плотная фиолетовая «плита» над розовой десной смотрелась грубо, решение
+  // владельца 2026-12-16): в обычном режиме — лёгкое стекло, с «Корнями» — плотнее, и видны нерв, каналы, пазухи
   const boneLook = (show: boolean) => {
     for (const mat of [m.jawBone, m.jawBoneUpper]) {
-      mat.color.set(BONE_COLORS.get(mat)![show ? 1 : 0])
-      mat.roughness = show ? 0.55 : 0.68
-      mat.opacity = show ? 0.42 : 1
-      mat.transparent = show
-      mat.depthWrite = !show
-      // Плотной кости своё свечение не нужно: без него свет и тени дают объём (иначе — плоская «конфета»)
-      mat.emissiveIntensity = show ? 0.45 : 0.12
+      mat.color.set(mat === m.jawBone ? '#6f9cf0' : '#b296f2')
+      mat.roughness = 0.55
+      mat.opacity = show ? 0.42 : 0.2
+      mat.transparent = true
+      mat.depthWrite = false
+      mat.emissiveIntensity = show ? 0.45 : 0.3
       mat.needsUpdate = true
     }
-    // Нерв, канал и пазухи внутри кости — только с «Корнями»
     for (const o of inner) o.visible = show
   }
   boneLook(false)
