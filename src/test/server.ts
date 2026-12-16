@@ -297,7 +297,7 @@ export const server = setupServer(
   http.get('*/api/labs', () => HttpResponse.json([] satisfies Schemas['LabView'][])),
   // Вопросы пациентов (V142): по умолчанию новых нет — бейджа у «Пациентов» нет
   http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 0 } satisfies Schemas['QuestionControllerNewCount'])),
-  http.get('*/api/patient-questions/week', () => HttpResponse.json({ asked: 0, aiAnswered: 0, aiBooked: 0, night: 0 } satisfies Schemas['PatientQuestionsWeek'])),
+  http.get('*/api/patient-questions/week', () => HttpResponse.json({ asked: 0, aiAnswered: 0, aiBooked: 0, night: 0, notBooked: 0, slow: 0, lost: [] } satisfies Schemas['PatientQuestionsWeek'])),
   // Кресла (V185): по умолчанию у клиники их нет — значков и штриховки «кресло занято» нет
   http.get('*/api/chairs', () => HttpResponse.json([] satisfies Schemas['ChairOverview'][])),
   // Новый врач в «＋ Добавить сотрудника» по умолчанию получает новое кресло: создать и назначить

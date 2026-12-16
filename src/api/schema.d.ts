@@ -21420,6 +21420,15 @@ export interface components {
             aiAvailable: boolean;
             botAi: boolean;
         };
+        PatientQuestionsLost: {
+            /** Format: int64 */
+            questionId: number;
+            name?: string;
+            /** @enum {string} */
+            channel: "TELEGRAM" | "WHATSAPP";
+            /** Format: date-time */
+            askedAt: string;
+        };
         PatientQuestionsWeek: {
             /** Format: int32 */
             asked: number;
@@ -21429,6 +21438,11 @@ export interface components {
             aiBooked: number;
             /** Format: int32 */
             night: number;
+            /** Format: int32 */
+            notBooked: number;
+            /** Format: int32 */
+            slow: number;
+            lost: components["schemas"]["PatientQuestionsLost"][];
         };
         QuestionControllerNewCount: {
             /** Format: int32 */

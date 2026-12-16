@@ -51104,6 +51104,26 @@
         },
         "required" : [ "ai", "aiAvailable", "botAi" ]
       },
+      "PatientQuestionsLost" : {
+        "properties" : {
+          "questionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "TELEGRAM", "WHATSAPP" ]
+          },
+          "askedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "askedAt", "channel", "questionId" ]
+      },
       "PatientQuestionsWeek" : {
         "properties" : {
           "asked" : {
@@ -51121,9 +51141,23 @@
           "night" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "notBooked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "slow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lost" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientQuestionsLost"
+            }
           }
         },
-        "required" : [ "aiAnswered", "aiBooked", "asked", "night" ]
+        "required" : [ "aiAnswered", "aiBooked", "asked", "lost", "night", "notBooked", "slow" ]
       },
       "QuestionControllerNewCount" : {
         "properties" : {

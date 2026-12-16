@@ -134,13 +134,13 @@ test('ИИ-администратор бота: «🤖 Ответил ИИ» с 
       const done = new URL(request.url).searchParams.get('done') === 'true'
       return HttpResponse.json({ questions: questions.filter((q) => (q.status !== 'NEW') === done), ai: true, aiAvailable: true, botAi: true } satisfies Schemas['QuestionControllerQuestionList'])
     }),
-    http.get('*/api/patient-questions/week', () => HttpResponse.json({ asked: 12, aiAnswered: 7, aiBooked: 2, night: 4 } satisfies Schemas['PatientQuestionsWeek'])),
+    http.get('*/api/patient-questions/week', () => HttpResponse.json({ asked: 12, aiAnswered: 7, aiBooked: 2, night: 4, notBooked: 1, slow: 2, lost: [{ questionId: 7, name: 'Айбек Вымышленный', channel: 'TELEGRAM', askedAt: '2026-11-03T04:00:00Z' }] } satisfies Schemas['PatientQuestionsWeek'])),
     http.get('*/api/patient-questions/:id', ({ params }) => HttpResponse.json(questions.find((q) => q.id === Number(params.id)))),
   )
   renderApp()
   await userEvent.click(await findSub(/Вопросы/))
   // Сводка за 7 дней одной строкой — сколько ИИ снял с регистратуры
-  expect(await screen.findByLabelText('Вопросы за 7 дней')).toHaveTextContent('За 7 дней: 12 вопросов · ИИ ответил сам на 7 · записал 2 · ночью (21–09) 4')
+  expect(await screen.findByLabelText('Вопросы за 7 дней')).toHaveTextContent('За 7 дней: 12 вопросов · ИИ ответил сам на 7 · записал 2 · ночью (21–09) 4 · ждали ответа больше часа: 2')
   // Пояснение про ИИ — не абзацем над списком, а в «?» полосы вкладок
   await userEvent.click(await screen.findByRole('button', { name: 'Подсказка: Вопросы' }))
   expect(screen.getByRole('note', { name: 'Подсказка: Вопросы' })).toHaveTextContent(/сначала отвечает ИИ-помощник/)
@@ -164,6 +164,15 @@ test('ИИ-администратор бота: «🤖 Ответил ИИ» с 
   expect(answer).toHaveTextContent('🤖 Ответил ИИ')
   expect(answer).toHaveTextContent('Мы на Киевской, 1.')
   expect(within(panel).queryByLabelText('Ответ пациенту')).not.toBeInTheDocument()
+
+  // Отчёт руководителю: «Написали и не записались» — список, имя открывает последний вопрос человека
+  await userEvent.click(within(panel).getByRole('button', { name: 'Закрыть' }))
+  await userEvent.click(screen.getByText(/Написали и не записались/))
+  const lost = screen.getByRole('list', { name: 'Написали и не записались' })
+  expect(lost).toHaveTextContent('Telegram')
+  await userEvent.click(within(lost).getByRole('button', { name: 'Айбек Вымышленный' }))
+  panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
+  expect(await within(panel).findByRole('region', { name: 'Ответ ИИ' })).toHaveTextContent('Мы на Киевской, 1.')
 })
 
 test('ИИ недоступен — бот ответил по шаблону: «🤖 Автоответ по шаблону» в «Отвеченных»', async () => {

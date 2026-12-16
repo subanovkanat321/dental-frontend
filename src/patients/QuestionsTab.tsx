@@ -68,9 +68,11 @@ function aiShort(q: Question): string {
 /**
  * Сводка за 7 дней одной тихой строкой (ИИ-админ, п.6): «За 7 дней: 12 вопросов · ИИ ответил сам на 7 · записал 2 ·
  * ночью 4». Ночь — 21:00–09:00, как в утренней сводке: видно, что заявки не теряются, пока регистратура спит.
+ * Отчёт руководителю (бэклог 2026-12-16): «ждали ответа больше часа» — дневные вопросы, где нужен был человек;
+ * «написали и не записались» — раскрывается списком, нажатие открывает последний вопрос человека.
  * Писем не было — строки нет.
  */
-function WeekLine() {
+function WeekLine({ onOpen }: { onOpen: (id: number) => void }) {
   const week = useQuery({
     queryKey: ['patient-questions', 'week'],
     queryFn: () => unwrap(api.GET('/api/patient-questions/week')),
@@ -81,7 +83,29 @@ function WeekLine() {
   if (w.aiAnswered) parts.push(`ИИ ответил сам на ${w.aiAnswered}`)
   if (w.aiBooked) parts.push(`записал ${w.aiBooked}`)
   if (w.night) parts.push(`ночью (21–09) ${w.night}`)
-  return <p className="hint small num q-week" aria-label="Вопросы за 7 дней">💬 {parts.join(' · ')}</p>
+  if (w.slow) parts.push(`ждали ответа больше часа: ${w.slow}`)
+  const lost = w.lost
+  return (
+    <>
+      <p className="hint small num q-week" aria-label="Вопросы за 7 дней">💬 {parts.join(' · ')}</p>
+      {Boolean(w.notBooked) && (
+        <details className="cb-more q-lost">
+          <summary>Написали и не записались: <span className="num">{w.notBooked}</span></summary>
+          <ul className="q-lost-list" aria-label="Написали и не записались">
+            {lost.map((l) => (
+              <li key={l.questionId}>
+                <button type="button" className="link" onClick={() => onOpen(l.questionId)}>
+                  {l.name ?? 'Нет в базе клиники'}
+                </button>
+                <span className="hint small"> · {l.channel === 'WHATSAPP' ? 'WhatsApp' : 'Telegram'} · {shortDate(l.askedAt, true)}</span>
+              </li>
+            ))}
+          </ul>
+          {w.notBooked > lost.length && <p className="hint small">Показаны последние {lost.length}.</p>}
+        </details>
+      )}
+    </>
+  )
 }
 
 /**
@@ -100,7 +124,7 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
           ))}
         </div>
       </HeadTools>
-      <WeekLine />
+      <WeekLine onOpen={onOpen} />
       {list.isPending && <Loading />}
       {list.error && <p className="error">{list.error.message}</p>}
       {list.isSuccess && list.data.botAi && (
