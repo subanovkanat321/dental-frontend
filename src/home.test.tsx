@@ -30,7 +30,7 @@ test('tish.kg без входа — главная для пациентов: п
   await waitFor(() => expect(document.title).toBe('Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке'))
   // Шапка: «Для клиник» (глава для клиник ниже на этой же странице) и «Вход для клиник» (тот же вход, что /login)
   const nav = screen.getByRole('navigation', { name: 'Главное меню' })
-  expect(within(nav).getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '#for-clinics')
+  expect(within(nav).getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '/about')
   expect(within(nav).getByRole('link', { name: /Вход для клиник/ })).toHaveAttribute('href', '/login')
   // Карточки клиник из /web/clinics
   const cards = await screen.findAllByRole('article')
@@ -93,6 +93,7 @@ test('глава «Для клиник»: «Регистрация клиник�
   expect(within(intro).getByRole('link', { name: 'Регистрация клиники' })).toHaveAttribute('href', '/start?from=home')
   expect(await within(intro).findByRole('link', { name: 'Посмотреть демо' })).toHaveAttribute('href', '/demo')
   expect(within(intro).getByRole('link', { name: /Тур по Tish/ })).toHaveAttribute('href', '/tour')
+  expect(within(intro).getByRole('link', { name: 'Всё о Tish — подробно →' })).toHaveAttribute('href', '/about')
   // Снимки — с размерами (без сдвига вёрстки) и ленивые
   for (const img of within(intro).getAllByRole('img')) {
     expect(img).toHaveAttribute('loading', 'lazy')

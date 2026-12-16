@@ -75,6 +75,8 @@ export interface AtlasEngine {
    * tools/learn-art). null — обратно к виду атласа. В CRM не вызывается.
    */
   setCustom(make: ((m: Materials) => CustomScene) | null): void
+  /** Остановить или продолжить отрисовку (витрина на сайте: блок ушёл с экрана — не тратим батарею). */
+  setRunning(on: boolean): void
   dispose(): void
 }
 
@@ -126,6 +128,8 @@ export interface EngineOptions {
   transparent?: boolean
   /** Студийная обработка: true — всегда, false — никогда; по умолчанию — если устройство не слабое. */
   studio?: boolean
+  /** Витрина на сайте: модель медленно вращается сама (до первого касания), без приближения и сдвига — колесо мыши листает страницу. */
+  showcase?: boolean
 }
 
 export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks, opts: EngineOptions = {}): AtlasEngine {
@@ -167,6 +171,14 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   controls.rotateSpeed = 0.7
   // Колесо и тачпад приближают плавнее (по умолчанию 1 — один жест тачпада и модель во весь экран)
   controls.zoomSpeed = 0.4
+  if (opts.showcase) {
+    controls.autoRotate = true
+    controls.autoRotateSpeed = 1.1
+    controls.enableZoom = false
+    controls.enablePan = false
+    // Посетитель взял модель сам — больше не крутим за него
+    controls.addEventListener('start', () => { controls.autoRotate = false })
+  }
 
   // Свет как на фото в клинике: мягкий ключевой сверху-спереди с тенями, заполняющий с другой стороны
   // (тени не чёрные), холодный контровой сзади — отделяет край зуба от тёмного фона
@@ -787,6 +799,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
         customStart = now()
       } else void run(showView(view))
       busy(0.5)
+    },
+    setRunning(on) {
+      if (!disposed) renderer.setAnimationLoop(on ? frame : null)
     },
     dispose() {
       disposed = true

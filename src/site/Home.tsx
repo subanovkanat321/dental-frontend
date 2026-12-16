@@ -209,7 +209,7 @@ export function Home() {
             <span>Tish</span>
           </a>
           <nav className="home-nav" aria-label={t.nav}>
-            <a className="home-btn home-nav-link" href="#for-clinics">{t.forClinics}</a>
+            <a className="home-btn home-nav-link" href="/about">{t.forClinics}</a>
             {/* Instagram Tish прямо в шапке (владелец 2026-12-09), значок без подписи — подпись в подвале */}
             <a className="home-insta" href={TISH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
               aria-label={`Tish в Instagram ${TISH_INSTAGRAM_NAME}`} title={TISH_INSTAGRAM_NAME}><InstagramIcon /></a>
@@ -221,7 +221,7 @@ export function Home() {
             <HomeLang lang={lang} onChange={setLang} />
             {/* «Регистрация клиники» — в шапке на любом экране (2026-12-11, владелец: «добавь ещё что-то заметнее, типа
                 регистрация»): рамка цвета действия, не заливка — первый экран остаётся пациентам, залита только их «Найти».
-                На телефоне коротко «Регистрация» вместо «Для клиник»: глава для клиник — по «Что умеет Tish ↓» под поиском */}
+                «Для клиник» → /about (владелец 2026-12-16: с главной туда было не попасть). На телефоне коротко «Регистрация» вместо «Для клиник»: глава для клиник — по «Что умеет Tish ↓» под поиском */}
             <a className="home-btn home-join" href={homeSignupLink('header')} aria-label={t.connect}>
               <span className="home-join-wide">{t.connect}</span><span className="home-join-narrow" aria-hidden="true">{t.connectShort}</span>
             </a>
@@ -316,7 +316,7 @@ export function Home() {
 
         {/* Плашка со скосом и Тишкой (как на /about) — перед главой «Для клиник» */}
         <div className="home-wrap home-banner-wrap reveal">
-          <a className="home-banner" href="#for-clinics">
+          <a className="home-banner" href="/about">
             <span>{t.banner[0]}<strong>{t.banner[1]}</strong>{t.banner[2]}</span>
             <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} loading="lazy" />
           </a>

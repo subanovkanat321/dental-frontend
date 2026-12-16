@@ -198,3 +198,6 @@
 .hc-results-city, .hc-results-facts { color: var(--hint); font-size: .95rem; }
 .hc-results-facts { flex: 1 1 100%; }
 .hc-results-how { margin: 14px 0 0; color: var(--hint); font-size: .9rem; max-width: 720px; }
+/* «Всё о Tish — подробно →»: ссылка на /about рядом с туром */
+.hc-about { align-self: center; padding: 4px 8px; color: var(--accent-ink) !important; font-weight: 700; text-decoration: none; }
+.hc-about:hover { text-decoration: underline; }

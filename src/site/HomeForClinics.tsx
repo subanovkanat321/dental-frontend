@@ -44,7 +44,7 @@ const JOB_SHOTS: Record<JobId, { desktop?: Shot; phones: Shot[] }> = {
 }
 
 type Texts = {
-  eyebrow: string; title: ReactNode; lead: string; facts: string[]; demo: string; tour: string; tourSmall: string
+  eyebrow: string; title: ReactNode; lead: string; facts: string[]; demo: string; tour: string; tourSmall: string; about: string
   heroAlt: [string, string]
   jobsTitle: string; jobsLead: string; jobs: Job[]
   howTitle: string; how: [string, string][]; helpNote: string
@@ -62,7 +62,7 @@ const TEXTS: Record<Lang, Texts> = {
     title: <>Программа для стоматологии, <span className="hc-hl">которая работает за вас</span></>,
     lead: 'Запись, расписание, медкарта, касса, склад и лаборатория — в одном приложении. Пациенты записываются сами, Tish сам напоминает о приёме. С телефона и компьютера, без установки.',
     facts: ['Бесплатно — без пробного срока и оплаты', 'Клиника готова за 5 минут', 'На русском и кыргызском'],
-    demo: 'Посмотреть демо', tour: 'Тур по Tish', tourSmall: '2 минуты, 9 шагов',
+    demo: 'Посмотреть демо', tour: 'Тур по Tish', tourSmall: '2 минуты, 9 шагов', about: 'Всё о Tish — подробно →',
     heroAlt: ['Расписание клиники на компьютере: день врачей, следующий пациент и «Требует внимания»', 'Свой день врача в телефоне'],
     jobsTitle: 'Всё, что нужно клинике, — в одном месте',
     jobsLead: 'Выберите задачу — покажем, как это выглядит в Tish. На снимках — вымышленная клиника.',
@@ -128,7 +128,7 @@ const TEXTS: Record<Lang, Texts> = {
     title: <>Стоматология үчүн программа — <span className="hc-hl">сиз үчүн иштейт</span></>,
     lead: 'Жазылуу, жадыбал, медкарта, касса, кампа жана лаборатория — бир тиркемеде. Бейтаптар өздөрү жазылат, Tish кабыл алууну өзү эскертет. Телефондон жана компьютерден, орнотуусуз.',
     facts: ['Акысыз — сыноо мөөнөтү жана төлөм жок', 'Клиника 5 мүнөттө даяр', 'Орусча жана кыргызча'],
-    demo: 'Демону көрүү', tour: 'Tish боюнча тур', tourSmall: '2 мүнөт, 9 кадам',
+    demo: 'Демону көрүү', tour: 'Tish боюнча тур', tourSmall: '2 мүнөт, 9 кадам', about: 'Tish жөнүндө толук →',
     heroAlt: ['Компьютердеги клиниканын жадыбалы: дарыгерлердин күнү жана кийинки бейтап', 'Дарыгердин телефондогу күнү'],
     jobsTitle: 'Клиникага керектүүнүн баары — бир жерде',
     jobsLead: 'Тапшырманы тандаңыз — Tish’те кандай көрүнөрүн көрсөтөбүз. Сүрөттөрдө — ойдон чыгарылган клиника.',
@@ -222,6 +222,8 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
             {demo && <a className="home-btn hc-big" href={DEMO_PATH}>{t.demo}</a>}
             <a className="hc-tour" href="/tour"><span className="hc-tour-ico" aria-hidden="true"><PlayIcon /></span>
               <span>{t.tour}<small>{t.tourSmall}</small></span></a>
+            {/* Страница /about — главный рассказ для клиник; раньше с главной туда вела только ссылка в подвале */}
+            <a className="hc-about" href="/about">{t.about}</a>
           </div>
         </div>
         <div className="hc-intro-vis">

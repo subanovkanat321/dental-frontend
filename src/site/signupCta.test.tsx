@@ -25,7 +25,7 @@ test('главная: «Регистрация клиники» в шапке (f
   expect(signup).toHaveAttribute('href', '/start?from=header')
   expect(signup).not.toHaveClass('home-btn-primary')
   // «Для клиник» и «Вход» — на месте
-  expect(nav.getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '#for-clinics')
+  expect(nav.getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '/about')
   expect(nav.getByRole('link', { name: /Вход/ })).toHaveAttribute('href', '/login')
   // Залита на первом экране только «Найти» пациента
   expect(screen.getByRole('button', { name: 'Найти' })).toHaveClass('home-btn-primary')
