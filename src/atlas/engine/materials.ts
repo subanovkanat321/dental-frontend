@@ -109,7 +109,7 @@ function trabecularTexture(): THREE.Texture {
  * луч идёт по касательной, — плотнее и светлее. Так видна форма кости, а корни и нерв сквозь неё не теряются.
  * Действует только на прозрачную кость: у непрозрачной альфа не учитывается.
  */
-function xray(mat: THREE.MeshPhysicalMaterial) {
+export function xray(mat: THREE.MeshPhysicalMaterial) {
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       float xrayEdge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);

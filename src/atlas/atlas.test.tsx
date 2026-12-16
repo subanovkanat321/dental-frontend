@@ -28,7 +28,8 @@ vi.mock('./engine/engine', () => ({
     engine.cb = cb
     engine.api = {
       setView: vi.fn(), setMode: vi.fn(), setCariesStage: vi.fn(), setPart: vi.fn(), setTooth: vi.fn(), setWisdom: vi.fn(),
-      setRoots: vi.fn(), setBite: vi.fn(), setClosed: vi.fn(), setAnchors: vi.fn(), replay: vi.fn(), resetView: vi.fn(), setCameraPose: vi.fn(), setCustom: vi.fn(), dispose: vi.fn(),
+      setRoots: vi.fn(),
+    setAnatomy: vi.fn(), setBite: vi.fn(), setClosed: vi.fn(), setAnchors: vi.fn(), replay: vi.fn(), resetView: vi.fn(), setCameraPose: vi.fn(), setCustom: vi.fn(), dispose: vi.fn(),
       setArch: vi.fn(), setOrtho: vi.fn(), stepTo: vi.fn(), setXray: vi.fn(),
     }
     return engine.api
@@ -306,6 +307,20 @@ describe('<Atlas />', () => {
     choose('Что ставим', 'Элайнеры (каппы)')
     expect(api.setOrtho).toHaveBeenLastCalledWith('aligners')
     expect(document.querySelector('.atlas-step')).toHaveTextContent(BRACES_STEPS.aligners[0]!.ru)
+  })
+
+  it('«Модель»: анатомия по умолчанию, «Схема» — прежние модели; выбор запоминается', async () => {
+    localStorage.removeItem('tish.atlas.anatomy')
+    const first = render(<Atlas initialView="braces" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    expect(engine.api!.setAnatomy).toHaveBeenLastCalledWith(true)
+    choose('Модель', 'Схема')
+    expect(engine.api!.setAnatomy).toHaveBeenLastCalledWith(false)
+    first.unmount()
+    render(<Atlas initialView="jaw" />)
+    await waitForSlow(() => expect(screen.getByRole('button', { name: 'Модель: Схема' })).toBeInTheDocument())
+    expect(screen.queryByText(/BodyParts3D/)).toBeNull()
+    localStorage.removeItem('tish.atlas.anatomy')
   })
 
   describe('телефон', () => {

@@ -337,6 +337,10 @@ const UI_RU = {
   typical: 'Схема типовая',
   // Атрибуция по лицензии CC BY-SA (models/CREDITS.md): кости и зубы «Челюсти» — из BodyParts3D
   credit: 'Анатомия: BodyParts3D © DBCLS',
+  // Модель: настоящая анатомия или прежняя схема (обе остаются, владелец 2026-12-16)
+  model: 'Модель',
+  anatomy: 'Анатомия',
+  schema: 'Схема',
 }
 export const UI: Record<Lang, Record<keyof typeof UI_RU, string>> = {
   ru: UI_RU,
@@ -368,6 +372,9 @@ export const UI: Record<Lang, Record<keyof typeof UI_RU, string>> = {
     lang: 'Русский',
     langShort: 'RU',
     credit: 'Анатомия: BodyParts3D © DBCLS',
+    model: 'Модель',
+    anatomy: 'Анатомия',
+    schema: 'Схема',
     arch: 'Бардык тиштер импланттарда',
     archShort: 'Импланттар',
     braces: 'Брекеттер жана элайнерлер',

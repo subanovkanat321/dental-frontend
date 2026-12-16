@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { AtlasMode, AtlasView, PartId, WisdomPosition } from '../content'
 import { ALL_FDI } from '../fdi'
 import type { BiteType } from '../geometry/bite'
+import { toothTip } from '../geometry/jawModel'
 import { loadRealJaw, realToothTip } from '../geometry/realJaw'
 import { CUT_X, type ToothGroup } from '../geometry/toothModel'
 import type { MeshData } from '../geometry/mesher'
@@ -12,9 +13,11 @@ import type { GeometryRequest, GeometryResponse } from '../geometry/worker'
 import type { ArchId } from '../geometry/archModel'
 import type { OrthoId } from '../geometry/orthoModel'
 import { createArchScene, type ArchScene } from './archScene'
+import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } from './jawScene'
 import { createBracesScene, type BracesScene } from './bracesScene'
-import { createWisdomScene, type WisdomScene } from './jawScene'
+import { createRealBracesScene, type RealBracesScene } from './realBracesScene'
 import { createRealJawScene, type RealJawScene } from './realJawScene'
+import { createRealWisdomScene, type RealWisdomScene } from './realWisdomScene'
 import { createMaterials, type Materials } from './materials'
 import { createPost } from './post'
 import { createToothScene, TIMELINE } from './toothScene'
@@ -44,6 +47,8 @@ export interface AtlasEngine {
   setTooth(fdi: number | null): void
   setWisdom(pos: WisdomPosition): void
   setRoots(show: boolean): void
+  /** Модель: настоящая анатомия (BodyParts3D) или прежняя схема; сцена перестраивается. */
+  setAnatomy(on: boolean): void
   /** Вид прикуса на «Челюсти» (переход плавный). */
   setBite(bite: BiteType): void
   /** Сомкнуть (true) или раскрыть челюсти — плавно; без анимаций в системе — сразу. */
@@ -104,8 +109,8 @@ const MIN_ZOOM = 0.85
 /** Насколько стартовая камера дальше точки, куда смотрит. */
 const startDistance = (c: (typeof CAMERAS)[AtlasView]) => Math.hypot(c.pos[0] - c.target[0], c.pos[1] - c.target[1], c.pos[2] - c.target[2])
 
-/** Вершины всех зубов челюсти — точки меток для подгонки камеры. */
-const JAW_TIPS = ALL_FDI.map(realToothTip)
+/** Вершины всех зубов челюсти — точки меток для подгонки камеры (анатомия и схема). */
+const JAW_TIPS = { real: ALL_FDI.map(realToothTip), schema: ALL_FDI.map(toothTip) }
 
 /** Меш сцены «зуб» → часть атласа (нажали на ткань — открыли её описание). */
 const MESH_PART: Record<string, PartId> = {
@@ -215,10 +220,12 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
 
   const tooth = createToothScene(materials, load)
   scene.add(tooth.root)
-  let jaw: RealJawScene | null = null
-  let wisdom: WisdomScene | null = null
+  let jaw: RealJawScene | JawScene | null = null
+  let wisdom: RealWisdomScene | WisdomScene | null = null
   let arch: ArchScene | null = null
-  let braces: BracesScene | null = null
+  let braces: RealBracesScene | BracesScene | null = null
+  /** Настоящая анатомия (BodyParts3D) или прежняя схема — выбор в атласе («Модель»). */
+  let anatomy = true
   let archId: ArchId = 'all4-lower'
   let orthoId: OrthoId = 'braces'
   let jawShapes: Promise<Map<string, THREE.BufferGeometry>> | null = null
@@ -244,21 +251,23 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   const run = (p: Promise<unknown>) => p.catch((e: unknown) => { if (!disposed) cb.onError(e instanceof Error ? e.message : String(e)) })
 
   /**
-   * Сколько ширины холста по краям закрывают легенда (слева) и описание (справа) — они поверх
-   * холста. Модель по центру, поэтому важен больший из краёв. На телефоне легенды нет, а описание
-   * внизу — 0: там модель и так подобрана (fov 42), отодвигать не надо.
+   * Сколько ширины холста закрывают легенда (слева) и описание (справа) — они поверх холста. Центр кадра
+   * сдвигаем в свободную часть между ними (2026-12-16, владелец: «столько пространства и маленькая челюсть
+   * посередине»): модель вписывается во всю свободную ширину, а не в полосу между двумя одинаковыми полями.
+   * На телефоне легенды нет, а описание внизу — 0.
    */
-  function sideCover(): number {
+  function sideCovers(): { left: number; right: number } {
     const stage = canvas.parentElement
-    if (!stage) return 0
+    const out = { left: 0, right: 0 }
+    if (!stage) return out
     const s = stage.getBoundingClientRect()
-    let cover = 0
     for (const el of stage.querySelectorAll<HTMLElement>('.atlas-legend, .atlas-info')) {
       const r = el.getBoundingClientRect()
       if (!r.width || r.top > s.top + s.height / 2) continue
-      cover = Math.max(cover, r.left - s.left < s.width / 2 ? r.right - s.left : s.right - r.left)
+      if (r.left - s.left < s.width / 2) out.left = Math.max(out.left, r.right - s.left)
+      else out.right = Math.max(out.right, s.right - r.left)
     }
-    return cover
+    return out
   }
 
   /**
@@ -281,7 +290,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   let shift = 0
   function applyShift(w: number, h: number) {
     shift = Math.round(bottomCover() / 2)
-    if (shift > 0) camera.setViewOffset(w, h, 0, shift, w, h)
+    const side = sideCovers()
+    const shiftX = Math.round((side.right - side.left) / 2)
+    if (shift > 0 || shiftX !== 0) camera.setViewOffset(w, h, shiftX, shift, w, h)
     else camera.clearViewOffset()
   }
 
@@ -366,7 +377,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     basis.y.crossVectors(basis.z, basis.x)
     const pts = model.map((p) => ({ p, label: false }))
     // Челюсть: метка — у выбранного зуба; берём вершины всех зубов, чтобы выбор зуба не двигал камеру
-    for (const a of v === 'jaw' ? JAW_TIPS : anchors) pts.push({ p: new THREE.Vector3(...a), label: true })
+    for (const a of v === 'jaw' ? JAW_TIPS[anatomy ? 'real' : 'schema'] : anchors) pts.push({ p: new THREE.Vector3(...a), label: true })
     // Центр: середина размаха точек в плоскости экрана (метки сбоку тоже учтены)
     const center = box.setFromPoints(model).getCenter(new THREE.Vector3())
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
@@ -377,7 +388,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     }
     const target = center.clone().addScaledVector(basis.x, (x0 + x1) / 2).addScaledVector(basis.y, (y0 + y1) / 2)
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
-    const halfW = width / 2 - sideCover()
+    const side = sideCovers()
+    const halfW = (width - side.left - side.right) / 2
     const halfH = (height - bottomCover()) / 2
     let d = 0
     for (const { p, label } of pts) {
@@ -484,31 +496,32 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     }
     if ((v === 'jaw' && !jaw) || (v === 'wisdom' && !wisdom) || (v === 'arch' && !arch) || (v === 'braces' && !braces)) {
       cb.onLoading(true)
-      // «Челюсть» — настоящая анатомия (jaw.glb); остальным видам — процедурные формы из воркера
-      const real = v === 'jaw' ? await loadRealJaw() : null
-      const g = v === 'jaw' ? null : await shapes()
+      // «Анатомия»: настоящие кости и зубы (jaw.glb); «Импланты» берут из модели кость, коронки протеза — из воркера
+      const realView = anatomy
+      const real = realView ? await loadRealJaw() : null
+      const g = realView && v !== 'arch' ? null : await shapes()
       if (disposed) return
-      if (v === 'jaw' && !jaw && real) {
-        jaw = createRealJawScene(materials, real)
+      if (v === 'jaw' && !jaw && (real || g)) {
+        jaw = real ? createRealJawScene(materials, real) : createJawScene(materials, g!)
         jaw.select(tooth_fdi)
         jaw.setRoots(roots)
         jaw.setBite(bite, now(), false)
         jaw.setClosed(closed, now(), false)
         scene.add(jaw.root)
       }
-      if (v === 'wisdom' && !wisdom && g) {
-        wisdom = createWisdomScene(materials, g)
+      if (v === 'wisdom' && !wisdom && (real || g)) {
+        wisdom = real ? createRealWisdomScene(materials, real) : createWisdomScene(materials, g!)
         wisdom.setPosition(wisdomPos, -10)
         scene.add(wisdom.root)
       }
       if (v === 'arch' && !arch && g) {
-        arch = createArchScene(materials, g)
+        arch = createArchScene(materials, g, real)
         arch.setPlan(archId, now())
         arch.setXray(xrayForced)
         scene.add(arch.root)
       }
-      if (v === 'braces' && !braces && g) {
-        braces = createBracesScene(materials, g)
+      if (v === 'braces' && !braces && (real || g)) {
+        braces = real ? createRealBracesScene(materials, real) : createBracesScene(materials, g!)
         braces.setPlan(orthoId, now())
         scene.add(braces.root)
       }
@@ -641,7 +654,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const w = canvas.clientWidth, h = canvas.clientHeight
     // Челюсть: метка выбранного зуба едет вместе с нижней челюстью (смыкание, вид прикуса)
     // Метки кости и нерва на нижней челюсти — тоже с ней
-    const tip = view === 'jaw' && tooth_fdi != null ? realToothTip(tooth_fdi) : null
+    const tip = view === 'jaw' && tooth_fdi != null ? (anatomy ? realToothTip : toothTip)(tooth_fdi) : null
     const live = view === 'jaw' && jaw && !custom
       ? anchors.map((a) => (tip && a[0] === tip[0] && a[1] === tip[1] && a[2] === tip[2] ? jaw!.labelPoint(tooth_fdi!) : jaw!.livePoint(a)))
       : anchors
@@ -688,6 +701,17 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       wisdom?.setPosition(pos, now())
       if (view === 'wisdom') refit()
       busy(1.2)
+    },
+    setAnatomy(on) {
+      if (on === anatomy) return
+      anatomy = on
+      // Сцены другого варианта строятся заново при показе (материалы и формы — общие, их не трогаем)
+      for (const s of [jaw, braces, wisdom, arch]) { if (s) { scene.remove(s.root); s.dispose() } }
+      jaw = null
+      braces = null
+      wisdom = null
+      arch = null
+      if (view !== 'tooth') void run(showView(view))
     },
     setRoots(show) {
       roots = show

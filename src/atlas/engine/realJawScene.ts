@@ -4,6 +4,7 @@ import { ALL_FDI, fdiToIndex, isUpper } from '../fdi'
 import { anteriorShift, BITE_POSES, ease, HINGE, lerpPose, lowerMotion, lowerPoint, poseOf, upperSideShift, type BiteType, type JawPose } from '../geometry/bite'
 import { REAL_JAW_NERVE, REAL_JAW_SINUS, realTooth, type RealMesh } from '../geometry/realJaw'
 import type { Materials } from './materials'
+import { cropBy, realGeometry, realToothGeometry, taperedTube } from './realParts'
 import { cloneSurface } from './surface'
 
 /**
@@ -22,22 +23,15 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   lowerJaw.matrixAutoUpdate = false
   root.add(upperJaw, lowerJaw)
   const geos: THREE.BufferGeometry[] = []
-  const geometry = (mesh: RealMesh) => {
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(mesh.positions.slice(), 3))
-    g.setAttribute('normal', new THREE.BufferAttribute(mesh.normals.slice(), 3))
-    g.setIndex(new THREE.BufferAttribute(mesh.indices, 1))
-    g.computeBoundingSphere()
-    geos.push(g)
-    return g
-  }
+  const geometry = (mesh: RealMesh) => { const g = realGeometry(mesh); geos.push(g); return g }
 
   // ---------- зубы ----------
   const toothMat = cloneSurface(m.toothJaw)
   const highlight = cloneSurface(m.toothJaw)
   highlight.color.set('#62d8cb')
   highlight.emissive.set('#0e8a80')
-  const canalMat = new THREE.MeshStandardMaterial({ color: '#ff2d4f', emissive: '#d0103a', emissiveIntensity: 0.9, roughness: 0.45 })
+  // Каналы — ярко-красные и заметные, как на 3D по КТ (владелец: «каналы красными, как в Diagnocat»)
+  const canalMat = new THREE.MeshStandardMaterial({ color: '#ff1f45', emissive: '#ff0a35', emissiveIntensity: 1.25, roughness: 0.35 })
   const teeth: THREE.Mesh[] = []
   const canals: THREE.Mesh[] = []
   /** Места зубов: группа (её двигают виды прикуса), шейка и верхний ли. */
@@ -45,17 +39,9 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   for (const fdi of ALL_FDI) {
     const t = realTooth(fdi)
     if (!t) continue
-    const src = meshes.get(`t${t.copy?.from ?? fdi}`)
-    if (!src) continue
-    const geo = geometry(src)
-    if (t.copy) {
-      // «Восьмёрка»: копия «семёрки» — масштаб вокруг шейки «семёрки» и сдвиг назад
-      const seven = realTooth(t.copy.from)!
-      geo.translate(-seven.neck[0], -seven.neck[1], -seven.neck[2])
-      geo.scale(t.copy.scale, t.copy.scale, t.copy.scale)
-      geo.translate(seven.neck[0] + t.copy.offset[0], seven.neck[1] + t.copy.offset[1], seven.neck[2] + t.copy.offset[2])
-    }
-    colorTooth(geo, t.neck, t.axis, t.crownH)
+    const geo = realToothGeometry(fdi, meshes)
+    if (!geo) continue
+    geos.push(geo)
     const mesh = new THREE.Mesh(geo, toothMat)
     mesh.castShadow = true
     mesh.receiveShadow = true
@@ -66,11 +52,11 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
     for (const line of t.canals) {
       if (line.length < 2) continue
       const curve = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(...p)), false, 'centripetal')
-      const tube = new THREE.Mesh(taperedTube(curve, 0.032, 0.012), canalMat)
+      const tube = new THREE.Mesh(taperedTube(curve, 0.055, 0.022), canalMat)
       geos.push(tube.geometry)
       tube.visible = false
       tube.raycast = () => {}
-      tube.renderOrder = 2
+      tube.renderOrder = 5
       group.add(tube)
       canals.push(tube)
     }
@@ -80,7 +66,11 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   }
 
   // ---------- кости, нерв, пазухи ----------
-  const maxilla = new THREE.Mesh(geometry(meshes.get('maxilla')!), m.jawBoneUpper)
+  // Верхняя челюсть — до пазухи: лобные отростки к носу вытягивали кадр вверх, и зубы выходили мелкими
+  const maxillaFull = geometry(meshes.get('maxilla')!)
+  const maxillaGeo = cropBy(maxillaFull, (_x, y) => y < 4.75)
+  geos.push(maxillaGeo)
+  const maxilla = new THREE.Mesh(maxillaGeo, m.jawBoneUpper)
   const mandible = new THREE.Mesh(geometry(meshes.get('mandible')!), m.jawBone)
   for (const b of [maxilla, mandible]) {
     b.userData.part = 'jawbone'
@@ -126,7 +116,9 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       mat.needsUpdate = true
     }
     toothMat.transparent = ct
-    toothMat.opacity = ct ? 0.6 : 1
+    toothMat.opacity = ct ? 0.5 : 1
+    // В КТ зубы не пишут глубину: красные каналы рисуются поверх эмали изнутри зуба, ярко
+    toothMat.depthWrite = !ct
     toothMat.needsUpdate = true
     for (const c of canals) c.visible = ct
     for (const o of inner) o.visible = ct
@@ -266,47 +258,4 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   }
 }
 
-/** Цвет зуба по вершинам: эмаль коронки (слоновая кость, край резца голубоватый) и цемент корня (теплее, темнее). */
-function colorTooth(geo: THREE.BufferGeometry, neck: readonly number[], axis: readonly number[], crownH: number) {
-  const p = geo.getAttribute('position') as THREE.BufferAttribute
-  const colors = new Float32Array(p.count * 3)
-  const ao = new Float32Array(p.count).fill(1)
-  const lin = (c: number) => Math.pow(c, 2.2)
-  for (let i = 0; i < p.count; i++) {
-    const h = (p.getX(i) - neck[0]!) * axis[0]! + (p.getY(i) - neck[1]!) * axis[1]! + (p.getZ(i) - neck[2]!) * axis[2]!
-    const enamel = Math.min(1, Math.max(0, (h + 0.03) / 0.06))
-    const t = Math.min(1, Math.max(0, h / crownH))
-    let r = 0.94, g = 0.925, b = 0.875
-    const nk = 1 - Math.min(1, t / 0.32)
-    r += (0.92 - r) * nk; g += (0.86 - g) * nk; b += (0.74 - b) * nk
-    const edge = Math.max(0, (t - 0.8) / 0.2) * 0.5
-    r += (0.8 - r) * edge; g += (0.83 - g) * edge; b += (0.88 - b) * edge
-    const depth = Math.min(1, Math.max(0, -h / 1.6))
-    const cr = 0.86 - 0.08 * depth, cg = 0.75 - 0.08 * depth, cb = 0.56 - 0.06 * depth
-    colors[i * 3] = lin(cr + (r - cr) * enamel)
-    colors[i * 3 + 1] = lin(cg + (g - cg) * enamel)
-    colors[i * 3 + 2] = lin(cb + (b - cb) * enamel)
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  geo.setAttribute('ao', new THREE.BufferAttribute(ao, 1))
-}
-
-/** Трубка канала, сужающаяся к верхушке. */
-function taperedTube(curve: THREE.Curve<THREE.Vector3>, r0: number, r1: number): THREE.BufferGeometry {
-  const geo = new THREE.TubeGeometry(curve, 24, 1, 8, false)
-  const p = geo.getAttribute('position') as THREE.BufferAttribute
-  const seg = 24, radial = 8
-  const c = new THREE.Vector3()
-  for (let i = 0; i <= seg; i++) {
-    const u = i / seg
-    curve.getPointAt(u, c)
-    const r = r0 + (r1 - r0) * u
-    for (let j = 0; j <= radial; j++) {
-      const k = i * (radial + 1) + j
-      p.setXYZ(k, c.x + (p.getX(k) - c.x) * r, c.y + (p.getY(k) - c.y) * r, c.z + (p.getZ(k) - c.z) * r)
-    }
-  }
-  geo.computeVertexNormals()
-  return geo
-}
 export type RealJawScene = ReturnType<typeof createRealJawScene>

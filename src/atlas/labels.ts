@@ -1,8 +1,9 @@
 import { CARIES_STAGES, numberedLabels, PARTS, UI, WISDOM, type AtlasMode, type AtlasView, type Lang, type PartId, type WisdomPosition } from './content'
 import { fdiToIndex, toothTitle } from './fdi'
-import { wisdomNerveAnchor } from './geometry/boneModel'
-import { wisdomAnchor } from './geometry/jawModel'
+import { jawBoneAnchors, wisdomNerveAnchor } from './geometry/boneModel'
+import { toothTip, wisdomAnchor } from './geometry/jawModel'
 import { realJawAnchors, realToothTip } from './geometry/realJaw'
+import { realWisdomAnchors } from './geometry/realWisdom'
 import { ARCH_PLANS, archSinus, canalPolyline, type ArchId } from './geometry/archModel'
 
 /** Метка на экране: номер, часть (для подписи) и точка в 3D. */
@@ -27,7 +28,7 @@ const SHORT: Record<'jawbone' | 'nerve' | 'sinus' | 'bone' | 'gum', Record<Lang,
  * Метки текущего вида: на разрезе — части по номерам, на челюсти — номер зуба (и с «Корни и нерв» — нерв,
  * кость, пазуха; номер зуба всегда первый), у мудрости — 38, 47, кость, десна и нерв.
  */
-export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null, wisdom: WisdomPosition, lang: Lang, roots = false, arch: ArchId = 'all4-lower'): ShownLabel[] {
+export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null, wisdom: WisdomPosition, lang: Lang, roots = false, arch: ArchId = 'all4-lower', anatomy = true): ShownLabel[] {
   if (view === 'braces') return []
   if (view === 'arch') {
     // «Импланты»: что обходят импланты — нерв у выхода из кости (снизу) или пазуха (сверху), слева у пациента
@@ -40,12 +41,21 @@ export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null
   }
   if (view === 'tooth') return numberedLabels(mode).map((l) => ({ key: `${mode}-${l.part}`, n: l.n, part: l.part, at: l.at }))
   if (view === 'jaw') {
-    const out: ShownLabel[] = fdi != null && fdiToIndex(fdi) != null ? [{ key: `fdi-${fdi}`, n: fdi, title: toothTitle(fdi, lang), at: realToothTip(fdi) }] : []
+    const out: ShownLabel[] = fdi != null && fdiToIndex(fdi) != null ? [{ key: `fdi-${fdi}`, n: fdi, title: toothTitle(fdi, lang), at: (anatomy ? realToothTip : toothTip)(fdi) }] : []
     if (roots) {
-      const a = realJawAnchors()
+      const a = anatomy ? realJawAnchors() : jawBoneAnchors()
       for (const part of ['nerve', 'jawbone', 'sinus'] as const) out.push({ key: `j${part}`, n: SHORT[part][lang], part, at: a[part] })
     }
     return out
+  }
+  if (anatomy) {
+    const a = realWisdomAnchors(wisdom)
+    return [
+      { key: 'w38', n: 38, title: toothTitle(38, lang), at: a.w38 },
+      { key: 'w37', n: 37, title: toothTitle(37, lang), at: a.w37 },
+      { key: 'wbone', n: SHORT.bone[lang], part: 'bone', at: a.bone },
+      { key: 'wnerve', n: SHORT.nerve[lang], part: 'nerve', at: a.nerve },
+    ]
   }
   return [
     { key: 'w38', n: 38, title: toothTitle(38, lang), at: wisdomAnchor(wisdom) },

@@ -7,8 +7,10 @@ import { archFrame, boneSection } from '../geometry/boneModel'
 import { shapeOf, toothPlacement, toothArc } from '../geometry/jawModel'
 import { createLowerBone, createUpperBone } from './boneScene'
 import { gumGeometry } from './jawScene'
+import type { RealMesh } from '../geometry/realJaw'
 import type { Materials } from './materials'
 import { createPlayer, progressOf, type Player } from './player'
+import { realArchBone } from './realArchBone'
 import { applySurface, cloneSurface } from './surface'
 
 /**
@@ -21,7 +23,8 @@ import { applySurface, cloneSurface } from './surface'
 /** Сколько секунд «въезжает» каждый шаг (первый — беззубая челюсть — просто показ). */
 const STEP_SECONDS = 2.2
 
-export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGeometry>) {
+/** real — настоящая кость (BodyParts3D, «Модель: анатомия»); без неё — кость атласа (схема). */
+export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGeometry>, real: Map<string, RealMesh> | null = null) {
   const root = new THREE.Group()
   const geos: THREE.BufferGeometry[] = []
   const mats: THREE.Material[] = []
@@ -47,6 +50,14 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
   const crownOf = (name: string) => {
     let g = crowns.get(name)
     if (!g) { g = keep(cropAbove(shapes.get(name)!, 0.1)); crowns.set(name, g) }
+    return g
+  }
+
+  /** Настоящая кость верхней и нижней челюсти — строится один раз (подгонка под дугу — доли секунды). */
+  const realBones = new Map<boolean, THREE.BufferGeometry>()
+  const realBone = (upper: boolean) => {
+    let g = realBones.get(upper)
+    if (!g) { g = keep(realArchBone(real!, upper)); realBones.set(upper, g) }
     return g
   }
 
@@ -101,8 +112,16 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
       else if (mesh.material === m.nerve) mesh.material = nerveMat
       // Маленькие пазухи «Челюсти» прячем — у этой сцены своя, крупнее (archSinus)
       else if (mesh.material === m.sinus) mesh.visible = false
+      // Анатомия: кость атласа прячем, вместо неё — настоящая (канал с нервом остаются)
+      if (real && mesh.material === boneMat) mesh.visible = false
     })
     content.add(bone.root)
+    if (real) {
+      const rb = new THREE.Mesh(realBone(p.upper), boneMat)
+      rb.renderOrder = 2
+      rb.receiveShadow = true
+      content.add(rb)
+    }
     if (p.upper) {
       const sph = lg(new THREE.SphereGeometry(1, 32, 20))
       const shapesOf: [ReturnType<typeof archSinus>, THREE.Material][] = [[archSinus(), sinusMat], ...(p.id === 'zygoma' ? [[archZygoma(), zygomaMat] as [ReturnType<typeof archSinus>, THREE.Material]] : [])]
