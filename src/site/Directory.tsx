@@ -31,7 +31,7 @@ import '@fontsource/golos-text/latin-700.css'
 
 const TEXTS = {
   ru: {
-    title: 'Запись к стоматологу', tagline: 'Выберите клинику или врача и запишитесь в Telegram за минуту — бот напомнит о приёме 😊',
+    title: 'Запись к стоматологу', tagline: 'Выберите клинику или врача и запишитесь за минуту — на сайте или в Telegram. Бот напомнит о приёме 😊',
     search: 'Клиника, врач, адрес или услуга', cities: 'Город', allCities: 'Все города', showAll: 'Показать все клиники', book: 'Записаться в Telegram', bookWeb: 'Без Telegram — записаться на сайте', bookSite: 'Записаться на сайте клиники', more: 'Врачи, услуги и цены', site: 'Сайт клиники: врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
     clinic: 'Стоматология', nothing: 'Ничего не нашлось — попробуйте другое слово.', empty: 'Клиники скоро появятся здесь.',
     forClinics: 'Для клиник', about: 'О Tish', back: 'Назад', login: 'Вход для клиники', join: OFFER_I18N.ru.full,
@@ -48,7 +48,7 @@ const TEXTS = {
     prices: 'Цены на услуги', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
   ky: {
-    title: 'Тиш дарыгерине жазылуу', tagline: 'Клиниканы же дарыгерди тандап, Telegram аркылуу бир мүнөттө жазылыңыз — бот эскертет 😊',
+    title: 'Тиш дарыгерине жазылуу', tagline: 'Клиниканы же дарыгерди тандап, бир мүнөттө жазылыңыз — сайтта же Telegram аркылуу. Бот эскертет 😊',
     search: 'Клиника, дарыгер, дарек же кызмат', cities: 'Шаар', allCities: 'Бардык шаарлар', showAll: 'Бардык клиникаларды көрсөтүү', book: 'Telegram аркылуу жазылуу', bookWeb: 'Telegram’сыз — сайтта жазылуу', bookSite: 'Клиниканын сайтында жазылуу', more: 'Дарыгерлер, кызматтар жана баалар', site: 'Клиниканын сайты: дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
     clinic: 'Стоматология', nothing: 'Эч нерсе табылган жок — башка сөз менен издеңиз.', empty: 'Клиникалар жакында ушул жерде болот.',
     forClinics: 'Клиникалар үчүн', about: 'Tish жөнүндө', back: 'Артка', login: 'Клиника үчүн кирүү', join: OFFER_I18N.ky.full,
@@ -66,7 +66,7 @@ const TEXTS = {
     prices: 'Кызматтардын баалары', pricesFor: (what: string, where: string) => `Цены на ${what}${where ? ` ${where}` : ''}`,
   },
   en: {
-    title: 'Book a dentist', tagline: 'Choose a clinic or a dentist and book in Telegram in a minute — the bot will remind you of your visit 😊',
+    title: 'Book a dentist', tagline: 'Choose a clinic or a dentist and book in a minute — on the site or in Telegram. The bot will remind you 😊',
     search: 'Clinic, dentist, address or service', cities: 'City', allCities: 'All cities', showAll: 'Show all clinics', book: 'Book in Telegram', bookWeb: 'No Telegram — book on the site', bookSite: 'Book on the clinic’s site', more: 'Dentists, services and prices', site: 'Clinic site: dentists, services and prices', map: 'On the map', doctors: 'Dentists',
     clinic: 'Dental clinic', nothing: 'Nothing found — try another word.', empty: 'Clinics will appear here soon.',
     forClinics: 'For clinics', about: 'About Tish', back: 'Back', login: 'Clinic login', join: OFFER_I18N.en.full,

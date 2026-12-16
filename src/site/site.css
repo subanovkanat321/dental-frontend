@@ -659,3 +659,20 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
     @keyframes tl-rise { from { opacity: 0; transform: translateY(24px) scale(.98); } }
   }
 }
+/* Каталог и цены в стиле tish-look: крупнее заголовок, карточки услуг с подъёмом и ценой переливом */
+.site-page.tish-look .dir-hero h1 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.tish-look .prices-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 10px; margin: 8px 0 18px; padding: 26px 24px;
+  border-radius: 24px; background: linear-gradient(150deg, color-mix(in srgb, #fff 92%, var(--tl-a)), color-mix(in srgb, #fff 88%, var(--tl-b)));
+  border: 1px solid color-mix(in srgb, var(--tl-b) 14%, transparent); }
+.tish-look .prices-hero::after { content: ''; position: absolute; z-index: -1; right: -4%; top: -30%; width: min(360px, 60%); aspect-ratio: 640 / 560;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .5; }
+:root[data-theme=dark] .tish-look .prices-hero { background: var(--card); }
+:root[data-theme=dark] .tish-look .prices-hero::after { opacity: .1; }
+.site-page.tish-look .prices-hero h1 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+.tish-look .price-topic { padding: 18px; border-radius: 18px; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.tish-look .price-topic:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tl-b) 35%, transparent);
+  box-shadow: 0 20px 40px -26px color-mix(in srgb, var(--tl-b) 60%, transparent); }
+.tish-look .price-topic b.num { background: var(--tl-grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 1.1em; }
+.tish-look .price-topics > li { list-style: none; }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .tish-look .price-topics > li { animation: tl-rise both cubic-bezier(.2, .8, .2, 1); animation-timeline: view(); animation-range: entry 0% entry 60%; } } }

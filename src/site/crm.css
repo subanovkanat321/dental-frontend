@@ -41,3 +41,4 @@
 .crm-shot img { display: block; width: 100%; height: auto; border-radius: 18px; }
 @media (min-width: 900px) { .crm-atlas { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); padding: 36px; } }
 @media (prefers-reduced-motion: reduce) { .crm-hero::before, .crm-phone { animation: none; } }
+@media (max-width: 600px) { .crm-hero .site-ctas .btn, .tish-look .tl-band .site-ctas .btn { flex: 1 1 100%; } }

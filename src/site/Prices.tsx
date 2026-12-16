@@ -44,8 +44,10 @@ function PriceIndex() {
     <main className="site-page wide prices-page tish-look">
       <SiteHeader />
       <Crumbs />
-      <h1>Цены на стоматологию</h1>
-      <p className="hint">Цены «от» из прайсов клиник в Tish — обновляются сами. Выберите услугу, сравните клиники и запишитесь онлайн.</p>
+      <div className="prices-hero">
+        <h1>Цены на <span className="tl-grad">стоматологию</span></h1>
+        <p className="hint">Цены «от» из прайсов клиник в Tish — обновляются сами. Выберите услугу, сравните клиники и запишитесь онлайн.</p>
+      </div>
       {topics === null ? <Loading className="site-message" text="Загрузка…" /> : topics === 'error' ? (
         <p className="site-message">Не удалось загрузить цены — обновите страницу через минуту.</p>
       ) : !topics.length ? <p className="site-message">Цены скоро появятся. <a href="/clinics">Все клиники</a></p> : (
@@ -55,6 +57,8 @@ function PriceIndex() {
               <a className="site-card price-topic" href={t.url}>
                 <strong>{t.title}</strong>
                 <span className="hint">от <b className="num">{som(t.minSom)}</b> сом · {clinicsText(t.count)}</span>
+                {/* Середина цен по клиникам (медиана) — честнее, чем одно «от» */}
+                {t.spread.count > 2 && t.spread.medianSom > t.minSom && <span className="hint small">обычно ≈ {som(t.spread.medianSom)} сом</span>}
               </a>
             </li>
           ))}
