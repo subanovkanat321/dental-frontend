@@ -143,7 +143,7 @@ export function NextPatient({ date, today, all, doctorName, onOpen, empty }: {
   const done = all.filter((a) => a.status === 'DONE').length
   const meta = (a: Appointment) => [doctorName?.(a.doctorId), a.serviceName ? serviceLabel(a) : ''].filter(Boolean).join(' · ')
   return (
-    <section className="ds-block">
+    <section className="ds-block ds-hero">
       <h2 className="ds-title">{isToday ? 'Следующий пациент' : 'Первый приём'}</h2>
       {current.map((a) => (
         <button key={a.id} type="button" className="ds-next now" onClick={() => onOpen(a)}>

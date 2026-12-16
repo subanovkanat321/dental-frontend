@@ -1,0 +1,171 @@
+/*
+ * UI v3 — проба нового дизайна приложения в стиле сайта /about (DESIGN.md → «UI v3», 2026-12-16).
+ * Только под классом `ui-v3` на <html> (lib/uiVersion.ts: `?ui=v3` или «Оформление → Новый дизайн (проба)»),
+ * поверх UI v2; без класса файл ничего не меняет. Только CRM — правила привязаны к `.shell`.
+ *
+ * Идея: тот же спокойный пульт, но «живее» — второй цвет градиента уходит из бирюзового в индиго (как на сайте),
+ * фон с мягкими цветными отсветами, карточки с тонкой цветной рамкой и глубокой мягкой тенью, короткие появления.
+ * Цвет программы клиники (data-accent) сохраняется: градиент всегда начинается с её --accent.
+ * Работа не замедляется: анимации ≤ 300 мс, без размытия под карточками (дорого на слабых телефонах),
+ * при prefers-reduced-motion — без движения.
+ */
+
+/* ── Токены ──────────────────────────────────────────────────────────────────────────────────────── */
+/* Второй цвет главной кнопки — индиго (белый текст: на #4F46D8 — 6,8:1; тёмная тема — тёмный текст на #8C82FF — 5,3:1).
+   На --accent-deep уже держатся все градиенты v2 (кнопки, переключатели, кружок ассистента) — они перекрашиваются сами */
+:root.ui-v3 {
+  --accent-deep: #4F46D8;
+  --v3-a: var(--accent);
+  --v3-b: #5145E8;
+  --v3-grad: linear-gradient(120deg, var(--accent) 0%, var(--accent-deep) 100%);
+  --v3-glow: color-mix(in srgb, var(--v3-b) 55%, transparent);
+  --v3-line: color-mix(in srgb, var(--v3-b) 10%, var(--separator));
+  --v3-shadow: 0 1px 2px rgba(15, 42, 48, .05), 0 18px 38px -26px color-mix(in srgb, var(--v3-b) 50%, rgba(15, 42, 48, .5));
+  --v3-aura-a: color-mix(in srgb, var(--v3-a) 12%, transparent);
+  --v3-aura-b: color-mix(in srgb, var(--v3-b) 10%, transparent);
+}
+:root.ui-v3[data-theme=dark] { --accent-deep: #8C82FF; --v3-b: #8C82FF; --v3-aura-a: color-mix(in srgb, var(--v3-a) 10%, transparent);
+  --v3-aura-b: color-mix(in srgb, var(--v3-b) 9%, transparent); --v3-shadow: 0 18px 38px -26px rgba(0, 0, 0, .8); }
+@media (prefers-color-scheme: dark) {
+  :root.ui-v3:not([data-theme]) { --accent-deep: #8C82FF; --v3-b: #8C82FF; --v3-shadow: 0 18px 38px -26px rgba(0, 0, 0, .8); }
+}
+
+/* ── Фон: мягкие отсветы бирюзы и индиго за всеми разделами (один слой, не двигается) ───────────── */
+.ui-v3 .shell::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vw 50vh at 100% 0%, var(--v3-aura-b), transparent 70%),
+    radial-gradient(55vw 55vh at 0% 100%, var(--v3-aura-a), transparent 70%),
+    radial-gradient(40vw 40vh at 55% 45%, color-mix(in srgb, var(--v3-b) 4%, transparent), transparent 70%);
+}
+.ui-v3 .shell { isolation: isolate; }
+
+/* ── Карточки: тонкая цветная рамка и глубокая мягкая тень ─────────────────────────────────────────── */
+.ui-v3 .shell :is(.card-block, .calm-list, .day-summary .ds-block, .grid-wrap, .day-list .row:not(.free, .pause)) {
+  box-shadow: 0 0 0 1px var(--v3-line), var(--v3-shadow);
+}
+.ui-v3 .shell .day-list .row.doc:not(.free, .pause) { box-shadow: inset 4px 0 0 var(--doc), 0 0 0 1px var(--v3-line), var(--v3-shadow); }
+.ui-v3 .shell .day-list .row.next { box-shadow: 0 0 0 2px color-mix(in srgb, var(--v3-b) 35%, var(--accent-soft)), var(--v3-shadow); }
+.ui-v3 .shell .day-list .row.active { box-shadow: inset 0 0 0 2px var(--accent), var(--v3-shadow); }
+
+/* ── Главные кнопки и «пилюли»: градиент бирюза → индиго и цветное свечение ───────────────────────── */
+.ui-v3 .shell :is(.btn.primary, .segments button[aria-pressed=true]) {
+  background: var(--v3-grad); border-color: transparent;
+}
+.ui-v3 .shell .btn.primary { box-shadow: 0 12px 26px -14px var(--v3-glow); transition: transform .15s ease-out, box-shadow .15s ease-out, filter .15s; }
+.ui-v3 .shell .btn.primary:hover { transform: translateY(-1px); filter: saturate(1.12); box-shadow: 0 16px 30px -14px var(--v3-glow); }
+.ui-v3 .shell .btn.primary:active { transform: translateY(0) scale(.98); }
+/* Кружок ассистента Tish и плавающая кнопка — тот же градиент, свечение мягко «дышит» */
+.ui-v3 .shell :is(.help-fab.assist-fab, .nav.ask-tab .ask-orb) { background: var(--v3-grad); }
+.ui-v3 .help-fab.assist-fab { box-shadow: 0 14px 30px -12px var(--v3-glow); }
+
+/* ── Меню: открытый раздел — светлая градиентная «таблетка» с цветной полоской ────────────────────── */
+@media (min-width: 761px) {
+  .ui-v3 .sidebar { background: color-mix(in srgb, var(--v2-card) 88%, transparent); box-shadow: 1px 0 0 var(--v3-line); }
+  .ui-v3 .sidebar .nav.active, .ui-v3 .nav-item.sub-active > .nav-row > .nav.active {
+    position: relative;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--v3-a) 13%, var(--v2-card)), color-mix(in srgb, var(--v3-b) 9%, var(--v2-card)));
+  }
+  .ui-v3 .sidebar .nav.active::before {
+    content: ''; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--v3-grad);
+  }
+  .ui-v3 .sidebar .nav > .icon { box-shadow: 0 6px 14px -8px var(--tile, var(--accent)); }
+}
+@media (max-width: 760px) {
+  /* Нижнее меню — та же плавающая «таблетка», открытый раздел — градиентная подложка */
+  .ui-v3 .sidebar { box-shadow: 0 0 0 1px var(--v3-line), 0 18px 40px -18px color-mix(in srgb, var(--v3-b) 45%, rgba(15, 42, 48, .5)); }
+  .ui-v3 .sidebar .nav.active, .ui-v3 .nav-item.sub-active > .nav-row > .nav.active {
+    background: linear-gradient(120deg, color-mix(in srgb, var(--v3-a) 15%, var(--v2-card)), color-mix(in srgb, var(--v3-b) 12%, var(--v2-card)));
+  }
+  .ui-v3 .nav.ask-tab .ask-orb { box-shadow: 0 0 0 6px var(--v2-page), 0 12px 26px -8px var(--v3-glow); }
+}
+
+/* ── Заголовки разделов и числа сводки — градиентом ──────────────────────────────────────────────── */
+.ui-v3 .shell :is(.ds-counts dd, .total) {
+  background: var(--v3-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.ui-v3 .shell .ds-counts div { background: linear-gradient(140deg, color-mix(in srgb, var(--v3-a) 7%, var(--sunken)), color-mix(in srgb, var(--v3-b) 7%, var(--sunken))); }
+
+/* Линия «сейчас» — с мягким свечением */
+.ui-v3 .grid-now { box-shadow: 0 0 10px 1px color-mix(in srgb, var(--now) 45%, transparent); }
+
+/* ── Движение: раздел и записи появляются, карточки отзываются на наведение ───────────────────────── */
+@keyframes v3-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes v3-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes v3-breathe { 0%, 100% { box-shadow: 0 14px 30px -12px var(--v3-glow); } 50% { box-shadow: 0 18px 38px -10px var(--v3-glow); } }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-v3 .shell .section { animation: v3-fade .22s ease-out backwards; }
+  .ui-v3 .shell :is(.day-list > .row, .day-list > li, .day-summary > .ds-block, .card-block) { animation: v3-in .28s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .ui-v3 .shell .day-list > :nth-child(2) { animation-delay: 30ms; }
+  .ui-v3 .shell .day-list > :nth-child(3) { animation-delay: 60ms; }
+  .ui-v3 .shell .day-list > :nth-child(4) { animation-delay: 90ms; }
+  .ui-v3 .shell .day-list > :nth-child(5) { animation-delay: 120ms; }
+  .ui-v3 .shell .day-list > :nth-child(n+6) { animation-delay: 150ms; }
+  .ui-v3 .shell .day-summary > :nth-child(3) { animation-delay: 40ms; }
+  .ui-v3 .shell .day-summary > :nth-child(4) { animation-delay: 80ms; }
+  .ui-v3 .shell .day-summary > :nth-child(n+5) { animation-delay: 120ms; }
+  .ui-v3 .help-fab.assist-fab { animation: v3-breathe 4s ease-in-out infinite; }
+  @media (hover: hover) {
+    .ui-v3 .shell :is(.day-list .row:not(.free, .pause), .calm-list > li) { transition: transform .15s ease-out, box-shadow .15s ease-out; }
+    .ui-v3 .shell .day-list .row:not(.free, .pause):hover { transform: translateY(-1px); }
+  }
+}
+
+/* ── Смелее (владелец: «чтобы тоже так круто было», как /about) ───────────────────────────────────── */
+/* Фон — отсветы заметнее */
+:root.ui-v3 { --v3-aura-a: color-mix(in srgb, var(--v3-a) 18%, transparent); --v3-aura-b: color-mix(in srgb, var(--v3-b) 16%, transparent); }
+
+/* «Следующий пациент» — главная карточка дня: залита градиентом, как баннеры сайта, с силуэтом зуба */
+.ui-v3 .shell .ds-block.ds-hero {
+  position: relative; overflow: hidden; isolation: isolate; color: var(--accent-text);
+  background: var(--v3-grad); box-shadow: 0 22px 44px -24px var(--v3-glow);
+}
+.ui-v3 .shell .ds-block.ds-hero::after {
+  content: ''; position: absolute; z-index: -1; right: -18%; bottom: -30%; width: 70%; aspect-ratio: 640 / 560;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .16; pointer-events: none;
+}
+.ui-v3 .shell .ds-hero .ds-title { color: inherit; }
+.ui-v3 .shell .ds-hero :is(.ds-next, .ds-counts div) {
+  background: color-mix(in srgb, var(--accent-text) 16%, transparent); color: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-text) 22%, transparent);
+}
+.ui-v3 .shell .ds-hero .ds-next:hover { filter: none; background: color-mix(in srgb, var(--accent-text) 24%, transparent); }
+.ui-v3 .shell .ds-hero :is(.ds-next-meta, .ds-next-state, .hint, .ds-counts dt) { color: inherit; opacity: .88; }
+.ui-v3 .shell .ds-hero .ds-counts dd { background: none; color: inherit; font-size: 1.45rem; }
+.ui-v3 .shell .ds-hero .ds-next:focus-visible { outline-color: var(--accent-text); }
+.ui-v3 .shell .ds-hero .empty-state, .ui-v3 .shell .ds-hero .empty-state * { color: inherit; }
+
+/* Дата над расписанием — градиентным текстом, как заголовки сайта */
+.ui-v3 .shell .day-title h1 .day-title-pick {
+  background: var(--v3-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.ui-v3 .shell .day-title h1 .day-title-pick .caret { color: var(--accent-deep); -webkit-text-fill-color: var(--accent-deep); }
+
+/* Компьютер: открытый раздел меню — залит градиентом, значок — белой плиткой */
+@media (min-width: 761px) {
+  .ui-v3 .sidebar .nav.active, .ui-v3 .nav-item.sub-active > .nav-row > .nav.active {
+    background: var(--v3-grad); color: var(--accent-text); box-shadow: 0 12px 24px -14px var(--v3-glow);
+  }
+  .ui-v3 .sidebar .nav.active::before { content: none; }
+  .ui-v3 .sidebar .nav.active > .icon { background: color-mix(in srgb, var(--accent-text) 22%, transparent); box-shadow: none; color: var(--accent-text) !important; }
+  .ui-v3 .sidebar .nav.active .nav-badge { box-shadow: 0 0 0 2px var(--accent-text); }
+  .ui-v3 .sidebar .nav-item:has(> .nav-row > .nav.active) .nav-chev { color: var(--accent-ink); }
+}
+/* Числа в залитой карточке — белым (перебивает градиентный текст чисел выше), кнопки «развернуть/закрыть» — тоже */
+.ui-v3 .shell .day-summary .ds-hero .ds-counts dd { background: none; color: var(--accent-text); -webkit-text-fill-color: var(--accent-text); }
+.ui-v3 .shell .day-summary:has(> .ds-hero:first-of-type) > :is(.ds-expand, .ds-close) { color: var(--accent-text); }
+
+/* Шапка раздела, прилипающая к верху: пока не прилипла — прозрачная (видны отсветы фона, без полосы),
+   прилипла — полупрозрачная с размытием, как стекло (один элемент — размытие недорогое) */
+@media (min-width: 761px) {
+  .ui-v3 .toolbar.sticky-head { background: transparent; }
+  .ui-v3 .toolbar.sticky-head.stuck { background: color-mix(in srgb, var(--v2-page) 78%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
+}
+/* «Касса» — главная плитка итогов — градиентом; «Расход» и «Касса минус расходы» сохраняют цвет смысла */
+.ui-v3 .shell .methods.cash-flow > div:first-child { background: var(--v3-grad); box-shadow: 0 16px 32px -20px var(--v3-glow); }
+/* Вкладки раздела (прилипают всегда) — стекло: отсветы фона видны, текст под ними размыт */
+@media (min-width: 761px) {
+  .ui-v3 .shell .sub-tabs.sub-tabs-wrap { background: color-mix(in srgb, var(--v2-page) 45%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); }
+}

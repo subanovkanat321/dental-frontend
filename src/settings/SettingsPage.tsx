@@ -5,6 +5,7 @@ import type { AccountTab } from '../account/AccountPage'
 import { logout, logoutEverywhere, type Schemas } from '../api/client'
 import type { ClinicTab } from '../clinic/ClinicPage'
 import { festiveHidden, setFestiveHidden } from '../lib/season'
+import { isUiV3, setUiV3 } from '../lib/uiVersion'
 import { backFromMine, itemOf, setSettingsTabInHash, settingsTabInHash } from '../lib/route'
 import { ask, notify } from '../lib/confirm'
 import { telegram } from '../lib/telegram'
@@ -314,11 +315,21 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
   const [size, setSize] = useState(textSize)
   const [sound, setSound] = useState(splashSound)
   const [festive, setFestive] = useState(() => !festiveHidden())
+  const [v3, setV3] = useState(isUiV3)
   const [wa, setWa] = useState<WaApp>(getWaApp)
   const [visitLayout, setVisitLayoutState] = useVisitLayout()
   return (
     <div className="settings appearance-page">
       <SubHeader title={title} onBack={onBack}><span className="head-note">Сохраняется на этом устройстве</span></SubHeader>
+      {/* Проба нового дизайна в стиле сайта /about (2026-12-16, lib/uiVersion.ts): только на этом устройстве */}
+      <section className="settings-group" aria-label="Новый дизайн">
+        <h2>Новый дизайн</h2>
+        <div className="card-block">
+          <label className="check"><input type="checkbox" checked={v3} onChange={(e) => { setUiV3(e.target.checked); setV3(e.target.checked) }} />
+            Попробовать новый дизайн Tish</label>
+          <p className="hint small">Ярче и живее, как наш сайт: градиентные кнопки, мягкие отсветы. Работа та же — меняется только вид. Только на этом устройстве, выключить можно здесь же.</p>
+        </div>
+      </section>
       <section className="settings-group" aria-label="Тема">
         <h2>Тема</h2>
         <div className="card-block">
