@@ -16,8 +16,9 @@ const OFFLINE = 'Не получилось отправить — проверь
  * собираем — для этого заявка и WhatsApp. Переписка — только в памяти страницы (не в localStorage).
  *
  * @param raised поднять над «липкими» кнопками страницы (на /about на телефоне)
+ * @param mascot вместо пилюли — Тишка в кружке, что покачивается (на /about, по мотивам живого помощника diagnocat)
  */
-export function AskTish({ raised = false }: { raised?: boolean }) {
+export function AskTish({ raised = false, mascot = false }: { raised?: boolean; mascot?: boolean }) {
   const [open, setOpen] = useState(false)
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
@@ -57,10 +58,11 @@ export function AskTish({ raised = false }: { raised?: boolean }) {
 
   const join = turns.some((t) => t.reply.join)
   return (
-    <div className={`ask-tish${open ? ' open' : ''}${raised ? ' raised' : ''}`}>
+    <div className={`ask-tish${open ? ' open' : ''}${raised ? ' raised' : ''}${mascot ? ' mascot' : ''}`}>
       {open && (
         <section className="ask-tish-panel" role="dialog" aria-label="Вопрос о Tish">
           <header className="ask-tish-head">
+            {mascot && <img className="ask-tish-face" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={44} height={42} />}
             <strong>Вопрос о Tish</strong>
             <button type="button" className="ask-tish-close" aria-label="Закрыть" onClick={() => setOpen(false)}>×</button>
           </header>
@@ -95,9 +97,16 @@ export function AskTish({ raised = false }: { raised?: boolean }) {
           <p className="ask-tish-note">Не пишите сюда телефоны и данные пациентов.</p>
         </section>
       )}
-      <button type="button" className="ask-tish-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? 'Закрыть' : '💬 Вопрос о Tish?'}
-      </button>
+      {mascot && !open ? (
+        <button type="button" className="ask-tish-btn ask-tish-mascot" aria-expanded={false} aria-label="Вопрос о Tish?" onClick={() => setOpen(true)}>
+          <span className="ask-tish-bubble" aria-hidden="true">Есть вопрос?</span>
+          <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={30} height={45} />
+        </button>
+      ) : (
+        <button type="button" className="ask-tish-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Закрыть' : '💬 Вопрос о Tish?'}
+        </button>
+      )}
     </div>
   )
 }

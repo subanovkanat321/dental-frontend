@@ -434,3 +434,125 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) .chat-scene { background: linear-gradient(180deg, #12302F, #0D2426); }
 }
+
+/* ==========================================================================================================
+ * Цвет и «штучки» для телефона (владелец 2026-12-16, по своему видео diagnocat с телефона).
+ * Цвет: бирюза Tish осталась, к ней добавлен второй — индиго-фиолетовый; кнопки, выделенные слова, цифры и финал —
+ * переливом бирюза → индиго. Только страница /about (CRM не трогаем). Приёмы с видео: шапка-«карточка», полоска
+ * прокрутки, Тишка-помощник, плашка со скосом, цифры листаются пальцем, шаги складываются стопкой, вопросы — наклонные
+ * «пузыри», каналы — цветные плитки, Тишка в финальной кнопке.
+ * ========================================================================================================== */
+.about {
+  --brand-a: #0A8278; --brand-b: #5145E8; --brand-c: #9A5CF5;
+  --grad: linear-gradient(120deg, var(--brand-a), var(--brand-b));
+  --grad-text: linear-gradient(100deg, #0E9E90 0%, #4F55EA 55%, #9A5CF5 100%);
+  --glow-b: color-mix(in srgb, #6D5CF6 32%, transparent); --glow-c: color-mix(in srgb, #F07AC0 22%, transparent);
+  --deep: #0D0B2E;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .about { --grad-text: linear-gradient(100deg, #3CD6C4, #8F8BFF 60%, #C29BFF); }
+}
+:root[data-theme=dark] .about { --grad-text: linear-gradient(100deg, #3CD6C4, #8F8BFF 60%, #C29BFF); }
+
+/* Выделенные слова и цифры — переливом */
+.about-hl, .stat-num { background: var(--grad-text); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: var(--brand-b); }
+.about-final .about-hl { background: linear-gradient(100deg, #A6F0E6, #E2D8FF); -webkit-background-clip: text; background-clip: text; }
+.scroll-words .w.lit.acc { color: var(--brand-b); }
+.about-part.tone-dark .about-hl { background: linear-gradient(100deg, #7FE3D6, #B3A8FF); -webkit-background-clip: text; background-clip: text; }
+
+/* Главная кнопка — перелив, при наведении «светится» */
+.about-btn.primary { background: var(--grad); border-color: transparent; box-shadow: 0 6px 20px color-mix(in srgb, var(--brand-b) 28%, transparent);
+  transition: box-shadow .2s, translate .2s; }
+.about-btn.primary:hover { background: var(--grad); border-color: transparent; translate: 0 -1px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--brand-b) 38%, transparent); }
+.about-steps .num { background: var(--grad); }
+.live-dot { background: var(--brand-b); }
+
+/* Тёмная полоса — ночное индиго с бирюзовым и фиолетовым свечением */
+.about-part.tone-dark { background: radial-gradient(ellipse 55% 60% at 75% 40%, color-mix(in srgb, var(--brand-b) 38%, var(--deep)), transparent 70%),
+  radial-gradient(ellipse 45% 50% at 15% 80%, color-mix(in srgb, var(--brand-a) 34%, var(--deep)), transparent 70%), var(--deep); }
+
+/* Финал — перелив бирюза → индиго → фиолетовый */
+.about-final { background: linear-gradient(140deg, #0A6F67, #3B3FC9 58%, #7A45E0); }
+.final-bg i:nth-child(2) { background: color-mix(in srgb, #C29BFF 40%, transparent); }
+.about-final .about-btn.primary { background: #fff; border-color: #fff; color: #3B3FC9 !important; box-shadow: 0 10px 30px rgb(10 8 60 / .3); }
+.about-final .about-btn.primary:hover { background: #F1EEFF; }
+.about-btn.with-tishka { gap: 10px; }
+.about-btn.with-tishka img { height: 34px; width: auto; margin-block: -6px; animation: tishka-bob 2.6s ease-in-out infinite; }
+@keyframes tishka-bob { 0%, 100% { translate: 0 0; rotate: -4deg; } 50% { translate: 0 -4px; rotate: 4deg; } }
+
+/* Полоска прокрутки сверху — где я на странице (где браузер умеет «анимацию от прокрутки») */
+.about-progress { display: none; }
+@supports (animation-timeline: scroll()) {
+  .about-progress { display: block; position: fixed; inset: 0 0 auto; height: 3px; z-index: 30; background: var(--grad);
+    transform-origin: 0 50%; scale: 0 1; animation: about-progress linear both; animation-timeline: scroll(root); }
+  @keyframes about-progress { to { scale: 1 1; } }
+}
+
+/* Плашка со скосом и Тишкой — перед тёмной полосой */
+.about-banner { position: relative; z-index: 2; max-width: 1100px; margin: 0 auto -44px; padding: 26px 150px 26px 32px;
+  background: var(--grad); color: #fff; clip-path: polygon(0 14%, 100% 0, 100% 86%, 0 100%); }
+.about-banner p { margin: 0; font: 600 clamp(1.1rem, 2.4vw, 1.6rem)/1.3 var(--display); letter-spacing: -.01em; }
+.about-banner strong { font-weight: 700; color: #DCFFF9; }
+.about-banner img { position: absolute; right: 24px; bottom: -6px; width: 112px; height: auto; rotate: -8deg; }
+.about-anim .about-banner[data-reveal] { translate: -40px 0; }
+.about-anim .about-banner[data-reveal].is-in { translate: 0 0; }
+.about-anim .about-banner.is-in img { animation: tishka-peek .9s .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes tishka-peek { from { translate: 40px 60px; rotate: 20deg; } to { translate: 0 0; rotate: -8deg; } }
+
+/* Вопросы — наклонные «пузыри», что выпрямляются при открытии и наведении */
+.about-faq details { transition: rotate .35s ease, translate .35s ease, box-shadow .2s; }
+.about-faq details:nth-child(4n+1) { rotate: -1.2deg; }
+.about-faq details:nth-child(4n+2) { rotate: .9deg; }
+.about-faq details:nth-child(4n+3) { rotate: .6deg; }
+.about-faq details:nth-child(4n) { rotate: -.8deg; }
+.about-faq details:hover, .about-faq details[open] { rotate: 0deg; box-shadow: 0 10px 28px color-mix(in srgb, var(--brand-b) 14%, transparent); }
+.about-faq details[open] { border-color: color-mix(in srgb, var(--brand-b) 35%, var(--separator)); }
+.about-faq details[open] summary { color: var(--brand-b); }
+
+/* Шапка — плавающая карточка с тенью (телефон и компьютер, как на видео) */
+.about-top { top: max(10px, env(safe-area-inset-top)); margin: 10px auto 0; width: min(var(--about-max), calc(100% - 20px));
+  padding: 6px 8px 6px 18px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--separator) 80%, transparent);
+  background: color-mix(in srgb, var(--card) 86%, transparent); box-shadow: 0 8px 28px rgb(20 18 70 / .1); }
+/* Каналы — цветные плитки (телефон и компьютер) */
+.hub-node:nth-child(6n+1) { background: #E2F5F1; }
+.hub-node:nth-child(6n+2) { background: #E9E7FF; }
+.hub-node:nth-child(6n+3) { background: #FFE9F3; }
+.hub-node:nth-child(6n+4) { background: #FFF3DC; }
+.hub-node:nth-child(6n+5) { background: #E1F0FF; }
+.hub-node:nth-child(6n) { background: #EEF0F3; }
+
+@media (max-width: 759px) {
+  .about-top { width: calc(100% - 16px); margin-top: 8px; padding: 4px 6px 4px 12px; border-radius: 18px; }
+  .about-top .about-btn.small { min-height: 38px; padding: 0 14px; font-size: .9rem; }
+  /* Цифры — карточки листаются пальцем, следующая выглядывает */
+  .about-stats { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin-inline: -16px; padding: 4px 16px 14px;
+    scrollbar-width: none; }
+  .about-stats::-webkit-scrollbar { display: none; }
+  .about-stats > li { flex: 0 0 66%; scroll-snap-align: center; }
+
+  /* Шаги «Как начать» — складываются стопкой, пока листаешь */
+  .about-steps { gap: 18px; padding-bottom: 8px; }
+  .about-steps li { position: sticky; background: var(--card); box-shadow: 0 -6px 24px rgb(20 18 70 / .08); }
+  .about-steps li:nth-child(1) { top: 84px; }
+  .about-steps li:nth-child(2) { top: 96px; }
+  .about-steps li:nth-child(3) { top: 108px; }
+
+  /* Каналы — цветные плитки (выпрыгивают по очереди — правило выше, --i) */
+  .hub-node { display: grid; justify-items: start; gap: 8px; padding: 14px; border-radius: 18px; border: 0; text-align: left; }
+  .hub-node .ico { width: 40px; height: 40px; border-radius: 12px; background: rgb(255 255 255 / .7); font-size: 1.25rem; }
+
+  /* Плашка — во всю ширину, Тишка выглядывает справа */
+  .about-banner { margin-bottom: -36px; padding: 30px 116px 34px 18px; clip-path: polygon(0 10%, 100% 0, 100% 90%, 0 100%); }
+  .about-banner p { font-size: 1.05rem; }
+  .about-banner img { right: 8px; width: 96px; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hub-node { background: color-mix(in srgb, var(--text) 8%, var(--card)) !important; }
+}
+:root[data-theme=dark] .hub-node { background: color-mix(in srgb, var(--text) 8%, var(--card)) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .about-progress, .about-btn.with-tishka img, .about-banner img { animation: none !important; }
+  .about-faq details { rotate: 0deg !important; transition: none; }
+}

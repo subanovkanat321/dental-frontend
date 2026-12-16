@@ -4,5 +4,5 @@ import { mount } from '../mount'
 
 mount(<>
   <About />
-  <AskTish raised />
+  <AskTish raised mascot />
 </>)

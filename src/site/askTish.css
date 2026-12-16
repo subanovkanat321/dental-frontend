@@ -36,3 +36,22 @@
   .ask-tish.open { left: 8px; right: 8px; }
   .ask-tish-panel { width: 100%; }
 }
+
+/* /about: Тишка вместо пилюли (2026-12-16) — белый кружок с тенью, Тишка покачивается, рядом облачко «Есть вопрос?» */
+.ask-tish-mascot { position: relative; width: 64px; height: 64px; min-height: 0; padding: 0; display: grid; place-items: center;
+  background: #fff; border: 2px solid color-mix(in srgb, #5145E8 22%, #fff); box-shadow: 0 8px 24px rgb(20 18 70 / .22); }
+.ask-tish-mascot img { height: 46px; width: auto; animation: ask-tishka 3s ease-in-out infinite; }
+.ask-tish-bubble { position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; white-space: nowrap; padding: 7px 12px;
+  border-radius: 14px 14px 4px 14px; background: linear-gradient(120deg, #0A8278, #5145E8); color: #fff; font-size: .85rem; font-weight: 600;
+  box-shadow: 0 6px 18px rgb(20 18 70 / .2); animation: ask-bubble 6s ease-in-out infinite; }
+@keyframes ask-tishka { 0%, 100% { translate: 0 1px; rotate: -5deg; } 50% { translate: 0 -3px; rotate: 5deg; } }
+@keyframes ask-bubble { 0%, 8% { opacity: 0; scale: .6; } 14%, 70% { opacity: 1; scale: 1; } 78%, 100% { opacity: 0; scale: .9; } }
+.ask-tish.mascot .ask-tish-head { justify-content: flex-start; gap: 10px;
+  background: linear-gradient(120deg, color-mix(in srgb, #0A8278 12%, var(--card)), color-mix(in srgb, #5145E8 14%, var(--card))); }
+.ask-tish.mascot .ask-tish-close { margin-left: auto; }
+.ask-tish-face { width: 44px; height: auto; }
+.ask-tish.mascot .ask-tish-join, .ask-tish.mascot .ask-tish-form button { background: linear-gradient(120deg, #0A8278, #5145E8); color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .ask-tish-mascot img { animation: none; }
+  .ask-tish-bubble { animation: none; }
+}

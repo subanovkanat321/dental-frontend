@@ -38,3 +38,13 @@ test('лимит или ошибка — текст сервера в чате �
   expect(await within(chat).findByText(/Много вопросов за сегодня/)).toBeInTheDocument()
   expect(within(chat).getByRole('link', { name: 'Подключить клинику' })).toBeInTheDocument()
 })
+
+test('/about: Тишка вместо пилюли — кружок «Вопрос о Tish?» открывает тот же чат, закрывается кнопкой «Закрыть»', async () => {
+  render(<AskTish raised mascot />)
+  await userEvent.click(screen.getByRole('button', { name: 'Вопрос о Tish?' }))
+  const chat = screen.getByRole('dialog', { name: 'Вопрос о Tish' })
+  expect(within(chat).getByRole('button', { name: 'Что умеет Tish?' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Закрыть', expanded: true }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Вопрос о Tish?' })).toBeInTheDocument()
+})
