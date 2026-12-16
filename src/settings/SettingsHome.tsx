@@ -155,11 +155,11 @@ function AutoReminders({ admin }: { admin: boolean }) {
               <input type="checkbox" role="switch" className="switch" checked={Boolean(anamnesis)} disabled={!admin || save.isPending}
                 aria-label="Анкета до визита" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), anamnesis: e.target.checked })} />
             </label>
-            {/* Платёж по рассрочке (V393 бэкенда): накануне даты из графика в плане — только сумма и дата */}
+            {/* Платёж по рассрочке (V393, V450 бэкенда): накануне даты из графика и через 1, 3, 7 дней просрочки — только сумма и дата */}
             <label className="toggle-row">
               <span className="toggle-row-text">
                 <strong>Напоминать о платеже по рассрочке</strong>
-                <span className="hint">Накануне даты из графика платежей бот пишет пациенту сумму и дату — без услуг и диагнозов. Один раз на платёж, только пациентам в боте.</span>
+                <span className="hint">Накануне даты из графика платежей бот пишет пациенту сумму и дату — без услуг и диагнозов. Если платёж не отмечен, напомнит ещё через 1, 3 и 7 дней. Только пациентам в боте.</span>
               </span>
               <input type="checkbox" role="switch" className="switch" checked={Boolean(installments)} disabled={!admin || save.isPending}
                 aria-label="Напоминать о платеже по рассрочке" onChange={(e) => save.mutate({ enabled: Boolean(v.enabled), installmentReminders: e.target.checked })} />
