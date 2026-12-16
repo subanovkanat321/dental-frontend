@@ -166,6 +166,64 @@
 .ui-v3 .shell .methods.cash-flow > div:first-child { background: var(--v3-grad); box-shadow: 0 16px 32px -20px var(--v3-glow); }
 /* Вкладки раздела (прилипают всегда) — стекло: отсветы фона видны, текст под ними размыт */
 @media (min-width: 761px) {
-  .ui-v3 .shell .sub-tabs.sub-tabs-wrap { background: color-mix(in srgb, var(--v2-page) 45%, transparent);
+  .ui-v3 .shell .sub-tabs.sub-tabs-wrap { background: linear-gradient(color-mix(in srgb, var(--v2-page) 50%, transparent), color-mix(in srgb, var(--v2-page) 10%, transparent));
     -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); }
 }
+
+/* ── Карточка пациента (этап 2, 2026-12-16): шапка — как баннер сайта, окно — с отсветами ─────────── */
+.ui-v3 .shell .panel.patient-card {
+  background-image: radial-gradient(70% 40% at 100% 0%, var(--v3-aura-b), transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, var(--v3-aura-a), transparent 70%);
+}
+/* Шапка с именем — мягкая непрозрачная заливка в два цвета и силуэт зуба (непрозрачная: на телефоне она
+   прилипает к верху, и прокручиваемое не должно просвечивать). Положение не трогаем: на телефоне шапка sticky
+   (crm.css), а relative перебил бы и прилипание, и её top: -14px */
+.ui-v3 .shell .patient-card > .panel-head {
+  isolation: isolate; overflow: hidden;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--v2-card) 90%, var(--v3-a)), color-mix(in srgb, var(--v2-card) 86%, var(--v3-b)));
+}
+.ui-v3 .shell .patient-card > .panel-head::after {
+  content: ''; position: absolute; z-index: -1; right: -40px; top: -40px; width: min(300px, 55%); aspect-ratio: 640 / 560;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .35; pointer-events: none;
+}
+:root.ui-v3[data-theme=dark] .shell .patient-card > .panel-head::after { opacity: .08; }
+@media (prefers-color-scheme: dark) { :root.ui-v3:not([data-theme]) .shell .patient-card > .panel-head::after { opacity: .08; } }
+@media (min-width: 761px) {
+  .ui-v3 .shell .patient-card > .panel-head { position: relative; margin: -6px -6px 4px; padding: 18px 20px 16px; border-radius: 22px;
+    box-shadow: 0 0 0 1px var(--v3-line), var(--v3-shadow); }
+}
+@media (max-width: 760px) {
+  .ui-v3 .shell .patient-card > .panel-head { border-bottom-color: var(--v3-line); }
+}
+
+/* Карта зубов: зуб под мышью приподнимается, выбранный — цветное кольцо в два цвета программы */
+.ui-v3 .shell .tooth { transition: transform .15s ease-out, box-shadow .15s ease-out, border-color .15s; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ui-v3 .shell .tooth:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--v3-b) 35%, var(--separator));
+    box-shadow: 0 10px 20px -14px var(--v3-glow); }
+}
+.ui-v3 .shell :is(.tooth.active, .tooth.picked) { box-shadow: 0 0 0 2px var(--accent), 0 10px 22px -14px var(--v3-glow); }
+/* Важное перед лечением (аллергии) остаётся красным: смысл важнее украшения — только мягче края */
+.ui-v3 .shell .med-alert.danger { box-shadow: 0 0 0 1px color-mix(in srgb, var(--destructive) 25%, transparent), 0 14px 30px -24px var(--destructive); }
+
+/* ── Заголовки, шапки «‹ Пункт», переключатели, плитки итогов (этап 2) ────────────────────────────── */
+/* Крупный заголовок раздела (ui-v2: ::before из data-title) — градиентным текстом, как заголовки сайта.
+   Псевдоэлемент на всю ширину строки, поэтому градиент — на первые 260px, дальше ровный второй цвет */
+@media (min-width: 761px) {
+  .ui-v3 .sub-tabs:not(.sub-bar)::before {
+    background: linear-gradient(120deg, var(--accent) 0, var(--accent-deep) 150px, var(--accent-deep) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  /* Шапка пункта «‹ Главное» — стекло, как вкладки */
+  .ui-v3 .shell .sub-bar.v2-drill { background: linear-gradient(color-mix(in srgb, var(--v2-page) 50%, transparent), color-mix(in srgb, var(--v2-page) 10%, transparent));
+    -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); }
+}
+/* Включённый переключатель — градиент с лёгким свечением (все iOS-переключатели CRM) */
+.ui-v3 .shell :is(.switch:checked, .settings-item .check > input[type=checkbox]:checked,
+  .page-head .check > input[type=checkbox]:checked) {
+  background: var(--v3-grad); box-shadow: 0 6px 14px -8px var(--v3-glow);
+}
+/* Плитки итогов (аналитика, опросы): первая — главная, залита градиентом; остальные — с цветным отливом */
+.ui-v3 .shell .tile-grid > .survey-tile { background: linear-gradient(140deg, color-mix(in srgb, var(--v3-a) 6%, var(--sunken)), color-mix(in srgb, var(--v3-b) 6%, var(--sunken))); }
+.ui-v3 .shell .tile-grid > .survey-tile:first-child { background: var(--v3-grad); color: var(--accent-text); box-shadow: 0 16px 32px -20px var(--v3-glow); }
+.ui-v3 .shell .tile-grid > .survey-tile:first-child :is(b, span, small, p, .hint) { color: inherit; }
