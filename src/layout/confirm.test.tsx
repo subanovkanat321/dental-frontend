@@ -58,3 +58,11 @@ test('notify — сообщение своим окном с одной кноп
   await userEvent.click(within(dialog).getByRole('button', { name: 'Понятно' }))
   await waitForSlow(() => expect(done).toBe(true))
 })
+
+test('своя подпись «нет» (cancel) — приложение пациента на кыргызском: «Калуу» вместо «Отмена»', async () => {
+  render(<><ConfirmHost /><button type="button" onClick={() => void ask('Чыгасызбы?', { ok: 'Чыгуу', cancel: 'Калуу', danger: true })}>Действие</button></>)
+  await userEvent.click(screen.getByRole('button', { name: 'Действие' }))
+  const dialog = screen.getByRole('alertdialog')
+  expect(within(dialog).getByRole('button', { name: 'Калуу' })).toBeInTheDocument()
+  expect(within(dialog).queryByRole('button', { name: 'Отмена' })).not.toBeInTheDocument()
+})

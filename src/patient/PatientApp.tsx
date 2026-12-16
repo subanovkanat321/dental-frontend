@@ -422,7 +422,7 @@ function Elsewhere({ ctx }: { ctx: Ctx }) {
  * После выхода — /my: там экран входа пациента и ссылка «Вход для клиник» (сотрудник вернётся в CRM).
  */
 function PatientTop({ me, t, lang, onLang }: { me: Me; t: T; lang: Lang; onLang: (l: Lang) => void }) {
-  const leave = () => void ask(t('logoutAsk'), { ok: t('logout'), danger: true })
+  const leave = () => void ask(t('logoutAsk'), { ok: t('logout'), cancel: t('stay'), danger: true })
     .then((ok) => {
       if (ok) void logout().finally(() => window.location.assign('/my'))
     })

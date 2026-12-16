@@ -7,10 +7,15 @@
  * Кнопка подтверждения — по первому слову вопроса («Удалить …?» → «Удалить»), опасные действия
  * (удалить, убрать, отменить, снять…) — красной.
  */
-/** single — одна кнопка (сообщение, а не вопрос): «Понятно» */
-export type AskOptions = { ok?: string; danger?: boolean; single?: boolean }
+/**
+ * single — одна кнопка (сообщение, а не вопрос): «Понятно».
+ * cancel — подпись «нет»: приложение пациента передаёт её на своём языке (ky/en); без неё — «Отмена».
+ */
+export type AskOptions = { ok?: string; danger?: boolean; single?: boolean; cancel?: string }
 
-export type Pending = { text: string; ok: string; danger: boolean; single: boolean; resolve: (ok: boolean) => void }
+export type Pending = {
+  text: string; ok: string; danger: boolean; single: boolean; cancel?: string; resolve: (ok: boolean) => void
+}
 
 let current: Pending | null = null
 const listeners = new Set<() => void>()
@@ -40,6 +45,7 @@ export function ask(text: string, options: AskOptions = {}): Promise<boolean> {
       ok: options.ok ?? okLabel(text),
       danger: options.danger ?? (!options.single && DANGER.test(text.trim())),
       single: options.single ?? false,
+      cancel: options.cancel,
       resolve: (ok) => {
         current = null
         emit()

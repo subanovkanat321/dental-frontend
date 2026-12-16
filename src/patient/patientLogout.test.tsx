@@ -37,7 +37,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-test('вошёл на сайте: «Выйти» в шапке на любой вкладке, с подтверждением; «Отмена» — остаётся, «Выйти» — сервер гасит сессию и экран входа /my', async () => {
+test('вошёл на сайте: «Выйти» в шапке на любой вкладке, с подтверждением; «Остаться» — остаётся, «Выйти» — сервер гасит сессию и экран входа /my', async () => {
   const calls = backend(patient({ patientLogin: true }))
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign, reload: vi.fn() })
@@ -49,7 +49,7 @@ test('вошёл на сайте: «Выйти» в шапке на любой �
   await user.click(screen.getByRole('button', { name: 'Выйти' }))
   let dialog = await screen.findByRole('alertdialog')
   expect(dialog).toHaveTextContent('Выйти из «Моих записей» на этом устройстве?')
-  await user.click(within(dialog).getByRole('button', { name: 'Отмена' }))
+  await user.click(within(dialog).getByRole('button', { name: 'Остаться' }))
   expect(calls).toEqual([])
 
   await user.click(screen.getByRole('button', { name: 'Выйти' }))
