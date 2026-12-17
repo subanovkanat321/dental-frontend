@@ -76,6 +76,26 @@ test('план лечения на печать: пациент, врач, эт�
   await waitForSlow(() => expect(window.print).toHaveBeenCalled())
 })
 
+test('план лечения для пациента: сводка одной строкой и карточка на зуб — сейчас → после, шаги словами, цена', async () => {
+  backend(me, true)
+  server.use(http.get('*/api/patients/2/teeth', () => HttpResponse.json([{ number: 36, state: 'CARIES' }] satisfies Schemas['ToothView'][])))
+  await openMedical()
+  await userEvent.click(await screen.findByRole('button', { name: 'Печать: план лечения' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: План лечения' })
+  expect(sheet).toHaveTextContent('1 зуб · 1 процедура · итого 8 000 сом')
+  const cards = within(sheet).getByRole('region', { name: 'Что сделаем с каждым зубом' })
+  expect(cards).toHaveTextContent('Зуб 36 — первый моляр')
+  await waitForSlow(() => expect(cards).toHaveTextContent('Сейчас кариес — бактерии разрушают зуб'))
+  expect(cards).not.toHaveTextContent('Сейчас: кариес')
+  expect(cards).toHaveTextContent('Уберём кариес и очистим зуб')
+  expect(cards).toHaveTextContent('Очистим каналы и запломбируем')
+  // Сделанная профчистка — в смете, но не в карточках: карточки про то, что впереди
+  expect(cards).not.toHaveTextContent('Профчистка')
+  await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Объяснения по зубам' }))
+  expect(within(sheet).queryByRole('region', { name: 'Что сделаем с каждым зубом' })).toBeNull()
+  expect(sheet).not.toHaveTextContent('1 зуб · 1 процедура')
+})
+
 test('«🖨 План лечения»: этапы с итогом за этап, выполнено и осталось, долг за лечение, подписи с датой', async () => {
   backend(me, false)
   server.use(

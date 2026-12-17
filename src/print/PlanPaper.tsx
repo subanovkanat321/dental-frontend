@@ -14,6 +14,8 @@ import { priorityGroups, priorityGrouped, priorityText } from '../lib/planPriori
 import { docDate } from './paper'
 import { PrintSheet } from './PrintSheet'
 import { PlanChart } from './PlanChart'
+import { planSummary } from './planSummary'
+import { PlanToothCards } from './PlanToothCards'
 import { planPrioritized, type PlanSheetOptions, type PlanView } from './planImage'
 
 type Step = Schemas['TreatmentStepView']
@@ -42,6 +44,7 @@ export function PlanPrint({ patient, steps, variants, initial, onClose }: {
   const [view, setView] = useState<View>(initial?.view ?? (prioritized ? 'priority' : 'stages'))
   const money = Boolean(me && !isAssistant(me))
   const [withPrices, setWithPrices] = useState(initial?.withPrices ?? true)
+  const [explain, setExplain] = useState(true)
   const sheet = useRef<HTMLElement>(null)
   return (
     <PrintSheet title="План лечения" onClose={onClose} sheetRef={sheet}
@@ -55,11 +58,14 @@ export function PlanPrint({ patient, steps, variants, initial, onClose }: {
           {money && steps.some((s) => s.priceSom != null) && (
             <label className="check"><input type="checkbox" checked={withPrices} onChange={(e) => setWithPrices(e.target.checked)} /> С ценами</label>
           )}
+          {!variants?.length && (
+            <label className="check"><input type="checkbox" checked={explain} onChange={(e) => setExplain(e.target.checked)} /> Объяснения по зубам</label>
+          )}
           <textarea aria-label="Примечание на листе" rows={2} maxLength={1000} placeholder="Примечание — напечатается под планом"
             value={note} onChange={(e) => setNote(e.target.value)} />
         </>
       }>
-      {() => <PlanPaper patient={patient} steps={steps} variants={variants} view={view} withPrices={withPrices} note={note} />}
+      {() => <PlanPaper patient={patient} steps={steps} variants={variants} view={view} withPrices={withPrices} note={note} explain={explain} />}
     </PrintSheet>
   )
 }
@@ -68,13 +74,15 @@ export function PlanPrint({ patient, steps, variants, initial, onClose }: {
  * Содержимое листа плана — в окне печати, во вкладке «📄 Лист» (ассистент), в картинке и PDF «📤 Отправить план пациенту» одно и то же.
  * Цены — у тех, кто видит деньги, и с галочкой «С ценами»; долг за проведённое лечение запрашиваем только у них.
  */
-export function PlanPaper({ patient, steps, variants, view = 'stages', withPrices = true, note = '' }: {
+export function PlanPaper({ patient, steps, variants, view = 'stages', withPrices = true, note = '', explain = true }: {
   patient: Patient
   steps: Step[]
   variants?: Variant[]
   view?: View
   withPrices?: boolean
   note?: string
+  /** Сводка одной строкой и карточки «Что сделаем с каждым зубом» (не у вариантов: там у каждого свой список) */
+  explain?: boolean
 }) {
   const me = useMe().data
   const money = Boolean(me && !isAssistant(me))
@@ -98,6 +106,7 @@ export function PlanPaper({ patient, steps, variants, view = 'stages', withPrice
   return (
     <>
       <h1>План лечения</h1>
+      {explain && !variants && planSummary(steps, prices) && <p className="plan-summary">{planSummary(steps, prices)}</p>}
       <dl>
         <dt>Пациент</dt><dd>{patient.fullName}</dd>
         {patient.birthDate && <><dt>Дата рождения</dt><dd>{patient.birthDate.split('-').reverse().join('.')}</dd></>}
@@ -105,6 +114,8 @@ export function PlanPaper({ patient, steps, variants, view = 'stages', withPrice
         <dt>Врач</dt><dd>{doctor ?? '________________________'}</dd>
       </dl>
       <PlanChart patient={patient} steps={chartSteps} />
+      {explain && !variants && <PlanToothCards patientId={patient.id} steps={steps} prices={prices} />}
+      {explain && !variants && steps.some((s) => !s.doneAt) && <h2 className="plan-table-title">Смета и этапы</h2>}
       {variants ? (
         <>
           <p className="note">Врач подготовил {variants.length} варианта лечения — выберите удобный.</p>
