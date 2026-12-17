@@ -67,7 +67,7 @@ test('каналы с непрочитанным; открытый канал �
   const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
   expect(await within(chat).findByText('Всем привет!')).toBeInTheDocument()
   expect(within(chat).getByText('врач · Стоматология «Улыбка»')).toBeInTheDocument()
-  expect(within(chat).getAllByText('Команда Tish').length).toBeGreaterThan(0)
+  expect(within(chat).getAllByText(/Команда Tish/).length).toBeGreaterThan(0)
   await waitForSlow(() => expect(calls).toContainEqual({ path: 'read', body: { lastId: 11 } }))
 })
 
@@ -151,4 +151,22 @@ test('«Новости Tish»: команда Tish пишет', async () => {
   const chat = await screen.findByRole('region', { name: 'Канал «Новости Tish»' })
   expect(await within(chat).findByRole('textbox', { name: 'Сообщение' })).toHaveAttribute('placeholder', 'Новость для всех клиник…')
   expect(chat).toHaveTextContent('увидят все клиники, ответить здесь они не могут')
+})
+
+test('своё сообщение команды подписано «Команда Tish» — видно, от чьего имени ушло; своё обычное — без подписи', async () => {
+  backend({ moderator: true })
+  const news: Channel = { id: 3, slug: 'news', title: 'Новости Tish', about: '', emoji: '📣', teamOnly: true, unread: 0 }
+  server.use(
+    http.get('*/api/community/channels', () => HttpResponse.json([news, ...channels])),
+    http.get('*/api/community/channels/:id/messages', () => HttpResponse.json([
+      msg(30, 'Канал «Новости Tish»', { authorName: 'Канат С.', authorRole: 'Команда Tish', authorClinic: '', platform: true, mine: true }),
+      msg(31, 'Моё обычное', { authorName: 'Канат С.', mine: true, createdAt: '2026-11-12T05:00:00Z' }),
+    ])),
+  )
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Новости Tish»' })
+  const [team, plain] = await within(chat).findAllByRole('article', { name: /^Канат С\./ })
+  expect(team).toHaveTextContent('📣 Команда Tish')
+  expect(team).not.toHaveTextContent('Канат С.')
+  expect(plain).not.toHaveTextContent('Команда Tish')
 })

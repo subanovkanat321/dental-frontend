@@ -223,10 +223,11 @@ function Bubble({ message: m, compact, moderator, onReply, onEdit }: {
       aria-label={`${m.authorName}, ${timeOf(m.createdAt)}`}>
       {!compact && !m.mine && <span className="community-avatar" aria-hidden="true" style={{ background: tone(m.authorName) }}>{m.platform ? 'T' : initials(m.authorName)}</span>}
       <div className="community-bubble">
-        {!compact && !m.mine && (
+        {/* Сообщение команды подписано «Команда Tish» у всех — и у того, кто его написал: видно, от чьего имени оно ушло */}
+        {!compact && (!m.mine || m.platform) && (
           <p className="community-author">
-            <strong>{m.authorName}</strong>
-            {m.platform ? <span className="community-team">Команда Tish</span> : <span className="hint">{[m.authorRole, m.authorClinic].filter(Boolean).join(' · ')}</span>}
+            {(!m.platform || m.authorName !== 'Команда Tish') && !m.mine && <strong>{m.authorName}</strong>}
+            {m.platform ? <span className="community-team">📣 Команда Tish</span> : <span className="hint">{[m.authorRole, m.authorClinic].filter(Boolean).join(' · ')}</span>}
           </p>
         )}
         {m.replyTo && (
