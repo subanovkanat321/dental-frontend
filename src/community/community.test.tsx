@@ -176,7 +176,7 @@ test('«Новости Tish»: команда Tish пишет', async () => {
   expect(chat).toHaveTextContent('увидят все клиники, ответить здесь они не могут')
 })
 
-test('своё сообщение команды подписано «Команда Tish» — видно, от чьего имени ушло; своё обычное — без подписи', async () => {
+test('сообщение команды подписано «Имя · 📣 Команда Tish» — и у автора; старое «Команда Tish» — только значок; своё обычное — без подписи', async () => {
   backend({ moderator: true })
   const news: Channel = { id: 3, slug: 'news', title: 'Новости Tish', about: '', emoji: '📣', teamOnly: true, unread: 0 }
   server.use(
@@ -184,14 +184,18 @@ test('своё сообщение команды подписано «Коман
     http.get('*/api/community/channels/:id/messages', () => HttpResponse.json([
       msg(30, 'Канал «Новости Tish»', { authorName: 'Канат С.', authorRole: 'Команда Tish', authorClinic: '', platform: true, mine: true }),
       msg(31, 'Моё обычное', { authorName: 'Канат С.', mine: true, createdAt: '2026-11-12T05:00:00Z' }),
+      msg(32, 'Старая новость', { authorName: 'Команда Tish', authorRole: 'Команда Tish', authorClinic: '', platform: true, createdAt: '2026-11-12T06:00:00Z' }),
     ])),
   )
   show()
   const chat = await screen.findByRole('region', { name: 'Канал «Новости Tish»' })
   const [team, plain] = await within(chat).findAllByRole('article', { name: /^Канат С\./ })
+  expect(within(team!).getByText('Канат С.', { selector: 'strong' })).toBeInTheDocument()
   expect(team).toHaveTextContent('📣 Команда Tish')
-  expect(team).not.toHaveTextContent('Канат С.')
   expect(plain).not.toHaveTextContent('Команда Tish')
+  const old = within(chat).getByRole('article', { name: /^Команда Tish,/ })
+  expect(old.querySelector('.community-author strong')).toBeNull()
+  expect(old).toHaveTextContent('📣 Команда Tish')
 })
 
 test('«кто здесь», «Тема недели»: чужих голосов не видно до ответа, после — проценты и свой вариант; «Позвать коллегу»', async () => {

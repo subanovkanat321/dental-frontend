@@ -39,6 +39,7 @@ const TeamPage = lazy(() => import('../team/TeamPage').then((m) => ({ default: m
 const WorkTimePage = lazy(() => import('./WorkTimePage').then((m) => ({ default: m.WorkTimePage })))
 const GuidePage = lazy(() => import('./GuidePage').then((m) => ({ default: m.GuidePage })))
 const CalendarPage = lazy(() => import('./CalendarPage').then((m) => ({ default: m.CalendarPage })))
+const ClinicsPage = lazy(() => import('./ClinicsPage').then((m) => ({ default: m.ClinicsPage })))
 const ProfilePage = lazy(() => import('./ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const ReviewTimingPage = lazy(() => import('./ReviewTimingPage').then((m) => ({ default: m.ReviewTimingPage })))
 const MapsLinksPage = lazy(() => import('./MapsLinksPage').then((m) => ({ default: m.MapsLinksPage })))
@@ -130,6 +131,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   notifications: (t) => (_me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><Notifications /></div>,
   install: (t) => (_me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><InstallApp /></div>,
   calendar: () => (_me, back) => <CalendarPage onBack={back} />,
+  clinics: () => (me, back) => <ClinicsPage me={me} onBack={back} />,
   guide: () => (me, back) => <GuidePage me={me} onBack={back} />,
   support: (t) => account('support', t),
   chat: (t) => (me, back) => <AccountPage me={me} only="support" title={t} onBack={back} initialHelp />,
