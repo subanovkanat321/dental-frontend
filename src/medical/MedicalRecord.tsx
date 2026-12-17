@@ -33,6 +33,7 @@ import type { Step } from './planMarks'
 import { toothWork, type PlanKind } from './planKinds'
 import { ToothFullscreen } from './ToothFullscreen'
 import { PatientJaw3d } from './PatientJaw3d'
+import { ToothReport } from './ToothReport'
 import { hasWebGL } from '../atlas/webgl'
 import { TeethViewSwitch, ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 import { useTeethView } from './teethView'
@@ -235,6 +236,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   const [full, setFull] = useState(false)
   // «Зубы в 3D» (2026-12-17): вся челюсть цветом по карте — кнопка «3D» в шапке карты, только при WebGL
   const [jaw3d, setJaw3d] = useState(false)
+  // «📄 Отчёт о зубах» (2026-12-17): PDF пациенту — формула цветом, зубы, снимки, план
+  const [report, setReport] = useState(false)
   const [view] = useTeethView()
   const byNumber = new Map((teeth ?? []).map((t) => [t.number, t]))
   // Протезы на дугу (V442): полоса над зубами, понтики и список под картой
@@ -417,6 +420,11 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
           🦷 {archHint ? `Отметить ${PRESETS.find((p) => p.key === archHint.preset)?.title ?? 'протез'}: импланты и протез` : 'Протез на имплантах: All-on-4, All-on-6…'}
         </button>
       )}
+      {/* «📄 Отчёт о зубах» — под картой, а не в шапке: в шапке на телефоне не помещается рядом с «3D» и ⛶ */}
+      {!anyPicked && !archForm && (
+        <button type="button" className="btn tooth-report-open" onClick={() => setReport(true)} disabled={!teeth}
+          title="PDF пациенту: формула зубов цветом, что с каждым зубом, снимки, план лечения">📄 Отчёт о зубах пациенту</button>
+      )}
       {!readOnly && !anyPicked && archForm && (
         <ProsthesisForm patientId={patientId} picked={[]} teeth={teeth} initialPreset={archHint?.preset} initialJaw={archHint?.jaw}
           onCancel={() => setArchForm(false)} onDone={() => setArchForm(false)} />
@@ -525,6 +533,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         <OrthoBlock patientId={patientId} readOnly={readOnly} appointmentId={visit?.appointment.id} offered={offersOrtho}
           hint={orthoFromServices([...(visit?.appointment.services ?? []).map((l) => l.name), visit?.appointment.serviceName ?? ''])} />
       )}
+      {report && <ToothReport patientId={patientId} phone={contactPhone(patient)} onClose={() => setReport(false)} />}
       {jaw3d && teeth && (
         <PatientJaw3d teeth={teeth} dentition={dentition} watches={watches} onClose={() => setJaw3d(false)}
           onTooth={(n) => { setJaw3d(false); batch.reset(); setPicked([n]) }} />
