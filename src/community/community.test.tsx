@@ -198,22 +198,37 @@ test('сообщение команды подписано «Имя · 📣 Ко
   expect(old).toHaveTextContent('📣 Команда Tish')
 })
 
-test('«кто здесь», «Тема недели»: чужих голосов не видно до ответа, после — проценты и свой вариант; «Позвать коллегу»', async () => {
+test('«Тема недели» закреплена строкой сверху «Общего»: раскрыть, ответить — снова строка, «Итоги»; сбоку её нет', async () => {
   const calls = backend({ poll: POLL })
   show()
   expect((await screen.findByText(/38 коллег/)).closest('p')).toHaveTextContent('В Tish — 38 коллег из 12 клиник · 5 сегодня писали')
-  const card = await screen.findByRole('region', { name: 'Тема недели' })
+  const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  const line = await within(chat).findByRole('button', { name: 'Тема недели: Чем пломбируете жевательные зубы? — ответить' })
+  expect(screen.queryByRole('region', { name: 'Тема недели' })).not.toBeInTheDocument()
+
+  await userEvent.click(line)
+  const card = within(chat).getByRole('region', { name: 'Тема недели' })
   expect(within(card).getByRole('heading', { name: 'Чем пломбируете жевательные зубы?' })).toBeInTheDocument()
   expect(within(card).queryByText(/%/)).not.toBeInTheDocument()
   expect(within(card).getByText(/Ответили 3 коллеги/)).toHaveTextContent('голоса коллег — после ответа')
+  // Обсуждение — этот же канал: кнопка «Обсудить» не нужна
+  expect(within(card).queryByRole('button', { name: /Обсудить/ })).not.toBeInTheDocument()
+  expect(within(card).queryByRole('button', { name: /Новая тема/ })).not.toBeInTheDocument()
 
   await userEvent.click(within(card).getByRole('button', { name: 'Вкладки' }))
-  expect(await within(card).findByRole('button', { name: /✓ Вкладки/ })).toHaveAttribute('aria-pressed', 'true')
-  expect(within(card).getByRole('button', { name: /✓ Вкладки/ })).toHaveTextContent('50%')
-  expect(within(card).getByRole('button', { name: /Композит/ })).toHaveTextContent('25%')
   expect(calls.find((c) => c.path === 'vote')?.body).toEqual({ option: 2 })
-  // Команды «Новая тема» у сотрудника нет
-  expect(within(card).queryByRole('button', { name: /Новая тема/ })).not.toBeInTheDocument()
+  await userEvent.click(await within(chat).findByRole('button', { name: /Тема недели: .* — итоги/ }))
+  const result = within(chat).getByRole('region', { name: 'Тема недели' })
+  expect(within(result).getByRole('button', { name: /✓ Вкладки/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(result).getByRole('button', { name: /✓ Вкладки/ })).toHaveTextContent('50%')
+  expect(within(result).getByRole('button', { name: /Композит/ })).toHaveTextContent('25%')
+  await userEvent.click(within(result).getByRole('button', { name: 'Свернуть' }))
+  expect(within(chat).queryByRole('region', { name: 'Тема недели' })).not.toBeInTheDocument()
+
+  // В других каналах строки нет
+  await userEvent.click(screen.getByRole('button', { name: /Клинические случаи/ }))
+  const cases = await screen.findByRole('region', { name: 'Канал «Клинические случаи»' })
+  expect(within(cases).queryByRole('button', { name: /Тема недели/ })).not.toBeInTheDocument()
 
   const invite = screen.getByRole('region', { name: 'Позвать коллегу' })
   expect(within(invite).getByRole('button', { name: 'Отправить ссылку' })).toBeInTheDocument()
@@ -229,7 +244,7 @@ test('команда Tish задаёт «Тему недели»: вопрос, 
   await userEvent.type(within(form).getByLabelText('Вариант 2'), 'Больше 5')
   await userEvent.click(within(form).getByRole('button', { name: 'Задать всем' }))
   expect(calls.find((c) => c.path === 'poll')?.body).toEqual({ question: 'Сколько пациентов в день?', options: ['До 5', 'Больше 5'], channel: 'general' })
-  expect(await screen.findByRole('heading', { name: 'Сколько пациентов в день?' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Тема недели: Сколько пациентов в день? — ответить' })).toBeInTheDocument()
 })
 
 test('«📋 Готовые темы»: отправка только по кнопке и после подтверждения; «Изменить» — в форму с текстом', async () => {
@@ -252,5 +267,5 @@ test('«📋 Готовые темы»: отправка только по кн�
   expect(calls.find((c) => c.path === 'poll')?.body).toEqual({
     question: 'Чем пломбируете жевательные зубы?', options: ['Композит', 'Стеклоиономер', 'Вкладки', 'По-разному'], channel: 'general',
   })
-  expect(await screen.findByRole('heading', { name: 'Чем пломбируете жевательные зубы?' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Тема недели: Чем пломбируете жевательные зубы? — ответить' })).toBeInTheDocument()
 })

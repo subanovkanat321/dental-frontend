@@ -37,6 +37,9 @@
 .card-block .table { box-shadow: none; }
 .card-block > p { margin: 0; }
 .strong { font-weight: 700; }
+.bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.bar span { width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
+.bar:hover span { background: var(--accent); }
 .empty { display: grid; gap: 10px; justify-items: start; padding: 20px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
 .empty p { margin: 0; }
 .danger-zone { padding-top: 10px; border-top: 1px solid var(--separator); }

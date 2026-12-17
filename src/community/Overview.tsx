@@ -32,11 +32,15 @@ export function WhoIsHere() {
 
 /**
  * «📊 Тема недели» (V457): вопрос команды Tish и варианты одним касанием. Пока сам не ответил — чужих голосов не видно
- * (сначала своё мнение); ответил — полоски с процентами, свой вариант отмечен, передумал — нажать другой. «Обсудить» —
- * канал, где команда задала вопрос. Команде Tish — «Новая тема» и «Закрыть».
+ * (сначала своё мнение); ответил — полоски с процентами, свой вариант отмечен, передумал — нажать другой.
+ * С 2026-12-17 (владелец: «много места занимает») — не в колонке каналов, а закреплена сверху канала «Общий» одной строкой:
+ * нажали — раскрылись варианты, ответили — снова строка. Команде Tish там же «Новая тема» и «Готовые темы».
  */
-export function WeeklyPoll({ channels, moderator, onDiscuss }: { channels: Channel[]; moderator: boolean; onDiscuss: (channelId: number) => void }) {
+export function WeeklyPoll({ channels, channelId, moderator, onDiscuss }: {
+  channels: Channel[]; channelId: number; moderator: boolean; onDiscuss: (channelId: number) => void
+}) {
   const poll = useOverview().data?.poll
+  const [open, setOpen] = useState(false)
   // Форма новой темы: пустая или из готовой («Изменить»); «📋 Готовые темы» — список для команды Tish
   const [creating, setCreating] = useState<ReadyPoll | 'blank' | null>(null)
   const [ready, setReady] = useState(false)
@@ -48,17 +52,28 @@ export function WeeklyPoll({ channels, moderator, onDiscuss }: { channels: Chann
     return <ReadyPolls channels={channels} replaces={Boolean(poll)} onEdit={(p) => { setReady(false); setCreating(p) }} onDone={() => setReady(false)} />
   }
   const teamButtons = moderator && (
-    <div className="community-poll-team">
-      <button type="button" className="btn small" onClick={() => setCreating('blank')}>＋ {poll ? 'Новая тема' : 'Тема недели'}</button>
-      <button type="button" className="btn small" onClick={() => setReady(true)}>📋 Готовые темы</button>
-    </div>
+    <span className="community-poll-team">
+      <button type="button" className="link" onClick={() => setCreating('blank')}>＋ {poll ? 'Новая тема' : 'Тема недели'}</button>
+      <button type="button" className="link" onClick={() => setReady(true)}>📋 Готовые темы</button>
+    </span>
   )
-  if (!poll) return teamButtons || null
+  if (!poll) return teamButtons ? <div className="community-pin">{teamButtons}</div> : null
+  if (open) {
+    return (
+      <PollCard poll={poll} moderator={moderator} onClose={() => setOpen(false)} onVoted={() => setOpen(false)}
+        onDiscuss={poll.channelId === channelId ? undefined : onDiscuss} />
+    )
+  }
   return (
-    <>
-      <PollCard poll={poll} moderator={moderator} onDiscuss={onDiscuss} />
+    <div className="community-pin">
+      <button type="button" className="community-pin-line" aria-expanded="false" onClick={() => setOpen(true)}
+        aria-label={`Тема недели: ${poll.question} — ${poll.myVote != null ? 'итоги' : 'ответить'}`}>
+        <span aria-hidden="true">📊</span>
+        <span className="community-pin-text"><b>Тема недели:</b> {poll.question}</span>
+        <span className="community-pin-go">{poll.myVote != null ? 'Итоги' : 'Ответить'} ›</span>
+      </button>
       {teamButtons}
-    </>
+    </div>
   )
 }
 
@@ -110,7 +125,9 @@ function ReadyPolls({ channels, replaces, onEdit, onDone }: {
   )
 }
 
-function PollCard({ poll, moderator, onDiscuss }: { poll: Poll; moderator: boolean; onDiscuss: (channelId: number) => void }) {
+function PollCard({ poll, moderator, onClose, onVoted, onDiscuss }: {
+  poll: Poll; moderator: boolean; onClose: () => void; onVoted: () => void; onDiscuss?: (channelId: number) => void
+}) {
   const vote = useVote()
   const close = useClosePoll()
   const answered = poll.myVote != null
@@ -122,7 +139,10 @@ function PollCard({ poll, moderator, onDiscuss }: { poll: Poll; moderator: boole
   }
   return (
     <section className="community-poll" aria-label="Тема недели">
-      <p className="community-poll-label">📊 Тема недели</p>
+      <div className="community-ready-head">
+        <p className="community-poll-label">📊 Тема недели</p>
+        <button type="button" className="link" onClick={onClose}>Свернуть</button>
+      </div>
       <h3>{poll.question}</h3>
       <ul className="community-poll-options">
         {poll.options.map((o, i) => {
@@ -132,7 +152,7 @@ function PollCard({ poll, moderator, onDiscuss }: { poll: Poll; moderator: boole
           return (
             <li key={i}>
               <button type="button" className={['community-poll-option', shown && 'shown', mine && 'mine', shown && votes === max && votes > 0 && 'lead'].filter(Boolean).join(' ')}
-                aria-pressed={mine} disabled={vote.isPending} onClick={() => { if (!mine) vote.mutate({ pollId: poll.id, option: i }) }}>
+                aria-pressed={mine} disabled={vote.isPending} onClick={() => { if (!mine) vote.mutate({ pollId: poll.id, option: i }, { onSuccess: onVoted }) }}>
                 {shown && <span className="community-poll-bar" style={{ width: `${pct}%` }} aria-hidden="true" />}
                 <span className="community-poll-text">{mine && '✓ '}{o.text}</span>
                 {shown && <span className="community-poll-pct">{pct}%</span>}
@@ -147,7 +167,7 @@ function PollCard({ poll, moderator, onDiscuss }: { poll: Poll; moderator: boole
           {poll.total ? `Ответили ${poll.total} ${plural(poll.total, 'коллега', 'коллеги', 'коллег')}` : 'Ответьте первым'}
           {answered ? ' · передумали — нажмите другой' : ' · голоса коллег — после ответа'}
         </span>
-        <button type="button" className="link" onClick={() => onDiscuss(poll.channelId)}>💬 Обсудить в канале «{poll.channelTitle}»</button>
+        {onDiscuss && <button type="button" className="link" onClick={() => onDiscuss(poll.channelId)}>💬 Обсудить в канале «{poll.channelTitle}»</button>}
       </div>
       {moderator && (
         <div className="community-poll-team">

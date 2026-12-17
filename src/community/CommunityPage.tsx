@@ -29,7 +29,6 @@ export function CommunityPage() {
   const [slot, setSlot] = useHeadSlot()
   const phone = useMedia('(max-width: 760px)')
   const channels = useChannels()
-  const me = useCommunityMe().data
   const [openId, setOpenId] = useState<number | null>(null)
   const list = channels.data ?? []
   // Компьютер: сразу первый канал; телефон — список, пока не выбрали
@@ -44,16 +43,15 @@ export function CommunityPage() {
           <div className={current ? 'community open' : 'community'}>
             {(!phone || !current) && (
               <div className="community-side">
-                {/* 2026-12-17 (владелец: «просто и скромно»): кто здесь, «Тема недели», каналы, «Позвать коллегу» */}
+                {/* 2026-12-17 (владелец: «просто и скромно»): кто здесь, каналы, «Позвать коллегу»; «Тема недели» — в канале «Общий» */}
                 <WhoIsHere />
-                <WeeklyPoll channels={list} moderator={Boolean(me?.moderator)} onDiscuss={setOpenId} />
                 <nav className="community-channels" aria-label="Каналы">
                   {list.map((c) => <ChannelRow key={c.id} channel={c} active={c.id === current?.id} onOpen={() => setOpenId(c.id)} />)}
                 </nav>
                 {list.length > 0 && <InviteColleague />}
               </div>
             )}
-            {current && <ChannelChat key={current.id} channel={current} onBack={phone ? () => setOpenId(null) : undefined} />}
+            {current && <ChannelChat key={current.id} channel={current} channels={list} onDiscuss={setOpenId} onBack={phone ? () => setOpenId(null) : undefined} />}
           </div>
         </HeadSlotProvider>
       </section>
@@ -80,7 +78,9 @@ function ChannelRow({ channel: c, active, onOpen }: { channel: Channel; active: 
   )
 }
 
-function ChannelChat({ channel, onBack }: { channel: Channel; onBack?: () => void }) {
+function ChannelChat({ channel, channels, onDiscuss, onBack }: {
+  channel: Channel; channels: Channel[]; onDiscuss: (channelId: number) => void; onBack?: () => void
+}) {
   const fresh = useMessages(channel.id)
   const me = useCommunityMe().data
   const [older, setOlder] = useState<Message[]>([])
@@ -141,6 +141,7 @@ function ChannelChat({ channel, onBack }: { channel: Channel; onBack?: () => voi
           <span className="hint">{channel.about}</span>
         </span>
       </header>
+      {channel.slug === 'general' && <WeeklyPoll channels={channels} channelId={channel.id} moderator={Boolean(me?.moderator)} onDiscuss={onDiscuss} />}
       <div className="community-feed" ref={feed} role="log" aria-live="polite" aria-label="Сообщения"
         onScroll={(e) => {
           const el = e.currentTarget
