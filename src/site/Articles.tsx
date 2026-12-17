@@ -8,6 +8,7 @@ import { PriceFootnote } from './PriceHonesty'
 import { ReportPrice } from './ReportPrice'
 import { FullPriceBox, PriceRow } from './Prices'
 import { SiteHeader } from './SiteHeader'
+import { TishHero } from './TishHero'
 import { getJson } from './web'
 
 export type ArticlePage = Schemas['ArticlePagesPage']
@@ -48,10 +49,8 @@ function ArticleIndex() {
     <main className="site-page wide prices-page tish-look">
       <SiteHeader />
       <Crumbs />
-      <div className="prices-hero">
-        <h1>Полезно <span className="tl-grad">знать</span></h1>
-        <p className="hint">Простыми словами о лечении зубов — с ценами клиник Tish и записью онлайн.</p>
-      </div>
+      <TishHero size="compact" pill="Статьи о лечении зубов" title={<>Полезно <span className="tl-grad">знать</span></>}
+        lead={<>Простыми словами о лечении зубов — <strong>с ценами клиник Tish</strong> и записью онлайн.</>} />
       {list === null ? <Loading className="site-message" text="Загрузка…" /> : list === 'error' ? (
         <p className="site-message">Не удалось загрузить статьи — обновите страницу через минуту.</p>
       ) : <ArticleCards list={list} />}
@@ -99,8 +98,8 @@ function ArticleView({ slug }: { slug: string }) {
     <main className="site-page wide prices-page article-page tish-look">
       <SiteHeader />
       <Crumbs title={page.title} />
+      <TishHero size="compact" pill="Полезно знать" title={page.title} />
       <article className="article-body">
-        <h1>{page.title}</h1>
         {page.sections.map((s) => (
           <section key={s.heading}>
             <h2>{s.heading}</h2>

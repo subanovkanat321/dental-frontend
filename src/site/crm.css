@@ -5,26 +5,14 @@
 .crm-faq details p { margin-top: 8px; color: var(--hint); }
 .crm-page > .hint { margin-top: 24px; }
 
-.crm-hero { position: relative; isolation: isolate; display: grid; gap: 28px; align-items: center; margin-top: 8px; padding: 28px 22px; border-radius: 28px;
-  background: linear-gradient(150deg, color-mix(in srgb, #fff 90%, var(--tl-a)), color-mix(in srgb, #fff 86%, var(--tl-b)));
-  border: 1px solid color-mix(in srgb, var(--tl-b) 14%, transparent); overflow: hidden; }
-.crm-hero::before { content: ''; position: absolute; z-index: -1; left: 40%; top: -20%; width: 70%; aspect-ratio: 640 / 560; opacity: .55;
-  background: url('/about/hero-tooth.svg') center / contain no-repeat; animation: crm-float 9s ease-in-out infinite alternate; }
+/* Первый экран — общий TishHero (tishHero.css); здесь только кадры программы справа */
 @keyframes crm-float { to { transform: translateY(18px) rotate(-3deg); } }
-:root[data-theme=dark] .crm-hero { background: var(--card); }
-:root[data-theme=dark] .crm-hero::before { opacity: .1; }
-.crm-hero-copy { display: grid; gap: 14px; }
-.tish-look .crm-hero h1 { font-size: clamp(1.8rem, 4.2vw, 3rem); line-height: 1.08; letter-spacing: -.02em; }
-.crm-lead { font-size: 1.05rem; line-height: 1.55; color: var(--hero-ink, var(--text)); max-width: 60ch; }
 .crm-hero-vis { position: relative; padding-right: 14%; }
 .crm-desk { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 30px 70px -30px rgba(27, 36, 64, .55), 0 0 0 1px rgba(27, 36, 64, .08);
   transform: perspective(1400px) rotateY(-8deg) rotateX(3deg); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
 .crm-hero-vis:hover .crm-desk { transform: none; }
 .crm-phone { position: absolute; right: 0; bottom: -8%; width: 28%; height: auto; border-radius: 18px; border: 4px solid #111827;
   box-shadow: 0 24px 50px -20px rgba(27, 36, 64, .6); animation: crm-float 7s ease-in-out infinite alternate-reverse; }
-@media (min-width: 900px) {
-  .crm-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); padding: 48px 44px; }
-}
 
 .crm-stats { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .crm-stats li { display: grid; gap: 2px; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--separator); text-align: center; }
@@ -40,5 +28,49 @@
 .crm-atlas-copy > p:not(.tl-pill) { color: var(--hint); line-height: 1.55; }
 .crm-shot img { display: block; width: 100%; height: auto; border-radius: 18px; }
 @media (min-width: 900px) { .crm-atlas { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); padding: 36px; } }
-@media (prefers-reduced-motion: reduce) { .crm-hero::before, .crm-phone { animation: none; } }
-@media (max-width: 600px) { .crm-hero .site-ctas .btn, .tish-look .tl-band .site-ctas .btn { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .crm-phone { animation: none; } }
+@media (max-width: 600px) { .tish-look .tl-band .site-ctas .btn { flex: 1 1 100%; } }
+
+/* Сравнение (2026-12-17): таблица на компьютере; на телефоне строка — карточка: пункт, затем три ответа с подписью колонки */
+.crm-compare, .crm-notyet { display: grid; gap: 12px; margin-top: 48px; }
+.site-page.tish-look .crm-compare h2, .site-page.tish-look .crm-notyet h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.12; letter-spacing: -.02em; }
+.crm-compare-lead { margin: 0; color: var(--hint); max-width: 64ch; }
+.crm-compare-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px; font-size: .95rem; }
+.crm-compare-table th, .crm-compare-table td { text-align: left; vertical-align: top; }
+.crm-compare-table thead th { padding: 14px 16px; font: 700 1rem var(--display); }
+.crm-compare-table thead th.tish { color: #fff; background: var(--tl-grad); border-radius: 18px 18px 0 0; }
+.crm-compare-table tbody th { padding: 14px 16px; font-weight: 600; }
+.crm-compare-table td { padding: 14px 16px; color: var(--hint); }
+.crm-compare-table td > span:last-child { display: block; }
+.crm-compare-table td.tish { color: var(--text); background: color-mix(in srgb, var(--tl-b) 6%, var(--card));
+  border-inline: 1px solid color-mix(in srgb, var(--tl-b) 22%, transparent); }
+.crm-compare-table tbody tr:last-child td.tish { border-bottom: 1px solid color-mix(in srgb, var(--tl-b) 22%, transparent); border-radius: 0 0 18px 18px; }
+.crm-compare-table tbody tr + tr > * { border-top: 1px solid var(--separator); }
+.crm-compare .mark { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-bottom: 6px; border-radius: 50%; font: 700 .8rem/1 var(--ui); }
+.crm-compare .mark.yes { color: #fff; background: var(--tl-grad); }
+.crm-compare .mark.part { color: #8A5A00; background: #FFF1D6; }
+.crm-compare .mark.no { color: #A3343A; background: #FCE5E6; }
+@media (min-width: 760px) {
+  .crm-compare-table th[scope=row] { width: 20%; }
+  .crm-compare-table td { width: 26.6%; }
+}
+@media (max-width: 759px) {
+  .crm-compare-table, .crm-compare-table tbody, .crm-compare-table tr, .crm-compare-table th, .crm-compare-table td { display: block; }
+  .crm-compare-table thead { display: none; }
+  .crm-compare-table tbody { display: grid; gap: 12px; }
+  .crm-compare-table tbody tr { padding: 6px 0; border-radius: 20px; background: var(--card); border: 1px solid var(--separator); overflow: hidden; }
+  .crm-compare-table tbody tr + tr > * { border-top: 0; }
+  .crm-compare-table tbody th { padding: 12px 16px 6px; font: 700 1.05rem var(--display); }
+  .crm-compare-table td { display: grid; grid-template-columns: 22px 1fr; gap: 2px 10px; padding: 8px 16px; }
+  .crm-compare-table td::before { content: attr(data-col); grid-column: 2; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--faint, var(--hint)); }
+  .crm-compare-table td .mark { grid-row: 1 / span 2; grid-column: 1; margin: 2px 0 0; }
+  .crm-compare-table td > span:last-child { grid-column: 2; }
+  .crm-compare-table td.tish, .crm-compare-table tbody tr:last-child td.tish { margin: 0 8px; border: 0; border-radius: 14px; }
+  .crm-compare-table td.tish::before { color: var(--tl-b); }
+}
+
+/* «Чего в Tish пока нет» — спокойные карточки, без перелива: это честность, не реклама */
+.crm-notyet ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.crm-notyet li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px dashed var(--line-strong, var(--separator)); }
+.crm-notyet .ico { flex: none; font-size: 1.3rem; line-height: 1.3; }
+@media (min-width: 760px) { .crm-notyet ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

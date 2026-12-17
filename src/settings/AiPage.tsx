@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { BotTrial } from './BotTrial'
+import { HandoffReasons } from './HandoffReasons'
 import { SubHeader } from './SubHeader'
 
 type Setting = Schemas['VisitReportControllerAiSetting']
@@ -63,6 +64,7 @@ export function AiPage({ onBack }: { onBack: () => void }) {
       <p className="hint ai-privacy">🔒 ИИ не видит имён и телефонов пациентов: имя Tish подставляет уже в готовый текст, а номера и почту
         в тексте вопроса или диктовки скрывает перед отправкой.</p>
       {SWITCHES.map((s) => <AiSwitch key={s.key} s={s} />)}
+      <HandoffReasons />
       <BotTrial />
     </section>
   )

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 
 import { FREE_LINE } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
+import { TishHero } from './TishHero'
 import { TOUR_START, TOUR_STEPS, TOUR_TRY } from './tourSteps'
 import { getJson, useDemoEnabled, type Links } from './web'
 import { waLink } from '../lib/phone'
@@ -89,10 +90,11 @@ export function Tour() {
       </header>
 
       <main>
+        {/* Первый экран в стиле /about (2026-12-17): общий TishHero — зуб на фоне, плашка, заголовок переливом; на телефоне низкий */}
         <section className="tour-hero" aria-labelledby="tour-title">
-          <p className="tour-eyebrow">Тур по Tish · 2 минуты</p>
-          <h1 id="tour-title">Как клиника работает в Tish — <span className="tour-grad">за {TOUR_STEPS.length} шагов</span></h1>
-          <p className="tour-lead">От записи пациента до кассы. Скриншоты — настоящая программа на вымышленной клинике.</p>
+          <TishHero titleId="tour-title" size="compact" center pill="Тур по Tish · 2 минуты"
+            title={<>Как клиника работает в Tish — <span className="tl-grad">за {TOUR_STEPS.length} шагов</span></>}
+            lead="От записи пациента до кассы. Скриншоты — настоящая программа на вымышленной клинике." />
         </section>
 
         <section className="tour-carousel" aria-roledescription="слайд-шоу" aria-label="Шаги тура" onKeyDown={onKey}>

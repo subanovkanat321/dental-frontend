@@ -661,14 +661,19 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 }
 /* Каталог и цены в стиле tish-look: крупнее заголовок, карточки услуг с подъёмом и ценой переливом */
 .site-page.tish-look .dir-hero h1 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
-.tish-look .prices-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 10px; margin: 8px 0 18px; padding: 26px 24px;
-  border-radius: 24px; background: linear-gradient(150deg, color-mix(in srgb, #fff 92%, var(--tl-a)), color-mix(in srgb, #fff 88%, var(--tl-b)));
-  border: 1px solid color-mix(in srgb, var(--tl-b) 14%, transparent); }
-.tish-look .prices-hero::after { content: ''; position: absolute; z-index: -1; right: -4%; top: -30%; width: min(360px, 60%); aspect-ratio: 640 / 560;
-  background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .5; }
-:root[data-theme=dark] .tish-look .prices-hero { background: var(--card); }
-:root[data-theme=dark] .tish-look .prices-hero::after { opacity: .1; }
-.site-page.tish-look .prices-hero h1 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+/* Каталог (2026-12-17): шапка — низкая полоса в стиле первого экрана /about (серо-лиловый фон, зуб справа, заголовок переливом),
+   но не выше прежней: «Подобрать клинику» остаётся на первом экране (владелец 2026-12-04) */
+.tish-look .dir-hero { position: relative; isolation: isolate; overflow: hidden; padding: 14px 18px; border-radius: 22px;
+  background: linear-gradient(120deg, #E6E9F1, #EEF0F6 60%, color-mix(in srgb, #fff 86%, var(--tl-b)));
+  border: 1px solid color-mix(in srgb, var(--tl-b) 12%, transparent); }
+.tish-look .dir-hero::after { content: ''; position: absolute; z-index: -1; right: -40px; top: -60%; width: 260px; aspect-ratio: 640 / 560;
+  background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .8; pointer-events: none; }
+.tish-look .dir-hero h1 { background: linear-gradient(100deg, #0B5F58 0%, #4F55EA 70%, #9A5CF5 100%); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: var(--tl-b); letter-spacing: -.02em; font-weight: 700; }
+:root[data-theme=dark] .tish-look .dir-hero { background: var(--card); }
+:root[data-theme=dark] .tish-look .dir-hero::after { opacity: .1; }
+:root[data-theme=dark] .tish-look .dir-hero h1 { background-image: linear-gradient(100deg, #3CD6C4, #8F8BFF 60%, #C29BFF); }
+@media (min-width: 900px) { .tish-look .dir-hero { padding: 18px 24px; } .tish-look .dir-hero::after { width: 360px; right: -20px; } }
 .tish-look .price-topic { padding: 18px; border-radius: 18px; transition: transform .25s, box-shadow .25s, border-color .25s; }
 .tish-look .price-topic:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tl-b) 35%, transparent);
   box-shadow: 0 20px 40px -26px color-mix(in srgb, var(--tl-b) 60%, transparent); }
@@ -682,7 +687,6 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .tish-look .article-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tl-b) 35%, transparent);
   box-shadow: 0 20px 40px -26px color-mix(in srgb, var(--tl-b) 60%, transparent); }
 .tish-look .article-card:hover::before { opacity: 1; }
-.site-page.tish-look.learn-site h1 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
 @media (prefers-reduced-motion: reduce) { .tish-look .article-card, .tish-look .article-card:hover { transition: none; transform: none; } }
 /* Страница /t: тёмная сцена 3D-зуба — карточкой (в окне врача она во всю ширину сверху) */
 .tooth-page-stage { border-radius: 28px; margin: 0 0 16px; padding-top: 16px; }
