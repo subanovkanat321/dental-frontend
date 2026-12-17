@@ -28579,6 +28579,49 @@
         }
       }
     },
+    "/api/birthdays" : {
+      "get" : {
+        "tags" : [ "birthday-controller" ],
+        "operationId" : "range",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BirthdaysRange"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/birthdays/today" : {
       "get" : {
         "tags" : [ "birthday-controller" ],
@@ -29451,7 +29494,7 @@
     "/api/appointments/range" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "range",
+        "operationId" : "range_1",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -56906,6 +56949,69 @@
           }
         },
         "required" : [ "items", "percent" ]
+      },
+      "BirthdaysDay" : {
+        "properties" : {
+          "patient" : {
+            "$ref" : "#/components/schemas/PatientView"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "age" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "greetedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "greetedVia" : {
+            "type" : "string",
+            "enum" : [ "TELEGRAM", "WHATSAPP", "AUTO" ]
+          },
+          "giftCode" : {
+            "type" : "string"
+          },
+          "giftUsed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "age", "date", "days", "giftUsed", "patient" ]
+      },
+      "BirthdaysRange" : {
+        "properties" : {
+          "today" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BirthdaysDay"
+            }
+          },
+          "promoCode" : {
+            "type" : "string"
+          },
+          "gift" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "from", "items", "to", "today" ]
       },
       "BirthdaysRow" : {
         "properties" : {

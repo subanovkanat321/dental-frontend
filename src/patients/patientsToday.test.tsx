@@ -58,7 +58,7 @@ test('сводка и карточки дел: только с числами, �
   expect(within(cards).queryByRole('button', { name: /листа ожидания|задачи|оценку/ })).not.toBeInTheDocument()
   await userEvent.click(within(cards).getByRole('button', { name: /Поздравить/ }))
   await waitFor(() => expect(window.location.hash).toBe('#/patients/birthdays'))
-  expect(await screen.findByRole('region', { name: 'Дни рождения сегодня' })).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Дни рождения' })).toBeInTheDocument()
 })
 
 test('дел нет — только сводка, без пустого ряда; при поиске верха нет', async () => {

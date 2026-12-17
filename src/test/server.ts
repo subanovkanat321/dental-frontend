@@ -268,6 +268,10 @@ export const server = setupServer(
   http.get('*/api/waitlist/nearest', () => HttpResponse.json([] satisfies Schemas['WaitlistWindowsNearest'][])),
   http.get('*/api/tasks/nearest', () => HttpResponse.json([] satisfies Schemas['TaskSlotsTaskSlot'][])),
   http.get('*/api/birthdays/today', () => HttpResponse.json({ date: '2026-11-20', items: [] } satisfies Schemas['BirthdaysToday'])),
+  http.get('*/api/birthdays', ({ request }) => {
+    const q = new URL(request.url).searchParams
+    return HttpResponse.json({ today: '2026-11-20', from: q.get('from') ?? '', to: q.get('to') ?? '', items: [] } satisfies Schemas['BirthdaysRange'])
+  }),
   http.get('*/api/clinic/birthday-settings', () => HttpResponse.json({ autoGreet: false, greetHour: 10 } satisfies Schemas['BirthdaysSettings'])),
   // «Настройки → Главное»: напоминания накануне включены в 18:00 (V276), оценка — через 2 часа, «Позвать снова» выключено
   // Короткие дни в календаре записи («9–14» под датой): по умолчанию — нет

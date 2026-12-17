@@ -12452,6 +12452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/birthdays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["range"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/birthdays/today": {
         parameters: {
             query?: never;
@@ -12907,7 +12923,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["range"];
+        get: operations["range_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23911,6 +23927,32 @@ export interface components {
             /** Format: int32 */
             percent: number;
             items: components["schemas"]["AiReadinessItem"][];
+        };
+        BirthdaysDay: {
+            patient: components["schemas"]["PatientView"];
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            age: number;
+            /** Format: int32 */
+            days: number;
+            /** Format: date-time */
+            greetedAt?: string;
+            /** @enum {string} */
+            greetedVia?: "TELEGRAM" | "WHATSAPP" | "AUTO";
+            giftCode?: string;
+            giftUsed: boolean;
+        };
+        BirthdaysRange: {
+            /** Format: date */
+            today: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components["schemas"]["BirthdaysDay"][];
+            promoCode?: string;
+            gift?: string;
         };
         BirthdaysRow: {
             patient: components["schemas"]["PatientView"];
@@ -47345,6 +47387,30 @@ export interface operations {
             };
         };
     };
+    range: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BirthdaysRange"];
+                };
+            };
+        };
+    };
     today: {
         parameters: {
             query?: never;
@@ -47984,7 +48050,7 @@ export interface operations {
             };
         };
     };
-    range: {
+    range_1: {
         parameters: {
             query: {
                 from: string;
