@@ -15673,6 +15673,58 @@
         }
       }
     },
+    "/api/patient-questions/{id}/ai-pause" : {
+      "post" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "pauseAi",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientQuestionsQuestionView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "resumeAi",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientQuestionsQuestionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-groups" : {
       "get" : {
         "tags" : [ "segment-controller" ],
@@ -27889,6 +27941,24 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AiAdminReportView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bot-ai/readiness" : {
+      "get" : {
+        "tags" : [ "ai-admin-controller" ],
+        "operationId" : "readiness",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiReadinessView"
                 }
               }
             }
@@ -42655,6 +42725,10 @@
           "aiReason" : {
             "type" : "string",
             "enum" : [ "HUMAN", "SYMPTOMS", "MEDICAL", "COMPLAINT", "PAYMENT", "DISCOUNT", "CHILD", "COMPLEX_PRICE", "DOCTOR", "NO_DATA", "LIMIT", "OTHER" ]
+          },
+          "aiPausedUntil" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
         "required" : [ "channel", "files", "id" ]
@@ -55770,6 +55844,42 @@
           }
         },
         "required" : [ "actionMinutes", "answerMinutes", "answers", "booked", "botOn", "cancelled", "closedByAi", "conversations", "handedOff", "handoffs", "month", "offHours", "reasons", "rescheduled", "savedMinutes", "templateAnswers", "weekend" ]
+      },
+      "AiReadinessItem" : {
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "enum" : [ "ADDRESS", "MAP", "PHONE", "HOURS", "DOCTORS", "DOCTOR_ABOUT", "SERVICES", "PRICES" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "why" : {
+            "type" : "string"
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "count" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "done", "id", "title", "why" ]
+      },
+      "AiReadinessView" : {
+        "properties" : {
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AiReadinessItem"
+            }
+          }
+        },
+        "required" : [ "items", "percent" ]
       },
       "BirthdaysRow" : {
         "properties" : {

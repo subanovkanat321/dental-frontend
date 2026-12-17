@@ -221,6 +221,8 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
   })
   // Можно ли просить черновик — из того же списка (уже в кэше)
   const ai = useQuestions(false).data?.ai ?? false
+  // ИИ отвечает пациентам в боте (и WhatsApp) — тогда у беседы кнопки «⏸ Остановить ИИ» / «▶ Вернуть боту»
+  const botAi = useQuestions(false).data?.botAi ?? false
   const [text, setText] = useState('')
   // Черновик: null — ещё не просили; template — составлен по шаблону (ИИ выключен или недоступен)
   const [drafted, setDrafted] = useState<null | { template: boolean }>(null)
@@ -256,6 +258,16 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
       }
       setOriginal(body.text)
       setText(r.text)
+    },
+  })
+  // Пауза ИИ в этой беседе (V467): POST — остановить на 24 ч, DELETE — вернуть боту
+  const pause = useMutation<Question, ApiError, boolean>({
+    mutationFn: (on) => on
+      ? unwrap(api.POST('/api/patient-questions/{id}/ai-pause', { params: { path: { id: questionId } } }))
+      : unwrap(api.DELETE('/api/patient-questions/{id}/ai-pause', { params: { path: { id: questionId } } })),
+    onSuccess: (now) => {
+      client.setQueryData(['patient-questions', 'one', questionId], now)
+      void refresh()
     },
   })
   const dismiss = useMutation<Question, ApiError>({
@@ -327,6 +339,7 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
             </section>
           )}
           {q.status === 'CLOSED' && <p className="hint">Закрыт без ответа · {shortDate(q.answeredAt!, true)}</p>}
+          {botAi && <AiPauseBox q={q} pending={pause.isPending} onPause={(on) => pause.mutate(on)} />}
           {q.status === 'NEW' && (
             <>
               <button type="button" className="btn" disabled={draft.isPending} onClick={() => draft.mutate()}>
@@ -369,12 +382,39 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
             </>
           )}
           {answer.isSuccess && <p className="tone-ok" role="status">Ответ отправлен пациенту</p>}
-          {(draft.error ?? translate.error ?? answer.error ?? dismiss.error) && (
-            <p className="error" role="alert">{errorText(draft.error ?? translate.error ?? answer.error ?? dismiss.error)}</p>
+          {(draft.error ?? translate.error ?? answer.error ?? dismiss.error ?? pause.error) && (
+            <p className="error" role="alert">{errorText(draft.error ?? translate.error ?? answer.error ?? dismiss.error ?? pause.error)}</p>
           )}
         </>
       )}
     </aside>
+  )
+}
+
+/**
+ * Пауза ИИ в беседе с пациентом (V467 бэкенда). На паузе — «ИИ молчит до …» и «▶ Вернуть боту». Вопрос ждёт ответа после
+ * передачи ИИ — это уже пауза, пока вопрос открыт: «▶ Вернуть боту» отпускает беседу ИИ (сам вопрос остаётся у вас). Иначе —
+ * «⏸ Остановить ИИ в этом чате» на 24 ч. Права — сервер: кто видит вопрос.
+ */
+function AiPauseBox({ q, pending, onPause }: { q: Question; pending: boolean; onPause: (on: boolean) => void }) {
+  if (q.aiPausedUntil) {
+    return (
+      <div className="notice tone-wait" role="note" aria-label="ИИ в этом чате">
+        <p>⏸ ИИ молчит в этом чате до {shortDate(q.aiPausedUntil, true)} — сообщения пациента приходят вам сюда.</p>
+        <button type="button" className="btn small" disabled={pending} onClick={() => onPause(false)}>▶ Вернуть боту</button>
+      </div>
+    )
+  }
+  const handedOff = q.status === 'NEW' && (q.aiOutcome === 'ESCALATED' || q.aiOutcome === 'HANDOFF')
+  return (
+    <div className="actions" aria-label="ИИ в этом чате">
+      {handedOff && (
+        <button type="button" className="btn small" disabled={pending} onClick={() => onPause(false)}
+          title="ИИ снова отвечает на новые сообщения пациента; этот вопрос остаётся у вас">▶ Вернуть боту</button>
+      )}
+      <button type="button" className="btn ghost small" disabled={pending} onClick={() => onPause(true)}
+        title="ИИ не отвечает в этой беседе 24 часа — отвечаете вы">⏸ Остановить ИИ в этом чате</button>
+    </div>
   )
 }
 

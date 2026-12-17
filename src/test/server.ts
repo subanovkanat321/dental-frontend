@@ -335,6 +335,8 @@ export const server = setupServer(
   // «Потенциал лечения» в «Аналитике»: по умолчанию живых планов нет — плитки нет
   http.get('*/api/plans/potential', () => HttpResponse.json({ all: { count: 0, leftSom: 0 }, notBooked: { count: 0, leftSom: 0 }, proposed: { count: 0, leftSom: 0 }, agreed: { count: 0, leftSom: 0 }, inProgress: { count: 0, leftSom: 0 }, call: [] } satisfies Schemas['PlanStatesPotential'])),
   http.get('*/api/clinic/bot-handoff', () => HttpResponse.json(HANDOFF_DEFAULT)),
+  // «ИИ-админ готов на N%»: по умолчанию всё заполнено — списка «что заполнить» нет
+  http.get('*/api/bot-ai/readiness', () => HttpResponse.json({ percent: 100, items: [] } satisfies Schemas['AiReadinessView'])),
   http.get('*/api/bot-ai/report', () => HttpResponse.json({ ...AI_REPORT_EMPTY, month: new Date().toISOString().slice(0, 7) })),
   http.get('*/api/patient-questions/week', () => HttpResponse.json({ asked: 0, aiAnswered: 0, aiBooked: 0, night: 0, notBooked: 0, slow: 0, lost: [] } satisfies Schemas['PatientQuestionsWeek'])),
   // Кресла (V185): по умолчанию у клиники их нет — значков и штриховки «кресло занято» нет
