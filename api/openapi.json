@@ -10041,6 +10041,80 @@
         }
       }
     },
+    "/api/supplies/invoice" : {
+      "post" : {
+        "tags" : [ "invoice-controller" ],
+        "operationId" : "read",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "files" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "format" : "binary"
+                    }
+                  }
+                },
+                "required" : [ "files" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicePhotosDraft"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/supplies/invoice/save" : {
+      "post" : {
+        "tags" : [ "invoice-controller" ],
+        "operationId" : "save_6",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceControllerSave"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicePhotosReceived"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/suppliers" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
@@ -15824,7 +15898,7 @@
     "/api/me/notifications/{id}/read" : {
       "post" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "read",
+        "operationId" : "read_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17002,7 +17076,7 @@
     "/api/community/channels/{id}/read" : {
       "post" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "read_1",
+        "operationId" : "read_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17897,7 +17971,7 @@
     "/api/clinic/import/price-photo" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "read_2",
+        "operationId" : "read_3",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -17934,7 +18008,7 @@
     "/api/clinic/import/price-photo/save" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "save_6",
+        "operationId" : "save_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -39197,6 +39271,189 @@
         },
         "required" : [ "changed", "checked", "found", "lost" ]
       },
+      "InvoicePhotosDraft" : {
+        "properties" : {
+          "supplierName" : {
+            "type" : "string"
+          },
+          "supplier" : {
+            "$ref" : "#/components/schemas/InvoicePhotosSupplierMatch"
+          },
+          "deliveredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoicePhotosRow"
+            }
+          },
+          "files" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cut" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cut", "files", "pages" ]
+      },
+      "InvoicePhotosMatch" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "exact" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "exact", "id", "quantity" ]
+      },
+      "InvoicePhotosRow" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sumSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "match" : {
+            "$ref" : "#/components/schemas/InvoicePhotosMatch"
+          }
+        }
+      },
+      "InvoicePhotosSupplierMatch" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "InvoiceControllerItem" : {
+        "properties" : {
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "unit" : {
+            "type" : "string",
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MATERIAL", "GOODS" ]
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 1
+          },
+          "costSom" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "quantity" ]
+      },
+      "InvoiceControllerSave" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "deliveredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "supplierId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "supplierName" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceControllerItem"
+            },
+            "maxItems" : 200,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "InvoicePhotosReceived" : {
+        "properties" : {
+          "lines" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "costSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "costSom", "created", "lines" ]
+      },
       "StaffControllerAddRequest" : {
         "properties" : {
           "fullName" : {
@@ -50143,7 +50400,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "PRICE_LIST", "VOICE_TEXT", "SUPPORT", "OTHER" ]
+            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "PRICE_LIST", "INVOICE", "VOICE_TEXT", "SUPPORT", "OTHER" ]
           },
           "label" : {
             "type" : "string"

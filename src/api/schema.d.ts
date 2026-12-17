@@ -3700,6 +3700,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/supplies/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplies/invoice/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/suppliers": {
         parameters: {
             query?: never;
@@ -6125,7 +6157,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["read"];
+        post: operations["read_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6605,7 +6637,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["read_1"];
+        post: operations["read_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6989,7 +7021,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["read_2"];
+        post: operations["read_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7005,7 +7037,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_6"];
+        post: operations["save_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16808,6 +16840,77 @@ export interface components {
             /** Format: int32 */
             found: number;
         };
+        InvoicePhotosDraft: {
+            supplierName?: string;
+            supplier?: components["schemas"]["InvoicePhotosSupplierMatch"];
+            /** Format: date */
+            deliveredOn?: string;
+            /** Format: int32 */
+            totalSom?: number;
+            rows?: components["schemas"]["InvoicePhotosRow"][];
+            /** Format: int32 */
+            files: number;
+            /** Format: int32 */
+            pages: number;
+            cut: boolean;
+        };
+        InvoicePhotosMatch: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            unit?: string;
+            /** Format: int32 */
+            quantity: number;
+            kind?: string;
+            exact: boolean;
+        };
+        InvoicePhotosRow: {
+            name?: string;
+            /** Format: int32 */
+            quantity?: number;
+            unit?: string;
+            /** Format: int32 */
+            priceSom?: number;
+            /** Format: int32 */
+            sumSom?: number;
+            match?: components["schemas"]["InvoicePhotosMatch"];
+        };
+        InvoicePhotosSupplierMatch: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+        };
+        InvoiceControllerItem: {
+            /** Format: int64 */
+            supplyId?: number;
+            name?: string;
+            unit?: string;
+            /** @enum {string} */
+            kind?: "MATERIAL" | "GOODS";
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            costSom?: number;
+        };
+        InvoiceControllerSave: {
+            /** Format: int64 */
+            doctorId?: number;
+            /** Format: date */
+            deliveredOn?: string;
+            /** Format: int64 */
+            supplierId?: number;
+            supplierName?: string;
+            items: components["schemas"]["InvoiceControllerItem"][];
+        };
+        InvoicePhotosReceived: {
+            /** Format: int32 */
+            lines: number;
+            /** Format: int32 */
+            created: number;
+            /** Format: int64 */
+            costSom: number;
+            summary?: string;
+        };
         StaffControllerAddRequest: {
             fullName?: string;
             /** @enum {string} */
@@ -21108,7 +21211,7 @@ export interface components {
         };
         AiUsageStoreKindRow: {
             /** @enum {string} */
-            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "PRICE_LIST" | "VOICE_TEXT" | "SUPPORT" | "OTHER";
+            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "PRICE_LIST" | "INVOICE" | "VOICE_TEXT" | "SUPPORT" | "OTHER";
             label?: string;
             /** Format: int64 */
             actions: number;
@@ -31650,6 +31753,58 @@ export interface operations {
             };
         };
     };
+    read: {
+        parameters: {
+            query?: {
+                doctorId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePhotosDraft"];
+                };
+            };
+        };
+    };
+    save_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceControllerSave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePhotosReceived"];
+                };
+            };
+        };
+    };
     suppliers: {
         parameters: {
             query?: {
@@ -36197,7 +36352,7 @@ export interface operations {
             };
         };
     };
-    read: {
+    read_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -37167,7 +37322,7 @@ export interface operations {
             };
         };
     };
-    read_1: {
+    read_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -37871,7 +38026,7 @@ export interface operations {
             };
         };
     };
-    read_2: {
+    read_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -37897,7 +38052,7 @@ export interface operations {
             };
         };
     };
-    save_6: {
+    save_7: {
         parameters: {
             query?: never;
             header?: never;
