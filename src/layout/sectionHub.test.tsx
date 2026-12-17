@@ -94,8 +94,9 @@ test('руководитель, «Пациенты»: карусель разд�
   const tips = slides.filter((x) => x.startsWith('Совет|')).map((x) => x.slice('Совет|'.length))
   expect(tips.length).toBeGreaterThan(0)
   for (const title of tips) expect(tipInSection(TIPS.find((t) => t.title.endsWith(title))!, 'patients')).toBe(true)
-  expect(slides.filter((x) => x.startsWith('Как сделать|')).map((x) => x.slice('Как сделать|'.length)))
-    .toEqual(sectionHowto(me, 'patients').map((x) => x.title))
+  // Советы и истории — в случайном порядке на заход (2026-12-17): сверяем набор, а не порядок
+  expect(slides.filter((x) => x.startsWith('Как сделать|')).map((x) => x.slice('Как сделать|'.length)).sort())
+    .toEqual(sectionHowto(me, 'patients').map((x) => x.title).sort())
   expect(sectionHowto(me, 'patients').map((x) => x.title.replace(/\s/g, ' ')))
     .toEqual(['Позвать снова', 'Напоминания', 'Дни рождения', 'Без бота → в бот', 'Лист ожидания', 'План лечения'])
 
@@ -113,11 +114,11 @@ test('руководитель, «Касса»: истории про деньг
   as(me, { news: [NEWS.news![2]!] })
   const hub = await openHub('cash', 'Касса')
   const box = await within(hub).findByRole('region', { name: 'Новости и советы раздела' })
-  await waitForSlow(() => expect(box.querySelector('.promo-label')?.textContent).toBe('Совет'))
+  await waitForSlow(() => expect(['Совет', 'Как сделать']).toContain(box.querySelector('.promo-label')?.textContent))
   const slides = await slidesOf(hub)
   expect(slides.some((x) => x.startsWith('Новость'))).toBe(false)
-  expect(slides.filter((x) => x.startsWith('Как сделать|')).map((x) => x.slice('Как сделать|'.length)))
-    .toEqual(['Принять оплату', 'QR на оплату', 'Рассрочка', 'Цель месяца', 'Должники'])
+  expect(slides.filter((x) => x.startsWith('Как сделать|')).map((x) => x.slice('Как сделать|'.length)).sort())
+    .toEqual(['Принять оплату', 'QR на оплату', 'Рассрочка', 'Цель месяца', 'Должники'].sort())
 })
 
 test('истории по правам: ассистенту — без «Позвать снова» и без денег; регистратуре — без плана лечения; врачу — своя цель, без настройки QR', () => {

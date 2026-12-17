@@ -133,6 +133,8 @@ export const server = setupServer(
   http.post('*/api/assist/chat', () => HttpResponse.json({ handled: false, rows: [], keepButtons: false, template: false } satisfies Schemas['AssistChatAnswered'])),
   // Готовые вопросы Tish AI: по умолчанию сервер их не прислал — в приветствии прежние подсказки
   http.get('*/api/assist/quick', () => HttpResponse.json([] satisfies Schemas['AssistChatQuickChip'][])),
+  // Распознавание речи на сервере не настроено — микрофона в чате нет (тест голоса включает сам)
+  http.get('*/api/assist/voice', () => HttpResponse.json({ available: false } satisfies Schemas['AssistControllerVoice'])),
   http.get('*/api/me/password', () => HttpResponse.json({ phoneLogin: false, passwordSet: false, temporary: false, telegram: false, telegramCode: false } satisfies Schemas['PasswordControllerPasswordState'])),
   // «Мой профиль → Почта»: по умолчанию почта на сервере не настроена — блока нет (почту проверяет profileEmail.test)
   http.get('*/api/me/email', () => HttpResponse.json({ email: undefined, phoneLogin: false, available: false } satisfies Schemas['MyEmailControllerMyEmail'])),

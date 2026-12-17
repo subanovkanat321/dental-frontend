@@ -286,7 +286,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   const spotMesh = (color: string, caries: boolean) => {
     const g = keep(spots(tooth, surfaces.map((x) => spotCentre(x, box)), Math.max(box.hw, box.hd) * (caries ? 0.8 : 0.9), color))
     const mat = own(new THREE.MeshStandardMaterial({
-      vertexColors: true, transparent: true, depthWrite: false, roughness: 0.4, emissive: color, emissiveIntensity: caries ? 0.15 : 0.12,
+      vertexColors: true, transparent: true, depthWrite: false, roughness: caries ? 0.85 : 0.4, emissive: color, emissiveIntensity: caries ? 0 : 0.12,
       polygonOffset: true, polygonOffsetFactor: -2, clippingPlanes: cut,
     }))
     const m = new THREE.Mesh(g, mat)
@@ -299,6 +299,9 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   // и в рассказе плана «кариес → коронка» (2026-12-17): кариес под будущей коронкой
   const oldCaries = state === 'FILLING' || (state === 'CROWN' && look.surfaces?.length) ? spotMesh(COLORS.caries, true) : null
   if (oldCaries) oldCaries.visible = false
+  // После «Кариес убрали» — очищенная полость (матовый дентин) до пломбы или коронки, чтобы не выглядело здоровым зубом
+  const cavity = oldCaries ? spotMesh(COLORS.cavity, true) : null
+  if (cavity) cavity.visible = false
 
   let capMat: THREE.MeshStandardMaterial | null = null
   let ghostMat: THREE.MeshBasicMaterial | null = null
@@ -405,13 +408,14 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   const capY = capMesh?.position.y ?? 0
   const lift = box.top * 1.4
   const before = () => {
-    fade(spotMat, 0); fade(oldCaries, 0); fade(livePulp, 0)
+    fade(spotMat, 0); fade(oldCaries, 0); fade(cavity, 0); fade(livePulp, 0)
     if (endo !== 'NONE') fade(pulpMat, 0)
     if (state === 'CROWN' || implant) fade(capMat, 0)
     if (screw) screw.visible = false
     if (abutment) abutment.visible = false
     fillLevel = -1e6
     if (toothLook) toothLook.glow.value = 0
+    stump(0)
   }
   // Плавно, как в видео: медленный разгон и мягкая остановка (раньше — рывок в начале шага)
   const ease = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2)
@@ -426,9 +430,20 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     glass.depthWrite = glass.opacity > 0.99
     if (!toothLook) glass.color.copy(TOOTH_GLASS).lerp(GONE_GLASS, k)
   }
+  // «Обточим зуб» под коронку: свой зуб желтеет до «культи» (открытый дентин) — видно, что его подготовили,
+  // и белая коронка потом заметно отличается (2026-12-17, владелец: «бежевый и хоп стал белым»)
+  const STUMP = new THREE.Color('#D6B577'), ENAMEL_COLOR = new THREE.Color(ENAMEL)
+  const stump = (k: number) => { if (toothLook && !implant) glass.color.copy(ENAMEL_COLOR).lerp(STUMP, k) }
+  // Коронка сразу непрозрачная и высоко над зубом, затем медленно опускается и садится на культю
+  const crownDown = (p: number) => {
+    fade(capMat, Math.min(1, p / 0.12))
+    if (capMesh) capMesh.position.y = capY + lift * (1 - ease(Math.min(1, p / 0.85)))
+  }
   const after = () => {
+    stump(0)
     for (const [m, o] of finalOpacity) { m.opacity = o; m.visible = true }
     if (oldCaries) oldCaries.visible = false
+    if (cavity) cavity.visible = false
     if (livePulp) livePulp.visible = false
     if (capMesh) capMesh.position.y = capY
     if (screw) { screw.visible = true; screw.position.y = 0; screw.rotation.y = 0 }
@@ -438,8 +453,8 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     if (toothLook) toothLook.glow.value = 0
   }
   const show: Partial<Record<StoryStep, (p: number, time: number) => void>> = {
-    caries: (p) => fade(oldCaries, ease(p)),
-    clean: (p) => fade(oldCaries, 1 - ease(p)),
+    caries: (p) => { fade(cavity, 0); fade(oldCaries, ease(p)) },
+    clean: (p) => { fade(oldCaries, 1 - ease(p)); fade(cavity, ease(p)) },
     pulpitis: (p, time) => {
       fade(livePulp, 1)
       // Воспаление: нерв краснеет и «пульсирует»
@@ -454,9 +469,12 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       fade(pulpMat, 1)
       fillLevel = box.top * 0.45 + (apexY - 0.05 - box.top * 0.45) * ease(p)
     },
-    fill: (p) => fade(spotMat, ease(p)),
-    prep: (p, time) => { if (toothLook) toothLook.glow.value = Math.sin(Math.PI * p) * (0.6 + 0.4 * Math.sin(time * 2.5)) },
-    crown: (p) => { fade(capMat, ease(p)); if (capMesh) capMesh.position.y = capY + lift * (1 - ease(p)) },
+    fill: (p) => { fade(cavity, 1 - ease(p)); fade(spotMat, ease(p)) },
+    prep: (p, time) => {
+      if (toothLook) toothLook.glow.value = Math.sin(Math.PI * p) * (0.6 + 0.4 * Math.sin(time * 2.5))
+      stump(ease(p))
+    },
+    crown: (p) => { stump(1); fade(cavity, 1 - ease(p)); crownDown(p) },
     extract,
     implant: (p) => {
       if (!screw) return
@@ -467,7 +485,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     // Сначала абатмент на винт, потом коронка сверху
     implantCrown: (p) => {
       if (abutment) abutment.visible = p > 0.05
-      fade(capMat, ease(p)); if (capMesh) capMesh.position.y = capY + lift * (1 - ease(p))
+      crownDown(p)
     },
   }
   const RISE = 2000, HOLD = 1700, BLEND = 900

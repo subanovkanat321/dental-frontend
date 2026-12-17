@@ -14,7 +14,7 @@ import type { TeamTab } from '../team/TeamPage'
 import { InstallApp } from '../pwa/InstallApp'
 import { Notifications } from '../pwa/Notifications'
 import { Loading } from '../layout/Loading'
-import { setSplashSound, splashSound } from '../welcome/buzz'
+import { noticeSound, playNotice, setNoticeSound, setSplashSound, splashSound } from '../welcome/buzz'
 import { useSub } from '../lib/sub'
 import { leanOf, settingsTabsOf } from '../layout/nav'
 import { useAssignees } from '../tasks/api'
@@ -314,6 +314,7 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
   const [accent, setAccent] = useState(accentChoice)
   const [size, setSize] = useState(textSize)
   const [sound, setSound] = useState(splashSound)
+  const [notice, setNotice] = useState(noticeSound)
   const [festive, setFestive] = useState(() => !festiveHidden())
   const [v3, setV3] = useState(isUiV3)
   const [wa, setWa] = useState<WaApp>(getWaApp)
@@ -388,6 +389,15 @@ function AppearancePage({ title, onBack }: { title: string; onBack: () => void }
           <label className="check"><input type="checkbox" checked={sound} onChange={(e) => { setSplashSound(e.target.checked); setSound(e.target.checked) }} />
             «З-з-з» бормашины, когда открываете Tish</label>
           <p className="hint small">Телефон включает звук только после касания экрана — при первом открытии может промолчать.</p>
+        </div>
+      </section>
+      <section className="settings-group" aria-label="Звук уведомлений">
+        <h2>Звук уведомлений</h2>
+        <div className="card-block">
+          <label className="check"><input type="checkbox" checked={notice} onChange={(e) => { setNoticeSound(e.target.checked); setNotice(e.target.checked) }} />
+            Короткое «вжж» бормашины, когда приходит новое: запись, заявка, вопрос пациента</label>
+          <button type="button" className="btn small" onClick={playNotice} disabled={!notice}>▶ Послушать</button>
+          <p className="hint small">Звучит, пока Tish открыт. Пуш на телефоне звучит звуком телефона — его меняют в настройках телефона.</p>
         </div>
       </section>
       {/* Новогоднее оформление (2026-12-09): скрыть только у себя — на этом устройстве; для всей клиники — «О клинике» */}

@@ -140,6 +140,8 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .doctor-day-count { flex: none; min-width: 24px; padding: 0 7px; border-radius: 99px; background: var(--accent-soft); color: var(--link); font: 600 .8rem/22px var(--mono); text-align: center; }
 .compare { margin: 2px 0 6px; }
 .chart h2 { margin-bottom: 4px; }
+.seg.done, .key.done { background: var(--chart-1); }
+.seg.bad, .key.bad { background: var(--chart-bad); }
 .salary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .salary .form > p { margin: 0; }
 .doctor-expenses { display: grid; gap: 6px; }

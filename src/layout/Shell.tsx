@@ -50,6 +50,7 @@ import { isDemoSession } from '../lib/demo'
 import { PushPrompt } from '../pwa/PushPrompt'
 import { TipOfDay } from '../tips/TipOfDay'
 import { BellIcon, BellPage, BellPanel } from '../bell/Bell'
+import { useNoticeSound } from '../bell/useNoticeSound'
 import { useUnread } from '../bell/api'
 import { useFullView } from '../lib/fullView'
 import { confirmLeave } from '../lib/unsaved'
@@ -206,7 +207,10 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // 🔔 Колокольчик (src/bell): компьютер — кнопка вверху меню, у логотипа; телефон — пункт «Ещё» и число на «Ещё»
   const [bell, setBell] = useState(false)
   const bellButton = useRef<HTMLButtonElement>(null)
-  const unread = useUnread(Boolean(me.doctor)).data?.unread ?? 0
+  const unreadNow = useUnread(Boolean(me.doctor)).data?.unread
+  const unread = unreadNow ?? 0
+  // Свой звук Tish: непрочитанных стало больше (новая запись, заявка, вопрос) — короткое «вжж»; первая загрузка молчит
+  useNoticeSound(unreadNow)
   const closeBell = useCallback(() => setBell(false), [])
   // Поиск по приложению (src/search): кнопка в меню и ⌘K / Ctrl+K / «/» (компьютер), лупа вверху и «Ещё» (телефон).
   // После первого открытия остаётся в дереве (закрытым): его «＋ Расход» живёт и после закрытия поиска

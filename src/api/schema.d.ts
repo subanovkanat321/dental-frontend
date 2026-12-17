@@ -7268,6 +7268,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assist/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["voiceAvailable"];
+        put?: never;
+        post: operations["voice_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assist/quick": {
         parameters: {
             query?: never;
@@ -18241,6 +18257,9 @@ export interface components {
             lang: "RU" | "KY";
             auto: boolean;
         };
+        AssistControllerHeard: {
+            text: string;
+        };
         AssistChatQuick: {
             id: string;
         };
@@ -20560,6 +20579,7 @@ export interface components {
             /** Format: int64 */
             clinicId?: number;
             clinicName?: string;
+            photoUrl?: string;
         };
         DoctorStatsTable: {
             month: string;
@@ -22625,6 +22645,9 @@ export interface components {
             createdBy?: string;
             postText?: string;
             site?: components["schemas"]["BeforeAfterPublicationsState"];
+        };
+        AssistControllerVoice: {
+            available: boolean;
         };
         AssistChatQuickChip: {
             id: string;
@@ -38192,6 +38215,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    voiceAvailable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistControllerVoice"];
+                };
+            };
+        };
+    };
+    voice_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistControllerHeard"];
+                };
             };
         };
     };

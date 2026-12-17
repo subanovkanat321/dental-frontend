@@ -49,12 +49,18 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
           <ToothPreview number={number} state={look.state ?? undefined} surfaces={look.surfaces ?? undefined} endo={look.endo} canals={look.canals} />
         </div>
       ) : (
+        <div className="big-tooth-view">
+        {/* Подпись шага — пузырём прямо над зубом (2026-12-17, владелец: «снизу не видно сразу»); key — заново появляется на каждом шаге */}
+        {playing && story.at >= 0 && steps[story.at] && (
+          <p key={story.at} className="big-tooth-callout" aria-live="polite"><b>{L.of(story.at + 1, steps.length)}</b>{steps[story.at]!.text}</p>
+        )}
         <Suspense fallback={<div className="tooth3d"><p className="tooth3d-loading">{L.loading}</p></div>}>
           <ToothViewer number={number} look={look} onFail={() => setFlat(true)} parts={own?.parts} section={canCut && section} exploded={canApart && apart && !playing}
             story={{ token: story.token, steps: storySteps }}
             onStoryStep={(i) => setStory((s) => ({ ...s, at: i }))}
             onStoryEnd={() => setStory({ token: 0, at: steps.length })} />
         </Suspense>
+        </div>
       )}
       {canCut && (
         <div className="big-tooth-modes big-tooth-cut" role="group" aria-label={L.view}>
@@ -70,10 +76,8 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
       )}
       {!flat && steps.length > 0 && (
         <div className="big-tooth-story">
-          <p className="big-tooth-step" aria-live="polite">
-            {playing && story.at >= 0 ? <><b>{L.of(story.at + 1, steps.length)}</b> {steps[story.at]!.text}</>
-              : story.at >= steps.length ? L.done : invite}
-          </p>
+          {/* Во время рассказа шаг — в пузыре над зубом, здесь только «Посмотрите…» и «Готово» */}
+          <p className="big-tooth-step" aria-live="polite">{playing ? '' : story.at >= steps.length ? L.done : invite}</p>
           <button type="button" className="big-tooth-play" aria-pressed={playing}
             onClick={() => setStory((s) => (s.token ? { token: 0, at: -1 } : { token: Date.now(), at: -1 }))}>
             {playing ? L.stop : story.at >= steps.length ? L.again : L.play}

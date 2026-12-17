@@ -3,12 +3,14 @@ import { useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { shortDate } from '../lib/time'
+import './expensivePlans.css'
 
 type Gap = Schemas['CardChecksRow']['gaps'][number]
 
 const GAP_TEXT: Record<Gap, string> = { NOTE: 'нет заметки', DIAGNOSIS: 'нет диагноза', CONSENT: 'нет договора' }
 
-const SHOWN = 8
+// Сверху «Аналитики» — коротко: пять приёмов, остальное по кнопке
+const SHOWN = 5
 
 const visitsWord = (n: number) => {
   const d = n % 10
@@ -40,7 +42,7 @@ export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
   const rows = all ? r.rows : r.rows.slice(0, SHOWN)
   const counts: [Gap, number][] = [['NOTE', r.noNote], ['DIAGNOSIS', r.noDiagnosis], ['CONSENT', r.noConsent]]
   return (
-    <section className="card-block chart" aria-label="Проверка карт">
+    <section className="card-block chart card-check" id="card-check" aria-label="Проверка карт">
       <h2>Проверка карт {label}</h2>
       <p className="chart-headline"><b className="num">{r.total}</b> {visitsWord(r.total)} из <span className="num">{r.visits}</span> не дописаны
         {counts.filter(([g, n]) => r.checks.includes(g) && n > 0).map(([g, n]) => <span key={g} className="hint"> · {GAP_TEXT[g]} — {n}</span>)}</p>

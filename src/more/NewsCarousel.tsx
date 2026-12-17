@@ -12,7 +12,7 @@ import { StoryViewer } from '../stories/StoryViewer'
 import type { StorySet } from '../stories/types'
 import { TIPS, tipsFor, type Tip } from '../tips/catalog'
 import { useTipsState } from '../tips/state'
-import { promoSlides, type PromoSlide } from './promoSlides'
+import { promoSlides, seededRandom, type PromoSlide } from './promoSlides'
 import { newsInSection, tipInSection } from './sectionMatch'
 import './carousel.css'
 
@@ -103,7 +103,9 @@ export function NewsCarousel({ me, section, compact, onGo }: { me: Me; section?:
     const mark = all.findIndex((n) => n.id && isSeen({ id: 'news', title: '', icon: '', slides: [], version: n.id }))
     return (n: News) => isSeen(newsAsSet(n)) || (mark >= 0 && all.indexOf(n) >= mark)
   }, [news, isSeen])
-  const slides = useMemo(() => promoSlides({ news: list, isRead, tips, stories }), [list, isRead, tips, stories])
+  // Порядок — случайный на каждый заход (зерно на время показа: при перерисовке слайды не прыгают)
+  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
+  const slides = useMemo(() => promoSlides({ news: list, isRead, tips, stories, random: seededRandom(seed) }), [list, isRead, tips, stories, seed])
 
   const open = (s: PromoSlide) => {
     const [kind, id] = [s.kind, s.key.slice(s.key.indexOf(':') + 1)]

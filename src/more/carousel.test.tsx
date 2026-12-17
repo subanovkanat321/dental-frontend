@@ -8,7 +8,7 @@ import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { TIPS } from '../tips/catalog'
 import { Carousel, SLIDE_MS } from './NewsCarousel'
-import { firstLine, promoSlides, splitEmoji, type PromoSlide } from './promoSlides'
+import { firstLine, promoSlides, seededRandom, splitEmoji, type PromoSlide } from './promoSlides'
 
 /**
  * Карусель «Новости и советы» (2026-12-12): порядок слайдов, автолистание и паузы, «уменьшение движения», нажатие —
@@ -40,6 +40,21 @@ afterEach(() => {
 
 const shown = () => screen.getByRole('group').getAttribute('aria-label')
 const live = () => screen.getByRole('group').parentElement!.getAttribute('aria-live')
+
+test('случайный порядок на заход: непрочитанные новости первыми, остальное перемешано; одно зерно — один порядок', () => {
+  const tips = TIPS.slice(0, 8)
+  const args = { news: NEWS, isRead: (n: { id?: string }) => n.id === 'g-2', tips, stories: [] }
+  const order = (seed: number) => promoSlides({ ...args, random: seededRandom(seed) }).map((s) => s.key)
+  const keys = order(1)
+  expect(keys[0]).toBe('news:2026-12-09-sklad')
+  expect(keys.at(-1)).toBe('news:g-2')
+  // Все слайды на месте, ничего не потерялось и не задвоилось
+  expect([...keys].sort()).toEqual(promoSlides(args).map((s) => s.key).sort())
+  expect(order(1)).toEqual(keys)
+  // Разные заходы — разные первые советы (хотя бы у одного из десяти зёрен)
+  const firsts = new Set(Array.from({ length: 10 }, (_, k) => order(k + 2)[1]))
+  expect(firsts.size).toBeGreaterThan(1)
+})
 
 test('порядок: непрочитанные новости → советы → «как сделать» → прочитанные новости; эмодзи — на картинку', () => {
   const story = { id: 'howto-x', title: 'Склад', icon: '📦', slides: [{ key: 'a', title: 'Остатки' }, { key: 'b', title: 'Поставка' }] }
@@ -195,20 +210,22 @@ test('нажатие на новость — открывает её; прочи
 })
 
 test('нажатие на совет — туда, куда он ведёт; окно «Совет дня» выключено (по умолчанию) — советы в карусели есть', async () => {
+  // Порядок советов случайный на заход: зерно фиксируем, чтобы тест не зависел от удачи (и не листал долго)
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.5)
   app({ off: true, hidden: false })
   const box = await carousel()
+  random.mockRestore()
   await within(box).findByRole('button', { name: /QR на оплату/ })
   await waitForSlow(() => expect(Number(/из (\d+)/.exec(within(box).getByRole('group').getAttribute('aria-label')!)![1])).toBeGreaterThan(12))
-  // Две новости → третий слайд — первый совет руководителя
-  await userEvent.click(within(box).getByRole('button', { name: 'Следующий слайд' }))
-  await userEvent.click(within(box).getByRole('button', { name: 'Следующий слайд' }))
+  // Порядок советов случайный на заход: листаем до первого совета и узнаём его по заголовку
+  while (!within(box).queryByRole('button', { name: /^Совет/ })) await userEvent.click(within(box).getByRole('button', { name: 'Следующий слайд' }))
   const tip = within(box).getByRole('button', { name: /^Совет/ })
-  const first = TIPS.find((t) => t.show(me, { phone: true, telegram: false }))!
-  expect(tip).toHaveTextContent(first.title.replace(/^\p{Extended_Pictographic}️?\s*/u, ''))
+  const first = TIPS.find((t) => t.show(me, { phone: true, telegram: false }) && tip.textContent!.includes(t.title.replace(/^\p{Extended_Pictographic}️?\s*/u, '')))!
+  expect(first).toBeDefined()
   await userEvent.click(tip)
   const a = first.action
   expect(window.location.hash).toBe('show' in a ? `#/${a.show}` : 'guide' in a ? `#/help/guide/${a.guide}` : window.location.hash)
-})
+}, 20_000)
 
 test('«Не показывать советы» — в карусели советов нет, остаются новости и «как сделать»', async () => {
   app({ off: true, hidden: true })

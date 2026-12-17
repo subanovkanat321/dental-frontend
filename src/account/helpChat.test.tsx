@@ -98,7 +98,7 @@ test('ошибка сервера (лимит) — текст ошибки по�
   expect(await within(panel).findByRole('alert')).toHaveTextContent('Сегодня вы уже задали 30 вопросов')
 })
 
-test('«Написать в Tish»: кнопка «Спросить помощника»; строка обращения «Помощник: текст» нажимается целиком и открывает чат', async () => {
+test('«Написать в Tish»: без дубля «Спросить помощника» — подсказка про Tish AI; строка обращения «Помощник: текст» нажимается целиком и открывает чат', async () => {
   server.use(
     http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
     http.get('*/api/clinic', () => HttpResponse.json({})),
@@ -123,32 +123,9 @@ test('«Написать в Tish»: кнопка «Спросить помощн
   // Тот же чат, что из меню «Помощь»: окно поверх экрана, а не панель страницы в рабочей области
   expect(within(screen.getByRole('main')).queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument()
   await user.click(within(panel).getByRole('button', { name: 'Закрыть' }))
-  await user.click(screen.getByRole('button', { name: 'Спросить помощника' }))
-  const chat = await screen.findByRole('complementary', { name: 'Помощь' })
-  expect(within(chat).getByRole('textbox', { name: 'Ваш вопрос' })).toBeInTheDocument()
-  expect(within(screen.getByRole('main')).queryByRole('complementary')).not.toBeInTheDocument()
-})
-
-test('«Спросить помощника» в «Написать в Tish» открывает тот же чат, что и меню «Помощь» (окно, а не панель страницы)', async () => {
-  server.use(
-    http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
-    http.get('*/api/clinic', () => HttpResponse.json({})),
-  )
-  const user = userEvent.setup()
-  renderApp()
-  // Меню «Помощь» → «Спросить помощника»: где окажется чат
-  await user.click(await screen.findByRole('button', { name: 'Помощь' }))
-  await user.click(within(screen.getByRole('dialog', { name: 'Помощь' })).getByRole('button', { name: /^Спросить помощника/ }))
-  const fromMenu = await screen.findByRole('complementary', { name: 'Помощь' })
-  const place = fromMenu.parentElement!.className
-  await user.click(within(fromMenu).getByRole('button', { name: 'Закрыть' }))
-
-  openItem('support')
-  await user.click(await screen.findByRole('button', { name: 'Спросить помощника' }))
-  const fromSupport = await screen.findByRole('complementary', { name: 'Помощь' })
-  expect(fromSupport.parentElement!.className).toBe(place)
-  expect(within(screen.getByRole('main')).queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument()
-  expect(within(fromSupport).getByRole('textbox', { name: 'Ваш вопрос' })).toBeInTheDocument()
+  // Ассистент — в одном месте (Tish AI), на странице обращений только подсказка, где он
+  expect(screen.queryByRole('button', { name: 'Спросить помощника' })).not.toBeInTheDocument()
+  expect(screen.getByText(/Нужен ответ сразу — спросите Tish AI/)).toBeInTheDocument()
 })
 
 test('по ссылке «Спросить помощника» (#/help/chat, «Памятка») — сразу чат-окно; страница — без пустой колонки справа', async () => {
@@ -295,4 +272,63 @@ describe('ассистент: рабочие вопросы — сначала �
     await user.click(within(panel).getByRole('button', { name: 'Спросить' }))
     await waitForSlow(() => expect(bodies).toEqual([{ text: 'Как добавить врача?' }, { text: 'Где касса?' }]))
   })
+})
+
+/** Поддельный микрофон: запись — пара байт webm, остановка отдаёт их как настоящий MediaRecorder. */
+class FakeRecorder {
+  static isTypeSupported = (t: string) => t.startsWith('audio/webm')
+  state: 'inactive' | 'recording' = 'inactive'
+  mimeType = 'audio/webm;codecs=opus'
+  ondataavailable: ((e: { data: Blob }) => void) | null = null
+  onstop: (() => void) | null = null
+  constructor(readonly stream: MediaStream) {}
+  start() { this.state = 'recording' }
+  stop() {
+    this.state = 'inactive'
+    this.ondataavailable?.({ data: new Blob([new Uint8Array([26, 69, 223, 163])], { type: 'audio/webm' }) })
+    this.onstop?.()
+  }
+}
+
+test('голос в Tish AI: «Голосом» → «Готово» — распознанный текст встаёт в поле, вопрос сам не уходит', async () => {
+  const track = { stop: vi.fn() }
+  vi.stubGlobal('MediaRecorder', FakeRecorder)
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true,
+    value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [track] })) } })
+  let uploaded: File | null = null
+  let asked = 0
+  server.use(
+    http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+    http.get('*/api/assist/voice', () => HttpResponse.json({ available: true } satisfies Schemas['AssistControllerVoice'])),
+    http.post('*/api/assist/voice', async ({ request }) => {
+      uploaded = (await request.formData()).get('file') as File
+      return HttpResponse.json({ text: 'Кто не подтвердил завтра' } satisfies Schemas['AssistControllerHeard'])
+    }),
+    http.post('*/api/assist/chat', () => {
+      asked++
+      return HttpResponse.json({ handled: false, rows: [], keepButtons: false, template: false } satisfies Schemas['AssistChatAnswered'])
+    }),
+  )
+  try {
+    const { user, panel } = await openChat()
+    await user.click(await within(panel).findByRole('button', { name: 'Сказать голосом' }))
+    await user.click(await within(panel).findByRole('button', { name: 'Остановить запись и распознать' }))
+    const field = within(panel).getByRole('textbox', { name: 'Ваш вопрос' })
+    await waitForSlow(() => expect(field).toHaveValue('Кто не подтвердил завтра'))
+    // Имя файла jsdom теряет при разборе формы — сервер смотрит на тип
+    expect(uploaded!.type).toBe('audio/webm')
+    expect(track.stop).toHaveBeenCalled()
+    expect(asked).toBe(0)
+  }
+  finally {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+  }
+})
+
+test('распознавания на сервере нет — кнопки «Голосом» нет', async () => {
+  server.use(http.get('*/api/support/chat', () => HttpResponse.json(INFO)))
+  const { panel } = await openChat()
+  await within(panel).findByText('Осталось сегодня: 28')
+  expect(within(panel).queryByRole('button', { name: 'Сказать голосом' })).not.toBeInTheDocument()
 })

@@ -141,6 +141,9 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
         {valid && <span className="head-note" aria-label="Даты периода">{periodNote(period, today)}</span>}
       </HeadTools>
       {!valid && <p className="error">Период — до года, «с» не позже «по».</p>}
+      {/* «Проверка карт» (2026-12-16) — самой первой (2026-12-17, владелец: «трудно найти»): это список дел, а не цифры; приёмы без
+          заметки, диагноза или договора — права и «всё дописано» (плитки нет) решает сервер */}
+      {valid && <CardCheckTile from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
       {/* Выручка месяца и прогноз на конец месяца (волна 2) — первым: главное число руководителя; выручка всей клиники */}
       {seesAll && doctorId == null && <MonthForecastTile />}
       {/* «Tish принёс» (2026-12-05) — первым: сколько денег дала программа и как считали; руководителю (выручка клиники) */}
@@ -156,8 +159,6 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
       {/* Воронка планов лечения (волна 2) — рядом, те же права; планы, начатые в период; выбран врач — его воронка */}
       {valid && <PlanFunnelTile me={me} from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
-      {/* «Проверка карт» (2026-12-16): приёмы без заметки, диагноза или договора — права и «всё дописано» решает сервер */}
-      {valid && <CardCheckTile from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
       {/* Сколько пациентов в боте — вся клиника (ассистенту сервер считает только его врачей); выбран врач — не показываем */}
       {doctorId == null && <BotTile />}
       {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}

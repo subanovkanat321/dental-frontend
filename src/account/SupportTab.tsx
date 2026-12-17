@@ -10,7 +10,6 @@ import { ShotPicker, TicketPanel } from './TicketThread'
 import { ticketForm } from './tickets'
 import { TICKET_KINDS, TICKET_STATUS } from './texts'
 import { EmptyState } from '../layout/EmptyState'
-import { Icon } from '../layout/Icon'
 import { Loading } from '../layout/Loading'
 import { rowOpen } from '../lib/rowClick'
 import { Fold } from '../layout/Fold'
@@ -89,10 +88,8 @@ export function SupportTab({ me, clinic, header, onPanel, initialTicket, initial
                 <button type="button" className="btn primary" onClick={() => setOpened('new')}><WriteIcon />Написать</button>
                 <p className="hint">Вопрос, что-то не работает или идея — ответ придёт сюда и в Telegram.</p>
               </div>
-              <div className="support-action">
-                <button type="button" className="btn support-helper" onClick={() => askHelper()}><Icon name="help" />Спросить помощника</button>
-                <p className="hint">Ответит сразу; не знает — сам передаст вопрос команде Tish.</p>
-              </div>
+              {/* «Спросить помощника» здесь был дублем (2026-12-17, владелец): ассистент — одна кнопка Tish AI внизу и пункт меню «Помощь» */}
+              <p className="hint support-ai-hint">Нужен ответ сразу — спросите Tish AI: кнопка внизу экрана или «Помощь» → «Спросить помощника».</p>
             </div>
           </section>
           <section className="card-block" aria-label="Мои обращения">

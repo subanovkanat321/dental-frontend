@@ -22,7 +22,7 @@ function row(id: number, name: string, goal: number, extra: Partial<Row> = {}): 
     patientsGoal: 25, visitsPercent: goal, newPatientsPercent: goal, patientsPercent: 80, goalPercent: goal, ...extra }
 }
 
-const CLINIC: Row[] = [row(1, 'Айгерим Садыкова', 72, { revenueSom: 120000, rating: 4.8, reviews: 12 }), row(2, 'Дастан Т.', 40), row(3, 'Бакыт Примеров', 100)]
+const CLINIC: Row[] = [row(1, 'Айгерим Садыкова', 72, { revenueSom: 120000, rating: 4.8, reviews: 12, photoUrl: '/doctors/1/photo?v=2' }), row(2, 'Дастан Т.', 40), row(3, 'Бакыт Примеров', 100)]
 const PLATFORM: Row[] = [
   row(1, 'Айгерим Садыкова', 72, { clinicId: 1, clinicName: 'Улыбка' }),
   row(2, 'Дастан Т.', 40, { clinicId: 1, clinicName: 'Улыбка' }),
@@ -78,6 +78,9 @@ test('руководитель: строка «Цели врачей ›» в «
   expect(names(list)).toEqual(['Бакыт Примеров', 'Айгерим Садыкова', 'Дастан Т.'])
   const first = within(list).getAllByRole('listitem')[1]!
   expect(within(first).getByLabelText('Цель месяца: 72%')).toBeInTheDocument()
+  // Фото врача вместо инициалов; без фото — инициалы
+  expect(first.querySelector('.dgoals-avatar img')).toHaveAttribute('src', '/doctors/1/photo?v=2')
+  expect(within(list).getAllByRole('listitem')[2]!.querySelector('.dgoals-avatar')).toHaveTextContent('ДТ')
   expect(within(first).getByRole('progressbar', { name: 'Приёмы: 10 из 40' })).toHaveAttribute('aria-valuenow', '72')
   expect(within(first).getByRole('progressbar', { name: 'Новые пациенты: 1 из 5' })).toBeInTheDocument()
   expect(within(first).getByRole('progressbar', { name: 'Пациентов всего: 20 из 25' })).toBeInTheDocument()

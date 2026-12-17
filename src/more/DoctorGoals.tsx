@@ -63,7 +63,7 @@ function GoalCards({ rows, label, pace }: { rows: Row[]; label: string; pace: nu
         return (
           <li key={r.doctorId} className="dgoals-card" data-state={state}>
             <div className="dgoals-head">
-              <span className="dgoals-avatar" aria-hidden="true">{initials(r.name)}</span>
+              <span className="dgoals-avatar" aria-hidden="true">{r.photoUrl ? <img src={r.photoUrl} alt="" /> : initials(r.name)}</span>
               <span className="dgoals-name">
                 <b>{r.name}</b>
                 {r.clinicName && <span className="hint small">{r.clinicName}</span>}

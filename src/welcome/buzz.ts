@@ -37,13 +37,14 @@ function context(): AudioContext | null {
 }
 
 /** Первое касание экрана — разрешение на звук: будим AudioContext заранее, чтобы следующая заставка прозвучала. */
-export function unlockSound(): void {
+export function unlockSound(): () => void {
   const onTouch = () => {
     const c = context()
     if (c?.state === 'suspended') void c.resume().catch(() => undefined)
     document.removeEventListener('pointerdown', onTouch, true)
   }
   document.addEventListener('pointerdown', onTouch, true)
+  return () => document.removeEventListener('pointerdown', onTouch, true)
 }
 
 /** Белый шум (общий буфер на 1 с) — шипение воздуха турбины и скрежет по зубу. */
@@ -66,7 +67,38 @@ function noise(c: AudioContext): AudioBufferSourceNode {
  * проседает и слышен скрежет; в конце турбина сбегает вниз. Громкость низкая: высокий звук слышен и так.
  */
 export function playBuzz(ms = 800): void {
-  if (!splashSound()) return
+  if (splashSound()) play(ms, 1)
+}
+
+/**
+ * Свой звук уведомления Tish (бэклог 2026-12-14, владелец: «вжж как бор-машина»): та же бормашина, но короче и тише —
+ * в открытом приложении, когда в колокольчике новое (запись, заявка, вопрос пациента). Пуш на телефоне звучит звуком
+ * телефона — его сайт не меняет. Выключатель — «Настройки → Оформление → Звук уведомлений» (только этот браузер).
+ */
+const NOTICE_KEY = 'tish.notice.sound'
+
+export function noticeSound(): boolean {
+  try {
+    return localStorage.getItem(NOTICE_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
+export function setNoticeSound(on: boolean): void {
+  try {
+    localStorage.setItem(NOTICE_KEY, on ? '1' : '0')
+  } catch {
+    // хранилище закрыто — останется по умолчанию
+  }
+}
+
+/** «Вжж» уведомления: 0,6 с, громкость чуть больше половины заставки — не пугать пациентов в кабинете. */
+export function playNotice(): void {
+  if (noticeSound()) play(600, 0.55)
+}
+
+function play(ms: number, volume: number): void {
   const c = context()
   if (!c) return
   const go = () => {
@@ -79,8 +111,8 @@ export function playBuzz(ms = 800): void {
 
     const out = c.createGain()
     out.gain.setValueAtTime(0, t)
-    out.gain.linearRampToValueAtTime(1, t + 0.05)
-    out.gain.setValueAtTime(1, end - 0.18)
+    out.gain.linearRampToValueAtTime(volume, t + 0.05)
+    out.gain.setValueAtTime(volume, end - 0.18)
     out.gain.linearRampToValueAtTime(0, end)
     out.connect(c.destination)
 

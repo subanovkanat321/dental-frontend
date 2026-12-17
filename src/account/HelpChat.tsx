@@ -7,6 +7,7 @@ import { useClose } from '../lib/useClose'
 import { useMedia } from '../lib/useMedia'
 import { Spinner } from '../layout/Loading'
 import { useSwipeDown } from '../layout/useSwipeDown'
+import { VoiceButton } from './VoiceButton'
 import './helpchat.css'
 
 type Thread = Schemas['SupportTicketsThread']
@@ -195,7 +196,8 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
           </div>
         ))}
         {(assist.isPending || quick.isPending) && <p className="hint"><Spinner />{quick.isPending ? 'Считаем…' : 'Ассистент думает…'}</p>}
-        {messages.map((m) => (
+        {/* Вопрос, ушедший из чата ассистента в обращение, уже показан выше своим пузырём — второй раз не повторяем (2026-12-17) */}
+        {messages.filter((m) => m.fromPlatform || !lines.some((l) => l.mine && l.text.trim() === m.text?.trim())).map((m) => (
           <div key={m.id} className={m.fromPlatform ? 'ticket-msg from-platform' : 'ticket-msg'}>
             <p className="hint">{m.fromBot ? '🤖 ' : ''}{m.author} · {m.createdAt ? `${shortDate(m.createdAt)} ${timeOf(m.createdAt)}` : ''}</p>
             <p>{m.text}</p>
@@ -221,6 +223,10 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
           {ask.error && <p className="error" role="alert">{ask.error.fieldErrors?.text ?? ask.error.message}</p>}
           <div className="actions help-chat-send">
             <button type="submit" className="btn primary" disabled={busy || !text.trim() || (id != null && left === 0)}>Спросить</button>
+            {id == null && <VoiceButton onText={(heard) => {
+              setText((t) => (t.trim() ? `${t.trim()} ${heard}` : heard))
+              field.current?.focus()
+            }} />}
             {(id != null || lines.length > 0) && <button type="button" className="btn" onClick={newQuestion}>Новый вопрос</button>}
             {left != null && info.data?.ai && <span className="hint help-chat-left">{left === 0 ? 'Вопросы на сегодня закончились' : `Осталось сегодня: ${left}`}</span>}
           </div>

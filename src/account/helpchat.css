@@ -39,3 +39,11 @@
 .help-chat-chips .chip-btn.ghost { border-style: dashed; color: var(--hint); }
 .help-chat-free { margin: 6px 0 0; }
 .assist-template { font-size: .78rem; }
+
+/* Голос в Tish AI (VoiceButton): «🎤 Голосом» рядом со «Спросить»; во время записи — красная точка и секунды */
+.voice-btn { display: inline-flex; align-items: center; gap: 6px; }
+.voice-btn.recording { color: var(--danger, #c0392b); border-color: currentColor; }
+.voice-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: voice-pulse 1s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .voice-dot { animation: none; } }
+.voice-error { flex-basis: 100%; }

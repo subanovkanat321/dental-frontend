@@ -18613,6 +18613,56 @@
         }
       }
     },
+    "/api/assist/voice" : {
+      "get" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "voiceAvailable",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistControllerVoice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "voice_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssistControllerHeard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assist/quick" : {
       "get" : {
         "tags" : [ "assist-controller" ],
@@ -42770,6 +42820,14 @@
         },
         "required" : [ "auto", "lang" ]
       },
+      "AssistControllerHeard" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ]
+      },
       "AssistChatQuick" : {
         "properties" : {
           "id" : {
@@ -48859,6 +48917,9 @@
           },
           "clinicName" : {
             "type" : "string"
+          },
+          "photoUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctorId", "goalPercent", "name", "newPatients", "newPatientsGoal", "newPatientsPercent", "patients", "patientsGoal", "patientsPercent", "reviews", "visits", "visitsGoal", "visitsPercent" ]
@@ -54016,6 +54077,14 @@
           }
         },
         "required" : [ "fileId", "patientId" ]
+      },
+      "AssistControllerVoice" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "available" ]
       },
       "AssistChatQuickChip" : {
         "properties" : {

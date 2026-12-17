@@ -63,24 +63,45 @@ function storySlide(s: StorySet): PromoSlide {
     art: typeof s.icon === 'string' ? s.icon : '📖', cta: 'Смотреть' }
 }
 
+/** Детерминированный генератор по зерну (mulberry32): один и тот же порядок на всё время показа карусели. */
+export function seededRandom(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Перемешивание Фишера — Йетса (копия, исходный массив не трогаем). */
+function shuffled<T>(list: T[], random: () => number): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[out[i], out[j]] = [out[j]!, out[i]!]
+  }
+  return out
+}
+
 /**
- * Порядок карусели — постоянный, чтобы слайды не прыгали: сначала новости, которые ещё не открывали (свежие — первыми,
- * как пришли с сервера), потом советы (как в каталоге — сначала то, чем клиника ещё не пользуется), потом истории
- * «как сделать», в конце — уже прочитанные новости (их тоже можно перечитать).
+ * Порядок карусели: сначала новости, которые ещё не открывали (свежие — первыми, как пришли с сервера), потом советы и
+ * истории «как сделать», в конце — уже прочитанные новости (их тоже можно перечитать).
+ * С `random` (2026-12-17, владелец: «читают первые и уходят — до последних никогда не доберутся») советы с историями и
+ * прочитанные новости перемешаны: каждый заход — другие первые слайды. Непрочитанные новости всё равно первые.
+ * Без `random` — постоянный порядок (советы как в каталоге: сначала то, чем клиника ещё не пользуется).
  */
-export function promoSlides({ news, isRead, tips, stories }: {
+export function promoSlides({ news, isRead, tips, stories, random }: {
   news: News[]
   isRead: (n: News) => boolean
   tips: Tip[]
   stories: StorySet[]
+  random?: () => number
 }): PromoSlide[] {
   const withTitle = news.filter((n) => n.title)
-  const unread = withTitle.filter((n) => !isRead(n))
-  const read = withTitle.filter((n) => isRead(n))
-  return [
-    ...unread.map((n) => newsSlide(n, true)),
-    ...tips.map(tipSlide),
-    ...stories.filter((s) => s.slides.length > 0).map(storySlide),
-    ...read.map((n) => newsSlide(n, false)),
-  ]
+  const unread = withTitle.filter((n) => !isRead(n)).map((n) => newsSlide(n, true))
+  const middle = [...tips.map(tipSlide), ...stories.filter((s) => s.slides.length > 0).map(storySlide)]
+  const read = withTitle.filter((n) => isRead(n)).map((n) => newsSlide(n, false))
+  return random ? [...unread, ...shuffled(middle, random), ...shuffled(read, random)] : [...unread, ...middle, ...read]
 }
