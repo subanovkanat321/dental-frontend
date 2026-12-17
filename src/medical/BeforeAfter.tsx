@@ -21,6 +21,7 @@ import { resizePhoto } from './thumb'
 import './beforeAfter.css'
 import { Loading, Spinner } from '../layout/Loading'
 import { CloseButton } from '../layout/SheetHead'
+import { PhotoConsentSheet } from '../print/PhotoConsentSheet'
 
 type FileView = Schemas['PatientFilesView']
 type Consent = Schemas['PublicationConsentsView']
@@ -58,6 +59,7 @@ export function PublicationBlock({ patientId, files: all, readOnly }: { patientI
     onSuccess: () => client.setQueryData(['publication-consent', patientId], {} satisfies Consent),
   })
   const [open, setOpen] = useState(false)
+  const [sheet, setSheet] = useState(false)
   const scope = consent.data?.scope
   const busy = give.isPending || revoke.isPending
   const error = give.error ?? revoke.error
@@ -92,6 +94,12 @@ export function PublicationBlock({ patientId, files: all, readOnly }: { patientI
           : 'Отдельно от согласия на обработку данных. Лучше — письменно или сообщением от пациента.'}
         {readOnly && ' Согласие отмечает врач.'}
       </p>
+      {/* Письменное согласие: пустой лист A4 (ru/ky) — подписать на бумаге, скан — в «Снимки и фото», здесь — галочка */}
+      <div className="publication-action">
+        <button type="button" className="btn" onClick={() => setSheet(true)}>🖨 Лист согласия</button>
+        <span className="hint small">Черновик — проверить юристу</span>
+      </div>
+      {sheet && <PhotoConsentSheet onClose={() => setSheet(false)} />}
       {error && <p className="error" role="alert">{error.message}</p>}
       <div className="publication-action">
         <button type="button" className="btn" disabled={Boolean(why)} aria-describedby={why ? `ba-why-${patientId}` : undefined}

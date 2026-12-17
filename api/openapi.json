@@ -6903,6 +6903,105 @@
         }
       }
     },
+    "/api/clinic/awards/{id}" : {
+      "put" : {
+        "tags" : [ "clinic-award-controller" ],
+        "operationId" : "update_29",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicAwardsEdit"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicAwardsAward"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "clinic-award-controller" ],
+        "operationId" : "delete_21",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicAwardsAward"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/awards/order" : {
+      "put" : {
+        "tags" : [ "clinic-award-controller" ],
+        "operationId" : "order_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicAwardControllerOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicAwardsAward"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/auto-reminders" : {
       "get" : {
         "tags" : [ "auto-reminders-controller" ],
@@ -7029,7 +7128,7 @@
       },
       "delete" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -7114,7 +7213,7 @@
     "/api/care-memos/{id}" : {
       "put" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "update_29",
+        "operationId" : "update_30",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -7300,7 +7399,7 @@
     "/api/appointments/{id}/services/{lineId}" : {
       "put" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "update_30",
+        "operationId" : "update_31",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16618,7 +16717,7 @@
       },
       "post" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18490,7 +18589,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19012,6 +19111,86 @@
         }
       }
     },
+    "/api/clinic/awards" : {
+      "get" : {
+        "tags" : [ "clinic-award-controller" ],
+        "operationId" : "list_16",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicAwardsAward"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "clinic-award-controller" ],
+        "operationId" : "add_8",
+        "parameters" : [ {
+          "name" : "title",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "year",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "photo" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "photo" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicAwardsAward"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/agreement/scans" : {
       "post" : {
         "tags" : [ "agreement-controller" ],
@@ -19107,7 +19286,7 @@
     "/api/chairs" : {
       "get" : {
         "tags" : [ "chair-assignment-controller" ],
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19287,7 +19466,7 @@
     "/api/cash-day/movements" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "add_8",
+        "operationId" : "add_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -19343,7 +19522,7 @@
     "/api/care-memos" : {
       "get" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19487,7 +19666,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -20305,7 +20484,7 @@
     "/api/appointments/{id}/services" : {
       "post" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "add_9",
+        "operationId" : "add_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21577,7 +21756,7 @@
       },
       "patch" : {
         "tags" : [ "supplier-order-controller" ],
-        "operationId" : "update_31",
+        "operationId" : "update_32",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -21637,7 +21816,7 @@
       },
       "patch" : {
         "tags" : [ "lab-link-controller" ],
-        "operationId" : "update_32",
+        "operationId" : "update_33",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -22116,6 +22295,14 @@
       "get" : {
         "tags" : [ "price-controller" ],
         "operationId" : "topics",
+        "parameters" : [ {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22146,6 +22333,13 @@
           }
         }, {
           "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "lang",
           "in" : "query",
           "required" : false,
           "schema" : {
@@ -22659,6 +22853,34 @@
         }
       }
     },
+    "/web/clinic-awards/{id}" : {
+      "get" : {
+        "tags" : [ "clinic-award-controller" ],
+        "operationId" : "image_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/calendar/{token}.ics" : {
       "get" : {
         "tags" : [ "calendar-feed-file-controller" ],
@@ -22863,6 +23085,14 @@
       "get" : {
         "tags" : [ "article-controller" ],
         "operationId" : "all_7",
+        "parameters" : [ {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22888,6 +23118,13 @@
           "name" : "slug",
           "in" : "path",
           "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
           "schema" : {
             "type" : "string"
           }
@@ -23446,7 +23683,7 @@
     "/api/salaries" : {
       "get" : {
         "tags" : [ "salary-controller" ],
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -23622,7 +23859,7 @@
     "/api/purchases/{id}" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
-        "operationId" : "order_1",
+        "operationId" : "order_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23685,7 +23922,7 @@
     "/api/protocols" : {
       "get" : {
         "tags" : [ "treatment-protocol-controller" ],
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -23914,7 +24151,7 @@
     "/api/platform/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_4",
+        "operationId" : "image_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23942,7 +24179,7 @@
     "/api/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_5",
+        "operationId" : "image_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24125,7 +24362,7 @@
     "/api/platform/outreach" : {
       "get" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "name" : "group",
           "in" : "query",
@@ -24514,7 +24751,7 @@
     "/api/platform/before-after/works" : {
       "get" : {
         "tags" : [ "before-after-moderation-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "name" : "hidden",
           "in" : "query",
@@ -25187,7 +25424,7 @@
     "/api/patients/{patientId}/plan/files" : {
       "get" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -25217,7 +25454,7 @@
     "/api/patients/{patientId}/ortho" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -25343,7 +25580,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -26298,6 +26535,33 @@
         }
       }
     },
+    "/api/patient/booking/calendar" : {
+      "get" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "calendar",
+        "parameters" : [ {
+          "name" : "appointmentId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/bonuses" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
@@ -26349,7 +26613,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -26620,7 +26884,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -26650,7 +26914,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_26",
+        "operationId" : "list_27",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -26755,7 +27019,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_27",
+        "operationId" : "list_28",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -27959,7 +28223,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_28",
+        "operationId" : "list_29",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28075,6 +28339,34 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ClinicBillingBilling"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic/awards/{id}/image" : {
+      "get" : {
+        "tags" : [ "clinic-award-controller" ],
+        "operationId" : "staffImage",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
                 }
               }
             }
@@ -28317,6 +28609,49 @@
         }
       }
     },
+    "/api/birthdays" : {
+      "get" : {
+        "tags" : [ "birthday-controller" ],
+        "operationId" : "range",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BirthdaysRange"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/birthdays/today" : {
       "get" : {
         "tags" : [ "birthday-controller" ],
@@ -28411,7 +28746,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28466,7 +28801,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_29",
+        "operationId" : "list_30",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29189,7 +29524,7 @@
     "/api/appointments/range" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "range",
+        "operationId" : "range_1",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -29788,7 +30123,7 @@
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_27",
+        "operationId" : "delete_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29848,7 +30183,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_28",
+        "operationId" : "delete_29",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29905,7 +30240,7 @@
     "/api/patients/{patientId}/ortho/items/{id}" : {
       "delete" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "delete_29",
+        "operationId" : "delete_30",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -29940,7 +30275,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_30",
+        "operationId" : "delete_31",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30069,7 +30404,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_31",
+        "operationId" : "delete_32",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30149,7 +30484,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_32",
+        "operationId" : "delete_33",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -36395,6 +36730,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "authorPhotoUrl" : {
+            "type" : "string"
+          },
           "platform" : {
             "type" : "boolean"
           },
@@ -37781,6 +38119,61 @@
           }
         },
         "required" : [ "doctorIds" ]
+      },
+      "ClinicAwardsEdit" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ClinicAwardsAward" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "hidden", "id", "imageUrl", "title" ]
+      },
+      "ClinicAwardControllerOrderRequest" : {
+        "properties" : {
+          "ids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }
       },
       "AutoRemindersControllerAutoRemindersRequest" : {
         "properties" : {
@@ -47457,6 +47850,29 @@
         },
         "required" : [ "bookingUrl", "clinicCode", "clinicName", "doctorId", "doctorName", "durationMinutes", "pageUrl", "serviceName", "serviceTypeId", "startAt" ]
       },
+      "ClinicAwardsShown" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "title", "url" ]
+      },
       "CompareFrames" : {
         "properties" : {
           "width" : {
@@ -47596,9 +48012,15 @@
           "proofPatients" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "awards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClinicAwardsShown"
+            }
           }
         },
-        "required" : [ "clinicListed", "clinicName", "clinicUrl", "fullName", "id", "languages", "pageUrl", "rating", "reviews", "services", "works" ]
+        "required" : [ "awards", "clinicListed", "clinicName", "clinicUrl", "fullName", "id", "languages", "pageUrl", "rating", "reviews", "services", "works" ]
       },
       "DoctorPagesSvc" : {
         "properties" : {
@@ -48082,6 +48504,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/PublishedWorksShown"
+            }
+          },
+          "awards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClinicAwardsShown"
             }
           }
         },
@@ -53452,6 +53880,14 @@
           },
           "canRate" : {
             "type" : "boolean"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "canRate", "id", "self" ]
@@ -56543,6 +56979,69 @@
           }
         },
         "required" : [ "items", "percent" ]
+      },
+      "BirthdaysDay" : {
+        "properties" : {
+          "patient" : {
+            "$ref" : "#/components/schemas/PatientView"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "age" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "greetedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "greetedVia" : {
+            "type" : "string",
+            "enum" : [ "TELEGRAM", "WHATSAPP", "AUTO" ]
+          },
+          "giftCode" : {
+            "type" : "string"
+          },
+          "giftUsed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "age", "date", "days", "giftUsed", "patient" ]
+      },
+      "BirthdaysRange" : {
+        "properties" : {
+          "today" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BirthdaysDay"
+            }
+          },
+          "promoCode" : {
+            "type" : "string"
+          },
+          "gift" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "from", "items", "to", "today" ]
       },
       "BirthdaysRow" : {
         "properties" : {
