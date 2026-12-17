@@ -57,7 +57,7 @@ export function FileSend({ patientId, file, phone }: { patientId: number; file: 
   )
 }
 
-function SendSheet({ patientId, file, phone, onClose, onSent }: {
+export function SendSheet({ patientId, file, phone, onClose, onSent }: {
   patientId: number; file: FileView; phone?: string | null; onClose: () => void; onSent: (text: string) => void
 }) {
   const target = useQuery({

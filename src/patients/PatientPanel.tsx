@@ -18,7 +18,9 @@ import { invitedHint } from '../schedule/botInvite'
 import { useBotInvite } from '../schedule/useBotInvite'
 import { statusOf } from '../schedule/status'
 import { PatientForm } from './PatientForm'
+import { DocumentPack } from '../print/DocumentPack'
 import { VisitDocs } from '../print/VisitDocs'
+import { contactPhone } from '../lib/guardian'
 import { WaitlistBox } from './WaitlistTab'
 import { SourceLine } from './SourceLine'
 import { FamilyBox } from './FamilyBox'
@@ -110,6 +112,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   const [debtForm, setDebtForm] = useState<'remind' | 'promise' | null>(null)
   // Окно «＋ Задача» или «＋ Заказ в лабораторию» из строки ссылок
   const [adding, setAdding] = useState<'task' | 'lab' | null>(null)
+  // «⋯ → Документы пациенту»: договор, план, акт, квитанция, рекомендации — одним PDF (2026-12-17)
+  const [docsOpen, setDocsOpen] = useState(false)
   // «⋯ → Ссылка «Приведи друга»» — открыть «Прочее» со ссылкой для друзей (2026-11-24)
   const [referralLink, setReferralLink] = useState(false)
   // «⋯ → Объединить с другой карточкой…» (руководитель)
@@ -343,6 +347,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
                 setTab('more')
                 setContractAsked((a) => ({ id: patient.id, n: a?.id === patient.id ? a.n + 1 : 1 }))
               } : undefined}
+              onDocs={() => setDocsOpen(true)}
               onMerge={me.admin ? () => setMerging(true) : undefined} />
           )}
           <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
@@ -456,6 +461,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
       <FamilySheet patient={patient} me={me} family={family.data} canEdit={Boolean(mine)} onClose={() => setFamilyOpen(false)}
         onOpenPatient={onOpenPatient} onBook={onBook} />
     )}
+    {docsOpen && patient && <DocumentPack patientId={patient.id} phone={contactPhone(patient)} onClose={() => setDocsOpen(false)} />}
     {merging && patient && (
       <MergeWithOther patient={patient} onClose={() => setMerging(false)}
         onMerged={(keep) => { setMerging(false); if (onOpenPatient) onOpenPatient(keep) }} />
@@ -466,11 +472,11 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
 
 /**
  * «⋯» в шапке карточки, рядом с ✕: редкие действия с пациентом — «Новая задача», «Заказ в лабораторию» (не регистратуре)
- * и «Оформить договор» (договор по желанию: строки договора у каждого пациента нет; не ассистенту). Сверху — имя пациента.
+ * «Оформить договор» (договор по желанию: строки договора у каждого пациента нет; не ассистенту) и «Документы пациенту» (одним PDF). Сверху — имя пациента.
  * Закрывается нажатием мимо, Esc и «назад» телефона — карточка пациента при этом остаётся.
  */
-function MoreActions({ title, onTask, onLab, onReferral, onContract, onMerge }: {
-  title: string; onTask: () => void; onLab?: () => void; onReferral: () => void; onContract?: () => void; onMerge?: () => void
+function MoreActions({ title, onTask, onLab, onReferral, onContract, onDocs, onMerge }: {
+  title: string; onTask: () => void; onLab?: () => void; onReferral: () => void; onContract?: () => void; onDocs: () => void; onMerge?: () => void
 }) {
   // Общее меню действий (layout/ActionMenu): компьютер — карточка у кнопки, телефон — лист; Esc закрывает только меню
   const items: ActionItem[] = [
@@ -478,6 +484,7 @@ function MoreActions({ title, onTask, onLab, onReferral, onContract, onMerge }: 
     ...(onLab ? [{ label: 'В лабораторию', hint: 'заказ-наряд технику', icon: 'lab' as const, onSelect: onLab }] : []),
     { label: 'Ссылка «Приведи друга»', hint: 'отправить пациенту в WhatsApp', icon: 'send' as const, onSelect: onReferral },
     ...(onContract ? [{ label: 'Оформить договор', hint: 'на подпись пациенту', icon: 'contract' as const, onSelect: onContract }] : []),
+    { label: 'Документы пациенту', hint: 'договор, план, акт — одним PDF', icon: 'contract' as const, onSelect: onDocs },
     ...(onMerge ? [{ label: 'Объединить с другой карточкой…', hint: 'если пациента завели дважды', icon: 'task' as const, onSelect: onMerge }] : []),
   ]
   return (
