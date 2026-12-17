@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -176,26 +176,76 @@ test('«Новости Tish»: команда Tish пишет', async () => {
   expect(chat).toHaveTextContent('увидят все клиники, ответить здесь они не могут')
 })
 
-test('сообщение команды подписано «Имя · 📣 Команда Tish» — и у автора; старое «Команда Tish» — только значок; своё обычное — без подписи', async () => {
+test('«Новости Tish»: пост команды у всех слева с фото и «Имя · 📣 Команда Tish» — и у автора; старое «Команда Tish» — логотип без имени', async () => {
   backend({ moderator: true })
   const news: Channel = { id: 3, slug: 'news', title: 'Новости Tish', about: '', emoji: '📣', teamOnly: true, unread: 0 }
   server.use(
     http.get('*/api/community/channels', () => HttpResponse.json([news, ...channels])),
     http.get('*/api/community/channels/:id/messages', () => HttpResponse.json([
-      msg(30, 'Канал «Новости Tish»', { authorName: 'Канат С.', authorRole: 'Команда Tish', authorClinic: '', platform: true, mine: true }),
-      msg(31, 'Моё обычное', { authorName: 'Канат С.', mine: true, createdAt: '2026-11-12T05:00:00Z' }),
+      msg(30, 'Канал «Новости Tish»', { authorName: 'Канат С.', authorRole: 'Команда Tish', authorClinic: '', platform: true, mine: true,
+        authorPhotoUrl: '/doctors/7/photo?v=2' }),
       msg(32, 'Старая новость', { authorName: 'Команда Tish', authorRole: 'Команда Tish', authorClinic: '', platform: true, createdAt: '2026-11-12T06:00:00Z' }),
     ])),
   )
   show()
   const chat = await screen.findByRole('region', { name: 'Канал «Новости Tish»' })
-  const [team, plain] = await within(chat).findAllByRole('article', { name: /^Канат С\./ })
-  expect(within(team!).getByText('Канат С.', { selector: 'strong' })).toBeInTheDocument()
+  const team = await within(chat).findByRole('article', { name: /^Канат С\./ })
+  // Своё — не справа синим, а как увидят клиники: слева, фото, имя и значок
+  expect(team).not.toHaveClass('mine')
+  expect(team.querySelector('img.community-avatar')).toHaveAttribute('src', '/doctors/7/photo?v=2')
+  expect(within(team).getByText('Канат С.', { selector: 'strong' })).toBeInTheDocument()
   expect(team).toHaveTextContent('📣 Команда Tish')
-  expect(plain).not.toHaveTextContent('Команда Tish')
   const old = within(chat).getByRole('article', { name: /^Команда Tish,/ })
   expect(old.querySelector('.community-author strong')).toBeNull()
+  expect(old.querySelector('img.community-avatar')).toHaveAttribute('src', expect.stringMatching(/logo\.svg$/))
   expect(old).toHaveTextContent('📣 Команда Tish')
+})
+
+test('как в WhatsApp: у чужих фото или инициалы и имя своим цветом, подряд от одного — только у первого; своё справа без подписи', async () => {
+  backend()
+  server.use(http.get('*/api/community/channels/:id/messages', () => HttpResponse.json([
+    msg(40, 'Коллеги, привет', { authorPhotoUrl: '/doctors/5/photo?v=1' }),
+    msg(41, 'Кто на конференции?'),
+    msg(42, 'Я буду', { authorName: 'Айпери К.', authorRole: 'регистратура', authorClinic: 'Демо' }),
+    msg(43, 'И я', { authorName: 'Айгерим С.', authorClinic: 'Демо', mine: true }),
+  ])))
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  const [first, second] = await within(chat).findAllByRole('article', { name: /^Нурлан Б\./ })
+  expect(first!.querySelector('img.community-avatar')).toHaveAttribute('src', '/doctors/5/photo?v=1')
+  expect(within(first!).getByText('Нурлан Б.', { selector: 'strong' })).toBeInTheDocument()
+  expect(first).toHaveTextContent('врач · Стоматология «Улыбка»')
+  // Второе подряд — без фото и имени
+  expect(second).toHaveClass('compact')
+  expect(second!.querySelector('.community-avatar')).toBeNull()
+  expect(second!.querySelector('.community-author')).toBeNull()
+
+  // Нет фото — кружок с инициалами; цвет человека — свой и постоянный
+  const other = within(chat).getByRole('article', { name: /^Айпери К\./ })
+  expect(other.querySelector('.community-avatar')).toHaveTextContent('АК')
+  expect(other.querySelector('img')).toBeNull()
+  const hue = (el: HTMLElement) => el.style.getPropertyValue('--who')
+  expect(hue(other)).not.toBe('')
+  expect(hue(other)).not.toBe(hue(first!))
+  expect(hue(second!)).toBe(hue(first!))
+
+  const mine = within(chat).getByRole('article', { name: /^Айгерим С\./ })
+  expect(mine).toHaveClass('mine')
+  expect(mine.querySelector('.community-avatar')).toBeNull()
+  expect(mine.querySelector('.community-author')).toBeNull()
+})
+
+test('фото не загрузилось — инициалы', async () => {
+  backend()
+  server.use(http.get('*/api/community/channels/:id/messages', () => HttpResponse.json([
+    msg(50, 'Привет', { authorPhotoUrl: '/doctors/9/photo?v=1' }),
+  ])))
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  const m = await within(chat).findByRole('article', { name: /^Нурлан Б\./ })
+  fireEvent.error(m.querySelector('img.community-avatar')!)
+  expect(m.querySelector('img')).toBeNull()
+  expect(m.querySelector('.community-avatar')).toHaveTextContent('НБ')
 })
 
 test('«Тема недели» закреплена строкой сверху «Общего»: раскрыть, ответить — снова строка, «Итоги»; сбоку её нет', async () => {

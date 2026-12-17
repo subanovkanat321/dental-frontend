@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 
 import { ApiError } from '../api/client'
 import { ActionMenu, type ActionItem } from '../layout/ActionMenu'
@@ -169,11 +169,13 @@ function ChannelChat({ channel, channels, onDiscuss, onBack }: {
           const prev = messages[i - 1]
           const day = dateOf(m.createdAt)
           const newDay = !prev || dateOf(prev.createdAt) !== day
-          const sameAuthor = !newDay && prev && prev.authorName === m.authorName && prev.authorClinic === m.authorClinic && !prev.deleted
+          // Подряд от одного человека — фото и имя только у первого, как в WhatsApp
+          const sameAuthor = !newDay && prev && !prev.deleted && prev.authorName === m.authorName && prev.authorClinic === m.authorClinic
+            && prev.platform === m.platform && prev.mine === m.mine
           return (
             <div key={m.id}>
               {newDay && <p className="community-day"><span>{dayLabel(day)}</span></p>}
-              <Bubble message={m} compact={Boolean(sameAuthor)} moderator={me?.moderator ?? false}
+              <Bubble message={m} compact={Boolean(sameAuthor)} moderator={me?.moderator ?? false} announcements={channel.teamOnly}
                 onReply={readOnly ? undefined : () => { setEditing(null); setReply(m) }} onEdit={() => { setReply(null); setEditing(m) }} />
             </div>
           )
@@ -190,14 +192,18 @@ function ChannelChat({ channel, channels, onDiscuss, onBack }: {
   )
 }
 
-function Bubble({ message: m, compact, moderator, onReply, onEdit }: {
+function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit }: {
   message: Message; compact: boolean; moderator: boolean; onReply?: () => void; onEdit: () => void
+  /** Канал-объявления («Новости Tish»): все посты слева с фото и именем — и у автора, он видит их как клиники */
+  announcements: boolean
 }) {
   const remove = useDelete()
   const report = useReport()
   const ban = useBan()
+  // Своё в обычном канале — справа, без фото и имени (как в WhatsApp)
+  const right = m.mine && !announcements
   if (m.deleted) {
-    return <p className={m.mine ? 'community-msg mine deleted' : 'community-msg deleted'}>Сообщение удалено</p>
+    return <p className={right ? 'community-msg mine deleted' : 'community-msg deleted'}>Сообщение удалено</p>
   }
   const items: ActionItem[] = [
     ...(onReply ? [{ label: 'Ответить', icon: 'send' as const, onSelect: onReply }] : []),
@@ -230,15 +236,15 @@ function Bubble({ message: m, compact, moderator, onReply, onEdit }: {
     }] : []),
   ]
   return (
-    <article className={['community-msg', m.mine && 'mine', compact && 'compact', m.platform && 'team'].filter(Boolean).join(' ')}
-      aria-label={`${m.authorName}, ${timeOf(m.createdAt)}`}>
-      {!compact && !m.mine && <span className="community-avatar" aria-hidden="true" style={{ background: tone(m.authorName) }}>{m.platform ? 'T' : initials(m.authorName)}</span>}
+    <article className={['community-msg', right && 'mine', compact && 'compact', m.platform && 'team'].filter(Boolean).join(' ')}
+      aria-label={`${m.authorName}, ${timeOf(m.createdAt)}`} style={whoStyle(m.authorName)}>
+      {!compact && !right && <Avatar message={m} />}
       <div className="community-bubble">
-        {/* Сообщение команды подписано «Канат · 📣 Команда Tish» у всех — и у того, кто его написал: видно, кто и от чьего
-            имени. Старые сообщения (до 2026-12-17) сохранены с именем «Команда Tish» — у них только значок */}
-        {!compact && (!m.mine || m.platform) && (
+        {/* Как в WhatsApp: имя цветом автора, рядом мелко роль · клиника. Сообщение команды — «Канат · 📣 Команда Tish»;
+            старые сообщения (до 2026-12-17) сохранены с именем «Команда Tish» — у них только значок */}
+        {!compact && (!right || m.platform) && (
           <p className="community-author">
-            {(m.platform ? m.authorName !== 'Команда Tish' : !m.mine) && <strong>{m.authorName}</strong>}
+            {!right && !oldTeam(m) && <strong className="community-name">{m.authorName}</strong>}
             {m.platform ? <span className="community-team">📣 Команда Tish</span> : <span className="hint">{[m.authorRole, m.authorClinic].filter(Boolean).join(' · ')}</span>}
           </p>
         )}
@@ -252,9 +258,27 @@ function Bubble({ message: m, compact, moderator, onReply, onEdit }: {
           <time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>
         </p>
       </div>
-      <ActionMenu label="Действия с сообщением" buttonLabel="Действия с сообщением" items={items} className="community-more" content="⋯" caret={false} align={m.mine ? 'right' : 'left'} />
+      <ActionMenu label="Действия с сообщением" buttonLabel="Действия с сообщением" items={items} className="community-more" content="⋯" caret={false} align={right ? 'right' : 'left'} />
     </article>
   )
+}
+
+/** Старое сообщение команды — подписано не человеком, а «Команда Tish»: аватар — логотип, имени нет. */
+function oldTeam(m: Message): boolean {
+  return m.platform && m.authorName === 'Команда Tish'
+}
+
+/** Круглое фото автора; нет фото (или не загрузилось) — цветной кружок с инициалами; старое сообщение команды — логотип Tish. */
+function Avatar({ message: m }: { message: Message }) {
+  const [broken, setBroken] = useState(false)
+  if (oldTeam(m)) {
+    return <img className="community-avatar logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={32} height={32} />
+  }
+  if (m.authorPhotoUrl && !broken) {
+    return <img className="community-avatar photo" src={m.authorPhotoUrl} alt="" width={32} height={32} loading="lazy" decoding="async"
+      onError={() => setBroken(true)} />
+  }
+  return <span className="community-avatar" aria-hidden="true">{initials(m.authorName)}</span>
 }
 
 function Composer({ channel, reply, editing, draft, onSent, onCancel }: {
@@ -344,11 +368,14 @@ function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
 }
 
-/** Цвет кружка — по имени: один и тот же человек всегда одного цвета. */
-function tone(name: string): string {
+/**
+ * Свой цвет человека — оттенок по имени (один и тот же человек всегда одного цвета, как в WhatsApp): кружок и имя.
+ * Насыщенность и яркость — в community.css, отдельно для светлой и тёмной темы.
+ */
+function whoStyle(name: string): CSSProperties {
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360
-  return `hsl(${h} 55% 45%)`
+  return { '--who': h } as CSSProperties
 }
 
 function dayLabel(day: string, today = todayIn()): string {
