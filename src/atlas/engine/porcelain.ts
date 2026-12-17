@@ -166,8 +166,12 @@ export function cutCap(color: THREE.ColorRepresentation): THREE.MeshBasicMateria
 export function bakeMatrix(geo: THREE.BufferGeometry, m: THREE.Matrix4): void {
   geo.applyMatrix4(m)
   if (m.determinant() >= 0) return
-  const idx = geo.getIndex()
+  // Индексы у моделей общие на все показы (realGeometry их не копирует) — разворачиваем свою копию, иначе следующий
+  // показ того же зуба развернул бы их обратно
+  const shared = geo.getIndex()
+  const idx = shared ? shared.clone() : null
   if (idx) {
+    geo.setIndex(idx)
     for (let i = 0; i < idx.count; i += 3) { const b = idx.getX(i + 1); idx.setX(i + 1, idx.getX(i + 2)); idx.setX(i + 2, b) }
     idx.needsUpdate = true
   } else {

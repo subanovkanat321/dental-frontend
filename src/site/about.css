@@ -580,3 +580,18 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
 :root[data-theme=dark] .about-hero { background: none; }
 :root[data-theme=dark] .hero-tooth { opacity: .14; }
 @media (prefers-reduced-motion: reduce) { .hero-tooth { animation: none !important; } }
+
+/* «Знакомо?» и «Один день с Tish» (2026-12-17) */
+.about-pains { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 14px; text-align: left; }
+.about-pains li { display: grid; gap: 6px; padding: 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--separator); }
+.about-pains .ico { font-size: 1.8rem; }
+.about-pains strong { font-size: 1.1rem; }
+.about-pains li > span:last-child { color: var(--hint); }
+.about-day { list-style: none; margin: 28px 0 0; padding: 0 0 0 4px; display: grid; gap: 0; text-align: left; position: relative; }
+.about-day li { display: grid; grid-template-columns: 72px 1fr; gap: 16px; padding: 0 0 22px; position: relative; }
+.about-day li::before { content: ''; position: absolute; left: 86px; top: 8px; bottom: -8px; width: 2px; background: var(--separator); }
+.about-day li:last-child::before { display: none; }
+.about-day li::after { content: ''; position: absolute; left: 81px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--page); }
+.about-day time { font-weight: 800; font-size: 1.05rem; padding-top: 1px; }
+.about-day li > span { padding-left: 22px; }
+@media (min-width: 860px) { .about-pains { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

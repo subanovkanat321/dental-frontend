@@ -1,0 +1,25 @@
+/* «Лечение в 3D» на сайте клиники (ClinicTreat3d.tsx): Bento — слева лечение, цена и запись, справа светлая сцена с 3D-зубом */
+.t3d-bento { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: stretch; }
+.t3d-panel { display: grid; align-content: start; gap: 18px; padding: 22px; }
+.t3d-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.t3d-tabs button {
+  min-height: 40px; padding: 0 14px; border: 1px solid var(--cs-glass-line, rgba(15, 42, 48, .1)); border-radius: 999px; font: inherit; font-weight: 600;
+  color: var(--cs-ink, inherit); background: rgb(255 255 255 / .5); cursor: pointer; transition: background .2s, color .2s;
+}
+.t3d-tabs button[aria-selected=true] { color: #fff; background: #17302D; border-color: #17302D; }
+.t3d-tabs button:focus-visible { outline: 2px solid var(--accent, #0E8A80); outline-offset: 2px; }
+.t3d-info { display: grid; gap: 10px; justify-items: start; }
+.t3d-info h3 { margin: 0; font-size: 1.45rem; }
+.t3d-info p { margin: 0; }
+.t3d-price { font-size: 1.25rem; font-weight: 800; }
+.t3d-ask { font-weight: 600; color: var(--cs-muted, inherit); }
+.t3d-stage.big-tooth-stage { border-radius: 28px; padding: 16px 16px 18px; min-height: 420px; align-content: start; }
+.t3d-stage.big-tooth-stage::after { border-radius: 28px; }
+.t3d-stage .tooth3d { height: min(48vh, 420px); }
+@media (max-width: 860px) {
+  .t3d-bento { grid-template-columns: 1fr; }
+  .t3d-stage.big-tooth-stage { min-height: 360px; }
+  .t3d-stage .tooth3d { height: min(44vh, 360px); }
+}
+@media (prefers-reduced-motion: no-preference) { .t3d-info { animation: t3d-in .35s cubic-bezier(.2, .8, .2, 1) both; } }
+@keyframes t3d-in { from { opacity: 0; transform: translateY(6px); } }

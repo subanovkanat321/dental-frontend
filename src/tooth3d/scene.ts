@@ -268,7 +268,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   const spotMesh = (color: string, caries: boolean) => {
     const g = keep(spots(tooth, surfaces.map((x) => spotCentre(x, box)), Math.max(box.hw, box.hd) * (caries ? 0.8 : 0.9), color))
     const mat = own(new THREE.MeshStandardMaterial({
-      vertexColors: true, transparent: true, depthWrite: false, roughness: 0.4, emissive: color, emissiveIntensity: caries ? 0.15 : 0.3,
+      vertexColors: true, transparent: true, depthWrite: false, roughness: 0.4, emissive: color, emissiveIntensity: caries ? 0.15 : 0.12,
       polygonOffset: true, polygonOffsetFactor: -2, clippingPlanes: cut,
     }))
     const m = new THREE.Mesh(g, mat)

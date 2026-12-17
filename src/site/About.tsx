@@ -278,6 +278,22 @@ function useScrollState() {
  * Сайт-визитка Tish для клиник: всё главное из ролика — сверху вниз, «Как начать за 5 минут», вопросы,
  * «Регистрация клиники» (/start), «Помогите подключить» (заявка /join#form) и контакты.
  */
+/** «Знакомо?»: иконка, боль, пояснение */
+const PAINS: readonly [string, string, string][] = [
+  ['🌙', 'Написал ночью — утром уже у других', 'Пациент с болью пишет вечером, ему никто не ответил — и он записался в соседнюю клинику.'],
+  ['📓', 'Записи — в тетради и в голове', 'Кто придёт завтра, кто перенёс, кто не подтвердил — знает один администратор.'],
+  ['🤔', '«Я подумаю» — и пропал', 'План лечения выдали, пациент ушёл думать. Кому перезвонить — никто не помнит.'],
+]
+
+/** «Один день с Tish»: время — пример, действия — то, что Tish делает на самом деле */
+const DAY: readonly [string, string][] = [
+  ['22:40', 'Пациент пишет боту: «болит зуб». Бот сразу называет ближайшее свободное время — пациенту остаётся ответить «подходит».'],
+  ['08:30', 'Врачу в Telegram — утренняя сводка: кто сегодня придёт и что не сделано.'],
+  ['12:00', 'Врач показывает пациенту зуб в 3D — «как будем лечить» по шагам — и отправляет план по ссылке.'],
+  ['16:00', 'Тем, кто записан на завтра, уходит напоминание — неявок меньше.'],
+  ['19:00', 'Вечерняя сводка: что сделано за день. А в «Потенциале лечения» — кого из «подумаю» позвать первым.'],
+]
+
 export function About() {
   const { active, pastHero, atContacts } = useScrollState()
   const year = new Date().getFullYear()
@@ -341,6 +357,19 @@ export function About() {
           </div>
         </section>
 
+        {/* «Знакомо?» (2026-12-17, идея с сайта-конкурента): три боли клиники — до рассказа о частях Tish */}
+        <section id="pains" className="about-slide about-statement" aria-labelledby="about-pains">
+          <div className="about-inner narrow" data-reveal>
+            <h2 id="about-pains">Знакомо?</h2>
+            <ul className="about-pains">
+              {PAINS.map(([ico, title, text]) => (
+                <li key={title}><span className="ico" aria-hidden="true">{ico}</span><strong>{title}</strong><span>{text}</span></li>
+              ))}
+            </ul>
+            <p className="about-lead"><strong>Tish собирает это в одно место</strong> — и напоминает за вас.</p>
+          </div>
+        </section>
+
         {PARTS.map((p, i) => (<Fragment key={p.id}>
           {p.id === 'atlas' && (
             <div className="about-banner" data-reveal>
@@ -372,6 +401,17 @@ export function About() {
             <h2 id="about-channels">Откуда бы ни пришёл пациент — <span className="about-hl">запись в одном расписании</span></h2>
             <p className="about-lead">Бот, сайт, каталог, Instagram, звонок — всё попадает в один день врача.</p>
             <HubScene />
+          </div>
+        </section>
+
+        {/* «Один день с Tish» (2026-12-17): что программа делает сама за день — только то, что есть в коде */}
+        <section id="day" className="about-slide about-statement" aria-labelledby="about-day">
+          <div className="about-inner narrow" data-reveal>
+            <p className="about-eyebrow pill">Пример дня</p>
+            <h2 id="about-day">Один день с Tish</h2>
+            <ol className="about-day">
+              {DAY.map(([time, text]) => <li key={time}><time className="num">{time}</time><span>{text}</span></li>)}
+            </ol>
           </div>
         </section>
 
