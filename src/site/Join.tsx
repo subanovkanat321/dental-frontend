@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
 import { SiteHeader } from './SiteHeader'
+import { TishHero } from './TishHero'
 import { FREE_LINE, HELP_OFFER, OFFER, signupLink } from '../lib/brand'
 import { refFromUrl } from '../lib/referral'
 import { getJson, inAppBrowser, type Links, type ReferralInvite } from './web'
@@ -20,6 +21,9 @@ const FREE_INCLUDED = [
   'Без пробного срока, предоплаты и договора на год',
   'Ваши данные — ваши: выгрузка пациентов и записей в любой момент',
 ]
+
+/** Плашки вокруг Тишки на первом экране — только то, что есть в Tish (без цифр в сомах: на /join цен нет). */
+const JOIN_CHIPS = ['📲 Запись в Telegram 24/7', '🔔 Напоминание накануне', '🌐 Свой сайт клиники', '🗣 Русский и кыргызский']
 
 const FEATURES: [string, string, string][] = [
   ['🌐', 'Свой сайт клиники', 'Готовый сайт tish.kg/ваша-клиника: врачи, цены, фото, отзывы и онлайн-запись — сразу заполнен, без программиста.'],
@@ -114,15 +118,19 @@ export function Join() {
           <a className="btn primary" href={startHref}>{OFFER}</a>
         </div>
       )}
-      <div className="site-hero">
-        {/* Тишка — как логотип: на главную приложения (расписание; без входа — вход) */}
-        <a className="site-hero-home" href="/" aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>
-        <div><h1>Запись пациентов для стоматологии — <span className="tl-grad">бесплатно</span></h1>
-          <p>Пациенты записываются сами круглосуточно — в Telegram и на сайте клиники. Бот напоминает о приёме, а вы видите расписание,
-            кассу и долги с телефона или компьютера. Клиника готова за 5 минут.</p>
-          <p className="site-ctas"><a className="btn primary" href={startHref}>{OFFER}</a>
-            <a className="btn" href="#form">{HELP_OFFER}</a></p></div>
-      </div>
+      {/* Первый экран в стиле /about (2026-12-17): зуб на фоне, крупный заголовок; Тишка справа — как логотип, на главную приложения */}
+      <TishHero className="join-hero" pill="Для стоматологий и частных врачей"
+        title={<>Запись пациентов для стоматологии — <span className="tl-grad">бесплатно</span></>}
+        lead={<><strong>Пациенты записываются сами круглосуточно</strong> — в Telegram и на сайте клиники. Бот напоминает о приёме, а вы видите
+          расписание, кассу и долги с телефона или компьютера. Клиника готова за 5 минут.</>}
+        visual={(
+          <a className="site-hero-home join-tishka" href="/" aria-label="Открыть Tish — расписание" title="Открыть расписание">
+            <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={200} height={190} /></a>
+        )}
+        chips={JOIN_CHIPS}>
+        <p className="site-ctas"><a className="btn primary" href={startHref}>{OFFER}</a>
+          <a className="btn" href="#form">{HELP_OFFER}</a></p>
+      </TishHero>
       <div className="site-cols join-cols">
         <div className="site-col">
           <h2>Что умеет</h2>

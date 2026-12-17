@@ -155,3 +155,17 @@
 .tour-final::before { content: ''; position: absolute; z-index: -1; inset: 20px 0; border-radius: 40px; opacity: .55;
   background: radial-gradient(60% 70% at 50% 40%, color-mix(in srgb, var(--tl-b) 14%, transparent), transparent); }
 @media (prefers-reduced-motion: reduce) { .tour-shot::before { animation: none; } }
+
+/* Первый экран — общий TishHero (2026-12-17). Телефон: низкая плашка — слайд с кадром должен остаться на первом экране */
+.tour-hero .tl-hero { margin: 0; text-align: center; }
+@media (max-width: 759px) {
+  .tour-hero .tl-hero { gap: 6px; padding: 12px 14px 14px; border-radius: 22px; }
+  .tour-hero .tl-hero-pill { padding: 3px 10px 3px 8px; font-size: .8rem; }
+  .tour-hero .tl-hero .tl-hero-copy > .tl-hero-title { font-size: 1.375rem; line-height: 1.12; }
+  .tour-hero .tl-hero-lead { display: none; }
+}
+@media (min-width: 760px) {
+  /* Компьютер: плашка низкая — слайд со стрелками и точками помещается в окно, как раньше */
+  .tour-hero .tl-hero { gap: 10px; padding: 20px 32px 22px; }
+  .tour-hero .tl-hero .tl-hero-copy > .tl-hero-title { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+}
