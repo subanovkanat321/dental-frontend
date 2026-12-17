@@ -35,7 +35,7 @@ const NEWS_LIMIT = 10
 /** Свайп длиннее — следующий/предыдущий слайд (px). */
 const SWIPE = 40
 
-/** «Новости Tish» — последние, что владелец отправил в группу врачей (GET /api/tish-news). Общие для всех клиник. */
+/** «Новости Tish» — последние, что владелец отправил из бота в «Сообщество» → «Новости Tish» (GET /api/tish-news). Общие для всех клиник. */
 function useTishNews(enabled: boolean) {
   return useQuery({
     queryKey: ['tish-news', NEWS_LIMIT],

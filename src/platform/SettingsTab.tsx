@@ -58,7 +58,6 @@ export function SettingsTab({ header, onPanel }: { header: ReactNode; onPanel: (
         <PaySettingsBox />
         <Managers />
         <InfoBox info={info} />
-        <GroupBox info={info} />
         <AccessBox info={info} />
         <CityDirectoryBox />
         <ProtocolsBox id={anchorId('protocols')} />
@@ -68,11 +67,11 @@ export function SettingsTab({ header, onPanel }: { header: ReactNode; onPanel: (
   )
 }
 
-/** Тело PUT /api/platform/info — все поля разом: «Сведения» и «Группа врачей» сохраняют каждая своё, остальное — как на сервере. */
+/** Тело PUT /api/platform/info — все поля разом. */
 function infoBody(info: Info) {
   return {
     legalName: info.legalName ?? '', hosting: info.hosting ?? '', supportTelegram: info.supportTelegram ?? '', supportEmail: info.supportEmail ?? '',
-    supportPhones: info.supportPhones ?? [], supportWhatsapp: info.supportWhatsapp ?? '', doctorsGroupUrl: info.doctorsGroupUrl ?? '',
+    supportPhones: info.supportPhones ?? [], supportWhatsapp: info.supportWhatsapp ?? '',
   }
 }
 
@@ -141,38 +140,6 @@ function InfoForm({ info }: { info: Info }) {
       {err('supportWhatsapp') && <p className="error">{err('supportWhatsapp')}</p>}
       <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Сведения о платформе сохранены"
         error={save.error && (Object.values(save.error.fieldErrors)[0] ?? save.error.message)} />
-    </form>
-  )
-}
-
-/** Общая группа врачей Tish (V194): бот и «Помощь» показывают её кнопку только сотрудникам клиник. */
-function GroupBox({ info }: { info: InfoQuery }) {
-  return (
-    <InfoCard label="Группа врачей и бот" info={info} title={<>Группа врачей и бот<HelpHint title="Группа врачей">Общая группа врачей Tish в Telegram:
-      кнопку «Группа врачей» бот и «Помощь» показывают только сотрудникам клиник. Пусто — кнопок нет. Новости для группы владелец отправляет в боте.</HelpHint></>}>
-      {(data) => <GroupForm info={data} />}
-    </InfoCard>
-  )
-}
-
-function GroupForm({ info }: { info: Info }) {
-  const client = useQueryClient()
-  const [url, setUrl] = useState(info.doctorsGroupUrl ?? '')
-  const { dirty, commit } = useDirty(url)
-  const save = useMutation<Info, ApiError>({
-    mutationFn: () => unwrap(api.PUT('/api/platform/info', { body: { ...infoBody(info), doctorsGroupUrl: url } })),
-    onSuccess: (saved) => {
-      commit()
-      client.setQueryData(['platform-info'], saved)
-    },
-  })
-  return (
-    <form className="form narrow" aria-label="Группа врачей" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-      <label className="field"><span>Группа врачей в Telegram — пусто: кнопок группы в боте и «Помощи» нет</span>
-        <input type="url" value={url} maxLength={200} placeholder="https://t.me/+…" onChange={(e) => { save.reset(); setUrl(e.target.value) }} /></label>
-      {save.error?.fieldErrors.doctorsGroupUrl && <p className="error">{save.error.fieldErrors.doctorsGroupUrl}</p>}
-      <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} label="Сохранить ссылку" savedText="Ссылка на группу сохранена"
-        error={save.error && (save.error.fieldErrors.doctorsGroupUrl ?? save.error.message)} />
     </form>
   )
 }

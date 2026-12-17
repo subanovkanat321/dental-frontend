@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { About } from './About'
-import { TISH_BOT, TISH_CHANNEL, TISH_INSTAGRAM, TISH_TELEGRAM } from '../lib/brand'
+import { TISH_BOT, TISH_INSTAGRAM, TISH_TELEGRAM } from '../lib/brand'
 
 type Node = Record<string, unknown>
 
@@ -25,7 +25,7 @@ test.each(['index.html', 'site/about.html'])('%s: Organization и WebSite с п�
   const list = nodes(file)
   expect(byType(list, 'Organization')).toMatchObject({
     '@id': 'https://tish.kg/#organization', name: 'Tish', alternateName: ['Тиш', 'Tish.kg', 'tish.kg'], url: 'https://tish.kg/',
-    logo: 'https://tish.kg/icon-512.png', sameAs: [TISH_INSTAGRAM, TISH_BOT, TISH_CHANNEL],
+    logo: 'https://tish.kg/icon-512.png', sameAs: [TISH_INSTAGRAM, TISH_BOT],
     contactPoint: { '@type': 'ContactPoint', url: TISH_TELEGRAM },
   })
   expect(byType(list, 'WebSite')).toMatchObject({

@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } fr
 import { createPortal } from 'react-dom'
 
 import { logout, type Schemas } from '../api/client'
-import { usePlatformInfo } from '../api/platform'
 import { TISH_INSTAGRAM, TISH_INSTAGRAM_NAME } from '../lib/brand'
 import { useBack } from '../lib/back'
 import { openHelpChat } from '../lib/helpChat'
@@ -128,7 +127,6 @@ const ME_ICON: Record<string, ReactNode> = {
   tour: <MiniIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z" />,
   instagram: <MiniIcon d="M4 4h16v16H4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 7h.01" />,
   // «👥» — линией, как остальные значки меню
-  group: <MiniIcon d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2" />,
 }
 
 /** Человек — в кружке, пока имени нет (вместо «БИ» от «Без имени») */
@@ -162,7 +160,7 @@ export function MeMenuItems({ me, onPick }: { me: Me; onPick: () => void }) {
 
 /**
  * Пункты «Помощи»: первым — чат с помощником (окно поверх, не уводит с экрана), затем руководство,
- * техподдержка (обращения), отзыв, конфиденциальность, «Пройти тур ещё раз», группа врачей Tish и Instagram Tish (ссылки наружу).
+ * техподдержка (обращения), отзыв, конфиденциальность, «Пройти тур ещё раз» и Instagram Tish (ссылка наружу).
  */
 export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => void; onPick: () => void }) {
   return (
@@ -174,7 +172,6 @@ export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => vo
       {/* Тот же тур, что при первом входе: 4–6 подсказок по главным местам */}
       <Item icon={ME_ICON.tour} tone="tour" title="Пройти тур ещё раз" hint="Подсказки по главным местам Tish" onClick={() => { onPick(); startTour() }} />
       <TipsAgainItem me={me} onPick={onPick} />
-      <DoctorsGroupItem onPick={onPick} />
       <Item icon={ME_ICON.instagram} tone="instagram" title="Tish в Instagram" hint={`${TISH_INSTAGRAM_NAME} — видео-инструкции`} external
         onClick={() => { onPick(); openLink(TISH_INSTAGRAM) }} />
     </>
@@ -192,19 +189,6 @@ function TipsAgainItem({ me, onPick }: { me: Me; onPick: () => void }) {
   return (
     <Item icon={ME_ICON.tips} tone="tips" title="Показывать советы" hint="«Совет дня» над расписанием — раз в день, короткая подсказка"
       onClick={() => { onPick(); again.mutate(false) }} />
-  )
-}
-
-/**
- * «👥 Группа врачей Tish» — общая Telegram-группа сотрудников клиник (ссылка из «Сведений о платформе», V194).
- * Ссылки нет (или сведения не загрузились) — пункта нет. «Помощь» — только у сотрудников, пациентам её не видно.
- */
-function DoctorsGroupItem({ onPick }: { onPick: () => void }) {
-  const url = usePlatformInfo().data?.doctorsGroupUrl
-  if (!url) return null
-  return (
-    <Item icon={ME_ICON.group} tone="group" title="Группа врачей Tish" hint="Новости, короткие видео «Как сделать», ответы на вопросы" external
-      onClick={() => { onPick(); openLink(url) }} />
   )
 }
 

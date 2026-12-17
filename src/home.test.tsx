@@ -60,7 +60,8 @@ test('tish.kg без входа — главная для пациентов: п
   expect(within(contact).getByRole('link', { name: 'Позвонить 0558 162 998' })).toHaveAttribute('href', 'tel:+996558162998')
   expect(within(contact).getByRole('link', { name: 'Instagram @tish.app.kg' })).toHaveAttribute('href', 'https://www.instagram.com/tish.app.kg/')
   expect(within(contact).getByRole('link', { name: 'Telegram — поддержка @veratti_16' })).toHaveAttribute('href', 'https://t.me/veratti_16')
-  expect(within(contact).getByRole('link', { name: 'Канал Tish Tish в Telegram' })).toHaveAttribute('href', 'https://t.me/+tYKBuv9OgZ40YTky')
+  // Telegram-группы врачей больше нет (2026-12-17): её заменило «Сообщество» в приложении
+  expect(within(contact).queryByRole('link', { name: /Канал Tish/ })).not.toBeInTheDocument()
   for (const a of within(contact).getAllByRole('link').filter((a) => !a.getAttribute('href')!.startsWith('tel:'))) {
     expect(a).toHaveAttribute('rel', 'noopener noreferrer')
   }

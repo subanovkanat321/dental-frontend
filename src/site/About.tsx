@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
-import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
+import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { getJson, useDemoEnabled, type Links } from './web'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
@@ -472,8 +472,6 @@ export function About() {
                 <span className="ico" aria-hidden="true">📸</span><span><small>Instagram</small>{' '}<strong>{TISH_INSTAGRAM_NAME}</strong></span></a></li>
               <li><a href={ABOUT_CONTACTS.whatsapp} target="_blank" rel="noopener noreferrer">
                 <span className="ico" aria-hidden="true">💬</span><span><small>WhatsApp</small>{' '}<strong className="num">{ABOUT_CONTACTS.whatsappNumber}</strong></span></a></li>
-              <li><a href={TISH_CHANNEL} target="_blank" rel="noopener noreferrer">
-                <span className="ico" aria-hidden="true">📣</span><span><small>Канал для стоматологов</small>{' '}<strong>Tish в Telegram</strong></span></a></li>
               <li><a href={ABOUT_CONTACTS.telegram} target="_blank" rel="noopener noreferrer">
                 <span className="ico" aria-hidden="true">✈️</span><span><small>Telegram</small>{' '}<strong>{ABOUT_CONTACTS.telegramName}</strong></span></a></li>
               <li><a href={ABOUT_CONTACTS.phone}>

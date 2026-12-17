@@ -5,7 +5,7 @@ import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { ClinicPicker, type PickState } from './ClinicPicker'
 import { PICK_TEXTS, ratingLine, type Reason } from '../lib/pick'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
-import { legalLine, localPhone, OFFER_I18N, TISH_CHANNEL, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
+import { legalLine, localPhone, OFFER_I18N, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { homeSignupLink } from '../lib/referral'
 import { FreeToday } from './FreeToday'
 import { HomeForClinics } from './HomeForClinics'
@@ -46,8 +46,8 @@ const TEXTS = {
       ['Подтвердите запись', 'Оставьте имя и телефон — клиника сразу увидит запись. В Telegram бот ещё и напомнит о приёме.'],
     ],
     join: OFFER_I18N.ru.full,
-    patients: 'Пациентам', allClinics: 'Все клиники', clinics: 'Клиникам', about: 'О Tish', tour: 'Тур по Tish', guide: 'Руководство', channel: 'Канал для стоматологов',
-    made: 'Сделано в Кыргызстане', footerAbout: 'Онлайн-запись к стоматологу для пациентов и бесплатная программа для стоматологий.', faq: 'Частые вопросы', articles: 'Статьи о зубах', contact: 'Связаться с нами', waText: 'Здравствуйте! Вопрос про Tish', call: 'Позвонить', tgSupport: 'Telegram — поддержка', tgWrite: 'написать', tgChannel: 'Канал Tish', tgChannelName: 'Tish в Telegram',
+    patients: 'Пациентам', allClinics: 'Все клиники', clinics: 'Клиникам', about: 'О Tish', tour: 'Тур по Tish', guide: 'Руководство',
+    made: 'Сделано в Кыргызстане', footerAbout: 'Онлайн-запись к стоматологу для пациентов и бесплатная программа для стоматологий.', faq: 'Частые вопросы', articles: 'Статьи о зубах', contact: 'Связаться с нами', waText: 'Здравствуйте! Вопрос про Tish', call: 'Позвонить', tgSupport: 'Telegram — поддержка', tgWrite: 'написать',
     preview: { doctor: 'Врач-стоматолог', days: ['Пн', 'Вт', 'Ср', 'Чт'], free: 'Свободно сегодня', example: 'Пример',
       label: 'Пример записи: выберите день и время', hint: 'Выберите клинику — и запишитесь к её врачу' },
   },
@@ -73,8 +73,8 @@ const TEXTS = {
       ['Жазылууну ырастаңыз', 'Атыңызды жана телефонуңузду калтырыңыз — клиника жазылууну дароо көрөт. Telegram’да бот кабыл алууну эскертет.'],
     ],
     join: OFFER_I18N.ky.full,
-    patients: 'Бейтаптарга', allClinics: 'Бардык клиникалар', clinics: 'Клиникаларга', about: 'Tish жөнүндө', tour: 'Tish боюнча тур', guide: 'Колдонмо', channel: 'Тиш дарыгерлери үчүн канал',
-    made: 'Кыргызстанда жасалган', footerAbout: 'Бейтаптар үчүн тиш дарыгерине онлайн жазылуу жана стоматологиялар үчүн акысыз программа.', faq: 'Көп берилүүчү суроолор', articles: 'Тиштер жөнүндө макалалар', contact: 'Биз менен байланышуу', waText: 'Саламатсызбы! Tish боюнча суроо бар', call: 'Чалуу', tgSupport: 'Telegram — колдоо', tgWrite: 'жазуу', tgChannel: 'Tish каналы', tgChannelName: 'Tish Telegram’да',
+    patients: 'Бейтаптарга', allClinics: 'Бардык клиникалар', clinics: 'Клиникаларга', about: 'Tish жөнүндө', tour: 'Tish боюнча тур', guide: 'Колдонмо',
+    made: 'Кыргызстанда жасалган', footerAbout: 'Бейтаптар үчүн тиш дарыгерине онлайн жазылуу жана стоматологиялар үчүн акысыз программа.', faq: 'Көп берилүүчү суроолор', articles: 'Тиштер жөнүндө макалалар', contact: 'Биз менен байланышуу', waText: 'Саламатсызбы! Tish боюнча суроо бар', call: 'Чалуу', tgSupport: 'Telegram — колдоо', tgWrite: 'жазуу',
     preview: { doctor: 'Тиш дарыгери', days: ['Дш', 'Шш', 'Шр', 'Бш'], free: 'Бүгүн бош', example: 'Үлгү',
       label: 'Жазылуу үлгүсү: күндү жана убакытты тандаңыз', hint: 'Клиниканы тандаңыз — анан анын дарыгерине жазылыңыз' },
   },
@@ -101,8 +101,8 @@ const TEXTS = {
     ],
     join: OFFER_I18N.en.full,
     // Связь с Tish — поддержка отвечает по-русски и по-кыргызски
-    patients: 'For patients', allClinics: 'All clinics', clinics: 'For clinics', about: 'About Tish', tour: 'Tish tour', guide: 'Guide', channel: 'Channel for dentists',
-    made: 'Made in Kyrgyzstan', footerAbout: 'Online dentist booking for patients and a free program for dental clinics.', faq: 'FAQ', articles: 'Articles about teeth (in Russian)', contact: 'Contact us', waText: 'Здравствуйте! Вопрос про Tish', call: 'Call', tgSupport: 'Telegram — support', tgWrite: 'message', tgChannel: 'Tish channel', tgChannelName: 'Tish on Telegram',
+    patients: 'For patients', allClinics: 'All clinics', clinics: 'For clinics', about: 'About Tish', tour: 'Tish tour', guide: 'Guide',
+    made: 'Made in Kyrgyzstan', footerAbout: 'Online dentist booking for patients and a free program for dental clinics.', faq: 'FAQ', articles: 'Articles about teeth (in Russian)', contact: 'Contact us', waText: 'Здравствуйте! Вопрос про Tish', call: 'Call', tgSupport: 'Telegram — support', tgWrite: 'message',
     preview: { doctor: 'Dentist', days: ['Mon', 'Tue', 'Wed', 'Thu'], free: 'Free today', example: 'Example',
       label: 'Booking example: choose a day and time', hint: 'Choose a clinic — and book with its dentist' },
   },
@@ -346,7 +346,6 @@ export function Home() {
             <a href="/about">{t.about}</a>
             <a href="/tour">{t.tour}</a>
             <a href="/guide">{t.guide}</a>
-            <a href={TISH_CHANNEL} target="_blank" rel="noopener noreferrer">{t.channel}</a>
             <a href={homeSignupLink('home')}>{t.join}</a>
             <a href="/login">{t.login}</a>
           </nav>
@@ -391,7 +390,6 @@ function TishContacts({ t, links }: { t: Texts; links: Links }) {
       <li><a href={`tel:+${phone.replace(/\D/g, '')}`}>{row(<PhoneIcon />, t.call, localPhone(phone), true)}</a></li>
       <li><a href={TISH_INSTAGRAM} {...out}>{row(<InstagramIcon />, 'Instagram', TISH_INSTAGRAM_NAME)}</a></li>
       <li><a href={support} {...out}>{row(<TelegramIcon />, t.tgSupport, tgHandle(support) ?? t.tgWrite)}</a></li>
-      <li><a href={TISH_CHANNEL} {...out}>{row(<MegaphoneIcon />, t.tgChannel, t.tgChannelName)}</a></li>
     </ul>
   )
 }
@@ -539,14 +537,6 @@ function PhoneIcon() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
       <path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5L16 14l4 1.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z" />
-    </svg>
-  )
-}
-
-function MegaphoneIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-      <path d="M4 10v4h3l7 4V6L7 10H4Z" /><path d="M17.5 9.5a3.5 3.5 0 0 1 0 5M7 14l1.5 5h2.5l-1-4.5" />
     </svg>
   )
 }

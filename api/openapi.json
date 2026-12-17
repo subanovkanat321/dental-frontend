@@ -15605,24 +15605,6 @@
         }
       }
     },
-    "/api/me/tips/group-done" : {
-      "post" : {
-        "tags" : [ "staff-tips-controller" ],
-        "operationId" : "groupDone",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/StaffTipsTipsView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/me/telegram-connect" : {
       "post" : {
         "tags" : [ "telegram-connect-controller" ],
@@ -31234,9 +31216,6 @@
           },
           "supportWhatsapp" : {
             "type" : "string"
-          },
-          "doctorsGroupUrl" : {
-            "type" : "string"
           }
         }
       },
@@ -31276,9 +31255,6 @@
             }
           },
           "supportWhatsapp" : {
-            "type" : "string"
-          },
-          "doctorsGroupUrl" : {
             "type" : "string"
           }
         },
@@ -33700,20 +33676,6 @@
           "off" : {
             "type" : "boolean"
           },
-          "groupShows" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "groupLastOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "groupDone" : {
-            "type" : "boolean"
-          },
-          "groupDue" : {
-            "type" : "boolean"
-          },
           "used" : {
             "type" : "array",
             "items" : {
@@ -33724,7 +33686,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "groupDone", "groupDue", "groupShows", "hidden", "off", "ready", "shownToday" ]
+        "required" : [ "hidden", "off", "ready", "shownToday" ]
       },
       "PasswordControllerPasswordChange" : {
         "properties" : {

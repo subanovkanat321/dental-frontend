@@ -11,7 +11,7 @@ import { waitForSlow } from '../test/wait'
 import { TIPS, tipsFor } from './catalog'
 
 /**
- * «Совет дня» и приглашение в группу врачей: карточка над «Расписанием» один раз в день (разрешает сервер), закрывается,
+ * «Совет дня»: карточка над «Расписанием» один раз в день (разрешает сервер), закрывается,
  * «Показать» ведёт в раздел, деньги — только тем, кто их видит, приглашение — только со ссылкой и до «Вступить»,
  * не поверх тура. Сервер в тестах — маленький честный двойник: один показ в день. Данные вымышленные.
  */
@@ -24,22 +24,22 @@ const reception: Me = { ...me, admin: false, reception: true, doctorId: undefine
 
 const DESKTOP = { phone: false, telegram: false }
 
-/** Двойник сервера советов: помнит день показа, увиденные, «не показывать», приглашение. */
-function fakeTips(who: Me = me, start: Partial<View> = {}, groupUrl?: string) {
+/** Двойник сервера советов: помнит день показа, увиденные, «не показывать». */
+function fakeTips(who: Me = me, start: Partial<View> = {}) {
   const calls: string[] = []
-  let view: View = { today: '2026-11-19', ready: true, shownToday: false, seen: [], off: false, groupShows: 0, groupDone: false, groupDue: false, used: [], hidden: false, ...start }
-  const recalc = () => { view = { ...view, ready: !view.off && !view.shownToday, groupDue: view.groupDue && !view.groupDone && !view.shownToday } }
+  let view: View = { today: '2026-11-19', ready: true, shownToday: false, seen: [], off: false, used: [], hidden: false, ...start }
+  const recalc = () => { view = { ...view, ready: !view.off && !view.shownToday } }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
     http.get('*/api/appointments', () => HttpResponse.json([])),
-    http.get('*/api/platform-info', () => HttpResponse.json({ accessLog: false, accessNotify: false, accessRequiresGrant: false, doctorsGroupUrl: groupUrl } satisfies Schemas['PlatformInfoInfo'])),
+    http.get('*/api/platform-info', () => HttpResponse.json({ accessLog: false, accessNotify: false, accessRequiresGrant: false } satisfies Schemas['PlatformInfoInfo'])),
     http.get('*/api/me/tips', () => HttpResponse.json(view)),
     http.post('*/api/me/tips/shown', async ({ request }) => {
       const { tip } = await request.json() as Schemas['StaffTipsControllerShownRequest']
       calls.push(`shown:${tip}`)
       const granted = view.ready
       if (granted) {
-        view = { ...view, shownToday: true, seen: tip === 'group' ? view.seen : [...(view.seen ?? []), tip!], groupShows: view.groupShows + (tip === 'group' ? 1 : 0) }
+        view = { ...view, shownToday: true, seen: [...(view.seen ?? []), tip!] }
         recalc()
       }
       return HttpResponse.json({ granted, tips: view } satisfies Schemas['StaffTipsShownView'])
@@ -48,12 +48,6 @@ function fakeTips(who: Me = me, start: Partial<View> = {}, groupUrl?: string) {
       const { off } = await request.json() as Schemas['StaffTipsControllerOffRequest']
       calls.push(`off:${off}`)
       view = { ...view, off, hidden: off }
-      recalc()
-      return HttpResponse.json(view)
-    }),
-    http.post('*/api/me/tips/group-done', () => {
-      calls.push('group-done')
-      view = { ...view, groupDone: true }
       recalc()
       return HttpResponse.json(view)
     }),
@@ -185,29 +179,6 @@ test('«Не показывать советы» — сразу на серве�
   // Снова включили — пункта больше нет
   await userEvent.click(screen.getByRole('button', { name: 'Помощь' }))
   expect(within(screen.getByRole('dialog', { name: 'Помощь' })).queryByRole('button', { name: /^Показывать советы/ })).not.toBeInTheDocument()
-})
-
-test('приглашение в группу: без ссылки — обычный совет; со ссылкой — «Вступить» открывает группу и больше не зовёт', async () => {
-  // Ссылки нет — приглашения нет, хотя сервер говорит «пора»
-  const noUrl = fakeTips(me, { groupDue: true })
-  const app = renderApp()
-  await card()
-  expect(noUrl.calls).toEqual(['shown:drag'])
-  expect(screen.queryByRole('dialog', { name: 'Группа врачей Tish' })).not.toBeInTheDocument()
-  app.unmount()
-
-  const open = vi.fn()
-  vi.stubGlobal('open', open)
-  const fake = fakeTips(me, { groupDue: true }, 'https://t.me/+tishdoctors')
-  renderApp()
-  const g = await card('Группа врачей Tish')
-  expect(g).toHaveTextContent('Новости, советы коллег, ответы на вопросы')
-  expect(fake.calls).toEqual(['shown:group'])
-  await userEvent.click(within(g).getByRole('button', { name: 'Вступить' }))
-  expect(open).toHaveBeenCalledWith('https://t.me/+tishdoctors', '_blank', 'noopener')
-  expect(screen.queryByRole('dialog', { name: 'Группа врачей Tish' })).not.toBeInTheDocument()
-  await waitForSlow(() => expect(fake.calls).toEqual(['shown:group', 'group-done']))
-  expect(fake.view().groupDue).toBe(false)
 })
 
 test('не поверх тура: пока тур не пройден, советов не спрашиваем и не показываем', async () => {

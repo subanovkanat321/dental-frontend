@@ -165,7 +165,7 @@ function app(tips: Partial<Schemas['StaffTipsTipsView']> = {}) {
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/tish-news', () => HttpResponse.json({ news: NEWS } satisfies Schemas['TishNewsControllerView'])),
-    http.get('*/api/me/tips', () => HttpResponse.json({ ready: false, shownToday: true, seen: [], off: true, groupShows: 0, groupDone: false, groupDue: false,
+    http.get('*/api/me/tips', () => HttpResponse.json({ ready: false, shownToday: true, seen: [], off: true,
       used: [], hidden: false, ...tips } satisfies Schemas['StaffTipsTipsView'])),
   )
   window.location.hash = '/more'
