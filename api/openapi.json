@@ -14933,6 +14933,15 @@
       "delete" : {
         "tags" : [ "patient-booking-controller" ],
         "operationId" : "cancelTimeRequest",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -15696,6 +15705,58 @@
           },
           "required" : true
         },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientQuestionsQuestionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient-questions/{id}/ai-pause" : {
+      "post" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "pauseAi",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientQuestionsQuestionView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "resumeAi",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28042,6 +28103,24 @@
         }
       }
     },
+    "/api/bot-ai/readiness" : {
+      "get" : {
+        "tags" : [ "ai-admin-controller" ],
+        "operationId" : "readiness",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiReadinessView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/birthdays/today" : {
       "get" : {
         "tags" : [ "birthday-controller" ],
@@ -39527,6 +39606,19 @@
           "onlyDoctorId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "childName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "childBirthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "childAge" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "consent", "serviceTypeId" ]
@@ -42408,9 +42500,34 @@
             "type" : "string",
             "maxLength" : 300,
             "minLength" : 0
+          },
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "relative" : {
+            "$ref" : "#/components/schemas/RelativesNewRelative"
           }
         },
         "required" : [ "consent", "serviceTypeId" ]
+      },
+      "RelativesNewRelative" : {
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "relation" : {
+            "type" : "string",
+            "enum" : [ "CHILD", "SPOUSE", "PARENT", "SIBLING", "OTHER" ]
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        }
       },
       "BookingViewsTimeRequest" : {
         "properties" : {
@@ -42435,9 +42552,16 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patientName" : {
+            "type" : "string"
           }
         },
-        "required" : [ "id", "part" ]
+        "required" : [ "id", "part", "patientId" ]
       },
       "PatientPushControllerDeviceForm" : {
         "properties" : {
@@ -42610,24 +42734,6 @@
           }
         },
         "required" : [ "consent", "serviceTypeId", "startAt" ]
-      },
-      "RelativesNewRelative" : {
-        "properties" : {
-          "fullName" : {
-            "type" : "string"
-          },
-          "birthDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "relation" : {
-            "type" : "string",
-            "enum" : [ "CHILD", "SPOUSE", "PARENT", "SIBLING", "OTHER" ]
-          },
-          "phone" : {
-            "type" : "string"
-          }
-        }
       },
       "BookingViewsBooking" : {
         "properties" : {
@@ -42823,6 +42929,10 @@
           "aiReason" : {
             "type" : "string",
             "enum" : [ "HUMAN", "SYMPTOMS", "MEDICAL", "COMPLAINT", "PAYMENT", "DISCOUNT", "CHILD", "COMPLEX_PRICE", "DOCTOR", "NO_DATA", "LIMIT", "OTHER" ]
+          },
+          "aiPausedUntil" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
         "required" : [ "channel", "files", "id" ]
@@ -46777,6 +46887,10 @@
             }
           },
           "minSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxSom" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -53252,6 +53366,12 @@
           "audience" : {
             "type" : "string",
             "enum" : [ "MIXED", "KIDS", "ADULTS" ]
+          },
+          "timeRequests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingViewsTimeRequest"
+            }
           }
         },
         "required" : [ "admin", "bookingEnabled", "canChangeClinic", "daysAhead", "doctor", "hasCard", "hasReception", "maxRelatives", "owner", "platform", "platformPasswordShort", "reception", "waiting" ]
@@ -56043,6 +56163,42 @@
           }
         },
         "required" : [ "actionMinutes", "answerMinutes", "answers", "booked", "botOn", "cancelled", "closedByAi", "conversations", "handedOff", "handoffs", "month", "offHours", "reasons", "rescheduled", "savedMinutes", "templateAnswers", "weekend" ]
+      },
+      "AiReadinessItem" : {
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "enum" : [ "ADDRESS", "MAP", "PHONE", "HOURS", "DOCTORS", "DOCTOR_ABOUT", "SERVICES", "PRICES" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "why" : {
+            "type" : "string"
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "count" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "done", "id", "title", "why" ]
+      },
+      "AiReadinessView" : {
+        "properties" : {
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AiReadinessItem"
+            }
+          }
+        },
+        "required" : [ "items", "percent" ]
       },
       "BirthdaysRow" : {
         "properties" : {
