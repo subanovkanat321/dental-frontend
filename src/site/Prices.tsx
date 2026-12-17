@@ -7,6 +7,7 @@ import { RatingBadge } from './Reviews'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { reviewDate } from './reviewText'
 import { SiteHeader } from './SiteHeader'
+import { TishHero } from './TishHero'
 import { pricePath } from './pricePath'
 import { inlineStages } from './stageText'
 import { getJson } from './web'
@@ -44,10 +45,8 @@ function PriceIndex() {
     <main className="site-page wide prices-page tish-look">
       <SiteHeader />
       <Crumbs />
-      <div className="prices-hero">
-        <h1>Цены на <span className="tl-grad">стоматологию</span></h1>
-        <p className="hint">Цены «от» из прайсов клиник в Tish — обновляются сами. Выберите услугу, сравните клиники и запишитесь онлайн.</p>
-      </div>
+      <TishHero size="compact" pill="Цены клиник Tish" title={<>Цены на <span className="tl-grad">стоматологию</span></>}
+        lead={<>Цены «от» из прайсов клиник в Tish — <strong>обновляются сами</strong>. Выберите услугу, сравните клиники и запишитесь онлайн.</>} />
       {topics === null ? <Loading className="site-message" text="Загрузка…" /> : topics === 'error' ? (
         <p className="site-message">Не удалось загрузить цены — обновите страницу через минуту.</p>
       ) : !topics.length ? <p className="site-message">Цены скоро появятся. <a href="/clinics">Все клиники</a></p> : (
@@ -105,11 +104,12 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
     <main className="site-page wide prices-page tish-look">
       <SiteHeader />
       <Crumbs title={page.title} />
-      <h1>{page.h1}</h1>
-      <p className="price-summary">
-        <span className="site-badge ok">{page.minSom === page.maxSom ? `от ${som(page.minSom)} сом` : `от ${som(page.minSom)} до ${som(page.maxSom)} сом`}</span>
-        <span className="hint">{clinicsText(page.clinics.length)} · цены на {reviewDate(page.updatedOn)}</span>
-      </p>
+      <TishHero size="compact" pill="Цены из прайсов клиник" title={page.h1}>
+        <p className="price-summary">
+          <span className="site-badge ok">{page.minSom === page.maxSom ? `от ${som(page.minSom)} сом` : `от ${som(page.minSom)} до ${som(page.maxSom)} сом`}</span>
+          <span className="hint">{clinicsText(page.clinics.length)} · цены на {reviewDate(page.updatedOn)}</span>
+        </p>
+      </TishHero>
       {page.cities.length > 1 && (
         <nav className="city-chips" aria-label="Город">
           <a href={`/prices/${page.slug}`} aria-current={page.city ? undefined : 'page'}>Все города</a>
