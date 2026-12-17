@@ -44079,6 +44079,26 @@
         },
         "required" : [ "at", "endo", "firstVisit", "kind", "services", "state", "surfaces" ]
       },
+      "ToothHistoryPatientNow" : {
+        "properties" : {
+          "state" : {
+            "type" : "string",
+            "enum" : [ "HEALTHY", "CARIES", "TREATING", "FILLING", "CROWN", "IMPLANT", "MISSING" ]
+          },
+          "surfaces" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "M", "O", "D", "B", "L" ]
+            }
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          }
+        },
+        "required" : [ "state", "surfaces" ]
+      },
       "ToothHistoryPatientView" : {
         "properties" : {
           "clinic" : {
@@ -44097,6 +44117,9 @@
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "now" : {
+            "$ref" : "#/components/schemas/ToothHistoryPatientNow"
           }
         },
         "required" : [ "clinic", "items", "number" ]

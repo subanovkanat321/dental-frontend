@@ -18725,6 +18725,13 @@ export interface components {
             /** Format: int32 */
             paidSom?: number;
         };
+        ToothHistoryPatientNow: {
+            /** @enum {string} */
+            state: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
+            surfaces: ("M" | "O" | "D" | "B" | "L")[];
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+        };
         ToothHistoryPatientView: {
             clinic: string;
             /** Format: int32 */
@@ -18732,6 +18739,7 @@ export interface components {
             items: components["schemas"]["ToothHistoryPatientItem"][];
             /** Format: date-time */
             expiresAt?: string;
+            now?: components["schemas"]["ToothHistoryPatientNow"];
         };
         PublicStatsControllerStats: {
             /** Format: int32 */

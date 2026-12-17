@@ -684,3 +684,8 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .tish-look .article-card:hover::before { opacity: 1; }
 .site-page.tish-look.learn-site h1 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
 @media (prefers-reduced-motion: reduce) { .tish-look .article-card, .tish-look .article-card:hover { transition: none; transform: none; } }
+/* Страница /t: тёмная сцена 3D-зуба — карточкой (в окне врача она во всю ширину сверху) */
+.tooth-page-stage { border-radius: 28px; margin: 0 0 16px; padding-top: 16px; }
+.tooth-page-stage .tooth3d { height: min(52vh, 440px); }
+.tooth-page-steps .big-tooth-done { margin-top: 0; }
+@media print { .tooth-page-stage { display: none; } }

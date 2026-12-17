@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
+import { toothName } from '../medical/bigToothText'
 import { PatientHistory } from '../medical/PatientHistory'
+import { ToothStage, TreatmentSteps } from '../medical/ToothStage'
 import { dmy } from '../medical/toothHistoryText'
 import { getJson } from './web'
 import { xrayToken } from './xrayToken'
@@ -13,6 +15,7 @@ type Page = Schemas['ToothHistoryPatientView']
  * ни в журнал nginx, ни в Referer. На странице — клиника и факты по датам: чем занимались, кем, оплаты (если
  * их видит сотрудник, создавший ссылку). Ни имени пациента, ни заметок врача: пересланная ссылка ничего о человеке не
  * скажет. «Распечатать» — и бумага, и «Сохранить как PDF». Истёкшая, отозванная и неизвестная — одно «Ссылка устарела».
+ * Сверху (2026-12-17) — сам зуб в 3D и «▶ Как лечили» по тому, что на нём сейчас (`now`); без WebGL — схема и шаги списком.
  */
 export function ToothPage() {
   const token = xrayToken()
@@ -38,6 +41,13 @@ export function ToothPage() {
       {state === 'offline' && <p role="alert">Нет связи с интернетом — попробуйте ещё раз.</p>}
       {state === 'ok' && page && (
         <>
+          {page.now && (
+            <section className="big-tooth-stage tooth-page-stage" aria-label={`Зуб ${page.number} в 3D`}>
+              <div className="big-tooth-bar"><div><h2>Ваш зуб {page.number}</h2><p>{toothName(page.number)}</p></div></div>
+              <ToothStage number={page.number} look={page.now} invite="Посмотрите, что делали с зубом" />
+            </section>
+          )}
+          {page.now && <div className="tooth-page-steps"><TreatmentSteps look={page.now} /></div>}
           <PatientHistory view={page} />
           <p className="hint tooth-page-note">Номера зубов — международные (FDI): первая цифра — сторона челюсти, вторая — какой по счёту от центра.</p>
           {page.expiresAt && <p className="hint tooth-page-note">Ссылка действует до {dmy(page.expiresAt)}.</p>}
