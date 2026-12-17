@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { planKind, type PlanKind } from '../medical/planKinds'
 import type { Surface, ToothEndo, ToothState } from '../medical/toothStates'
 
 type Appointment = Schemas['AppointmentView']
@@ -42,4 +43,25 @@ export function useVisitMarks(a: Appointment | undefined) {
     onSuccess: store,
   })
   return { teeth, many, unmark, store }
+}
+
+/**
+ * Работы по зубу из услуг приёма («Удаление зуба · 18», 2026-12-17): зуб ещё не отмечен в приёме — в «Зуб крупно» есть
+ * «Как будем лечить» и «Почему удаляют этот зуб», а не только здоровый зуб с карты. «Другое лечение» не берём.
+ */
+export function visitWork(a: Pick<Appointment, 'services'> | undefined, n: number): PlanKind[] {
+  const out: PlanKind[] = []
+  for (const line of a?.services ?? []) {
+    if (!line.teeth.includes(n)) continue
+    const kind = planKind({ title: line.name })
+    if (kind !== 'OTHER' && !out.includes(kind)) out.push(kind)
+  }
+  return out
+}
+
+/** План по зубу и работы приёма — без повторов (план первым). */
+export function withVisitWork(plan: readonly PlanKind[] | undefined, visit: readonly PlanKind[]): PlanKind[] | undefined {
+  const out = [...(plan ?? [])]
+  for (const k of visit) if (!out.includes(k)) out.push(k)
+  return out.length ? out : undefined
 }

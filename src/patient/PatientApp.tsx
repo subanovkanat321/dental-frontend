@@ -1292,7 +1292,7 @@ function PlanScreen({ ctx, back, id }: { ctx: Ctx; back: Screen; id?: number }) 
       {plans.error && <p className="error">{errorText(t, plans.error, ctx.me.clinicContact)}</p>}
       {plans.isSuccess && !plan && <><h1>{t('planTitle')}</h1><p className="hint">{t('planNone')}</p></>}
       {plan && (
-        <PlanView plan={plan} t={t} busy={answer.isPending} onAgree={(variant) => answer.mutate({ kind: 'agree', variant })} onAsk={() => answer.mutate({ kind: 'question' })}
+        <PlanView plan={plan} t={t} lang={ctx.lang} busy={answer.isPending} onAgree={(variant) => answer.mutate({ kind: 'agree', variant })} onAsk={() => answer.mutate({ kind: 'question' })}
           onBook={() => ctx.go(bookStart())} onBookNext={() => next.mutate(plan)}
           onFile={(f) => download(`/api/patient/plans/${plan.id}/files/${f.id}`, `plan-etap-${f.stage}.pdf`)}
           error={next.error ? errorText(t, next.error, ctx.me.clinicContact)

@@ -39,7 +39,7 @@ export const TOOTH3D_COLORS = {
   pulp: '#F08A9C',
   endo: '#B394F0',
   implant: '#C9D6D8',
-  missing: '#8090A8',
+  missing: '#3F5866',
 } as const
 const C = TOOTH3D_COLORS
 
@@ -54,7 +54,7 @@ export function legendOf(n: number, look: BigToothLook): { color: string; text: 
   if (state === 'FILLING') out.push({ color: C.filling, text: `Пломба${where}` })
   if (state === 'CROWN') out.push({ color: C.crown, text: 'Коронка' })
   if (state === 'IMPLANT') out.push({ color: C.implant, text: 'Имплант с коронкой' })
-  if (state === 'MISSING') out.push({ color: C.missing, text: 'Зуба нет — контур для ориентира' })
+  if (state === 'MISSING') out.push({ color: C.missing, text: 'Зуба нет — заштрихован только контур' })
   if (hasCanals(state)) {
     const endo = look.endo ?? 'NONE'
     out.push(endo === 'CANALS_FILLED' ? { color: C.endo, text: 'Каналы запломбированы' }
@@ -79,7 +79,7 @@ const STORY_TEXT: Record<StoryStep, string> = {
   socket: 'На этом месте зуба не было',
   implant: 'Поставили имплант — искусственный корень из титана',
   implantCrown: 'На имплант надели коронку — как настоящий зуб',
-  extract: 'Зуб, который нельзя было спасти, удалили',
+  extract: 'Зуб удалили — на его месте остался только контур',
 }
 
 /** Шаги «как будем лечить» — в будущем времени, врачу (план пациента — свои тексты в patient/i18n, ru/ky). */
@@ -125,7 +125,7 @@ export function planStory(now: BigToothLook, kinds: readonly PlanKind[]): { step
 
 /**
  * «Как лечили» (2026-12-16): по тому, что сейчас на карте, — шаги лечения простыми словами, для пациента. Порядок —
- * как у врача: убрать кариес, потом каналы, потом пломба или коронка. Лечить нечего (здоров, кариес ещё не лечили) —
+ * как у врача: убрать кариес, потом каналы, потом пломба или коронка; удалённый — «зуб удалили». Лечить нечего (здоров, кариес ещё не лечили) —
  * пусто, кнопки не будет.
  */
 export function treatmentStory(look: BigToothLook): { step: StoryStep; text: string }[] {
@@ -133,6 +133,8 @@ export function treatmentStory(look: BigToothLook): { step: StoryStep; text: str
   const endo = hasCanals(state) ? look.endo ?? 'NONE' : 'NONE'
   const steps: StoryStep[] = []
   if (state === 'IMPLANT') steps.push('socket', 'implant', 'implantCrown')
+  // Удалён (2026-12-17, владелец: «в 3D здоровый зуб стоит»): зуб на месте и тает до контура — видно, что его удалили
+  else if (state === 'MISSING') steps.push('extract')
   else {
     if (state === 'FILLING') steps.push('caries', 'clean')
     if (endo !== 'NONE') steps.push('pulpitis', 'nerve')

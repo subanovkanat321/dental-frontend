@@ -147,6 +147,18 @@ test('/t: зуб «сейчас» — схема (в jsdom нет WebGL) и ша
   expect(within(stage).getByRole('list', { name: 'Что на зубе' })).toHaveTextContent('Коронка')
   expect(screen.getByRole('heading', { name: 'Что делали' })).toBeInTheDocument()
   expect(screen.getAllByText(/Надели коронку/)).toHaveLength(1)
+  expect(screen.queryByText(/Почему удаляют/)).not.toBeInTheDocument()
+})
+
+test('/t: зуб мудрости удалён — «Зуб удалили» и «Почему удаляют зуб мудрости»; у коронки такого блока нет', async () => {
+  const token = 'w'.repeat(43)
+  window.history.replaceState(null, '', `/t#${token}`)
+  const now: Schemas['ToothHistoryPatientNow'] = { state: 'MISSING', surfaces: [], endo: 'NONE' }
+  server.use(http.get(`*/web/t/${token}`, () => HttpResponse.json({ ...VIEW, number: 48, now })))
+  render(<ToothPage />)
+  await screen.findByRole('region', { name: 'Зуб 48 в 3D' })
+  expect(screen.getByText('Зуб удалили — на его месте остался только контур')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Почему удаляют зуб мудрости' })).toHaveTextContent('Растёт криво')
 })
 
 test('/t: неизвестная ссылка', async () => {

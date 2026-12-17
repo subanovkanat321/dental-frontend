@@ -147,6 +147,32 @@ test('«Как это было»: у вылеченного зуба — 3D по
   // Кариес (в плане, ещё не лечили) — показывать «как было» нечего
   await user.click(screen.getByRole('button', { name: /^46 · кариес/ }))
   expect(within(screen.getByRole('region', { name: /^46 —/ })).queryByRole('button', { name: '3D: как это было' })).toBeNull()
+  // …зато «Зачем лечить каналы» — по работе плана на этом зубе
+  expect(within(screen.getByRole('region', { name: /^46 —/ })).getByRole('heading', { name: 'Зачем лечить каналы' })).toBeInTheDocument()
+})
+
+test('удалённый зуб мудрости: «Как это было» — «зуб удалили» в 3D и «Почему удаляют зуб мудрости»', async () => {
+  fakeTelegram()
+  gl.on = true
+  const removed: Smile = { ...smile, clinics: [{ ...smile.clinics![0]!, visits: [
+    { id: 9, canRate: false, startAt: '2026-11-05T05:00:00Z', serviceName: 'Удаление зуба', doctorName: 'Айгерим Тестова', patientName: 'Жылдыз Тестова', self: true,
+      teeth: [{ number: 48, state: 'MISSING' }] },
+  ] }] }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patient/smile', () => HttpResponse.json(removed)),
+    http.get('*/api/patient/plans', () => HttpResponse.json([])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
+  await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
+  await user.click(await screen.findByRole('button', { name: /^48 · / }))
+  const card = screen.getByRole('region', { name: /^48 —/ })
+  expect(within(card).getByRole('region', { name: 'Почему удаляют зуб мудрости' })).toHaveTextContent('точно о вашем зубе скажет врач')
+  await user.click(within(card).getByRole('button', { name: '3D: как это было' }))
+  await user.click(within(card).getByRole('button', { name: '▶ Как лечили' }))
+  expect((await within(card).findByTestId('viewer')).dataset.steps).toBe('extract')
 })
 
 test('«🦷 Все зубы в 3D»: челюсть цветом по записям, нажал зуб — когда и кто, «История зуба»', async () => {

@@ -1,0 +1,6 @@
+/* «Почему удаляют этот зуб» / «Зачем …» (WhyTreat.tsx): под 3D у врача и в плане пациента — спокойная карточка, не тревога */
+.why-treat { display: grid; gap: 10px; }
+.why-treat-block h3 { margin: 0 0 4px; font-size: 1rem; }
+.why-treat-block ul { margin: 0; padding-left: 1.2em; display: grid; gap: 3px; }
+.why-treat-own { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft, rgba(14, 138, 128, .08)); }
+.why-treat-note { margin: 0; }
