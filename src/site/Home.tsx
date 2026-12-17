@@ -26,6 +26,7 @@ const MY = { ru: 'Мои записи', ky: 'Менин жазылууларым
 const TEXTS = {
   ru: {
     docTitle: 'Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке',
+    strip: 'Вы стоматология?', stripLink: 'Всё о Tish для клиник — подробно',
     forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', nav: 'Главное меню', connect: OFFER_I18N.ru.full, connectShort: OFFER_I18N.ru.short,
     clinicAsk: 'Вы клиника?', whatTish: 'Что умеет Tish ↓',
     banner: ['Вы клиника? ', 'Tish сейчас бесплатный', ': расписание, касса и запись через бота в одном месте →'],
@@ -53,6 +54,7 @@ const TEXTS = {
   },
   ky: {
     docTitle: 'Tish — Бишкекте тиш дарыгерине онлайн жазылуу',
+    strip: 'Сиз стоматологиясызбы?', stripLink: 'Клиникалар үчүн Tish жөнүндө — толук',
     forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
     clinicAsk: 'Сиз клиникасызбы?', whatTish: 'Tish эмне кыла алат ↓',
     banner: ['Клиникасызбы? ', 'Tish азыр акысыз', ': график, касса жана бот аркылуу жазылуу бир жерде →'],
@@ -80,6 +82,7 @@ const TEXTS = {
   },
   en: {
     docTitle: 'Tish — book a dentist online in Bishkek',
+    strip: 'Are you a dental clinic?', stripLink: 'All about Tish for clinics',
     forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', nav: 'Main menu', connect: OFFER_I18N.en.full, connectShort: OFFER_I18N.en.short,
     clinicAsk: 'Are you a clinic?', whatTish: 'What Tish can do ↓',
     banner: ['Are you a clinic? ', 'Tish is free for now', ': schedule, cash desk and booking via the bot in one place →'],
@@ -233,6 +236,10 @@ export function Home() {
       </header>
 
       <main>
+        {/* Владелец 2026-12-17: «Всё о Tish — подробно» было незаметно (только в разделе для клиник ниже) — строка в самом верху */}
+        <a className="home-clinics-strip" href="/about">
+          <span aria-hidden="true">🏥</span> {t.strip} <b>{t.stripLink} →</b>
+        </a>
         <section className="home-hero" aria-labelledby="home-title">
           <div className="home-hero-tooth" aria-hidden="true" />
           <div className="home-wrap home-hero-grid">
@@ -412,7 +419,7 @@ function ClinicCard({ c, t, lang, inApp, hits = [], reasons, book }: {
   return (
     <article className="home-card">
       <div className="home-card-head">
-        <span className="home-avatar" aria-hidden="true">{initials(name).charAt(0) || 'T'}</span>
+        <ClinicAvatar name={name} logo={c.logoUrl} />
         <div className="home-card-title">
           <h3><a href={c.pageUrl}>{name}</a></h3>
           {address && (
@@ -555,4 +562,16 @@ function PinIcon() {
       <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" />
     </svg>
   )
+}
+
+/**
+ * Значок клиники в карточке: её логотип (V368, «Настройки → сайт/документы»), если загружен, на белой плашке целиком;
+ * нет логотипа или не загрузился — первая буква названия (владелец 2026-12-17: «в аватарку клиник поставь лого»).
+ */
+function ClinicAvatar({ name, logo }: { name: string; logo?: string | null }) {
+  const [broken, setBroken] = useState(false)
+  if (logo && !broken) {
+    return <img className="home-avatar is-logo" src={logo} alt="" width={52} height={52} loading="lazy" decoding="async" onError={() => setBroken(true)} />
+  }
+  return <span className="home-avatar" aria-hidden="true">{initials(name).charAt(0) || 'T'}</span>
 }

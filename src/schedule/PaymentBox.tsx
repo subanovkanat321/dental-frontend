@@ -16,6 +16,7 @@ import { serviceOptions, usePopularServices } from '../clinic/serviceOptions'
 import { useEarnings } from '../earnings/earnings'
 import { canEditDoctor, refundsAdvance, seesAdvance, seesOwnEarnings } from '../lib/roles'
 import { useAdvance } from '../patients/advance'
+import { GiftRedeemForm } from '../patients/GiftRedeem'
 import { FamilyPayLine } from '../patients/FamilyView'
 import { BonusNote } from './BonusNote'
 import { useCashback } from './cashback'
@@ -465,6 +466,8 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
     return sums
   })
   const [problem, setProblem] = useState('')
+  // «🎁 Есть сертификат» (V465): код → сумма в аванс пациента → способ «С аванса»
+  const [redeeming, setRedeeming] = useState(false)
   const toCashier = me.hasReception && !me.reception
   // Долг пациента по другим визитам (2026-12-10): при первой оплате приёма — «＋ Принять и его» одним нажатием, тем же
   // способом и одной транзакцией (сервер: otherDebtsSom, старые первыми). Только те долги, что сервер отдал этому сотруднику
@@ -672,6 +675,9 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
               <button key={code} type="button" aria-pressed={how === code} onClick={() => setHow(code)}>{name}</button>
             ))}
           </div>
+          {a.patient?.id != null && seesAdvance(me) && (redeeming
+            ? <GiftRedeemForm patientId={a.patient.id} onDone={() => setRedeeming(false)} onRedeemed={() => setHow('ADVANCE')} />
+            : <button type="button" className="link" onClick={() => setRedeeming(true)}>🎁 Есть сертификат</button>)}
           {how === 'SPLIT' && (
             <div className="payment-split">
               {splitMethods.map(([m]) => (
@@ -752,6 +758,7 @@ function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me;
   const via = isMkassa(choice) ? 'MKASSA' as const : undefined
   const sum = amount === '' ? null : Number(amount)
   const spreads = sum != null && sum > a.debtSom && otherSom > 0
+  const [redeeming, setRedeeming] = useState(false)
   return (
     <form className="pay-form" aria-label="Доплата" onSubmit={(e) => {
       e.preventDefault()
@@ -770,6 +777,10 @@ function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me;
       <DebtSumChips debt={a.debtSom} total={total} value={amount} onPick={setAmount} />
       {spreads && <p className="pay-spread hint small" aria-label="Куда ляжет">{spreadText(spreadPlan(sum, a.debtSom, others))}</p>}
       <MethodButtons value={choice} onChange={setMethod} advance={advance} mkassa={mkassa && !spreads} />
+      {/* Долг — тоже сертификатом (V465): код → сумма в аванс → «С аванса» */}
+      {a.patient?.id != null && seesAdvance(me) && (redeeming
+        ? <GiftRedeemForm patientId={a.patient.id} onDone={() => setRedeeming(false)} onRedeemed={() => setMethod('ADVANCE')} />
+        : <button type="button" className="link" onClick={() => setRedeeming(true)}>🎁 Есть сертификат</button>)}
       {(problem || action.error) && <p className="error" role="alert">{problem || fieldError(action.error)}</p>}
       <button type="submit" className="btn primary" disabled={action.isPending}>
         {spreads ? `Принять ${somText(sum)}` : 'Сохранить доплату'}</button>

@@ -2,9 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { refundsAdvance, takesAdvance } from '../lib/roles'
+import { refundsAdvance, seesAdvance, takesAdvance } from '../lib/roles'
 import { dateOf, somText } from '../lib/time'
 import { useAdvance, type Advance } from './advance'
+import { GiftRedeemForm } from './GiftRedeem'
 import { GiftSheet } from '../print/GiftCertificate'
 import { GIFT_PREFIX, giftFrom, type Gift } from '../print/gift'
 import { docDate } from '../print/paper'
@@ -37,6 +38,7 @@ function entryText(e: Entry): string {
   switch (e.kind) {
     case 'IN': return `Внесли${how}${e.comment ? ` · ${e.comment}` : ''}`
     case 'REFUND': return `Вернули${how}${e.comment ? ` · ${e.comment}` : ''}`
+    case 'GIFT': return `🎁 ${e.comment ?? 'Подарочный сертификат'}`
     case 'SPEND': return `Оплата приёма${e.appointmentStartAt ? ` ${dayMonth(e.appointmentStartAt)}` : ''}`
     default: return e.deltaSom > 0 ? 'Перенос в семье' : 'Ушёл из семьи — аванс остался семье'
   }
@@ -49,7 +51,7 @@ function entryText(e: Entry): string {
  */
 export function AdvanceBox({ patientId, me }: { patientId: number; me: Me }) {
   const advance = useAdvance(patientId)
-  const [form, setForm] = useState<'in' | 'refund' | null>(null)
+  const [form, setForm] = useState<'in' | 'refund' | 'gift' | null>(null)
   const [all, setAll] = useState(false)
   const [gift, setGift] = useState<Gift | null>(null)
   if (advance.isPending || advance.error) return null
@@ -66,13 +68,16 @@ export function AdvanceBox({ patientId, me }: { patientId: number; me: Me }) {
         <p className="hint small">Пациент платит вперёд — на брекеты, имплантацию? Внесите аванс: приёмы потом оплачиваются «С аванса».
           Подарок близкому — «🎁 Подарочный сертификат» в той же форме.</p>
       )}
-      {form == null && (takesAdvance(me) || (refundsAdvance(me) && a.balanceSom > 0)) && (
+      {form == null && (seesAdvance(me) || (refundsAdvance(me) && a.balanceSom > 0)) && (
         <div className="actions">
           {takesAdvance(me) && <button type="button" className="btn" onClick={() => setForm('in')}>＋ Внести аванс</button>}
+          {/* Сертификат с кодом (V465, «Касса» → «Сертификаты»): погашают все, кто принимает оплату */}
+          {seesAdvance(me) && <button type="button" className="btn" onClick={() => setForm('gift')}>🎁 Сертификат</button>}
           {refundsAdvance(me) && a.balanceSom > 0 && <button type="button" className="link" onClick={() => setForm('refund')}>Вернуть аванс</button>}
         </div>
       )}
-      {form && <AdvanceForm patientId={patientId} kind={form} balance={a.balanceSom} onDone={() => setForm(null)}
+      {form === 'gift' && <GiftRedeemForm patientId={patientId} onDone={() => setForm(null)} />}
+      {(form === 'in' || form === 'refund') && <AdvanceForm patientId={patientId} kind={form} balance={a.balanceSom} onDone={() => setForm(null)}
         onGift={(amountSom, from, patient) => setGift({ amountSom, from, to: firstName(patient), date: docDate(new Date().toISOString()) })} />}
       {shown.length > 0 && (
         <ul className="cash-day-list advance-history" aria-label="История аванса">
