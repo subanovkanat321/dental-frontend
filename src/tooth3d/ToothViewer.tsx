@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { StoryStep } from '../medical/bigToothText'
-import { createToothView, type ToothLook, type ToothView } from './scene'
+import { createToothView, type ToothLook, type ToothPartLabel, type ToothPartTexts, type ToothView } from './scene'
 
 /**
  * Canvas «большого зуба» (scene.ts): грузит модель, крутится, поворачивается пальцем или мышью. Ленивый чанк вместе с
  * three.js — открывают через React.lazy из окна зуба (medical/BigTooth.tsx). Не вышло (нет модели, WebGL отказал) —
  * onFail: окно покажет плоскую схему зуба.
  */
-export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd }: {
+export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd, parts }: {
   number: number; look: ToothLook; onFail: () => void
+  /** Подписи частей зуба на языке экрана (по умолчанию — по-русски) */
+  parts?: ToothPartTexts
   /** «Как лечили»: новый token — рассказ сначала, 0 — остановить (зуб как на карте). */
   story?: { token: number; steps: readonly StoryStep[] }
   onStoryStep?: (i: number) => void
   onStoryEnd?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const layer = useRef<HTMLDivElement>(null)
+  const partsRef = useRef(parts)
   const view = useRef<ToothView | null>(null)
   const [ready, setReady] = useState(false)
   const fail = useRef(onFail)
@@ -23,6 +27,7 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
   useEffect(() => {
     fail.current = onFail
     cb.current = { onStoryStep, onStoryEnd }
+    partsRef.current = parts
   })
   // Рассказ включают и до того, как сцена готова: запускаем, когда появится
   const run = useRef(story)
@@ -57,6 +62,7 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
       observer = new ResizeObserver(fit)
       observer.observe(el)
       if (run.current?.token) runStory(v)
+      v.onLabels((l) => { if (layer.current) drawLabels(layer.current, l) }, partsRef.current)
       setReady(true)
     }).catch(() => { if (!dead) fail.current() })
     return () => {
@@ -91,7 +97,47 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
           e.preventDefault()
           view.current?.drag(d[0], d[1])
         }} />
+      {/* Подписи частей — картинка поверх 3D; читалке их заменяет подпись canvas и легенда под сценой */}
+      <div ref={layer} className={ready ? 'tooth3d-labels ready' : 'tooth3d-labels'} aria-hidden="true" />
       {!ready && <p className="tooth3d-loading" aria-live="polite">Загружаем зуб…</p>}
     </div>
   )
+}
+
+/**
+ * Подписи частей зуба (каждый кадр, без React): точка на зубе, линия к краю экрана и текст у края — так влезает и на
+ * узком телефоне, где сбоку от зуба места нет.
+ */
+function drawLabels(layer: HTMLDivElement, labels: readonly ToothPartLabel[]) {
+  const w = layer.clientWidth, h = layer.clientHeight
+  const seen = new Set<string>()
+  for (const l of labels) {
+    seen.add(l.key)
+    let el = layer.querySelector<HTMLDivElement>(`[data-part="${l.key}"]`)
+    if (!el) {
+      el = document.createElement('div')
+      el.dataset.part = l.key
+      el.className = 'tooth3d-label'
+      el.append(document.createElement('i'), document.createElement('b'), document.createElement('span'))
+      layer.append(el)
+    }
+    const [line, dot, text] = el.children as unknown as [HTMLElement, HTMLElement, HTMLElement]
+    if (text.textContent !== l.text) text.textContent = l.text
+    const x = l.x * w, y = l.y * h
+    const right = l.side === 'right'
+    text.style.maxWidth = `${Math.max(90, Math.min(180, w * 0.45))}px`
+    const tw = text.offsetWidth
+    // Текст у края; линия — от точки до текста
+    const tx = right ? w - 6 - tw : 6
+    const lineFrom = right ? x : tx + tw
+    const lineTo = right ? tx : x
+    // Только visibility: у display:none ширина текста — 0, и подпись мигала бы кадр через кадр
+    el.style.visibility = y < 8 || y > h - 8 ? 'hidden' : ''
+    el.dataset.side = l.side
+    dot.style.transform = `translate(${x}px, ${y}px)`
+    line.style.transform = `translate(${lineFrom}px, ${y}px)`
+    line.style.width = `${Math.max(0, lineTo - lineFrom)}px`
+    text.style.transform = `translate(${tx}px, ${y}px) translateY(-50%)`
+  }
+  for (const el of [...layer.children] as HTMLElement[]) if (!seen.has(el.dataset.part ?? '')) el.remove()
 }

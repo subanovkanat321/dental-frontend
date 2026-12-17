@@ -22,6 +22,11 @@ export interface ToothLook {
 }
 
 const COLORS = TOOTH3D_COLORS
+/**
+ * Зуб белый, как настоящий и как зуб сайта (2026-12-17, владелец: «а что если белый зуб? 🦷»), но полупрозрачный: края
+ * плотнее, середина прозрачнее — нерв, каналы и пломбы внутри видно. Раньше — голубое «стекло рентгена».
+ */
+const TOOTH_WHITE = '#ffffff', TOOTH_OPACITY = 0.6, GLOW = 0.3
 
 /** Молочный зуб (51–85) рисуем формой постоянного того же места, поменьше: отдельных моделей молочных нет. */
 export function modelOf(n: number): { fdi: number; scale: number } | null {
@@ -30,8 +35,6 @@ export function modelOf(n: number): { fdi: number; scale: number } | null {
   if (q >= 5 && q <= 8 && p >= 1 && p <= 5) return { fdi: (q - 4) * 10 + (p === 5 ? 6 : p), scale: 0.78 }
   return null
 }
-
-const isUpperQ = (n: number) => [1, 2, 5, 6].includes(Math.floor(n / 10))
 
 /** Центр пятна на поверхности: доли полуширины/полутолщины/высоты коронки в осях зуба (x — к середине дуги, z — к щеке). */
 function spotCentre(s: Surface, b: CrownBox): THREE.Vector3 {
@@ -112,6 +115,18 @@ function implantBody(length: number, radius: number): THREE.BufferGeometry {
   return new THREE.LatheGeometry(pts, 32)
 }
 
+/** Подписи частей зуба на 3D (2026-12-17, владелец: «обычному человеку чуть понятнее»): тексты — на языке экрана. */
+export interface ToothPartTexts {
+  visible: string; crown: string; implantCrown: string; gum: string; root: string; implant: string
+  nerve: string; canalsFilled: string; nerveRemoved: string
+}
+export const TOOTH_PART_RU: ToothPartTexts = {
+  visible: 'Видно во рту', crown: 'Коронка', implantCrown: 'Коронка на импланте', gum: 'Десна', root: 'Корень — в кости',
+  implant: 'Имплант вместо корня', nerve: 'Нерв', canalsFilled: 'Каналы запломбированы', nerveRemoved: 'Нерв удалён',
+}
+/** Подпись на экране: точка на зубе (доли ширины и высоты canvas), откуда тянуть линию, и сторона текста. */
+export interface ToothPartLabel { key: string; text: string; x: number; y: number; tx: number; side: 'left' | 'right' }
+
 export interface ToothView {
   /** Поворот пальцем/мышью: смещение в пикселях. */
   drag(dx: number, dy: number): void
@@ -120,8 +135,10 @@ export interface ToothView {
    * (зуб снова как на карте). Неизвестные сцене шаги — просто пауза с подписью.
    */
   play(steps: readonly StoryStep[], onStep: (i: number) => void, onEnd: () => void): void
-  /** Прервать рассказ: зуб — как на карте. */
+  /** Прервать рассказ: зуб плавно возвращается к виду по карте. */
   stop(): void
+  /** Подписи частей зуба каждый кадр (null — убрать подписи). */
+  onLabels(cb: ((labels: ToothPartLabel[]) => void) | null, texts?: ToothPartTexts): void
   resize(width: number, height: number): void
   dispose(): void
 }
@@ -161,10 +178,28 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
 
   // Зуб «рентгеном»: светлое стекло, края плотнее и светятся голубым (как кость атласа)
   const glass = own(new THREE.MeshPhysicalMaterial({
-    color: missing ? '#8090a8' : '#dfe8ff', emissive: '#4f6fd8', emissiveIntensity: 0.35, roughness: 0.3, metalness: 0,
-    transparent: true, opacity: missing ? 0.1 : implant ? 0 : 0.34, depthWrite: false, side: THREE.DoubleSide,
+    color: missing ? '#8090a8' : TOOTH_WHITE, emissive: missing ? '#4f6fd8' : '#dfe6ff', emissiveIntensity: GLOW, roughness: 0.28, metalness: 0,
+    clearcoat: 0.8, clearcoatRoughness: 0.2,
+    transparent: true, opacity: missing ? 0.1 : implant ? 0 : TOOTH_OPACITY, depthWrite: false, side: THREE.DoubleSide,
   }))
-  xray(glass)
+  if (missing) xray(glass)
+  else {
+    // Белый зуб: над десной (y > 0) — плотная белая эмаль, ниже — светлый полупрозрачный корень; края плотнее, как у
+    // «рентгена», — внутри видно нерв и каналы
+    glass.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vToothY;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvToothY = position.y;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vToothY;')
+        .replace('#include <opaque_fragment>', `
+          float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
+          float enamel = smoothstep(-0.06, 0.06, vToothY);
+          diffuseColor.a = clamp(diffuseColor.a * mix(0.7, 1.9, edge) * mix(0.6, 1.65, enamel), 0.0, 1.0);
+          outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.93, 0.95, 1.0), 1.0 - enamel);
+          outgoingLight += emissive * (0.4 + edge * 0.8) * mix(0.6, 1.0, enamel);
+          #include <opaque_fragment>`)
+    }
+    glass.customProgramCacheKey = () => 'tooth-white'
+  }
   // У импланта своего зуба нет: стекло прозрачно до нуля — нужно только рассказу плана «удалим зуб → имплант»
   glass.visible = !implant
   const body = new THREE.Mesh(tooth, glass)
@@ -243,7 +278,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     cap.scale(1.06, 1.04, 1.06)
     cap.translate(box.cx, 0, box.cz)
     cap.computeVertexNormals()
-    capMat = solid(COLORS.crown, implant ? 0.95 : 0.6, 0.3)
+    capMat = solid(COLORS.crown, implant ? 0.95 : 0.85, 0.12)
     capMat.side = THREE.DoubleSide
     capMat.depthWrite = implant
     capMesh = new THREE.Mesh(cap, capMat)
@@ -261,8 +296,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     root.add(ghost)
   }
 
-  // Верхний зуб — коронкой вниз, как во рту
-  if (isUpperQ(number)) root.rotation.z = Math.PI
+  // Все зубы — коронкой вверх, как на картинках (2026-12-17): верхний «вверх ногами», как во рту, человеку непонятен
   root.scale.setScalar(model.scale)
 
   const scene = new THREE.Scene()
@@ -285,6 +319,30 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   camera.position.set(0, radius * 0.15, dist)
   camera.lookAt(0, 0, 0)
 
+  // Десна: мягкое розовое кольцо на уровне шейки — видно, что над десной, а что спрятано в кости (в кадр не входит)
+  const gumR = Math.max(box.hw, box.hd)
+  // Розовое свечение: у зуба плотнее, к краю тает (прозрачность по вершинам)
+  const gumGeo = keep(new THREE.RingGeometry(gumR * 0.5, gumR * 2.2, 64, 10))
+  {
+    const pos = gumGeo.getAttribute('position') as THREE.BufferAttribute
+    const rgba = new Float32Array(pos.count * 4)
+    const c = new THREE.Color('#ff9db2')
+    for (let i = 0; i < pos.count; i++) {
+      // Ярче всего у края зуба, к центру (внутри зуба) и наружу — тает: без тёмной «дыры» под коронкой
+      const d = Math.hypot(pos.getX(i), pos.getY(i)) / gumR
+      const a = d < 1.05 ? THREE.MathUtils.smoothstep(d, 0.5, 1.05) * 0.5 : 0.5 * (1 - THREE.MathUtils.smoothstep(d, 1.05, 2.2))
+      rgba.set([c.r, c.g, c.b, a], i * 4)
+    }
+    gumGeo.setAttribute('color', new THREE.BufferAttribute(rgba, 4))
+  }
+  const gumMat = own(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+  const gum = new THREE.Mesh(gumGeo, gumMat)
+  gum.rotation.x = -Math.PI / 2
+  gum.scale.set(1, box.hd / Math.max(box.hw, 1e-3) * 0.9 + 0.1, 1)
+  gum.position.set(box.cx, -0.02, box.cz)
+  gum.renderOrder = 1
+  root.add(gum)
+
   // ---------- «Как лечили» ----------
   // Итог (как на карте) запоминаем: рассказ начинает «до лечения» и шаг за шагом возвращает к нему
   const finalOpacity = new Map<THREE.Material, number>(mats.map((m) => [m, m.opacity]))
@@ -305,15 +363,16 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     if (state === 'CROWN' || implant) fade(capMat, 0)
     if (screw) screw.visible = false
     fillLevel = -1e6
-    glass.emissiveIntensity = 0.35
+    glass.emissiveIntensity = GLOW
   }
-  const ease = (p: number) => 1 - (1 - p) ** 3
+  // Плавно, как в видео: медленный разгон и мягкая остановка (раньше — рывок в начале шага)
+  const ease = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2)
   // «Удалим зуб» (план): зуб сначала на месте, потом гаснет до контура — у отсутствующего и у импланта
-  const TOOTH_GLASS = new THREE.Color('#dfe8ff'), GONE_GLASS = new THREE.Color(missing ? '#8090a8' : '#dfe8ff')
+  const TOOTH_GLASS = new THREE.Color(TOOTH_WHITE), GONE_GLASS = new THREE.Color(missing ? '#8090a8' : TOOTH_WHITE)
   const extract = (p: number) => {
     const k = ease(p)
     if (!missing && !implant) return
-    glass.opacity = 0.34 + ((missing ? 0.1 : 0) - 0.34) * k
+    glass.opacity = TOOTH_OPACITY + ((missing ? 0.1 : 0) - TOOTH_OPACITY) * k
     glass.visible = glass.opacity > 0.001
     glass.color.copy(TOOTH_GLASS).lerp(GONE_GLASS, k)
   }
@@ -325,7 +384,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     if (screw) { screw.visible = true; screw.position.y = 0; screw.rotation.y = 0 }
     extract(1)
     fillLevel = -1e6
-    glass.emissiveIntensity = 0.35
+    glass.emissiveIntensity = GLOW
   }
   const show: Partial<Record<StoryStep, (p: number, time: number) => void>> = {
     caries: (p) => fade(oldCaries, ease(p)),
@@ -336,7 +395,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       if (livePulp) {
         livePulp.color.set(COLORS.pulp).lerp(new THREE.Color('#ff3b4e'), ease(p))
         livePulp.emissive.copy(livePulp.color)
-        livePulp.emissiveIntensity = 0.5 + 0.35 * ease(p) * (0.5 + 0.5 * Math.sin(time * 6))
+        livePulp.emissiveIntensity = 0.5 + 0.35 * ease(p) * (0.5 + 0.5 * Math.sin(time * 3))
       }
     },
     nerve: (p) => { fade(livePulp, 1 - ease(p)); if (endo === 'PULP_REMOVED') fade(pulpMat, ease(p)) },
@@ -345,7 +404,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       fillLevel = box.top * 0.45 + (apexY - 0.05 - box.top * 0.45) * ease(p)
     },
     fill: (p) => fade(spotMat, ease(p)),
-    prep: (p, time) => { glass.emissiveIntensity = 0.35 + 0.4 * Math.sin(Math.PI * p) * (0.6 + 0.4 * Math.sin(time * 5)) },
+    prep: (p, time) => { glass.emissiveIntensity = GLOW + 0.4 * Math.sin(Math.PI * p) * (0.6 + 0.4 * Math.sin(time * 2.5)) },
     crown: (p) => { fade(capMat, ease(p)); if (capMesh) capMesh.position.y = capY + lift * (1 - ease(p)) },
     extract,
     implant: (p) => {
@@ -356,11 +415,34 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     },
     implantCrown: (p) => { fade(capMat, ease(p)); if (capMesh) capMesh.position.y = capY + lift * (1 - ease(p)) },
   }
-  const RISE = 1400, HOLD = 2100
+  const RISE = 2000, HOLD = 1700, BLEND = 900
   let story: { steps: readonly StoryStep[]; start: number; at: number; onStep: (i: number) => void; onEnd: () => void } | null = null
+  // Перетекание между видами (в начале рассказа — к «до лечения», при «Стоп» — обратно к карте): прозрачности плавно
+  const snapshot = () => new Map<THREE.Material, number>([...finalOpacity.keys()].map((m) => [m, m.visible ? m.opacity : 0]))
+  let blend: { from: Map<THREE.Material, number>; to: Map<THREE.Material, number>; start: number } | null = null
+  const blendTo = (apply: () => void, now: number) => {
+    const from = snapshot()
+    apply()
+    const to = snapshot()
+    if (still) return
+    for (const [m, o] of from) { m.opacity = o; m.visible = o > 0.001 }
+    blend = { from, to, start: now }
+  }
+  const tickBlend = (now: number) => {
+    if (!blend) return
+    const k = ease(Math.min(1, (now - blend.start) / BLEND))
+    for (const [m, a] of blend.from) {
+      const o = a + ((blend.to.get(m) ?? a) - a) * k
+      m.opacity = o
+      m.visible = o > 0.001
+    }
+    if (k >= 1) blend = null
+  }
   const tick = (now: number) => {
+    tickBlend(now)
     if (!story) return
     const el = now - story.start
+    if (el < 0) return
     const i = Math.floor(el / (RISE + HOLD))
     if (i >= story.steps.length) { const end = story.onEnd; story = null; after(); end(); return }
     if (i !== story.at) {
@@ -373,6 +455,33 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     show[story.steps[i]!]?.(p, now / 1000)
   }
 
+  // Подписи частей: точка на оси зуба (вращение вокруг оси её не уводит), текст — сбоку за краем зуба
+  let labelCb: ((l: ToothPartLabel[]) => void) | null = null
+  let labelTexts = TOOTH_PART_RU
+  const rootBottom = missing || implant || !canalGeos.length ? -t.rootLen * 0.55 : apexY * 0.55
+  const camRight = new THREE.Vector3()
+  const toScreen = (v: THREE.Vector3) => { const p = v.clone().project(camera); return { x: (p.x + 1) / 2, y: (1 - p.y) / 2 } }
+  const labels = (): ToothPartLabel[] => {
+    const tx = labelTexts
+    const out: ToothPartLabel[] = []
+    camRight.setFromMatrixColumn(camera.matrixWorld, 0)
+    const add = (key: string, text: string | null, y: number, side: 'left' | 'right', inside = false) => {
+      if (!text) return
+      const at = root.localToWorld(new THREE.Vector3(box.cx, y, box.cz))
+      const edge = at.clone().addScaledVector(camRight, (side === 'right' ? 1 : -1) * gumR * model.scale * 1.15)
+      const a = toScreen(inside ? at : edge), e = toScreen(edge)
+      out.push({ key, text, x: a.x, y: a.y, tx: e.x, side })
+    }
+    // Во время рассказа зуб меняется — подписываем только то, что не меняется (десну)
+    const playing = story != null
+    add('gum', tx.gum, -0.02, 'left')
+    if (playing) return out
+    add('top', state === 'CROWN' ? tx.crown : implant ? tx.implantCrown : missing ? null : tx.visible, box.top * 0.62, 'right')
+    add('root', missing ? null : implant ? tx.implant : tx.root, rootBottom, 'right')
+    if (!missing && !implant) add('inner', endo === 'CANALS_FILLED' ? tx.canalsFilled : endo === 'PULP_REMOVED' ? tx.nerveRemoved : tx.nerve, box.top * 0.24, 'right', true)
+    return out
+  }
+
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.localClippingEnabled = true
   if (pulpMat) pulpMat.clippingPlanes = [worldPlane]
@@ -381,8 +490,8 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const still = opts.still ?? window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-  // Сверху на нижний зуб, снизу на верхний: жевательная поверхность к зрителю
-  let yaw = -0.5, pitch = isUpperQ(number) ? -0.32 : 0.32, lastDrag = -Infinity, raf = 0, last = performance.now()
+  // Чуть сверху: видно жевательную поверхность и бока
+  let yaw = -0.5, pitch = 0.32, lastDrag = -Infinity, raf = 0, last = performance.now()
   let dead = false
   const frame = (now: number) => {
     if (dead) return
@@ -396,6 +505,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     fillPlane.constant = -fillLevel
     worldPlane.copy(fillPlane).applyMatrix4(root.matrixWorld)
     renderer.render(scene, camera)
+    if (labelCb) labelCb(labels())
     raf = requestAnimationFrame(frame)
   }
   raf = requestAnimationFrame(frame)
@@ -407,17 +517,26 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       pitch = Math.max(-0.9, Math.min(0.9, pitch + dy * 0.01))
     },
     play(steps, onStep, onEnd) {
-      before()
-      // Подготовка к первому шагу: всё, что «до» него, уже на месте (например, живой нерв до воспаления)
-      if (steps.includes('pulpitis') && !steps.includes('caries')) fade(livePulp, 1)
-      if (steps.includes('caries') && endo !== 'NONE') fade(livePulp, 1)
-      if (steps.includes('extract')) extract(0)
-      story = { steps, start: performance.now(), at: -1, onStep, onEnd }
+      const now = performance.now()
+      blendTo(() => {
+        after()
+        before()
+        // Подготовка к первому шагу: всё, что «до» него, уже на месте (например, живой нерв до воспаления)
+        if (steps.includes('pulpitis') && !steps.includes('caries')) fade(livePulp, 1)
+        if (steps.includes('caries') && endo !== 'NONE') fade(livePulp, 1)
+        if (steps.includes('extract')) extract(0)
+      }, now)
+      // Первый шаг — когда зуб перетёк к «до лечения»
+      story = { steps, start: now + (still ? 0 : BLEND), at: -1, onStep, onEnd }
     },
     stop() {
       if (!story) return
       story = null
-      after()
+      blendTo(after, performance.now())
+    },
+    onLabels(cb, texts = TOOTH_PART_RU) {
+      labelCb = cb
+      labelTexts = texts
     },
     resize(width, height) {
       if (width <= 0 || height <= 0) return
@@ -425,7 +544,8 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       camera.aspect = width / height
       // Узкий экран: отодвинуть камеру, чтобы зуб влез по ширине
       const fit = camera.aspect < 1 ? 1 / camera.aspect : 1
-      camera.position.set(0, radius * 0.15, dist * Math.max(1, fit * 0.8))
+      // ×1.1 — место по краям для подписей частей зуба
+      camera.position.set(0, radius * 0.15, dist * 1.1 * Math.max(1, fit * 0.8))
       camera.lookAt(0, 0, 0)
       camera.updateProjectionMatrix()
     },

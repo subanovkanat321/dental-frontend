@@ -19,6 +19,7 @@ import { EditButton } from '../layout/EditButton'
 import { revealOnMount } from '../lib/reveal'
 import { contactPhone } from '../lib/guardian'
 import { BigToothPreview } from '../medical/BigTooth'
+import type { PlanKind } from '../medical/planKinds'
 import { ToothHistoryButton } from '../medical/ToothHistory'
 import { useLongPress } from '../medical/longPress'
 import { TeethServiceAdd } from './TeethServiceAdd'
@@ -221,7 +222,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
 }
 
 /** @param onMore «＋ Выбрать несколько зубов»: к формуле, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
-export function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, onChartEndo, onChartCanals, onSaved, onCancel, onMore }: {
+export function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, onChartEndo, onChartCanals, plan, onSaved, onCancel, onMore }: {
   appointmentId: number
   number: number
   marked?: VisitTooth
@@ -232,6 +233,8 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
   onChartEndo?: ToothEndo
   /** Каналы с РДЗ на карте (V332): записаны в этом приёме — с них, иначе с карты; не меняли — не отправляем */
   onChartCanals?: Canal[]
+  /** Несделанные работы плана по зубу — «Как будем лечить» в «Зуб крупно» */
+  plan?: readonly PlanKind[]
   onSaved: (teeth: VisitTooth[]) => void
   onCancel: () => void
   onMore: () => void
@@ -261,7 +264,7 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state && !canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <BigToothPreview number={number} patientId={patientId} phone={phone}
+        <BigToothPreview number={number} patientId={patientId} phone={phone} plan={plan}
           look={{ state: state ?? onChart, surfaces: state ? surfaces : undefined, endo: state ? sentEndo : onChartEndo, canals: canalsError ? onChartCanals : fromDrafts(canals) }} />
         <div>
           <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>

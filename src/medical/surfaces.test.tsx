@@ -289,6 +289,28 @@ test('зуб здоров, но в плане: в карточке — что в
   expect(await screen.findByRole('tab', { name: /^План лечения/, selected: true })).toBeInTheDocument()
 })
 
+test('«Зуб крупно» у зуба в плане: «Сейчас / Как будем лечить» и шаги плана списком', async () => {
+  backend()
+  server.use(
+    http.get('*/api/patients/2/plan', () => HttpResponse.json([
+      { id: 1, tooth: 36, title: 'Пломба', stage: 1 }, { id: 2, tooth: 36, title: 'Коронка', stage: 2 },
+      { id: 3, tooth: 36, title: 'Осмотр', stage: 1, doneAt: '2026-12-01T04:00:00Z' },
+    ] satisfies Step[])),
+    http.get('*/api/patients/2/teeth/36/history', () => HttpResponse.json({ number: 36, events: [], files: [] })),
+  )
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: /^Зуб 36: Здоров/ }))
+  await userEvent.click(within(screen.getByRole('form', { name: 'Зуб 36' })).getByRole('button', { name: 'Открыть зуб 36 крупно' }))
+  const dialog = screen.getByRole('dialog', { name: 'Зуб 36 крупно' })
+  expect(within(dialog).getByRole('button', { name: 'Сейчас' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Как будем лечить' }))
+  expect(within(dialog).getByRole('button', { name: 'Как будем лечить' })).toHaveAttribute('aria-pressed', 'true')
+  const steps = within(dialog).getByRole('heading', { name: 'Что будем делать по плану' }).nextElementSibling!
+  expect([...steps.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+    'Сейчас кариес — бактерии разрушают зуб', 'Уберём кариес и очистим зуб', 'Подготовим зуб под коронку', 'Наденем коронку — она защитит зуб, как шлем',
+  ])
+})
+
 test('зуб без плана — строки о плане нет', async () => {
   backend()
   open()

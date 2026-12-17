@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ApiError, forgetPatientLogin, patientLoginStatus, startPatientLogin, type PatientLoginStatus } from '../api/client'
 import { POLL_MS } from '../layout/TelegramLogin'
+import { LangSwitch } from '../site/LangSwitch'
+import { SiteHeader } from '../site/SiteHeader'
 import { TelegramPerks } from '../site/TelegramPerks'
 import { useSiteLang } from '../site/web'
 import '../site/site.css'
@@ -45,6 +47,8 @@ type View = { kind: 'idle'; note?: string } | { kind: 'waiting'; link: string }
  * Вход пациента «Мои записи» вне Telegram (tish.kg/my, приложение Tish; ADR 0011 бэкенда): «Войти через Telegram» → бот
  * Tish «Это вы входите?» → «✅ Подтвердить» → опрос раз в 2 секунды получает сессию пациента → страница перезагружается в
  * экраны пациента. Ожидание переживает перезагрузку (сервер помнит вход по cookie). Ни номера, ни ссылки не храним.
+ * Вид — как страницы сайта (шапка сайта, стиль /about); на ноутбуке (от 1000px) — две колонки: вход слева, «что даст
+ * Telegram» справа (2026-12-17, владелец: «на ноуте открывается в режиме телефона»).
  */
 export function PatientLogin() {
   const [lang, setLang] = useSiteLang()
@@ -126,11 +130,10 @@ export function PatientLogin() {
   }
 
   return (
-    <main className="site-page patient-login">
-      <div className="lang-switch" role="group" aria-label="Тил / Язык">
-        <button type="button" aria-pressed={lang === 'ru'} onClick={() => setLang('ru')}>Русский</button>
-        <button type="button" aria-pressed={lang === 'ky'} onClick={() => setLang('ky')}>Кыргызча</button>
-      </div>
+    <main className="site-page wide tish-look patient-login">
+      <SiteHeader back={lang === 'ky' ? 'Артка' : 'Назад'}><LangSwitch lang={lang} onChange={setLang} compact /></SiteHeader>
+      <div className="patient-login-grid">
+      <div className="patient-login-main">
       <header className="site-hero">
         <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={72} height={69} />
         <div>
@@ -152,9 +155,11 @@ export function PatientLogin() {
           {error && <p className="error" role="alert">{error}</p>}
         </section>
       )}
-      {/* Что даст вход через Telegram; кнопка своя — «Войти через Telegram» выше */}
-      <TelegramPerks lang={lang} href={null} />
       <p className="hint">{t.noTelegram} <a href="/clinics">{t.catalog}</a></p>
+      </div>
+      {/* Что даст вход через Telegram; кнопка своя — «Войти через Telegram» слева */}
+      <TelegramPerks lang={lang} href={null} />
+      </div>
       <footer className="site-footer"><a href="/login">{t.clinics}</a> · <a href={`/privacy?lang=${lang}`}>{lang === 'ky' ? 'Купуялуулук' : 'Конфиденциальность'}</a></footer>
     </main>
   )

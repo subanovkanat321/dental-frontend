@@ -97,3 +97,9 @@ test('«Как лечили»: шаги по карте в порядке леч
   expect(steps({ state: 'MISSING', endo: 'CANALS_FILLED' })).toEqual([])
   expect(treatmentStory({ state: 'CROWN' })[1]!.text).toMatch(/коронку/)
 })
+
+test('без плана по зубу — переключателя «Как будем лечить» нет', async () => {
+  renderPreview()
+  await userEvent.click(screen.getByRole('button', { name: 'Открыть зуб 36 крупно' }))
+  expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Как будем лечить' })).not.toBeInTheDocument()
+})

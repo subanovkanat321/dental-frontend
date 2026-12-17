@@ -15,6 +15,11 @@ export default function PlanTooth3d({ n, look, steps, t }: { n: number; look: Bi
         labels={{
           play: t('plan3dPlay'), stop: t('plan3dStop'), again: t('plan3dAgain'), done: t('plan3dDone'),
           hint: t('plan3dHint'), loading: t('plan3dLoading'), of: (k, total) => t('plan3dOf', { n: k, total }),
+          parts: {
+            visible: t('plan3dPartVisible'), crown: t('plan3dPartCrown'), implantCrown: t('plan3dPartImplantCrown'), gum: t('plan3dPartGum'),
+            root: t('plan3dPartRoot'), implant: t('plan3dPartImplant'), nerve: t('plan3dPartNerve'), canalsFilled: t('plan3dPartCanals'),
+            nerveRemoved: t('plan3dPartNerveRemoved'),
+          },
         }} />
     </div>
   )

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBack } from '../lib/back'
-import { toothName, type BigToothLook } from './bigToothText'
+import { PLAN_STORY_TEXT, planStory, toothName, type BigToothLook } from './bigToothText'
+import type { PlanKind } from './planKinds'
 import { canalsText } from './canals'
 import { ToothPreview } from './ToothGlyph'
 import { ToothHistoryPanel } from './ToothHistory'
@@ -14,7 +15,9 @@ import './bigTooth.css'
  * Рисунок зуба в окне зуба — кнопка: открывает зуб крупно ({@link BigTooth}). Правка зуба остаётся в одно нажатие на
  * карте, крупный вид — по желанию (3D грузится только тогда).
  */
-export function BigToothPreview({ number, look, patientId, phone }: { number: number; look: BigToothLook; patientId?: number | null; phone?: string | null }) {
+export function BigToothPreview({ number, look, patientId, phone, plan }: {
+  number: number; look: BigToothLook; patientId?: number | null; phone?: string | null; plan?: readonly PlanKind[]
+}) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -22,7 +25,7 @@ export function BigToothPreview({ number, look, patientId, phone }: { number: nu
         <ToothPreview number={number} state={look.state ?? undefined} surfaces={look.surfaces ?? undefined} endo={look.endo} canals={look.canals} />
         <span className="big-tooth-badge" aria-hidden="true">3D</span>
       </button>
-      {open && <BigTooth number={number} look={look} patientId={patientId} phone={phone} onClose={() => setOpen(false)} />}
+      {open && <BigTooth number={number} look={look} patientId={patientId} phone={phone} plan={plan} onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -32,10 +35,18 @@ export function BigToothPreview({ number, look, patientId, phone }: { number: nu
  * пульпа и каналы, кариес/пломба на своих поверхностях), снизу — что на нём сейчас и вся история зуба (та же, что
  * «История зуба»: права и суммы решает сервер). Нет WebGL или модель не загрузилась — тот же зуб плоской схемой.
  * Медданные — только на экране: в адрес и localStorage не пишем.
+ * «Как будем лечить» (2026-12-17): есть несделанный план по зубу — переключатель над сценой: «Сейчас» (зуб сейчас, «Как лечили») и
+ * «Как будем лечить» (зуб каким станет, шаги плана) — врач показывает пациенту план в кресле.
+ *
+ * @param plan виды работ несделанных этапов плана по зубу (planKinds)
  */
-export function BigTooth({ number, look, patientId, phone, onClose }: {
-  number: number; look: BigToothLook; patientId?: number | null; phone?: string | null; onClose: () => void
+export function BigTooth({ number, look, patientId, phone, plan, onClose }: {
+  number: number; look: BigToothLook; patientId?: number | null; phone?: string | null; plan?: readonly PlanKind[]; onClose: () => void
 }) {
+  const future = plan?.length ? planStory(look, plan) : null
+  const hasFuture = Boolean(future?.steps.length)
+  const [mode, setMode] = useState<'now' | 'plan'>('now')
+  const showPlan = hasFuture && mode === 'plan'
   const closeBtn = useRef<HTMLButtonElement>(null)
   const close = useRef(onClose)
   useEffect(() => {
@@ -69,7 +80,19 @@ export function BigTooth({ number, look, patientId, phone, onClose }: {
           </div>
           <button ref={closeBtn} type="button" className="big-tooth-close" onClick={onClose} aria-label="Закрыть">✕</button>
         </div>
-        <ToothStage number={number} look={look} invite="Покажите пациенту, что делали с зубом" />
+        {hasFuture && (
+          <div className="big-tooth-modes" role="group" aria-label="Что показать">
+            <button type="button" aria-pressed={mode === 'now'} onClick={() => setMode('now')}>Сейчас</button>
+            <button type="button" aria-pressed={mode === 'plan'} onClick={() => setMode('plan')}>Как будем лечить</button>
+          </div>
+        )}
+        {showPlan ? (
+          <ToothStage key="plan" number={number} look={future!.look} invite="Покажите пациенту, что будем делать по плану"
+            story={future!.steps.map((step) => ({ step, text: PLAN_STORY_TEXT[step] }))}
+            labels={{ play: '▶ Как будем лечить', done: 'Вот и всё — таким зуб станет после лечения' }} />
+        ) : (
+          <ToothStage key="now" number={number} look={look} invite="Покажите пациенту, что делали с зубом" />
+        )}
       </div>
       <div className="big-tooth-body">
         <section className="card-block big-tooth-now" aria-label="Сейчас на карте">
@@ -77,6 +100,12 @@ export function BigTooth({ number, look, patientId, phone, onClose }: {
           <p>{stateText(number, state, look.surfaces, look.endo)}</p>
           {canals && <p className="hint small">Каналы: {canals}</p>}
           <TreatmentSteps look={look} />
+          {hasFuture && (
+            <>
+              <h3 className="big-tooth-done">Что будем делать по плану</h3>
+              <ol className="big-tooth-steps">{future!.steps.map((st) => <li key={st}>{PLAN_STORY_TEXT[st]}</li>)}</ol>
+            </>
+          )}
         </section>
         {patientId != null && <ToothHistoryPanel patientId={patientId} number={number} phone={phone} />}
       </div>

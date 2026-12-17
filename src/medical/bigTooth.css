@@ -64,3 +64,25 @@
 .big-tooth-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .big-tooth-done { margin: 14px 0 4px; }
 .big-tooth-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 3px; }
+
+/* «Сейчас / Как будем лечить» (2026-12-17): переключатель над сценой, на тёмном фоне */
+.big-tooth-modes { position: relative; z-index: 1; display: flex; gap: 4px; justify-self: center; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
+.big-tooth-modes button {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; color: #C9D1FF; font: inherit; font-weight: 600; cursor: pointer; background: transparent;
+}
+.big-tooth-modes button[aria-pressed='true'] { color: #1A2160; background: #fff; }
+.big-tooth-modes button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Подписи частей зуба поверх 3D (2026-12-17): точка, тонкая линия, текст за краем зуба; появляются плавно */
+.tooth3d-canvas { animation: tooth3d-in .8s ease-out both; }
+@keyframes tooth3d-in { from { opacity: 0; transform: scale(.96); } }
+.tooth3d-labels { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease .3s; }
+.tooth3d-labels.ready { opacity: 1; }
+.tooth3d-label > * { position: absolute; left: 0; top: 0; }
+.tooth3d-label i { height: 1px; background: rgba(214, 222, 255, .55); }
+.tooth3d-label b { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .18); }
+.tooth3d-label span {
+  width: max-content; padding: 3px 9px; border-radius: 999px; color: #fff; font-size: .82rem; font-weight: 600; line-height: 1.25;
+  background: rgba(20, 28, 80, .72); border: 1px solid rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+@media (prefers-reduced-motion: reduce) { .tooth3d-canvas { animation: none; } .tooth3d-labels { transition: none; } }

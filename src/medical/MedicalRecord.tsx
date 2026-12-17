@@ -27,7 +27,7 @@ import { EndoPicker } from './EndoPicker'
 import { CanalsEditor } from './CanalsEditor'
 import { canalsDetail, draftError, fromDrafts, sameCanals, toDrafts } from './canals'
 import type { Step } from './planMarks'
-import { toothWork } from './planKinds'
+import { toothWork, type PlanKind } from './planKinds'
 import { ToothFullscreen } from './ToothFullscreen'
 import { TeethViewSwitch, ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 import { useTeethView } from './teethView'
@@ -425,7 +425,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       {open != null && readOnly && (
         <div className="tooth-editor" role="group" aria-label={`Зуб ${open}`}>
           <div className="tooth-editor-head">
-            <BigToothPreview number={open} patientId={patientId} phone={contactPhone(patient)}
+            <BigToothPreview number={open} patientId={patientId} phone={contactPhone(patient)} plan={work.get(open)?.plan}
               look={{ state: byNumber.get(open)?.state, surfaces: byNumber.get(open)?.surfaces, endo: byNumber.get(open)?.endo, canals: byNumber.get(open)?.canals }} />
             <h3>Зуб {open}</h3>
           </div>
@@ -436,12 +436,13 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         // Из приёма — карточка зуба приёма (как в карточке приёма): «Убрать» вернёт на карте то, что было до приёма
         <VisitToothEditor key={teeth ? open : `${open}-loading`} appointmentId={visit.appointment.id} number={open} marked={own.get(open)}
           patientId={patientId} phone={contactPhone(patient)} onChart={byNumber.get(open)?.state} onChartEndo={byNumber.get(open)?.endo}
-          onChartCanals={byNumber.get(open)?.canals} onSaved={(fresh) => { marks.store(fresh); setPicked([]) }} onCancel={clear} onMore={backToChart} />
+          onChartCanals={byNumber.get(open)?.canals} plan={work.get(open)?.plan} onSaved={(fresh) => { marks.store(fresh); setPicked([]) }} onCancel={clear} onMore={backToChart} />
       )}
       {open != null && !readOnly && !visit && (
         // Нажали зуб, пока карта ещё грузится, — карточка начнётся заново с пришедшими данными, а не «Здоров»
         <ToothEditor key={teeth ? open : `${open}-loading`} patientId={patientId} number={open} tooth={byNumber.get(open)} phone={contactPhone(patient)}
           planned={(plan ?? []).filter((st) => st.tooth === open && !st.doneAt).map((st) => st.title).filter((x): x is string => Boolean(x))} onShowPlan={onShowPlan}
+          planWork={work.get(open)?.plan}
           onSaved={(fresh) => { client.setQueryData(['teeth', patientId], fresh); setPicked([]) }} onCancel={clear}
           onPlan={() => { onPlan(open); setPicked([]) }} onMore={backToChart} />
       )}
@@ -530,13 +531,15 @@ const CHART_ARCH_TEXTS: ArchTexts = {
 }
 
 /** @param onMore «＋ Выбрать несколько зубов»: к карте, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
-function ToothEditor({ patientId, number, tooth, phone, planned = [], onShowPlan, onSaved, onCancel, onPlan, onMore }: {
+function ToothEditor({ patientId, number, tooth, phone, planned = [], planWork, onShowPlan, onSaved, onCancel, onPlan, onMore }: {
   patientId: number
   number: number
   tooth?: Tooth
   phone?: string | null
   /** Невыполненные этапы плана по этому зубу: на схеме они красным — без этой строки казалось, что «Здоров» не сохранился (2026-12-10) */
   planned?: string[]
+  /** Виды работ тех же этапов — «Как будем лечить» в «Зуб крупно» */
+  planWork?: readonly PlanKind[]
   onShowPlan?: () => void
   onSaved: (teeth: Tooth[]) => void
   onCancel: () => void
@@ -574,7 +577,7 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], onShowPlan
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (!canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <BigToothPreview number={number} patientId={patientId} phone={phone}
+        <BigToothPreview number={number} patientId={patientId} phone={phone} plan={planWork}
           look={{ state, surfaces, endo: sentEndo, canals: canalsError ? tooth?.canals : fromDrafts(canals) }} />
         <div>
           <h3>Зуб {number}{tooth?.updatedAt ? <span className="hint"> · {tooth.doctorName ? `${tooth.doctorName}, ` : ''}{shortDate(tooth.updatedAt)}</span> : null}</h3>

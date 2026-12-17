@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 
 import { hasWebGL } from '../atlas/webgl'
 import { legendOf, treatmentStory, type BigToothLook, type StoryStep } from './bigToothText'
+import type { ToothPartTexts } from '../tooth3d/scene'
 import { ToothPreview } from './ToothGlyph'
 import './bigTooth.css'
 
@@ -15,7 +16,7 @@ const ToothViewer = lazy(() => import('../tooth3d/ToothViewer'))
  *
  * @param invite подпись до запуска рассказа: врачу — «Покажите пациенту…», пациенту — «Посмотрите…»
  * @param story свои шаги вместо «как лечили» по карте — «Как будем лечить» из плана (2026-12-17); `look` тогда — зуб после плана
- * @param labels подписи (план пациента — на его языке, ru/ky); легенду с `labels` не показываем — она только по-русски
+ * @param labels подписи (план пациента — на его языке, ru/ky); со своей подсказкой `hint` (перевод) легенду не показываем — она только по-русски
  */
 export function ToothStage({ number, look, invite, story: ownSteps, labels: own }: {
   number: number; look: BigToothLook; invite: string
@@ -23,7 +24,8 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own 
 }) {
   const L = { ...RU_LABELS, ...own }
   const [flat, setFlat] = useState(() => !hasWebGL())
-  const legend = own ? [] : legendOf(number, look)
+  // Легенда только по-русски: с переводом подписей (пациенту) — без неё
+  const legend = own?.hint ? [] : legendOf(number, look)
   // «Как лечили»: шаги по карте; token растёт с каждым запуском, 0 — рассказа нет
   const steps = ownSteps ?? treatmentStory(look)
   const [story, setStory] = useState({ token: 0, at: -1 })
@@ -37,7 +39,7 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own 
         </div>
       ) : (
         <Suspense fallback={<div className="tooth3d"><p className="tooth3d-loading">{L.loading}</p></div>}>
-          <ToothViewer number={number} look={look} onFail={() => setFlat(true)}
+          <ToothViewer number={number} look={look} onFail={() => setFlat(true)} parts={own?.parts}
             story={{ token: story.token, steps: storySteps }}
             onStoryStep={(i) => setStory((s) => ({ ...s, at: i }))}
             onStoryEnd={() => setStory({ token: 0, at: steps.length })} />
@@ -68,6 +70,8 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own 
 export interface StageLabels {
   play: string; stop: string; again: string; done: string; hint: string; loading: string
   of: (n: number, total: number) => string
+  /** Подписи частей зуба на 3D (нет — по-русски) */
+  parts?: ToothPartTexts
 }
 const RU_LABELS: StageLabels = {
   play: '▶ Как лечили', stop: '■ Стоп', again: '↻ Ещё раз', done: 'Вот и всё — зуб сейчас такой',
