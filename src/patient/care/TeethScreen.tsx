@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 import { api, unwrap } from '../../api/client'
 import { dateOf } from '../../lib/time'
@@ -11,12 +11,17 @@ import type { Dentition } from '../../medical/dentition'
 import { usePatientTeethView } from '../../medical/teethView'
 import type { ToothState } from '../../medical/toothStates'
 import { toothTitle } from '../../atlas/fdi'
+import { hasWebGL } from '../../atlas/webgl'
+import { treatmentStory } from '../../medical/bigToothText'
 import { dateYear, serviceEmoji, type Lang, type T } from '../i18n'
 import { PlanWorkLegend } from '../../medical/PlanWorkLegend'
 import { PatientArch, PatientViewSwitch } from '../PlanArch'
 import { patientWork, planWorkTexts } from '../planWork'
 import { asState, hasTeeth, mouthsOf, stateNow, type Mouth, type PlanTooth } from './mouths'
 import '../planView.css'
+
+// three.js и модель зуба — своим чанком, только когда открыли «3D: как это было»
+const PlanTooth3d = lazy(() => import('../PlanTooth3d'))
 import './care.css'
 
 function toothName(n: number, lang: Lang, t: T): string {
@@ -141,6 +146,12 @@ function ToothCard({ n, m, t, lang, planTooth, onClose, onPlan }: {
   const state = asState(planTooth?.state) ?? history[0]?.state ?? 'HEALTHY'
   const items = (m.plan?.stages ?? []).flatMap((st) => (st.items ?? []).filter((i) => i.tooth === n).map((i) => ({ ...i, stage: st.stage })))
   const many = (m.plan?.stages?.length ?? 0) > 1
+  // «Как это было» (2026-12-17): что делали с зубом — по шагам в 3D, как у врача («Как лечили»), с подписями на языке
+  // пациента. Шаги — по зубу сейчас (пломба → кариес убрали, пломба; коронка; имплант); здоровому и удалённому — нет
+  const look = { state, surfaces: asSurfaces(planTooth?.surfaces), endo: planTooth?.endo ?? null }
+  const steps = treatmentStory(look).map((x) => x.step)
+  const can3d = steps.length > 0 && hasWebGL()
+  const [open3d, setOpen3d] = useState(false)
   return (
     <section className="booking-card care-tooth" aria-label={toothName(n, lang, t)} aria-live="polite">
       <div className="care-tooth-head">
@@ -148,6 +159,16 @@ function ToothCard({ n, m, t, lang, planTooth, onClose, onPlan }: {
         <button type="button" className="link" onClick={onClose}>{t('teethClose')}</button>
       </div>
       <p><span className={state === 'HEALTHY' ? 'status tone-ok' : 'status tone-wait'}>{t('teethNow', { state: t(`stateWord_${state}`) })}</span></p>
+      {can3d && (
+        <button type="button" className="plan-view-3d-open" aria-expanded={open3d} onClick={() => setOpen3d((o) => !o)}>
+          {open3d ? t('plan3dHide') : t('past3dOpen')}
+        </button>
+      )}
+      {can3d && open3d && (
+        <Suspense fallback={<p className="hint">{t('plan3dLoading')}</p>}>
+          <PlanTooth3d key={n} n={n} look={look} steps={steps} t={t} past />
+        </Suspense>
+      )}
       {items.length > 0 && (
         <>
           <h3>{t('teethInPlan')}</h3>
@@ -171,4 +192,11 @@ function ToothCard({ n, m, t, lang, planTooth, onClose, onPlan }: {
       )}
     </section>
   )
+}
+
+const SURFACES = ['O', 'M', 'D', 'B', 'L'] as const
+type Surface = (typeof SURFACES)[number]
+/** Поверхности зуба с карты плана — только известные коды (пятна кариеса и пломбы на 3D). */
+function asSurfaces(list?: readonly string[] | null): Surface[] {
+  return (list ?? []).filter((x): x is Surface => (SURFACES as readonly string[]).includes(x))
 }

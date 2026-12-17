@@ -7,6 +7,15 @@ import { renderApp } from '../../test/fixtures'
 import { server } from '../../test/server'
 import { mouthsOf } from './mouths'
 
+// В jsdom нет WebGL — включаем вручную; сама 3D-сцена — заглушка: проверяем кнопку и шаги «Как это было»
+const gl = vi.hoisted(() => ({ on: false }))
+vi.mock('../../atlas/webgl', () => ({ hasWebGL: () => gl.on }))
+vi.mock('../../tooth3d/ToothViewer', () => ({
+  default: ({ number, look, story }: { number: number; look: { state?: string | null }; story?: { steps: string[] } }) => (
+    <div data-testid="viewer" data-number={number} data-state={look.state} data-steps={story?.steps.join(' ')} />
+  ),
+}))
+
 /** «🦷 Мои зубы»: формула по визитам и плану, история зуба, свои и ребёнка. Люди и клиники вымышленные. */
 type Me = Schemas['BookingViewsMe']
 type Smile = Schemas['MySmileView']
@@ -18,6 +27,7 @@ function fakeTelegram() {
 
 afterEach(() => {
   delete window.Telegram
+  gl.on = false
 })
 
 const me: Me = {
@@ -106,4 +116,31 @@ test('зубов ещё нет — входа «Мои зубы» нет', async
   await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   expect(await screen.findByText('🏥 Улыбка Б')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Мои зубы/ })).not.toBeInTheDocument()
+})
+
+test('«Как это было»: у вылеченного зуба — 3D по шагам в прошедшем времени; у зуба с кариесом и без WebGL — кнопки нет', async () => {
+  fakeTelegram()
+  gl.on = true
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile)),
+    http.get('*/api/patient/plans', () => HttpResponse.json([plan])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
+  await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
+  await user.click(await screen.findByRole('button', { name: /^36 · пломба/ }))
+  const card = screen.getByRole('region', { name: /^36 —/ })
+  await user.click(within(card).getByRole('button', { name: '3D: как это было' }))
+  const viewer = await within(card).findByTestId('viewer')
+  expect(viewer).toHaveAttribute('data-state', 'FILLING')
+  expect(within(card).getByRole('button', { name: '▶ Как лечили' })).toBeInTheDocument()
+  await user.click(within(card).getByRole('button', { name: '▶ Как лечили' }))
+  expect(viewer.dataset.steps).toBe('caries clean fill')
+  expect(within(card).getByRole('button', { name: 'Скрыть 3D' })).toBeInTheDocument()
+
+  // Кариес (в плане, ещё не лечили) — показывать «как было» нечего
+  await user.click(screen.getByRole('button', { name: /^46 · кариес/ }))
+  expect(within(screen.getByRole('region', { name: /^46 —/ })).queryByRole('button', { name: '3D: как это было' })).toBeNull()
 })
