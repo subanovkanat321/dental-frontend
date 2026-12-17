@@ -7,6 +7,7 @@ import { useClose } from '../lib/useClose'
 import { useMedia } from '../lib/useMedia'
 import { Spinner } from '../layout/Loading'
 import { useSwipeDown } from '../layout/useSwipeDown'
+import { DayCard } from './DayCard'
 import { VoiceButton } from './VoiceButton'
 import './helpchat.css'
 
@@ -14,6 +15,7 @@ type Thread = Schemas['SupportTicketsThread']
 type Answered = Schemas['AssistChatAnswered']
 type ChatButton = Schemas['AssistChatChatButton']
 type QuickChip = Schemas['AssistChatQuickChip']
+type Me = Schemas['BookingViewsMe']
 
 /**
  * Реплика разговора с ассистентом — только в памяти окна (не в localStorage: там могут быть имена пациентов).
@@ -36,7 +38,9 @@ export const QUICK_SHOWN = 5
  * как раньше: не уверен — вопрос уходит команде Tish, их ответ придёт сюда же и в Telegram; такая переписка — обычное
  * обращение (видно в «Ваших обращениях»). Разговор с рабочим помощником нигде не хранится — только в открытом окне.
  */
-export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
+export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
+  /** Сотрудник — сверху нового разговора карточка дня (DayCard); нет — только чат */
+  me?: Me
   /** Продолжить эту переписку; нет — новый вопрос. */
   ticketId?: number
   onClose: () => void
@@ -153,6 +157,8 @@ export function HelpChatPanel({ ticketId, onClose, onOpenLink }: {
       )}
       {id == null && lines.length === 0 && (
         <>
+          {me?.doctor && <DayCard me={me} onOpen={(link) => { onClose(); onOpenLink?.(link) }}
+            onQuick={(code) => { const c = chips.data?.find((x) => x.id === code); if (c && !busy) quick.mutate(c) }} />}
           <p className="hint">Спросите словами: «запиши Бакыта на пятницу в 15:00», «Асель не пришла» — или как что-то сделать в Tish. Изменения — только после вашего «✅ Да».</p>
           <div className="help-chat-chips" role="group" aria-label="Быстрые вопросы">
             {chips.data && chips.data.length > 0 ? (

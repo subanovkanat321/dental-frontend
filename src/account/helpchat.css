@@ -47,3 +47,36 @@
 @keyframes voice-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .voice-dot { animation: none; } }
 .voice-error { flex-basis: 100%; }
+
+/* Карточка дня (DayCard.tsx, 2026-12-17) — сверху нового разговора: приветствие, цифры дня рядом (как «Моя клиника
+   сегодня»), «Следующий» — градиентом, как «Следующий пациент» в расписании (DESIGN.md, UI v3), ниже — строки «что
+   требует внимания». Всё — кнопки-переходы; на телефоне — те же 2–4 цифры в ряд, строки во всю ширину */
+.day-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--v3-line, var(--line, var(--separator))); border-radius: var(--r-md, 14px);
+  background: var(--card); box-shadow: var(--v3-shadow, none); }
+.day-card-head { display: grid; gap: 2px; }
+.day-card-hello { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.day-card-date { color: var(--hint); font-size: .82rem; }
+.day-card-date::first-letter { text-transform: uppercase; }
+.day-card-wait, .day-card-none { margin: 0; }
+.day-card-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0 -6px; }
+.day-card-stat { display: grid; justify-items: start; gap: 2px; min-height: 44px; padding: 4px 6px; border: 0; border-radius: var(--r-sm, 8px);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.day-card-stat:hover { background: var(--sunken); }
+.day-card-n { font-size: 1.3rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day-card-label { color: var(--hint); font-size: .76rem; line-height: 1.2; }
+.day-card-next { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--r-sm, 10px);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep, var(--accent)) 100%); color: var(--accent-text); font: inherit; text-align: left; cursor: pointer; }
+.day-card-next-label { font-size: .78rem; opacity: .85; }
+.day-card-next-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-card-go { margin-left: auto; opacity: .7; }
+.day-card-todos { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.day-card-todo { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 8px; border: 0; border-radius: var(--r-sm, 8px);
+  background: none; color: inherit; font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.day-card-todo:hover { background: var(--sunken); }
+.day-card-todo.hot .day-card-todo-text { font-weight: 600; }
+.day-card-todo-text { flex: 1; min-width: 0; }
+.day-card-stat:focus-visible, .day-card-next:focus-visible, .day-card-todo:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 760px) {
+  .day-card { padding: 10px; gap: 6px; }
+  .day-card-n { font-size: 1.15rem; }
+}

@@ -12196,6 +12196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assist/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["day_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}": {
         parameters: {
             query?: never;
@@ -23471,6 +23487,36 @@ export interface components {
         AssistChatQuickChip: {
             id: string;
             label: string;
+        };
+        DayCardDay: {
+            own: boolean;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            left: number;
+            next?: components["schemas"]["DayCardNext"];
+            /** Format: int32 */
+            unconfirmedTomorrow: number;
+            unconfirmedLink: string;
+            /** Format: int32 */
+            tasks: number;
+            /** Format: int32 */
+            alerts?: number;
+            /** Format: int32 */
+            debtors?: number;
+            /** Format: int64 */
+            debtSom?: number;
+            /** Format: int64 */
+            revenueSom?: number;
+        };
+        DayCardNext: {
+            /** Format: date-time */
+            startAt: string;
+            patient: string;
+            doctor?: string;
+            link: string;
         };
         VisitReportsSent: {
             text?: string;
@@ -46352,6 +46398,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BeforeAfterWorksWork"][];
+                };
+            };
+        };
+    };
+    day_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayCardDay"];
                 };
             };
         };

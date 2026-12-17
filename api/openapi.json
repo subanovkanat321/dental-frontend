@@ -27944,6 +27944,24 @@
         }
       }
     },
+    "/api/assist/day" : {
+      "get" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "day_4",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DayCardDay"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
@@ -55855,6 +55873,74 @@
           }
         },
         "required" : [ "id", "label" ]
+      },
+      "DayCardDay" : {
+        "properties" : {
+          "own" : {
+            "type" : "boolean"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "left" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/DayCardNext"
+          },
+          "unconfirmedTomorrow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unconfirmedLink" : {
+            "type" : "string"
+          },
+          "tasks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "alerts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtors" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "revenueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "done", "left", "own", "tasks", "total", "unconfirmedLink", "unconfirmedTomorrow" ]
+      },
+      "DayCardNext" : {
+        "properties" : {
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "patient" : {
+            "type" : "string"
+          },
+          "doctor" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "link", "patient", "startAt" ]
       },
       "VisitReportsSent" : {
         "properties" : {
