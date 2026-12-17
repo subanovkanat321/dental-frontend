@@ -16,6 +16,8 @@ export interface JawPaint {
   metal?: boolean
   hidden?: boolean
   canals?: boolean
+  /** Слой «3D-карты» (шаг 3, фишки «Пломбы и коронки», «Каналы»…): зуб не из слоя — бледное стекло, без цвета и каналов (и в «Корнях»). */
+  faded?: boolean
 }
 
 /**
@@ -135,9 +137,10 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   }
   /** Зуб в КТ — полупрозрачный и не пишет глубину: красные каналы рисуются поверх эмали изнутри зуба, ярко. */
   const glass = (mat: THREE.MeshPhysicalMaterial, ct: boolean) => {
-    mat.transparent = ct
-    mat.opacity = ct ? 0.5 : 1
-    mat.depthWrite = !ct
+    const faded = Boolean(mat.userData.faded)
+    mat.transparent = ct || faded
+    mat.opacity = faded ? (ct ? 0.1 : 0.16) : ct ? 0.5 : 1
+    mat.depthWrite = !ct && !faded
     mat.needsUpdate = true
   }
 
@@ -150,15 +153,25 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   const matOf = (fdi: number): THREE.MeshPhysicalMaterial => {
     const p = chart?.get(fdi)
     if (!p) return toothMat
-    const key = `${p.color}|${p.metal ? 1 : 0}`
+    const key = p.faded ? 'faded' : `${p.color}|${p.metal ? 1 : 0}`
     let mat = paintMats.get(key)
     if (!mat) {
       mat = cloneSurface(toothMat)
-      mat.color.set(p.color)
-      // Своё свечение тем же цветом: на тёмном фоне цвет читается и в тени
-      mat.emissive.set(p.color)
-      mat.emissiveIntensity = p.metal ? 0.08 : 0.22
-      if (p.metal) { mat.metalness = 0.85; mat.roughness = 0.28; mat.vertexColors = false }
+      if (p.faded) {
+        // Не из выбранного слоя — бледное стекло: форма челюсти видна, цвет не отвлекает
+        mat.userData.faded = true
+        mat.color.set('#dfe9f0')
+        mat.emissive.set('#9fb4c4')
+        mat.emissiveIntensity = 0.12
+        mat.vertexColors = false
+      }
+      else {
+        mat.color.set(p.color)
+        // Своё свечение тем же цветом: на тёмном фоне цвет читается и в тени
+        mat.emissive.set(p.color)
+        mat.emissiveIntensity = p.metal ? 0.08 : 0.22
+        if (p.metal) { mat.metalness = 0.85; mat.roughness = 0.28; mat.vertexColors = false }
+      }
       glass(mat, roots)
       paintMats.set(key, mat)
     }
@@ -177,13 +190,15 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       let mat = matOf(fdi)
       if (i === selected) {
         selMat = cloneSurface(mat)
-        if (mat === toothMat) { selMat.color.set('#62d8cb'); selMat.emissive.set('#0e8a80') }
+        // Выбранный зуб не из слоя — не бледный: его видно бирюзой, как незакрашенный
+        selMat.userData.faded = false
+        if (mat === toothMat || mat.userData.faded) { selMat.color.set('#62d8cb'); selMat.emissive.set('#0e8a80') }
         else selMat.emissive.copy(mat.color)
         glass(selMat, roots)
         mat = selMat
       }
       mesh.material = mat
-      for (const c of canalsOf[i] ?? []) c.visible = !p?.hidden && (roots || Boolean(p?.canals))
+      for (const c of canalsOf[i] ?? []) c.visible = !p?.hidden && !p?.faded && (roots || Boolean(p?.canals))
     }
   }
 

@@ -41,7 +41,40 @@ export const JAW_LOOK_TEXT: Record<JawLang, Record<JawLook, string>> = {
   },
 }
 
+/**
+ * Фишки-слои над сценой (шаг 3 «3D как у Diagnocat», 2026-12-17): «Всё» или одна группа зубов — остальные становятся
+ * бледным стеклом. «Десна и кость» из плана нет: десны в модели нет, а пародонтограмму в Tish не заполняют.
+ */
+export type JawLayer = 'all' | 'problems' | 'restorations' | 'canals' | 'implants'
+export const JAW_LAYERS: readonly JawLayer[] = ['all', 'problems', 'restorations', 'canals', 'implants']
+
+/** Подписи слоёв. Кыргызские — черновик (проверить владельцу). */
+export const JAW_LAYER_TEXT: Record<JawLang, Record<JawLayer, string>> = {
+  ru: { all: 'Всё', problems: 'Проблемы', restorations: 'Пломбы и коронки', canals: 'Каналы', implants: 'Импланты' },
+  ky: { all: 'Баары', problems: 'Көйгөйлөр', restorations: 'Пломба, коронка', canals: 'Каналдар', implants: 'Импланттар' },
+}
+
+/** Зуб в слое: проблемы — кариес, «лечится», «под наблюдением»; пломбы и коронки; каналы лечили; импланты. */
+export function inLayer(s: JawSlot, layer: JawLayer): boolean {
+  if (s.number == null) return false
+  switch (layer) {
+    case 'all': return true
+    case 'problems': return s.look === 'caries' || s.look === 'treating' || s.look === 'watch'
+    case 'restorations': return s.look === 'treated' || s.look === 'crown'
+    case 'canals': return s.canals
+    case 'implants': return s.look === 'implant'
+  }
+}
+
+/** Фишки, которые есть смысл показать: «Всё» и слои, где у пациента есть хоть один зуб, с числом зубов. */
+export function jawLayers(slots: ReadonlyMap<number, JawSlot>): { layer: JawLayer; count: number }[] {
+  return JAW_LAYERS.filter((l) => l !== 'all')
+    .map((layer) => ({ layer, count: [...slots.values()].filter((s) => inLayer(s, layer)).length }))
+    .filter((x) => x.count > 0)
+}
+
 export interface Jaw3dTexts {
+  layers: string
   close: string
   colors: string
   roots: string
@@ -56,11 +89,13 @@ export interface Jaw3dTexts {
 /** Тексты окна. Кыргызские — черновик (проверить владельцу). */
 export const JAW3D_TEXTS: Record<JawLang, Jaw3dTexts> = {
   ru: {
+    layers: 'Что показать на модели',
     close: 'Закрыть', colors: 'По карте', roots: 'Корни и каналы', view: 'Как показать челюсть',
     hint: 'Поверните пальцем, нажмите зуб', pick: 'Нажмите зуб на модели — здесь появится, что на нём',
     loading: 'Строим 3D-модель…', noGl: '3D на этом устройстве не открывается — ниже те же зубы списком.', legend: 'Цвета зубов',
   },
   ky: {
+    layers: 'Моделде эмнени көрсөтүү',
     close: 'Жабуу', colors: 'Түстөр', roots: 'Тамыр, каналдар', view: 'Жаакты кантип көрсөтүү',
     hint: 'Манжаңыз менен буруңуз, тишти басыңыз', pick: 'Моделдеги тишти басыңыз — бул жерде анда эмне бар экени чыгат',
     loading: '3D-модель түзүлүүдө…', noGl: 'Бул түзмөктө 3D ачылбайт — төмөндө ошол эле тиштер тизме менен.', legend: 'Тиштердин түстөрү',
@@ -117,9 +152,13 @@ export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, 
   return out
 }
 
-/** Покраска для движка 3D: место челюсти → цвет, металл, спрятан ли зуб и видны ли каналы. */
-export function jawPaint(slots: ReadonlyMap<number, JawSlot>): Map<number, JawPaint> {
-  return new Map([...slots].map(([slot, s]) => [slot, { ...JAW_PAINT[s.look], canals: s.canals }]))
+/** Покраска для движка 3D: место челюсти → цвет, металл, спрятан ли зуб и видны ли каналы; не из слоя — бледный. */
+export function jawPaint(slots: ReadonlyMap<number, JawSlot>, layer: JawLayer = 'all'): Map<number, JawPaint> {
+  return new Map([...slots].map(([slot, s]) => {
+    const paint: JawPaint = { ...JAW_PAINT[s.look], canals: s.canals }
+    if (layer !== 'all' && s.look !== 'missing' && !inLayer(s, layer)) paint.faded = true
+    return [slot, paint]
+  }))
 }
 
 /** Легенда: виды, которые есть у этого пациента, с числом зубов — «Кариес · 2». Пустые места молочного прикуса не считаем. */

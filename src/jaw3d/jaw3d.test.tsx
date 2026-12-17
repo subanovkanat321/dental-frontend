@@ -4,15 +4,16 @@ import { vi } from 'vitest'
 
 import type { Schemas } from '../api/client'
 import { PatientJaw3d } from '../medical/PatientJaw3d'
-import { JAW_PAINT, jawLegend, jawPaint, jawSlots, lookOf } from './model'
+import { JAW_PAINT, jawLayers, jawLegend, jawPaint, jawSlots, lookOf } from './model'
 
 /** «Зубы в 3D»: зубы цветом по карте. Пациенты и врачи вымышленные. Сам three.js в jsdom не работает — холст подменён. */
 
 vi.mock('../atlas/webgl', () => ({ hasWebGL: () => true }))
 // Холст: вместо 3D — кнопки «нажать зуб на модели» (место челюсти)
 vi.mock('./JawViewer', () => ({
-  default: ({ onPick, label }: { onPick: (slot: number) => void; label: string | null }) => (
+  default: ({ onPick, label, paint }: { onPick: (slot: number) => void; label: string | null; paint: ReadonlyMap<number, { faded?: boolean }> }) => (
     <div>
+      <span>бледных: {[...paint.values()].filter((p) => p.faded).length}</span>
       <button type="button" onClick={() => onPick(36)}>модель: место 36</button>
       <button type="button" onClick={() => onPick(55 - 40)}>модель: место 15</button>
       {label && <span>метка {label}</span>}
@@ -100,4 +101,36 @@ test('врач: окно «Зубы в 3D» — легенда с числом �
   expect(screen.getByRole('button', { name: 'Корни и каналы' })).toHaveAttribute('aria-pressed', 'true')
   await user.click(screen.getByRole('button', { name: 'Закрыть' }))
   expect(onClose).toHaveBeenCalled()
+})
+
+test('слои: «Проблемы», «Пломбы и коронки», «Каналы», «Импланты» — только те, что есть; остальные зубы бледные', () => {
+  const slots = jawSlots([
+    { number: 36, state: 'CARIES' }, { number: 46, state: 'MISSING' }, { number: 26, state: 'CROWN', endo: 'CANALS_FILLED' },
+    { number: 25, state: 'FILLING' },
+  ], 'PERMANENT', new Set([47]))
+  expect(jawLayers(slots)).toEqual([
+    { layer: 'problems', count: 2 }, { layer: 'restorations', count: 2 }, { layer: 'canals', count: 1 },
+  ])
+  const problems = jawPaint(slots, 'problems')
+  expect(problems.get(36)?.faded).toBeUndefined()
+  expect(problems.get(47)?.faded).toBeUndefined()
+  expect(problems.get(11)?.faded).toBe(true)
+  // Удалённый зуб и так спрятан — не «бледный»
+  expect(problems.get(46)).toMatchObject({ hidden: true })
+  expect(problems.get(46)?.faded).toBeUndefined()
+  expect([...jawPaint(slots, 'canals').values()].filter((p) => !p.faded && !p.hidden)).toHaveLength(1)
+  expect([...jawPaint(slots).values()].some((p) => p.faded)).toBe(false)
+})
+
+test('врач: фишка «Проблемы» гасит остальные зубы, «Всё» — снова все цветом', async () => {
+  const user = userEvent.setup()
+  render(<PatientJaw3d teeth={TEETH} dentition="PERMANENT" watches={new Map([[47, WATCH]])} onTooth={vi.fn()} onClose={vi.fn()} />)
+  const chips = screen.getByRole('group', { name: 'Что показать на модели' })
+  expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Всё', 'Проблемы · 2', 'Пломбы и коронки · 1', 'Каналы · 1'])
+  expect(await screen.findByText('бледных: 0')).toBeInTheDocument()
+  await user.click(within(chips).getByRole('button', { name: /Проблемы/ }))
+  expect(within(chips).getByRole('button', { name: /Проблемы/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText('бледных: 30')).toBeInTheDocument()
+  await user.click(within(chips).getByRole('button', { name: 'Всё' }))
+  expect(screen.getByText('бледных: 0')).toBeInTheDocument()
 })

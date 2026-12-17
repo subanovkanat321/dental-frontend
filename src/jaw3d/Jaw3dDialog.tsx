@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 
 import { hasWebGL } from '../atlas/webgl'
 import { useBack } from '../lib/back'
-import { JAW3D_TEXTS, JAW_LOOK_TEXT, JAW_PAINT, jawLegend, jawPaint, type JawLang, type JawLook, type JawSlot } from './model'
+import { JAW3D_TEXTS, JAW_LAYER_TEXT, JAW_LOOK_TEXT, JAW_PAINT, jawLayers, jawLegend, jawPaint, type JawLang, type JawLayer, type JawLook, type JawSlot } from './model'
 import './jaw3d.css'
 
 // three.js и модель челюсти — своим чанком, только когда открыли 3D-карту
@@ -31,12 +31,14 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
   const L = JAW3D_TEXTS[lang]
   const [flat, setFlat] = useState(() => !hasWebGL())
   const [roots, setRoots] = useState(false)
+  const [layer, setLayer] = useState<JawLayer>('all')
   const [selected, setSelected] = useState<number | null>(null)
   // Покраска меняется только с картой: новый Map с теми же зубами (перерисовка страницы) не перекрашивает 3D
   const paintKey = [...slots].map(([k, v]) => `${k}:${v.look}:${v.canals ? 1 : 0}`).join(',')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- slots читаем по paintKey
-  const paint = useMemo(() => jawPaint(slots), [paintKey])
+  const paint = useMemo(() => jawPaint(slots, layer), [paintKey, layer])
   const legend = jawLegend(slots)
+  const layers = jawLayers(slots)
   const closeBtn = useRef<HTMLButtonElement>(null)
   const close = useRef(onClose)
   useEffect(() => {
@@ -75,6 +77,14 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
               <JawViewer paint={paint} selected={selected} label={picked?.number != null ? String(picked.number) : null} roots={roots}
                 onPick={(slot) => setSelected((s) => (s === slot ? null : slot))} onFail={() => setFlat(true)} loadingText={L.loading} />
             </Suspense>
+            {layers.length > 0 && (
+              <div className="jaw3d-layers" role="group" aria-label={L.layers}>
+                {[{ layer: 'all' as const, count: 0 }, ...layers].map(({ layer: l, count }) => (
+                  <button key={l} type="button" aria-pressed={layer === l} onClick={() => setLayer(l)}>
+                    {JAW_LAYER_TEXT[lang][l]}{l !== 'all' && <span className="num"> · {count}</span>}</button>
+                ))}
+              </div>
+            )}
             <div className="jaw3d-modes" role="group" aria-label={L.view}>
               <button type="button" aria-pressed={!roots} onClick={() => setRoots(false)}>{L.colors}</button>
               <button type="button" aria-pressed={roots} onClick={() => setRoots(true)}>{L.roots}</button>
