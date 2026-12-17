@@ -1,0 +1,19 @@
+/* /compare — калькулятор потерь (LossCalculator). Таблица и «Чего нет» — из crm.css, первый экран — tishHero.css */
+.loss-calc { display: grid; gap: 12px; margin-top: 48px; }
+.site-page.tish-look .loss-calc h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.12; letter-spacing: -.02em; }
+.loss-grid { display: grid; gap: 16px; margin-top: 4px; }
+.loss-fields { display: grid; gap: 12px; }
+.loss-field { display: grid; gap: 4px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--separator); }
+.loss-label { font-weight: 600; }
+.loss-field input { min-height: 48px; font: 500 16px var(--ui); padding: 10px 12px; border: 1px solid var(--separator); border-radius: 12px;
+  background: var(--page); color: var(--text); }
+.loss-field input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.loss-field small { color: var(--hint); }
+.loss-result { display: grid; gap: 6px; align-content: center; padding: 24px; border-radius: 24px; background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--tl-b) 22%, transparent); }
+.loss-result strong { font: 700 clamp(2rem, 6vw, 3.2rem)/1.05 var(--display); letter-spacing: -.02em; }
+.loss-result span { color: var(--hint); }
+.loss-calc > .hint { max-width: 72ch; }
+@media (min-width: 760px) {
+  .loss-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+}

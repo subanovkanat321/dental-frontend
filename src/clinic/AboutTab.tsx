@@ -390,7 +390,7 @@ function DepositForm({ st, onSaved }: { st: Deposit; onSaved: (d: Deposit) => vo
           {MODES.map(([code, name]) => <button key={code} type="button" aria-pressed={mode === code} onClick={() => { setDone(''); save.reset(); setMode(code) }}>{name}</button>)}
         </div>
         {mode === 'NO_SHOW' && <>
-          <span className="hint">Бот попросит предоплату, если пациент уже столько раз не пришёл в вашу клинику (запись с отметкой «Не пришёл»):</span>
+          <span className="hint">Бот попросит предоплату, если у пациента уже столько неявок в вашей клинике (записей с отметкой «Неявка»):</span>
           <div className="segments" role="group" aria-label="После скольких неявок">
             {NO_SHOWS.map((n) => <button key={n} type="button" aria-pressed={noShows === n} onClick={() => { setDone(''); save.reset(); setNoShows(n) }}>
               {n === 1 ? 'После 1 неявки' : `После ${n} неявок`}</button>)}

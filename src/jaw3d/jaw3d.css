@@ -1,0 +1,64 @@
+/* «3D-карта зубов» (Jaw3dDialog.tsx, 2026-12-17): сверху тёмная сцена атласа (фон рисует сам движок — тот же градиент
+   с виньеткой, что у атласа) во всех темах, снизу — обычная страница с карточкой выбранного зуба */
+
+.jaw3d { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; background: var(--page); color: var(--text, #0F2A30); }
+.jaw3d { box-shadow: 0 0 0 100vmax var(--page); }
+.jaw3d-stage {
+  --stage-ink: #EEF4F6; --stage-soft: #A9B8C4;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: max(12px, env(safe-area-inset-top)) 16px 16px;
+  color: var(--stage-ink); background: radial-gradient(ellipse at 50% 42%, #33414f 0%, #1f2a35 45%, #10161d 100%);
+  border-radius: 0 0 28px 28px; color-scheme: dark;
+}
+.jaw3d-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: min(100%, 980px); margin: 0 auto; }
+.jaw3d-bar h2 { margin: 0; color: var(--stage-ink); font-size: 1.4rem; }
+.jaw3d-bar p { margin: 2px 0 0; color: var(--stage-soft); font-size: .9rem; }
+.jaw3d-close {
+  flex: none; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 50%; color: var(--stage-ink);
+  font-size: 1.1rem; cursor: pointer; background: rgba(255, 255, 255, .08);
+}
+.jaw3d-close:focus-visible { outline: 2px solid var(--stage-ink); outline-offset: 2px; }
+
+.jaw3d-view { position: relative; width: min(100%, 980px); height: min(58vh, 560px); min-height: 300px; margin: 0 auto; border-radius: 20px; overflow: hidden; }
+/* Телефон стоя: челюсть шире, чем выше, — сцена ниже, без пустоты над и под моделью */
+@media (max-width: 560px) { .jaw3d-view { height: min(58vh, 100vw); min-height: 260px; } }
+.jaw3d-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; }
+.jaw3d-canvas:active { cursor: grabbing; }
+.jaw3d-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--stage-soft); pointer-events: none; }
+.jaw3d-pins { position: absolute; inset: 0; pointer-events: none; }
+/* Кружок с номером над выбранным зубом: центр — в точке над коронкой */
+.jaw3d-pin {
+  position: absolute; left: 0; top: 0; display: grid; place-items: center; min-width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0 6px;
+  border-radius: 999px; font-weight: 800; font-size: .95rem; color: #0f2a30; background: #fff; border: 2px solid #0f2a30;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+}
+
+.jaw3d-modes { display: flex; gap: 4px; justify-self: center; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .08); }
+.jaw3d-modes button {
+  min-height: 40px; padding: 0 16px; white-space: nowrap; border: 0; border-radius: 999px; font: inherit; font-weight: 600; color: var(--stage-soft); background: none; cursor: pointer;
+}
+.jaw3d-modes button[aria-pressed=true] { color: #0f2a30; background: #fff; }
+.jaw3d-modes button:focus-visible { outline: 2px solid var(--stage-ink); outline-offset: 2px; }
+
+.jaw3d-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: min(100%, 980px); margin: 0 auto; padding: 0; list-style: none; }
+.jaw3d-legend li {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: .85rem;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .12);
+}
+.jaw3d-legend i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
+/* «Нет зуба» — пустой кружок: на модели такого зуба просто нет */
+.jaw3d-legend li[data-look=missing] i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--stage-soft); }
+.jaw3d-hint { margin: 0; text-align: center; color: var(--stage-soft); font-size: .8rem; }
+.jaw3d-nogl { width: min(100%, 980px); margin: 8px auto; color: var(--stage-soft); }
+
+.jaw3d-body { display: grid; gap: 12px; width: min(100% - 32px, 980px); margin: 16px auto max(24px, env(safe-area-inset-bottom)); }
+.jaw3d-body h3 { margin: 0 0 4px; }
+.jaw3d-body p { margin: 0; }
+.jaw3d-card { display: grid; gap: 8px; }
+.jaw3d-card-head { display: flex; align-items: center; gap: 10px; }
+.jaw3d-card-head i { flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(15, 42, 48, .25); }
+.jaw3d-credit { color: var(--hint); font-size: .75rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jaw3d { animation: jaw3d-in .22s cubic-bezier(.2, .8, .2, 1) backwards; }
+}
+@keyframes jaw3d-in { from { opacity: 0; transform: translateY(16px); } }

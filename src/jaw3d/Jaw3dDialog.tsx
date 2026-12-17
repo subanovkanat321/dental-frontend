@@ -1,0 +1,100 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+
+import { hasWebGL } from '../atlas/webgl'
+import { useBack } from '../lib/back'
+import { JAW3D_TEXTS, JAW_LOOK_TEXT, JAW_PAINT, jawLegend, jawPaint, type JawLang, type JawLook, type JawSlot } from './model'
+import './jaw3d.css'
+
+// three.js и модель челюсти — своим чанком, только когда открыли 3D-карту
+const JawViewer = lazy(() => import('./JawViewer'))
+
+/**
+ * «3D-карта зубов» на весь экран (2026-12-17, шаг 2 «3D как у Diagnocat»): тёмная сцена, челюсть атласа, зубы цветом
+ * по карте (кариес красный, леченые сиреневые, коронка золотистая, имплант титан, удалённого нет, «под наблюдением»
+ * жёлтый). Нажали зуб — под сценой карточка `info` этого места. Общая у врача (карта зубов) и пациента («Мои зубы»).
+ * Модель — общая (не КТ пациента): это схема его карты, а не снимок; так и подписано.
+ */
+export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list, onClose }: {
+  title: string
+  sub?: string
+  slots: ReadonlyMap<number, JawSlot>
+  lang?: JawLang
+  /** Свои подписи легенды: у пациента белый зуб — «Без отметок» (врачи могли его и не отмечать), а не «Здоров». */
+  looks?: Partial<Record<JawLook, string>>
+  /** Карточка выбранного места челюсти (11–48) и номера зуба на нём. */
+  info: (slot: number, s: JawSlot) => ReactNode
+  /** Без WebGL — список отмеченных зубов вместо сцены. */
+  list?: ReactNode
+  onClose: () => void
+}) {
+  const L = JAW3D_TEXTS[lang]
+  const [flat, setFlat] = useState(() => !hasWebGL())
+  const [roots, setRoots] = useState(false)
+  const [selected, setSelected] = useState<number | null>(null)
+  // Покраска меняется только с картой: новый Map с теми же зубами (перерисовка страницы) не перекрашивает 3D
+  const paintKey = [...slots].map(([k, v]) => `${k}:${v.look}:${v.canals ? 1 : 0}`).join(',')
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- slots читаем по paintKey
+  const paint = useMemo(() => jawPaint(slots), [paintKey])
+  const legend = jawLegend(slots)
+  const closeBtn = useRef<HTMLButtonElement>(null)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  useBack(onClose)
+  useEffect(() => {
+    closeBtn.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      close.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      document.body.style.overflow = overflow
+    }
+  }, [])
+  const picked = selected == null ? null : slots.get(selected) ?? null
+  return createPortal(
+    <div className="jaw3d" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="jaw3d-stage">
+        <div className="jaw3d-bar">
+          <div>
+            <h2>{title}</h2>
+            {sub && <p>{sub}</p>}
+          </div>
+          <button ref={closeBtn} type="button" className="jaw3d-close" onClick={onClose} aria-label={L.close}>✕</button>
+        </div>
+        {flat ? <p className="jaw3d-nogl">{L.noGl}</p> : (
+          <>
+            <Suspense fallback={<div className="jaw3d-view"><p className="jaw3d-loading">{L.loading}</p></div>}>
+              <JawViewer paint={paint} selected={selected} label={picked?.number != null ? String(picked.number) : null} roots={roots}
+                onPick={(slot) => setSelected((s) => (s === slot ? null : slot))} onFail={() => setFlat(true)} loadingText={L.loading} />
+            </Suspense>
+            <div className="jaw3d-modes" role="group" aria-label={L.view}>
+              <button type="button" aria-pressed={!roots} onClick={() => setRoots(false)}>{L.colors}</button>
+              <button type="button" aria-pressed={roots} onClick={() => setRoots(true)}>{L.roots}</button>
+            </div>
+          </>
+        )}
+        <ul className="jaw3d-legend" aria-label={L.legend}>
+          {legend.map(({ look, count }) => (
+            <li key={look} data-look={look}>
+              <i style={{ background: JAW_PAINT[look].color }} aria-hidden="true" />{looks?.[look] ?? JAW_LOOK_TEXT[lang][look]} · {count}
+            </li>
+          ))}
+        </ul>
+        {!flat && <p className="jaw3d-hint">{L.hint}</p>}
+      </div>
+      <div className="jaw3d-body" aria-live="polite">
+        {flat ? list : picked && selected != null ? info(selected, picked) : <p className="hint">{L.pick}</p>}
+        <p className="jaw3d-credit">Анатомия: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</p>
+      </div>
+    </div>,
+    document.body,
+  )
+}

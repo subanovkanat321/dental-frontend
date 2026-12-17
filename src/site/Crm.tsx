@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 
 import { HELP_FORM, HELP_OFFER, OFFER } from '../lib/brand'
-import { COMPARE, COMPARE_COLUMNS, NOT_YET, type Mark } from './crmCompare'
+import { CompareTable, NotYetList } from './CompareTable'
 import { CRM_FAQ } from './crmFaq'
 import { SiteHeader } from './SiteHeader'
 import { TishHero } from './TishHero'
@@ -27,8 +27,6 @@ const FEATURES: [string, string, string][] = [
 
 /** Плашки над кадрами первого экрана — что Tish делает сам (пациенты вымышленные, как на /about). */
 const HERO_CHIPS = ['✅ Айгуль Т. подтвердила запись', '🔔 Напомнили завтрашним: 12', '🤖 Бот ответил за 3 секунды']
-
-const MARK_TEXT: Record<Mark, string> = { yes: 'Да', part: 'Отчасти', no: 'Нет' }
 
 const STATS: [string, string][] = [['24/7', 'запись и ответы бота'], ['5 мин', 'и клиника готова'], ['2 языка', 'русский и кыргызский'], ['3D', 'зубы и лечение — пациенту наглядно']]
 
@@ -91,28 +89,14 @@ export function Crm() {
         <p className="tl-pill">Сравнение</p>
         <h2 id="crm-compare-title">Tish, тетрадь или <span className="tl-grad">программа записи?</span></h2>
         <p className="crm-compare-lead">По пунктам — что клиника получает в каждом случае. Без названий: у конкретной программы может быть иначе.</p>
-        <table className="crm-compare-table">
-          <thead><tr><td /><th scope="col" className="tish">{COMPARE_COLUMNS[0]}</th><th scope="col">{COMPARE_COLUMNS[1]}</th><th scope="col">{COMPARE_COLUMNS[2]}</th></tr></thead>
-          <tbody>
-            {COMPARE.map(([title, ...cells]) => (
-              <tr key={title}>
-                <th scope="row">{title}</th>
-                {cells.map(([mark, text], i) => (
-                  <td key={COMPARE_COLUMNS[i]} className={i === 0 ? 'tish' : undefined} data-col={COMPARE_COLUMNS[i]}>
-                    <span className={`mark ${mark}`} role="img" aria-label={MARK_TEXT[mark]}>{mark === 'yes' ? '✓' : mark === 'no' ? '✕' : '~'}</span>
-                    <span>{text}</span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <CompareTable />
+        <p className="crm-compare-more"><a href="/compare">Сравнение отдельной страницей и калькулятор потерь →</a></p>
       </section>
 
       <section id="not-yet" className="crm-notyet" aria-labelledby="crm-notyet-title">
         <h2 id="crm-notyet-title">Чего в Tish пока нет</h2>
         <p className="crm-compare-lead">Лучше узнать сейчас, чем после переноса базы. Не хватает важного — скажите: делаем по просьбам клиник.</p>
-        <ul>{NOT_YET.map(([ico, text]) => <li key={text}><span className="ico" aria-hidden="true">{ico}</span><span>{text}</span></li>)}</ul>
+        <NotYetList />
       </section>
 
       <p className="site-ctas"><a className="btn" href="/tour">▶ Тур по Tish — 2 минуты</a>

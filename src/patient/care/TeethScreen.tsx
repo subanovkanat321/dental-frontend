@@ -16,6 +16,8 @@ import { treatmentStory } from '../../medical/bigToothText'
 import { dateYear, serviceEmoji, type Lang, type T } from '../i18n'
 import { PlanWorkLegend } from '../../medical/PlanWorkLegend'
 import { PatientArch, PatientViewSwitch } from '../PlanArch'
+import { Jaw3dDialog } from '../../jaw3d/Jaw3dDialog'
+import { jawSlots } from '../../jaw3d/model'
 import { patientWork, planWorkTexts } from '../planWork'
 import { asState, hasTeeth, mouthsOf, stateNow, type Mouth, type PlanTooth } from './mouths'
 import '../planView.css'
@@ -91,8 +93,32 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
   // «Пломбы: 3 · Коронки: 1» — по состоянию сейчас
   const counts = new Map<ToothState, number>()
   for (const x of teeth) if (x.state && x.state !== 'HEALTHY') counts.set(x.state, (counts.get(x.state) ?? 0) + 1)
+  // «Все зубы в 3D» (2026-12-17): та же челюсть, что у врача, цветом по записям; только при WebGL
+  const [jaw3d, setJaw3d] = useState(false)
+  const can3d = hasWebGL()
   return (
     <>
+      {jaw3d && (
+        <Jaw3dDialog title={t('jaw3dTitle')} sub={t('jaw3dSub')} lang={lang} looks={{ healthy: t('jaw3dHealthy') }}
+          slots={jawSlots(teeth, dentition)} onClose={() => setJaw3d(false)}
+          info={(_slot, s) => {
+            if (s.number == null) return null
+            const n = s.number
+            const last = m.history.get(n)?.[0]
+            const state = teeth.find((x) => x.number === n)?.state
+            return (
+              <section className="booking-card care-tooth jaw3d-card" aria-label={toothName(n, lang, t)}>
+                <h3>{toothName(n, lang, t)}</h3>
+                {state && <p><span className={state === 'HEALTHY' ? 'status tone-ok' : 'status tone-wait'}>{t('teethNow', { state: t(`stateWord_${state}`) })}</span></p>}
+                {last ? <p className="hint">{[dateYear(lang, dateOf(last.at)), last.doctor, last.clinic].filter(Boolean).join(' · ')}</p>
+                  : <p className="hint">{t('jaw3dNoRecord')}</p>}
+                {(m.history.has(n) || planned.has(n)) && (
+                  <div><button type="button" className="btn" onClick={() => { setJaw3d(false); onTooth(n) }}>{t('jaw3dMore')}</button></div>
+                )}
+              </section>
+            )
+          }} />
+      )}
       <div className="plan-view care-teeth-chart">
         <div className="plan-view-teeth-head">
           <h2>{t('teethChart')}</h2>
@@ -126,6 +152,7 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
             }} />
         )}
       </div>
+      {can3d && <button type="button" className="plan-view-3d-open care-jaw3d-open" onClick={() => setJaw3d(true)}>{t('jaw3dOpen')}</button>}
       {(counts.size > 0 || planned.size > 0) && (
         <ul className="care-counts" aria-label={t('teethDone')}>
           {[...counts].map(([s, n]) => <li key={s} data-state={s}>{t(`stateMany_${s}`, { n })}</li>)}

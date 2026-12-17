@@ -8,6 +8,17 @@ import { cropBy, realGeometry, realToothGeometry, taperedTube } from './realPart
 import { cloneSurface } from './surface'
 
 /**
+ * Как покрасить зуб на «3D-карте пациента» (2026-12-17, шаг 2 «3D как у Diagnocat»): цвет по зубной карте, металл —
+ * коронка/имплант, hidden — зуба нет, canals — каналы этого зуба видны всегда (лечили каналы).
+ */
+export interface JawPaint {
+  color: string
+  metal?: boolean
+  hidden?: boolean
+  canals?: boolean
+}
+
+/**
  * «Челюсть» на настоящей анатомии (BodyParts3D, 2026-12-16): нижняя и верхняя челюсть с нёбом и 28 зубов на своих
  * местах (модель scripts/jaw-real.mjs), «восьмёрки» — копии «семёрок». Тот же интерфейс, что у процедурной сцены
  * (jawScene.ts): смыкание и виды прикуса двигают нижнюю челюсть вокруг суставов и выдвигают передние зубы.
@@ -27,13 +38,12 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
 
   // ---------- зубы ----------
   const toothMat = cloneSurface(m.toothJaw)
-  const highlight = cloneSurface(m.toothJaw)
-  highlight.color.set('#62d8cb')
-  highlight.emissive.set('#0e8a80')
   // Каналы — ярко-красные и заметные, как на 3D по КТ (владелец: «каналы красными, как в Diagnocat»)
   const canalMat = new THREE.MeshStandardMaterial({ color: '#ff1f45', emissive: '#ff0a35', emissiveIntensity: 1.25, roughness: 0.35 })
   const teeth: THREE.Mesh[] = []
   const canals: THREE.Mesh[] = []
+  /** Каналы по индексу зуба — на 3D-карте у леченых каналов они видны и без «Корни, кость и нерв». */
+  const canalsOf: THREE.Mesh[][] = []
   /** Места зубов: группа (её двигают виды прикуса), шейка и верхний ли. */
   const places: { group: THREE.Group; neck: [number, number, number]; upper: boolean }[] = []
   for (const fdi of ALL_FDI) {
@@ -59,6 +69,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       tube.renderOrder = 5
       group.add(tube)
       canals.push(tube)
+      ;(canalsOf[fdiToIndex(fdi)!] ??= []).push(tube)
     }
     teeth[fdiToIndex(fdi)!] = mesh
     places.push({ group, neck: t.neck, upper: isUpper(fdi) })
@@ -118,13 +129,62 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       mat.emissiveIntensity = ct ? 0.45 : 0.35
       mat.needsUpdate = true
     }
-    toothMat.transparent = ct
-    toothMat.opacity = ct ? 0.5 : 1
-    // В КТ зубы не пишут глубину: красные каналы рисуются поверх эмали изнутри зуба, ярко
-    toothMat.depthWrite = !ct
-    toothMat.needsUpdate = true
-    for (const c of canals) c.visible = ct
+    for (const mat of [toothMat, ...paintMats.values(), ...(selMat ? [selMat] : [])]) glass(mat, ct)
     for (const o of inner) o.visible = ct
+    paintTeeth()
+  }
+  /** Зуб в КТ — полупрозрачный и не пишет глубину: красные каналы рисуются поверх эмали изнутри зуба, ярко. */
+  const glass = (mat: THREE.MeshPhysicalMaterial, ct: boolean) => {
+    mat.transparent = ct
+    mat.opacity = ct ? 0.5 : 1
+    mat.depthWrite = !ct
+    mat.needsUpdate = true
+  }
+
+  // ---------- 3D-карта пациента ----------
+  let chart: ReadonlyMap<number, JawPaint> | null = null
+  /** Материал на каждый цвет карты (кариес, пломба…) — общий для всех зубов этого цвета. */
+  const paintMats = new Map<string, THREE.MeshPhysicalMaterial>()
+  /** Выбранный зуб — копия его материала с пульсирующим свечением (цвет карты остаётся виден). */
+  let selMat: THREE.MeshPhysicalMaterial | null = null
+  const matOf = (fdi: number): THREE.MeshPhysicalMaterial => {
+    const p = chart?.get(fdi)
+    if (!p) return toothMat
+    const key = `${p.color}|${p.metal ? 1 : 0}`
+    let mat = paintMats.get(key)
+    if (!mat) {
+      mat = cloneSurface(toothMat)
+      mat.color.set(p.color)
+      // Своё свечение тем же цветом: на тёмном фоне цвет читается и в тени
+      mat.emissive.set(p.color)
+      mat.emissiveIntensity = p.metal ? 0.08 : 0.22
+      if (p.metal) { mat.metalness = 0.85; mat.roughness = 0.28; mat.vertexColors = false }
+      glass(mat, roots)
+      paintMats.set(key, mat)
+    }
+    return mat
+  }
+  function paintTeeth() {
+    selMat?.dispose()
+    selMat = null
+    for (const fdi of ALL_FDI) {
+      const i = fdiToIndex(fdi)!
+      const mesh = teeth[i]
+      if (!mesh) continue
+      const p = chart?.get(fdi)
+      // Зуба нет — не рисуем, но место нажимается: «Зуб 36 — удалён»
+      mesh.visible = !p?.hidden
+      let mat = matOf(fdi)
+      if (i === selected) {
+        selMat = cloneSurface(mat)
+        if (mat === toothMat) { selMat.color.set('#62d8cb'); selMat.emissive.set('#0e8a80') }
+        else selMat.emissive.copy(mat.color)
+        glass(selMat, roots)
+        mat = selMat
+      }
+      mesh.material = mat
+      for (const c of canalsOf[i] ?? []) c.visible = !p?.hidden && (roots || Boolean(p?.canals))
+    }
   }
 
   // ---------- движение ----------
@@ -144,7 +204,6 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   let reopen = 0
   let applied: JawPose | null = null
   let roots = false
-  let selected: number | null = null
   const hinge = new THREE.Matrix4()
   const rot = new THREE.Matrix4()
   function apply(p: JawPose) {
@@ -177,6 +236,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       geo.computeBoundingSphere()
     }
   }
+  let selected: number | null = null
   apply(pose)
   look(false)
 
@@ -194,9 +254,15 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
     teeth,
     pickable: () => (roots ? pickable : [maxilla, mandible]),
     select(fdi: number | null) {
-      if (selected != null && teeth[selected]) teeth[selected]!.material = toothMat
       selected = fdi == null ? null : fdiToIndex(fdi)
-      if (selected != null && teeth[selected]) teeth[selected]!.material = highlight
+      paintTeeth()
+    },
+    /** 3D-карта пациента: зубы цветом по карте; null — обычная белая челюсть атласа. */
+    setChart(next: ReadonlyMap<number, JawPaint> | null) {
+      chart = next
+      for (const mat of paintMats.values()) mat.dispose()
+      paintMats.clear()
+      paintTeeth()
     },
     setRoots(show: boolean) {
       roots = show
@@ -241,7 +307,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       try { return fn() } finally { apply(keep); root.updateMatrixWorld(true) }
     },
     update(time: number) {
-      highlight.emissiveIntensity = 0.25 + 0.2 * Math.sin(time * 4)
+      if (selMat) selMat.emissiveIntensity = 0.3 + 0.25 * Math.sin(time * 4)
       if (duration > 0 && time - since <= duration + 0.05) {
         const k = ease((time - since) / duration)
         pose = lerpPose(from, to, k)
@@ -255,7 +321,8 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
     dispose() {
       for (const g of geos) g.dispose()
       toothMat.dispose()
-      highlight.dispose()
+      for (const mat of paintMats.values()) mat.dispose()
+      selMat?.dispose()
       canalMat.dispose()
     },
   }
