@@ -7,6 +7,7 @@ import { BackButton } from '../lib/MainButton'
 import { doctorAbout } from '../lib/doctorAbout'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { initials, serviceEmoji, whenAt, type Lang, type T } from './i18n'
+import { BookingLinks } from './BookingLinks'
 
 type Me = Schemas['BookingViewsMe']
 type Booking = Schemas['BookingViewsBooking']
@@ -39,34 +40,40 @@ export function HomeScreen({ t, lang, me, bookings, top, bottom, actions }: {
 }) {
   const first = (me.fullName ?? '').trim().split(/\s+/)[0] ?? ''
   const nearest = bookings[0]
-  const quick: [string, string, () => void][] = [
-    ['📅', t('qBook'), actions.book],
-    ['🧑‍⚕️', t('qDoctors'), actions.doctors],
-    ['🗂️', t('qBookings'), actions.all],
-    ['🏥', t('qClinic'), actions.clinic],
+  // Четвёртое — подсказка при наведении на ноутбуке (title): что откроется
+  const quick: [string, string, () => void, string][] = [
+    ['📅', t('qBook'), actions.book, t('qBookHint')],
+    ['🧑‍⚕️', t('qDoctors'), actions.doctors, t('qDoctorsHint')],
+    ['🗂️', t('qBookings'), actions.all, t('qBookingsHint')],
+    ['🏥', t('qClinic'), actions.clinic, t('qClinicHint')],
   ]
   return (
     <section className="screen home">
       <BackButton onBack={null} />
       <h1>{first ? t('homeHello', { name: first }) : t('homeHelloAnon')}</h1>
       {top}
-      {nearest ? <NextCard t={t} lang={lang} me={me} b={nearest} count={bookings.length} actions={actions} />
-        : (
-          <section className="booking-card home-next" aria-label={t('homeNone')}>
-            <h2>{t('homeNone')}</h2>
-            <p className="hint">{t('homeNoneHint')}</p>
-            <button type="button" className="btn primary" onClick={actions.book}>{t('qBook')}</button>
-          </section>
-        )}
-      <nav className="quick-actions" aria-label={t('quick')}>
-        {quick.map(([icon, label, go]) => (
-          <button key={label} type="button" className="quick-action" onClick={go}>
-            <span className="quick-icon" aria-hidden="true">{icon}</span>
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
-      {bottom}
+      {/* На ноутбуке — две колонки: запись и быстрые действия слева, «Для вас» справа; на телефоне — одна колонка, как было */}
+      <div className="home-columns">
+        <div className="home-main">
+          {nearest ? <NextCard t={t} lang={lang} me={me} b={nearest} count={bookings.length} actions={actions} />
+            : (
+              <section className="booking-card home-next" aria-label={t('homeNone')}>
+                <h2>{t('homeNone')}</h2>
+                <p className="hint">{t('homeNoneHint')}</p>
+                <button type="button" className="btn primary" onClick={actions.book}>{t('qBook')}</button>
+              </section>
+            )}
+          <nav className="quick-actions" aria-label={t('quick')}>
+            {quick.map(([icon, label, go, hint]) => (
+              <button key={label} type="button" className="quick-action" onClick={go} title={hint}>
+                <span className="quick-icon" aria-hidden="true">{icon}</span>
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+        {bottom && <div className="home-side">{bottom}</div>}
+      </div>
     </section>
   )
 }
@@ -111,6 +118,7 @@ function NextCard({ t, lang, me, b, count, actions }: { t: T; lang: Lang; me: Me
         <button type="button" className="btn primary" onClick={() => actions.open(b.id)}>{t('homeDetails')}</button>
         <button type="button" className="btn" onClick={() => actions.move(b.id)}>{t('homeMove')}</button>
       </div>
+      <BookingLinks t={t} b={b} clinic={me.clinic} doctorName={name} />
       <button type="button" className="link home-cancel" disabled={cancel.isPending}
         onClick={() => (sure ? cancel.mutate() : setSure(true))}>{sure ? t('cancelSure') : t('cancel')}</button>
       {cancel.error && <p className="error" role="alert">{actions.errorText(cancel.error)}</p>}
