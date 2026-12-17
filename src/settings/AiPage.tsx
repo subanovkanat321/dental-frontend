@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { AiReadiness } from './AiReadiness'
 import { BotTrial } from './BotTrial'
 import { HandoffReasons } from './HandoffReasons'
 import { SubHeader } from './SubHeader'
@@ -63,6 +64,7 @@ export function AiPage({ onBack }: { onBack: () => void }) {
         Если ИИ не работает (выключен, не ответил, временно недоступен), Tish сам составляет тексты по шаблонам из данных клиники и приёма.</p>
       <p className="hint ai-privacy">🔒 ИИ не видит имён и телефонов пациентов: имя Tish подставляет уже в готовый текст, а номера и почту
         в тексте вопроса или диктовки скрывает перед отправкой.</p>
+      <AiReadiness />
       {SWITCHES.map((s) => <AiSwitch key={s.key} s={s} />)}
       <HandoffReasons />
       <BotTrial />

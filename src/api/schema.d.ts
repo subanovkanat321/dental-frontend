@@ -6052,6 +6052,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient-questions/{id}/ai-pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pauseAi"];
+        delete: operations["resumeAi"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-groups": {
         parameters: {
             query?: never;
@@ -12212,6 +12228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bot-ai/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/birthdays/today": {
         parameters: {
             query?: never;
@@ -17016,6 +17048,11 @@ export interface components {
             from?: string;
             /** Format: int64 */
             onlyDoctorId?: number;
+            childName?: string;
+            /** Format: date */
+            childBirthDate?: string;
+            /** Format: int32 */
+            childAge?: number;
         };
         WebBookingServiceTimeRequested: {
             serviceName: string;
@@ -18190,6 +18227,17 @@ export interface components {
             fullName?: string;
             consent: boolean;
             comment?: string;
+            /** Format: int64 */
+            patientId?: number;
+            relative?: components["schemas"]["RelativesNewRelative"];
+        };
+        RelativesNewRelative: {
+            fullName?: string;
+            /** Format: date */
+            birthDate?: string;
+            /** @enum {string} */
+            relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
+            phone?: string;
         };
         BookingViewsTimeRequest: {
             /** Format: int64 */
@@ -18202,6 +18250,9 @@ export interface components {
             part: "ANY" | "MORNING" | "DAY" | "EVENING";
             /** Format: date-time */
             createdAt?: string;
+            /** Format: int64 */
+            patientId: number;
+            patientName?: string;
         };
         PatientPushControllerDeviceForm: {
             endpoint?: string;
@@ -18270,14 +18321,6 @@ export interface components {
             /** Format: int64 */
             patientId?: number;
             relative?: components["schemas"]["RelativesNewRelative"];
-        };
-        RelativesNewRelative: {
-            fullName?: string;
-            /** Format: date */
-            birthDate?: string;
-            /** @enum {string} */
-            relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
-            phone?: string;
         };
         BookingViewsBooking: {
             /** Format: int64 */
@@ -18362,6 +18405,8 @@ export interface components {
             waDoctorName?: string;
             /** @enum {string} */
             aiReason?: "HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER";
+            /** Format: date-time */
+            aiPausedUntil?: string;
         };
         QuestionFilesFileRef: {
             /** Format: int64 */
@@ -19883,6 +19928,8 @@ export interface components {
             optional: string[];
             /** Format: int32 */
             minSom?: number;
+            /** Format: int32 */
+            maxSom?: number;
             /** Format: int32 */
             count: number;
             note: string;
@@ -22397,6 +22444,7 @@ export interface components {
             patientLogin?: boolean;
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
+            timeRequests?: components["schemas"]["BookingViewsTimeRequest"][];
         };
         ClinicLinksChoice: {
             /** Format: int64 */
@@ -23522,6 +23570,19 @@ export interface components {
             answerMinutes: number;
             /** Format: int32 */
             actionMinutes: number;
+        };
+        AiReadinessItem: {
+            /** @enum {string} */
+            id: "ADDRESS" | "MAP" | "PHONE" | "HOURS" | "DOCTORS" | "DOCTOR_ABOUT" | "SERVICES" | "PRICES";
+            title: string;
+            why: string;
+            done: boolean;
+            count?: string;
+        };
+        AiReadinessView: {
+            /** Format: int32 */
+            percent: number;
+            items: components["schemas"]["AiReadinessItem"][];
         };
         BirthdaysRow: {
             patient: components["schemas"]["PatientView"];
@@ -36175,7 +36236,9 @@ export interface operations {
     };
     cancelTimeRequest: {
         parameters: {
-            query?: never;
+            query?: {
+                patientId?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -36801,6 +36864,50 @@ export interface operations {
                 "application/json": components["schemas"]["QuestionControllerAnswer"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestionsQuestionView"];
+                };
+            };
+        };
+    };
+    pauseAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestionsQuestionView"];
+                };
+            };
+        };
+    };
+    resumeAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -46506,6 +46613,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiAdminReportView"];
+                };
+            };
+        };
+    };
+    readiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiReadinessView"];
                 };
             };
         };

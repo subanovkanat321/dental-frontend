@@ -421,3 +421,44 @@ test('передано сотрудникам — с причиной (V459): «
   const panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
   expect(await within(panel).findByText('Передано сотрудникам: просит скидку или торгуется.')).toBeInTheDocument()
 })
+
+test('пауза ИИ в чате (V467): «▶ Вернуть боту» у переданного вопроса, «⏸ Остановить ИИ» — «ИИ молчит до …»; без ИИ в боте кнопок нет', async () => {
+  window.location.hash = '/patients'
+  let q: Question = {
+    id: 9, channel: 'TELEGRAM', files: [], status: 'NEW', text: 'Позовите администратора', createdAt: '2026-11-03T05:00:00Z', aiOutcome: 'HANDOFF',
+    aiReason: 'HUMAN',
+  }
+  const calls: string[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+    http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 1 })),
+    http.get('*/api/patient-questions', ({ request }) => {
+      const done = new URL(request.url).searchParams.get('done') === 'true'
+      return HttpResponse.json({ questions: done ? [] : [q], ai: true, aiAvailable: true, botAi: true } satisfies Schemas['QuestionControllerQuestionList'])
+    }),
+    http.get('*/api/patient-questions/:id', () => HttpResponse.json(q)),
+    http.post('*/api/patient-questions/:id/ai-pause', () => {
+      calls.push('pause')
+      q = { ...q, aiPausedUntil: '2026-11-04T05:00:00Z' }
+      return HttpResponse.json(q)
+    }),
+    http.delete('*/api/patient-questions/:id/ai-pause', () => {
+      calls.push('resume')
+      q = { ...q, aiPausedUntil: undefined }
+      return HttpResponse.json(q)
+    }),
+  )
+  renderApp()
+  await userEvent.click(await findSub(/Вопросы/))
+  const waiting = await screen.findByRole('list', { name: 'Вопросы пациентов' })
+  await userEvent.click(within(waiting).getByRole('button', { name: 'Нет в базе клиники' }))
+  const panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
+  await userEvent.click(await within(panel).findByRole('button', { name: '⏸ Остановить ИИ в этом чате' }))
+  expect(await within(panel).findByText(/ИИ молчит в этом чате до/)).toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: '▶ Вернуть боту' }))
+  await waitForSlow(() => expect(within(panel).queryByText(/ИИ молчит в этом чате до/)).not.toBeInTheDocument())
+  // Переданный вопрос ещё ждёт ответа — его можно вернуть боту и без паузы
+  expect(within(panel).getByRole('button', { name: '▶ Вернуть боту' })).toBeInTheDocument()
+  expect(calls).toEqual(['pause', 'resume'])
+})

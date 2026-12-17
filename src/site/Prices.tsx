@@ -165,7 +165,8 @@ function TopicPage({ slug, city }: { slug: string; city: string | null }) {
 
 /**
  * «Сколько стоит всё лечение» над таблицей (имплантация, коронка, каналы, брекеты, зуб мудрости): цена в таблице — за одну
- * услугу, а лечение складывается из этапов. «≈ от …» — самая низкая сумма по этапам среди клиник (сервер), иначе — только этапы.
+ * услугу, а лечение складывается из этапов. «≈ от … до …» — самая низкая и самая высокая сумма по этапам среди клиник
+ * (сервер); совпали или клиника одна — одна цифра «≈ от …»; сумм нет — только этапы.
  */
 export function FullPriceBox({ full }: { full: NonNullable<PricePage['fullPrice']> }) {
   return (
@@ -174,11 +175,16 @@ export function FullPriceBox({ full }: { full: NonNullable<PricePage['fullPrice'
       <p>Цена в таблице — за одну услугу. {full.title} складывается из этапов: <strong>{inlineStages(full.stages, ' + ')}</strong>
         {full.optional.length > 0 && <>, при необходимости — {inlineStages(full.optional, ', ')}</>}.</p>
       {full.minSom != null
-        ? <p className="full-price-sum"><b className="num">≈ от {som(full.minSom)} сом</b> за всё — в {full.count} {plural(full.count, 'клинике', 'клиниках', 'клиниках')} с ценами на все этапы</p>
+        ? <p className="full-price-sum"><b className="num">≈ {fullRange(full.minSom, full.maxSom)}</b> за всё — в {full.count} {plural(full.count, 'клинике', 'клиниках', 'клиниках')} с ценами на все этапы</p>
         : <p className="hint">Цены на все этапы клиники пока не указали — уточните их при записи.</p>}
       <p className="hint small">{full.note} * {full.disclaimer}</p>
     </section>
   )
+}
+
+/** «от 63 800 сом» или «от 63 800 до 84 000 сом»: верх — только если он выше низа. */
+function fullRange(min: number, max?: number | null): string {
+  return max != null && max > min ? `от ${som(min)} до ${som(max)} сом` : `от ${som(min)} сом`
 }
 
 export function PriceRow({ clinic: c, showCity }: { clinic: PriceClinic; showCity: boolean }) {
