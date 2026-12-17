@@ -6,6 +6,7 @@ import { copyText } from '../lib/clipboard'
 import { ask } from '../lib/confirm'
 import { plural } from '../lib/plural'
 import { useClosePoll, useCreatePoll, useOverview, useVote, type Channel, type Poll } from './api'
+import { markReadyPollSent, READY_POLLS, sentReadyPolls, type ReadyPoll } from './readyPolls'
 
 /**
  * «Кто здесь» (2026-12-17, владелец: «сейчас просто и скромно»): кружки с инициалами последних писавших и строка «В Tish —
@@ -36,17 +37,80 @@ export function WhoIsHere() {
  */
 export function WeeklyPoll({ channels, moderator, onDiscuss }: { channels: Channel[]; moderator: boolean; onDiscuss: (channelId: number) => void }) {
   const poll = useOverview().data?.poll
-  const [creating, setCreating] = useState(false)
-  if (creating) return <NewPollForm channels={channels} replaces={Boolean(poll)} onDone={() => setCreating(false)} />
-  if (!poll) {
-    return moderator
-      ? <button type="button" className="btn small community-poll-new" onClick={() => setCreating(true)}>＋ Тема недели</button>
-      : null
+  // Форма новой темы: пустая или из готовой («Изменить»); «📋 Готовые темы» — список для команды Tish
+  const [creating, setCreating] = useState<ReadyPoll | 'blank' | null>(null)
+  const [ready, setReady] = useState(false)
+  if (creating) {
+    return <NewPollForm key={creating === 'blank' ? 'blank' : creating.id} channels={channels} replaces={Boolean(poll)}
+      draft={creating === 'blank' ? undefined : creating} onDone={() => setCreating(null)} />
   }
-  return <PollCard poll={poll} moderator={moderator} onDiscuss={onDiscuss} onNew={() => setCreating(true)} />
+  if (ready) {
+    return <ReadyPolls channels={channels} replaces={Boolean(poll)} onEdit={(p) => { setReady(false); setCreating(p) }} onDone={() => setReady(false)} />
+  }
+  const teamButtons = moderator && (
+    <div className="community-poll-team">
+      <button type="button" className="btn small" onClick={() => setCreating('blank')}>＋ {poll ? 'Новая тема' : 'Тема недели'}</button>
+      <button type="button" className="btn small" onClick={() => setReady(true)}>📋 Готовые темы</button>
+    </div>
+  )
+  if (!poll) return teamButtons || null
+  return (
+    <>
+      <PollCard poll={poll} moderator={moderator} onDiscuss={onDiscuss} />
+      {teamButtons}
+    </>
+  )
 }
 
-function PollCard({ poll, moderator, onDiscuss, onNew }: { poll: Poll; moderator: boolean; onDiscuss: (channelId: number) => void; onNew: () => void }) {
+/**
+ * «📋 Готовые темы» — команде Tish: вопрос и варианты; «Отправить» — после подтверждения сразу всем, «Изменить» — в форму.
+ * Уже заданные с этого устройства помечены «✓ задавали» — чтобы не повторяться.
+ */
+function ReadyPolls({ channels, replaces, onEdit, onDone }: {
+  channels: Channel[]; replaces: boolean; onEdit: (p: ReadyPoll) => void; onDone: () => void
+}) {
+  const create = useCreatePoll()
+  const [sent, setSent] = useState(sentReadyPolls)
+  const title = (slug: string) => channels.find((c) => c.slug === slug)?.title ?? 'Общий'
+  const send = async (p: ReadyPoll) => {
+    const ok = await ask(`Отправить всем клиникам тему «${p.question}»?${replaces ? ' Текущая тема закроется.' : ''}`, { ok: 'Отправить' })
+    if (!ok) return
+    create.mutate({ question: p.question, options: p.options, channel: p.channel ?? 'general' }, {
+      onSuccess: () => {
+        markReadyPollSent(p.id)
+        setSent(sentReadyPolls())
+        onDone()
+      },
+    })
+  }
+  const error = create.error as ApiError | null
+  return (
+    <section className="community-poll community-ready" aria-label="Готовые темы">
+      <div className="community-ready-head">
+        <p className="community-poll-label">📋 Готовые темы</p>
+        <button type="button" className="link" onClick={onDone}>Закрыть</button>
+      </div>
+      <p className="hint small">Сами не уходят: выберите тему и нажмите «Отправить» — или «Изменить», чтобы поправить текст.</p>
+      {error && <p className="error small" role="alert">{Object.values(error.fieldErrors)[0] ?? error.message}</p>}
+      <ul className="community-ready-list">
+        {READY_POLLS.map((p) => (
+          <li key={p.id} className={sent.includes(p.id) ? 'sent' : undefined}>
+            <b>{p.question}</b>
+            <span className="hint small">{p.options.join(' · ')} — обсуждение в «{title(p.channel ?? 'general')}»</span>
+            <span className="community-ready-actions">
+              {sent.includes(p.id) && <span className="hint small">✓ задавали</span>}
+              <button type="button" className="btn small primary" disabled={create.isPending} aria-label={`Отправить: ${p.question}`}
+                onClick={() => void send(p)}>Отправить</button>
+              <button type="button" className="btn small" aria-label={`Изменить: ${p.question}`} onClick={() => onEdit(p)}>Изменить</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function PollCard({ poll, moderator, onDiscuss }: { poll: Poll; moderator: boolean; onDiscuss: (channelId: number) => void }) {
   const vote = useVote()
   const close = useClosePoll()
   const answered = poll.myVote != null
@@ -86,7 +150,6 @@ function PollCard({ poll, moderator, onDiscuss, onNew }: { poll: Poll; moderator
       </div>
       {moderator && (
         <div className="community-poll-team">
-          <button type="button" className="link" onClick={onNew}>＋ Новая тема</button>
           <button type="button" className="link danger" onClick={() => void closePoll()}>Закрыть тему</button>
         </div>
       )}
@@ -95,17 +158,22 @@ function PollCard({ poll, moderator, onDiscuss, onNew }: { poll: Poll; moderator
 }
 
 /** Команда Tish: вопрос, 2–6 вариантов и канал для обсуждения. Новая тема закрывает прежнюю. */
-function NewPollForm({ channels, replaces, onDone }: { channels: Channel[]; replaces: boolean; onDone: () => void }) {
+function NewPollForm({ channels, replaces, draft, onDone }: { channels: Channel[]; replaces: boolean; draft?: ReadyPoll; onDone: () => void }) {
   const create = useCreatePoll()
   const open = channels.filter((c) => !c.teamOnly)
-  const [question, setQuestion] = useState('')
-  const [options, setOptions] = useState(['', '', ''])
-  const [channel, setChannel] = useState(open.find((c) => c.slug === 'general')?.slug ?? open[0]?.slug ?? 'general')
+  const [question, setQuestion] = useState(draft?.question ?? '')
+  const [options, setOptions] = useState(draft ? [...draft.options] : ['', '', ''])
+  const [channel, setChannel] = useState(open.find((c) => c.slug === (draft?.channel ?? 'general'))?.slug ?? open[0]?.slug ?? 'general')
   const error = create.error as ApiError | null
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (replaces && !(await ask('Новая тема закроет текущую — голоса в ней останутся, но её больше не увидят. Продолжить?', { ok: 'Задать новую' }))) return
-    create.mutate({ question: question.trim(), options: options.map((o) => o.trim()).filter(Boolean), channel }, { onSuccess: onDone })
+    create.mutate({ question: question.trim(), options: options.map((o) => o.trim()).filter(Boolean), channel }, {
+      onSuccess: () => {
+        if (draft) markReadyPollSent(draft.id)
+        onDone()
+      },
+    })
   }
   return (
     <form className="community-poll community-poll-form" aria-label="Новая тема недели" onSubmit={(e) => void submit(e)}>

@@ -227,3 +227,26 @@ test('команда Tish задаёт «Тему недели»: вопрос, 
   expect(calls.find((c) => c.path === 'poll')?.body).toEqual({ question: 'Сколько пациентов в день?', options: ['До 5', 'Больше 5'], channel: 'general' })
   expect(await screen.findByRole('heading', { name: 'Сколько пациентов в день?' })).toBeInTheDocument()
 })
+
+test('«📋 Готовые темы»: отправка только по кнопке и после подтверждения; «Изменить» — в форму с текстом', async () => {
+  const calls = backend({ moderator: true })
+  show()
+  await userEvent.click(await screen.findByRole('button', { name: '📋 Готовые темы' }))
+  const list = screen.getByRole('region', { name: 'Готовые темы' })
+  // Ничего не ушло само
+  expect(calls.some((c) => c.path === 'poll')).toBe(false)
+
+  await userEvent.click(within(list).getByRole('button', { name: 'Изменить: Сколько пациентов в день вы принимаете?' }))
+  const form = screen.getByRole('form', { name: 'Новая тема недели' })
+  expect(within(form).getByLabelText('Вопрос коллегам')).toHaveValue('Сколько пациентов в день вы принимаете?')
+  expect(within(form).getByLabelText('Вариант 4')).toHaveValue('Больше 15')
+  await userEvent.click(within(form).getByRole('button', { name: 'Отмена' }))
+
+  await userEvent.click(screen.getByRole('button', { name: '📋 Готовые темы' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Отправить: Чем пломбируете жевательные зубы?' }))
+  await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Отправить' }))
+  expect(calls.find((c) => c.path === 'poll')?.body).toEqual({
+    question: 'Чем пломбируете жевательные зубы?', options: ['Композит', 'Стеклоиономер', 'Вкладки', 'По-разному'], channel: 'general',
+  })
+  expect(await screen.findByRole('heading', { name: 'Чем пломбируете жевательные зубы?' })).toBeInTheDocument()
+})

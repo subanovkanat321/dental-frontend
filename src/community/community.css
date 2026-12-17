@@ -357,3 +357,10 @@
   .community-side { overflow: visible; }
   .community-here { border: 0; padding: 4px 2px; background: transparent; }
 }
+
+/* «📋 Готовые темы» — список для команды Tish */
+.community-ready-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.community-ready-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.community-ready-list li { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--v3-line, var(--separator)); }
+.community-ready-list li.sent { opacity: .7; }
+.community-ready-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
