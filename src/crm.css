@@ -866,9 +866,9 @@ details.agreement-box { max-height: none; }
 @media (max-width: 760px) {
   .day-bottom { position: fixed; z-index: 6; left: 10px; right: 10px; flex-wrap: nowrap; margin: 0;
     bottom: calc(72px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }
-  /* Кружок «Сообщества» посередине меню (.center-tab) выходит над панелью — полоса дня над ним, а не под ним */
-  .shell:has(.center-tab) .day-bottom { bottom: calc(96px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }
-  .ui-v2 .shell:has(.center-tab) .day-bottom { bottom: calc(112px + var(--v2-tab-bottom) - var(--nav-drop, 0px)); }
+  /* Горбик «Tish AI» посередине меню (.ask-tab) выходит над панелью — полоса дня над ним, а не под ним */
+  .shell:has(.center-tab) .day-bottom { bottom: calc(126px + env(safe-area-inset-bottom) - var(--nav-drop, 0px)); }
+  .ui-v2 .shell:has(.center-tab) .day-bottom { bottom: calc(144px + var(--v2-tab-bottom) - var(--nav-drop, 0px)); }
   .day-bottom .waiting-line { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 12px; font-size: .85rem;
     box-shadow: 0 2px 10px rgb(15 42 48 / .12); }
   .day-bottom .callbacks-line { flex: 0 0 auto; }
@@ -2237,49 +2237,59 @@ button.grid-head, .grid-head { border-top: 3px solid var(--doc, transparent); }
 @media (max-width: 760px) {
   .help-nav { display: none; }
 }
-/* Середина нижнего меню на телефоне (Shell; 2026-12-17, как в банковском приложении): приподнятая круглая вкладка
-   «Сообщество» (.center-tab, кольцо цвета страницы — «вырез» в панели, подпись под кружком) и над ней в воздухе —
-   кружок ассистента «Tish AI» (.ask-tab, не вкладка: открывает чат). Вкладки по бокам — поровну, середина — 68px.
-   Компьютер — «Сообщество» в меню слева, ассистент — .help-fab с тем же значком */
+/* Середина нижнего меню на телефоне (Shell; 2026-12-17, владелец: «как у банка, с подписью» — скриншот банковского
+   приложения): кружок ассистента «Tish AI» (.ask-tab, не вкладка: открывает чат) сидит в «горбике» — панель плавно
+   вырастает вокруг него (круг цвета панели + два вогнутых скругления по бокам), а под ним прямо в панели — круглая
+   кнопка «Сообщество» с подписью (.center-tab: светлый кружок, открыт раздел — градиент). Вкладки по бокам — поровну,
+   середина — 68px. Компьютер — «Сообщество» в меню слева, ассистент — .help-fab с тем же значком */
 .nav.center-tab, .ask-tab { display: none; }
 @media (max-width: 760px) {
-  /* Кружки выходят над панелью: меню не обрезает (.sidebar { overflow-x: hidden } ниже делал бы y — auto) */
-  .shell .sidebar:has(.center-tab) { overflow: visible; }
+  /* Горбик выходит над панелью: меню не обрезает (.sidebar { overflow-x: hidden } ниже делал бы y — auto) */
+  .shell .sidebar:has(.center-tab) { overflow: visible; --hump: var(--card); }
   .sidebar nav:has(> .center-tab) { position: relative; }
-  /* Последняя строка докручивается выше кружков (старый вид v1; у v2 запас больше) */
-  html:not(.ui-v2) .shell:has(.center-tab) .workspace { padding-bottom: calc(150px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
+  /* Последняя строка докручивается выше горбика (старый вид v1; у v2 — в ui-v2.css) */
+  html:not(.ui-v2) .shell:has(.center-tab) .workspace { padding-bottom: calc(132px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
   .sidebar nav:has(> .center-tab) .nav:not(.center-tab) { flex: 1 1 0; }
-  .sidebar .nav.center-tab { position: relative; display: flex; flex: 0 0 68px; white-space: nowrap; letter-spacing: -.02em; justify-content: flex-end; overflow: visible;
-    background: none !important; color: var(--accent-ink); font-weight: 600; }
-  .nav.center-tab .center-orb { position: absolute; top: -22px; left: 50%; display: grid; place-items: center; width: 52px; height: 52px; max-width: none;
-    overflow: visible; border-radius: 50%; transform: translateX(-50%); color: var(--accent-text);
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
-    box-shadow: 0 0 0 5px var(--page), 0 10px 20px -8px color-mix(in srgb, var(--accent) 80%, transparent); transition: transform .12s ease-out; }
+
+  /* «Сообщество» — круглая кнопка в панели, подпись мелко под ней */
+  .sidebar .nav.center-tab { position: relative; display: flex; flex: 0 0 68px; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; white-space: nowrap; letter-spacing: -.02em; overflow: visible;
+    background: none !important; box-shadow: none !important; color: var(--accent-ink); font-weight: 600; }
+  /* Кружок крупнее значков соседей (34 против 28) — выступает вверх, подпись на одной линии с соседними */
+  .nav.center-tab .center-orb { display: grid; place-items: center; width: 34px; height: 34px; margin-top: -6px; max-width: none; flex: none;
+    border-radius: 50%; color: var(--accent-ink); background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 35%, transparent); transition: transform .12s ease-out; }
+  .sidebar .nav.center-tab .center-orb .icon { width: 20px; height: 20px; color: inherit !important; }
   .sidebar .nav.center-tab > span:not(.center-orb, .nav-badge) { font-size: .86em; }
-  .sidebar .nav.center-tab .center-orb .icon { width: 26px; height: 26px; color: #fff; }
-  .nav.center-tab:active .center-orb { transform: translateX(-50%) scale(.94); }
-  /* Открыт раздел — кружок «нажат», без тени */
-  .nav.center-tab.active .center-orb { box-shadow: 0 0 0 5px var(--page), inset 0 0 0 2px color-mix(in srgb, #fff 55%, transparent); }
-  .sidebar .nav.center-tab .nav-badge { position: absolute; z-index: 1; top: -28px; left: calc(50% + 12px); margin: 0;
+  .nav.center-tab:active .center-orb { transform: scale(.94); }
+  /* Открыт раздел — кружок залит цветом программы */
+  .nav.center-tab.active .center-orb { color: var(--accent-text); background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%); box-shadow: none; }
+  .sidebar .nav.center-tab .nav-badge { position: absolute; z-index: 1; top: -2px; left: calc(50% + 9px); margin: 0;
     background: var(--card, #fff); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--accent); }
   .nav.center-tab:focus-visible { outline: none; }
-  .nav.center-tab:focus-visible .center-orb { outline: 3px solid var(--focus, var(--accent)); outline-offset: 7px; }
+  .nav.center-tab:focus-visible .center-orb { outline: 3px solid var(--focus, var(--accent)); outline-offset: 3px; }
 
-  /* «Tish AI» — в воздухе над «Сообществом», по центру панели */
-  .ask-tab { position: absolute; z-index: 2; bottom: calc(100% + 38px); left: 50%; display: grid; justify-items: center; gap: 3px;
-    padding: 0; border: 0; background: none; transform: translateX(-50%); cursor: pointer; color: var(--accent-ink); }
-  .ask-tab .ask-orb { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--accent-text);
+  /* «Tish AI» — в горбике над «Сообществом»: низ кружка — на верхнем крае панели (панель — на 5px выше меню) */
+  .ask-tab { position: absolute; z-index: 2; bottom: calc(100% + 5px); left: 50%; isolation: isolate; display: grid;
+    padding: 0; border: 0; background: none; transform: translateX(-50%); cursor: pointer; }
+  /* Горбик: круг цвета панели вокруг кружка (ниже края панели обрезан — там и так панель) … */
+  .ask-tab::before { content: ""; position: absolute; z-index: -1; inset: -8px; border-radius: 50%; background: var(--hump);
+    box-shadow: 0 -6px 16px -10px rgba(15, 42, 48, .35); clip-path: inset(-20px -20px 8px -20px); }
+  /* … и вогнутые скругления, которыми панель переходит в круг */
+  .ask-tab::after { content: ""; position: absolute; z-index: -1; bottom: 0; left: 50%; width: 74px; height: 14px; transform: translateX(-50%);
+    background: radial-gradient(circle at 0 0, transparent 13.5px, var(--hump) 14px) left top / 50% 100% no-repeat,
+      radial-gradient(circle at 100% 0, transparent 13.5px, var(--hump) 14px) right top / 50% 100% no-repeat; }
+  .ask-tab .ask-orb { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; color: var(--accent-text);
     background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--page) 85%, transparent), 0 10px 22px -8px color-mix(in srgb, var(--accent) 85%, transparent);
-    transition: transform .12s ease-out; }
-  .ask-tab .ask-orb .assist-icon { width: 24px; height: 24px; }
-  .ask-tab .ask-label { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 16px;
-    background: color-mix(in srgb, var(--card, #fff) 92%, transparent); box-shadow: 0 2px 8px -4px rgba(15, 42, 48, .35); }
+    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--accent) 85%, transparent); transition: transform .12s ease-out; }
+  .ask-tab .ask-orb .assist-icon { width: 28px; height: 28px; }
+  /* Подпись «Tish AI» — только для читалок экрана (как у банка: кружок без подписи) */
+  .ask-tab .ask-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .ask-tab:active .ask-orb { transform: scale(.94); }
   .ask-tab:focus-visible { outline: none; }
-  .ask-tab:focus-visible .ask-orb { outline: 3px solid var(--focus, var(--accent)); outline-offset: 4px; }
-  /* Чат открыт — кружок «нажат» */
-  .ask-tab.open .ask-orb { box-shadow: 0 0 0 4px var(--page); }
+  .ask-tab:focus-visible .ask-orb { outline: 3px solid var(--focus, var(--accent)); outline-offset: 3px; }
+  /* Чат открыт — кружок «нажат», без тени */
+  .ask-tab.open .ask-orb { box-shadow: inset 0 0 0 2px color-mix(in srgb, #fff 55%, transparent); }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) { :is(.ask-tab .ask-orb, .nav.center-tab .center-orb) { transition: none; } }
 .help-fab.assist-fab { border: 0; color: var(--accent-text); background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);

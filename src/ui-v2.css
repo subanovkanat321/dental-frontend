@@ -266,15 +266,13 @@
     background: var(--accent-soft); color: var(--accent-ink);
   }
   .ui-v2 .sidebar .nav.active .icon { color: var(--accent-ink); }
-  /* «Сообщество» посередине и «Tish AI» над ним (crm.css, .center-tab/.ask-tab): у плавающей «таблетки» кольцо кружка — цвета
-     страницы v2, вкладки поровну (у «Расписания» нет лишней ширины — иначе кружок не по центру) */
+  /* «Tish AI» в горбике и «Сообщество» посередине (crm.css, .ask-tab/.center-tab): горбик — цвета «таблетки», вкладки
+     поровну (у «Расписания» нет лишней ширины — иначе середина не по центру) */
+  .ui-v2 .shell:has(.center-tab) .sidebar { --hump: var(--v2-card); }
   .ui-v2 .sidebar nav:has(> .center-tab) .nav[data-section=schedule] { flex-grow: 1; }
-  .ui-v2 .sidebar .nav.center-tab { flex-basis: 68px; padding-bottom: 7px; }
-  /* Последняя строка докручивается выше «Tish AI» над панелью */
-  .ui-v2 .shell:has(.center-tab) .workspace { padding-bottom: calc(176px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
-  .ui-v2 .nav.center-tab .center-orb { top: -24px; box-shadow: 0 0 0 6px var(--v2-page), 0 10px 22px -8px color-mix(in srgb, var(--accent) 80%, transparent); }
-  .ui-v2 .ask-tab .ask-orb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--v2-page) 85%, transparent), 0 10px 22px -8px color-mix(in srgb, var(--accent) 80%, transparent); }
-  .ui-v2 .ask-tab.open .ask-orb { box-shadow: 0 0 0 4px var(--v2-page); }
+  .ui-v2 .sidebar .nav.center-tab { flex-basis: 68px; }
+  /* Последняя строка докручивается выше горбика */
+  .ui-v2 .shell:has(.center-tab) .workspace { padding-bottom: calc(150px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
 
   /* Листы «Ещё» и подразделов — над плавающим меню, на тонированном фоне, строки — сгруппированными карточками */
   .ui-v2 .more-sheet, .ui-v2 .more-sheet.nav-sheet { bottom: 0; background: rgba(11, 34, 41, .32); }
