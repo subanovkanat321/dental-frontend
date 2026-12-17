@@ -1,0 +1,9 @@
+/* «Обратная связь → До и после» (platform/WorksTab): миниатюра работы слева, клиника и врач, справа — «Скрыть» / «Вернуть» */
+.calm-row.platform-work { grid-template-columns: auto minmax(0, 1fr) auto; }
+.platform-work-thumb { display: block; width: 96px; height: 96px; border-radius: var(--r-md); overflow: hidden; background: var(--sunken); }
+.platform-work-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.platform-work .day-quick { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; }
+@media (max-width: 640px) {
+  .calm-row.platform-work { grid-template-columns: auto minmax(0, 1fr); row-gap: 8px; }
+  .platform-work .calm-extra { grid-column: 1 / -1; }
+}

@@ -692,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/before-after/works/{publicId}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["hide_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/ai-usage/settings": {
         parameters: {
             query?: never;
@@ -10052,6 +10068,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/before-after/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_20"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/before-after/works/{publicId}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["thumb"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/attention": {
         parameters: {
             query?: never;
@@ -10363,7 +10411,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10379,7 +10427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11003,7 +11051,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_22"];
+        get: operations["list_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11147,7 +11195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_23"];
+        get: operations["list_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11163,7 +11211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_24"];
+        get: operations["list_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11243,7 +11291,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_25"];
+        get: operations["list_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11963,7 +12011,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_26"];
+        get: operations["list_27"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12251,7 +12299,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_27"];
+        get: operations["list_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14452,6 +14500,10 @@ export interface components {
             forAll: boolean;
             clinicIds?: number[];
         };
+        BeforeAfterModerationControllerHide: {
+            hidden?: boolean;
+            reason?: string;
+        };
         AiUsageControllerSettingsRequest: {
             /** Format: int32 */
             perDoctor?: number;
@@ -14838,6 +14890,9 @@ export interface components {
             withdrawnAt?: string;
             withdrawnByPatient: boolean;
             onSite: boolean;
+            /** Format: date-time */
+            hiddenAt?: string;
+            hiddenReason?: string;
         };
         MedicalRecordControllerPostText: {
             text?: string;
@@ -21404,6 +21459,24 @@ export interface components {
             /** Format: int32 */
             autoInvited: number;
         };
+        BeforeAfterModerationPage: {
+            items: components["schemas"]["BeforeAfterModerationRow"][];
+            more: boolean;
+        };
+        BeforeAfterModerationRow: {
+            /** Format: uuid */
+            publicId: string;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            doctorName: string;
+            /** Format: date-time */
+            publishedAt: string;
+            thumbUrl: string;
+            /** Format: date-time */
+            hiddenAt?: string;
+            hiddenReason?: string;
+        };
         PlatformAttentionCounts: {
             /** Format: int32 */
             tickets: number;
@@ -25666,6 +25739,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AgreementsClinicAgreement"];
                 };
+            };
+        };
+    };
+    hide_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BeforeAfterModerationControllerHide"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -43445,6 +43542,51 @@ export interface operations {
             };
         };
     };
+    list_20: {
+        parameters: {
+            query?: {
+                hidden?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeforeAfterModerationPage"];
+                };
+            };
+        };
+    };
+    thumb: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     attention: {
         parameters: {
             query?: never;
@@ -43867,7 +44009,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -43889,7 +44031,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -44781,7 +44923,7 @@ export interface operations {
             };
         };
     };
-    list_22: {
+    list_23: {
         parameters: {
             query?: {
                 done?: boolean;
@@ -44979,7 +45121,7 @@ export interface operations {
             };
         };
     };
-    list_23: {
+    list_24: {
         parameters: {
             query?: {
                 patientId?: number;
@@ -45001,7 +45143,7 @@ export interface operations {
             };
         };
     };
-    list_24: {
+    list_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -45119,7 +45261,7 @@ export interface operations {
             };
         };
     };
-    list_25: {
+    list_26: {
         parameters: {
             query?: {
                 before?: number;
@@ -46083,7 +46225,7 @@ export interface operations {
             };
         };
     };
-    list_26: {
+    list_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -46488,7 +46630,7 @@ export interface operations {
             };
         };
     };
-    list_27: {
+    list_28: {
         parameters: {
             query?: never;
             header?: never;

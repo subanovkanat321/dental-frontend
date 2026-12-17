@@ -1963,6 +1963,36 @@
         }
       }
     },
+    "/api/platform/before-after/works/{publicId}/hidden" : {
+      "put" : {
+        "tags" : [ "before-after-moderation-controller" ],
+        "operationId" : "hide_2",
+        "parameters" : [ {
+          "name" : "publicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BeforeAfterModerationControllerHide"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/platform/ai-usage/settings" : {
       "put" : {
         "tags" : [ "ai-usage-controller" ],
@@ -24199,6 +24229,70 @@
         }
       }
     },
+    "/api/platform/before-after/works" : {
+      "get" : {
+        "tags" : [ "before-after-moderation-controller" ],
+        "operationId" : "list_20",
+        "parameters" : [ {
+          "name" : "hidden",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BeforeAfterModerationPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/before-after/works/{publicId}/thumb" : {
+      "get" : {
+        "tags" : [ "before-after-moderation-controller" ],
+        "operationId" : "thumb",
+        "parameters" : [ {
+          "name" : "publicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/attention" : {
       "get" : {
         "tags" : [ "platform-attention-controller" ],
@@ -24784,7 +24878,7 @@
     "/api/patients/{patientId}/plan/files" : {
       "get" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -24814,7 +24908,7 @@
     "/api/patients/{patientId}/ortho" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -25946,7 +26040,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -26217,7 +26311,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -26247,7 +26341,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -26352,7 +26446,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -27556,7 +27650,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_26",
+        "operationId" : "list_27",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28045,7 +28139,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_27",
+        "operationId" : "list_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -33031,6 +33125,16 @@
         },
         "required" : [ "acceptances", "forAll", "id", "version" ]
       },
+      "BeforeAfterModerationControllerHide" : {
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
       "AiUsageControllerSettingsRequest" : {
         "properties" : {
           "perDoctor" : {
@@ -33967,6 +34071,13 @@
           },
           "onSite" : {
             "type" : "boolean"
+          },
+          "hiddenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hiddenReason" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctorId", "onSite", "withdrawnByPatient" ]
@@ -50652,6 +50763,53 @@
           }
         },
         "required" : [ "autoInvited", "invited", "patients", "revenueSom" ]
+      },
+      "BeforeAfterModerationPage" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BeforeAfterModerationRow"
+            }
+          },
+          "more" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "items", "more" ]
+      },
+      "BeforeAfterModerationRow" : {
+        "properties" : {
+          "publicId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "thumbUrl" : {
+            "type" : "string"
+          },
+          "hiddenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hiddenReason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicId", "clinicName", "doctorName", "publicId", "publishedAt", "thumbUrl" ]
       },
       "PlatformAttentionCounts" : {
         "properties" : {
