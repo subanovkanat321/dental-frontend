@@ -104,6 +104,8 @@ function ChannelChat({ channel, onBack }: { channel: Channel; onBack?: () => voi
 
   // «Новости Tish»: пишет только команда — остальным ни поля, ни «Ответить»
   const readOnly = channel.teamOnly && !me?.moderator
+  // Кнопки-подсказки пустого канала: текст в поле, n — пересоздать поле с новым текстом
+  const [starter, setStarter] = useState({ text: '', n: 0 })
 
   const showEarlier = async () => {
     const first = messages[0]
@@ -139,7 +141,18 @@ function ChannelChat({ channel, onBack }: { channel: Channel; onBack?: () => voi
         )}
         {fresh.isLoading && <p className="hint">Загружаем…</p>}
         {fresh.isSuccess && messages.length === 0 && (
-          <p className="community-empty">Здесь пока тихо. Напишите первым — коллеги из других клиник увидят.</p>
+          <div className="community-empty">
+            <span className="community-empty-emoji" aria-hidden="true">{channel.emoji}</span>
+            <p><strong>Здесь пока тихо</strong></p>
+            <p className="hint">Напишите первым — коллеги из других клиник увидят.</p>
+            {!readOnly && !me?.banned && (
+              <div className="community-starters" aria-label="Начать с">
+                {(STARTERS[channel.slug] ?? STARTERS.general!).map((x) => (
+                  <button key={x} type="button" className="community-starter" onClick={() => setStarter((st) => ({ text: x, n: st.n + 1 }))}>{x}</button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
         {messages.map((m, i) => {
           const prev = messages[i - 1]
@@ -159,7 +172,7 @@ function ChannelChat({ channel, onBack }: { channel: Channel; onBack?: () => voi
         ? <p className="community-banned" role="status">Здесь пишет только команда Tish — новости и обновления программы.</p>
         : me?.banned
         ? <p className="community-banned" role="status">Команда Tish закрыла вам отправку сообщений. Читать каналы можно.</p>
-        : <Composer key={editing ? `edit-${editing.id}` : 'new'} channel={channel} reply={reply} editing={editing}
+        : <Composer key={editing ? `edit-${editing.id}` : `new-${starter.n}`} channel={channel} reply={reply} editing={editing} draft={starter.text}
             onSent={() => { stick.current = true; setReply(null); setEditing(null) }}
             onCancel={() => { setReply(null); setEditing(null) }} />}
     </section>
@@ -231,18 +244,20 @@ function Bubble({ message: m, compact, moderator, onReply, onEdit }: {
   )
 }
 
-function Composer({ channel, reply, editing, onSent, onCancel }: {
+function Composer({ channel, reply, editing, draft, onSent, onCancel }: {
   channel: Channel; reply: Message | null; editing: Message | null; onSent: () => void; onCancel: () => void
+  /** Начало сообщения с кнопки пустого канала — дописать и отправить */
+  draft?: string
 }) {
   const post = usePost(channel.id)
   const edit = useEdit()
-  const [text, setText] = useState(editing?.text ?? '')
+  const [text, setText] = useState(editing?.text ?? draft ?? '')
   const [error, setError] = useState<string | null>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const desktop = useMedia('(min-width: 761px)')
   useEffect(() => {
-    if (editing || reply) area.current?.focus()
-  }, [editing, reply])
+    if (editing || reply || draft) area.current?.focus()
+  }, [editing, reply, draft])
   const busy = post.isPending || edit.isPending
   const submit = async (e?: FormEvent) => {
     e?.preventDefault()
@@ -284,14 +299,25 @@ function Composer({ channel, reply, editing, onSent, onCancel }: {
       <div className="community-compose-row">
         <textarea ref={area} aria-label="Сообщение" placeholder="Сообщение коллегам…" rows={1} maxLength={MAX} value={text}
           onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
-        <button type="submit" className="btn primary community-send" disabled={busy || !text.trim()} aria-label={editing ? 'Сохранить' : 'Отправить'}>
-          {editing ? 'Сохранить' : 'Отправить'}
+        {/* Круглая кнопка со стрелкой, как в мессенджерах: без подписи (подпись — для скринридера) */}
+        <button type="submit" className="community-send" disabled={busy || !text.trim()} aria-label={editing ? 'Сохранить' : 'Отправить'}>
+          {editing
+            ? <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}
         </button>
       </div>
       {error ? <p className="error" role="alert">{error}</p>
         : <p className="hint community-rules">Видят все клиники Tish. Без имён, телефонов и снимков пациентов.</p>}
     </form>
   )
+}
+
+/** Чем начать разговор в пустом канале — кнопка подставляет начало, человек дописывает сам */
+const STARTERS: Record<string, string[]> = {
+  general: ['👋 Всем привет! Я ', 'Коллеги, кто из какого города?', 'Как у вас перед праздниками?'],
+  cases: ['Интересный случай (обезличенно): ', 'Коллеги, нужен совет: '],
+  tish: ['Как в Tish сделать ', 'Предложение для Tish: '],
+  jobs: ['Ищем в клинику: ', 'Ищу работу: '],
 }
 
 function short(text: string): string {

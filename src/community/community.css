@@ -90,10 +90,27 @@
   flex: 1;
   overflow-y: auto;
   padding: 12px 14px;
-  background: color-mix(in srgb, var(--accent) 4%, var(--page));
+  /* Фон переписки как в мессенджерах: мягкий узор из точек поверх светлого фона */
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1.6px) 0 0 / 22px 22px,
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--page)), color-mix(in srgb, var(--accent) 9%, var(--page)));
 }
 .community-earlier { display: block; margin: 0 auto 10px; }
-.community-empty { margin: 40px auto; max-width: 340px; color: var(--hint); text-align: center; }
+.community-empty {
+  display: grid; justify-items: center; gap: 6px; margin: 48px auto; max-width: 340px; padding: 24px 20px; text-align: center;
+  background: var(--card); border-radius: 22px; box-shadow: 0 10px 30px -18px rgb(15 42 48 / .35);
+}
+.community-empty p { margin: 0; }
+.community-empty-emoji {
+  display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 4px; border-radius: 50%;
+  background: var(--accent-soft); font-size: 32px;
+}
+.community-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.community-starter {
+  min-height: 36px; padding: 0 12px; border: 1px solid var(--v3-line, var(--separator)); border-radius: 18px;
+  background: var(--sunken); color: var(--text); font: inherit; font-size: .9em; cursor: pointer;
+}
+.community-starter:active { background: var(--accent-soft); }
 .community-day { display: flex; justify-content: center; margin: 12px 0 8px; }
 .community-day span {
   padding: 2px 10px;
@@ -198,14 +215,26 @@
 .community-compose-row { display: flex; gap: 8px; align-items: flex-end; }
 .community-compose textarea {
   flex: 1;
-  min-height: 42px;
+  min-height: 44px;
   max-height: 160px;
   resize: none;
   field-sizing: content;
-  padding: 10px 12px;
-  border-radius: 20px;
+  padding: 11px 16px;
+  border-radius: 22px;
+  border: 1px solid var(--v3-line, var(--separator));
+  background: var(--sunken);
+  font-size: 16px;
 }
-.community-send { border-radius: 20px; min-height: 42px; }
+.community-compose textarea:focus,
+.community-compose textarea:focus-visible { background: var(--card); border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+/* Круглая кнопка-стрелка: серая, пока нечего отправить */
+.community-send {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--v3-grad, var(--accent)); color: #fff; cursor: pointer; transition: transform .15s, opacity .15s;
+}
+.community-send:disabled { background: var(--sunken); color: var(--hint); cursor: default; }
+.community-send:not(:disabled):active { transform: scale(.92); }
+.community-send:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .community-replying {
   display: flex;
   justify-content: space-between;
@@ -219,7 +248,7 @@
   font-size: .88em;
 }
 .community-replying > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.community-rules { margin: 4px 0 0; font-size: .78em; }
+.community-rules { margin: 6px 4px 0; font-size: .76em; text-align: center; }
 .community-banned { margin: 0; padding: 12px 14px; border-top: 1px solid var(--separator); color: var(--hint); }
 
 @media (max-width: 760px) {
@@ -234,9 +263,14 @@
     border-radius: 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
+  .community-chat-head { padding: max(8px, env(safe-area-inset-top)) 10px 8px 4px; gap: 8px; }
+  .community-chat-head .community-emoji { width: 36px; height: 36px; font-size: 18px; }
   .community-bubble { max-width: 82%; }
 }
 .community-chat-head .mini-back {
+  flex: none; justify-content: center; width: 40px; padding: 0;
   font-size: 30px; line-height: 1; min-width: 40px; min-height: 40px;
   border: 0; background: transparent; color: var(--accent); cursor: pointer;
 }
+.community-chat-head > span:last-child { min-width: 0; display: flex; flex-direction: column; }
+.community-chat-head .hint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
