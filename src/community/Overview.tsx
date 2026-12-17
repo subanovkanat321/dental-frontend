@@ -240,16 +240,12 @@ export function InviteColleague() {
   }
   return (
     <section className="community-invite" aria-label="Позвать коллегу">
-      <span className="community-invite-icon" aria-hidden="true">🤝</span>
-      <div>
-        <h3>Позвать коллегу в Tish</h3>
-        <p className="hint small">Знаете врача или клинику, которым пригодится Tish? Чем больше коллег — тем живее сообщество.</p>
-        <div className="community-invite-actions">
-          <button type="button" className="btn small primary" onClick={share}>Отправить ссылку</button>
-          <button type="button" className="btn small" onClick={() => void copyText(link).then((ok) => setNote(ok ? 'Ссылка скопирована' : 'Не получилось — скопируйте вручную: ' + link))}>Скопировать</button>
-        </div>
-        {note && <p className="hint small" role="status">{note}</p>}
+      <p className="community-invite-title"><span aria-hidden="true">🤝</span> <b>Позвать коллегу в Tish</b></p>
+      <div className="community-invite-actions">
+        <button type="button" className="btn small primary" onClick={share}>Отправить ссылку</button>
+        <button type="button" className="btn small" onClick={() => void copyText(link).then((ok) => setNote(ok ? 'Ссылка скопирована' : 'Не получилось — скопируйте вручную: ' + link))}>Скопировать</button>
       </div>
+      {note && <p className="hint small" role="status">{note}</p>}
     </section>
   )
 }

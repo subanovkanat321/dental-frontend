@@ -344,14 +344,13 @@
 .community-pin-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .community-pin-go { flex: none; font-weight: 600; color: var(--accent-ink, var(--accent)); }
 
-/* «Позвать коллегу» — внизу колонки */
-.community-invite { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--radius); background: var(--card);
+/* «Позвать коллегу» — внизу колонки, компактно (владелец 2026-12-17: «поменьше»): заголовок и две кнопки одной строкой */
+.community-invite { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--card);
   border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--separator)); }
-.community-invite h3 { margin: 0 0 2px; font-size: 1rem; }
 .community-invite p { margin: 0; }
-.community-invite-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; font-size: 20px;
-  background: color-mix(in srgb, #2E8B57 15%, var(--card)); }
-.community-invite-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.community-invite-title { font-size: .92em; }
+.community-invite-actions { display: flex; gap: 8px; }
+.community-invite-actions .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 
 /* Живое движение: новое сообщение и карточки мягко появляются; свежий канал — точка пульсирует. «Уменьшить движение» — без этого */
 @media (prefers-reduced-motion: no-preference) {
