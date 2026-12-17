@@ -841,3 +841,10 @@ button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 
   .cs-doctor:hover, .cs-doctor:hover .cs-doctor-photo :is(img, .doctor-art), .cs-gallery button:hover img { transform: none; }
   .cs-gallery-caption { transition: none; }
 }
+
+/* «До и после» ползунком (ClinicWorks) */
+.cs-works { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.cs-work { margin: 0; }
+.cs-work-img { display: block; width: 100%; border-radius: 14px; }
+.cs-work-doc { margin: 8px 2px 0; font-size: 14px; color: var(--cs-muted); }
+.cs-works-note { margin-top: 14px; font-size: 13px; color: var(--cs-muted); }

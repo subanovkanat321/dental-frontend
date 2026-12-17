@@ -12,6 +12,7 @@ import { doctorPath } from './doctorPath'
 import { educationItems } from './doctorEducation'
 import { servicePrice } from './doctorPrice'
 import { UnitNote } from './PriceHonesty'
+import { BeforeAfterSlider } from './BeforeAfterSlider'
 import type { FreeWindow } from './FreeToday'
 import { childrenBadge, openState, openText, siteColorSuffix } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
@@ -261,15 +262,25 @@ export function DoctorSite() {
           {(d.works ?? []).length > 0 && (
             <section className="ds-card cs-glass" aria-labelledby="ds-works">
               <h2 id="ds-works">{t.works}</h2>
-              <ul className="ds-works">
-                {(d.works ?? []).map((w, i) => (
-                  <li key={w.publicId}>
-                    <a href={w.imageUrl} target="_blank" rel="noopener noreferrer">
-                      <img src={w.thumbUrl} alt={t.workAlt(i + 1)} loading="lazy" referrerPolicy="no-referrer" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              {/* С разметкой кадров (V455) — ползунок «до / после»; старые картинки без неё — плиткой, как раньше */}
+              {(d.works ?? []).some((w) => w.frames && w.imageUrl) && (
+                <ul className="ds-works-slides">
+                  {(d.works ?? []).map((w, i) => w.frames && w.imageUrl && (
+                    <li key={w.publicId}><BeforeAfterSlider src={w.imageUrl} frames={w.frames} alt={t.workAlt(i + 1)} lang={lang} /></li>
+                  ))}
+                </ul>
+              )}
+              {(d.works ?? []).some((w) => !w.frames) && (
+                <ul className="ds-works">
+                  {(d.works ?? []).map((w, i) => !w.frames && (
+                    <li key={w.publicId}>
+                      <a href={w.imageUrl} target="_blank" rel="noopener noreferrer">
+                        <img src={w.thumbUrl} alt={t.workAlt(i + 1)} loading="lazy" referrerPolicy="no-referrer" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <p className="ds-muted small">{t.worksNote}</p>
             </section>
           )}

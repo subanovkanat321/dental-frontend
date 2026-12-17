@@ -11,7 +11,7 @@ import { useClose } from '../lib/useClose'
 import { openLink } from '../lib/telegram'
 import { shortDate, todayIn } from '../lib/time'
 import {
-  boxFrom, clampCrop, drawBeforeAfter, FIT, fitSmiles, FORMATS, frames, inside, placement, toImage,
+  boxFrom, clampCrop, compareFrames, drawBeforeAfter, FIT, fitSmiles, FORMATS, frames, inside, placement, toImage,
   type Box, type Design, type Format, type Picture, type Shot,
 } from './beforeAfterDraw'
 import { COMPOSITE, isComposite } from './composite'
@@ -294,6 +294,7 @@ function BeforeAfter({ patientId, files, scope, onClose }: { patientId: number; 
       form.append('caption', COMPOSITE)
       form.append('takenOn', todayIn())
       if (postText.current.trim()) form.append('postText', postText.current.trim())
+      form.append('compareFrames', compareFrames(design))
       const saved = await upload<FileView>(`/api/patients/${patientId}/files`, form)
       savedFile.current = saved.id
       void client.invalidateQueries({ queryKey: ['files', patientId] })

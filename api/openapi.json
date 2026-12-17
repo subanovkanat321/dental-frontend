@@ -13499,6 +13499,13 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "compareFrames",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -45207,6 +45214,46 @@
         },
         "required" : [ "bookingUrl", "clinicCode", "clinicName", "doctorId", "doctorName", "durationMinutes", "pageUrl", "serviceName", "serviceTypeId", "startAt" ]
       },
+      "CompareFrames" : {
+        "properties" : {
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "before" : {
+            "$ref" : "#/components/schemas/CompareFramesBox"
+          },
+          "after" : {
+            "$ref" : "#/components/schemas/CompareFramesBox"
+          }
+        },
+        "required" : [ "after", "before", "height", "width" ]
+      },
+      "CompareFramesBox" : {
+        "properties" : {
+          "x" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "y" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "w" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "h" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "h", "w", "x", "y" ]
+      },
       "DoctorPagesPage" : {
         "properties" : {
           "id" : {
@@ -45369,6 +45416,13 @@
           },
           "thumbUrl" : {
             "type" : "string"
+          },
+          "frames" : {
+            "$ref" : "#/components/schemas/CompareFrames"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -45774,6 +45828,12 @@
           },
           "ownBookingUrl" : {
             "type" : "string"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PublishedWorksShown"
+            }
           }
         },
         "required" : [ "doctors", "services", "settingUp" ]

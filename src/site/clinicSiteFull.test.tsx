@@ -192,3 +192,26 @@ test('цвет сайта «Детский» — свой класс палит�
   await screen.findByRole('heading', { level: 1, name: 'Дент' })
   expect(document.querySelector('main.clinic-site')).toHaveClass('site-color-kids')
 })
+
+test('«До и после»: работы врачей ползунком и ссылка на врача; нет работ — раздела нет', async () => {
+  window.history.replaceState(null, '', '/c/abc123')
+  server.use(
+    http.get('*/web/clinic', () => HttpResponse.json({ ...page, works: [
+      { publicId: '1b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e11', imageUrl: '/web/works/a', thumbUrl: '/web/works/a?thumb=true', doctorId: 5,
+        frames: { width: 1080, height: 1350, before: { x: 48, y: 120, w: 484, h: 1100 }, after: { x: 548, y: 120, w: 484, h: 1100 } } },
+    ] } satisfies ClinicPage)),
+    http.get('*/web/prices/clinic/*', () => HttpResponse.json([])),
+  )
+  const { unmount } = render(<ClinicSite />)
+  const works = await screen.findByRole('region', { name: 'До и после' })
+  expect(within(works).getByRole('img', { name: 'Работа 1: до и после лечения' })).toHaveAttribute('src', '/web/works/a')
+  expect(within(works).getByRole('slider')).toBeInTheDocument()
+  expect(within(works).getByRole('link', { name: 'Нурия Абдыкадырова' })).toHaveAttribute('href', '/c/abc123/d/5')
+  expect(within(works).getByText(/письменного согласия пациентов, без имён/)).toBeInTheDocument()
+  unmount()
+
+  server.use(http.get('*/web/clinic', () => HttpResponse.json(page)))
+  render(<ClinicSite />)
+  await screen.findByRole('heading', { level: 1 })
+  expect(screen.queryByRole('region', { name: 'До и после' })).not.toBeInTheDocument()
+})

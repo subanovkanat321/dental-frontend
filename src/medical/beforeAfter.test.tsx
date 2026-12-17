@@ -38,7 +38,7 @@ function backend(consent: Schemas['PublicationConsentsView'] = {}, files = FILES
     }),
     http.post('*/api/patients/2/files', async ({ request }) => {
       const form = await request.formData()
-      sent.push({ saved: form.get('caption'), kind: form.get('kind'), hasText: Boolean(form.get('postText')) })
+      sent.push({ saved: form.get('caption'), kind: form.get('kind'), hasText: Boolean(form.get('postText')), frames: form.get('compareFrames') })
       return HttpResponse.json({ id: 99, kind: 'OTHER', caption: form.get('caption') }, { status: 201 })
     }),
     http.get('*/api/patients/2/files/:id', ({ params }) => {
@@ -167,7 +167,7 @@ test('конструктор: два фото загружены целиком,
   expect(a.download).toMatch(/^do-posle-\d{4}-\d{2}-\d{2}\.png$/)
   expect(within(dialog).getByRole('status')).toHaveTextContent('Картинка скачана')
   // Копия — в «Снимки и фото» пациента: вышли из приложения и вернулись — собирать заново не нужно
-  await waitFor(() => expect(sent).toContainEqual({ saved: 'До / после · Instagram', kind: 'OTHER', hasText: true }))
+  await waitFor(() => expect(sent).toContainEqual({ saved: 'До / после · Instagram', kind: 'OTHER', hasText: true, frames: expect.stringMatching(/^1080,\d+;\d+,\d+,\d+,\d+;\d+,\d+,\d+,\d+$/) }))
   await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent('сохранено в «Снимки и фото»'))
   // Та же картинка второй раз не сохраняется
   await userEvent.click(within(dialog).getByRole('button', { name: 'Скачать PNG' }))

@@ -65,6 +65,18 @@ export function frames(d: Pick<Design, 'format' | 'layout' | 'procedure'>): { be
   return { header, footer, before: { ...area, h: half }, after: { ...area, y: area.y + half + GAP, h: half } }
 }
 
+/**
+ * Где на картинке «до» и где «после» — для ползунка на сайте врача и клиники (V455 бэкенда):
+ * «W,H;x,y,w,h;x,y,w,h» в пикселях картинки. Сайт вырезает обе половины из одной опубликованной картинки,
+ * отдельные фото пациента наружу не уходят.
+ */
+export function compareFrames(d: Pick<Design, 'format' | 'layout' | 'procedure'>): string {
+  const { w, h } = FORMATS[d.format]
+  const f = frames(d)
+  const box = (b: Box) => [b.x, b.y, b.w, b.h].map(Math.round).join(',')
+  return `${w},${h};${box(f.before)};${box(f.after)}`
+}
+
 /** Где на холсте рисуется весь снимок, чтобы он закрыл рамку (как object-fit: cover) с учётом кадра. */
 export function placement(frame: Box, image: { width: number; height: number }, crop: Crop): Box {
   const scale = Math.max(frame.w / image.width, frame.h / image.height) * crop.zoom

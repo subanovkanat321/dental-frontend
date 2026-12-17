@@ -233,6 +233,21 @@ test('работы «до / после»: миниатюры без имён и 
   expect(within(works).getByText(/письменного согласия пациентов, без имён/)).toBeInTheDocument()
 })
 
+test('работа с разметкой кадров (V455) — ползунок «до / после», старая без разметки — миниатюрой', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  server.use(http.get('*/web/doctor', () => HttpResponse.json({ ...DOCTOR, works: [
+    { publicId: '1b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e11', imageUrl: '/web/works/a', thumbUrl: '/web/works/a?thumb=true',
+      frames: { width: 1080, height: 1350, before: { x: 48, y: 120, w: 484, h: 1100 }, after: { x: 548, y: 120, w: 484, h: 1100 } } },
+    { publicId: '0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10', imageUrl: '/web/works/b', thumbUrl: '/web/works/b?thumb=true' },
+  ] } satisfies DoctorPage)), http.get('*/web/clinic', () => new HttpResponse(null, { status: 500 })))
+  render(<DoctorSite />)
+  const works = await screen.findByRole('region', { name: 'Работы врача: до и после' })
+  expect(within(works).getByRole('img', { name: 'Работа 1: до и после лечения' })).toHaveAttribute('src', '/web/works/a')
+  expect(within(works).getByRole('slider')).toBeInTheDocument()
+  expect(within(works).getByRole('img', { name: 'Работа 2: до и после лечения' })).toHaveAttribute('src', '/web/works/b?thumb=true')
+  expect(within(works).getAllByRole('link')).toHaveLength(1)
+})
+
 test('«Врач в цифрах»: опыт, «30+ приёмов в Tish», «20+ пациентов» плитками; нет чисел — опыт пилюлей, как раньше', async () => {
   window.history.replaceState(null, '', '/c/abc123/d/7')
   server.use(http.get('*/web/doctor', () => HttpResponse.json({ ...DOCTOR, proofVisits: 150, proofPatients: 70 } satisfies DoctorPage)),

@@ -19169,6 +19169,24 @@ export interface components {
             /** Format: int64 */
             serviceTypeId: number;
         };
+        CompareFrames: {
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            before: components["schemas"]["CompareFramesBox"];
+            after: components["schemas"]["CompareFramesBox"];
+        };
+        CompareFramesBox: {
+            /** Format: int32 */
+            x: number;
+            /** Format: int32 */
+            y: number;
+            /** Format: int32 */
+            w: number;
+            /** Format: int32 */
+            h: number;
+        };
         DoctorPagesPage: {
             /** Format: int64 */
             id: number;
@@ -19227,6 +19245,9 @@ export interface components {
             publicId?: string;
             imageUrl?: string;
             thumbUrl?: string;
+            frames?: components["schemas"]["CompareFrames"];
+            /** Format: int64 */
+            doctorId?: number;
         };
         ReceiptsPage: {
             /** @enum {string} */
@@ -19360,6 +19381,7 @@ export interface components {
             festiveOff?: boolean;
             logoUrl?: string;
             ownBookingUrl?: string;
+            works?: components["schemas"]["PublishedWorksShown"][];
         };
         ClinicPageControllerService: {
             name: string;
@@ -34019,6 +34041,7 @@ export interface operations {
                 caption?: string;
                 takenOn?: string;
                 postText?: string;
+                compareFrames?: string;
             };
             header?: never;
             path: {

@@ -13,6 +13,7 @@ import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicBooking } from './ClinicBooking'
 import { ClinicPrices } from './ClinicPrices'
 import { ClinicTreat3d } from './ClinicTreat3d'
+import { ClinicWorks } from './ClinicWorks'
 import { ClinicWhy } from './ClinicExtras'
 import { ClinicFirstVisit, KidsFromNote } from './ClinicKids'
 import { Band, ClinicAbout, ClinicContacts, ClinicFaq, ClinicGallery, ClinicReviews, ClinicServiceCards, ClinicStats, SampleBadge, SectionHead } from './ClinicSections'
@@ -354,6 +355,7 @@ export function ClinicSite() {
       <ClinicWhy d={d} lang={lang} onBook={online ? book : null} />
       <ClinicServiceCards d={d} lang={lang} onBook={online ? book : null} />
       <ClinicTreat3d d={d} code={code} lang={lang} onBook={online ? book : null} />
+      <ClinicWorks d={d} lang={lang} id="do-i-posle" />
       <ClinicPrices page={d} code={code} lang={lang} id="ceny" onBook={online ? book : null} />
       <ClinicGallery d={d} lang={lang} id="foto" />
       <ClinicReviews reviews={d.reviews} rating={d.rating} lang={lang} id="otzyvy" />
