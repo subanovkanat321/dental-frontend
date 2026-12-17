@@ -332,3 +332,39 @@ test('распознавания на сервере нет — кнопки «�
   await within(panel).findByText('Осталось сегодня: 28')
   expect(within(panel).queryByRole('button', { name: 'Сказать голосом' })).not.toBeInTheDocument()
 })
+
+test('распознавания на сервере нет — «Голосом» слушает браузер: сказанное встаёт в поле, на сервер звук не уходит', async () => {
+  let uploads = 0
+  class FakeSpeech {
+    lang = ''
+    continuous = false
+    interimResults = true
+    onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null = null
+    onerror: ((e: { error: string }) => void) | null = null
+    onend: (() => void) | null = null
+    start() {}
+    stop() {
+      expect(this.lang).toBe('ru-RU')
+      this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'Что у меня ' } }, { isFinal: true, 0: { transcript: 'сегодня' } }] })
+      this.onend?.()
+    }
+  }
+  vi.stubGlobal('webkitSpeechRecognition', FakeSpeech)
+  server.use(
+    http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+    http.post('*/api/assist/voice', () => {
+      uploads++
+      return HttpResponse.json({ text: '' })
+    }),
+  )
+  try {
+    const { user, panel } = await openChat()
+    await user.click(await within(panel).findByRole('button', { name: 'Сказать голосом' }))
+    await user.click(await within(panel).findByRole('button', { name: 'Остановить запись и распознать' }))
+    expect(within(panel).getByRole('textbox', { name: 'Ваш вопрос' })).toHaveValue('Что у меня сегодня')
+    expect(uploads).toBe(0)
+  }
+  finally {
+    vi.unstubAllGlobals()
+  }
+})

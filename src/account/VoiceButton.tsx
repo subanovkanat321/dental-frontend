@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Spinner } from '../layout/Loading'
+import { speechRecognition, type Recognition } from '../lib/speech'
 
 /** Дольше фраза помощнику не нужна: запись остановится сама (сервер берёт до 2 МБ). */
 export const MAX_SECONDS = 60
@@ -18,9 +19,10 @@ function canRecord(): boolean {
 }
 
 /**
- * Микрофон в чате «Tish AI»: нажал — говорите, нажал ещё раз — запись уходит на распознавание (`POST /api/assist/voice`),
- * текст встаёт в поле — сотрудник видит, что поняли, и сам жмёт «Спросить». Запись нигде не хранится. Нет распознавания
- * на сервере или браузер не умеет записывать — кнопки нет.
+ * Микрофон в чате «Tish AI»: нажал — говорите, нажал ещё раз — текст встаёт в поле — сотрудник видит, что поняли, и сам
+ * жмёт «Спросить». Распознаёт сервер (`POST /api/assist/voice`, если включён STT), а без него — сам браузер, как
+ * «🎤 Надиктовать» в приёме (2026-12-17: на сервере STT не настроен — кнопки не было вовсе). Запись нигде не хранится.
+ * Ни сервер, ни браузер не умеют — кнопки нет.
  */
 export function VoiceButton({ onText }: { onText: (text: string) => void }) {
   const info = useQuery({ queryKey: ['assist-voice'], queryFn: () => unwrap(api.GET('/api/assist/voice')), staleTime: 30 * 60_000, retry: false })
@@ -28,6 +30,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
   const [error, setError] = useState<string | null>(null)
   const [seconds, setSeconds] = useState(0)
   const recorder = useRef<MediaRecorder | null>(null)
+  const listener = useRef<Recognition | null>(null)
   const timer = useRef<number | null>(null)
 
   const stopTimer = () => {
@@ -43,9 +46,69 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
       r.stop()
       r.stream.getTracks().forEach((t) => t.stop())
     }
+    const l = listener.current
+    if (l) {
+      l.onend = null
+      l.stop()
+    }
   }, [])
 
-  if (!info.data?.available || !canRecord()) return null
+  if (info.isPending) return null
+  const server = Boolean(info.data?.available) && canRecord()
+  const Speech = server ? null : speechRecognition()
+  if (!server && !Speech) return null
+
+  const tick = (stop: () => void) => {
+    setSeconds(0)
+    setState('recording')
+    timer.current = window.setInterval(() => {
+      setSeconds((s) => {
+        if (s + 1 >= MAX_SECONDS) stop()
+        return s + 1
+      })
+    }, 1000)
+  }
+
+  /** Без распознавания на сервере: речь в текст переводит браузер, звук никуда не уходит. */
+  const listen = (Speech: new () => Recognition) => {
+    setError(null)
+    const l = new Speech()
+    l.lang = 'ru-RU'
+    l.continuous = true
+    l.interimResults = false
+    const said: string[] = []
+    let failed = false
+    l.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i]
+        if (r?.isFinal) said.push(r[0].transcript.trim())
+      }
+    }
+    l.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        failed = true
+        setError('Нет доступа к микрофону — разрешите его в настройках браузера или напишите словами')
+      }
+    }
+    l.onend = () => {
+      stopTimer()
+      listener.current = null
+      setState('idle')
+      const text = said.filter(Boolean).join(' ')
+      if (text) onText(text)
+      else if (!failed) setError('Не расслышал — скажите ещё раз или напишите словами')
+    }
+    listener.current = l
+    try {
+      l.start()
+    }
+    catch {
+      listener.current = null
+      setError('Не получилось включить микрофон — попробуйте ещё раз или напишите словами')
+      return
+    }
+    tick(() => listener.current?.stop())
+  }
 
   const send = async (blob: Blob) => {
     setState('sending')
@@ -92,17 +155,13 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
     }
     recorder.current = r
     r.start()
-    setSeconds(0)
-    setState('recording')
-    timer.current = window.setInterval(() => {
-      setSeconds((s) => {
-        if (s + 1 >= MAX_SECONDS) recorder.current?.stop()
-        return s + 1
-      })
-    }, 1000)
+    tick(() => recorder.current?.stop())
   }
 
-  const stop = () => recorder.current?.stop()
+  const stop = () => {
+    recorder.current?.stop()
+    listener.current?.stop()
+  }
 
   return (
     <>
@@ -110,7 +169,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
         <button type="button" className="btn voice-btn recording" onClick={stop} aria-label="Остановить запись и распознать">
           <span className="voice-dot" aria-hidden="true" />Готово · <span className="num">0:{String(seconds).padStart(2, '0')}</span></button>
       ) : (
-        <button type="button" className="btn voice-btn" disabled={state === 'sending'} onClick={() => void start()}
+        <button type="button" className="btn voice-btn" disabled={state === 'sending'} onClick={() => { if (Speech) listen(Speech); else void start() }}
           aria-label="Сказать голосом">
           {state === 'sending' ? <><Spinner />Распознаём…</> : <><MicIcon />Голосом</>}</button>
       )}

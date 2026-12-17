@@ -3,30 +3,12 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Spinner } from '../layout/Loading'
+import { speechRecognition, type Recognition } from '../lib/speech'
 import { ProposalReview } from './ProposalReview'
 import { reviewOf, type CurrentNote, type Review } from './review'
 
 type Appointment = Schemas['AppointmentView']
 type Proposal = Schemas['VisitDictationProposal']
-
-/** Только то, что нужно нам от Web Speech API (в lib.dom его нет целиком, в Safari — с приставкой webkit). */
-type Recognition = {
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
-  onerror: ((e: { error: string }) => void) | null
-  onend: (() => void) | null
-  start: () => void
-  stop: () => void
-}
-type RecognitionClass = new () => Recognition
-
-/** Распознавание речи браузера; нет (Firefox, часть Android WebView) — null: текст с клавиатуры. */
-function speechRecognition(): RecognitionClass | null {
-  const w = window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
-}
 
 /** Тишина: столько перезапусков подряд без единого слова или столько времени без речи — пауза. */
 const MAX_QUIET_RESTARTS = 5
