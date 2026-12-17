@@ -16,6 +16,7 @@ import { openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { useLabs, useRecentLab, useSaveLab, useSaveOrder, useVisits, type LabKind, type LabOrder } from './api'
 import { LAB_MARK, clinicName, dayText, fittingText, orderText, seesLabMoney, technicianPhone, worksOf } from './text'
+import type { PresetWork } from './fromVisit'
 import { WorkEditor } from './LabWorks'
 import { newWork, quantityOf, type WorkDraft } from './workDraft'
 import { SendDialog, SendToTechnician } from './LabSend'
@@ -39,6 +40,8 @@ export type OrderPreset = {
   appointment?: { id: number; startAt: string; status?: string }
   kind?: LabKind
   teeth?: string
+  /** Несколько работ сразу (наряд из приёма — {@link visitWorks}); есть — kind и teeth не читаем */
+  works?: PresetWork[]
 }
 
 /**
@@ -65,7 +68,8 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const [doctorPicked, setDoctorPicked] = useState(Boolean(order || preset?.doctorId != null))
   const [works, setWorks] = useState<WorkDraft[]>(() => order
     ? worksOf(order).map((w) => newWork({ kind: w.kind, kindNote: w.kindNote ?? '', teeth: w.teeth ?? '', shade: w.shade ?? '', qty: w.quantity ?? null }))
-    : [newWork({ kind: preset?.kind ?? 'CROWN', teeth: preset?.teeth ?? '' })])
+    : preset?.works?.length ? preset.works.map((w) => newWork({ kind: w.kind, teeth: w.teeth }))
+      : [newWork({ kind: preset?.kind ?? 'CROWN', teeth: preset?.teeth ?? '' })])
   const labs = useLabs(Boolean(order))
   const [labId, setLabId] = useState<number | ''>(order?.labId ?? '')
   const [sentOn, setSentOn] = useState(order?.sentOn ?? today)

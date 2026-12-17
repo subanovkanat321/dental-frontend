@@ -19,6 +19,7 @@ import { CardCheckTile } from './CardCheckTile'
 import { MonthForecastTile } from './MonthForecastTile'
 import { AdSpendTile } from './AdSpendTile'
 import { BotTile } from './BotTile'
+import { AiAdminTile } from './AiAdminTile'
 import { GroupsTile } from './GroupsTile'
 import { ReferralTile } from '../refer/ReferralTile'
 import { LoadReports } from './LoadReports'
@@ -161,6 +162,8 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       {valid && <PlanFunnelTile me={me} from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
       {/* Сколько пациентов в боте — вся клиника (ассистенту сервер считает только его врачей); выбран врач — не показываем */}
       {doctorId == null && <BotTile />}
+      {/* «ИИ-админ окупился» (2026-12-17): что ИИ-администратор сделал без людей за месяц — руководителю (сервер: иначе 403) */}
+      {me.admin === true && doctorId == null && <AiAdminTile initialMonth={kind === 'month' ? month : today.slice(0, 7)} />}
       {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}
       {/* «Приведи друга» (2026-11-24): выручка клиники — тому, кто видит всех врачей */}
       {valid && seesAll && doctorId == null && <ReferralTile from={period.from} to={period.to} />}

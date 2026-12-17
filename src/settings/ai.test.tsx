@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { findSubs, me, openItem, renderApp } from '../test/fixtures'
-import { server } from '../test/server'
+import { HANDOFF_DEFAULT, server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 
 type Setting = Schemas['VisitReportControllerAiSetting']
@@ -19,6 +19,7 @@ function backend(reports: Setting, dictation: Setting, who: Schemas['BookingView
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
     http.get('*/api/clinic/ai-usage', () => HttpResponse.json(usage)),
+    http.get('*/api/clinic/bot-handoff', () => HttpResponse.json(HANDOFF_DEFAULT)),
     http.get('*/api/clinic/:what', ({ params }) => HttpResponse.json(state[params.what as keyof typeof state])),
     http.put('*/api/clinic/:what', async ({ params, request }) => {
       const key = params.what as keyof typeof state

@@ -5,15 +5,14 @@ import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Select } from '../layout/Select'
 import { useClose } from '../lib/useClose'
 import { somText } from '../lib/time'
-import { resizePhoto } from '../medical/thumb'
+import { AI_MAX_FILES, aiFilesError, aiFilesForm } from '../lib/aiFiles'
 import { SERVICE_GROUPS, type ServiceGroup } from './services'
 
 type Draft = Schemas['PricePhotosDraft']
 type Saved = Schemas['PricePhotosSaved']
 
-/** Как на сервере (PricePhotos): файлов за раз и размер одного файла. */
-export const MAX_FILES = 5
-const MAX_BYTES = 10 * 1024 * 1024
+/** Как на сервере (AiDocuments): файлов за раз. */
+export const MAX_FILES = AI_MAX_FILES
 
 /** Строка черновика в правке: поля — строки ввода; on — галочка «Добавить» или «Обновить цену». */
 type Line = {
@@ -61,14 +60,7 @@ export function PricePhotoPanel({ onClose, onSaved }: { onClose: () => void; onS
   const [rows, setRows] = useState<Line[] | null>(null)
   const [cut, setCut] = useState(false)
   const read = useMutation<Draft, ApiError, File[]>({
-    mutationFn: async (files) => {
-      const form = new FormData()
-      for (const f of files) {
-        if (f.type === 'application/pdf') form.append('files', f, f.name)
-        else form.append('files', await resizePhoto(f, 1600, 0.9), 'price.jpg')
-      }
-      return upload<Draft>('/api/clinic/import/price-photo', form)
-    },
+    mutationFn: async (files) => upload<Draft>('/api/clinic/import/price-photo', await aiFilesForm(files, 'price.jpg')),
     onSuccess: (d) => {
       setRows(lines(d))
       setCut(d.cut)
@@ -96,9 +88,8 @@ export function PricePhotoPanel({ onClose, onSaved }: { onClose: () => void; onS
     setPickError('')
     const files = Array.from(list ?? [])
     if (!files.length) return
-    if (files.length > MAX_FILES) return setPickError(`Не больше ${MAX_FILES} файлов за раз`)
-    if (files.some((f) => f.size > MAX_BYTES)) return setPickError('Файл больше 10 МБ — сфотографируйте заново или разделите PDF')
-    if (files.some((f) => f.type !== 'application/pdf' && !f.type.startsWith('image/'))) return setPickError('Можно фото или PDF')
+    const error = aiFilesError(files)
+    if (error) return setPickError(error)
     read.mutate(files)
   }
   const change = (key: number, patch: Partial<Line>) => setRows((prev) => prev?.map((l) => (l.key === key ? { ...l, ...patch } : l)) ?? null)

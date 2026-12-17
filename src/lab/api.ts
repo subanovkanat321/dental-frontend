@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api, unwrap, type ApiError, type Schemas } from '../api/client'
+import { api, fetchBlob, unwrap, type ApiError, type Schemas } from '../api/client'
 
 export type LabOrder = Schemas['LabOrderView']
 export type LabOrderDraft = Schemas['LabOrderDraft']
@@ -158,4 +158,9 @@ export function useArchiveLab() {
     mutationFn: (id) => unwrap(api.DELETE('/api/labs/{id}', { params: { path: { id } } })),
     onSettled: done,
   })
+}
+
+/** «📄 PDF наряда» (2026-12-17): лист A4 для лаборатории — пациент только кодом наряда, без цены (собирает сервер). */
+export function labPdf(id: number): Promise<Blob> {
+  return fetchBlob(`/api/lab-orders/${id}/pdf`)
 }

@@ -114,7 +114,8 @@ function PollCard({ poll, moderator, onDiscuss }: { poll: Poll; moderator: boole
   const vote = useVote()
   const close = useClosePoll()
   const answered = poll.myVote != null
-  const shown = answered || moderator
+  // Команде Tish голоса видны сразу, но пока никто не ответил — без «0%» у всех вариантов: выглядит пусто
+  const shown = answered || (moderator && poll.total > 0)
   const max = Math.max(1, ...poll.options.map((o) => o.votes ?? 0))
   const closePoll = async () => {
     if (await ask('Закрыть «Тему недели»? Она пропадёт у всех.', { ok: 'Закрыть' })) close.mutate(poll.id)
