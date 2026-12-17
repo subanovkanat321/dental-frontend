@@ -5220,6 +5220,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/gift-certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/files": {
         parameters: {
             query?: never;
@@ -6596,6 +6612,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/gift-certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_13"];
+        put?: never;
+        post: operations["sell"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/gift-certificates/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/gift-certificates/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["check_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finance/month-report/send": {
         parameters: {
             query?: never;
@@ -6635,7 +6699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post: operations["add_6"];
         delete?: never;
@@ -7115,7 +7179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post: operations["add_7"];
         delete?: never;
@@ -7403,7 +7467,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post: operations["create_22"];
         delete?: never;
@@ -7499,7 +7563,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post: operations["create_23"];
         delete?: never;
@@ -8237,7 +8301,7 @@ export interface paths {
         };
         get: operations["sales"];
         put?: never;
-        post: operations["sell"];
+        post: operations["sell_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9483,7 +9547,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9566,7 +9630,7 @@ export interface paths {
         get: operations["order_1"];
         put?: never;
         post?: never;
-        delete: operations["cancel_1"];
+        delete: operations["cancel_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9595,7 +9659,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9851,7 +9915,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10363,7 +10427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10379,7 +10443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11003,7 +11067,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_22"];
+        get: operations["list_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11147,7 +11211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_23"];
+        get: operations["list_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11163,7 +11227,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_24"];
+        get: operations["list_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11243,7 +11307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_25"];
+        get: operations["list_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11963,7 +12027,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_26"];
+        get: operations["list_27"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12251,7 +12315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_27"];
+        get: operations["list_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13054,7 +13118,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["cancel_2"];
+        delete: operations["cancel_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -13102,7 +13166,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["cancel_3"];
+        delete: operations["cancel_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16276,7 +16340,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind?: "ADVANCE" | "VISIT";
+            kind?: "ADVANCE" | "VISIT" | "GIFT";
             /** Format: date-time */
             at?: string;
             /** Format: int32 */
@@ -17960,6 +18024,45 @@ export interface components {
             expiresAt: string;
             sent: boolean;
         };
+        GiftCertificateControllerCode: {
+            code?: string;
+        };
+        AdvancesEntry: {
+            /** Format: date-time */
+            at?: string;
+            /** @enum {string} */
+            kind?: "IN" | "REFUND" | "TRANSFER" | "SPEND" | "GIFT";
+            /** Format: int32 */
+            deltaSom: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            comment?: string;
+            /** Format: int64 */
+            patientId: number;
+            patient?: string;
+            by?: string;
+            /** Format: int64 */
+            appointmentId?: number;
+            /** Format: date-time */
+            appointmentStartAt?: string;
+        };
+        AdvancesView: {
+            /** Format: int64 */
+            patientId: number;
+            /** Format: int32 */
+            balanceSom: number;
+            /** Format: int64 */
+            familyId?: number;
+            familyName?: string;
+            members?: string[];
+            entries?: components["schemas"]["AdvancesEntry"][];
+        };
+        GiftCertificatesRedeemed: {
+            /** Format: int32 */
+            amountSom: number;
+            from?: string;
+            advance?: components["schemas"]["AdvancesView"];
+        };
         FileLinksLink: {
             url?: string;
             text?: string;
@@ -18046,36 +18149,6 @@ export interface components {
             /** @enum {string} */
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
             comment?: string;
-        };
-        AdvancesEntry: {
-            /** Format: date-time */
-            at?: string;
-            /** @enum {string} */
-            kind?: "IN" | "REFUND" | "TRANSFER" | "SPEND";
-            /** Format: int32 */
-            deltaSom: number;
-            /** @enum {string} */
-            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
-            comment?: string;
-            /** Format: int64 */
-            patientId: number;
-            patient?: string;
-            by?: string;
-            /** Format: int64 */
-            appointmentId?: number;
-            /** Format: date-time */
-            appointmentStartAt?: string;
-        };
-        AdvancesView: {
-            /** Format: int64 */
-            patientId: number;
-            /** Format: int32 */
-            balanceSom: number;
-            /** Format: int64 */
-            familyId?: number;
-            familyName?: string;
-            members?: string[];
-            entries?: components["schemas"]["AdvancesEntry"][];
         };
         AdvanceControllerRefund: {
             /** Format: int32 */
@@ -18544,6 +18617,45 @@ export interface components {
             appointmentId: number;
             /** Format: int32 */
             added: number;
+        };
+        GiftCertificateControllerSale: {
+            /** Format: int32 */
+            amountSom?: number;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            from?: string;
+            /** Format: date */
+            expiresOn?: string;
+        };
+        GiftCertificatesCertificate: {
+            /** Format: int64 */
+            id: number;
+            code?: string;
+            /** Format: int32 */
+            amountSom: number;
+            from?: string;
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            /** Format: date */
+            expiresOn?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            soldBy?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "REDEEMED" | "EXPIRED" | "CANCELLED";
+            /** Format: date-time */
+            redeemedAt?: string;
+            /** Format: int64 */
+            redeemedPatientId?: number;
+            redeemedPatient?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            cancelReason?: string;
+        };
+        GiftCertificateControllerCancel: {
+            /** @enum {string} */
+            method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
+            reason?: string;
         };
         MonthReportControllerSendRequest: {
             month?: string;
@@ -21813,7 +21925,7 @@ export interface components {
         PatientTimelineItem: {
             key: string;
             /** @enum {string} */
-            kind: "CREATED" | "BOOKED" | "REQUESTED" | "DONE" | "NO_SHOW" | "CANCELLED" | "REMINDED" | "REMINDED_SOON" | "REVIEW_ASKED" | "RATED" | "REVIEW_LINK" | "REVIEW_CLICKED" | "REPORT_SENT" | "PAYMENT" | "PAYMENT_REFUND" | "DEPOSIT" | "ADVANCE_IN" | "ADVANCE_REFUND" | "ADVANCE_TRANSFER" | "OPENING_DEBT" | "OPENING_DEBT_PAID" | "DEBT_REMINDED" | "WAITLIST_ADDED" | "WAITLIST_OFFERED" | "WAITLIST_DECLINED" | "PLAN_STEPS" | "PLAN_SENT" | "PLAN_AGREED" | "PLAN_ACCEPTED" | "PLAN_REFUSED" | "PLAN_VARIANT_ADDED" | "PLAN_VARIANT_CHOSEN" | "BOT_INVITED" | "BOT_JOINED" | "BIRTHDAY" | "TASK_CREATED" | "TASK_DONE" | "COMEBACK_INVITED" | "QUESTION" | "MERGED" | "LEAD" | "GROUP_MESSAGE" | "GROUP_OPT_OUT";
+            kind: "CREATED" | "BOOKED" | "REQUESTED" | "DONE" | "NO_SHOW" | "CANCELLED" | "REMINDED" | "REMINDED_SOON" | "REVIEW_ASKED" | "RATED" | "REVIEW_LINK" | "REVIEW_CLICKED" | "REPORT_SENT" | "PAYMENT" | "PAYMENT_REFUND" | "DEPOSIT" | "ADVANCE_IN" | "ADVANCE_REFUND" | "ADVANCE_TRANSFER" | "ADVANCE_GIFT" | "OPENING_DEBT" | "OPENING_DEBT_PAID" | "DEBT_REMINDED" | "WAITLIST_ADDED" | "WAITLIST_OFFERED" | "WAITLIST_DECLINED" | "PLAN_STEPS" | "PLAN_SENT" | "PLAN_AGREED" | "PLAN_ACCEPTED" | "PLAN_REFUSED" | "PLAN_VARIANT_ADDED" | "PLAN_VARIANT_CHOSEN" | "BOT_INVITED" | "BOT_JOINED" | "BIRTHDAY" | "TASK_CREATED" | "TASK_DONE" | "COMEBACK_INVITED" | "QUESTION" | "MERGED" | "LEAD" | "GROUP_MESSAGE" | "GROUP_OPT_OUT";
             /** Format: date-time */
             at: string;
             /** Format: int64 */
@@ -22848,6 +22960,13 @@ export interface components {
             firstVisit: boolean;
             birthday: boolean;
         };
+        GiftCertificatesOverview: {
+            items?: components["schemas"]["GiftCertificatesCertificate"][];
+            /** Format: int32 */
+            activeCount: number;
+            /** Format: int64 */
+            activeSom: number;
+        };
         NetMonthClinic: {
             /** Format: date */
             from?: string;
@@ -23718,6 +23837,8 @@ export interface components {
             openingDebtsSom: number;
             /** Format: int64 */
             advancesSom: number;
+            /** Format: int64 */
+            giftsSom: number;
         };
         RevenueViewDay: {
             /** Format: date */
@@ -24040,7 +24161,7 @@ export interface components {
             /** @enum {string} */
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
             /** @enum {string} */
-            purpose?: "VISIT" | "DEBT" | "DEPOSIT" | "OPENING_DEBT" | "ADVANCE";
+            purpose?: "VISIT" | "DEBT" | "DEPOSIT" | "OPENING_DEBT" | "ADVANCE" | "GIFT";
             /** Format: int64 */
             appointmentId?: number;
             /** Format: date-time */
@@ -35156,6 +35277,32 @@ export interface operations {
             };
         };
     };
+    redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCertificateControllerCode"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCertificatesRedeemed"];
+                };
+            };
+        };
+    };
     files: {
         parameters: {
             query?: never;
@@ -37730,6 +37877,100 @@ export interface operations {
             };
         };
     };
+    list_13: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCertificatesOverview"];
+                };
+            };
+        };
+    };
+    sell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCertificateControllerSale"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCertificatesCertificate"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCertificateControllerCancel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCertificatesCertificate"];
+                };
+            };
+        };
+    };
+    check_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCertificateControllerCode"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCertificatesCertificate"];
+                };
+            };
+        };
+    };
     send_7: {
         parameters: {
             query?: never;
@@ -37778,7 +38019,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query: {
                 from: string;
@@ -38681,7 +38922,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -39236,7 +39477,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -39410,7 +39651,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -40769,7 +41010,7 @@ export interface operations {
             };
         };
     };
-    sell: {
+    sell_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -42612,7 +42853,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query: {
                 month: string;
@@ -42748,7 +42989,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -42788,7 +43029,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -43135,7 +43376,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 group?: "FRESH" | "SENT" | "FURTHER" | "DECLINED";
@@ -43867,7 +44108,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -43889,7 +44130,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -44781,7 +45022,7 @@ export interface operations {
             };
         };
     };
-    list_22: {
+    list_23: {
         parameters: {
             query?: {
                 done?: boolean;
@@ -44979,7 +45220,7 @@ export interface operations {
             };
         };
     };
-    list_23: {
+    list_24: {
         parameters: {
             query?: {
                 patientId?: number;
@@ -45001,7 +45242,7 @@ export interface operations {
             };
         };
     };
-    list_24: {
+    list_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -45119,7 +45360,7 @@ export interface operations {
             };
         };
     };
-    list_25: {
+    list_26: {
         parameters: {
             query?: {
                 before?: number;
@@ -46083,7 +46324,7 @@ export interface operations {
             };
         };
     };
-    list_26: {
+    list_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -46488,7 +46729,7 @@ export interface operations {
             };
         };
     };
-    list_27: {
+    list_28: {
         parameters: {
             query?: never;
             header?: never;
@@ -47595,7 +47836,7 @@ export interface operations {
             };
         };
     };
-    cancel_2: {
+    cancel_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -47657,7 +47898,7 @@ export interface operations {
             };
         };
     };
-    cancel_3: {
+    cancel_4: {
         parameters: {
             query?: never;
             header?: never;
