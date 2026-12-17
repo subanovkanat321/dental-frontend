@@ -6,15 +6,21 @@ import { totalsOf } from '../medical/stepDiscount'
 type Step = Schemas['TreatmentStepView']
 
 /** «3 зуба · 2 этапа · итого 18 500 сом» — первая строка листа, чтобы пациент сразу понял объём. */
-export function planSummary(steps: Step[], prices: boolean): string {
+export function planSummary(steps: Step[], prices: boolean, lang: 'ru' | 'ky' = 'ru'): string {
   const open = steps.filter((s) => !s.doneAt)
   const teeth = new Set(open.filter((s) => s.tooth != null).map((s) => s.tooth)).size
   const stages = stagesOf(open).length
+  const total = prices && open.some((s) => s.priceSom != null) ? somText(totalsOf(open).pay) : null
+  // По-кыргызски у существительного после числа нет множественного числа: «3 тиш», «5 процедура»
+  if (lang === 'ky') {
+    return [teeth ? `${teeth} тиш` : null, stages > 1 ? `${stages} этап` : null, open.length ? `${open.length} процедура` : null,
+      total ? `жалпы ${total}` : null].filter(Boolean).join(' · ')
+  }
   const parts = [
     teeth ? `${teeth} ${plural(teeth, 'зуб', 'зуба', 'зубов')}` : null,
     stages > 1 ? `${stages} ${plural(stages, 'этап', 'этапа', 'этапов')}` : null,
     open.length ? `${open.length} ${plural(open.length, 'процедура', 'процедуры', 'процедур')}` : null,
-    prices && open.some((s) => s.priceSom != null) ? `итого ${somText(totalsOf(open).pay)}` : null,
+    total ? `итого ${total}` : null,
   ]
   return parts.filter(Boolean).join(' · ')
 }

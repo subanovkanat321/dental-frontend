@@ -91,6 +91,14 @@ test('план лечения для пациента: сводка одной �
   expect(cards).toHaveTextContent('Очистим каналы и запломбируем')
   // Сделанная профчистка — в смете, но не в карточках: карточки про то, что впереди
   expect(cards).not.toHaveTextContent('Профчистка')
+  // Объяснения пациенту — по-кыргызски (черновик перевода), смета и подписи — по-русски
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Кыргызча' }))
+  const ky = within(sheet).getByRole('region', { name: 'Ар бир тиш менен эмне кылабыз' })
+  expect(ky).toHaveTextContent('36-тиш')
+  expect(ky).toHaveTextContent('Кариести алып, тишти тазалайбыз')
+  expect(sheet).toHaveTextContent('1 тиш · 1 процедура · жалпы 8 000 сом')
+  expect(sheet).toHaveTextContent('Пациент ____')
+  await userEvent.click(within(sheet).getByRole('button', { name: 'По-русски' }))
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Объяснения по зубам' }))
   expect(within(sheet).queryByRole('region', { name: 'Что сделаем с каждым зубом' })).toBeNull()
   expect(sheet).not.toHaveTextContent('1 зуб · 1 процедура')

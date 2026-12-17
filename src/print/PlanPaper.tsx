@@ -45,6 +45,7 @@ export function PlanPrint({ patient, steps, variants, initial, onClose }: {
   const money = Boolean(me && !isAssistant(me))
   const [withPrices, setWithPrices] = useState(initial?.withPrices ?? true)
   const [explain, setExplain] = useState(true)
+  const [lang, setLang] = useState<'ru' | 'ky'>('ru')
   const sheet = useRef<HTMLElement>(null)
   return (
     <PrintSheet title="План лечения" onClose={onClose} sheetRef={sheet}
@@ -61,11 +62,17 @@ export function PlanPrint({ patient, steps, variants, initial, onClose }: {
           {!variants?.length && (
             <label className="check"><input type="checkbox" checked={explain} onChange={(e) => setExplain(e.target.checked)} /> Объяснения по зубам</label>
           )}
+          {!variants?.length && explain && (
+            <div className="segments" role="group" aria-label="Язык объяснений">
+              <button type="button" aria-pressed={lang === 'ru'} onClick={() => setLang('ru')}>По-русски</button>
+              <button type="button" aria-pressed={lang === 'ky'} onClick={() => setLang('ky')}>Кыргызча</button>
+            </div>
+          )}
           <textarea aria-label="Примечание на листе" rows={2} maxLength={1000} placeholder="Примечание — напечатается под планом"
             value={note} onChange={(e) => setNote(e.target.value)} />
         </>
       }>
-      {() => <PlanPaper patient={patient} steps={steps} variants={variants} view={view} withPrices={withPrices} note={note} explain={explain} />}
+      {() => <PlanPaper patient={patient} steps={steps} variants={variants} view={view} withPrices={withPrices} note={note} explain={explain} lang={lang} />}
     </PrintSheet>
   )
 }
@@ -74,7 +81,7 @@ export function PlanPrint({ patient, steps, variants, initial, onClose }: {
  * Содержимое листа плана — в окне печати, во вкладке «📄 Лист» (ассистент), в картинке и PDF «📤 Отправить план пациенту» одно и то же.
  * Цены — у тех, кто видит деньги, и с галочкой «С ценами»; долг за проведённое лечение запрашиваем только у них.
  */
-export function PlanPaper({ patient, steps, variants, view = 'stages', withPrices = true, note = '', explain = true }: {
+export function PlanPaper({ patient, steps, variants, view = 'stages', withPrices = true, note = '', explain = true, lang = 'ru' }: {
   patient: Patient
   steps: Step[]
   variants?: Variant[]
@@ -83,6 +90,8 @@ export function PlanPaper({ patient, steps, variants, view = 'stages', withPrice
   note?: string
   /** Сводка одной строкой и карточки «Что сделаем с каждым зубом» (не у вариантов: там у каждого свой список) */
   explain?: boolean
+  /** Язык сводки и карточек: лист — договор по-русски, объяснения пациенту — на его языке */
+  lang?: 'ru' | 'ky'
 }) {
   const me = useMe().data
   const money = Boolean(me && !isAssistant(me))
@@ -106,7 +115,7 @@ export function PlanPaper({ patient, steps, variants, view = 'stages', withPrice
   return (
     <>
       <h1>План лечения</h1>
-      {explain && !variants && planSummary(steps, prices) && <p className="plan-summary">{planSummary(steps, prices)}</p>}
+      {explain && !variants && planSummary(steps, prices) && <p className="plan-summary" lang={lang}>{planSummary(steps, prices, lang)}</p>}
       <dl>
         <dt>Пациент</dt><dd>{patient.fullName}</dd>
         {patient.birthDate && <><dt>Дата рождения</dt><dd>{patient.birthDate.split('-').reverse().join('.')}</dd></>}
@@ -114,7 +123,7 @@ export function PlanPaper({ patient, steps, variants, view = 'stages', withPrice
         <dt>Врач</dt><dd>{doctor ?? '________________________'}</dd>
       </dl>
       <PlanChart patient={patient} steps={chartSteps} />
-      {explain && !variants && <PlanToothCards patientId={patient.id} steps={steps} prices={prices} />}
+      {explain && !variants && <PlanToothCards patientId={patient.id} steps={steps} prices={prices} lang={lang} />}
       {explain && !variants && steps.some((s) => !s.doneAt) && <h2 className="plan-table-title">Смета и этапы</h2>}
       {variants ? (
         <>
