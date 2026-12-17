@@ -21,6 +21,7 @@ import { contactPhone } from '../lib/guardian'
 import { BigToothPreview } from '../medical/BigTooth'
 import type { PlanKind } from '../medical/planKinds'
 import { ToothHistoryButton } from '../medical/ToothHistory'
+import { ToothWatch } from '../medical/ToothWatch'
 import { useLongPress } from '../medical/longPress'
 import { TeethServiceAdd } from './TeethServiceAdd'
 import { useVisitMarks, VISIT_STATES } from './visitMarks'
@@ -289,6 +290,7 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
         {marked && <button type="button" className="btn" disabled={busy} onClick={() => remove.mutate()}>Убрать</button>}
         <button type="button" className="btn ghost" onClick={onCancel}>Отмена</button>
       </div>
+      {patientId != null && <ToothWatch patientId={patientId} number={number} />}
       {patientId != null && <ToothHistoryButton patientId={patientId} number={number} phone={phone} />}
     </form>
   )

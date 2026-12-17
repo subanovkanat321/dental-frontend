@@ -12756,6 +12756,8 @@ export interface components {
             patientId?: number;
             /** Format: int64 */
             appointmentId?: number;
+            /** Format: int32 */
+            tooth?: number;
         };
         TaskView: {
             /** Format: int64 */
@@ -12785,6 +12787,8 @@ export interface components {
             overdue: boolean;
             mine: boolean;
             canEdit: boolean;
+            /** Format: int32 */
+            tooth?: number;
         };
         SupplyControllerUpdate: {
             name?: string;

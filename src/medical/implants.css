@@ -85,3 +85,18 @@
   .prosthesis-actions { grid-column: 2; }
 }
 .arch-prosthesis-open { justify-self: start; margin-top: 4px; }
+
+/* Зуб «под наблюдением» (ToothWatch.tsx): лупа в правом нижнем углу клетки, строка над картой и блок в карточке зуба */
+.tooth-watch-tag { position: absolute; bottom: 2px; right: 3px; font-size: .7rem; line-height: 1; pointer-events: none; }
+.tooth-watch-line { margin: 4px 0 8px; font-size: .92rem; }
+.tooth-watch-line .link { font-weight: 600; }
+.tooth-watch-line .overdue { color: var(--bad-ink, var(--danger)); }
+.tooth-watch-box {
+  display: grid; gap: 8px; margin: 10px 0; padding: 10px 12px; border-radius: var(--radius, 12px);
+  background: var(--sunken); border: 1px solid var(--line);
+}
+.tooth-watch-box p { margin: 0; }
+.tooth-watch-box > .btn { justify-self: start; }
+.tooth-watch-due { margin-left: 8px; color: var(--text-muted, var(--hint)); font-size: .9em; }
+.tooth-watch-due.overdue { color: var(--bad-ink, var(--danger)); font-weight: 600; }
+.tooth-watch-open { margin: 8px 0; }

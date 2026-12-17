@@ -29096,6 +29096,10 @@
           "appointmentId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "title" ]
@@ -29164,6 +29168,10 @@
           },
           "canEdit" : {
             "type" : "boolean"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "assigneeId", "assigneeName", "canEdit", "createdAt", "createdById", "createdByName", "id", "mine", "overdue", "status", "title" ]

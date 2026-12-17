@@ -20,6 +20,8 @@ import { TeethHistory } from './TeethHistory'
 import { useTeethHistory } from './teethHistory'
 import { BigToothPreview } from './BigTooth'
 import { ToothHistoryButton } from './ToothHistory'
+import { ToothWatch, WatchLine } from './ToothWatch'
+import { useToothWatches } from './toothWatchModel'
 import { SurfacePicker } from './SurfaceDiagram'
 import { MultiToothPanel } from './MultiTeeth'
 import { useLongPress } from './longPress'
@@ -241,6 +243,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   // Уголки клетки: план (из вкладки «План лечения») и «есть записи» — та же история, что под картой (один запрос на оба)
   const history = useTeethHistory(patientId)
   const withRecords = new Set((history.data ?? []).flatMap((v) => (v.teeth ?? []).map((t) => t.number)))
+  // Зубы «под наблюдением» — открытые задачи «пересмотреть зуб» (ToothWatch.tsx)
+  const watches = useToothWatches(patientId)
   // Зубы в плане нарисованы по лечению (planKinds): пломба, каналы, коронка, имплант, удаление — красным, сделанное с ✓.
   // Услуга из прайса уточняет вид работы (за канал, работа с каналами); ассистенту прайс не нужен — хватает названия этапа
   const services = useQuery({ queryKey: ['service-types'], queryFn: () => unwrap(api.GET('/api/service-types')), enabled: !readOnly, staleTime: 5 * 60_000 })
@@ -307,7 +311,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
     const w = work.get(n)
     const records = withRecords.has(n)
     const extra = [own.has(n) ? 'в этом приёме' : '', w?.plan.length ? 'по плану' : w?.done.length ? 'этап плана сделан' : '', records ? 'есть записи' : '',
-      t?.note ? 'есть заметка' : ''].filter(Boolean).join(', ')
+      t?.note ? 'есть заметка' : '', watches.has(n) ? 'под наблюдением' : ''].filter(Boolean).join(', ')
     return { t, state, label, w, records, extra, p, pontic }
   }
   const archInfo = (n: number): ArchInfo => {
@@ -354,6 +358,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         {t?.note && <span aria-hidden="true" className="tooth-dot">•</span>}
         {tag && <span aria-hidden="true" className="tooth-implant-tag">{tag}</span>}
         {pontic && <span aria-hidden="true" className="tooth-pontic-tag">П</span>}
+        {watches.has(n) && <span aria-hidden="true" className="tooth-watch-tag">🔍</span>}
       </button>
     )
   }
@@ -369,6 +374,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
           aria-label="На весь экран" title="На весь экран — показать пациенту">⛶</button>
       </div>
       {visit && <VisitLine appointment={visit.appointment} marks={marks.teeth.data} onTooth={only} />}
+      <WatchLine watches={watches} onTooth={only} />
       <DentitionSwitch value={dentition} saved={saved} birthDate={patient.birthDate} onChange={changeDentition}
         disabled={saveDentition.isPending} />
       {saveDentition.error && <p className="error" role="alert">{saveDentition.error.message}</p>}
@@ -429,6 +435,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
               look={{ state: byNumber.get(open)?.state, surfaces: byNumber.get(open)?.surfaces, endo: byNumber.get(open)?.endo, canals: byNumber.get(open)?.canals }} />
             <h3>Зуб {open}</h3>
           </div>
+          <ToothWatch patientId={patientId} number={open} />
           <ToothHistoryButton patientId={patientId} number={open} phone={contactPhone(patient)} />
         </div>
       )}
@@ -610,6 +617,7 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], planWork, 
           onClick={() => (changed ? save.mutate(undefined, { onSuccess: (fresh) => { onSaved(fresh); onPlan() } }) : onPlan())}>В план лечения</button>
         <button type="button" className="btn" onClick={onCancel}>Отмена</button>
       </div>
+      <ToothWatch patientId={patientId} number={number} />
       <ToothHistoryButton patientId={patientId} number={number} phone={phone} />
     </form>
   )
