@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { HANDOFF_REASON_TEXT } from '../patients/handoffReasons'
 
 type Reply = Schemas['BotTrialReply']
 type Turn = { question: string; reply: Reply }
@@ -45,7 +46,7 @@ export function BotTrial() {
           {turns.map((t, i) => (
             <div key={i} className="bot-trial-turn">
               <p className="msg-bubble bot-trial-question">{t.question}</p>
-              <p className="hint small">{t.reply.source ? SOURCE[t.reply.source] : ''}{t.reply.handOff && t.reply.source !== 'HANDOFF' ? ' · и передал бы администратору' : ''}</p>
+              <p className="hint small">{t.reply.source ? SOURCE[t.reply.source] : ''}{t.reply.handOff && t.reply.source !== 'HANDOFF' ? ' · и передал бы администратору' : ''}{t.reply.handOff && t.reply.reason ? `: ${HANDOFF_REASON_TEXT[t.reply.reason]}` : ''}</p>
               {t.reply.text ? <p className="msg-bubble">{t.reply.text}</p>
                 : <p className="msg-bubble">Передал администратору — ответим здесь в рабочее время 🙏</p>}
             </div>
