@@ -1,6 +1,6 @@
 import { ALL_FDI } from '../atlas/fdi'
 import type { JawPaint } from '../atlas/engine/realJawScene'
-import { toothAt, type Dentition } from '../medical/dentition'
+import { isPrimaryTooth, toothAt, type Dentition } from '../medical/dentition'
 import type { ToothEndo, ToothState } from '../medical/toothStates'
 
 /**
@@ -116,6 +116,8 @@ export interface JawSlot {
   look: JawLook
   /** Каналы лечили — видно красные каналы этого зуба и без режима «Корни». */
   canals: boolean
+  /** На месте молочный зуб (51–85): на 3D он меньше, на местах 4–5 — молочный моляр (форма «шестёрки»). */
+  primary: boolean
 }
 
 /** Вид зуба по состоянию карты; «под наблюдением» — только у здорового (у кариеса важнее кариес). */
@@ -135,7 +137,7 @@ export function lookOf(state: ToothState | null | undefined, endo: ToothEndo | n
 
 /**
  * 32 места челюсти → зуб и вид. Сменный и молочный прикус — как на карте (`toothAt`): молочный зуб стоит на месте
- * постоянного (модель одна, постоянных размеров — на 3D это видно только по цвету).
+ * постоянного, на 3D — уменьшенный постоянный аналог (`primary`, см. primaryShape в atlas/geometry/realJaw.ts).
  */
 export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, watched: ReadonlySet<number> = new Set()): Map<number, JawSlot> {
   const byNumber = new Map(teeth.map((t) => [t.number, t]))
@@ -143,11 +145,11 @@ export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, 
   const out = new Map<number, JawSlot>()
   for (const slot of ALL_FDI) {
     const number = toothAt(slot, dentition, charted)
-    if (number == null) { out.set(slot, { number: null, look: 'missing', canals: false }); continue }
+    if (number == null) { out.set(slot, { number: null, look: 'missing', canals: false, primary: false }); continue }
     const t = byNumber.get(number)
     const look = lookOf(t?.state, t?.endo, watched.has(number))
     const canals = Boolean(t?.endo && t.endo !== 'NONE') && look !== 'missing' && look !== 'implant'
-    out.set(slot, { number, look, canals })
+    out.set(slot, { number, look, canals, primary: isPrimaryTooth(number) })
   }
   return out
 }
@@ -156,6 +158,7 @@ export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, 
 export function jawPaint(slots: ReadonlyMap<number, JawSlot>, layer: JawLayer = 'all'): Map<number, JawPaint> {
   return new Map([...slots].map(([slot, s]) => {
     const paint: JawPaint = { ...JAW_PAINT[s.look], canals: s.canals }
+    if (s.primary) paint.primary = true
     if (layer !== 'all' && s.look !== 'missing' && !inLayer(s, layer)) paint.faded = true
     return [slot, paint]
   }))
