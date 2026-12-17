@@ -56,6 +56,8 @@ export const server = setupServer(
   http.get('*/web/concern', () => HttpResponse.json({ ai: false } satisfies Schemas['ConcernControllerInfo'])),
   http.get('*/web/links', () => HttpResponse.json({} satisfies Schemas['LinksControllerLinks'])),
   http.get('*/web/prices/clinic/:code', () => HttpResponse.json([] satisfies Schemas['TreatmentEstimate'][])),
+  // «Сертификаты и награды» (V471): по умолчанию пусто
+  http.get('*/api/clinic/awards', () => HttpResponse.json([] satisfies Schemas['ClinicAwardsAward'][])),
   // Склад не пустой: на пустом «Расходы на склад» и «Заказ» спрятаны (layout/nav.ts); пустой склад тест задаёт сам
   http.get('*/api/supplies', () => HttpResponse.json([
     { id: 900, name: 'Перчатки', unit: 'пар', quantity: 100, minQuantity: 10, low: false },
