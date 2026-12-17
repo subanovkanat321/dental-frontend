@@ -83,7 +83,13 @@ test('«Вопросы»: бейдж, список, черновик ИИ пра
   expect(await findSub('Вопросы: 1 без ответа')).toBeInTheDocument()
 
   await userEvent.click(screen.getByRole('tab', { name: 'Отвеченные' }))
-  expect(await screen.findByRole('list', { name: 'Вопросы пациентов' })).toHaveTextContent('Айгуль Т.')
+  const done = await screen.findByRole('list', { name: 'Вопросы пациентов' })
+  expect(done).toHaveTextContent('Айгуль Т.')
+  // Метка «ответил ИИ / сотрудник»: ответ человека — «ответил сотрудник» в списке и в вопросе
+  expect(done).toHaveTextContent('ответил сотрудник')
+  await userEvent.click(within(done).getByRole('button', { name: 'Айгуль Т.' }))
+  const answered = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
+  expect(await within(answered).findByRole('region', { name: 'Ответ' })).toHaveTextContent('👤 Ответил сотрудник')
 })
 
 test('без ИИ — «📝 Черновик по шаблону» с тихой пометкой; «Закрыть без ответа» переспрашивает', async () => {
