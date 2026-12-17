@@ -213,3 +213,12 @@ test('телефон: лупа в шапке открывает поиск во 
   await waitFor(() => expect(window.location.hash).toBe('#/patients/all'))
   expect(await screen.findByRole('form', { name: /пациент/i })).toBeInTheDocument()
 })
+
+test('новое за декабрь находится поиском — через руководство: повтор записей, проверка карт, голос, звук', () => {
+  const titles = (q: string) => search(indexOf(admin), q).slice(0, 3).map((r) => r.item.title)
+  expect(titles('повторить запись')).toContain('Повторить запись: курс и ортодонтия по графику')
+  expect(titles('проверка карт')).toContain('Проверка карт и потенциал лечения')
+  expect(titles('голосом')).toContain('Tish AI: готовые вопросы и голос')
+  expect(titles('звук уведомлений')).toContain('Звук уведомлений')
+  expect(titles('каждую неделю')).toContain('Повторить запись: курс и ортодонтия по графику')
+})
