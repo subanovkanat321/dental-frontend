@@ -2324,6 +2324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/bot-handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["handoff"];
+        put: operations["saveHandoff"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/bot-ai": {
         parameters: {
             query?: never;
@@ -11860,6 +11876,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bot-ai/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/birthdays/today": {
         parameters: {
             query?: never;
@@ -12315,7 +12347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_8"];
+        get: operations["report_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12363,7 +12395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["report_9"];
+        get: operations["report_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15733,6 +15765,23 @@ export interface components {
             welcomeSom?: number;
             groupRules?: components["schemas"]["CashbackGroupRule"][];
         };
+        AiAdminControllerHandoffChange: {
+            reasons?: ("HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER")[];
+            /** Format: int32 */
+            childAge?: number;
+        };
+        HandoffsItem: {
+            /** @enum {string} */
+            id: "HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER";
+            label: string;
+            on: boolean;
+            locked: boolean;
+        };
+        HandoffsView: {
+            reasons: components["schemas"]["HandoffsItem"][];
+            /** Format: int32 */
+            childAge: number;
+        };
         BirthdaysSettings: {
             autoGreet: boolean;
             /** Format: int32 */
@@ -17911,6 +17960,8 @@ export interface components {
             /** Format: int64 */
             waDoctorId?: number;
             waDoctorName?: string;
+            /** @enum {string} */
+            aiReason?: "HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER";
         };
         QuestionFilesFileRef: {
             /** Format: int64 */
@@ -18551,6 +18602,8 @@ export interface components {
             handOff: boolean;
             /** Format: int32 */
             left: number;
+            /** @enum {string} */
+            reason?: "HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER";
         };
         BirthdayControllerGreet: {
             /** @enum {string} */
@@ -22928,6 +22981,46 @@ export interface components {
             /** Format: int64 */
             memoId: number;
             memo?: string;
+        };
+        AiAdminReportByReason: {
+            /** @enum {string} */
+            reason?: "HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER";
+            label: string;
+            /** Format: int32 */
+            count: number;
+        };
+        AiAdminReportView: {
+            month: string;
+            botOn: boolean;
+            /** Format: int32 */
+            conversations: number;
+            /** Format: int32 */
+            closedByAi: number;
+            /** Format: int32 */
+            handedOff: number;
+            /** Format: int32 */
+            answers: number;
+            /** Format: int32 */
+            templateAnswers: number;
+            /** Format: int32 */
+            booked: number;
+            /** Format: int32 */
+            rescheduled: number;
+            /** Format: int32 */
+            cancelled: number;
+            /** Format: int32 */
+            handoffs: number;
+            reasons: components["schemas"]["AiAdminReportByReason"][];
+            /** Format: int32 */
+            offHours: number;
+            /** Format: int32 */
+            weekend: number;
+            /** Format: int32 */
+            savedMinutes: number;
+            /** Format: int32 */
+            answerMinutes: number;
+            /** Format: int32 */
+            actionMinutes: number;
         };
         BirthdaysRow: {
             patient: components["schemas"]["PatientView"];
@@ -28887,6 +28980,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VisitReportControllerAiSetting"];
+                };
+            };
+        };
+    };
+    handoff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffsView"];
+                };
+            };
+        };
+    };
+    saveHandoff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiAdminControllerHandoffChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffsView"];
                 };
             };
         };
@@ -45329,6 +45466,28 @@ export interface operations {
             };
         };
     };
+    report_8: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiAdminReportView"];
+                };
+            };
+        };
+    };
     today: {
         parameters: {
             query?: never;
@@ -45973,7 +46132,7 @@ export interface operations {
             };
         };
     };
-    report_8: {
+    report_9: {
         parameters: {
             query: {
                 from: string;
@@ -46041,7 +46200,7 @@ export interface operations {
             };
         };
     };
-    report_9: {
+    report_10: {
         parameters: {
             query?: {
                 month?: string;

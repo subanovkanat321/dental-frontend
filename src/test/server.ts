@@ -23,6 +23,28 @@ export const REFERRAL_OFF: Schemas['PatientReferralsSettingsView'] = {
  * Фальшивый бэкенд для тестов: обработчики добавляет каждый тест (server.use). Здесь — только
  * фоновые запросы полосы «Сегодня» (склад, выручка, касса) и карточки приёма (материалы, услуги): пусто, если тест не задал своё.
  */
+/** «Когда звать человека» по умолчанию (V459): обязательные — всегда, галочки выключены. */
+export const HANDOFF_DEFAULT: Schemas['HandoffsView'] = {
+  childAge: 6,
+  reasons: [
+    { id: 'MEDICAL', label: 'медицинский вопрос', on: true, locked: true },
+    { id: 'SYMPTOMS', label: 'острая боль, отёк или травма', on: true, locked: true },
+    { id: 'COMPLAINT', label: 'жалоба или недовольство', on: true, locked: true },
+    { id: 'PAYMENT', label: 'оплата, долг, возврат или документы', on: true, locked: true },
+    { id: 'HUMAN', label: 'попросил человека', on: true, locked: true },
+    { id: 'DISCOUNT', label: 'просит скидку или торгуется', on: false, locked: false },
+    { id: 'CHILD', label: 'ребёнок младше 6 лет', on: false, locked: false },
+    { id: 'COMPLEX_PRICE', label: 'цена имплантации, брекетов или протезов', on: false, locked: false },
+    { id: 'DOCTOR', label: 'просит позвать врача', on: false, locked: false },
+  ],
+}
+
+/** Отчёт «ИИ-админ окупился» без данных. */
+export const AI_REPORT_EMPTY: Schemas['AiAdminReportView'] = {
+  month: '2026-12', botOn: false, conversations: 0, closedByAi: 0, handedOff: 0, answers: 0, templateAnswers: 0, booked: 0,
+  rescheduled: 0, cancelled: 0, handoffs: 0, reasons: [], offHours: 0, weekend: 0, savedMinutes: 0, answerMinutes: 3, actionMinutes: 5,
+}
+
 export const server = setupServer(
   // Отчёты об ошибках приложения (lib/clientErrors): сервер всегда отвечает 204
   http.post('*/web/client-error', () => new HttpResponse(null, { status: 204 })),
@@ -307,6 +329,8 @@ export const server = setupServer(
   http.get('*/api/huddle', ({ request }) => HttpResponse.json({ date: new URL(request.url).searchParams.get('date') ?? '2026-01-01', visits: [], patients: 0, withDebt: 0, debtSom: 0, withPlan: 0, planLeftSom: 0 } satisfies Schemas['HuddleDay'])),
   // «Потенциал лечения» в «Аналитике»: по умолчанию живых планов нет — плитки нет
   http.get('*/api/plans/potential', () => HttpResponse.json({ all: { count: 0, leftSom: 0 }, notBooked: { count: 0, leftSom: 0 }, proposed: { count: 0, leftSom: 0 }, agreed: { count: 0, leftSom: 0 }, inProgress: { count: 0, leftSom: 0 }, call: [] } satisfies Schemas['PlanStatesPotential'])),
+  http.get('*/api/clinic/bot-handoff', () => HttpResponse.json(HANDOFF_DEFAULT)),
+  http.get('*/api/bot-ai/report', () => HttpResponse.json({ ...AI_REPORT_EMPTY, month: new Date().toISOString().slice(0, 7) })),
   http.get('*/api/patient-questions/week', () => HttpResponse.json({ asked: 0, aiAnswered: 0, aiBooked: 0, night: 0, notBooked: 0, slow: 0, lost: [] } satisfies Schemas['PatientQuestionsWeek'])),
   // Кресла (V185): по умолчанию у клиники их нет — значков и штриховки «кресло занято» нет
   http.get('*/api/chairs', () => HttpResponse.json([] satisfies Schemas['ChairOverview'][])),

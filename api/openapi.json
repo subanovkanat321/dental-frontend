@@ -6544,6 +6544,50 @@
         }
       }
     },
+    "/api/clinic/bot-handoff" : {
+      "get" : {
+        "tags" : [ "ai-admin-controller" ],
+        "operationId" : "handoff",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoffsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "ai-admin-controller" ],
+        "operationId" : "saveHandoff",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AiAdminControllerHandoffChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoffsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/bot-ai" : {
       "get" : {
         "tags" : [ "visit-report-controller" ],
@@ -27329,6 +27373,32 @@
         }
       }
     },
+    "/api/bot-ai/report" : {
+      "get" : {
+        "tags" : [ "ai-admin-controller" ],
+        "operationId" : "report_8",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiAdminReportView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/birthdays/today" : {
       "get" : {
         "tags" : [ "birthday-controller" ],
@@ -28238,7 +28308,7 @@
     "/api/appointments/promo-codes" : {
       "get" : {
         "tags" : [ "promo-report-controller" ],
-        "operationId" : "report_8",
+        "operationId" : "report_9",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -28342,7 +28412,7 @@
     "/api/appointments/from-tish" : {
       "get" : {
         "tags" : [ "tish-report-controller" ],
-        "operationId" : "report_9",
+        "operationId" : "report_10",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -36477,6 +36547,54 @@
         },
         "required" : [ "earnPercent", "enabled", "spendPercent" ]
       },
+      "AiAdminControllerHandoffChange" : {
+        "properties" : {
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "HUMAN", "SYMPTOMS", "MEDICAL", "COMPLAINT", "PAYMENT", "DISCOUNT", "CHILD", "COMPLEX_PRICE", "DOCTOR", "NO_DATA", "LIMIT", "OTHER" ]
+            }
+          },
+          "childAge" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HandoffsItem" : {
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "enum" : [ "HUMAN", "SYMPTOMS", "MEDICAL", "COMPLAINT", "PAYMENT", "DISCOUNT", "CHILD", "COMPLEX_PRICE", "DOCTOR", "NO_DATA", "LIMIT", "OTHER" ]
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "on" : {
+            "type" : "boolean"
+          },
+          "locked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "label", "locked", "on" ]
+      },
+      "HandoffsView" : {
+        "properties" : {
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HandoffsItem"
+            }
+          },
+          "childAge" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "childAge", "reasons" ]
+      },
       "BirthdaysSettings" : {
         "properties" : {
           "autoGreet" : {
@@ -41906,6 +42024,10 @@
           },
           "waDoctorName" : {
             "type" : "string"
+          },
+          "aiReason" : {
+            "type" : "string",
+            "enum" : [ "HUMAN", "SYMPTOMS", "MEDICAL", "COMPLAINT", "PAYMENT", "DISCOUNT", "CHILD", "COMPLEX_PRICE", "DOCTOR", "NO_DATA", "LIMIT", "OTHER" ]
           }
         },
         "required" : [ "channel", "files", "id" ]
@@ -43490,6 +43612,10 @@
           "left" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "HUMAN", "SYMPTOMS", "MEDICAL", "COMPLAINT", "PAYMENT", "DISCOUNT", "CHILD", "COMPLEX_PRICE", "DOCTOR", "NO_DATA", "LIMIT", "OTHER" ]
           }
         },
         "required" : [ "handOff", "left" ]
@@ -54720,6 +54846,95 @@
           }
         },
         "required" : [ "memoId", "serviceId" ]
+      },
+      "AiAdminReportByReason" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "HUMAN", "SYMPTOMS", "MEDICAL", "COMPLAINT", "PAYMENT", "DISCOUNT", "CHILD", "COMPLEX_PRICE", "DOCTOR", "NO_DATA", "LIMIT", "OTHER" ]
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count", "label" ]
+      },
+      "AiAdminReportView" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "botOn" : {
+            "type" : "boolean"
+          },
+          "conversations" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "closedByAi" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "handedOff" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "answers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "templateAnswers" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "booked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rescheduled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cancelled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "handoffs" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AiAdminReportByReason"
+            }
+          },
+          "offHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weekend" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "savedMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "answerMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "actionMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "actionMinutes", "answerMinutes", "answers", "booked", "botOn", "cancelled", "closedByAi", "conversations", "handedOff", "handoffs", "month", "offHours", "reasons", "rescheduled", "savedMinutes", "templateAnswers", "weekend" ]
       },
       "BirthdaysRow" : {
         "properties" : {

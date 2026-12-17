@@ -14,6 +14,7 @@ import { HeadTools, SubHelp } from '../layout/PageHead'
 import { CalmRow } from './CalmList'
 import { isLate, QUESTION_LATE_MS } from '../lib/late'
 import { plural } from '../lib/plural'
+import { HANDOFF_REASON_TEXT } from './handoffReasons'
 
 type Question = Schemas['PatientQuestionsQuestionView']
 
@@ -317,7 +318,9 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
           {(q.aiOutcome === 'ESCALATED' || q.aiOutcome === 'HANDOFF') && (
             <section aria-label="Передано сотрудникам">
               <p className="notice tone-wait">
-                {q.aiOutcome === 'HANDOFF' ? 'Передано сотрудникам: пациент попросил человека, бот без ИИ не узнал вопрос или на сегодня ответил уже много раз.' : 'Передано сотрудникам: ИИ не стал отвечать сам (медицинский вопрос, жалоба или не уверен).'}
+                {/* Причина передачи (V459) — у вопросов после 17.12.2026; у старых — общая фраза, как раньше */}
+                {q.aiReason ? `Передано сотрудникам: ${HANDOFF_REASON_TEXT[q.aiReason]}.`
+                  : q.aiOutcome === 'HANDOFF' ? 'Передано сотрудникам: пациент попросил человека, бот без ИИ не узнал вопрос или на сегодня ответил уже много раз.' : 'Передано сотрудникам: ИИ не стал отвечать сам (медицинский вопрос, жалоба или не уверен).'}
               </p>
               {q.aiAnswer && (
                 <>
