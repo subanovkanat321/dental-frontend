@@ -3156,6 +3156,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/login/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["passkeyLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/login/passkey/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["passkeyLoginOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/invite": {
         parameters: {
             query?: never;
@@ -5220,6 +5252,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/documents/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/documents/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pdf_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/debt-reminder": {
         parameters: {
             query?: never;
@@ -6132,6 +6196,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["passkeys"];
+        put?: never;
+        post: operations["addPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/passkeys/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["passkeyOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -7021,7 +7117,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_6"];
+        post: operations["save_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10244,6 +10340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/contract": {
         parameters: {
             query?: never;
@@ -11092,6 +11204,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab-orders/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pdf_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab-orders/visits": {
         parameters: {
             query?: never;
@@ -11803,7 +11931,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf_1"];
+        get: operations["pdf_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12043,7 +12171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["options"];
+        get: operations["options_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12687,6 +12815,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["cancelInvite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deletePasskey"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16494,6 +16638,14 @@ export interface components {
             /** @enum {string} */
             state: "done";
         };
+        PasskeyControllerLoginRequest: {
+            requestId?: string;
+            credential?: string;
+        };
+        PasskeyControllerStarted: {
+            requestId: string;
+            options: string;
+        };
         InviteControllerTokenRequest: {
             token?: string;
         };
@@ -17534,6 +17686,11 @@ export interface components {
         FileLinkControllerMany: {
             fileIds: number[];
         };
+        DocumentPacksRequest: {
+            /** Format: int64 */
+            appointmentId?: number;
+            parts?: ("CONTRACT" | "PLAN" | "ACT" | "RECEIPT" | "AFTERCARE")[];
+        };
         DebtReminderControllerRemind: {
             /** @enum {string} */
             channel: "TELEGRAM" | "WHATSAPP";
@@ -18010,6 +18167,21 @@ export interface components {
         };
         PasswordControllerSetupToken: {
             setupToken?: string;
+        };
+        PasskeyControllerNewKey: {
+            requestId?: string;
+            credential?: string;
+            name?: string;
+        };
+        PasskeyControllerKeyView: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+            synced: boolean;
         };
         BellControllerUnreadView: {
             /** Format: int32 */
@@ -19563,6 +19735,7 @@ export interface components {
             telegramCode: boolean;
             telegramLogin: boolean;
             mailCode: boolean;
+            passkeyLogin: boolean;
         };
         ConcernControllerInfo: {
             ai: boolean;
@@ -21488,6 +21661,17 @@ export interface components {
             /** @enum {string} */
             reason: "PHONE" | "NAME_BIRTH" | "NAME" | "SITE";
         };
+        DocumentPacksOption: {
+            /** @enum {string} */
+            part: "CONTRACT" | "PLAN" | "ACT" | "RECEIPT" | "AFTERCARE";
+            available: boolean;
+            note?: string;
+        };
+        DocumentPacksOptions: {
+            /** Format: int64 */
+            appointmentId?: number;
+            parts: components["schemas"]["DocumentPacksOption"][];
+        };
         DebtRemindersDraft: {
             text?: string;
             /** Format: int32 */
@@ -22135,6 +22319,10 @@ export interface components {
             secondsLeft: number;
             /** Format: int64 */
             resendSeconds: number;
+        };
+        PasskeyControllerKeys: {
+            enabled: boolean;
+            keys: components["schemas"]["PasskeyControllerKeyView"][];
         };
         BellControllerNotificationView: {
             /** Format: int64 */
@@ -30589,6 +30777,50 @@ export interface operations {
             };
         };
     };
+    passkeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyControllerLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    passkeyLoginOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyControllerStarted"];
+                };
+            };
+        };
+    };
     view_5: {
         parameters: {
             query?: never;
@@ -34674,6 +34906,58 @@ export interface operations {
             };
         };
     };
+    save_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentPacksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientFilesView"];
+                };
+            };
+        };
+    };
+    pdf_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentPacksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     draft_1: {
         parameters: {
             query?: never;
@@ -36331,6 +36615,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    passkeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyControllerKeys"];
+                };
+            };
+        };
+    };
+    addPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyControllerNewKey"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyControllerKeyView"];
+                };
+            };
+        };
+    };
+    passkeyOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyControllerStarted"];
+                };
             };
         };
     };
@@ -38034,7 +38382,7 @@ export interface operations {
             };
         };
     };
-    save_6: {
+    save_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -43129,6 +43477,30 @@ export interface operations {
             };
         };
     };
+    options: {
+        parameters: {
+            query?: {
+                appointmentId?: number;
+            };
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPacksOptions"];
+                };
+            };
+        };
+    };
     get_19: {
         parameters: {
             query?: {
@@ -44308,6 +44680,28 @@ export interface operations {
             };
         };
     };
+    pdf_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     visits: {
         parameters: {
             query: {
@@ -45249,7 +45643,7 @@ export interface operations {
             };
         };
     };
-    pdf_1: {
+    pdf_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -45597,7 +45991,7 @@ export interface operations {
             };
         };
     };
-    options: {
+    options_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -46501,6 +46895,26 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deletePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

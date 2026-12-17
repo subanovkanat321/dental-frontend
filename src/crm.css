@@ -1349,6 +1349,15 @@ button.timesheet-day:hover { border-color: var(--accent); }
 .login-qr-plate svg { display: block; width: 100%; height: 100%; }
 .login-qr-empty { display: grid; place-items: center; width: 100%; height: 100%; color: #4C6268; font-size: .9rem; text-align: center; }
 .login-qr .hint.small { max-width: 300px; margin: 0; }
+/* «Войти по отпечатку / Face ID» (passkey): вторая кнопка под Telegram, во всю ширину формы */
+.passkey-login { width: 100%; max-width: 360px; justify-self: center; display: grid; gap: 6px; }
+.passkey-login .passkey-btn { width: 100%; justify-content: center; gap: 8px; }
+.passkey-login .error { margin: 0; text-align: left; }
+/* «Мой профиль» → ключи входа: строка ключа — имя и даты слева, «Удалить» справа */
+.passkey-keys { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.passkey-keys li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--separator); }
+.passkey-keys li:last-child { border-bottom: 0; }
+.passkey-keys .hint { margin: 2px 0 0; }
 .login-or { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 360px; justify-self: center; margin: 6px 0 0; white-space: nowrap; color: var(--faint); font-size: .9rem; }
 .login-or::before, .login-or::after { content: ''; flex: 1; border-top: 1px solid var(--separator); }
 /* Вход по логину или номеру и паролю (без Telegram): форма в карточке входа — по ширине кнопки, слева направо */
@@ -1854,7 +1863,7 @@ button.ds-money:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(
     border-radius: 999px; background: var(--card); color: var(--text); font-weight: 600; text-decoration: none; }
   .staff-login .login-about:hover { border-color: var(--accent); }
   .staff-login .login-main { justify-items: center; padding: 48px 56px; }
-  .staff-login .login-main > :is(.phone-login, .telegram-login, .login-or) { width: 100%; max-width: 380px; }
+  .staff-login .login-main > :is(.phone-login, .telegram-login, .passkey-login, .login-or) { width: 100%; max-width: 380px; }
   /* Регистрация клиники (/start) — та же раскладка; форма справа — до 420px */
   .signup-page.staff-login .login-main > * { width: 100%; max-width: 420px; }
 }

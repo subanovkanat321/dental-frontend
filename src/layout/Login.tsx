@@ -8,6 +8,8 @@ import { isLoginPath } from '../lib/route'
 import { telegram } from '../lib/telegram'
 import { InstallHint } from '../pwa/InstallHint'
 import { PhoneLogin } from './PhoneLogin'
+import { PasskeyLogin } from './PasskeyLogin'
+import { passkeySupported } from '../lib/passkey'
 import { Loading } from './Loading'
 import { TelegramLogin } from './TelegramLogin'
 
@@ -42,7 +44,9 @@ function LoggedOutHint({ onClose }: { onClose: () => void }) {
  * ещё и QR-код; TelegramLogin). В Telegram (Mini App) вход сам, по initData, — кнопки там нет;</li>
  * <li>под ней — компактная форма «Логин или телефон» + «Пароль» + «Войти» и ссылка «Забыли пароль?» (PhoneLogin).</li>
  * </ol>
- * И всё: входа по SMS-коду, через Google и ссылки «Другие способы входа» больше нет (2026-11-27). «Забыли пароль?» — код
+ * Если сотрудник добавил ключ в «Мой профиль» — ещё кнопка «Войти по отпечатку / Face ID» (PasskeyLogin, 2026-12-17):
+ * только в браузере, который умеет passkey.
+ * Входа по SMS-коду, через Google и ссылки «Другие способы входа» больше нет (2026-11-27). «Забыли пароль?» — код
  * в Telegram или на почту. Регистрация клиники — на /start (Telegram или почта), здесь её нет.
  */
 export function Login() {
@@ -68,6 +72,8 @@ export function Login() {
   }
   const config = loginConfig(bot.data)
   const viaTelegram = !!config?.telegramLogin && !telegram()
+  // Вход по отпечатку / Face ID — дополнительный: сервер настроен и браузер умеет (не Telegram, не приложение из магазина)
+  const viaPasskey = !!config?.passkeyLogin && passkeySupported()
   // Праздничное слово под Тишкой — в те же даты, что новогодний узор; скрыл оформление у себя — и его нет
   const greeting = festiveHidden() ? null : newYearGreeting()
   return (
@@ -89,6 +95,7 @@ export function Login() {
           {viaTelegram && <TelegramLogin onDone={entered} onWaiting={onWaiting} />}
           {config && !tgWaiting && (
             <>
+              {viaPasskey && <PasskeyLogin onDone={entered} />}
               {viaTelegram && <p className="login-or"><span>или логин и пароль</span></p>}
               <PhoneLogin onDone={entered} telegram={config.telegramCode} password={config.passwordLogin}
                 mail={config.mailCode} secondary={viaTelegram} />

@@ -87,7 +87,7 @@ test('«Подтвердить через Telegram» в Mini App: Telegram от�
 test('«Подтвердить через Telegram» на сайте — ссылка на бота с кнопкой «Поделиться номером»', async () => {
   backend({ phoneOnly: false, telegram: true })
   server.use(http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot', passwordLogin: true, telegramCode: true,
-    telegramLogin: true, mailCode: false } satisfies Schemas['WebAuthControllerConfig'])))
+    telegramLogin: true, mailCode: false, passkeyLogin: false } satisfies Schemas['WebAuthControllerConfig'])))
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   const user = userEvent.setup()
   renderApp()
@@ -104,7 +104,7 @@ test('«Подтвердить через Telegram» на сайте — ссы�
 test('номер есть, с Telegram: «Взять номер из Telegram» и в «⋯» — «Убрать номер» (с подтверждением)', async () => {
   const { removed } = backend({ phone: '+996700000053', phoneOnly: false, telegram: true })
   server.use(http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot', passwordLogin: true, telegramCode: true,
-    telegramLogin: true, mailCode: false } satisfies Schemas['WebAuthControllerConfig'])))
+    telegramLogin: true, mailCode: false, passkeyLogin: false } satisfies Schemas['WebAuthControllerConfig'])))
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   const user = userEvent.setup()
   renderApp()
