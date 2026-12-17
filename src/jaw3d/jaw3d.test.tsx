@@ -11,12 +11,13 @@ import { JAW_PAINT, jawLayers, jawLegend, jawPaint, jawSlots, lookOf } from './m
 vi.mock('../atlas/webgl', () => ({ hasWebGL: () => true }))
 // Холст: вместо 3D — кнопки «нажать зуб на модели» (место челюсти)
 vi.mock('./JawViewer', () => ({
-  default: ({ onPick, label, paint }: { onPick: (slot: number) => void; label: string | null; paint: ReadonlyMap<number, { faded?: boolean }> }) => (
+  default: ({ onPick, label, paint }: { onPick: (slot: number) => void; label: { number: string; text: string } | null; paint: ReadonlyMap<number, { faded?: boolean; primary?: boolean }> }) => (
     <div>
       <span>бледных: {[...paint.values()].filter((p) => p.faded).length}</span>
+      <span>молочных: {[...paint.values()].filter((p) => p.primary).length}</span>
       <button type="button" onClick={() => onPick(36)}>модель: место 36</button>
       <button type="button" onClick={() => onPick(55 - 40)}>модель: место 15</button>
-      {label && <span>метка {label}</span>}
+      {label && <span>метка {label.number} · {label.text}</span>}
     </div>
   ),
 }))
@@ -41,9 +42,9 @@ test('32 места челюсти: цвет, спрятанный удалён�
     { number: 11, state: 'IMPLANT', endo: 'CANALS_FILLED' },
   ], 'PERMANENT', new Set([47]))
   expect(slots.size).toBe(32)
-  expect(slots.get(36)).toEqual({ number: 36, look: 'caries', canals: false })
+  expect(slots.get(36)).toEqual({ number: 36, look: 'caries', canals: false, primary: false })
   expect(slots.get(47)?.look).toBe('watch')
-  expect(slots.get(26)).toEqual({ number: 26, look: 'crown', canals: true })
+  expect(slots.get(26)).toEqual({ number: 26, look: 'crown', canals: true, primary: false })
   // У импланта каналов нет, даже если в карте остались
   expect(slots.get(11)?.canals).toBe(false)
   const paint = jawPaint(slots)
@@ -61,9 +62,35 @@ test('сменный прикус: молочный зуб стоит на ме�
   expect(mixed.get(15)).toMatchObject({ number: 55, look: 'caries' })
   expect(mixed.get(16)).toMatchObject({ number: 16, look: 'healthy' })
   const primary = jawSlots([], 'PRIMARY')
-  expect(primary.get(16)).toEqual({ number: null, look: 'missing', canals: false })
+  expect(primary.get(16)).toEqual({ number: null, look: 'missing', canals: false, primary: false })
   // Пустые места молочного прикуса — не «удалённые зубы» в легенде
   expect(jawLegend(primary)).toEqual([{ look: 'healthy', count: 20 }])
+})
+
+test('молочные зубы на 3D: в молочном прикусе 20 мест 51–85 меньше и моляры 6–8 спрятаны; в сменном — только выпавших ещё нет', () => {
+  const primary = jawSlots([{ number: 74, state: 'FILLING', endo: 'CANALS_FILLED' }], 'PRIMARY')
+  const kids = [...primary].filter(([, s]) => s.primary)
+  expect(kids.map(([, s]) => s.number).sort()).toEqual([
+    51, 52, 53, 54, 55, 61, 62, 63, 64, 65, 71, 72, 73, 74, 75, 81, 82, 83, 84, 85,
+  ])
+  // Место → номер: 54 на месте 14 (премоляра, который придёт на смену), 85 — на месте 45
+  expect(primary.get(14)?.number).toBe(54)
+  expect(primary.get(45)?.number).toBe(85)
+  expect(primary.get(34)).toEqual({ number: 74, look: 'treated', canals: true, primary: true })
+  const paint = jawPaint(primary)
+  expect([...paint.values()].filter((p) => p.primary)).toHaveLength(20)
+  expect([16, 17, 18, 26, 36, 46, 48].map((s) => paint.get(s)?.hidden)).toEqual([true, true, true, true, true, true, true])
+  expect(paint.get(34)).toMatchObject({ primary: true, canals: true })
+
+  // Сменный: 11 прорезался (отмечен на карте) — постоянный; 51 рядом с ним уже не рисуем; 61 ещё стоит — молочный
+  const mixed = jawSlots([{ number: 11, state: 'HEALTHY' }, { number: 51, state: 'MISSING' }, { number: 65, state: 'CARIES' }], 'MIXED')
+  expect(mixed.get(11)).toMatchObject({ number: 11, primary: false })
+  expect(mixed.get(21)).toMatchObject({ number: 61, primary: true })
+  expect(mixed.get(25)).toMatchObject({ number: 65, look: 'caries', primary: true })
+  expect(mixed.get(26)).toMatchObject({ number: 26, primary: false })
+  expect(jawPaint(mixed).get(11)?.primary).toBeUndefined()
+  // Постоянный прикус — ни одного молочного
+  expect([...jawPaint(jawSlots([], 'PERMANENT')).values()].some((p) => p.primary)).toBe(false)
 })
 
 const TEETH: Schemas['ToothView'][] = [
@@ -93,7 +120,7 @@ test('врач: окно «Зубы в 3D» — легенда с числом �
   expect(card).toHaveTextContent('Кариес (ОД)')
   expect(card).toHaveTextContent('Заметка: Тест: глубокая')
   expect(card).toHaveTextContent('Иванова')
-  expect(screen.getByText('метка 36')).toBeInTheDocument()
+  expect(screen.getByText('метка 36 · Кариес')).toBeInTheDocument()
   await user.click(within(card).getByRole('button', { name: 'Открыть на карте' }))
   expect(onTooth).toHaveBeenCalledWith(36)
 
@@ -101,6 +128,14 @@ test('врач: окно «Зубы в 3D» — легенда с числом �
   expect(screen.getByRole('button', { name: 'Корни и каналы' })).toHaveAttribute('aria-pressed', 'true')
   await user.click(screen.getByRole('button', { name: 'Закрыть' }))
   expect(onClose).toHaveBeenCalled()
+})
+
+test('ребёнок: модель получает 20 молочных зубов, у зуба — табличка «55 · Здоров»', async () => {
+  const user = userEvent.setup()
+  render(<PatientJaw3d teeth={[]} dentition="PRIMARY" watches={new Map()} onTooth={vi.fn()} onClose={vi.fn()} />)
+  expect(await screen.findByText('молочных: 20')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'модель: место 15' }))
+  expect(screen.getByText('метка 55 · Здоров')).toBeInTheDocument()
 })
 
 test('слои: «Проблемы», «Пломбы и коронки», «Каналы», «Импланты» — только те, что есть; остальные зубы бледные', () => {

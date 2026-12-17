@@ -7,14 +7,14 @@ import { realToothTip } from '../atlas/geometry/realJaw'
 /**
  * Холст «3D-карты зубов»: движок атласа сразу на виде «Челюсть» (настоящая анатомия), зубы покрашены по карте.
  * Ленивый чанк вместе с three.js — открывают через React.lazy (Jaw3dDialog). Нажали зуб — onPick(место 11–48);
- * над выбранным зубом — кружок с номером, едет за моделью. Не вышло (нет WebGL, модель не загрузилась) — onFail.
+ * над выбранным зубом — табличка «номер · что на нём» (2026-12-17), едет за моделью. Не вышло (нет WebGL, модель не загрузилась) — onFail.
  */
 export default function JawViewer({ paint, selected, label, roots, onPick, onFail, loadingText }: {
   paint: ReadonlyMap<number, JawPaint>
   /** Выбранное место челюсти (11–48) или null. */
   selected: number | null
-  /** Подпись кружка над выбранным зубом (номер зуба на этом месте — у молочного свой). */
-  label: string | null
+  /** Табличка над выбранным зубом: номер зуба на этом месте (у молочного свой), вид по карте и его цвет. */
+  label: { number: string; text: string; color: string } | null
   /** «Корни и каналы»: кость и зубы прозрачнее, видны все каналы и нерв. */
   roots: boolean
   onPick: (slot: number) => void
@@ -74,7 +74,11 @@ export default function JawViewer({ paint, selected, label, roots, onPick, onFai
     <div className="jaw3d-view">
       <canvas ref={canvas} className="jaw3d-canvas" role="img" aria-label="Челюсть в 3D, зубы цветом по карте" />
       <div className="jaw3d-pins" aria-hidden="true">
-        {selected != null && label && <span ref={pin} className="jaw3d-pin" hidden>{label}</span>}
+        {selected != null && label && (
+          <span ref={pin} className="jaw3d-pin" data-below={selected < 30 ? '' : undefined} hidden>
+            <b>{label.number}</b><i style={{ background: label.color }} />{label.text}
+          </span>
+        )}
       </div>
       {loading && <p className="jaw3d-loading" role="status">{loadingText}</p>}
     </div>

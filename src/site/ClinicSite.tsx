@@ -30,6 +30,7 @@ import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
 import { tidyRole } from './tidyRole'
+import { ClinicAwards } from './ClinicAwards'
 
 // Форма записи на сайте — отдельным чанком: страницу клиники открывают с телефона, а форма нужна не всем
 const WebBooking = lazy(() => import('./WebBooking'))
@@ -67,7 +68,7 @@ const TEXTS = {
     title: 'Стоматология', tagline: 'Запишитесь онлайн за минуту — бот напомнит о приёме 😊', book: 'Записаться онлайн', bookShort: 'Записаться',
     settingUp: '🛠 Клиника ещё настраивается — запись скоро.', toCatalog: 'Клиники Tish',
     back: 'Назад', map: 'Открыть в 2ГИС', doctors: 'Врачи', reviews: 'Отзывы', contacts: 'Как добраться', booking: 'Запись',
-    services: 'Услуги', sections: 'Разделы страницы', about: 'О клинике', photos: 'Фото', faq: 'Вопросы', methods: 'Методики и возраст пациентов',
+    services: 'Услуги', sections: 'Разделы страницы', about: 'О клинике', photos: 'Фото', awards: 'Сертификаты', faq: 'Вопросы', methods: 'Методики и возраст пациентов',
     waText: 'Здравствуйте! Хочу записаться на приём 🦷', whatsapp: 'Написать в WhatsApp', call: 'Позвонить',
     error: 'Не удалось загрузить страницу — обновите её через минуту.', loading: 'Загрузка…',
     profile: 'Профиль врача', bookDoctor: 'Записаться к врачу',
@@ -89,7 +90,7 @@ const TEXTS = {
     title: 'Стоматология', tagline: 'Бир мүнөттө онлайн жазылыңыз — бот кабыл алуу тууралуу эскертет 😊', book: 'Онлайн жазылуу', bookShort: 'Жазылуу',
     settingUp: '🛠 Клиника азыр даярдалып жатат — жазылуу жакында ачылат.', toCatalog: 'Tish клиникалары',
     back: 'Артка', map: '2ГИСте ачуу', doctors: 'Дарыгерлер', reviews: 'Пикирлер', contacts: 'Кантип жетүү', booking: 'Жазылуу',
-    services: 'Кызматтар', sections: 'Барактын бөлүмдөрү', about: 'Клиника жөнүндө', photos: 'Сүрөттөр', faq: 'Суроолор', methods: 'Ыкмалар жана бейтаптардын жашы',
+    services: 'Кызматтар', sections: 'Барактын бөлүмдөрү', about: 'Клиника жөнүндө', photos: 'Сүрөттөр', awards: 'Сертификаттар', faq: 'Суроолор', methods: 'Ыкмалар жана бейтаптардын жашы',
     waText: 'Саламатсызбы! Кабыл алууга жазылгым келет 🦷', whatsapp: 'WhatsApp’ка жазуу', call: 'Чалуу',
     error: 'Барак жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.', loading: 'Жүктөлүүдө…',
     profile: 'Дарыгердин профили', bookDoctor: 'Дарыгерге жазылуу',
@@ -111,7 +112,7 @@ const TEXTS = {
     title: 'Dental clinic', tagline: 'Book online in a minute — the bot will remind you of your visit 😊', book: 'Book online', bookShort: 'Book',
     settingUp: '🛠 The clinic is still setting up — booking opens soon.', toCatalog: 'Tish clinics',
     back: 'Back', map: 'Open in 2GIS', doctors: 'Dentists', reviews: 'Reviews', contacts: 'How to get there', booking: 'Booking',
-    services: 'Services', sections: 'Page sections', about: 'About', photos: 'Photos', faq: 'Questions', methods: 'Methods and patient ages',
+    services: 'Services', sections: 'Page sections', about: 'About', photos: 'Photos', awards: 'Certificates', faq: 'Questions', methods: 'Methods and patient ages',
     // Сообщение в WhatsApp читает администратор клиники — по-русски
     waText: 'Здравствуйте! Хочу записаться на приём 🦷', whatsapp: 'Message on WhatsApp', call: 'Call',
     error: 'Couldn’t load the page — please refresh in a minute.', loading: 'Loading…',
@@ -227,6 +228,8 @@ export function ClinicSite() {
     [d.services.length > 0, 'ceny', t.prices],
     // Галерея есть всегда: свои фото или фото-примеры (lib/samplePhotos)
     [true, 'foto', t.photos],
+    // «Сертификаты и награды» (V471) — только если клиника показала хоть один
+    [(d.awards?.length ?? 0) > 0, 'nagrady', t.awards],
     [(d.reviews?.length ?? 0) > 0, 'otzyvy', t.reviews],
     [texts.faq.length > 0, 'voprosy', t.faq],
     [true, 'kontakty', t.contacts],
@@ -358,6 +361,7 @@ export function ClinicSite() {
       <ClinicWorks d={d} lang={lang} id="do-i-posle" />
       <ClinicPrices page={d} code={code} lang={lang} id="ceny" onBook={online ? book : null} />
       <ClinicGallery d={d} lang={lang} id="foto" />
+      <ClinicAwards d={d} lang={lang} id="nagrady" />
       <ClinicReviews reviews={d.reviews} rating={d.rating} lang={lang} id="otzyvy" />
       <ClinicFaq d={d} lang={lang} id="voprosy" />
       <ClinicContacts d={d} lang={lang} id="kontakty" onBook={online ? book : null} />

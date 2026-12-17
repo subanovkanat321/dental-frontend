@@ -11,6 +11,7 @@ import { useMe } from '../api/me'
 import { openClinic } from '../lib/route'
 import { channelLink } from '../lib/channels'
 import { QrBlock } from './BookingLinks'
+import { ClinicAwardsEditor } from './ClinicAwardsEditor'
 import './clinicSite.css'
 
 type Profile = Schemas['ClinicProfile']
@@ -51,6 +52,7 @@ export function ClinicSiteSettings({ canEdit, page, code }: { canEdit: boolean; 
         : <ProfileForm key={`${profile.data.audience ?? 'MIXED'}:${standard?.slogan ?? ''}`} saved={profile.data} standard={standard} canEdit={canEdit} page={page} />}
       <ClinicLogo canEdit={canEdit} />
       <ClinicPhotos canEdit={canEdit} />
+      <ClinicAwardsEditor canEdit={canEdit} doctors={d?.doctors ?? []} />
     </>
   )
 }

@@ -22,7 +22,7 @@ const DOCTOR: DoctorPage = {
   education: 'КГМА, 2011\nКурс по брекетам, 2019', services: [{ name: 'Консультация ортодонта', durationMinutes: 30, priceSom: 800 }],
   rating: { average: 4.9, count: 12 }, reviews: [{ author: 'Айгуль Т.', rating: 5, text: 'Спасибо!', visitedOn: '2026-11-20', doctorName: 'Бермет Касымова' }],
   clinicName: 'Улыбка', clinicUrl: '/c/abc123', address: 'Киевская 95', city: 'Бишкек', bookingUrl: '/c/abc123/d/7#book',
-  clinicListed: true, pageUrl: '/c/abc123/d/7', works: [],
+  clinicListed: true, pageUrl: '/c/abc123/d/7', works: [], awards: [],
 }
 
 test('адрес врача и врач из ссылки записи', () => {

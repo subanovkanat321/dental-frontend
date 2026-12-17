@@ -224,3 +224,36 @@ test('лист плана со скидкой этапа (V257): зачёркн�
   expect(sheet).toHaveTextContent(/Сумма по плану: 12\s000 сом · скидка −800 сом/)
   expect(sheet).toHaveTextContent(/Итого со скидкой: 11\s200 сом/)
 })
+
+test('одинаковые зубы — одной карточкой: «Зубы 11, 15, 16, 26, 36», цена × 5; другой набор услуг или этап — отдельно', async () => {
+  backend(me, true)
+  const caries = [36, 11, 26, 15, 16].map((tooth, i) => ({ id: 10 + i, tooth, title: 'Лечение кариеса', priceSom: 4000, stage: 1 }))
+  server.use(
+    http.get('*/api/patients/2/teeth', () => HttpResponse.json([11, 15, 16, 24, 26, 36, 46].map((number) => ({ number, state: 'CARIES' })) satisfies Schemas['ToothView'][])),
+    http.get('*/api/patients/2/plan', () => HttpResponse.json([
+      ...caries,
+      { id: 20, tooth: 24, title: 'Лечение кариеса', priceSom: 4000, stage: 1 },
+      { id: 21, tooth: 24, title: 'Лечение каналов', priceSom: 9000, stage: 1, canals: 2 },
+      { id: 22, tooth: 46, title: 'Лечение кариеса', priceSom: 4000, stage: 2 },
+    ] satisfies Schemas['TreatmentStepView'][])),
+  )
+  await openMedical()
+  await userEvent.click(await screen.findByRole('button', { name: 'Печать: план лечения' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: План лечения' })
+  const cards = within(sheet).getByRole('region', { name: 'Что сделаем с каждым зубом' })
+  await waitForSlow(() => expect(cards).toHaveTextContent('Зубы 11, 15, 16, 26, 36 — 5 зубов, одинаковое лечение'))
+  const all = within(cards).getAllByRole('article')
+  expect(all).toHaveLength(3)
+  const [group, t24, t46] = all as [HTMLElement, HTMLElement, HTMLElement]
+  expect(group).toHaveTextContent(/Лечение кариеса · этап 14\s000 сом × 5 = 20\s000 сом/)
+  expect(within(group).getAllByRole('listitem').filter((li) => li.textContent === 'Уберём кариес и очистим зуб')).toHaveLength(1)
+  expect(group).not.toHaveTextContent('центральный резец')
+  expect(t24).toHaveTextContent('Зуб 24 — первый премоляр')
+  expect(t24).toHaveTextContent(/По зубу: 13\s000 сом/)
+  expect(t46).toHaveTextContent('Зуб 46')
+  // Итог плана не изменился
+  expect(sheet).toHaveTextContent(/7 зубов · 2 этапа · 8 процедур · итого 37\s000 сом/)
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Кыргызча' }))
+  const ky = within(sheet).getByRole('region', { name: 'Ар бир тиш менен эмне кылабыз' })
+  expect(ky).toHaveTextContent('11, 15, 16, 26, 36-тиштер — 5 тиш, бирдей дарылоо')
+})

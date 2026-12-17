@@ -273,3 +273,15 @@ test('«На сайт врача»: снял сам пациент — снов�
   expect(await screen.findByText('Пациент снял работу с сайта — снова не публикуется.')).toBeInTheDocument()
   expect(screen.getAllByRole('button', { name: 'На сайт врача' })).toHaveLength(1)
 })
+
+test('«На сайт врача»: скрыла команда Tish — причина видна, «Снять с сайта» можно, «На сайт врача» нет', async () => {
+  server.use(http.get('*/api/before-after/works', () => HttpResponse.json([
+    { fileId: 5, patientId: 77, patientName: 'Динара Вымышленная', createdAt: '2026-12-01T08:00:00Z', doctorId: 1,
+      site: { doctorId: 1, withdrawnByPatient: false, onSite: false, hiddenAt: '2026-12-17T08:00:00Z', hiddenReason: 'Видно лицо пациента' } },
+  ] satisfies Schemas['BeforeAfterWorksWork'][])))
+  renderTab()
+  await userEvent.click(screen.getByRole('button', { name: 'Работы' }))
+  expect(await screen.findByText('Скрыто командой Tish: Видно лицо пациента')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Снять с сайта' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'На сайт врача' })).not.toBeInTheDocument()
+})
