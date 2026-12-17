@@ -74,10 +74,11 @@ test('телефон: ассистент Tish — кнопка посереди�
   renderApp()
   const nav = await screen.findByRole('navigation', { name: 'Разделы' })
   const ask = await within(nav).findByRole('button', { name: 'Ассистент Tish' })
-  // Посередине: два раздела слева, «Касса» и «Ещё» справа (скрытые в «Ещё» разделы — не в счёт)
-  const order = within(nav).getAllByRole('button').filter((b) => !b.closest('.nav-item.extra') && b.classList.contains('nav'))
-    .map((b) => b.getAttribute('aria-label') ?? b.querySelector('span')?.textContent)
-  expect(order).toEqual(['Расписание', 'Пациенты', 'Ассистент Tish', 'Касса', 'Ещё'])
+  // Посередине — вкладка «Сообщество»: два раздела слева, «Касса» и «Ещё» справа (скрытые в «Ещё» разделы — не в счёт);
+  // ассистент — кружок над ней, сразу после неё (2026-12-17, как в банковском приложении)
+  const order = within(nav).getAllByRole('button').filter((b) => !b.closest('.nav-item.extra') && (b.classList.contains('nav') || b === ask))
+    .map((b) => b.getAttribute('aria-label') ?? b.querySelector('span:not(.center-orb)')?.textContent)
+  expect(order).toEqual(['Расписание', 'Пациенты', 'Сообщество', 'Ассистент Tish', 'Касса', 'Ещё'])
   // Кнопка, а не вкладка: не «текущая страница», открывает окно; значок — линейный SVG, подпись «Tish AI»
   expect(ask).not.toHaveAttribute('aria-current')
   expect(ask).toHaveAttribute('aria-haspopup', 'dialog')

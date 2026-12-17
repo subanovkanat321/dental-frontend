@@ -38,7 +38,7 @@
 .ui-v3 .shell .btn.primary:hover { transform: translateY(-1px); filter: saturate(1.12); box-shadow: 0 16px 30px -14px var(--v3-glow); }
 .ui-v3 .shell .btn.primary:active { transform: translateY(0) scale(.98); }
 /* Кружок ассистента Tish и плавающая кнопка — тот же градиент, свечение мягко «дышит» */
-.ui-v3 .shell :is(.help-fab.assist-fab, .nav.ask-tab .ask-orb) { background: var(--v3-grad); }
+.ui-v3 .shell :is(.help-fab.assist-fab, .ask-tab .ask-orb, .nav.center-tab .center-orb) { background: var(--v3-grad); }
 .ui-v3 .help-fab.assist-fab { box-shadow: 0 14px 30px -12px var(--v3-glow); }
 
 /* ── Меню: открытый раздел — светлая градиентная «таблетка» с цветной полоской ────────────────────── */
@@ -59,7 +59,8 @@
   .ui-v3 .sidebar .nav.active, .ui-v3 .nav-item.sub-active > .nav-row > .nav.active {
     background: linear-gradient(120deg, color-mix(in srgb, var(--v3-a) 15%, var(--v2-card)), color-mix(in srgb, var(--v3-b) 12%, var(--v2-card)));
   }
-  .ui-v3 .nav.ask-tab .ask-orb { box-shadow: 0 0 0 6px var(--v2-page), 0 12px 26px -8px var(--v3-glow); }
+  .ui-v3 .nav.center-tab .center-orb { box-shadow: 0 0 0 6px var(--v2-page), 0 12px 26px -8px var(--v3-glow); }
+  .ui-v3 .ask-tab .ask-orb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--v2-page) 85%, transparent), 0 12px 26px -8px var(--v3-glow); }
 }
 
 /* ── Заголовки разделов и числа сводки — градиентом ──────────────────────────────────────────────── */

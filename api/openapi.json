@@ -5133,6 +5133,61 @@
         }
       }
     },
+    "/api/community/messages/{id}" : {
+      "put" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "edit",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommunityControllerEditMessage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "delete_19",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/clinic" : {
       "get" : {
         "tags" : [ "clinic-controller" ],
@@ -5870,7 +5925,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "delete_19",
+        "operationId" : "delete_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6798,7 +6853,7 @@
       },
       "delete" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "delete_20",
+        "operationId" : "delete_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15755,7 +15810,7 @@
       },
       "post" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16742,6 +16797,184 @@
         }
       }
     },
+    "/api/community/messages/{id}/report" : {
+      "post" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "report_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/community/messages/{id}/ban" : {
+      "post" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "ban",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommunityControllerBan"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "unban",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/community/channels/{id}/read" : {
+      "post" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "read_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommunityControllerRead"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/community/channels/{id}/messages" : {
+      "get" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "messages",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "before",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "after",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "post",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommunityControllerNewMessage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/comebacks/{patientId}/skip" : {
       "post" : {
         "tags" : [ "comeback-controller" ],
@@ -17312,7 +17545,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18244,7 +18477,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -20090,7 +20323,7 @@
       },
       "post" : {
         "tags" : [ "report-controller" ],
-        "operationId" : "report_2",
+        "operationId" : "report_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -22224,7 +22457,7 @@
     "/api/reports/referrals" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "report_3",
+        "operationId" : "report_4",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -22259,7 +22492,7 @@
     "/api/reports/card-check" : {
       "get" : {
         "tags" : [ "card-check-controller" ],
-        "operationId" : "report_4",
+        "operationId" : "report_5",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -23295,7 +23528,7 @@
     "/api/platform/ai-usage" : {
       "get" : {
         "tags" : [ "ai-usage-controller" ],
-        "operationId" : "report_5",
+        "operationId" : "report_6",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -23959,7 +24192,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -25998,7 +26231,7 @@
     "/api/diagnoses/report" : {
       "get" : {
         "tags" : [ "diagnosis-controller" ],
-        "operationId" : "report_6",
+        "operationId" : "report_7",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -26052,6 +26285,84 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DemoControllerSession"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/community/summary" : {
+      "get" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "summary_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityControllerSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/community/reports" : {
+      "get" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "reports",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/community/me" : {
+      "get" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "me_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServiceMe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/community/channels" : {
+      "get" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "channels",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CommunityServiceChannelView"
+                  }
                 }
               }
             }
@@ -26752,7 +27063,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27585,7 +27896,7 @@
     "/api/appointments/promo-codes" : {
       "get" : {
         "tags" : [ "promo-report-controller" ],
-        "operationId" : "report_7",
+        "operationId" : "report_8",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -27689,7 +28000,7 @@
     "/api/appointments/from-tish" : {
       "get" : {
         "tags" : [ "tish-report-controller" ],
-        "operationId" : "report_8",
+        "operationId" : "report_9",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -28129,7 +28440,7 @@
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28189,7 +28500,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_27",
+        "operationId" : "delete_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28246,7 +28557,7 @@
     "/api/patients/{patientId}/ortho/items/{id}" : {
       "delete" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "delete_28",
+        "operationId" : "delete_29",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -28281,7 +28592,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_29",
+        "operationId" : "delete_30",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28370,7 +28681,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_30",
+        "operationId" : "delete_31",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28430,7 +28741,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_31",
+        "operationId" : "delete_32",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -34553,6 +34864,85 @@
           }
         },
         "required" : [ "active", "id", "phoneOnly" ]
+      },
+      "CommunityControllerEditMessage" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ]
+      },
+      "CommunityServiceMessageView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "channelId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "authorRole" : {
+            "type" : "string"
+          },
+          "authorClinic" : {
+            "type" : "string"
+          },
+          "authorDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "platform" : {
+            "type" : "boolean"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "replyTo" : {
+            "$ref" : "#/components/schemas/CommunityServiceReplyView"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "editedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reports" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "authorClinic", "authorName", "authorRole", "channelId", "createdAt", "deleted", "id", "mine", "platform", "reports" ]
+      },
+      "CommunityServiceReplyView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "deleted" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "authorName", "deleted", "id" ]
       },
       "ClinicControllerRequest" : {
         "properties" : {
@@ -41458,6 +41848,34 @@
           }
         },
         "required" : [ "created", "id", "name", "to" ]
+      },
+      "CommunityControllerBan" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CommunityControllerRead" : {
+        "properties" : {
+          "lastId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "lastId" ]
+      },
+      "CommunityControllerNewMessage" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "replyTo" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "text" ]
       },
       "ComebackControllerInvite" : {
         "properties" : {
@@ -52870,6 +53288,78 @@
           }
         },
         "required" : [ "role", "roles" ]
+      },
+      "CommunityControllerSummary" : {
+        "properties" : {
+          "unread" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "unread" ]
+      },
+      "CommunityServiceMe" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "clinic" : {
+            "type" : "string"
+          },
+          "moderator" : {
+            "type" : "boolean"
+          },
+          "banned" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "banned", "clinic", "moderator", "name" ]
+      },
+      "CommunityServiceChannelView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "emoji" : {
+            "type" : "string"
+          },
+          "teamOnly" : {
+            "type" : "boolean"
+          },
+          "unread" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/CommunityServiceLastMessage"
+          }
+        },
+        "required" : [ "about", "emoji", "id", "slug", "teamOnly", "title", "unread" ]
+      },
+      "CommunityServiceLastMessage" : {
+        "properties" : {
+          "authorName" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at", "authorName", "text" ]
       },
       "ComebacksBoard" : {
         "properties" : {

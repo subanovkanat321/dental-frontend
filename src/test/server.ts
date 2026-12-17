@@ -294,6 +294,10 @@ export const server = setupServer(
   http.get('*/api/lab-orders/:id/bill', () => HttpResponse.json({ lines: [] } satisfies Schemas['LabBillingOffer'])),
   http.get('*/api/labs/recent', () => HttpResponse.json({} satisfies Schemas['LabControllerRecentLab'])),
   http.get('*/api/lab-orders', () => HttpResponse.json([] satisfies Schemas['LabOrderView'][])),
+  // «Сообщество Tish»: число непрочитанного у раздела (Shell), каналы и «кто я» — пусто
+  http.get('*/api/community/summary', () => HttpResponse.json({ unread: 0 } satisfies Schemas['CommunityControllerSummary'])),
+  http.get('*/api/community/channels', () => HttpResponse.json([] satisfies Schemas['CommunityServiceChannelView'][])),
+  http.get('*/api/community/me', () => HttpResponse.json({ name: 'Айгерим Садыкова', clinic: 'Стоматология «Демо»', moderator: false, banned: false } satisfies Schemas['CommunityServiceMe'])),
   http.get('*/api/labs', () => HttpResponse.json([] satisfies Schemas['LabView'][])),
   // Вопросы пациентов (V142): по умолчанию новых нет — бейджа у «Пациентов» нет
   http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 0 } satisfies Schemas['QuestionControllerNewCount'])),

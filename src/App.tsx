@@ -40,6 +40,7 @@ const PlatformPage = lazy(() => import('./platform/PlatformPage').then((m) => ({
 const SchedulePage = lazy(() => import('./schedule/SchedulePage').then((m) => ({ default: m.SchedulePage })))
 const StockPage = lazy(() => import('./stock/StockPage').then((m) => ({ default: m.StockPage })))
 const LabPage = lazy(() => import('./lab/LabPage').then((m) => ({ default: m.LabPage })))
+const CommunityPage = lazy(() => import('./community/CommunityPage').then((m) => ({ default: m.CommunityPage })))
 const SettingsPage = lazy(() => import('./settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 // «Клиника», «Я» и «Помощь» — экраны тех же пунктов, тот же кусочек кода, что у «Настроек»
 const ClinicSection = lazy(() => import('./settings/SettingsPage').then((m) => ({ default: m.ClinicSection })))
@@ -206,6 +207,7 @@ function Screens() {
       case 'lab': return <LabPage me={me.data} initialOrder={l?.labOrderId} onOpenPatient={openPatient}
         onBook={(patientId, doctorId) => linkTo({ page: 'schedule', bookPatientId: patientId, bookDoctorId: doctorId })} />
       case 'learn': return <LearnPage />
+      case 'community': return <CommunityPage />
       case 'settings': return <SettingsPage me={me.data} />
       case 'clinic': return <ClinicSection me={me.data} />
       case 'me': return <MineSection me={me.data} page="me" />

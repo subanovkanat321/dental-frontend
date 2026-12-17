@@ -41,6 +41,7 @@ import { useNewQuestions } from '../api/questions'
 import { useAssignees, useTaskSummary, useTasks } from '../tasks/api'
 import { usePurchaseCount } from '../stock/purchase/api'
 import { useLabOverdue } from '../lab/labCount'
+import { useCommunityUnread } from '../community/api'
 import { useInstallmentsDue } from '../cash/installmentsDueQuery'
 import { useOpinionCount } from '../patients/opinionCount'
 import { TourHost } from '../tour/Tour'
@@ -150,6 +151,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   }).data?.length === 0
   // Работы, у которых срок у техника прошёл, — красным у «Лаборатории» (2026-12-03; ушли из «Склада» вместе с разделом)
   const labOverdue = useLabOverdue(Boolean(me.doctor))
+  // Непрочитанное в «Сообществе» — серым числом (не дело, которое ждёт: просто новое у коллег)
+  const communityUnread = useCommunityUnread(Boolean(me.doctor)).data?.unread ?? 0
   // Запросы «Второе мнение» города без нашего ответа — красным у «Пациенты → Вопросы» (с 2026-12-09; раньше своя вкладка «Запросы»)
   const opinions = useOpinionCount(Boolean(me.doctor)).data?.count ?? 0
   // Кому перезвонить сегодня (обращения «Не записался») — красным у «Пациенты → Задачи» (с 2026-12-09; раньше вкладка «Перезвонить»)
@@ -168,7 +171,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // Без команды «Задачи» видны, только когда есть что делать: свои задачи или кому перезвонить (nav.ts hiddenLean)
   const hasTasks = openTasks > 0 || callbacks > 0
   const counts: Counts = { schedule: requests ?? 0, 'patients/questions': questions + opinions, 'patients/tasks': overdueTasks + callbacks, 'stock/purchase': toOrder,
-    lab: labOverdue, ...patientsCounts.counts, ...platformCounts,
+    lab: labOverdue, community: communityUnread, ...patientsCounts.counts, ...platformCounts,
     ...(installmentsLate ? { [seesAllMoney(me) ? 'cash/debtors' : 'cash']: installmentsLate } : {}) }
   const loudKey = patientsCounts.loud.join(' ')
   const loud = useMemo<ReadonlySet<string>>(() => (loudKey ? new Set([...LOUD, ...loudKey.split(' ')]) : LOUD), [loudKey])
@@ -377,7 +380,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // другие вкладки сразу открываются, а здесь подвкладки?»). Пункт «Помощи» или «Я» (#/help/guide) — уже свой экран с «‹ Назад»
   const helpItem = useItemOf('help')
   const meItem = useItemOf('me')
-  const section = phone && Boolean(me.doctor) && extra.some((s) => s.key === page)
+  // «Сообщество» на телефоне — вкладка посередине нижнего меню (communityTab ниже): своя шапка, без «‹» в сетку «Ещё»
+  const section = phone && Boolean(me.doctor) && extra.some((s) => s.key === page) && page !== 'community'
   const miniTitle = section ? sections.find((x) => x.key === page)?.title ?? ''
     : !phone ? null
     : page === 'help' && !helpItem && me.doctor ? 'Помощь'
@@ -392,15 +396,34 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const headTitle = listSub ? listSub.title : miniTitle
   const headBack = listSub ? () => { if (confirmLeave()) backToList(page) } : backToGrid
   /**
-   * Телефон: ИИ-ассистент Tish — круглая приподнятая кнопка посередине нижнего меню, между «Пациентами» и «Кассой» (2026-12-12,
-   * владелец: «добавь в нижние вкладки посередине AI-ассистента Tish», как в банковском приложении). Не вкладка — открывает
-   * чат поверх экрана (тот же, что «Помощь → Спросить помощника»); плавающей «💬» над меню больше нет. Встаёт после второго
-   * раздела снизу: по бокам по два, вкладки равной ширины.
+   * Телефон, середина нижнего меню (2026-12-17, владелец: «как в банковском приложении — посередине под Tish AI поставь
+   * сообщество»): приподнятая круглая вкладка «Сообщество» (раздел, с числом непрочитанных), а над ней в воздухе —
+   * кружок «Tish AI» (ИИ-ассистент, 2026-12-12). Ассистент — не вкладка: открывает чат поверх экрана (тот же, что
+   * «Помощь → Спросить помощника»). Середина — после второго раздела снизу: по бокам по два, вкладки равной ширины.
    */
   const bottomMain = sections.filter((x) => !extra.includes(x))
   const askAfter = phone && me.doctor && bottomMain.length ? bottomMain[Math.min(1, bottomMain.length - 1)]!.key : null
+  const communityTab = (
+    <button type="button" className={page === 'community' ? 'nav center-tab active' : 'nav center-tab'} data-section="community"
+      aria-current={page === 'community' ? 'page' : undefined}
+      onClick={(e) => {
+        if (bell || search) {
+          setBell(false)
+          setSearch(false)
+          const el = e.currentTarget
+          whenHistorySettled(() => el.click())
+          return
+        }
+        setMenu(null)
+        go('community')
+      }}>
+      <span className="center-orb" aria-hidden="true"><Icon name="community" filled={filled} /></span>
+      <span>Сообщество</span>
+      <NavCount badge n={counts.community ?? 0} loud={false} label={countLabel('community', null, 'Сообщество', counts.community ?? 0)} />
+    </button>
+  )
   const askTab = (
-    <button type="button" className={help ? 'nav ask-tab open' : 'nav ask-tab'} data-tour="assistant"
+    <button type="button" className={help ? 'ask-tab open' : 'ask-tab'} data-tour="assistant"
       aria-label="Ассистент Tish" aria-haspopup="dialog" aria-expanded={help != null}
       onClick={() => {
         if (help) {
@@ -641,12 +664,13 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
                   <FlyPanel top={fly.top} left={fly.left} title={s.title} onOpen={() => go(s.key)}>{subLinks(s.key, 'nav-subitem')}</FlyPanel>
                 )}
               </div>
+              {askHere && communityTab}
               {askHere && askTab}
               </Fragment>
             )
           })}
           {/* Телефон: «Ещё» — сетка значков остальных разделов, свой аватар и «Помощь» (на компьютере кнопки нет) */}
-          <button type="button" className={extra.some((s) => s.key === page) || page === 'me' || page === 'help' || page === 'more' ? 'nav more active' : 'nav more'}
+          <button type="button" className={extra.some((s) => s.key === page && !(s.key === 'community' && askAfter)) || page === 'me' || page === 'help' || page === 'more' ? 'nav more active' : 'nav more'}
             aria-current={page === 'more' ? 'page' : undefined} data-tour="more" onClick={() => {
               setMenu(null)
               setSheet(null)

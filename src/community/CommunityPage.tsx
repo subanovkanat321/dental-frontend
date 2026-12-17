@@ -1,0 +1,325 @@
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+
+import { ApiError } from '../api/client'
+import { ActionMenu, type ActionItem } from '../layout/ActionMenu'
+import { HeadSlotProvider, PageHead } from '../layout/PageHead'
+import { SectionTitle } from '../layout/section'
+import { useHeadSlot } from '../layout/headSlot'
+import { useBack } from '../lib/back'
+import { ask, notify } from '../lib/confirm'
+import { addDays, dateOf, dayTitle, timeOf, todayIn } from '../lib/time'
+import { useMedia } from '../lib/useMedia'
+import {
+  loadEarlier, looksLikePhone, useBan, useChannels, useCommunityMe, useDelete, useEdit, useMarkRead, useMessages, usePost, useReport,
+  type Channel, type Message,
+} from './api'
+import './community.css'
+
+/** Сколько знаков можно в сообщении (сервер: CommunityService.MAX_LENGTH). */
+const MAX = 2000
+
+/**
+ * «Сообщество Tish» (2026-12-17, владелец: «как в телеге несколько каналов… все пользователи Tish, могут писать,
+ * отвечать»): каналы для сотрудников всех клиник. Компьютер — каналы слева, переписка справа; телефон — список каналов,
+ * канал на весь экран со своим «назад». Данных пациентов здесь быть не должно: напоминание над полем и вопрос перед
+ * отправкой номера телефона.
+ */
+export function CommunityPage() {
+  const [slot, setSlot] = useHeadSlot()
+  const phone = useMedia('(max-width: 760px)')
+  const channels = useChannels()
+  const [openId, setOpenId] = useState<number | null>(null)
+  const list = channels.data ?? []
+  // Компьютер: сразу первый канал; телефон — список, пока не выбрали
+  const current = list.find((c) => c.id === openId) ?? (phone ? undefined : list[0])
+  useBack(phone && current ? () => setOpenId(null) : null)
+  return (
+    <div className="schedule">
+      <section className="schedule-main">
+        <HeadSlotProvider slot={slot}>
+          <PageHead title={<SectionTitle page="community" title="Сообщество" />} slotRef={setSlot} />
+          {channels.isError && <p className="error" role="alert">Не удалось загрузить каналы. Обновите страницу.</p>}
+          <div className={current ? 'community open' : 'community'}>
+            {(!phone || !current) && (
+              <nav className="community-channels" aria-label="Каналы">
+                {list.map((c) => <ChannelRow key={c.id} channel={c} active={c.id === current?.id} onOpen={() => setOpenId(c.id)} />)}
+              </nav>
+            )}
+            {current && <ChannelChat key={current.id} channel={current} onBack={phone ? () => setOpenId(null) : undefined} />}
+          </div>
+        </HeadSlotProvider>
+      </section>
+    </div>
+  )
+}
+
+function ChannelRow({ channel: c, active, onOpen }: { channel: Channel; active: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" className={active ? 'community-channel active' : 'community-channel'} aria-current={active ? 'true' : undefined}
+      aria-label={c.unread ? `${c.title}: непрочитанных — ${c.unread}` : c.title} onClick={onOpen}>
+      <span className="community-emoji" aria-hidden="true">{c.emoji}</span>
+      <span className="community-channel-text">
+        <span className="community-channel-title">{c.title}</span>
+        <span className="community-channel-last">{c.last ? `${c.last.authorName}: ${c.last.text}` : c.about}</span>
+      </span>
+      <span className="community-channel-side">
+        {c.last && <span className="community-time">{whenShort(c.last.at)}</span>}
+        {c.unread > 0 && <span className="community-unread" aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</span>}
+      </span>
+    </button>
+  )
+}
+
+function ChannelChat({ channel, onBack }: { channel: Channel; onBack?: () => void }) {
+  const fresh = useMessages(channel.id)
+  const me = useCommunityMe().data
+  const [older, setOlder] = useState<Message[]>([])
+  const [noMore, setNoMore] = useState(false)
+  const [reply, setReply] = useState<Message | null>(null)
+  const [editing, setEditing] = useState<Message | null>(null)
+  const feed = useRef<HTMLDivElement>(null)
+  const stick = useRef(true)
+  const markRead = useMarkRead()
+  const marked = useRef(0)
+  const latest = fresh.data ?? []
+  // Старые страницы + свежие 50; одно и то же сообщение — один раз (свежие — главнее: там правки и удаления)
+  const ids = new Set(latest.map((m) => m.id))
+  const messages = [...older.filter((m) => !ids.has(m.id)), ...latest]
+  const lastId = latest.at(-1)?.id ?? 0
+
+  // Новое внизу видно, только если человек и так был внизу: читает старое — не дёргаем
+  useLayoutEffect(() => {
+    const el = feed.current
+    if (el && stick.current) el.scrollTop = el.scrollHeight
+  }, [lastId, messages.length])
+
+  useEffect(() => {
+    if (lastId > marked.current) {
+      marked.current = lastId
+      markRead.mutate({ channelId: channel.id, lastId })
+    }
+    // markRead — новый объект каждый рендер; отмечаем по появлению новых сообщений
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastId, channel.id])
+
+  // «Новости Tish»: пишет только команда — остальным ни поля, ни «Ответить»
+  const readOnly = channel.teamOnly && !me?.moderator
+
+  const showEarlier = async () => {
+    const first = messages[0]
+    if (!first) return
+    const el = feed.current
+    const before = el ? el.scrollHeight - el.scrollTop : 0
+    const page = await loadEarlier(channel.id, first.id)
+    if (page.length < 50) setNoMore(true)
+    stick.current = false
+    setOlder((o) => [...page, ...o])
+    requestAnimationFrame(() => {
+      if (el) el.scrollTop = el.scrollHeight - before
+    })
+  }
+
+  return (
+    <section className="community-chat" aria-label={`Канал «${channel.title}»`}>
+      <header className="community-chat-head">
+        {onBack && <button type="button" className="mini-back" aria-label="Назад к каналам" onClick={onBack}>‹</button>}
+        <span className="community-emoji" aria-hidden="true">{channel.emoji}</span>
+        <span>
+          <h2>{channel.title}</h2>
+          <span className="hint">{channel.about}</span>
+        </span>
+      </header>
+      <div className="community-feed" ref={feed} role="log" aria-live="polite" aria-label="Сообщения"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60
+        }}>
+        {!noMore && latest.length >= 50 && (
+          <button type="button" className="btn btn-quiet community-earlier" onClick={() => { void showEarlier() }}>Показать раньше</button>
+        )}
+        {fresh.isLoading && <p className="hint">Загружаем…</p>}
+        {fresh.isSuccess && messages.length === 0 && (
+          <p className="community-empty">Здесь пока тихо. Напишите первым — коллеги из других клиник увидят.</p>
+        )}
+        {messages.map((m, i) => {
+          const prev = messages[i - 1]
+          const day = dateOf(m.createdAt)
+          const newDay = !prev || dateOf(prev.createdAt) !== day
+          const sameAuthor = !newDay && prev && prev.authorName === m.authorName && prev.authorClinic === m.authorClinic && !prev.deleted
+          return (
+            <div key={m.id}>
+              {newDay && <p className="community-day"><span>{dayLabel(day)}</span></p>}
+              <Bubble message={m} compact={Boolean(sameAuthor)} moderator={me?.moderator ?? false}
+                onReply={readOnly ? undefined : () => { setEditing(null); setReply(m) }} onEdit={() => { setReply(null); setEditing(m) }} />
+            </div>
+          )
+        })}
+      </div>
+      {readOnly
+        ? <p className="community-banned" role="status">Здесь пишет только команда Tish — новости и обновления программы.</p>
+        : me?.banned
+        ? <p className="community-banned" role="status">Команда Tish закрыла вам отправку сообщений. Читать каналы можно.</p>
+        : <Composer key={editing ? `edit-${editing.id}` : 'new'} channel={channel} reply={reply} editing={editing}
+            onSent={() => { stick.current = true; setReply(null); setEditing(null) }}
+            onCancel={() => { setReply(null); setEditing(null) }} />}
+    </section>
+  )
+}
+
+function Bubble({ message: m, compact, moderator, onReply, onEdit }: {
+  message: Message; compact: boolean; moderator: boolean; onReply?: () => void; onEdit: () => void
+}) {
+  const remove = useDelete()
+  const report = useReport()
+  const ban = useBan()
+  if (m.deleted) {
+    return <p className={m.mine ? 'community-msg mine deleted' : 'community-msg deleted'}>Сообщение удалено</p>
+  }
+  const items: ActionItem[] = [
+    ...(onReply ? [{ label: 'Ответить', icon: 'send' as const, onSelect: onReply }] : []),
+    ...(m.mine ? [{ label: 'Изменить', icon: 'edit' as const, onSelect: onEdit }] : []),
+    { label: 'Скопировать текст', icon: 'copy', onSelect: () => { void navigator.clipboard?.writeText(m.text ?? '') } },
+    ...(!m.mine ? [{
+      label: 'Пожаловаться', hint: 'увидит команда Tish', icon: 'bell' as const,
+      onSelect: () => {
+        void ask('Пожаловаться на сообщение? Команда Tish посмотрит и при необходимости удалит его.', { ok: 'Пожаловаться' })
+          .then(async (ok) => {
+            if (ok) {
+              await report.mutateAsync(m.id)
+              await notify('Спасибо, команда Tish посмотрит.')
+            }
+          })
+      },
+    }] : []),
+    ...(m.mine || moderator ? [{
+      label: 'Удалить', icon: 'trash' as const, danger: true,
+      onSelect: () => {
+        void ask(m.mine ? 'Удалить сообщение? Его не увидит никто.' : `Удалить сообщение ${m.authorName}?`, { ok: 'Удалить', danger: true })
+          .then((ok) => ok && remove.mutate(m.id))
+      },
+    }] : []),
+    ...(moderator && !m.mine ? [{
+      label: 'Запретить писать', hint: 'читать сможет', icon: 'cancel' as const, danger: true,
+      onSelect: () => {
+        void ask(`Запретить ${m.authorName} писать в сообществе?`, { ok: 'Запретить', danger: true }).then((ok) => ok && ban.mutate(m.id))
+      },
+    }] : []),
+  ]
+  return (
+    <article className={['community-msg', m.mine && 'mine', compact && 'compact', m.platform && 'team'].filter(Boolean).join(' ')}
+      aria-label={`${m.authorName}, ${timeOf(m.createdAt)}`}>
+      {!compact && !m.mine && <span className="community-avatar" aria-hidden="true" style={{ background: tone(m.authorName) }}>{m.platform ? 'T' : initials(m.authorName)}</span>}
+      <div className="community-bubble">
+        {!compact && !m.mine && (
+          <p className="community-author">
+            <strong>{m.authorName}</strong>
+            {m.platform ? <span className="community-team">Команда Tish</span> : <span className="hint">{[m.authorRole, m.authorClinic].filter(Boolean).join(' · ')}</span>}
+          </p>
+        )}
+        {m.replyTo && (
+          <p className="community-quote"><strong>{m.replyTo.authorName}</strong> {m.replyTo.deleted ? 'сообщение удалено' : m.replyTo.text}</p>
+        )}
+        <p className="community-text">{m.text}</p>
+        <p className="community-meta">
+          {moderator && m.reports > 0 && <span className="community-reports">жалоб: {m.reports}</span>}
+          {m.editedAt && <span>изменено</span>}
+          <time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>
+        </p>
+      </div>
+      <ActionMenu label="Действия с сообщением" buttonLabel="Действия с сообщением" items={items} className="community-more" content="⋯" caret={false} align={m.mine ? 'right' : 'left'} />
+    </article>
+  )
+}
+
+function Composer({ channel, reply, editing, onSent, onCancel }: {
+  channel: Channel; reply: Message | null; editing: Message | null; onSent: () => void; onCancel: () => void
+}) {
+  const post = usePost(channel.id)
+  const edit = useEdit()
+  const [text, setText] = useState(editing?.text ?? '')
+  const [error, setError] = useState<string | null>(null)
+  const area = useRef<HTMLTextAreaElement>(null)
+  const desktop = useMedia('(min-width: 761px)')
+  useEffect(() => {
+    if (editing || reply) area.current?.focus()
+  }, [editing, reply])
+  const busy = post.isPending || edit.isPending
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault()
+    const body = text.trim()
+    if (!body || busy) return
+    if (looksLikePhone(body) && !(await ask('В сообщении есть номер телефона. Это не номер пациента? Сообщество видят все клиники Tish.',
+      { ok: 'Да, отправить', cancel: 'Исправить' }))) return
+    setError(null)
+    try {
+      if (editing) await edit.mutateAsync({ id: editing.id, text: body })
+      else await post.mutateAsync({ text: body, ...(reply ? { replyTo: reply.id } : {}) })
+      setText('')
+      onSent()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось отправить. Проверьте интернет.')
+    }
+  }
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Компьютер: Enter — отправить, Shift+Enter — новая строка; телефон — Enter переносит строку, отправка кнопкой
+    if (e.key === 'Enter' && !e.shiftKey && desktop) {
+      e.preventDefault()
+      void submit()
+    }
+    if (e.key === 'Escape' && (reply || editing)) {
+      setText('')
+      onCancel()
+    }
+  }
+  const target = editing ?? reply
+  return (
+    <form className="community-compose" onSubmit={(e) => { void submit(e) }}>
+      {target && (
+        <p className="community-replying">
+          <span>{editing ? 'Изменить сообщение' : <>Ответ <strong>{reply!.authorName}</strong>: {short(reply!.text ?? '')}</>}</span>
+          <button type="button" className="btn btn-quiet" aria-label={editing ? 'Не менять' : 'Не отвечать'}
+            onClick={() => { setText(''); onCancel() }}>✕</button>
+        </p>
+      )}
+      <div className="community-compose-row">
+        <textarea ref={area} aria-label="Сообщение" placeholder="Сообщение коллегам…" rows={1} maxLength={MAX} value={text}
+          onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
+        <button type="submit" className="btn primary community-send" disabled={busy || !text.trim()} aria-label={editing ? 'Сохранить' : 'Отправить'}>
+          {editing ? 'Сохранить' : 'Отправить'}
+        </button>
+      </div>
+      {error ? <p className="error" role="alert">{error}</p>
+        : <p className="hint community-rules">Видят все клиники Tish. Без имён, телефонов и снимков пациентов.</p>}
+    </form>
+  )
+}
+
+function short(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim()
+  return line.length > 60 ? `${line.slice(0, 59)}…` : line
+}
+
+function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
+}
+
+/** Цвет кружка — по имени: один и тот же человек всегда одного цвета. */
+function tone(name: string): string {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360
+  return `hsl(${h} 55% 45%)`
+}
+
+function dayLabel(day: string, today = todayIn()): string {
+  if (day === today) return 'Сегодня'
+  if (day === addDays(today, -1)) return 'Вчера'
+  return dayTitle(day)
+}
+
+/** Время в списке каналов: сегодня — часы, раньше — дата. */
+function whenShort(at: string, today = todayIn()): string {
+  const day = dateOf(at)
+  if (day === today) return timeOf(at)
+  if (day === addDays(today, -1)) return 'вчера'
+  return `${Number(day.slice(8))}.${day.slice(5, 7)}`
+}

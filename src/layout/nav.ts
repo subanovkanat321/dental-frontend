@@ -211,6 +211,7 @@ export function countLabel(page: Page, key: string | null, title: string, n: num
     case 'patients/booked': return `${title}: заявок ждут подтверждения — ${n}`
     case 'schedule': return `${title}: заявок ждут подтверждения — ${n}`
     case 'lab': return `${title}: срок у техника прошёл — ${n}`
+    case 'community': return `${title}: непрочитанных — ${n}`
     case 'patients/tasks': return `${title}: ждут — ${n}`
     case 'platform/feedback': return `${title}: обращений без ответа — ${n}`
     case 'platform/clinics': return `${title}: ждут решения — ${n}`

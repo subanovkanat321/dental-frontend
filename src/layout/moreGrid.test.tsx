@@ -57,7 +57,7 @@ test('руководитель: внизу три ежедневных разд�
   expect(await within(nav()).findByLabelText('Ещё: непрочитанных уведомлений — 3')).toBeInTheDocument()
   const grid = await openGrid()
   expect(window.location.hash).toBe('#/more')
-  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
+  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Сообщество', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
   const bell = within(grid).getByRole('button', { name: 'Уведомления · непрочитанных — 3' })
   expect(bell.querySelector('.nav-badge')).toHaveTextContent('3')
   // Без числа — без кружка
@@ -74,7 +74,7 @@ test('регистратура: «Касса» внизу; в сетке те ж
   await screen.findByRole('navigation', { name: 'Разделы' })
   expect(bottom()).toEqual(['Расписание', 'Пациенты', 'Касса', 'Ещё'])
   const grid = await openGrid()
-  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
+  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Сообщество', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
   // «Клиника» регистратуры — без «Кресел» и «До и после» (права те же, что в меню)
   await userEvent.click(within(grid).getByRole('button', { name: 'Клиника' }))
   // Сначала — список пунктов (layout/SectionHub), по её правам
