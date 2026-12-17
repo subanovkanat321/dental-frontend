@@ -1780,6 +1780,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/community/polls/{id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["vote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/community/messages/{id}": {
         parameters: {
             query?: never;
@@ -6526,6 +6542,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["role"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/community/polls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createPoll"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11364,6 +11396,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/community/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/community/me": {
         parameters: {
             query?: never;
@@ -12607,6 +12655,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["delete_31"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/community/polls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["closePoll"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15124,6 +15188,30 @@ export interface components {
             phone?: string;
             phoneOnly: boolean;
             artGender?: string;
+        };
+        CommunityControllerVote: {
+            /** Format: int32 */
+            option: number;
+        };
+        CommunityServicePollOption: {
+            text: string;
+            /** Format: int32 */
+            votes?: number;
+        };
+        CommunityServicePollView: {
+            /** Format: int64 */
+            id: number;
+            question: string;
+            options: components["schemas"]["CommunityServicePollOption"][];
+            /** Format: int32 */
+            myVote?: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int64 */
+            channelId: number;
+            channelTitle: string;
+            /** Format: date-time */
+            createdAt: string;
         };
         CommunityControllerEditMessage: {
             text: string;
@@ -17925,6 +18013,11 @@ export interface components {
             id: number;
             name: string;
             created: boolean;
+        };
+        CommunityControllerNewPoll: {
+            question: string;
+            options: string[];
+            channel?: string;
         };
         CommunityControllerBan: {
             reason?: string;
@@ -22409,6 +22502,16 @@ export interface components {
         CommunityControllerSummary: {
             /** Format: int32 */
             unread: number;
+        };
+        CommunityServiceOverview: {
+            /** Format: int32 */
+            people: number;
+            /** Format: int32 */
+            clinics: number;
+            /** Format: int32 */
+            today: number;
+            faces: string[];
+            poll?: components["schemas"]["CommunityServicePollView"];
         };
         CommunityServiceMe: {
             name: string;
@@ -27314,6 +27417,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoctorAdminView"];
+                };
+            };
+        };
+    };
+    vote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityControllerVote"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityServicePollView"];
                 };
             };
         };
@@ -36867,6 +36996,30 @@ export interface operations {
             };
         };
     };
+    createPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityControllerNewPoll"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityServicePollView"];
+                };
+            };
+        };
+    };
     report_2: {
         parameters: {
             query?: never;
@@ -44356,6 +44509,26 @@ export interface operations {
             };
         };
     };
+    overview_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityServiceOverview"];
+                };
+            };
+        };
+    };
     me_1: {
         parameters: {
             query?: never;
@@ -46066,6 +46239,26 @@ export interface operations {
         };
     };
     delete_31: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    closePoll: {
         parameters: {
             query?: never;
             header?: never;

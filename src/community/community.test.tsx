@@ -26,10 +26,33 @@ const msg = (id: number, text: string, extra: Partial<Message> = {}): Message =>
   text, deleted: false, createdAt: '2026-11-11T05:00:00Z', reports: 0, ...extra,
 })
 
-function backend(o: { banned?: boolean; moderator?: boolean } = {}) {
+type Poll = Schemas['CommunityServicePollView']
+
+const POLL: Poll = {
+  id: 5, question: 'Чем пломбируете жевательные зубы?', total: 3, channelId: 1, channelTitle: 'Общий', createdAt: '2026-11-10T05:00:00Z',
+  options: [{ text: 'Композит' }, { text: 'Стеклоиономер' }, { text: 'Вкладки' }],
+}
+
+function backend(o: { banned?: boolean; moderator?: boolean; poll?: Poll } = {}) {
   let messages: Message[] = [msg(10, 'Всем привет!'), msg(11, 'Кто на конференции?', { authorName: 'Команда Tish', platform: true, authorClinic: '' })]
   const calls: { path: string; body?: unknown }[] = []
+  let poll = o.poll
   server.use(
+    http.get('*/api/community/overview', () => HttpResponse.json({ people: 38, clinics: 12, today: 5, faces: ['НБ', 'А'], poll })),
+    http.get('*/api/clinic/referral', () => HttpResponse.json({ title: 'Нет доступа', status: 403 }, { status: 403 })),
+    http.put('*/api/community/polls/:id/vote', async ({ request }) => {
+      const { option } = (await request.json()) as { option: number }
+      calls.push({ path: 'vote', body: { option } })
+      const votes = [1, 1, 1].map((v, i) => (i === option ? v + 1 : v))
+      poll = { ...poll!, myVote: option, total: 4, options: poll!.options.map((x, i) => ({ ...x, votes: votes[i] })) }
+      return HttpResponse.json(poll)
+    }),
+    http.post('*/api/community/polls', async ({ request }) => {
+      const body = (await request.json()) as Schemas['CommunityControllerNewPoll']
+      calls.push({ path: 'poll', body })
+      poll = { ...POLL, id: 6, question: body.question, options: body.options.map((text) => ({ text, votes: 0 })), total: 0 }
+      return HttpResponse.json(poll, { status: 201 })
+    }),
     http.get('*/api/community/channels', () => HttpResponse.json(channels)),
     http.get('*/api/community/me', () => HttpResponse.json({ name: 'Айгерим С.', clinic: 'Демо', moderator: o.moderator ?? false, banned: o.banned ?? false })),
     http.get('*/api/community/channels/:id/messages', () => HttpResponse.json(messages)),
@@ -169,4 +192,38 @@ test('своё сообщение команды подписано «Коман
   expect(team).toHaveTextContent('📣 Команда Tish')
   expect(team).not.toHaveTextContent('Канат С.')
   expect(plain).not.toHaveTextContent('Команда Tish')
+})
+
+test('«кто здесь», «Тема недели»: чужих голосов не видно до ответа, после — проценты и свой вариант; «Позвать коллегу»', async () => {
+  const calls = backend({ poll: POLL })
+  show()
+  expect((await screen.findByText(/38 коллег/)).closest('p')).toHaveTextContent('В Tish — 38 коллег из 12 клиник · 5 сегодня писали')
+  const card = await screen.findByRole('region', { name: 'Тема недели' })
+  expect(within(card).getByRole('heading', { name: 'Чем пломбируете жевательные зубы?' })).toBeInTheDocument()
+  expect(within(card).queryByText(/%/)).not.toBeInTheDocument()
+  expect(within(card).getByText(/Ответили 3 коллеги/)).toHaveTextContent('голоса коллег — после ответа')
+
+  await userEvent.click(within(card).getByRole('button', { name: 'Вкладки' }))
+  expect(await within(card).findByRole('button', { name: /✓ Вкладки/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(card).getByRole('button', { name: /✓ Вкладки/ })).toHaveTextContent('50%')
+  expect(within(card).getByRole('button', { name: /Композит/ })).toHaveTextContent('25%')
+  expect(calls.find((c) => c.path === 'vote')?.body).toEqual({ option: 2 })
+  // Команды «Новая тема» у сотрудника нет
+  expect(within(card).queryByRole('button', { name: /Новая тема/ })).not.toBeInTheDocument()
+
+  const invite = screen.getByRole('region', { name: 'Позвать коллегу' })
+  expect(within(invite).getByRole('button', { name: 'Отправить ссылку' })).toBeInTheDocument()
+})
+
+test('команда Tish задаёт «Тему недели»: вопрос, варианты, канал обсуждения', async () => {
+  const calls = backend({ moderator: true })
+  show()
+  await userEvent.click(await screen.findByRole('button', { name: '＋ Тема недели' }))
+  const form = screen.getByRole('form', { name: 'Новая тема недели' })
+  await userEvent.type(within(form).getByLabelText('Вопрос коллегам'), 'Сколько пациентов в день?')
+  await userEvent.type(within(form).getByLabelText('Вариант 1'), 'До 5')
+  await userEvent.type(within(form).getByLabelText('Вариант 2'), 'Больше 5')
+  await userEvent.click(within(form).getByRole('button', { name: 'Задать всем' }))
+  expect(calls.find((c) => c.path === 'poll')?.body).toEqual({ question: 'Сколько пациентов в день?', options: ['До 5', 'Больше 5'], channel: 'general' })
+  expect(await screen.findByRole('heading', { name: 'Сколько пациентов в день?' })).toBeInTheDocument()
 })

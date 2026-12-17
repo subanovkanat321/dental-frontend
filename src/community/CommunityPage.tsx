@@ -13,6 +13,7 @@ import {
   loadEarlier, looksLikePhone, useBan, useChannels, useCommunityMe, useDelete, useEdit, useMarkRead, useMessages, usePost, useReport,
   type Channel, type Message,
 } from './api'
+import { InviteColleague, WeeklyPoll, WhoIsHere } from './Overview'
 import './community.css'
 
 /** Сколько знаков можно в сообщении (сервер: CommunityService.MAX_LENGTH). */
@@ -28,6 +29,7 @@ export function CommunityPage() {
   const [slot, setSlot] = useHeadSlot()
   const phone = useMedia('(max-width: 760px)')
   const channels = useChannels()
+  const me = useCommunityMe().data
   const [openId, setOpenId] = useState<number | null>(null)
   const list = channels.data ?? []
   // Компьютер: сразу первый канал; телефон — список, пока не выбрали
@@ -41,9 +43,15 @@ export function CommunityPage() {
           {channels.isError && <p className="error" role="alert">Не удалось загрузить каналы. Обновите страницу.</p>}
           <div className={current ? 'community open' : 'community'}>
             {(!phone || !current) && (
-              <nav className="community-channels" aria-label="Каналы">
-                {list.map((c) => <ChannelRow key={c.id} channel={c} active={c.id === current?.id} onOpen={() => setOpenId(c.id)} />)}
-              </nav>
+              <div className="community-side">
+                {/* 2026-12-17 (владелец: «просто и скромно»): кто здесь, «Тема недели», каналы, «Позвать коллегу» */}
+                <WhoIsHere />
+                <WeeklyPoll channels={list} moderator={Boolean(me?.moderator)} onDiscuss={setOpenId} />
+                <nav className="community-channels" aria-label="Каналы">
+                  {list.map((c) => <ChannelRow key={c.id} channel={c} active={c.id === current?.id} onOpen={() => setOpenId(c.id)} />)}
+                </nav>
+                {list.length > 0 && <InviteColleague />}
+              </div>
             )}
             {current && <ChannelChat key={current.id} channel={current} onBack={phone ? () => setOpenId(null) : undefined} />}
           </div>
@@ -55,12 +63,14 @@ export function CommunityPage() {
 
 function ChannelRow({ channel: c, active, onOpen }: { channel: Channel; active: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className={active ? 'community-channel active' : 'community-channel'} aria-current={active ? 'true' : undefined}
-      aria-label={c.unread ? `${c.title}: непрочитанных — ${c.unread}` : c.title} onClick={onOpen}>
-      <span className="community-emoji" aria-hidden="true">{c.emoji}</span>
+    <button type="button" className={['community-channel', active && 'active', c.unread > 0 && 'has-unread'].filter(Boolean).join(' ')}
+      aria-current={active ? 'true' : undefined} aria-label={c.unread ? `${c.title}: непрочитанных — ${c.unread}` : c.title} onClick={onOpen}>
+      {/* Свой цвет у каждого канала (DESIGN.md: цвета разделов) — список не серый */}
+      <span className={`community-emoji tone-${c.slug}`} aria-hidden="true">{c.emoji}</span>
       <span className="community-channel-text">
         <span className="community-channel-title">{c.title}</span>
-        <span className="community-channel-last">{c.last ? `${c.last.authorName}: ${c.last.text}` : c.about}</span>
+        {/* В «Новостях Tish» пишет только команда — подпись «Команда Tish:» там лишняя */}
+        <span className="community-channel-last">{c.last ? (c.teamOnly ? c.last.text : `${c.last.authorName}: ${c.last.text}`) : c.about}</span>
       </span>
       <span className="community-channel-side">
         {c.last && <span className="community-time">{whenShort(c.last.at)}</span>}
@@ -125,7 +135,7 @@ function ChannelChat({ channel, onBack }: { channel: Channel; onBack?: () => voi
     <section className="community-chat" aria-label={`Канал «${channel.title}»`}>
       <header className="community-chat-head">
         {onBack && <button type="button" className="mini-back" aria-label="Назад к каналам" onClick={onBack}>‹</button>}
-        <span className="community-emoji" aria-hidden="true">{channel.emoji}</span>
+        <span className={`community-emoji tone-${channel.slug}`} aria-hidden="true">{channel.emoji}</span>
         <span>
           <h2>{channel.title}</h2>
           <span className="hint">{channel.about}</span>

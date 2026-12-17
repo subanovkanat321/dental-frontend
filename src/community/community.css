@@ -276,3 +276,84 @@
 }
 .community-chat-head > span:last-child { min-width: 0; display: flex; flex-direction: column; }
 .community-chat-head .hint { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Живее (2026-12-17, владелец: «просто и скромно»): слева — «кто здесь», «Тема недели», каналы и «Позвать коллегу».
+   Компьютер: колонка прокручивается целиком; телефон — обычной страницей */
+.community-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+.community-side > .community-channels { flex: none; overflow: visible; }
+
+/* Свой цвет у канала — цвета разделов из DESIGN.md; квадрат со скруглением вместо серого круга */
+.community-emoji { border-radius: 12px; --tone: var(--accent); background: color-mix(in srgb, var(--tone) 15%, var(--card)); }
+.community-emoji.tone-news { --tone: #0E8A80; background: linear-gradient(135deg, color-mix(in srgb, #0E8A80 22%, var(--card)), color-mix(in srgb, #4F46D8 18%, var(--card))); }
+.community-emoji.tone-general { --tone: #3A66C4; }
+.community-emoji.tone-cases { --tone: #6E5F9E; }
+.community-emoji.tone-tish { --tone: #E8573F; }
+.community-emoji.tone-jobs { --tone: #B7791F; }
+.community-channel.has-unread .community-channel-last { color: var(--text); font-weight: 600; }
+
+/* «Кто здесь»: кружки инициалов внахлёст и строка с числами */
+.community-here { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--card);
+  border: 1px solid var(--v3-line, var(--separator)); }
+.community-here p { margin: 0; font-size: .9em; line-height: 1.35; }
+.community-today { color: var(--accent-ink, var(--accent)); font-weight: 600; }
+.community-faces { display: flex; flex: none; }
+.community-face {
+  display: grid; place-items: center; width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; border: 2px solid var(--card);
+  font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent);
+}
+.community-face:first-child { margin-left: 0; }
+.community-face.tone-1 { background: #3A66C4; }
+.community-face.tone-2 { background: #6E5F9E; }
+.community-face.tone-3 { background: #B7791F; }
+.community-face.tone-4 { background: #2E8B57; }
+
+/* «Тема недели»: мягкий градиент программы, варианты — кнопки; после ответа — полоски с процентами */
+.community-poll {
+  display: grid; gap: 8px; padding: 14px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--card)), color-mix(in srgb, #4F46D8 8%, var(--card)));
+}
+.community-poll h3 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.community-poll-label { margin: 0; font-size: .78em; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--accent-ink, var(--accent)); }
+.community-poll-options { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.community-poll-option {
+  position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; padding: 8px 12px; overflow: hidden;
+  border: 1px solid var(--v3-line, var(--separator)); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.community-poll-option:hover:not(:disabled) { border-color: var(--accent); }
+.community-poll-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.community-poll-option.mine { border-color: var(--accent); font-weight: 600; }
+.community-poll-bar { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 14%, transparent); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+.community-poll-option.lead .community-poll-bar { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.community-poll-text, .community-poll-pct { position: relative; }
+.community-poll-text { flex: 1; min-width: 0; }
+.community-poll-pct { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--hint); }
+.community-poll-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.community-poll-team { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.community-poll-team .danger { color: var(--destructive); }
+.community-poll-form label { display: grid; gap: 4px; font-size: .88em; }
+.community-poll-new { align-self: flex-start; }
+
+/* «Позвать коллегу» — внизу колонки */
+.community-invite { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--radius); background: var(--card);
+  border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--separator)); }
+.community-invite h3 { margin: 0 0 2px; font-size: 1rem; }
+.community-invite p { margin: 0; }
+.community-invite-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; font-size: 20px;
+  background: color-mix(in srgb, #2E8B57 15%, var(--card)); }
+.community-invite-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* Живое движение: новое сообщение и карточки мягко появляются; свежий канал — точка пульсирует. «Уменьшить движение» — без этого */
+@media (prefers-reduced-motion: no-preference) {
+  .community-msg { animation: community-in .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .community-here, .community-poll, .community-invite { animation: community-in .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .community-poll { animation-delay: .05s; }
+  .community-invite { animation-delay: .1s; }
+  .community-channel.has-unread .community-unread { animation: community-pulse 2.4s ease-in-out infinite; }
+}
+@keyframes community-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes community-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent); } }
+
+@media (max-width: 760px) {
+  .community-side { overflow: visible; }
+  .community-here { border: 0; padding: 4px 2px; background: transparent; }
+}

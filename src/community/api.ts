@@ -116,3 +116,42 @@ export function useMarkRead() {
 export function looksLikePhone(text: string): boolean {
   return /(?:\+?\d[\s-]?){9,}/.test(text)
 }
+
+export type Overview = Schemas['CommunityServiceOverview']
+export type Poll = Schemas['CommunityServicePollView']
+
+/** Шапка раздела: сколько коллег и клиник, кто писал сегодня, «Тема недели». Раз в минуту — голоса коллег подтягиваются. */
+export function useOverview() {
+  return useQuery({
+    queryKey: [...COMMUNITY, 'overview'],
+    queryFn: () => unwrap(api.GET('/api/community/overview')),
+    refetchInterval: 60_000,
+  })
+}
+
+/** Голос в «Теме недели»: ответ сервера — сразу в шапку (видны голоса коллег), без ожидания обновления. */
+export function useVote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ pollId, option }: { pollId: number; option: number }) =>
+      unwrap(api.PUT('/api/community/polls/{id}/vote', { params: { path: { id: pollId } }, body: { option } })),
+    onSuccess: (poll) => qc.setQueryData<Overview>([...COMMUNITY, 'overview'], (o) => (o ? { ...o, poll } : o)),
+  })
+}
+
+/** Команда Tish: новая «Тема недели» (прежняя закрывается, в канал обсуждения уходит сообщение). */
+export function useCreatePoll() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (body: { question: string; options: string[]; channel: string }) => unwrap(api.POST('/api/community/polls', { body })),
+    onSuccess: refresh,
+  })
+}
+
+export function useClosePoll() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (id: number) => unwrap(api.DELETE('/api/community/polls/{id}', { params: { path: { id } } })),
+    onSuccess: refresh,
+  })
+}

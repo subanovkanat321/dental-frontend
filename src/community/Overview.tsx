@@ -1,0 +1,166 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+
+import { api, ApiError, unwrap } from '../api/client'
+import { copyText } from '../lib/clipboard'
+import { ask } from '../lib/confirm'
+import { plural } from '../lib/plural'
+import { useClosePoll, useCreatePoll, useOverview, useVote, type Channel, type Poll } from './api'
+
+/**
+ * «Кто здесь» (2026-12-17, владелец: «сейчас просто и скромно»): кружки с инициалами последних писавших и строка «В Tish —
+ * 38 коллег из 12 клиник · 5 сегодня писали». Видно, что сообщество живое. Только имена сотрудников — пациентов здесь нет.
+ */
+export function WhoIsHere() {
+  const o = useOverview().data
+  if (!o || o.people === 0) return null
+  return (
+    <div className="community-here">
+      {o.faces.length > 0 && (
+        <span className="community-faces" aria-hidden="true">
+          {o.faces.map((f, i) => <i key={i} className={`community-face tone-${i % 5}`}>{f}</i>)}
+        </span>
+      )}
+      <p>
+        В Tish — <b>{o.people} {plural(o.people, 'коллега', 'коллеги', 'коллег')}</b> из {o.clinics} {plural(o.clinics, 'клиники', 'клиник', 'клиник')}
+        {o.today > 0 && <span className="community-today"> · {o.today} сегодня {plural(o.today, 'писал', 'писали', 'писали')}</span>}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * «📊 Тема недели» (V457): вопрос команды Tish и варианты одним касанием. Пока сам не ответил — чужих голосов не видно
+ * (сначала своё мнение); ответил — полоски с процентами, свой вариант отмечен, передумал — нажать другой. «Обсудить» —
+ * канал, где команда задала вопрос. Команде Tish — «Новая тема» и «Закрыть».
+ */
+export function WeeklyPoll({ channels, moderator, onDiscuss }: { channels: Channel[]; moderator: boolean; onDiscuss: (channelId: number) => void }) {
+  const poll = useOverview().data?.poll
+  const [creating, setCreating] = useState(false)
+  if (creating) return <NewPollForm channels={channels} replaces={Boolean(poll)} onDone={() => setCreating(false)} />
+  if (!poll) {
+    return moderator
+      ? <button type="button" className="btn small community-poll-new" onClick={() => setCreating(true)}>＋ Тема недели</button>
+      : null
+  }
+  return <PollCard poll={poll} moderator={moderator} onDiscuss={onDiscuss} onNew={() => setCreating(true)} />
+}
+
+function PollCard({ poll, moderator, onDiscuss, onNew }: { poll: Poll; moderator: boolean; onDiscuss: (channelId: number) => void; onNew: () => void }) {
+  const vote = useVote()
+  const close = useClosePoll()
+  const answered = poll.myVote != null
+  const shown = answered || moderator
+  const max = Math.max(1, ...poll.options.map((o) => o.votes ?? 0))
+  const closePoll = async () => {
+    if (await ask('Закрыть «Тему недели»? Она пропадёт у всех.', { ok: 'Закрыть' })) close.mutate(poll.id)
+  }
+  return (
+    <section className="community-poll" aria-label="Тема недели">
+      <p className="community-poll-label">📊 Тема недели</p>
+      <h3>{poll.question}</h3>
+      <ul className="community-poll-options">
+        {poll.options.map((o, i) => {
+          const votes = o.votes ?? 0
+          const pct = poll.total ? Math.round((votes / poll.total) * 100) : 0
+          const mine = poll.myVote === i
+          return (
+            <li key={i}>
+              <button type="button" className={['community-poll-option', shown && 'shown', mine && 'mine', shown && votes === max && votes > 0 && 'lead'].filter(Boolean).join(' ')}
+                aria-pressed={mine} disabled={vote.isPending} onClick={() => { if (!mine) vote.mutate({ pollId: poll.id, option: i }) }}>
+                {shown && <span className="community-poll-bar" style={{ width: `${pct}%` }} aria-hidden="true" />}
+                <span className="community-poll-text">{mine && '✓ '}{o.text}</span>
+                {shown && <span className="community-poll-pct">{pct}%</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {vote.isError && <p className="error small" role="alert">{(vote.error as ApiError).message}</p>}
+      <div className="community-poll-foot">
+        <span className="hint small">
+          {poll.total ? `Ответили ${poll.total} ${plural(poll.total, 'коллега', 'коллеги', 'коллег')}` : 'Ответьте первым'}
+          {answered ? ' · передумали — нажмите другой' : ' · голоса коллег — после ответа'}
+        </span>
+        <button type="button" className="link" onClick={() => onDiscuss(poll.channelId)}>💬 Обсудить в канале «{poll.channelTitle}»</button>
+      </div>
+      {moderator && (
+        <div className="community-poll-team">
+          <button type="button" className="link" onClick={onNew}>＋ Новая тема</button>
+          <button type="button" className="link danger" onClick={() => void closePoll()}>Закрыть тему</button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Команда Tish: вопрос, 2–6 вариантов и канал для обсуждения. Новая тема закрывает прежнюю. */
+function NewPollForm({ channels, replaces, onDone }: { channels: Channel[]; replaces: boolean; onDone: () => void }) {
+  const create = useCreatePoll()
+  const open = channels.filter((c) => !c.teamOnly)
+  const [question, setQuestion] = useState('')
+  const [options, setOptions] = useState(['', '', ''])
+  const [channel, setChannel] = useState(open.find((c) => c.slug === 'general')?.slug ?? open[0]?.slug ?? 'general')
+  const error = create.error as ApiError | null
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (replaces && !(await ask('Новая тема закроет текущую — голоса в ней останутся, но её больше не увидят. Продолжить?', { ok: 'Задать новую' }))) return
+    create.mutate({ question: question.trim(), options: options.map((o) => o.trim()).filter(Boolean), channel }, { onSuccess: onDone })
+  }
+  return (
+    <form className="community-poll community-poll-form" aria-label="Новая тема недели" onSubmit={(e) => void submit(e)}>
+      <p className="community-poll-label">📊 Новая тема недели</p>
+      <label>Вопрос коллегам
+        <input value={question} maxLength={200} onChange={(e) => setQuestion(e.target.value)} placeholder="Чем пломбируете жевательные зубы?" required />
+      </label>
+      {options.map((o, i) => (
+        <label key={i}>Вариант {i + 1}
+          <input value={o} maxLength={80} onChange={(e) => setOptions((all) => all.map((x, j) => (j === i ? e.target.value : x)))} />
+        </label>
+      ))}
+      {options.length < 6 && <button type="button" className="link" onClick={() => setOptions((all) => [...all, ''])}>＋ Ещё вариант</button>}
+      <label>Где обсуждать
+        <select value={channel} onChange={(e) => setChannel(e.target.value)}>
+          {open.map((c) => <option key={c.slug} value={c.slug}>{c.emoji} {c.title}</option>)}
+        </select>
+      </label>
+      {error && <p className="error small" role="alert">{Object.values(error.fieldErrors)[0] ?? error.message}</p>}
+      <div className="community-poll-team">
+        <button type="submit" className="btn small primary" disabled={create.isPending}>Задать всем</button>
+        <button type="button" className="btn small" onClick={onDone}>Отмена</button>
+      </div>
+    </form>
+  )
+}
+
+/**
+ * «🤝 Позвать коллегу в Tish»: руководителю — ссылка его клиники (/join?ref=…, приглашённые засчитываются клинике),
+ * остальным — регистрация с меткой «из сообщества». «Отправить» — меню телефона, на компьютере — WhatsApp; «Скопировать».
+ */
+export function InviteColleague() {
+  const ref = useQuery({ queryKey: ['clinic-referral'], queryFn: () => unwrap(api.GET('/api/clinic/referral')), retry: false })
+  const [note, setNote] = useState('')
+  const link = ref.data ? `${window.location.origin}/join?ref=${ref.data.code}` : `${window.location.origin}/start?from=community`
+  const text = `Здравствуйте! Мы работаем в Tish: запись пациентов, карта зубов, касса и склад, а ещё сообщество врачей. Попробуйте — подключение за пару минут: ${link}`
+  const share = () => {
+    if (typeof navigator.share === 'function') {
+      navigator.share({ title: 'Tish', text }).catch(() => {})
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+    }
+  }
+  return (
+    <section className="community-invite" aria-label="Позвать коллегу">
+      <span className="community-invite-icon" aria-hidden="true">🤝</span>
+      <div>
+        <h3>Позвать коллегу в Tish</h3>
+        <p className="hint small">Знаете врача или клинику, которым пригодится Tish? Чем больше коллег — тем живее сообщество.</p>
+        <div className="community-invite-actions">
+          <button type="button" className="btn small primary" onClick={share}>Отправить ссылку</button>
+          <button type="button" className="btn small" onClick={() => void copyText(link).then((ok) => setNote(ok ? 'Ссылка скопирована' : 'Не получилось — скопируйте вручную: ' + link))}>Скопировать</button>
+        </div>
+        {note && <p className="hint small" role="status">{note}</p>}
+      </div>
+    </section>
+  )
+}

@@ -5177,6 +5177,43 @@
         }
       }
     },
+    "/api/community/polls/{id}/vote" : {
+      "put" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "vote",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommunityControllerVote"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServicePollView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/community/messages/{id}" : {
       "put" : {
         "tags" : [ "community-controller" ],
@@ -16867,6 +16904,34 @@
         }
       }
     },
+    "/api/community/polls" : {
+      "post" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "createPoll",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommunityControllerNewPoll"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServicePollView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/community/messages/{id}/report" : {
       "post" : {
         "tags" : [ "community-controller" ],
@@ -26451,6 +26516,24 @@
         }
       }
     },
+    "/api/community/overview" : {
+      "get" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "overview_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServiceOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/community/me" : {
       "get" : {
         "tags" : [ "community-controller" ],
@@ -28802,6 +28885,26 @@
       "delete" : {
         "tags" : [ "doctor-controller" ],
         "operationId" : "delete_31",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/community/polls/{id}" : {
+      "delete" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "closePoll",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -34991,6 +35094,64 @@
           }
         },
         "required" : [ "active", "id", "phoneOnly" ]
+      },
+      "CommunityControllerVote" : {
+        "properties" : {
+          "option" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "option" ]
+      },
+      "CommunityServicePollOption" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "votes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "text" ]
+      },
+      "CommunityServicePollView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommunityServicePollOption"
+            }
+          },
+          "myVote" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "channelId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "channelTitle" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "channelId", "channelTitle", "createdAt", "id", "options", "question", "total" ]
       },
       "CommunityControllerEditMessage" : {
         "properties" : {
@@ -41994,6 +42155,23 @@
           }
         },
         "required" : [ "created", "id", "name", "to" ]
+      },
+      "CommunityControllerNewPoll" : {
+        "properties" : {
+          "question" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "channel" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "options", "question" ]
       },
       "CommunityControllerBan" : {
         "properties" : {
@@ -53507,6 +53685,32 @@
           }
         },
         "required" : [ "unread" ]
+      },
+      "CommunityServiceOverview" : {
+        "properties" : {
+          "people" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinics" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "today" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "faces" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "poll" : {
+            "$ref" : "#/components/schemas/CommunityServicePollView"
+          }
+        },
+        "required" : [ "clinics", "faces", "people", "today" ]
       },
       "CommunityServiceMe" : {
         "properties" : {
