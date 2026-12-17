@@ -36657,6 +36657,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "authorPhotoUrl" : {
+            "type" : "string"
+          },
           "platform" : {
             "type" : "boolean"
           },

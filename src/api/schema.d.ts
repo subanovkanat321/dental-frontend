@@ -15941,6 +15941,7 @@ export interface components {
             authorClinic: string;
             /** Format: int64 */
             authorDoctorId?: number;
+            authorPhotoUrl?: string;
             platform: boolean;
             mine: boolean;
             text?: string;
