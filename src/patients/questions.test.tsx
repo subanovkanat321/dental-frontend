@@ -391,3 +391,27 @@ test('не врачу (регистратура) «Мой стиль ответ�
   await screen.findByRole('list', { name: 'Вопросы пациентов' })
   expect(screen.queryByText(/Мой стиль ответов/)).not.toBeInTheDocument()
 })
+
+test('передано сотрудникам — с причиной (V459): «Передано сотрудникам: просит скидку или торгуется»', async () => {
+  window.location.hash = '/patients'
+  const passed: Question = {
+    id: 9, channel: 'TELEGRAM', files: [], status: 'NEW', text: 'А скидку сделаете?', createdAt: '2026-11-03T05:00:00Z', aiOutcome: 'HANDOFF',
+    aiReason: 'DISCOUNT', aiAnswer: 'Передал администратору — ответим здесь в рабочее время 🙏',
+  }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+    http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 1 })),
+    http.get('*/api/patient-questions', ({ request }) => {
+      const done = new URL(request.url).searchParams.get('done') === 'true'
+      return HttpResponse.json({ questions: done ? [] : [passed], ai: true, aiAvailable: true, botAi: true } satisfies Schemas['QuestionControllerQuestionList'])
+    }),
+    http.get('*/api/patient-questions/:id', () => HttpResponse.json(passed)),
+  )
+  renderApp()
+  await userEvent.click(await findSub(/Вопросы/))
+  const waiting = await screen.findByRole('list', { name: 'Вопросы пациентов' })
+  await userEvent.click(within(waiting).getByRole('button', { name: 'Нет в базе клиники' }))
+  const panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
+  expect(await within(panel).findByText('Передано сотрудникам: просит скидку или торгуется.')).toBeInTheDocument()
+})
