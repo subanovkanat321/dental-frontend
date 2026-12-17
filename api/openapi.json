@@ -4314,6 +4314,27 @@
         }
       }
     },
+    "/api/me/clinics/current" : {
+      "put" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "choose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoctorSeatControllerChoose"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/leads/{id}" : {
       "get" : {
         "tags" : [ "lead-controller" ],
@@ -8590,6 +8611,52 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CabinetLinkControllerEntered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/login/passkey" : {
+      "post" : {
+        "tags" : [ "passkey-controller" ],
+        "operationId" : "passkeyLogin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasskeyControllerLoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/login/passkey/options" : {
+      "post" : {
+        "tags" : [ "passkey-controller" ],
+        "operationId" : "passkeyLoginOptions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasskeyControllerStarted"
                 }
               }
             }
@@ -12951,7 +13018,7 @@
     "/api/patients/{patientId}/plan/variants/{variantId}/choose" : {
       "post" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "choose",
+        "operationId" : "choose_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -14836,6 +14903,126 @@
         }
       }
     },
+    "/api/patient/push/unsubscribe" : {
+      "post" : {
+        "tags" : [ "patient-push-controller" ],
+        "operationId" : "unsubscribe_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientPushControllerDeviceForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientPushControllerPatientPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/push/subscribe" : {
+      "post" : {
+        "tags" : [ "patient-push-controller" ],
+        "operationId" : "subscribe_2",
+        "parameters" : [ {
+          "name" : "User-Agent",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushControllerSubscriptionForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientPushControllerPatientPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/push/status" : {
+      "post" : {
+        "tags" : [ "patient-push-controller" ],
+        "operationId" : "status_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientPushControllerDeviceForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientPushControllerPatientPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/push/app-token" : {
+      "post" : {
+        "tags" : [ "patient-push-controller" ],
+        "operationId" : "appToken_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushControllerAppTokenForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientPushControllerPatientPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/plans/{id}/question" : {
       "post" : {
         "tags" : [ "plan-offer-controller" ],
@@ -15004,7 +15191,7 @@
     "/api/patient/opinions/offers/{offerId}/choose" : {
       "post" : {
         "tags" : [ "opinion-patient-controller" ],
-        "operationId" : "choose_1",
+        "operationId" : "choose_2",
         "parameters" : [ {
           "name" : "offerId",
           "in" : "path",
@@ -16014,6 +16201,68 @@
         }
       }
     },
+    "/api/me/passkeys" : {
+      "get" : {
+        "tags" : [ "passkey-controller" ],
+        "operationId" : "passkeys",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasskeyControllerKeys"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "passkey-controller" ],
+        "operationId" : "addPasskey",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasskeyControllerNewKey"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasskeyControllerKeyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/passkeys/options" : {
+      "post" : {
+        "tags" : [ "passkey-controller" ],
+        "operationId" : "passkeyOptions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasskeyControllerStarted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/notifications/{id}/read" : {
       "post" : {
         "tags" : [ "bell-controller" ],
@@ -16091,10 +16340,66 @@
         }
       }
     },
+    "/api/me/clinics/preview" : {
+      "post" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "preview_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoctorSeatControllerLink"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorSeatControllerPreviewView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/clinics/join" : {
+      "post" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "join_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoctorSeatControllerLink"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorSeatControllerPlaceView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/account-deletion" : {
       "get" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "preview_4",
+        "operationId" : "preview_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -16178,7 +16483,7 @@
     "/api/leads/{id}/status" : {
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16386,7 +16691,7 @@
     "/api/lab-orders/{id}/status" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "status_2",
+        "operationId" : "status_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17634,7 +17939,7 @@
     "/api/clinic/starter" : {
       "get" : {
         "tags" : [ "starter-controller" ],
-        "operationId" : "preview_5",
+        "operationId" : "preview_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18056,7 +18361,7 @@
     "/api/clinic/import/workbook/preview" : {
       "post" : {
         "tags" : [ "workbook-controller" ],
-        "operationId" : "preview_6",
+        "operationId" : "preview_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18155,7 +18460,7 @@
     "/api/clinic/import/preview" : {
       "post" : {
         "tags" : [ "import-controller" ],
-        "operationId" : "preview_7",
+        "operationId" : "preview_8",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -18537,7 +18842,7 @@
     "/api/cash/mkassa-statement/preview" : {
       "post" : {
         "tags" : [ "statement-controller" ],
-        "operationId" : "preview_8",
+        "operationId" : "preview_9",
         "parameters" : [ {
           "name" : "dateColumn",
           "in" : "query",
@@ -19317,7 +19622,7 @@
     "/api/appointments/{id}/visit-report/preview" : {
       "post" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "preview_9",
+        "operationId" : "preview_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19762,7 +20067,7 @@
     "/api/appointments/{id}/send-bundle/preview" : {
       "post" : {
         "tags" : [ "visit-bundle-controller" ],
-        "operationId" : "preview_10",
+        "operationId" : "preview_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21244,7 +21549,7 @@
     "/web/telegram-connect/status" : {
       "get" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "status_3",
+        "operationId" : "status_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21262,7 +21567,7 @@
     "/web/telegram-change/status" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "status_4",
+        "operationId" : "status_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21703,7 +22008,7 @@
     "/web/login/telegram/status" : {
       "get" : {
         "tags" : [ "telegram-login-controller" ],
-        "operationId" : "status_5",
+        "operationId" : "status_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21755,7 +22060,7 @@
     "/web/login/patient/status" : {
       "get" : {
         "tags" : [ "patient-login-controller" ],
-        "operationId" : "status_6",
+        "operationId" : "status_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -26143,6 +26448,60 @@
         }
       }
     },
+    "/api/me/clinics" : {
+      "get" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "clinics_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorSeatControllerClinicsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/clinics/agenda" : {
+      "get" : {
+        "tags" : [ "my-clinics-agenda-controller" ],
+        "operationId" : "agenda",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 7
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyClinicsAgendaView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/leads/summary" : {
       "get" : {
         "tags" : [ "lead-controller" ],
@@ -29189,6 +29548,46 @@
           "required" : true,
           "schema" : {
             "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/me/passkeys/{id}" : {
+      "delete" : {
+        "tags" : [ "passkey-controller" ],
+        "operationId" : "deletePasskey",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/me/clinics/{clinicId}" : {
+      "delete" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "leave_1",
+        "parameters" : [ {
+          "name" : "clinicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         } ],
         "responses" : {
@@ -34462,6 +34861,15 @@
           }
         }
       },
+      "DoctorSeatControllerChoose" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clinicId" ]
+      },
       "NewLead" : {
         "properties" : {
           "phone" : {
@@ -38636,6 +39044,27 @@
         },
         "required" : [ "state" ]
       },
+      "PasskeyControllerLoginRequest" : {
+        "properties" : {
+          "requestId" : {
+            "type" : "string"
+          },
+          "credential" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PasskeyControllerStarted" : {
+        "properties" : {
+          "requestId" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "options", "requestId" ]
+      },
       "InviteControllerTokenRequest" : {
         "properties" : {
           "token" : {
@@ -41824,6 +42253,33 @@
         },
         "required" : [ "id", "part" ]
       },
+      "PatientPushControllerDeviceForm" : {
+        "properties" : {
+          "endpoint" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PatientPushControllerPatientPushView" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "publicKey" : {
+            "type" : "string"
+          },
+          "nativePush" : {
+            "type" : "boolean"
+          },
+          "here" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled", "here", "nativePush" ]
+      },
       "OpinionsMyRequest" : {
         "properties" : {
           "id" : {
@@ -42550,6 +43006,42 @@
           }
         }
       },
+      "PasskeyControllerNewKey" : {
+        "properties" : {
+          "requestId" : {
+            "type" : "string"
+          },
+          "credential" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PasskeyControllerKeyView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastUsedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "synced" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "createdAt", "id", "name", "synced" ]
+      },
       "BellControllerUnreadView" : {
         "properties" : {
           "unread" : {
@@ -42566,6 +43058,43 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "DoctorSeatControllerLink" : {
+        "properties" : {
+          "link" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "link" ]
+      },
+      "DoctorSeatControllerPreviewView" : {
+        "properties" : {
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicName", "doctorName" ]
+      },
+      "DoctorSeatControllerPlaceView" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "home" : {
+            "type" : "boolean"
+          },
+          "current" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "clinicId", "clinicName", "current", "home" ]
       },
       "AccountDeletionControllerRequest" : {
         "properties" : {
@@ -46555,9 +47084,12 @@
           },
           "mailCode" : {
             "type" : "boolean"
+          },
+          "passkeyLogin" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "mailCode", "passwordLogin", "telegramCode", "telegramLogin" ]
+        "required" : [ "mailCode", "passkeyLogin", "passwordLogin", "telegramCode", "telegramLogin" ]
       },
       "ConcernControllerInfo" : {
         "properties" : {
@@ -53226,6 +53758,20 @@
         },
         "required" : [ "pending", "resendSeconds", "secondsLeft" ]
       },
+      "PasskeyControllerKeys" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "keys" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PasskeyControllerKeyView"
+            }
+          }
+        },
+        "required" : [ "enabled", "keys" ]
+      },
       "BellControllerNotificationView" : {
         "properties" : {
           "id" : {
@@ -53382,6 +53928,90 @@
           }
         },
         "required" : [ "clinicSom", "earnedSom", "expensesSom", "labSom", "lossesSom", "materialsSom", "rentSom", "rentTwice", "revenueSom", "selfEmployed", "sharedExpensesSom", "unpricedMaterials" ]
+      },
+      "DoctorSeatControllerClinicsView" : {
+        "properties" : {
+          "clinics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DoctorSeatControllerPlaceView"
+            }
+          },
+          "canJoin" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "canJoin", "clinics" ]
+      },
+      "MyClinicsAgendaClinic" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicId", "clinicName" ]
+      },
+      "MyClinicsAgendaItem" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "end" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "overlap" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "appointmentId", "clinicId", "clinicName", "end", "overlap", "patientName", "start", "status" ]
+      },
+      "MyClinicsAgendaView" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyClinicsAgendaClinic"
+            }
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyClinicsAgendaItem"
+            }
+          }
+        },
+        "required" : [ "clinics", "days", "from", "items" ]
       },
       "AccountDeletionPreview" : {
         "properties" : {
