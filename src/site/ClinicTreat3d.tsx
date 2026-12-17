@@ -133,10 +133,10 @@ export function ClinicTreat3d({ d, code, lang, onBook }: { d: ClinicPage; code: 
   useEffect(() => {
     if (!code || !treats.some((x) => x.estimate)) return
     let cancelled = false
-    void getJson<Estimate[]>(`/web/prices/clinic/${encodeURIComponent(code)}`).then(({ data }) => { if (!cancelled) setEstimates(data ?? []) })
+    void getJson<Estimate[]>(`/web/prices/clinic/${encodeURIComponent(code)}${lang === 'ky' ? '?lang=ky' : ''}`).then(({ data }) => { if (!cancelled) setEstimates(data ?? []) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code])
+  }, [code, lang])
   if (!treats.length || d.settingUp) return null
   const cur = treats.find((x) => x.id === pick) ?? treats[0]!
   const price = (x: Treat) => {
