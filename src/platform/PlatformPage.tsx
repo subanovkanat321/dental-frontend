@@ -12,6 +12,7 @@ import { SettingsTab } from './SettingsTab'
 import { StaffNoticeTab } from './StaffNoticeTab'
 import { SurveysTab } from './surveys/SurveysTab'
 import { ReviewsTab } from './ReviewsTab'
+import { WorksTab } from './WorksTab'
 import { ModeSwitch } from './ModeSwitch'
 import { usePlatformMode } from './modes'
 import { usePlatformTickets } from './attention'
@@ -26,13 +27,14 @@ import { PlatformGoalsTab } from '../more/DoctorGoals'
 type Me = Schemas['BookingViewsMe']
 type Tab = 'clinics' | 'analytics' | 'goals' | 'finance' | 'feedback' | 'mailing' | 'health' | 'ai' | 'settings'
 
-const FEEDBACK = [{ value: 'tickets', label: 'Обращения' }, { value: 'surveys', label: 'Опросы' }, { value: 'reviews', label: 'Отзывы пациентов' }] as const
+const FEEDBACK = [{ value: 'tickets', label: 'Обращения' }, { value: 'surveys', label: 'Опросы' }, { value: 'reviews', label: 'Отзывы пациентов' },
+  { value: 'works', label: 'До и после' }] as const
 const MAILING = [{ value: 'one', label: 'По одной (WhatsApp и Instagram)' }, { value: 'all', label: 'Всем сразу (руководителям)' }, { value: 'staff', label: 'Уведомление всем' }] as const
 
 /**
  * «Платформа» — команда Tish (2026-11-14 — 9 вкладок вместо 14; «Маркетинг» убран 2026-11-27): «Клиники» и опросы —
  * менеджеры и владелец; остальное — только владелец: аналитика, финансы, «Обратная связь» (обращения клиник | опросы
- * сотрудников | отзывы пациентов — скрыть с сайта), «Рассылка клиникам» (по одной в WhatsApp | всем сразу руководителям в бот | «Уведомление всем» — сотрудникам в колокольчик и бот), здоровье сервера,
+ * сотрудников | отзывы пациентов — скрыть с сайта | «До и после» — работы на сайтах клиник, их видят и менеджеры), «Рассылка клиникам» (по одной в WhatsApp | всем сразу руководителям в бот | «Уведомление всем» — сотрудникам в колокольчик и бот), здоровье сервера,
  * расход ИИ и «Настройки» (тарифы, договор с клиниками, оплата, менеджеры…). Права проверяет сервер (/api/platform/*).
  */
 export function PlatformPage({ me }: { me: Me }) {
@@ -47,7 +49,8 @@ export function PlatformPage({ me }: { me: Me }) {
   const tickets = usePlatformTickets(me)
   const feedbackModes = me.owner
     ? FEEDBACK.map((m) => (m.value === 'tickets' ? { ...m, count: tickets, countLabel: `Обращения: ${tickets} без ответа` } : m))
-    : FEEDBACK.filter((m) => m.value === 'surveys')
+    // Менеджеры Tish — опросы и модерация «до / после» (V468); обращения и отзывы — только владелец
+    : FEEDBACK.filter((m) => m.value === 'surveys' || m.value === 'works')
   const [feedback, setFeedback] = usePlatformMode('feedback', feedbackModes)
   const [mailing, setMailing] = usePlatformMode('mailing', MAILING)
   const mode = tab === 'feedback' ? feedback : tab === 'mailing' ? mailing : ''
@@ -76,7 +79,7 @@ export function PlatformPage({ me }: { me: Me }) {
     <div className={panel ? 'schedule with-panel' : 'schedule'}>
       {tab === 'clinics' && <ClinicsTab me={me} header={header} onPanel={setPanel} />}
       {tab === 'feedback' && (feedback === 'tickets' ? <TicketsTab header={header} onPanel={setPanel} />
-        : feedback === 'reviews' ? inMain(<ReviewsTab />) : inMain(<SurveysTab />))}
+        : feedback === 'reviews' ? inMain(<ReviewsTab />) : feedback === 'works' ? inMain(<WorksTab />) : inMain(<SurveysTab />))}
       {tab === 'settings' && <SettingsTab header={header} onPanel={setPanel} />}
       {tab === 'analytics' && inMain(<AnalyticsTab />)}
       {tab === 'goals' && inMain(<PlatformGoalsTab />)}

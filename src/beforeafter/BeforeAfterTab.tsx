@@ -343,6 +343,21 @@ function SiteControl({ me, work }: { me: Me; work: Work }) {
     )
   }
   if (site?.withdrawnByPatient) return <p className="hint small ba-site">Пациент снял работу с сайта — снова не публикуется.</p>
+  // Скрыла команда Tish (V468 бэкенда): на сайте её нет, вернуть может только команда; снять совсем клиника может
+  if (site?.hiddenAt && !site.withdrawnAt) {
+    return (
+      <div className="ba-site">
+        <span className="tone-bad small">Скрыто командой Tish{site.hiddenReason ? `: ${site.hiddenReason}` : ''}</span>
+        <span className="hint small">На сайте её не видно. Вопрос — в поддержку Tish.</span>
+        {!readOnly && (
+          <button type="button" className="btn small" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>
+            {withdraw.isPending && <Spinner />}Снять с сайта
+          </button>
+        )}
+        {withdraw.error && <p className="error" role="alert">{withdraw.error.message}</p>}
+      </div>
+    )
+  }
   if (readOnly) return null
   if (!open) {
     return (
