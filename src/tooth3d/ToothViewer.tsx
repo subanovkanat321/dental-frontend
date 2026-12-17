@@ -8,8 +8,10 @@ import { createToothView, type ToothLook, type ToothPartLabel, type ToothPartTex
  * three.js — открывают через React.lazy из окна зуба (medical/BigTooth.tsx). Не вышло (нет модели, WebGL отказал) —
  * onFail: окно покажет плоскую схему зуба.
  */
-export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd, parts }: {
+export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd, parts, section = false }: {
   number: number; look: ToothLook; onFail: () => void
+  /** «В разрезе» (2026-12-17): половина зуба срезана — видны эмаль, дентин, нерв и каналы */
+  section?: boolean
   /** Подписи частей зуба на языке экрана (по умолчанию — по-русски) */
   parts?: ToothPartTexts
   /** «Как лечили»: новый token — рассказ сначала, 0 — остановить (зуб как на карте). */
@@ -43,6 +45,11 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
     // story читаем через token: новый объект с тем же token рассказ не перезапускает
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
+  const cutRef = useRef(section)
+  useEffect(() => {
+    cutRef.current = section
+    view.current?.setSection(section)
+  }, [section])
   const key = `${number}|${look.state ?? ''}|${(look.surfaces ?? []).join('')}|${look.endo ?? ''}`
 
   useEffect(() => {
@@ -54,7 +61,7 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
     // Видеокарта сбросила WebGL (слабый телефон, много вкладок) — вместо белого квадрата плоская схема
     const lost = (e: Event) => { e.preventDefault(); if (!dead) fail.current() }
     el.addEventListener('webglcontextlost', lost)
-    createToothView(el, number, look).then((v) => {
+    createToothView(el, number, look, { section: cutRef.current }).then((v) => {
       if (dead) { v.dispose(); return }
       view.current = v
       const fit = () => v.resize(el.clientWidth, el.clientHeight)
@@ -127,17 +134,19 @@ function drawLabels(layer: HTMLDivElement, labels: readonly ToothPartLabel[]) {
     const right = l.side === 'right'
     text.style.maxWidth = `${Math.max(90, Math.min(180, w * 0.45))}px`
     const tw = text.offsetWidth
-    // Текст у края; линия — от точки до текста
+    // Текст у края; линия — от точки до текста. Точка у самого края (широкий зуб на узком экране) — текст над ней,
+    // без линии: тёмные буквы не ложатся на кольцо точки
     const tx = right ? w - 6 - tw : 6
     const lineFrom = right ? x : tx + tw
     const lineTo = right ? tx : x
+    const tight = lineTo - lineFrom < 10
     // Только visibility: у display:none ширина текста — 0, и подпись мигала бы кадр через кадр
     el.style.visibility = y < 8 || y > h - 8 ? 'hidden' : ''
     el.dataset.side = l.side
     dot.style.transform = `translate(${x}px, ${y}px)`
     line.style.transform = `translate(${lineFrom}px, ${y}px)`
-    line.style.width = `${Math.max(0, lineTo - lineFrom)}px`
-    text.style.transform = `translate(${tx}px, ${y}px) translateY(-50%)`
+    line.style.width = `${tight ? 0 : lineTo - lineFrom}px`
+    text.style.transform = `translate(${tx}px, ${y}px) translateY(${tight ? '-135%' : '-50%'})`
   }
   for (const el of [...layer.children] as HTMLElement[]) if (!seen.has(el.dataset.part ?? '')) el.remove()
 }

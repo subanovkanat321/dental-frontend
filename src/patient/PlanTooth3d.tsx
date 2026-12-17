@@ -3,7 +3,7 @@ import { ToothStage } from '../medical/ToothStage'
 import type { T } from './i18n'
 
 /**
- * «Как будем лечить» у зуба плана пациента (2026-12-17): тёмная сцена с 3D-зубом «каким станет» и рассказом по шагам —
+ * «Как будем лечить» у зуба плана пациента (2026-12-17): светлая «студийная» сцена с 3D-зубом «каким станет» и рассказом по шагам —
  * тот же {@link ToothStage}, что у врача, но подписи на языке пациента (ru/ky). Отдельный модуль — lazy-чанк вместе с
  * общим кодом сцены: кто не открыл 3D, его не скачивает. С `past` — «Как это было» в «Моих зубах».
  */
@@ -19,7 +19,8 @@ export default function PlanTooth3d({ n, look, steps, t, past = false }: {
         story={steps.map((step) => ({ step, text: t(`${k}_${step}`) }))}
         labels={{
           play: t(`${k}Play`), stop: t('plan3dStop'), again: t('plan3dAgain'), done: t(`${k}Done`),
-          hint: t('plan3dHint'), loading: t('plan3dLoading'), of: (k, total) => t('plan3dOf', { n: k, total }),
+          hint: t('plan3dHint'), loading: t('plan3dLoading'),
+          whole: t('plan3dWhole'), cut: t('plan3dCut'), view: t('plan3dView'), of: (k, total) => t('plan3dOf', { n: k, total }),
           parts: {
             visible: t('plan3dPartVisible'), crown: t('plan3dPartCrown'), implantCrown: t('plan3dPartImplantCrown'), gum: t('plan3dPartGum'),
             root: t('plan3dPartRoot'), implant: t('plan3dPartImplant'), nerve: t('plan3dPartNerve'), canalsFilled: t('plan3dPartCanals'),
