@@ -20,11 +20,11 @@ export default function PlanTooth3d({ n, look, steps, t, past = false }: {
         labels={{
           play: t(`${k}Play`), stop: t('plan3dStop'), again: t('plan3dAgain'), done: t(`${k}Done`),
           hint: t('plan3dHint'), loading: t('plan3dLoading'),
-          whole: t('plan3dWhole'), cut: t('plan3dCut'), view: t('plan3dView'), of: (k, total) => t('plan3dOf', { n: k, total }),
+          whole: t('plan3dWhole'), cut: t('plan3dCut'), view: t('plan3dView'), built: t('plan3dBuilt'), apart: t('plan3dApart'), of: (k, total) => t('plan3dOf', { n: k, total }),
           parts: {
             visible: t('plan3dPartVisible'), crown: t('plan3dPartCrown'), implantCrown: t('plan3dPartImplantCrown'), gum: t('plan3dPartGum'),
             root: t('plan3dPartRoot'), implant: t('plan3dPartImplant'), nerve: t('plan3dPartNerve'), canalsFilled: t('plan3dPartCanals'),
-            nerveRemoved: t('plan3dPartNerveRemoved'),
+            nerveRemoved: t('plan3dPartNerveRemoved'), abutment: t('plan3dPartAbutment'),
           },
         }} />
     </div>

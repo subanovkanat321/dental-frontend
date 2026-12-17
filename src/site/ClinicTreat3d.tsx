@@ -34,7 +34,7 @@ const TEXTS: Record<Lang, {
   eyebrow: string; title: string; lead: string; book: string; full: (n: string) => string; from: (n: string) => string; ask: string
   note: string; invite: string; done: string
   names: Record<Id, string>; about: Record<Id, string>; story: Record<StoryStep, string>
-  ui: { play: string; stop: string; again: string; hint: string; loading: string; whole: string; cut: string; view: string; of: (n: number, t: number) => string }
+  ui: { play: string; stop: string; again: string; hint: string; loading: string; whole: string; cut: string; view: string; built: string; apart: string; of: (n: number, t: number) => string }
   parts?: ToothPartTexts
 }> = {
   ru: {
@@ -57,7 +57,7 @@ const TEXTS: Record<Lang, {
       implantCrown: 'На имплант надеваем коронку — как настоящий зуб',
     },
     ui: { play: '▶ Как лечат', stop: '■ Стоп', again: '↻ Ещё раз', hint: 'Поверните пальцем — зуб со всех сторон', loading: 'Загружаем зуб…',
-      whole: 'Целый зуб', cut: 'В разрезе', view: 'Как показать зуб', of: (n, t) => `${n} из ${t}` },
+      whole: 'Целый зуб', cut: 'В разрезе', view: 'Как показать зуб', built: 'Собран', apart: 'По частям', of: (n, t) => `${n} из ${t}` },
   },
   ky: {
     eyebrow: '3D дарылоо', title: 'Тиш кантип дарыланарын көрүңүз', lead: 'Дарылоону тандаңыз — тиш аны кадам менен көрсөтөт. Тишти манжа менен буруңуз, «Кесилиши» баскычын басыңыз.',
@@ -79,10 +79,10 @@ const TEXTS: Record<Lang, {
       implantCrown: 'Имплантка таажы кийгизебиз — чыныгы тиштей',
     },
     ui: { play: '▶ Кантип дарылашат', stop: '■ Токтот', again: '↻ Дагы бир жолу', hint: 'Манжа менен буруңуз — тиш ар тараптан', loading: 'Тиш жүктөлүүдө…',
-      whole: 'Бүтүн тиш', cut: 'Кесилиши', view: 'Тишти кантип көрсөтөбүз', of: (n, t) => `${n} / ${t}` },
+      whole: 'Бүтүн тиш', cut: 'Кесилиши', view: 'Тишти кантип көрсөтөбүз', built: 'Чогултулган', apart: 'Бөлүктөрү', of: (n, t) => `${n} / ${t}` },
     parts: {
       visible: 'Ооздо көрүнөт', crown: 'Таажы', implantCrown: 'Имплантагы таажы', gum: 'Бүйлө', root: 'Тамыры — сөөктө',
-      implant: 'Тамырдын ордуна имплант', nerve: 'Нерв', canalsFilled: 'Каналдар пломбаланган', nerveRemoved: 'Нерв алынган',
+      implant: 'Тамырдын ордуна имплант', nerve: 'Нерв', canalsFilled: 'Каналдар пломбаланган', nerveRemoved: 'Нерв алынган', abutment: 'Абатмент — өткөргүч',
     },
   },
   en: {
@@ -105,10 +105,10 @@ const TEXTS: Record<Lang, {
       implantCrown: 'We put a crown on the implant — like a real tooth',
     },
     ui: { play: '▶ How it’s done', stop: '■ Stop', again: '↻ Again', hint: 'Turn with your finger — see every side', loading: 'Loading the tooth…',
-      whole: 'Whole tooth', cut: 'Cross-section', view: 'How to show the tooth', of: (n, t) => `${n} of ${t}` },
+      whole: 'Whole tooth', cut: 'Cross-section', view: 'How to show the tooth', built: 'Assembled', apart: 'Exploded view', of: (n, t) => `${n} of ${t}` },
     parts: {
       visible: 'Visible in the mouth', crown: 'Crown', implantCrown: 'Crown on implant', gum: 'Gum', root: 'Root — in the bone',
-      implant: 'Implant instead of root', nerve: 'Nerve', canalsFilled: 'Canals filled', nerveRemoved: 'Nerve removed',
+      implant: 'Implant instead of root', nerve: 'Nerve', canalsFilled: 'Canals filled', nerveRemoved: 'Nerve removed', abutment: 'Abutment — the connector',
     },
   },
 }
@@ -166,7 +166,7 @@ export function ClinicTreat3d({ d, code, lang, onBook }: { d: ClinicPage; code: 
         </div>
         <div className="big-tooth-stage t3d-stage">
           {near && (
-            <ToothStage key={cur.id} number={36} look={cur.look} invite={t.invite}
+            <ToothStage key={cur.id} number={36} look={cur.look} invite={t.invite} autoPlay
               story={cur.steps.map((step) => ({ step, text: t.story[step] }))}
               labels={{ ...t.ui, done: t.done, parts: t.parts }} />
           )}

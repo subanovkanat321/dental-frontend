@@ -19,8 +19,10 @@ const ToothViewer = lazy(() => import('../tooth3d/ToothViewer'))
  * @param story свои шаги вместо «как лечили» по карте — «Как будем лечить» из плана (2026-12-17); `look` тогда — зуб после плана
  * @param labels подписи (план пациента — на его языке, ru/ky); со своей подсказкой `hint` (перевод) легенду не показываем — она только по-русски
  */
-export function ToothStage({ number, look, invite, story: ownSteps, labels: own }: {
+export function ToothStage({ number, look, invite, story: ownSteps, labels: own, autoPlay = false }: {
   number: number; look: BigToothLook; invite: string
+  /** Рассказ стартует сам, как только зуб загрузился (сайт клиники); при «уменьшить движение» — нет */
+  autoPlay?: boolean
   story?: { step: StoryStep; text: string }[]; labels?: Partial<StageLabels>
 }) {
   const L = { ...RU_LABELS, ...own }
@@ -29,12 +31,17 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own 
   const legend = own?.hint ? [] : legendOf(number, look)
   // «Как лечили»: шаги по карте; token растёт с каждым запуском, 0 — рассказа нет
   const steps = ownSteps ?? treatmentStory(look)
-  const [story, setStory] = useState({ token: 0, at: -1 })
+  const [story, setStory] = useState(() => ({
+    token: autoPlay && steps.length > 0 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? Date.now() : 0, at: -1,
+  }))
   const playing = story.token > 0
   const storySteps = steps.map((s) => s.step)
   // Разрез: у своего зуба есть что показать внутри; у отсутствующего и импланта — нет
   const [section, setSection] = useState(false)
   const canCut = !flat && look.state !== 'MISSING' && look.state !== 'IMPLANT'
+  // Имплант — «Собран / По частям»: коронка, абатмент и винт разъезжаются
+  const [apart, setApart] = useState(false)
+  const canApart = !flat && look.state === 'IMPLANT'
   return (
     <>
       {flat ? (
@@ -43,7 +50,7 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own 
         </div>
       ) : (
         <Suspense fallback={<div className="tooth3d"><p className="tooth3d-loading">{L.loading}</p></div>}>
-          <ToothViewer number={number} look={look} onFail={() => setFlat(true)} parts={own?.parts} section={canCut && section}
+          <ToothViewer number={number} look={look} onFail={() => setFlat(true)} parts={own?.parts} section={canCut && section} exploded={canApart && apart && !playing}
             story={{ token: story.token, steps: storySteps }}
             onStoryStep={(i) => setStory((s) => ({ ...s, at: i }))}
             onStoryEnd={() => setStory({ token: 0, at: steps.length })} />
@@ -53,6 +60,12 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own 
         <div className="big-tooth-modes big-tooth-cut" role="group" aria-label={L.view}>
           <button type="button" aria-pressed={!section} onClick={() => setSection(false)}>{L.whole}</button>
           <button type="button" aria-pressed={section} onClick={() => setSection(true)}>{L.cut}</button>
+        </div>
+      )}
+      {canApart && (
+        <div className="big-tooth-modes big-tooth-cut" role="group" aria-label={L.view}>
+          <button type="button" aria-pressed={!apart} onClick={() => setApart(false)}>{L.built}</button>
+          <button type="button" aria-pressed={apart} onClick={() => setApart(true)}>{L.apart}</button>
         </div>
       )}
       {!flat && steps.length > 0 && (
@@ -81,6 +94,8 @@ export interface StageLabels {
   play: string; stop: string; again: string; done: string; hint: string; loading: string
   /** Переключатель «Целый зуб / В разрезе» и его название для чтения с экрана */
   whole: string; cut: string; view: string
+  /** Имплант: «Собран / По частям» */
+  built: string; apart: string
   of: (n: number, total: number) => string
   /** Подписи частей зуба на 3D (нет — по-русски) */
   parts?: ToothPartTexts
@@ -88,7 +103,7 @@ export interface StageLabels {
 const RU_LABELS: StageLabels = {
   play: '▶ Как лечили', stop: '■ Стоп', again: '↻ Ещё раз', done: 'Вот и всё — зуб сейчас такой',
   hint: 'Поверните пальцем — зуб со всех сторон', loading: 'Загружаем зуб…',
-  whole: 'Целый зуб', cut: 'В разрезе', view: 'Как показать зуб', of: (n, total) => `${n} из ${total}`,
+  whole: 'Целый зуб', cut: 'В разрезе', view: 'Как показать зуб', built: 'Собран', apart: 'По частям', of: (n, total) => `${n} из ${total}`,
 }
 
 /** «Что делали» списком — те же шаги, что у рассказа: читается и без 3D. */

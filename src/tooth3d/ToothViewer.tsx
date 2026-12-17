@@ -8,10 +8,12 @@ import { createToothView, type ToothLook, type ToothPartLabel, type ToothPartTex
  * three.js — открывают через React.lazy из окна зуба (medical/BigTooth.tsx). Не вышло (нет модели, WebGL отказал) —
  * onFail: окно покажет плоскую схему зуба.
  */
-export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd, parts, section = false }: {
+export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd, parts, section = false, exploded = false }: {
   number: number; look: ToothLook; onFail: () => void
   /** «В разрезе» (2026-12-17): половина зуба срезана — видны эмаль, дентин, нерв и каналы */
   section?: boolean
+  /** Имплант «по частям»: коронка, абатмент и винт отдельно */
+  exploded?: boolean
   /** Подписи частей зуба на языке экрана (по умолчанию — по-русски) */
   parts?: ToothPartTexts
   /** «Как лечили»: новый token — рассказ сначала, 0 — остановить (зуб как на карте). */
@@ -50,6 +52,11 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
     cutRef.current = section
     view.current?.setSection(section)
   }, [section])
+  const apartRef = useRef(exploded)
+  useEffect(() => {
+    apartRef.current = exploded
+    view.current?.setExploded(exploded)
+  }, [exploded])
   const key = `${number}|${look.state ?? ''}|${(look.surfaces ?? []).join('')}|${look.endo ?? ''}`
 
   useEffect(() => {
@@ -61,7 +68,7 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
     // Видеокарта сбросила WebGL (слабый телефон, много вкладок) — вместо белого квадрата плоская схема
     const lost = (e: Event) => { e.preventDefault(); if (!dead) fail.current() }
     el.addEventListener('webglcontextlost', lost)
-    createToothView(el, number, look, { section: cutRef.current }).then((v) => {
+    createToothView(el, number, look, { section: cutRef.current, exploded: apartRef.current }).then((v) => {
       if (dead) { v.dispose(); return }
       view.current = v
       const fit = () => v.resize(el.clientWidth, el.clientHeight)
