@@ -38893,8 +38893,47 @@
             "items" : {
               "$ref" : "#/components/schemas/PlanPictureChartTooth"
             }
+          },
+          "prostheses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanPictureChartProsthesis"
+            }
           }
         }
+      },
+      "PlanPictureChartProsthesis" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FIXED_TEMPORARY", "FIXED_PERMANENT", "OVERDENTURE", "BRIDGE" ]
+          },
+          "bar" : {
+            "type" : "boolean"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "supports" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "pontics" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "bar", "kind", "pontics", "supports", "teeth" ]
       },
       "PlanPictureChartTooth" : {
         "properties" : {

@@ -9,7 +9,7 @@ import type { T } from './i18n'
 import { PlanProgress } from './care/PlanProgress'
 import { showsProgress } from './care/progress'
 import { PlanWorkLegend } from '../medical/PlanWorkLegend'
-import { PatientArch, PatientViewSwitch } from './PlanArch'
+import { PatientArch, PatientProstheses, PatientViewSwitch } from './PlanArch'
 import { patientWork, planWorkTexts } from './planWork'
 import { hasWebGL } from '../atlas/webgl'
 import { planKind } from '../medical/planKinds'
@@ -341,7 +341,7 @@ function PlanTeeth({ chart, stages, t, selected, onSelect }: {
       {view === 'arch' ? (
         <section className="plan-chart plan-arch" aria-label={t('planChart')}>
           <PatientArch dentition={dentition} teeth={charted} t={t} selected={selected} onSelect={onSelect} focus={planned}
-            hint={t('planArchHint')}
+            hint={t('planArchHint')} prostheses={chart.prostheses}
             info={(n) => {
               const inPlan = planned.has(n)
               const st = stagesOf.get(n) ?? []
@@ -368,6 +368,7 @@ function PlanTeeth({ chart, stages, t, selected, onSelect }: {
             work: workTexts,
           }} />
       )}
+      <PatientProstheses list={chart.prostheses} t={t} />
       {selected != null && planned.has(selected) ? <ToothSteps n={selected} now={teeth.find((x) => x.number === selected)} stages={stages} t={t} onClose={() => onSelect(selected)} />
         : <p className="hint small">{view === 'arch' ? t('planArchTap') : t('planChartHint')}</p>}
     </div>

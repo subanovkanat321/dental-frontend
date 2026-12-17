@@ -12,8 +12,11 @@ import { toothArc } from './jawModel'
 
 export type Vec3 = [number, number, number]
 
-/** Сценарии вида «Импланты». */
-export const ARCH_IDS = ['all4-lower', 'all4-upper', 'all6', 'zygoma', 'bar', 'locator'] as const
+/**
+ * Сценарии вида «Импланты»: вся челюсть на имплантах (до locator) и подготовка кости под имплант — синус-лифтинг и
+ * костная пластика (2026-12-17): там челюсть с зубами, нет одного, кость наращивают под имплант.
+ */
+export const ARCH_IDS = ['all4-lower', 'all4-upper', 'all6', 'zygoma', 'pterygoid', 'bar', 'locator', 'sinus-lift', 'bone-graft'] as const
 export type ArchId = (typeof ARCH_IDS)[number]
 export const isArchId = (v: unknown): v is ArchId => (ARCH_IDS as readonly unknown[]).includes(v)
 
@@ -26,9 +29,19 @@ export type ArchAction =
   | { kind: 'bar' }
   | { kind: 'locators' }
   | { kind: 'denture' }
+  /** Синус-лифтинг: дно пазухи (её слизистую) приподнимают. */
+  | { kind: 'lift' }
+  /** Костный материал под приподнятое дно пазухи или к узкой кости. */
+  | { kind: 'graft' }
+  /** Мембрана поверх материала (костная пластика). */
+  | { kind: 'membrane' }
+  /** Месяцы спустя: материал перестроился в свою кость. */
+  | { kind: 'heal' }
+  /** Одиночная коронка на импланте (синус-лифтинг, костная пластика). */
+  | { kind: 'crown' }
 
-/** Что подсветить на шаге: нерв (нижняя), пазуху или скуловую кость (верхняя). */
-export type ArchFocus = 'nerve' | 'sinus' | 'zygoma'
+/** Что подсветить на шаге: нерв (нижняя), пазуху, скуловую кость или крыловидный отросток (верхняя), костный материал. */
+export type ArchFocus = 'nerve' | 'sinus' | 'zygoma' | 'pterygoid' | 'graft'
 
 export interface ArchStep {
   actions: ArchAction[]
@@ -43,6 +56,8 @@ export interface ArchImplant {
   radius: number
   group: number
   zygoma: boolean
+  /** Птеригоидный: от бугра верхней челюсти назад-вверх, в крыловидный отросток клиновидной кости. */
+  pterygoid?: boolean
   /** Наклон оси от вертикали, градусы (для подписи и тестов). */
   tilt: number
 }
@@ -56,6 +71,11 @@ export interface ArchPlan {
   steps: ArchStep[]
   /** Зубы протеза (FDI). */
   teeth: number[]
+  /**
+   * Подготовка кости под один имплант: челюсть с зубами, на месте fdi зуба нет. sinus — синус-лифтинг (пазуха над
+   * местом ниже обычного), ridge — костная пластика (материал к узкому гребню со стороны щеки).
+   */
+  site?: { fdi: number; kind: 'sinus' | 'ridge' }
 }
 
 const MM = 1 / 9
@@ -137,10 +157,98 @@ function zygomatic(side: 1 | -1, group: number): ArchImplant {
   return { fdi: side > 0 ? 25 : 15, platform, apex, radius: R_ZYGOMA, group, zygoma: true, tilt }
 }
 
+/**
+ * Крыловидный отросток клиновидной кости — схематично: за бугром верхней челюсти, выше гребня (левая сторона; правая —
+ * зеркально). Плотная кость, в которую упирается верхушка птеригоидного импланта.
+ */
+export function archPterygoid(): { center: Vec3; radii: Vec3; rotY: number } {
+  const s = PTERYGOID_AT + 13.5
+  const f = archFrame(s, true)
+  return { center: [f.x - f.nx * 0.15, crestY(PTERYGOID_AT, true) + 1.5, f.z - f.nz * 0.15], radii: [0.32, 0.85, 0.6], rotY: Math.atan2(-f.nz, f.nx) }
+}
+
+/** Где на дуге платформа птеригоидного импланта: бугор верхней челюсти, на месте восьмого зуба (мм). */
+const PTERYGOID_AT = arcS(27) + toothArc(27).w / 2 + 3
+
+/**
+ * Птеригоидный имплант: платформа на бугре верхней челюсти за вторым моляром, ось назад (дистально) и вверх ~45°,
+ * чуть к нёбу; верхушка — в крыловидном отростке. Длина ~18 мм. Обходит пазуху сзади — без наращивания кости.
+ */
+function pterygoid(side: 1 | -1, group: number): ArchImplant {
+  const s = side * PTERYGOID_AT
+  const platform = bonePoint(s, -0.1, crestY(s, true), true)
+  const [mx, mz] = mesialDir(s, true)
+  const t = 45 * DEG
+  const f = archFrame(s, true)
+  // Назад — против мезиального направления; к нёбу — немного против нормали к щеке
+  const dir: Vec3 = [-mx * Math.sin(t) - f.nx * 0.12, Math.cos(t), -mz * Math.sin(t) - f.nz * 0.12]
+  const l = Math.hypot(...dir)
+  const L = 18 * MM
+  const apex: Vec3 = [platform[0] + (dir[0] / l) * L, platform[1] + (dir[1] / l) * L, platform[2] + (dir[2] / l) * L]
+  const tilt = Math.acos(dir[1] / l) / DEG
+  return { fdi: side > 0 ? 28 : 18, platform, apex, radius: R, group, zygoma: false, pterygoid: true, tilt }
+}
+
+/**
+ * Синус-лифтинг: пазуха над местом 26 — до (низкое дно, кости ~4–5 мм) и после того, как дно приподняли (~12 мм).
+ * Верх пазухи тот же, меняется только дно. lifted — 0…1 (ролик поднимает дно плавно).
+ */
+export function liftSinus(lifted: number): { center: Vec3; radii: Vec3; rotY: number } {
+  const s = arcS(26)
+  const f = archFrame(s, true)
+  const crest = crestY(s, true)
+  const top = crest + 2.4
+  const floor = crest + LIFT_LOW + (LIFT_HIGH - LIFT_LOW) * Math.min(1, Math.max(0, lifted))
+  const ry = (top - floor) / 2
+  return { center: [f.x - f.nx * 0.05, floor + ry, f.z - f.nz * 0.05], radii: [0.62, ry, 0.75], rotY: Math.atan2(-f.nz, f.nx) }
+}
+/** Кость под пазухой до и после синус-лифтинга, единицы модели (×9 мм): ~4,5 и ~12,5 мм. */
+const LIFT_LOW = 0.5
+const LIFT_HIGH = 1.4
+
+/**
+ * Костный материал. Синус-лифтинг — под приподнятым дном пазухи, от старого дна до нового; костная пластика —
+ * со стороны щеки у гребня, где кость убыла после удаления (36), и мембрана поверх.
+ */
+export function graftShape(kind: 'sinus' | 'ridge'): { center: Vec3; radii: Vec3; rotY: number } {
+  if (kind === 'sinus') {
+    const s = arcS(26)
+    const f = archFrame(s, true)
+    const crest = crestY(s, true)
+    const ry = (LIFT_HIGH - LIFT_LOW) / 2 + 0.06
+    return { center: [f.x - f.nx * 0.05, crest + (LIFT_LOW + LIFT_HIGH) / 2, f.z - f.nz * 0.05], radii: [0.5, ry, 0.6], rotY: Math.atan2(-f.nz, f.nx) }
+  }
+  const s = arcS(36)
+  const f = archFrame(s, false)
+  const half = boneSection(s, false).half
+  return { center: [f.x + f.nx * half * 0.8, crestY(s, false) - 0.32, f.z + f.nz * half * 0.8], radii: [0.26, 0.34, 0.58], rotY: Math.atan2(-f.nz, f.nx) }
+}
+
 const LOWER_ARCH = [46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36]
 const UPPER_ARCH = [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26]
 /** Съёмный протез — полная дуга до седьмых зубов. */
 const LOWER_FULL = [47, ...LOWER_ARCH, 37]
+/** С птеригоидными опорами протез — до седьмых зубов: опора сзади, консоли нет. */
+const UPPER_FULL = [17, ...UPPER_ARCH, 27]
+
+/** Синус-лифтинг и костная пластика: кость под один имплант, затем коронка. */
+const SITE_STEPS = (kind: 'sinus' | 'ridge'): ArchStep[] => kind === 'sinus'
+  ? [
+    { actions: [], focus: 'sinus' },
+    { actions: [{ kind: 'lift' }], focus: 'sinus' },
+    { actions: [{ kind: 'graft' }], focus: 'graft' },
+    { actions: [{ kind: 'implants', group: 0 }] },
+    { actions: [{ kind: 'heal' }] },
+    { actions: [{ kind: 'crown' }] },
+  ]
+  : [
+    { actions: [] },
+    { actions: [{ kind: 'graft' }], focus: 'graft' },
+    { actions: [{ kind: 'membrane' }] },
+    { actions: [{ kind: 'heal' }] },
+    { actions: [{ kind: 'implants', group: 0 }], focus: 'nerve' },
+    { actions: [{ kind: 'crown' }] },
+  ]
 
 const FIXED_STEPS = (focus?: ArchFocus): ArchStep[] => [
   { actions: [] },
@@ -179,6 +287,29 @@ export const ARCH_PLANS: Record<ArchId, ArchPlan> = (() => {
     zygoma: {
       id: 'zygoma', upper: true, fixed: true, teeth: UPPER_ARCH, steps: FIXED_STEPS('zygoma'),
       implants: [implant(12, true, { length: 13, group: 0 }), implant(22, true, { length: 13, group: 0 }), zygomatic(-1, 1), zygomatic(1, 1)],
+    },
+    // Птеригоидные (2026-12-17): четыре прямых спереди и два птеригоидных сзади — пазуху обходят сзади, без наращивания
+    pterygoid: {
+      id: 'pterygoid', upper: true, fixed: true, teeth: UPPER_FULL,
+      steps: [
+        { actions: [] },
+        { actions: [{ kind: 'implants', group: 0 }] },
+        { actions: [{ kind: 'implants', group: 1 }], focus: 'pterygoid' },
+        { actions: [{ kind: 'mu' }] },
+        { actions: [{ kind: 'prosthesis' }] },
+        { actions: [{ kind: 'screws' }] },
+      ],
+      implants: [...[12, 22, 14, 24].map((f) => implant(f, true, { length: 13, group: 0 })), pterygoid(-1, 1), pterygoid(1, 1)],
+    },
+    // Синус-лифтинг (открытый): дно пазухи приподняли, под него — материал, имплант 11 мм держится в кости и материале
+    'sinus-lift': {
+      id: 'sinus-lift', upper: true, fixed: true, teeth: [26], site: { fdi: 26, kind: 'sinus' }, steps: SITE_STEPS('sinus'),
+      implants: [implant(26, true, { length: 11, group: 0 })],
+    },
+    // Костная пластика: материал к узкому гребню со стороны щеки, мембрана; имплант — над каналом, покороче
+    'bone-graft': {
+      id: 'bone-graft', upper: false, fixed: true, teeth: [36], site: { fdi: 36, kind: 'ridge' }, steps: SITE_STEPS('ridge'),
+      implants: [implant(36, false, { length: 8.5, group: 0 })],
     },
     bar: {
       id: 'bar', upper: false, fixed: false, teeth: LOWER_FULL,
@@ -274,4 +405,4 @@ export function neckY(s: number, upper: boolean): number {
   return crestY(s, upper) + (upper ? -0.14 : 0.14)
 }
 
-export { MENTAL_S }
+export { MENTAL_S, LIFT_HIGH, LIFT_LOW }

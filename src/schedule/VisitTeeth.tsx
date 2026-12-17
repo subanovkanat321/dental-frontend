@@ -23,6 +23,8 @@ import type { PlanKind } from '../medical/planKinds'
 import { ToothHistoryButton } from '../medical/ToothHistory'
 import { ToothWatch } from '../medical/ToothWatch'
 import { useLongPress } from '../medical/longPress'
+import { ProsthesesList } from '../medical/FullArch'
+import { PROSTHESIS_KINDS, prosthesisByTooth } from '../medical/implants'
 import { TeethServiceAdd } from './TeethServiceAdd'
 import { useVisitMarks, VISIT_STATES } from './visitMarks'
 
@@ -67,6 +69,20 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
     enabled: patientId != null && (full || picking),
     retry: false,
   })
+  // Протез на всю дугу (V442, All-on-4/6): полоса над зубами, понтики и строка под отметками — как в медкарте; тот же ключ
+  const prostheses = useQuery({
+    queryKey: ['prostheses', patientId],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/prostheses', { params: { path: { patientId } } })),
+    enabled: patientId != null && !onOpen,
+    retry: false,
+  })
+  const onProsthesis = prosthesisByTooth(prostheses.data)
+  /** Зуб в протезе: полоса протеза, понтик и слово для диктора («опора · постоянный несъёмный…»). */
+  const inProsthesis = (n: number) => {
+    const p = onProsthesis.get(n)
+    const pontic = Boolean(p?.pontics.includes(n))
+    return { p, pontic, text: p ? `${pontic ? 'понтик' : 'опора'} · ${PROSTHESIS_KINDS[p.kind][1].toLowerCase()}` : '' }
+  }
   // Долгое нажатие (телефон) или правая кнопка (компьютер) на зубе — то же, что нажатие: добавить к выбору или снять
   const longPress = useLongPress()
   const meta = teeth.data ? (teeth.data.length ? teeth.data.map((t) => t.number).join(', ') : 'не отмечены') : ''
@@ -122,7 +138,13 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
     const t = own ?? chart.data?.find((c) => c.number === n)
     const state = t?.state
     const text = state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : null
-    return { state: state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, label: `Зуб ${n}: ${own ? text : text ? `на карте: ${text}` : 'не отмечен'}` }
+    const { p, pontic, text: arch } = inProsthesis(n)
+    // Имплант подробно (наклон, мультиюнит) — с карты пациента: отметка приёма его не хранит
+    const implant = state === 'IMPLANT' ? chart.data?.find((c) => c.number === n)?.implant : undefined
+    return {
+      state: state ?? 'HEALTHY', surfaces: t?.surfaces, endo: t?.endo, implant, prosthesis: p ? { id: p.id, kind: p.kind } : null, pontic,
+      label: `Зуб ${n}: ${own ? text : text ? `на карте: ${text}` : 'не отмечен'}${arch ? ` · ${arch}` : ''}`,
+    }
   }
   // Провели пальцем по зубам, подержали палец или «Быстро: …» — добавить к выбору (add false — снять)
   const sweep = (numbers: number[], add: boolean) => {
@@ -136,14 +158,16 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
     const t = own ?? chart.data?.find((c) => c.number === n)
     const state = t?.state
     const text = state ? withCanals(stateText(n, state, t?.surfaces, t?.endo), state, t?.canals) : null
-    const label = own ? text : text ? `на карте: ${text}` : 'не отмечен'
+    const { p, pontic, text: arch } = inProsthesis(n)
+    const label = `${own ? text : text ? `на карте: ${text}` : 'не отмечен'}${arch ? ` · ${arch}` : ''}`
     const isPicked = picked.includes(n)
     return (
       <button key={n} type="button" className={`tooth${open === n ? ' active' : ''}${isPicked ? ' picked' : ''}`} data-state={state ?? 'HEALTHY'}
-        aria-label={`Зуб ${n}: ${label}`} aria-pressed={isPicked}
+        data-prosthesis={p?.kind} aria-label={`Зуб ${n}: ${label}`} aria-pressed={isPicked}
         {...longPress(() => sweep([n], !isPicked))} onClick={() => tapTooth(n)}>
         {isPicked && <span aria-hidden="true" className="tooth-check">✓</span>}
         <ToothFigure number={n} state={state} surfaces={t?.surfaces} endo={t?.endo} canals={t?.canals} />
+        {pontic && <span aria-hidden="true" className="tooth-pontic-tag">П</span>}
       </button>
     )
   }
@@ -170,6 +194,8 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
         </ul>
       )}
       {unmark.error && <p className="error" role="alert">{unmark.error.message}</p>}
+      {/* Протез на дугу пациента — только посмотреть; поставить, изменить, убрать — в медкарте («Зубы» → «🦷 Протез на имплантах») */}
+      <ProsthesesList patientId={patientId} list={prostheses.data} readOnly />
       {/* Формула закрыта — «На весь экран» значком рядом с кнопкой; открыта — в её шапке */}
       {!readOnly && !picking && (
         <div className="chart-head">

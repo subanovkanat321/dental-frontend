@@ -166,7 +166,7 @@ test('3D-кадры и ролики: файлы лежат в public/content/lea
   const media = allMedia()
   expect(new Set(media.flatMap((m) => ('img' in m ? [m.img] : []))).size).toBeGreaterThanOrEqual(37)
   expect(new Set(media.flatMap((m) => ('video' in m ? [m.video] : [])))).toEqual(new Set([
-    'filling-clip', 'canals-clip', 'crown-clip', 'implant-clip', 'socket-clip', 'sealant-clip', 'whiten-clip',
+    'filling-clip', 'canals-clip', 'crown-clip', 'implant-clip', 'socket-clip', 'sealant-clip', 'whiten-clip', 'allon-clip', 'braces-clip',
   ]))
   const dir = resolve(import.meta.dirname, '../../public/content/learn')
   for (const m of media) {

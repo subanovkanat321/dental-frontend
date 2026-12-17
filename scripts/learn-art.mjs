@@ -105,8 +105,8 @@ const SHOTS = [
 ]
 
 /**
- * Ролики: ролик режима атласа (TIMELINE в engine/toothScene.ts) от from до to секунд (кадрирование — frame,
- * по умолчанию зуб целиком), speed — ускорение,
+ * Ролики: ролик режима атласа (TIMELINE в engine/toothScene.ts) или сцены set (вид «Импланты», «Брекеты») от from до to
+ * секунд (кадрирование — frame, по умолчанию зуб целиком), speed — ускорение,
  * hold — сколько секунд стоять на последнем кадре перед повтором. Постер — последний кадр (WebP).
  */
 const CLIPS = [
@@ -120,6 +120,10 @@ const CLIPS = [
   { name: 'socket-clip', learn: 'socket-heal', from: 0.2, to: 3.5, speed: 1, hold: 1.0 },
   { name: 'sealant-clip', frame: 'occlusal', learn: 'sealant-apply', from: 0.2, to: 3.8, speed: 1, hold: 0.8 },
   { name: 'whiten-clip', frame: 'smile', learn: 'whiten', from: 0.2, to: 3.3, speed: 1, hold: 1.2 },
+  // Пошаговые сцены атласа (set — как у кадров): All-on-4 снизу целиком (импланты → мультиюниты → протез → винты)
+  // и брекеты (замочки → дуга → выравнивание → ретейнер); «насквозь» — сам по шагам, как в атласе
+  { name: 'allon-clip', frame: 'arch', set: { view: 'arch', arch: 'all4-lower' }, from: 0.2, to: 11.6, speed: 2, hold: 1.4 },
+  { name: 'braces-clip', frame: 'arch', set: { view: 'braces', ortho: 'braces' }, from: 0.2, to: 10.7, speed: 2, hold: 1.4 },
 ]
 const CLIP_W = 640
 
@@ -229,7 +233,7 @@ async function film(browser, url, gen) {
     const t0 = Date.now()
     const dir = path.join(TMP, c.name)
     fs.mkdirSync(dir, { recursive: true })
-    await setScene(page, small, c.learn ? { learn: c.learn } : { view: 'tooth', mode: c.mode })
+    await setScene(page, small, c.set ?? (c.learn ? { learn: c.learn } : { view: 'tooth', mode: c.mode }))
     await page.evaluate(() => window.shot.replay())
     await advance(page, c.from * 1000)
     const n = Math.round(((c.to - c.from) / c.speed) * FPS)

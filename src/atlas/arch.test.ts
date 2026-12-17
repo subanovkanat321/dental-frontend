@@ -1,6 +1,7 @@
 import { archFrame, boneSection, MENTAL_S } from './geometry/boneModel'
 import {
-  ARCH_IDS, ARCH_PLANS, archSinus, archZygoma, implantAxis, implantSamples, insideEllipsoid, muTop, nerveClearance, stepOf,
+  ARCH_IDS, ARCH_PLANS, arcS, archPterygoid, archSinus, archZygoma, crestY, graftShape, implantAxis, implantSamples, insideEllipsoid,
+  liftSinus, muTop, nerveClearance, stepOf,
 } from './geometry/archModel'
 import { ARCH_INFO, ARCH_STEPS, BRACES_STEPS, ORTHO_INFO } from './procedures'
 import { ORTHO_VIEWS, crowdedPose, normalPose, alignAt, BRACKET_TEETH, labialZ } from './geometry/orthoModel'
@@ -26,7 +27,7 @@ describe('«Импланты»: типовые схемы', () => {
   })
 
   it('нижние импланты не задевают канал с нервом', () => {
-    for (const id of ['all4-lower', 'all6', 'bar', 'locator'] as const) {
+    for (const id of ['all4-lower', 'all6', 'bar', 'locator', 'bone-graft'] as const) {
       for (const i of ARCH_PLANS[id].implants) expect(nerveClearance(i), `${id} ${i.fdi}`).toBeGreaterThan(0.05)
     }
   })
@@ -45,7 +46,7 @@ describe('«Импланты»: типовые схемы', () => {
   it('импланты — в кости: верхушка не ниже (выше) края кости', () => {
     for (const id of ARCH_IDS) {
       const plan = ARCH_PLANS[id]
-      for (const i of plan.implants.filter((x) => !x.zygoma)) {
+      for (const i of plan.implants.filter((x) => !x.zygoma && !x.pterygoid)) {
         const b = boneSection(sOf(i.apex, plan.upper), plan.upper)
         if (plan.upper) expect(i.apex[1]).toBeLessThan(b.bottom)
         else expect(i.apex[1]).toBeGreaterThan(b.bottom + 0.3)
@@ -54,7 +55,7 @@ describe('«Импланты»: типовые схемы', () => {
   })
 
   it('верхние импланты обходят пазуху; скуловые — верхушкой в скуловой кости', () => {
-    for (const id of ['all4-upper', 'zygoma'] as const) {
+    for (const id of ['all4-upper', 'zygoma', 'pterygoid'] as const) {
       for (const i of ARCH_PLANS[id].implants.filter((x) => !x.zygoma)) {
         for (const p of implantSamples(i)) {
           expect(insideEllipsoid(p, archSinus(), 1, 0.05) || insideEllipsoid(p, archSinus(), -1, 0.05), `${id} ${i.fdi}`).toBe(false)
@@ -70,6 +71,53 @@ describe('«Импланты»: типовые схемы', () => {
       expect(implantAxis(i).length * 9).toBeGreaterThan(33)
       expect(implantAxis(i).length * 9).toBeLessThan(55)
     }
+  })
+
+  it('птеригоидные: от бугра за вторым моляром назад и вверх ~45°, верхушка — в крыловидном отростке, мимо пазухи', () => {
+    const p = ARCH_PLANS.pterygoid
+    const ptg = p.implants.filter((i) => i.pterygoid)
+    expect(ptg.map((i) => i.fdi).sort()).toEqual([18, 28])
+    expect(p.teeth).toContain(27)
+    for (const i of ptg) {
+      const side = i.platform[0] > 0 ? 1 : -1
+      // Назад: верхушка дальше от середины дуги, чем платформа; вверх — в кость над гребнем
+      expect(Math.abs(sOf(i.apex, true))).toBeGreaterThanOrEqual(Math.abs(sOf(i.platform, true)))
+      expect(i.apex[2]).toBeLessThan(i.platform[2])
+      expect(i.apex[1]).toBeGreaterThan(i.platform[1])
+      expect(i.tilt).toBeGreaterThan(40)
+      expect(i.tilt).toBeLessThan(55)
+      expect(insideEllipsoid(i.apex, archPterygoid(), side as 1 | -1)).toBe(true)
+      expect(implantAxis(i).length * 9).toBeCloseTo(18, 0)
+    }
+    expect(stepOf(p, (a) => a.kind === 'implants' && a.group === 1)).toBe(p.steps.findIndex((s) => s.focus === 'pterygoid'))
+  })
+
+  it('синус-лифтинг: без подъёма дна имплант зашёл бы в пазуху; после — верхушка в материале, под пазухой', () => {
+    const p = ARCH_PLANS['sinus-lift']
+    expect(p.site).toEqual({ fdi: 26, kind: 'sinus' })
+    const [i] = p.implants
+    expect(insideEllipsoid(i!.apex, liftSinus(0), 1)).toBe(true)
+    for (const x of implantSamples(i!)) expect(insideEllipsoid(x, liftSinus(1), 1, 0.02)).toBe(false)
+    expect(insideEllipsoid(i!.apex, graftShape('sinus'), 1)).toBe(true)
+    // Кость под пазухой: ~4,5 мм до и ~12,5 мм после (по месту 26)
+    const floor = (k: number) => (liftSinus(k).center[1] - liftSinus(k).radii[1] - crestY(arcS(26), true)) * 9
+    expect(floor(0)).toBeCloseTo(4.5, 0)
+    expect(floor(1)).toBeGreaterThan(11)
+    const order = ['lift', 'graft', 'implants', 'heal', 'crown'].map((k) => stepOf(p, (a) => a.kind === k))
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(order.every((x) => x > 0)).toBe(true)
+  })
+
+  it('костная пластика: материал — со стороны щеки у гребня 36, мембрана после него, имплант — после заживления, над нервом', () => {
+    const p = ARCH_PLANS['bone-graft']
+    expect(p.site).toEqual({ fdi: 36, kind: 'ridge' })
+    const g = graftShape('ridge')
+    const f = archFrame(arcS(36), false)
+    // Снаружи от середины гребня (к щеке): проекция на нормаль дуги положительна
+    expect((g.center[0] - f.x) * f.nx + (g.center[2] - f.z) * f.nz).toBeGreaterThan(0.3)
+    const order = ['graft', 'membrane', 'heal', 'implants', 'crown'].map((k) => stepOf(p, (a) => a.kind === k))
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(nerveClearance(p.implants[0]!)).toBeGreaterThan(0.05)
   })
 
   it('мультиюнит — над платформой со стороны протеза; шаги сценария по порядку', () => {

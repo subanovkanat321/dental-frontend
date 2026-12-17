@@ -379,3 +379,31 @@ test('первичный приём: ничего лишнего — ни гал
   await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
   await waitFor(() => expect(calls.put).toEqual([{ number: 36, state: 'FILLING', surfaces: [], endo: 'NONE' }]))
 })
+
+test('протез на всю дугу (All-on-4) в «Зубах этого приёма»: строка «Протезы», полоса и понтики — на Рядах и Дуге, без кнопок правки', async () => {
+  backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }), me, [{ number: 42, state: 'IMPLANT' }])
+  server.use(
+    http.get('*/api/patients/:id/teeth', () => HttpResponse.json([
+      ...[42, 32, 45, 35].map((number): Schemas['ToothView'] => ({ number, state: 'IMPLANT' })),
+      ...[44, 43, 41, 31, 33, 34].map((number): Schemas['ToothView'] => ({ number, state: 'MISSING' })),
+    ])),
+    http.get('*/api/patients/:id/prostheses', () => HttpResponse.json([{
+      id: 7, kind: 'FIXED_TEMPORARY', bar: false, teeth: [45, 44, 43, 42, 41, 31, 32, 33, 34, 35], supports: [45, 42, 32, 35],
+      pontics: [44, 43, 41, 31, 33, 34], updatedAt: '2026-12-12T08:00:00Z', doctorName: 'Айгерим',
+    }] satisfies Schemas['ProsthesesView'][])),
+  )
+  const block = await expand(await inline(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 })))
+  const list = await within(block).findByRole('region', { name: 'Протезы' })
+  expect(list).toHaveTextContent('Временный несъёмный протез на имплантах, 45–35 · опоры 45, 42, 32, 35')
+  // Только посмотреть: поставить, изменить и убрать — в медкарте
+  expect(within(list).queryByRole('button')).not.toBeInTheDocument()
+  await userEvent.click(within(block).getByRole('button', { name: '＋ Отметить ещё зуб' }))
+  const rows = await within(block).findByRole('button', { name: /^Зуб 43: на карте: .*понтик · временный несъёмный/ })
+  expect(rows).toHaveAttribute('data-prosthesis', 'FIXED_TEMPORARY')
+  expect(within(block).getByRole('button', { name: /^Зуб 42: .*опора · временный несъёмный/ })).toHaveAttribute('data-prosthesis', 'FIXED_TEMPORARY')
+  expect(within(block).getByRole('button', { name: 'Зуб 21: не отмечен' })).not.toHaveAttribute('data-prosthesis')
+  await userEvent.click(within(block).getByRole('button', { name: 'Дуга' }))
+  await userEvent.click(within(block).getByRole('button', { name: 'Нижняя' }))
+  expect(block.querySelector('[data-part="prosthesis"][data-prosthesis="FIXED_TEMPORARY"]')).not.toBeNull()
+  expect(block.querySelectorAll('[data-part="pontic"]')).toHaveLength(6)
+})

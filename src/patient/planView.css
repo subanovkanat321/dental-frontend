@@ -108,3 +108,8 @@
 .plan-view-3d::after { border-radius: var(--r-md); }
 .plan-view-3d .tooth3d { height: min(48vh, 380px); }
 @media print { .plan-view-3d, .plan-view-3d-open { display: none; } }
+
+/* Протез на всю дугу (All-on-4/6): строка под рисунком и в карточке зуба — цвет вида как у врача (implants.css) */
+.patient-prostheses { margin: 8px 0 4px; }
+.patient-prostheses li { grid-template-columns: 14px 1fr; }
+.care-tooth-prosthesis { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: .92rem; }

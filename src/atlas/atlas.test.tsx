@@ -280,7 +280,7 @@ describe('<Atlas />', () => {
     render(<Atlas />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())
     const api = engine.api!
-    choose('Тема', 'Все зубы на имплантах')
+    choose('Тема', 'Импланты: вся челюсть и наращивание кости')
     expect(api.setView).toHaveBeenLastCalledWith('arch')
     expect(api.setArch).toHaveBeenLastCalledWith('all4-lower')
     expect(screen.getByRole('heading', { name: ARCH_INFO['all4-lower'].ru.name })).toBeInTheDocument()
@@ -307,6 +307,36 @@ describe('<Atlas />', () => {
     choose('Что показать', 'Элайнеры (каппы)')
     expect(api.setOrtho).toHaveBeenLastCalledWith('aligners')
     expect(document.querySelector('.atlas-step')).toHaveTextContent(BRACES_STEPS.aligners[0]!.ru)
+  })
+
+  it('«Брекеты» → «Посмотреть прикус ›»: «Челюсть» с сомкнутыми зубами и списком «Прикус»', async () => {
+    render(<Atlas initialView="braces" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const api = engine.api!
+    fireEvent.click(screen.getByRole('button', { name: /Посмотреть прикус/ }))
+    expect(api.setView).toHaveBeenLastCalledWith('jaw')
+    expect(api.setClosed).toHaveBeenLastCalledWith(true)
+    expect(screen.getByRole('button', { name: 'Раскрыть' })).toBeInTheDocument()
+    choose('Прикус', 'Глубокий')
+    expect(api.setBite).toHaveBeenLastCalledWith('deep')
+  })
+
+  it('«Импланты»: птеригоидные, синус-лифтинг и костная пластика — схемы с шагами и пометкой «не план лечения»', async () => {
+    render(<Atlas initialView="arch" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const api = engine.api!
+    choose('Схема', 'Птеригоидные')
+    expect(api.setArch).toHaveBeenLastCalledWith('pterygoid')
+    choose('Схема', 'Синус-лифтинг')
+    expect(api.setArch).toHaveBeenLastCalledWith('sinus-lift')
+    expect(screen.getByRole('heading', { name: 'Синус-лифтинг' })).toBeInTheDocument()
+    expect(screen.getByText(/не план лечения/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'пазуха. Гайморова пазуха' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
+    expect(document.querySelector('.atlas-step')).toHaveTextContent(ARCH_STEPS['sinus-lift'][1]!.ru)
+    choose('Схема', 'Костная пластика')
+    expect(api.setArch).toHaveBeenLastCalledWith('bone-graft')
+    expect(document.querySelector('.atlas-step')).toHaveTextContent(ARCH_STEPS['bone-graft'][0]!.ru)
   })
 
   it('«Брекеты → Как двигается зуб»: свой ролик, подписи цветов; у брекетов подписей нет', async () => {
@@ -355,11 +385,11 @@ describe('<Atlas />', () => {
     it('тема — одним списком: на кнопке коротко, в списке полностью; значка «На весь экран» нет', async () => {
       render(<Atlas initialView="arch" fullscreen />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
-      const topic = screen.getByRole('button', { name: 'Тема: Все зубы на имплантах' })
+      const topic = screen.getByRole('button', { name: 'Тема: Импланты: вся челюсть и наращивание кости' })
       expect(topic.querySelector('.atlas-menu-short')).toHaveTextContent('Импланты')
       fireEvent.click(topic)
       expect(within(screen.getByRole('listbox', { name: 'Тема' })).getAllByRole('option').map((o) => o.textContent))
-        .toEqual(['Зуб в разрезе', 'Челюсть', 'Зуб мудрости', 'Все зубы на имплантах', 'Брекеты и элайнеры'])
+        .toEqual(['Зуб в разрезе', 'Челюсть', 'Зуб мудрости', 'Импланты: вся челюсть и наращивание кости', 'Брекеты и элайнеры'])
       expect(screen.queryByRole('button', { name: 'На весь экран' })).toBeNull()
     })
 

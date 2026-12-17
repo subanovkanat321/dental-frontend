@@ -4,7 +4,7 @@ import { jawBoneAnchors, wisdomNerveAnchor } from './geometry/boneModel'
 import { toothTip, wisdomAnchor } from './geometry/jawModel'
 import { realJawAnchors, realToothTip } from './geometry/realJaw'
 import { realWisdomAnchors } from './geometry/realWisdom'
-import { ARCH_PLANS, archSinus, canalPolyline, type ArchId } from './geometry/archModel'
+import { ARCH_PLANS, archSinus, canalPolyline, liftSinus, type ArchId } from './geometry/archModel'
 
 /** Метка на экране: номер, часть (для подписи) и точка в 3D. */
 export interface ShownLabel {
@@ -33,7 +33,8 @@ export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null
   if (view === 'arch') {
     // «Импланты»: что обходят импланты — нерв у выхода из кости (снизу) или пазуха (сверху), слева у пациента
     if (ARCH_PLANS[arch].upper) {
-      const s = archSinus()
+      // Синус-лифтинг — своя пазуха над местом зуба (дно приподнято)
+      const s = ARCH_PLANS[arch].site ? liftSinus(1) : archSinus()
       return [{ key: 'asinus', n: SHORT.sinus[lang], part: 'sinus', at: [s.center[0], s.center[1] + s.radii[1] * 0.5, s.center[2]] }]
     }
     const canal = canalPolyline()[0]!

@@ -15,7 +15,8 @@ import { hasWebGL } from '../../atlas/webgl'
 import { treatmentStory } from '../../medical/bigToothText'
 import { dateYear, serviceEmoji, type Lang, type T } from '../i18n'
 import { PlanWorkLegend } from '../../medical/PlanWorkLegend'
-import { PatientArch, PatientViewSwitch } from '../PlanArch'
+import { PatientArch, PatientProstheses, PatientViewSwitch } from '../PlanArch'
+import { prosthesisName, prosthesisOf, type ArchProsthesisData } from '../planProsthesis'
 import { Jaw3dDialog } from '../../jaw3d/Jaw3dDialog'
 import { jawSlots } from '../../jaw3d/model'
 import { patientWork, planWorkTexts } from '../planWork'
@@ -127,7 +128,7 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
         {view === 'arch' ? (
           <section className="plan-chart plan-arch" aria-label={t('teethChart')}>
             <PatientArch dentition={dentition} teeth={charted} t={t} selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
-              focus={numbers} hint={t('teethArchHint')}
+              focus={numbers} hint={t('teethArchHint')} prostheses={chart?.prostheses}
               info={(n) => {
                 const inPlan = planned.has(n)
                 const st = planTeeth.get(n)?.stages ?? []
@@ -152,6 +153,8 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
             }} />
         )}
       </div>
+      {/* Протез на всю дугу (All-on-4/6) — строкой под рисунком, и на «Дуге», и на «Рядах» */}
+      <PatientProstheses list={chart?.prostheses} t={t} />
       {can3d && <button type="button" className="plan-view-3d-open care-jaw3d-open" onClick={() => setJaw3d(true)}>{t('jaw3dOpen')}</button>}
       {(counts.size > 0 || planned.size > 0) && (
         <ul className="care-counts" aria-label={t('teethDone')}>
@@ -160,14 +163,15 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
         </ul>
       )}
       {tooth == null ? <p className="hint small">{t('teethHint')}</p>
-        : <ToothCard n={tooth} m={m} t={t} lang={lang} planTooth={planTeeth.get(tooth)} onClose={() => onTooth(null)} onPlan={onPlan} />}
+        : <ToothCard n={tooth} m={m} t={t} lang={lang} planTooth={planTeeth.get(tooth)} prosthesis={prosthesisOf(chart?.prostheses, tooth)}
+          onClose={() => onTooth(null)} onPlan={onPlan} />}
     </>
   )
 }
 
 /** Карточка зуба: состояние сейчас, этапы плана с ним и история визитов. */
-function ToothCard({ n, m, t, lang, planTooth, onClose, onPlan }: {
-  n: number; m: Mouth; t: T; lang: Lang; planTooth?: PlanTooth; onClose: () => void; onPlan: (id: number) => void
+function ToothCard({ n, m, t, lang, planTooth, prosthesis, onClose, onPlan }: {
+  n: number; m: Mouth; t: T; lang: Lang; planTooth?: PlanTooth; prosthesis?: ArchProsthesisData; onClose: () => void; onPlan: (id: number) => void
 }) {
   const history = m.history.get(n) ?? []
   const state = asState(planTooth?.state) ?? history[0]?.state ?? 'HEALTHY'
@@ -186,6 +190,12 @@ function ToothCard({ n, m, t, lang, planTooth, onClose, onPlan }: {
         <button type="button" className="link" onClick={onClose}>{t('teethClose')}</button>
       </div>
       <p><span className={state === 'HEALTHY' ? 'status tone-ok' : 'status tone-wait'}>{t('teethNow', { state: t(`stateWord_${state}`) })}</span></p>
+      {prosthesis && (
+        <p className="care-tooth-prosthesis" data-prosthesis={prosthesis.kind}>
+          <span className="prosthesis-swatch" aria-hidden="true" /> {prosthesisName(prosthesis, t)}:{' '}
+          {prosthesis.pontics.includes(n) ? t('archInPontic') : t('archInSupport')}
+        </p>
+      )}
       {can3d && (
         <button type="button" className="plan-view-3d-open" aria-expanded={open3d} onClick={() => setOpen3d((o) => !o)}>
           {open3d ? t('plan3dHide') : t('past3dOpen')}

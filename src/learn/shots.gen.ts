@@ -31,6 +31,11 @@ export const SHOTS = {
     "h": 700,
     "at": {}
   },
+  "allon-clip": {
+    "w": 640,
+    "h": 498,
+    "at": {}
+  },
   "allon-empty": {
     "w": 900,
     "h": 700,
@@ -79,6 +84,11 @@ export const SHOTS = {
   "braces-before": {
     "w": 900,
     "h": 700,
+    "at": {}
+  },
+  "braces-clip": {
+    "w": 640,
+    "h": 498,
     "at": {}
   },
   "braces-on": {

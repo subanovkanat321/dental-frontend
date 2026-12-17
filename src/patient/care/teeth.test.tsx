@@ -175,3 +175,34 @@ test('«🦷 Все зубы в 3D»: челюсть цветом по запи�
   expect(screen.queryByRole('dialog', { name: 'Мои зубы в 3D' })).toBeNull()
   expect(screen.getByRole('region', { name: /^36 —/ })).toBeInTheDocument()
 })
+
+test('протез на всю дугу (All-on-4) в «Моих зубах»: строка под рисунком, в карточке зуба — «опора протеза», на Дуге — полоса и понтики', async () => {
+  fakeTelegram()
+  const allOn: Plan = {
+    id: 8, clinicName: 'Стоматология «Тест»', sentAt: '2026-12-12T06:00:00Z', totalSom: 0,
+    stages: [{ stage: 1, totalSom: 0, items: [{ tooth: 42, title: 'Установка импланта', priceSom: 0 }, { tooth: 32, title: 'Установка импланта', priceSom: 0 }] }],
+    chart: {
+      dentition: 'PERMANENT', teeth: [42, 32].map((number) => ({ number, state: 'IMPLANT' as const, surfaces: [], stages: [1] })),
+      prostheses: [{ kind: 'FIXED_PERMANENT', bar: true, teeth: [45, 44, 43, 42, 41, 31, 32, 33, 34, 35], supports: [45, 42, 32, 35], pontics: [44, 43, 41, 31, 33, 34] }],
+    },
+  }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, checkups: [], clinics: [] } satisfies Smile)),
+    http.get('*/api/patient/plans', () => HttpResponse.json([allOn])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
+  await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
+  const row = await screen.findByRole('region', { name: 'Протез на имплантах' })
+  expect(row).toHaveTextContent('Постоянный несъёмный протез на имплантах, на балке · зубы 45–35, опоры: 45, 42, 32, 35')
+  expect(row).toHaveTextContent('П — искусственный зуб протеза')
+  await user.click(screen.getByRole('button', { name: /^42 · имплант/ }))
+  expect(screen.getByRole('region', { name: /^42 —/ })).toHaveTextContent('Постоянный несъёмный протез на имплантах, на балке: опора протеза')
+  await user.click(screen.getByRole('button', { name: 'Дуга' }))
+  const arch = await screen.findByRole('region', { name: 'Зубная формула' })
+  expect(arch.querySelector('[data-part="prosthesis"][data-prosthesis="FIXED_PERMANENT"]')).not.toBeNull()
+  expect(arch.querySelectorAll('[data-part="pontic"]')).toHaveLength(6)
+  expect(within(arch).getByRole('button', { name: /^42 .*опора протеза/ })).toBeInTheDocument()
+})

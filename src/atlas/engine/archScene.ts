@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 
 import {
-  ARCH_PLANS, archSinus, archZygoma, implantAxis, muTop, neckY, stepOf, type ArchFocus, type ArchId, type ArchPlan, type Vec3,
+  ARCH_PLANS, archPterygoid, archSinus, archZygoma, graftShape, implantAxis, liftSinus, muTop, neckY, stepOf,
+  type ArchFocus, type ArchId, type ArchPlan, type Vec3,
 } from '../geometry/archModel'
 import { archFrame, boneSection } from '../geometry/boneModel'
 import { shapeOf, toothPlacement, toothArc } from '../geometry/jawModel'
@@ -38,12 +39,23 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
   const boneMat = own(ivory(m.jawBone.clone()))
   const nerveMat = own(m.nerve.clone())
   const sinusMat = own(m.sinus.clone())
+  // Синус-лифтинг: пазуха над местом — главная на экране, плотнее обычной
+  const liftMat = own(m.sinus.clone())
+  liftMat.opacity = 0.6
   const zygomaMat = own(ivory(m.jawBone.clone()))
   zygomaMat.opacity = 0.5
   const teethMat = own(cloneSurface(m.toothJaw))
   const acrylic = own(applySurface(new THREE.MeshPhysicalMaterial({ color: '#d0627a', roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.08, sheen: 0.2, sheenColor: new THREE.Color('#ffc6cc') }), { kind: 'gum', sss: 0.35, sssColor: '#ff7a80' }))
   acrylic.side = THREE.DoubleSide
   const gold = own(new THREE.MeshPhysicalMaterial({ color: '#d8b25a', metalness: 1, roughness: 0.3 }))
+  // Костный материал (синус-лифтинг, пластика): крупка песочного цвета, к концу ролика — цвета кости; мембрана — белая плёнка
+  // Полупрозрачный: верхушку импланта в материале видно
+  const graftMat = own(new THREE.MeshPhysicalMaterial({ color: '#e6c98a', roughness: 0.95, emissive: '#7a5a1c', emissiveIntensity: 0.15, transparent: true, opacity: 0.78, depthWrite: false }))
+  const membraneMat = own(new THREE.MeshPhysicalMaterial({ color: '#f4f6f8', roughness: 0.6, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }))
+  const GRAFT = new THREE.Color('#e6c98a')
+  const BONE = new THREE.Color('#fff3dc')
+  /** Зубы челюсти на синус-лифтинге и пластике — целые, с корнями (кость насквозь — их видно в ней). */
+  const fullTeethMat = own(cloneSurface(m.toothJaw))
 
   /** Корневые части протеза из форм зубов: оставляем коронку (выше шейки) — корни «спрятаны» в розовой основе. */
   const crowns = new Map<string, THREE.BufferGeometry>()
@@ -51,6 +63,21 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     let g = crowns.get(name)
     if (!g) { g = keep(cropAbove(shapes.get(name)!, 0.1)); crowns.set(name, g) }
     return g
+  }
+
+  /** Зуб (целый или только коронка) на своём месте дуги — как зубы протеза. */
+  const toothMesh = (fdi: number, geo: THREE.BufferGeometry, mat: THREE.Material) => {
+    const tp = toothPlacement(fdi)
+    const place = new THREE.Group()
+    place.position.set(tp.x, tp.y, tp.z)
+    place.rotation.set(0, tp.rotY, tp.upper ? Math.PI : 0, 'YXZ')
+    const flip = tp.mirror ? -1 : 1
+    const mesh = new THREE.Mesh(geo, mat)
+    mesh.rotation.set(tp.torque, flip * tp.twist, flip * tp.tip, 'YXZ')
+    mesh.scale.set(flip * tp.scale, tp.scale, tp.scale)
+    mesh.castShadow = true
+    place.add(mesh)
+    return place
   }
 
   /** Настоящая кость верхней и нижней челюсти — строится один раз (подгонка под дугу — доли секунды). */
@@ -83,7 +110,8 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     parts = buildPlan(plan)
     player = createPlayer(plan.steps.map((_, i) => (i === 0 ? 0.6 : STEP_SECONDS)))
     player.start(time)
-    opaqueFrom = stepOf(plan, (a) => a.kind === 'prosthesis' || a.kind === 'denture')
+    // Синус-лифтинг и пластика — «насквозь» до конца: смысл ролика — кость, материал и имплант внутри, а не коронка снаружи
+    opaqueFrom = plan.site ? -1 : stepOf(plan, (a) => a.kind === 'prosthesis' || a.kind === 'denture')
     xray = 1
     xrayAt = time
     applyXray()
@@ -92,6 +120,11 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
   type Built = {
     implants: { outer: THREE.Group; inner: THREE.Group; intro: number; length: number }[]
     drop: { obj: THREE.Object3D; intro: number; dist: number; spin?: THREE.Object3D }[]
+    /** Синус-лифтинг: пазуха над местом (дно поднимается на шаге lift) */
+    lift?: { mesh: THREE.Mesh; intro: number }
+    /** Костный материал и мембрана: появляются, растут; на шаге heal материал становится цвета кости */
+    grows: { obj: THREE.Object3D; intro: number; size: THREE.Vector3 }[]
+    heal: number
     dispose(): void
   }
 
@@ -100,7 +133,8 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     const lg = <T extends THREE.BufferGeometry>(g: T): T => { local.push(g); return g }
     const occlusal = p.upper ? -1 : 1
     // Десна-валик и кость атласа без зубов
-    const gum = new THREE.Mesh(lg(gumGeometry(p.upper, true)), gumMat)
+    // С зубами (синус-лифтинг, пластика) — десна по зубам, как на «Челюсти»; без зубов — валик
+    const gum = new THREE.Mesh(lg(gumGeometry(p.upper, !p.site)), gumMat)
     gum.renderOrder = 3
     gum.receiveShadow = true
     content.add(gum)
@@ -122,18 +156,58 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
       rb.receiveShadow = true
       content.add(rb)
     }
+    const sph = lg(new THREE.SphereGeometry(1, 32, 20))
+    type Shape = ReturnType<typeof archSinus>
+    /** Эллипсоид схемы (пазуха, скуловая кость, отросток, материал): side 1 — левая сторона пациента, −1 — зеркально. */
+    const ellipsoid = (shape: Shape, mat: THREE.Material, side: 1 | -1) => {
+      const e = new THREE.Mesh(sph, mat)
+      e.position.set(side * shape.center[0], shape.center[1], shape.center[2])
+      e.scale.set(...shape.radii)
+      e.rotation.y = side > 0 ? shape.rotY : Math.PI - shape.rotY
+      e.renderOrder = 1
+      content.add(e)
+      return e
+    }
+    let lift: Built['lift']
     if (p.upper) {
-      const sph = lg(new THREE.SphereGeometry(1, 32, 20))
-      const shapesOf: [ReturnType<typeof archSinus>, THREE.Material][] = [[archSinus(), sinusMat], ...(p.id === 'zygoma' ? [[archZygoma(), zygomaMat] as [ReturnType<typeof archSinus>, THREE.Material]] : [])]
-      for (const [shape, mat] of shapesOf) {
-        for (const side of [1, -1]) {
-          const s = new THREE.Mesh(sph, mat)
-          s.position.set(side * shape.center[0], shape.center[1], shape.center[2])
-          s.scale.set(...shape.radii)
-          s.rotation.y = side > 0 ? shape.rotY : Math.PI - shape.rotY
-          s.renderOrder = 1
-          content.add(s)
+      const extra: Shape[] = [...(p.implants.some((i) => i.zygoma) ? [archZygoma()] : []), ...(p.implants.some((i) => i.pterygoid) ? [archPterygoid()] : [])]
+      for (const side of [1, -1] as const) {
+        // Синус-лифтинг слева: своя пазуха над местом зуба — дно ниже, на шаге lift поднимается
+        if (p.site?.kind === 'sinus' && side > 0) {
+          const mesh = ellipsoid(liftSinus(0), liftMat, 1)
+          mesh.renderOrder = 5
+          lift = { mesh, intro: stepOf(p, (a) => a.kind === 'lift') }
         }
+        else ellipsoid(archSinus(), sinusMat, side)
+        for (const shape of extra) ellipsoid(shape, zygomaMat, side)
+      }
+    }
+    // Материал и мембрана (синус-лифтинг, костная пластика) — на месте зуба, левая сторона
+    const grows: Built['grows'] = []
+    if (p.site) {
+      const graft = ellipsoid(graftShape(p.site.kind), graftMat, 1)
+      graft.renderOrder = 2
+      grows.push({ obj: graft, intro: stepOf(p, (a) => a.kind === 'graft'), size: graft.scale.clone() })
+      const memIntro = stepOf(p, (a) => a.kind === 'membrane')
+      if (memIntro >= 0) {
+        const g = graftShape(p.site.kind)
+        const mem = ellipsoid({ ...g, radii: [g.radii[0] + 0.06, g.radii[1] + 0.06, g.radii[2] + 0.08] }, membraneMat, 1)
+        mem.renderOrder = 4
+        grows.push({ obj: mem, intro: memIntro, size: mem.scale.clone() })
+      }
+      // Соседние зубы — целые, с корнями: в ряду нет только одного
+      const q = p.upper ? [1, 2] : [4, 3]
+      const site = p.site.fdi
+      const near = (fdi: number) => Math.floor(fdi / 10) === Math.floor(site / 10) && Math.abs((fdi % 10) - (site % 10)) <= 3
+      // Камера «вид целиком» — по месту зуба: остальная челюсть в кадр не обязана влезать (userData.noFit, engine.ts)
+      content.traverse((o) => { o.userData.noFit = true })
+      for (const g of grows) g.obj.userData.noFit = false
+      if (lift) lift.mesh.userData.noFit = false
+      for (const fdi of q.flatMap((x) => [1, 2, 3, 4, 5, 6, 7].map((n) => x * 10 + n))) {
+        if (fdi === site) continue
+        const mesh = toothMesh(fdi, shapes.get(shapeOf(fdi))!, fullTeethMat)
+        if (!near(fdi)) mesh.traverse((o) => { o.userData.noFit = true })
+        content.add(mesh)
       }
     }
 
@@ -166,6 +240,16 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
         g.add(rod(lg, a, b, 0.17, m.titaniumDark), rod(lg, b, top, 0.15, m.titaniumDark))
         content.add(g)
         drop.push({ obj: g, intro: muIntro, dist: 0.9 * occlusal })
+      }
+    }
+
+    // Одиночная коронка на импланте (синус-лифтинг, пластика) — сверху, как протез
+    const crownIntro = stepOf(p, (a) => a.kind === 'crown')
+    if (crownIntro >= 0) {
+      for (const fdi of p.teeth) {
+        const c = toothMesh(fdi, crownOf(shapeOf(fdi)), teethMat)
+        content.add(c)
+        drop.push({ obj: c, intro: crownIntro, dist: 1.4 * occlusal })
       }
     }
 
@@ -241,7 +325,7 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
       }
     }
     return {
-      implants, drop,
+      implants, drop, lift, grows, heal: stepOf(p, (a) => a.kind === 'heal'),
       dispose() {
         bone.dispose()
         for (const g of local) g.dispose()
@@ -260,7 +344,7 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     boneMat.opacity = mix(0.92, 0.3)
     boneMat.emissiveIntensity = mix(0.25, 0.5)
     boneMat.depthWrite = !deep
-    for (const mat of [teethMat, acrylic]) {
+    for (const mat of [teethMat, acrylic, fullTeethMat]) {
       mat.transparent = see
       mat.opacity = mix(1, 0.55)
       mat.depthWrite = !deep
@@ -284,7 +368,8 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     nerveMat.emissive.set('#ffcc33')
     nerveMat.emissiveIntensity = f === 'nerve' ? pulse : 0
     sinusMat.emissiveIntensity = f === 'sinus' ? 0.3 + pulse : 0.3
-    zygomaMat.emissiveIntensity = f === 'zygoma' ? 0.5 + pulse : 0.5
+    zygomaMat.emissiveIntensity = f === 'zygoma' || f === 'pterygoid' ? 0.5 + pulse : 0.5
+    graftMat.emissiveIntensity = f === 'graft' ? 0.15 + pulse : 0.15
   }
 
   return {
@@ -298,6 +383,10 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     /** Откуда смотреть: на нижнюю — спереди сверху, на верхнюю — спереди снизу (скуловые — шире, сбоку-спереди). */
     viewDir(): THREE.Vector3 {
       if (plan.id === 'zygoma') return new THREE.Vector3(0.75, -0.25, 1).normalize()
+      // Птеригоидные — сбоку снизу: видно, как импланты уходят за бугор назад и вверх
+      if (plan.id === 'pterygoid') return new THREE.Vector3(1, -0.35, 0.45).normalize()
+      // Синус-лифтинг и пластика — левая сторона пациента сбоку: место зуба, пазуха или гребень с материалом
+      if (plan.site) return plan.upper ? new THREE.Vector3(1, -0.3, 0.55).normalize() : new THREE.Vector3(1, 0.3, 0.3).normalize()
       return plan.upper ? new THREE.Vector3(0.35, -0.45, 1).normalize() : new THREE.Vector3(0.35, 0.5, 1).normalize()
     },
     /** Шаг для подписи; кадр анимации. */
@@ -318,6 +407,24 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
         d.obj.userData.base ??= d.obj.position.y
         d.obj.position.y = (d.obj.userData.base as number) + (1 - p) * d.dist
         if (d.spin) d.spin.rotation.y = (1 - p) * Math.PI * 6
+      }
+      if (parts.lift) {
+        const sh = liftSinus(progressOf(parts.lift.intro, step, k))
+        parts.lift.mesh.position.y = sh.center[1]
+        parts.lift.mesh.scale.y = sh.radii[1]
+      }
+      // Материал и мембрана «нарастают» из 40 % размера
+      for (const g of parts.grows) {
+        const p = progressOf(g.intro, step, k)
+        g.obj.visible = p > 0
+        g.obj.scale.copy(g.size).multiplyScalar(0.4 + 0.6 * p)
+      }
+      if (parts.heal >= 0) {
+        // Заживление: материал — цвета кости, мембрана рассасывается (тает)
+        const h = progressOf(parts.heal, step, k)
+        graftMat.color.copy(GRAFT).lerp(BONE, h)
+        membraneMat.opacity = 0.55 * (1 - h)
+        membraneMat.visible = h < 0.99
       }
       focus(plan.steps[step]?.focus, time)
       return step

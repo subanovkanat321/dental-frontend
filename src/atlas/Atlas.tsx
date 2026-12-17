@@ -191,6 +191,13 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
     setFdi(fdi === code ? null : code)
     setPart(null)
   }
+  /** «Посмотреть прикус ›» из «Брекетов»: «Челюсть» с сомкнутыми зубами, прикус — выбранный (сначала правильный). */
+  const seeBite = () => {
+    chooseView('jaw')
+    setFdi(null)
+    setFdiOpen(false)
+    setClosed(true)
+  }
   const chooseBite = (b: BiteType) => {
     setBite(b)
     // Прикус видно только при сомкнутых зубах
@@ -343,7 +350,11 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
             <AtlasMenu up label={t.scheme} value={archId} onChange={chooseArch} options={ARCH_CHIPS.map((c) => ({ id: c.id, text: c[lang] }))} />
           )}
           {view === 'braces' && (
-            <AtlasMenu up label={t.kind} value={orthoId} onChange={chooseOrtho} options={ORTHO_CHIPS.map((c) => ({ id: c.id, text: c[lang] }))} />
+            <>
+              <AtlasMenu up label={t.kind} value={orthoId} onChange={chooseOrtho} options={ORTHO_CHIPS.map((c) => ({ id: c.id, text: c[lang] }))} />
+              {/* Брекеты исправляют и прикус: на «Челюсти» — зубы сомкнуты, виды прикуса в списке «Прикус» */}
+              {status !== 'nogl' && <button type="button" className="atlas-pill" onClick={seeBite}>{t.seeBite} <span aria-hidden="true">›</span></button>}
+            </>
           )}
           {/* Телефон: шапка узкая (там тема) — «Модель» внизу, к остальным кнопкам */}
           {narrow && view !== 'tooth' && status !== 'nogl' && (

@@ -16785,6 +16785,15 @@ export interface components {
             dentition?: "PERMANENT" | "PRIMARY" | "MIXED";
             permanent?: number[];
             teeth?: components["schemas"]["PlanPictureChartTooth"][];
+            prostheses?: components["schemas"]["PlanPictureChartProsthesis"][];
+        };
+        PlanPictureChartProsthesis: {
+            /** @enum {string} */
+            kind: "FIXED_TEMPORARY" | "FIXED_PERMANENT" | "OVERDENTURE" | "BRIDGE";
+            bar: boolean;
+            teeth: number[];
+            supports: number[];
+            pontics: number[];
         };
         PlanPictureChartTooth: {
             /** Format: int32 */
