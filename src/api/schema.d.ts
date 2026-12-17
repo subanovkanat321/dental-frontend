@@ -4836,6 +4836,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/tooth-report/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/tooth-report/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/teeth/{number}/history/link": {
         parameters: {
             query?: never;
@@ -5053,7 +5085,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pdf"];
+        post: operations["pdf_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5309,7 +5341,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_7"];
+        post: operations["save_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5325,7 +5357,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pdf_1"];
+        post: operations["pdf_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7261,7 +7293,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_8"];
+        post: operations["save_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10244,6 +10276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/tooth-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/timeline": {
         parameters: {
             query?: never;
@@ -10491,7 +10539,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["options"];
+        get: operations["options_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11387,7 +11435,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf_2"];
+        get: operations["pdf_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12107,7 +12155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf_3"];
+        get: operations["pdf_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12363,7 +12411,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["options_1"];
+        get: operations["options_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17692,6 +17740,11 @@ export interface components {
             telegram?: string;
             solo: boolean;
         };
+        ToothReportsRequest: {
+            fileIds?: number[];
+            plan?: boolean;
+            lang?: string;
+        };
         ToothHistoryLink: {
             url: string;
             text: string;
@@ -21809,6 +21862,29 @@ export interface components {
             minSom: number;
             /** Format: int32 */
             quietDays: number;
+        };
+        ToothReportsFrame: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "XRAY" | "PHOTO" | "OTHER";
+            caption?: string;
+            /** Format: date */
+            day: string;
+            teeth: number[];
+        };
+        ToothReportsOptions: {
+            /** @enum {string} */
+            lang: "ru" | "ky";
+            teeth: components["schemas"]["ToothReportsTooth"][];
+            frames: components["schemas"]["ToothReportsFrame"][];
+            plan: boolean;
+        };
+        ToothReportsTooth: {
+            /** Format: int32 */
+            number: number;
+            /** @enum {string} */
+            look: "CARIES" | "TREATING" | "WATCH" | "TREATED" | "CROWN" | "IMPLANT" | "HEALTHY" | "MISSING";
         };
         PatientTimelineItem: {
             key: string;
@@ -34409,6 +34485,58 @@ export interface operations {
             };
         };
     };
+    save_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToothReportsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientFilesView"];
+                };
+            };
+        };
+    };
+    pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToothReportsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     link_2: {
         parameters: {
             query?: never;
@@ -34856,7 +34984,7 @@ export interface operations {
             };
         };
     };
-    pdf: {
+    pdf_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -35350,7 +35478,7 @@ export interface operations {
             };
         };
     };
-    save_7: {
+    save_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -35376,7 +35504,7 @@ export interface operations {
             };
         };
     };
-    pdf_1: {
+    pdf_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -38972,7 +39100,7 @@ export interface operations {
             };
         };
     };
-    save_8: {
+    save_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -43708,6 +43836,28 @@ export interface operations {
             };
         };
     };
+    options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToothReportsOptions"];
+                };
+            };
+        };
+    };
     timeline: {
         parameters: {
             query?: {
@@ -44067,7 +44217,7 @@ export interface operations {
             };
         };
     };
-    options: {
+    options_1: {
         parameters: {
             query?: {
                 appointmentId?: number;
@@ -45313,7 +45463,7 @@ export interface operations {
             };
         };
     };
-    pdf_2: {
+    pdf_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -46276,7 +46426,7 @@ export interface operations {
             };
         };
     };
-    pdf_3: {
+    pdf_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -46644,7 +46794,7 @@ export interface operations {
             };
         };
     };
-    options_1: {
+    options_2: {
         parameters: {
             query?: never;
             header?: never;

@@ -12606,6 +12606,81 @@
         }
       }
     },
+    "/api/patients/{patientId}/tooth-report/save" : {
+      "post" : {
+        "tags" : [ "tooth-report-controller" ],
+        "operationId" : "save_7",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ToothReportsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientFilesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/tooth-report/pdf" : {
+      "post" : {
+        "tags" : [ "tooth-report-controller" ],
+        "operationId" : "pdf",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ToothReportsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/teeth/{number}/history/link" : {
       "post" : {
         "tags" : [ "tooth-history-controller" ],
@@ -13273,7 +13348,7 @@
     "/api/patients/{patientId}/plan/pdf" : {
       "post" : {
         "tags" : [ "plan-message-controller" ],
-        "operationId" : "pdf",
+        "operationId" : "pdf_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -13983,7 +14058,7 @@
     "/api/patients/{patientId}/documents/save" : {
       "post" : {
         "tags" : [ "document-pack-controller" ],
-        "operationId" : "save_7",
+        "operationId" : "save_8",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -14020,7 +14095,7 @@
     "/api/patients/{patientId}/documents/pdf" : {
       "post" : {
         "tags" : [ "document-pack-controller" ],
-        "operationId" : "pdf_1",
+        "operationId" : "pdf_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -18432,7 +18507,7 @@
     "/api/clinic/import/price-photo/save" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "save_8",
+        "operationId" : "save_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -24554,6 +24629,33 @@
         }
       }
     },
+    "/api/patients/{patientId}/tooth-report" : {
+      "get" : {
+        "tags" : [ "tooth-report-controller" ],
+        "operationId" : "options",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToothReportsOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/timeline" : {
       "get" : {
         "tags" : [ "timeline-controller" ],
@@ -25055,7 +25157,7 @@
     "/api/patients/{patientId}/documents" : {
       "get" : {
         "tags" : [ "document-pack-controller" ],
-        "operationId" : "options",
+        "operationId" : "options_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -26585,7 +26687,7 @@
     "/api/lab-orders/{id}/pdf" : {
       "get" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "pdf_2",
+        "operationId" : "pdf_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27806,7 +27908,7 @@
     "/api/clinic/agreement/pdf" : {
       "get" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "pdf_3",
+        "operationId" : "pdf_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28258,7 +28360,7 @@
     "/api/appointments/{id}/goods/options" : {
       "get" : {
         "tags" : [ "goods-controller" ],
-        "operationId" : "options_1",
+        "operationId" : "options_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -41126,6 +41228,23 @@
         },
         "required" : [ "solo" ]
       },
+      "ToothReportsRequest" : {
+        "properties" : {
+          "fileIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "plan" : {
+            "type" : "boolean"
+          },
+          "lang" : {
+            "type" : "string"
+          }
+        }
+      },
       "ToothHistoryLink" : {
         "properties" : {
           "url" : {
@@ -51640,6 +51759,70 @@
           }
         },
         "required" : [ "minSom", "quiet", "quietDays", "total", "totalSom" ]
+      },
+      "ToothReportsFrame" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "XRAY", "PHOTO", "OTHER" ]
+          },
+          "caption" : {
+            "type" : "string"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "day", "id", "kind", "teeth" ]
+      },
+      "ToothReportsOptions" : {
+        "properties" : {
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "ru", "ky" ]
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothReportsTooth"
+            }
+          },
+          "frames" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ToothReportsFrame"
+            }
+          },
+          "plan" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "frames", "lang", "plan", "teeth" ]
+      },
+      "ToothReportsTooth" : {
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "look" : {
+            "type" : "string",
+            "enum" : [ "CARIES", "TREATING", "WATCH", "TREATED", "CROWN", "IMPLANT", "HEALTHY", "MISSING" ]
+          }
+        },
+        "required" : [ "look", "number" ]
       },
       "PatientTimelineItem" : {
         "properties" : {
