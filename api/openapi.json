@@ -13913,6 +13913,81 @@
         }
       }
     },
+    "/api/patients/{patientId}/documents/save" : {
+      "post" : {
+        "tags" : [ "document-pack-controller" ],
+        "operationId" : "save_7",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentPacksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientFilesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/documents/pdf" : {
+      "post" : {
+        "tags" : [ "document-pack-controller" ],
+        "operationId" : "pdf_1",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocumentPacksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/debt-reminder" : {
       "get" : {
         "tags" : [ "debt-reminder-controller" ],
@@ -18052,7 +18127,7 @@
     "/api/clinic/import/price-photo/save" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "save_7",
+        "operationId" : "save_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -24672,6 +24747,41 @@
         }
       }
     },
+    "/api/patients/{patientId}/documents" : {
+      "get" : {
+        "tags" : [ "document-pack-controller" ],
+        "operationId" : "options",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "appointmentId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentPacksOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/contract" : {
       "get" : {
         "tags" : [ "contract-controller" ],
@@ -26113,6 +26223,34 @@
         }
       }
     },
+    "/api/lab-orders/{id}/pdf" : {
+      "get" : {
+        "tags" : [ "lab-controller" ],
+        "operationId" : "pdf_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lab-orders/visits" : {
       "get" : {
         "tags" : [ "lab-controller" ],
@@ -27309,7 +27447,7 @@
     "/api/clinic/agreement/pdf" : {
       "get" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "pdf_1",
+        "operationId" : "pdf_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -27743,7 +27881,7 @@
     "/api/appointments/{id}/goods/options" : {
       "get" : {
         "tags" : [ "goods-controller" ],
-        "operationId" : "options",
+        "operationId" : "options_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -41251,6 +41389,21 @@
         },
         "required" : [ "fileIds" ]
       },
+      "DocumentPacksRequest" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CONTRACT", "PLAN", "ACT", "RECEIPT", "AFTERCARE" ]
+            }
+          }
+        }
+      },
       "DebtReminderControllerRemind" : {
         "properties" : {
           "channel" : {
@@ -51347,6 +51500,36 @@
           }
         },
         "required" : [ "patient", "reason" ]
+      },
+      "DocumentPacksOption" : {
+        "properties" : {
+          "part" : {
+            "type" : "string",
+            "enum" : [ "CONTRACT", "PLAN", "ACT", "RECEIPT", "AFTERCARE" ]
+          },
+          "available" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "part" ]
+      },
+      "DocumentPacksOptions" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentPacksOption"
+            }
+          }
+        },
+        "required" : [ "parts" ]
       },
       "DebtRemindersDraft" : {
         "properties" : {

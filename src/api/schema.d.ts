@@ -5252,6 +5252,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/documents/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/documents/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pdf_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/debt-reminder": {
         parameters: {
             query?: never;
@@ -7053,7 +7085,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_7"];
+        post: operations["save_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10276,6 +10308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/contract": {
         parameters: {
             query?: never;
@@ -11124,6 +11172,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab-orders/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pdf_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab-orders/visits": {
         parameters: {
             query?: never;
@@ -11835,7 +11899,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf_1"];
+        get: operations["pdf_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12075,7 +12139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["options"];
+        get: operations["options_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17637,6 +17701,11 @@ export interface components {
         FileLinkControllerMany: {
             fileIds: number[];
         };
+        DocumentPacksRequest: {
+            /** Format: int64 */
+            appointmentId?: number;
+            parts?: ("CONTRACT" | "PLAN" | "ACT" | "RECEIPT" | "AFTERCARE")[];
+        };
         DebtReminderControllerRemind: {
             /** @enum {string} */
             channel: "TELEGRAM" | "WHATSAPP";
@@ -21590,6 +21659,17 @@ export interface components {
             patient: components["schemas"]["PatientView"];
             /** @enum {string} */
             reason: "PHONE" | "NAME_BIRTH" | "NAME" | "SITE";
+        };
+        DocumentPacksOption: {
+            /** @enum {string} */
+            part: "CONTRACT" | "PLAN" | "ACT" | "RECEIPT" | "AFTERCARE";
+            available: boolean;
+            note?: string;
+        };
+        DocumentPacksOptions: {
+            /** Format: int64 */
+            appointmentId?: number;
+            parts: components["schemas"]["DocumentPacksOption"][];
         };
         DebtRemindersDraft: {
             text?: string;
@@ -34829,6 +34909,58 @@ export interface operations {
             };
         };
     };
+    save_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentPacksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientFilesView"];
+                };
+            };
+        };
+    };
+    pdf_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentPacksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     draft_1: {
         parameters: {
             query?: never;
@@ -38189,7 +38321,7 @@ export interface operations {
             };
         };
     };
-    save_7: {
+    save_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -43284,6 +43416,30 @@ export interface operations {
             };
         };
     };
+    options: {
+        parameters: {
+            query?: {
+                appointmentId?: number;
+            };
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPacksOptions"];
+                };
+            };
+        };
+    };
     get_19: {
         parameters: {
             query?: {
@@ -44463,6 +44619,28 @@ export interface operations {
             };
         };
     };
+    pdf_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     visits: {
         parameters: {
             query: {
@@ -45404,7 +45582,7 @@ export interface operations {
             };
         };
     };
-    pdf_1: {
+    pdf_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -45752,7 +45930,7 @@ export interface operations {
             };
         };
     };
-    options: {
+    options_1: {
         parameters: {
             query?: never;
             header?: never;
