@@ -10964,6 +10964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/booking/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/bonuses": {
         parameters: {
             query?: never;
@@ -22237,6 +22253,10 @@ export interface components {
             report?: string;
             teeth?: components["schemas"]["MySmileTooth"][];
             canRate: boolean;
+            /** Format: int64 */
+            doctorId?: number;
+            /** Format: int64 */
+            serviceTypeId?: number;
         };
         PatientReferralsPatientLink: {
             enabled: boolean;
@@ -44735,6 +44755,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingViewsSlots"];
+                };
+            };
+        };
+    };
+    calendar: {
+        parameters: {
+            query: {
+                appointmentId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };

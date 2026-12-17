@@ -25895,6 +25895,33 @@
         }
       }
     },
+    "/api/patient/booking/calendar" : {
+      "get" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "calendar",
+        "parameters" : [ {
+          "name" : "appointmentId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/bonuses" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
@@ -52740,6 +52767,14 @@
           },
           "canRate" : {
             "type" : "boolean"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "canRate", "id", "self" ]
