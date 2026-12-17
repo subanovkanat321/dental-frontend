@@ -15084,6 +15084,43 @@
         }
       }
     },
+    "/api/patient-questions/{id}/translate" : {
+      "post" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "translate",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionControllerTranslate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionControllerTranslated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-questions/{id}/draft" : {
       "post" : {
         "tags" : [ "question-controller" ],
@@ -18369,7 +18406,7 @@
     "/api/care-memos/translate" : {
       "post" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "translate",
+        "operationId" : "translate_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -41164,6 +41201,25 @@
           }
         }
       },
+      "QuestionControllerTranslate" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          }
+        }
+      },
+      "QuestionControllerTranslated" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ]
+      },
       "QuestionControllerDraft" : {
         "properties" : {
           "text" : {
@@ -49582,7 +49638,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "VOICE_TEXT", "SUPPORT", "OTHER" ]
+            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "VOICE_TEXT", "SUPPORT", "OTHER" ]
           },
           "label" : {
             "type" : "string"

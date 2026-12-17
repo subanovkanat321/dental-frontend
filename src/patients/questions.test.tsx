@@ -320,3 +320,41 @@ test('фото и голосовое из WhatsApp — вложения в во�
   expect(within(files).getByText('Расшифровка:')).toBeInTheDocument()
   expect(asked.sort()).toEqual(['5', '6'])
 })
+
+test('«🌐 Перевести»: сообщение пациента — на русский, ответ — на кыргызский, можно вернуть свой текст; без ИИ кнопок нет', async () => {
+  window.location.hash = '/patients'
+  backend({ ai: true })
+  const sent: Schemas['QuestionControllerTranslate'][] = []
+  server.use(http.post('*/api/patient-questions/:id/translate', async ({ request }) => {
+    const body = (await request.json()) as Schemas['QuestionControllerTranslate']
+    sent.push(body)
+    return HttpResponse.json({ text: body.to === 'RU' ? 'Здравствуйте, сколько стоит чистка?' : 'Тазалоо 2500 сом турат' } satisfies Schemas['QuestionControllerTranslated'])
+  }))
+  renderApp()
+  await userEvent.click(await findSub('Вопросы: 2 без ответа'))
+  await userEvent.click(within(await screen.findByRole('list', { name: 'Вопросы пациентов' })).getByRole('button', { name: 'Айгуль Т.' }))
+  const panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
+  await userEvent.click(await within(panel).findByRole('button', { name: '🌐 Перевести на русский' }))
+  expect(await within(panel).findByText('Здравствуйте, сколько стоит чистка?')).toBeInTheDocument()
+  expect(sent[0]).toEqual({ to: 'RU' })
+
+  const field = within(panel).getByLabelText('Ответ пациенту')
+  await userEvent.type(field, 'Чистка стоит 2500 сом')
+  await userEvent.click(within(panel).getByRole('button', { name: '🌐 Перевести ответ на кыргызский' }))
+  await waitForSlow(() => expect(field).toHaveValue('Тазалоо 2500 сом турат'))
+  expect(sent[1]).toEqual({ text: 'Чистка стоит 2500 сом', to: 'KY' })
+  expect(within(panel).getByText(/Перевёл ИИ — проверьте/)).toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Вернуть мой текст' }))
+  expect(field).toHaveValue('Чистка стоит 2500 сом')
+})
+
+test('без ИИ кнопок перевода нет', async () => {
+  window.location.hash = '/patients'
+  backend({ ai: false })
+  renderApp()
+  await userEvent.click(await findSub('Вопросы: 2 без ответа'))
+  await userEvent.click(within(await screen.findByRole('list', { name: 'Вопросы пациентов' })).getByRole('button', { name: 'Айгуль Т.' }))
+  const panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
+  await within(panel).findByText(/Сколько стоит чистка/)
+  expect(within(panel).queryByRole('button', { name: /Перевести/ })).not.toBeInTheDocument()
+})

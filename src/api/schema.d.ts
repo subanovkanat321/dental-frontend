@@ -5732,6 +5732,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient-questions/{id}/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["translate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-questions/{id}/draft": {
         parameters: {
             query?: never;
@@ -7165,7 +7181,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["translate"];
+        post: operations["translate_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17586,6 +17602,14 @@ export interface components {
             /** Format: int32 */
             direction?: number;
         };
+        QuestionControllerTranslate: {
+            text?: string;
+            /** @enum {string} */
+            to?: "RU" | "KY";
+        };
+        QuestionControllerTranslated: {
+            text: string;
+        };
         QuestionControllerDraft: {
             text?: string;
             template: boolean;
@@ -20860,7 +20884,7 @@ export interface components {
         };
         AiUsageStoreKindRow: {
             /** @enum {string} */
-            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "VOICE_TEXT" | "SUPPORT" | "OTHER";
+            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "VOICE_TEXT" | "SUPPORT" | "OTHER";
             label?: string;
             /** Format: int64 */
             actions: number;
@@ -35295,6 +35319,32 @@ export interface operations {
             };
         };
     };
+    translate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionControllerTranslate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionControllerTranslated"];
+                };
+            };
+        };
+    };
     draft_2: {
         parameters: {
             query?: never;
@@ -37948,7 +37998,7 @@ export interface operations {
             };
         };
     };
-    translate: {
+    translate_1: {
         parameters: {
             query?: never;
             header?: never;

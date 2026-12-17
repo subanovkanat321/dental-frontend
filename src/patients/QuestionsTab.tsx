@@ -205,6 +205,20 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
       if (e.code === 'wa-window-closed') void refresh()
     },
   })
+  // «Перевести» (только с ИИ, тратит лимит клиники): сообщение пациента — на русский, свой ответ — на кыргызский
+  const [translated, setTranslated] = useState<string | null>(null)
+  const [original, setOriginal] = useState<string | null>(null)
+  const translate = useMutation<Schemas['QuestionControllerTranslated'], ApiError, Schemas['QuestionControllerTranslate']>({
+    mutationFn: (body) => unwrap(api.POST('/api/patient-questions/{id}/translate', { params: { path: { id: questionId } }, body })),
+    onSuccess: (r, body) => {
+      if (body.text == null) {
+        setTranslated(r.text)
+        return
+      }
+      setOriginal(body.text)
+      setText(r.text)
+    },
+  })
   const dismiss = useMutation<Question, ApiError>({
     mutationFn: () => unwrap(api.POST('/api/patient-questions/{id}/close', { params: { path: { id: questionId } } })),
     onSuccess: () => void refresh(),
@@ -232,6 +246,10 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
             ? 'Этого номера нет в базе клиники (или он общий у нескольких карточек).'
             : 'Человек написал боту впервые — его ещё нет в базе клиники.'}</p>}
           <p className="question-text">{q.text}</p>
+          {ai && q.text && (translated
+            ? <p className="question-translation"><span className="hint small">Перевод ИИ:</span> {translated}</p>
+            : <button type="button" className="link" disabled={translate.isPending} onClick={() => translate.mutate({ to: 'RU' })}>
+              {translate.isPending && translate.variables?.text == null ? <><Spinner />Переводим…</> : '🌐 Перевести на русский'}</button>)}
           {(q.files?.length ?? 0) > 0 && <QuestionFiles questionId={q.id} files={q.files!} />}
           {q.aiOutcome === 'TEMPLATE' && (
             <section aria-label="Автоответ по шаблону">
@@ -279,7 +297,15 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
                   открыта) поле сжималось в одну строку, а подсказка наезжала на него (2026-11-23) */}
               <div className="question-reply">
                 <textarea className="question-answer" aria-label="Ответ пациенту" rows={7} maxLength={4000} value={text} placeholder="Ответ пациенту"
-                  onChange={(e) => setText(e.target.value)} />
+                  onChange={(e) => { setText(e.target.value); setOriginal(null) }} />
+                {ai && (original != null ? (
+                  <p className="hint small">🌐 Перевёл ИИ — проверьте перед отправкой.{' '}
+                    <button type="button" className="link" onClick={() => { setText(original); setOriginal(null) }}>Вернуть мой текст</button></p>
+                ) : (
+                  <button type="button" className="link" disabled={translate.isPending || !text.trim()}
+                    onClick={() => translate.mutate({ text: text.trim(), to: 'KY' })}>
+                    {translate.isPending && translate.variables?.text != null ? <><Spinner />Переводим…</> : '🌐 Перевести ответ на кыргызский'}</button>
+                ))}
                 <p className="hint small">{replyHint(q)}</p>
               </div>
               {manualWhatsApp(q) && (
@@ -301,8 +327,8 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
             </>
           )}
           {answer.isSuccess && <p className="tone-ok" role="status">Ответ отправлен пациенту</p>}
-          {(draft.error ?? answer.error ?? dismiss.error) && (
-            <p className="error" role="alert">{errorText(draft.error ?? answer.error ?? dismiss.error)}</p>
+          {(draft.error ?? translate.error ?? answer.error ?? dismiss.error) && (
+            <p className="error" role="alert">{errorText(draft.error ?? translate.error ?? answer.error ?? dismiss.error)}</p>
           )}
         </>
       )}
