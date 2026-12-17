@@ -343,3 +343,15 @@ test('своё фото «до и после» на сайте врача — в
   expect(withdrawn).toBe('0b6f8a52-1c1e-4b7a-9d55-3f2f3c1a7e10')
   await waitFor(() => expect(within(band).queryByText('Ваше фото «до и после» на сайте врача')).not.toBeInTheDocument())
 })
+
+test('«Мои зубы и уход»: «Открыть зубы» — экран зубов Mini App (3D «как лечили»), «Начать чистку» — таймер', async () => {
+  window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {} } }
+  window.history.replaceState(null, '', '/?screen=cabinet')
+  patientData()
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me({ patientLogin: undefined }))))
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Мои зубы и уход' })
+  expect(within(band).getByRole('button', { name: 'Начать чистку' })).toBeInTheDocument()
+  await userEvent.click(within(band).getByRole('button', { name: 'Открыть зубы' }))
+  expect(await screen.findByRole('heading', { name: /Мои зубы/ })).toBeInTheDocument()
+})

@@ -172,6 +172,27 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
           </Band>
         )}
 
+        {smile.isSuccess && (
+          <Band id="teeth" eyebrow={t('teethEyebrow')} title={t('teethTitle')}>
+            <div className="cab-cards">
+              {visits.length + myPlans.length > 0 && (
+                <article className="cab-glass cab-card">
+                  <span className="cab-card-icon" aria-hidden="true">🦷</span>
+                  <h3>{t('teethCard')}</h3>
+                  <p className="cab-muted">{t('teethCardHint')}</p>
+                  <button type="button" className="cab-btn small primary" onClick={() => onOpenApp('?screen=teeth')}>{t('teethCardBtn')}</button>
+                </article>
+              )}
+              <article className="cab-glass cab-card">
+                <span className="cab-card-icon" aria-hidden="true">🪥</span>
+                <h3>{t('brushCard')}</h3>
+                <p className="cab-muted">{t('brushCardHint')}</p>
+                <button type="button" className="cab-btn small" onClick={() => onOpenApp('?screen=brush')}>{t('brushCardBtn')}</button>
+              </article>
+            </div>
+          </Band>
+        )}
+
         {(checkups.length > 0 || myBonuses.length > 0) && (
           <Band id="care" eyebrow={t('careEyebrow')} title={t('careTitle')}>
             <div className="cab-cards">

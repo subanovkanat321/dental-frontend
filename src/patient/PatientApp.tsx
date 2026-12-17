@@ -110,6 +110,7 @@ function firstScreen(me: Me): Screen {
   if (params.get('screen') === 'plan') return { name: 'plan', back: home }
   if (params.get('screen') === 'smile') return { name: 'smile', back: home }
   if (params.get('screen') === 'brush') return { name: 'brush', back: home }
+  if (params.get('screen') === 'teeth') return { name: 'teeth', back: home }
   if (params.get('screen') === 'bonuses') return { name: 'bonuses', back: home }
   // «📅 Записаться на 1-й этап» под планом — сразу запись, даже если уже есть другая
   if (params.get('screen') === 'book') return bookStart()
