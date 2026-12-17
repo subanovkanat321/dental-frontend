@@ -27,7 +27,15 @@ export function siteInviteText(name: string): string {
  * число не больше −10^15 (бэкенд, shared.PhoneIds). Так же считает сервер.
  */
 export function isPhoneLogin(id?: number | null): boolean {
-  return id != null && id <= -1e15
+  return id != null && id <= -1e15 && !isSeatLogin(id)
+}
+
+/**
+ * Место врача из другой клиники (ADR 0017 бэкенда, id −(3·10¹⁵ + n)): врач входит своим общим входом Tish и работает
+ * в нескольких клиниках. Номер, пароль и Telegram у такого входа меняет он сам, не руководитель.
+ */
+export function isSeatLogin(id?: number | null): boolean {
+  return id != null && id <= -3e15 && id > -4e15
 }
 
 /** «+996700000011» → «+996 700 000 011» — номер виден только админу клиники. */

@@ -41,7 +41,7 @@ test('компьютер: блок «Я» — инициалы, имя и рол
   const menu = screen.getByRole('dialog', { name: 'Я: мои настройки' })
   expect(block).toHaveAttribute('aria-expanded', 'true')
   expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual([
-    'Мой профиль', 'Мои цифры', 'Цели врачей', 'Оформление', 'Уведомления', 'Календарь в телефоне', 'Установить приложение', 'Выйти',
+    'Мой профиль', 'Мои цифры', 'Цели врачей', 'Оформление', 'Уведомления', 'Календарь в телефоне', 'Мои клиники', 'Установить приложение', 'Выйти',
   ])
   await userEvent.click(within(menu).getByRole('button', { name: 'Оформление' }))
   expect(window.location.hash).toBe('#/me/appearance')

@@ -1508,6 +1508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/clinics/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["choose"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads/{id}": {
         parameters: {
             query?: never;
@@ -4861,7 +4877,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["choose"];
+        post: operations["choose_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5581,7 +5597,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["choose_1"];
+        post: operations["choose_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6180,6 +6196,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/clinics/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/clinics/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["join_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/account-deletion": {
         parameters: {
             query?: never;
@@ -6187,7 +6235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_4"];
+        get: operations["preview_5"];
         put?: never;
         post: operations["delete_22"];
         delete?: never;
@@ -6843,7 +6891,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_5"];
+        get: operations["preview_6"];
         put?: never;
         post: operations["apply_4"];
         delete?: never;
@@ -6973,7 +7021,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_6"];
+        post: operations["preview_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7021,7 +7069,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_7"];
+        post: operations["preview_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7165,7 +7213,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_8"];
+        post: operations["preview_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7485,7 +7533,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_9"];
+        post: operations["preview_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7661,7 +7709,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["preview_10"];
+        post: operations["preview_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11028,6 +11076,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/clinics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinics_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/clinics/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agenda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads/summary": {
         parameters: {
             query?: never;
@@ -12655,6 +12735,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["cancelInvite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/clinics/{clinicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["leave_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14830,6 +14926,10 @@ export interface components {
         };
         EarningsControllerEvening: {
             eveningSummary?: boolean;
+        };
+        DoctorSeatControllerChoose: {
+            /** Format: int64 */
+            clinicId: number;
         };
         NewLead: {
             phone?: string;
@@ -17966,6 +18066,20 @@ export interface components {
         };
         MyEmailControllerEmailCode: {
             email: string;
+        };
+        DoctorSeatControllerLink: {
+            link: string;
+        };
+        DoctorSeatControllerPreviewView: {
+            clinicName: string;
+            doctorName: string;
+        };
+        DoctorSeatControllerPlaceView: {
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            home: boolean;
+            current: boolean;
         };
         AccountDeletionControllerRequest: {
             confirm?: string;
@@ -22148,6 +22262,37 @@ export interface components {
             rentTwice: boolean;
             /** Format: int64 */
             labSom: number;
+        };
+        DoctorSeatControllerClinicsView: {
+            clinics: components["schemas"]["DoctorSeatControllerPlaceView"][];
+            canJoin: boolean;
+        };
+        MyClinicsAgendaClinic: {
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+        };
+        MyClinicsAgendaItem: {
+            /** Format: int64 */
+            appointmentId: number;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            patientName: string;
+            status: string;
+            overlap: boolean;
+        };
+        MyClinicsAgendaView: {
+            /** Format: date */
+            from: string;
+            /** Format: int32 */
+            days: number;
+            clinics: components["schemas"]["MyClinicsAgendaClinic"][];
+            items: components["schemas"]["MyClinicsAgendaItem"][];
         };
         AccountDeletionPreview: {
             allowed: boolean;
@@ -26829,6 +26974,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EarningsView"];
                 };
+            };
+        };
+    };
+    choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctorSeatControllerChoose"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -33871,7 +34038,7 @@ export interface operations {
             };
         };
     };
-    choose: {
+    choose_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -35315,7 +35482,7 @@ export interface operations {
             };
         };
     };
-    choose_1: {
+    choose_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -36280,6 +36447,54 @@ export interface operations {
         };
     };
     preview_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctorSeatControllerLink"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorSeatControllerPreviewView"];
+                };
+            };
+        };
+    };
+    join_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctorSeatControllerLink"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorSeatControllerPlaceView"];
+                };
+            };
+        };
+    };
+    preview_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -37562,7 +37777,7 @@ export interface operations {
             };
         };
     };
-    preview_5: {
+    preview_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -37844,7 +38059,7 @@ export interface operations {
             };
         };
     };
-    preview_6: {
+    preview_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -37921,7 +38136,7 @@ export interface operations {
             };
         };
     };
-    preview_7: {
+    preview_8: {
         parameters: {
             query: {
                 kind: "PATIENTS" | "SERVICES";
@@ -38205,7 +38420,7 @@ export interface operations {
             };
         };
     };
-    preview_8: {
+    preview_9: {
         parameters: {
             query?: {
                 dateColumn?: string;
@@ -38840,7 +39055,7 @@ export interface operations {
             };
         };
     };
-    preview_9: {
+    preview_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -39144,7 +39359,7 @@ export interface operations {
             };
         };
     };
-    preview_10: {
+    preview_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -44106,6 +44321,49 @@ export interface operations {
             };
         };
     };
+    clinics_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorSeatControllerClinicsView"];
+                };
+            };
+        };
+    };
+    agenda: {
+        parameters: {
+            query: {
+                from: string;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClinicsAgendaView"];
+                };
+            };
+        };
+    };
     summary_1: {
         parameters: {
             query?: never;
@@ -46335,6 +46593,26 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    leave_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clinicId: number;
             };
             cookie?: never;
         };
