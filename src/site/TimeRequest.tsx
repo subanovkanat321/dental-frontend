@@ -10,6 +10,8 @@ import { stripLength } from '../patient/slots'
 import { TimeWishFields } from '../patient/TimeAsk'
 import { wishText, type TimeWish } from '../patient/timeWish'
 import { channelSlug, getJson, postJson, type SiteProblem, type WebBookingInfo } from './web'
+import { useWebChild } from './useWebChild'
+import { WebChildFields } from './WebChild'
 import '../patient/patient.css'
 
 export type TimeRequested = Schemas['WebBookingServiceTimeRequested']
@@ -82,6 +84,8 @@ function TimeRequestForm({ t, lang, code, info, serviceId, doctorId, date, onSen
   const nameRef = useRef<HTMLInputElement>(null)
   const websiteRef = useRef<HTMLInputElement>(null)
   const holder = info.legalName || t('holderDefault')
+  // Для ребёнка — как у записи с сайта (2026-12-17): детская клиника — только ребёнок, смешанная — по галочке
+  const kid = useWebChild(info.audience)
 
   // Самозапись выключена (off) — заявку всё равно принимаем: это не запись; настраивается или пауза — нет
   if (!info.available && info.unavailable !== 'off') {
@@ -94,13 +98,16 @@ function TimeRequestForm({ t, lang, code, info, serviceId, doctorId, date, onSen
     const fields = Object.fromEntries((problem.errors ?? []).map((e) => [e.field, e.message]))
     const own = (key: string, fallback: string) => (fields[key] ? (lang === 'ru' ? fields[key] : t(fallback)) : '')
     const next = { name: own('fullName', 'nameRequired'), phone: own('phone', 'webPhoneRequired'), consent: own('consent', 'consentRequired'),
-      comment: fields.comment ?? '', date: fields.date ?? '', service: fields.serviceTypeId ?? '' }
+      comment: fields.comment ?? '', date: fields.date ?? '', service: fields.serviceTypeId ?? '',
+      childName: own('childName', 'childNameRequired'), childAge: own('childAge', 'childAgeInvalid'), childBirth: own('childBirthDate', 'childBirthInvalid') }
     setErrors(Object.values(next).some(Boolean) ? next : { form: problem.detail || t('noConnection') })
   }
 
   const submit = async () => {
     const name = nameRef.current?.value.trim() ?? ''
     if (service == null) return setErrors({ service: t('askPickService') })
+    const kidFields = kid.read()
+    if ('error' in kidFields) return setErrors({ [kidFields.error[0]]: t(kidFields.error[1]) })
     if (!name) return setErrors({ name: t('nameRequired') })
     if (!phone.trim()) return setErrors({ phone: t('webPhoneRequired') })
     if (!consent) return setErrors({ consent: t('consentRequired') })
@@ -110,6 +117,7 @@ function TimeRequestForm({ t, lang, code, info, serviceId, doctorId, date, onSen
       serviceTypeId: service, ...(doctorId == null ? {} : { doctorId }), ...(wish.date ? { date: wish.date } : {}), part: wish.part,
       fullName: name, phone: phoneFromInput(phone), comment: wish.comment.trim(), consent: true, website: websiteRef.current?.value ?? '',
       ...(channelSlug() ? { from: channelSlug() ?? undefined } : {}),
+      ...kidFields.body,
     } satisfies Schemas['WebBookingControllerTimeForm'])
     setSending(false)
     if (data) onSent(data)
@@ -130,10 +138,11 @@ function TimeRequestForm({ t, lang, code, info, serviceId, doctorId, date, onSen
       <TimeWishFields t={t} lang={lang} length={stripLength(info.daysAhead)} value={wish} onChange={(v) => { setWish(v); setErrors({}) }} />
       {err('date')}
       {err('comment')}
-      <label className="field"><span>{t('patientName')}</span>
+      <WebChildFields t={t} {...kid} err={err} onChange={() => setErrors({})} />
+      <label className="field"><span>{kid.child ? t('parentName') : t('patientName')}</span>
         <input ref={nameRef} name="fullName" maxLength={200} autoComplete="off" /></label>
       {err('name')}
-      <label className="field"><span>{t('phone')}</span><PhoneInput label={t('phone')} value={phone} onChange={(v) => { setPhone(v); setErrors({}) }} />
+      <label className="field"><span>{kid.child ? t('parentPhone') : t('phone')}</span><PhoneInput label={kid.child ? t('parentPhone') : t('phone')} value={phone} onChange={(v) => { setPhone(v); setErrors({}) }} />
         <span className="hint">{t('askPhoneHint')}</span></label>
       {err('phone')}
       {/* Ловушка для ботов: человек это поле не видит */}

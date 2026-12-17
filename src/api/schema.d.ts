@@ -16968,6 +16968,11 @@ export interface components {
             from?: string;
             /** Format: int64 */
             onlyDoctorId?: number;
+            childName?: string;
+            /** Format: date */
+            childBirthDate?: string;
+            /** Format: int32 */
+            childAge?: number;
         };
         WebBookingServiceTimeRequested: {
             serviceName: string;
@@ -18137,6 +18142,17 @@ export interface components {
             fullName?: string;
             consent: boolean;
             comment?: string;
+            /** Format: int64 */
+            patientId?: number;
+            relative?: components["schemas"]["RelativesNewRelative"];
+        };
+        RelativesNewRelative: {
+            fullName?: string;
+            /** Format: date */
+            birthDate?: string;
+            /** @enum {string} */
+            relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
+            phone?: string;
         };
         BookingViewsTimeRequest: {
             /** Format: int64 */
@@ -18149,6 +18165,9 @@ export interface components {
             part: "ANY" | "MORNING" | "DAY" | "EVENING";
             /** Format: date-time */
             createdAt?: string;
+            /** Format: int64 */
+            patientId: number;
+            patientName?: string;
         };
         PatientPushControllerDeviceForm: {
             endpoint?: string;
@@ -18217,14 +18236,6 @@ export interface components {
             /** Format: int64 */
             patientId?: number;
             relative?: components["schemas"]["RelativesNewRelative"];
-        };
-        RelativesNewRelative: {
-            fullName?: string;
-            /** Format: date */
-            birthDate?: string;
-            /** @enum {string} */
-            relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
-            phone?: string;
         };
         BookingViewsBooking: {
             /** Format: int64 */
@@ -19830,6 +19841,8 @@ export interface components {
             optional: string[];
             /** Format: int32 */
             minSom?: number;
+            /** Format: int32 */
+            maxSom?: number;
             /** Format: int32 */
             count: number;
             note: string;
@@ -22321,6 +22334,7 @@ export interface components {
             patientLogin?: boolean;
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
+            timeRequests?: components["schemas"]["BookingViewsTimeRequest"][];
         };
         ClinicLinksChoice: {
             /** Format: int64 */
@@ -36047,7 +36061,9 @@ export interface operations {
     };
     cancelTimeRequest: {
         parameters: {
-            query?: never;
+            query?: {
+                patientId?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

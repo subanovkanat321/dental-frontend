@@ -835,13 +835,19 @@ function useSharePhone(t: T, onPhone: (fresh: Me) => void, onError: (message: st
 }
 
 /**
- * «Подберите мне время» в Mini App (V289 бэкенда): день, часть дня, комментарий врачу; имя и телефон из Telegram,
- * согласие. Это не запись — заявка в лист ожидания клиники: она подберёт окно и пришлёт его кнопкой «Записаться».
+ * «Подберите мне время» в Mini App (V289 бэкенда): день, часть дня, комментарий врачу; для кого — тот же выбор, что у
+ * записи (себя, родственника или нового, 2026-12-17); имя и телефон из Telegram, согласие. Это не запись — заявка в лист
+ * ожидания клиники: она подберёт окно и пришлёт его кнопкой «Записаться».
  */
 function AskTimeMini({ ctx, service, doctorId, date, onDone }: { ctx: Ctx } & AskArgs) {
   const { me, t, lang } = ctx
   const client = useQueryClient()
   const [wish, setWish] = useState<TimeWish>({ date, part: 'ANY', comment: '' })
+  const [who, setWho] = useState<Who>(() => defaultWho(me))
+  const [relative, setRelative] = useState<NewRelative>({ fullName: '', birthDate: '', relation: 'CHILD', phone: '' })
+  const relativeName = who === 'new' ? relative.fullName.trim() : (me.relatives ?? []).find((r) => r.id === who)?.fullName ?? ''
+  // Своё имя — для себя и для нового родственника, пока своей карточки нет (как у записи)
+  const askOwnName = who === 'self' || (who === 'new' && !me.hasCard)
   const [name, setName] = useState(me.fullName ?? '')
   const [phone, setPhone] = useState(me.phone ?? '')
   const [consent, setConsent] = useState(false)
@@ -853,11 +859,15 @@ function AskTimeMini({ ctx, service, doctorId, date, onDone }: { ctx: Ctx } & As
   const send = useMutation<Schemas['BookingViewsTimeRequest'], ApiError>({
     mutationFn: () => unwrap(api.POST('/api/patient/time-request', {
       body: { serviceTypeId: service.id, ...(doctorId == null ? {} : { doctorId }), ...(wish.date ? { date: wish.date } : {}), part: wish.part,
-        fullName: name, consent: true, comment: wish.comment.trim() || undefined },
+        fullName: name, consent: true, comment: wish.comment.trim() || undefined,
+        patientId: typeof who === 'number' ? who : undefined,
+        relative: who === 'new' ? { fullName: relative.fullName, birthDate: relative.birthDate || undefined, relation: relative.relation, phone: phoneFromInput(relative.phone) || undefined } : undefined },
     })),
     onSuccess: (request) => {
       haptic('success')
-      client.setQueryData<Me>(['me'], (old) => (old ? { ...old, timeRequest: request } : old))
+      client.setQueryData<Me>(['me'], (old) => (old ? {
+        ...old, timeRequests: [...(old.timeRequests ?? []).filter((r) => r.patientId !== request.patientId), request],
+      } : old))
       onDone()
       ctx.reload(`${t('askSentTitle')}. ${t('askSentTg')}`)
     },
@@ -866,13 +876,16 @@ function AskTimeMini({ ctx, service, doctorId, date, onDone }: { ctx: Ctx } & As
       const f = e.fieldErrors
       const own = (key: string, fallback: string) => (f[key] ? (lang === 'ru' ? f[key] : t(fallback)) : '')
       const next = { name: own('fullName', 'nameRequired'), phone: own('phone', 'phoneRequired'), consent: own('consent', 'consentRequired'),
-        comment: f.comment ?? '', date: f.date ?? '' }
+        comment: f.comment ?? '', date: f.date ?? '', relName: own('relative.fullName', 'relativeNameRequired'),
+        relBirth: own('relative.birthDate', 'relativeBirthInvalid'), relPhone: own('relative.phone', 'relativePhoneInvalid'),
+        relRelation: own('relative.relation', 'relativeRelationRequired') }
       setErrors(Object.values(next).some(Boolean) ? next : { form: errorText(t, e, me.clinicContact) })
     },
   })
   const submit = () => {
     haptic('warning')
-    if (!name.trim()) setErrors({ name: t('nameRequired') })
+    if (who === 'new' && !relativeName) setErrors({ relName: t('relativeNameRequired') })
+    else if (askOwnName && !name.trim()) setErrors({ name: t('nameRequired') })
     else if (!phone) setErrors({ phone: t('phoneRequired') })
     else if (!consent) setErrors({ consent: t('consentRequired') })
     else {
@@ -886,17 +899,21 @@ function AskTimeMini({ ctx, service, doctorId, date, onDone }: { ctx: Ctx } & As
       <TimeWishFields t={t} lang={lang} length={daysOf(me)} value={wish} onChange={(v) => { setWish(v); setErrors({}) }} />
       {err('date')}
       {err('comment')}
-      <label className="field"><span>{t('patientName')}</span>
-        <input value={name} maxLength={200} autoComplete="name" onChange={(e) => { setName(e.target.value); setErrors({}) }} /></label>
+      <WhoField ctx={ctx} who={who} onChange={(w) => { setWho(w); setErrors({}) }} />
+      {who === 'new' && <RelativeFields ctx={ctx} value={relative} errors={errors}
+        onChange={(r) => { setRelative(r); setErrors({}) }} />}
+      {askOwnName && <label className="field"><span>{who === 'self' ? t('patientName') : t('yourName')}</span>
+        <input value={name} maxLength={200} autoComplete="name" onChange={(e) => { setName(e.target.value); setErrors({}) }} /></label>}
       {err('name')}
-      <div className="field"><span>{t('phone')}</span>
+      <div className="field"><span>{who === 'self' ? t('phone') : t('yourPhone')}</span>
         {phone ? (
           <div className="picked"><span className="num">{formatPhone(phone)}</span><br /><span className="hint">{t('phoneFromTelegram')}</span></div>
         ) : <button type="button" className="btn" disabled={sharing} onClick={sharePhone}>{sharing ? t('gettingPhone') : t('sharePhone')}</button>}
       </div>
       {err('phone')}
       <label className="consent"><input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErrors({}) }} />
-        {' '}{t('consent', { holder: me.clinic?.legalName || t('holderDefault') })}</label>
+        {' '}{who === 'self' ? t('consent', { holder: me.clinic?.legalName || t('holderDefault') })
+          : t('consentFor', { name: relativeName || t('relativeDefault'), holder: me.clinic?.legalName || t('holderDefault') })}</label>
       {err('consent')}
       {err('form')}
       <MainButton busy={send.isPending} onClick={submit} text={t('askSend')} />
@@ -905,25 +922,33 @@ function AskTimeMini({ ctx, service, doctorId, date, onDone }: { ctx: Ctx } & As
 }
 
 /**
- * Своя заявка «Подберите мне время» — «Ждёт подбора времени»: что, какой день и часть дня; «Отменить заявку». Это не
- * запись, поэтому отдельной карточкой над записями.
+ * Заявки «Подберите мне время» — «Ждёт подбора времени»: что, какой день и часть дня, для кого (родственник — с именем);
+ * «Отменить заявку». Это не запись, поэтому отдельными карточками над записями.
  */
 function TimeRequestCard({ ctx }: { ctx: Ctx }) {
+  const { me } = ctx
+  // Старый ответ сервера — только своя заявка
+  const all = me.timeRequests ?? (me.timeRequest ? [me.timeRequest] : [])
+  return <>{all.map((r) => <OneTimeRequest key={r.id} ctx={ctx} r={r} />)}</>
+}
+
+function OneTimeRequest({ ctx, r }: { ctx: Ctx; r: Schemas['BookingViewsTimeRequest'] }) {
   const { me, t, lang } = ctx
   const client = useQueryClient()
   const cancel = useMutation<unknown, ApiError>({
-    mutationFn: () => unwrap(api.DELETE('/api/patient/time-request')),
+    mutationFn: () => unwrap(api.DELETE('/api/patient/time-request', { params: { query: r.patientName ? { patientId: r.patientId } : {} } })),
     onSuccess: () => {
       haptic('success')
-      client.setQueryData<Me>(['me'], (old) => (old ? { ...old, timeRequest: undefined } : old))
+      client.setQueryData<Me>(['me'], (old) => (old ? {
+        ...old, timeRequest: r.patientName ? old.timeRequest : undefined, timeRequests: (old.timeRequests ?? []).filter((x) => x.id !== r.id),
+      } : old))
       ctx.reload(t('askCancelled'))
     },
   })
-  const r = me.timeRequest
-  if (!r) return null
   return (
     <section className="booking-card time-request" aria-label={t('askWaiting')}>
       <p><span className="status tone-wait">⏳ {t('askWaiting')}</span></p>
+      {r.patientName && <div>👤 {r.patientName}</div>}
       <div>{serviceEmoji(r.serviceName)} {r.serviceName || t('defaultService')}{r.doctorName ? ` · ${r.doctorName}` : ''}</div>
       <div>📅 {wishText(t, lang, r.date, r.part)}</div>
       <p className="hint">{t('askWaitingHint')}</p>
