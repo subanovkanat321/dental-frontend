@@ -162,7 +162,7 @@ test('права в дереве: ассистент — без «Кассы» �
   window.location.hash = '/platform'
   renderApp()
   const platform = await tabs('Платформа')
-  expect(within(platform).getAllByRole('link').map((a) => a.textContent)).toEqual(['Клиники', 'Опросы'])
+  expect(within(platform).getAllByRole('link').map((a) => a.textContent)).toEqual(['Клиники', 'Обратная связь'])
 })
 
 test('старые адреса и кнопки бота открывают нужный подраздел', async () => {

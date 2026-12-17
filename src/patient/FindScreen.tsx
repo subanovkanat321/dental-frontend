@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
+import { EmptyState } from '../layout/EmptyState'
 import { amenityFlags, CATALOG_FLAGS, catalogRows, doctorLanguages, hasFlag, kmText, LANG_LABELS, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails } from '../lib/catalogPromo'
 import { useNearMe } from '../lib/nearMe'
@@ -139,9 +140,13 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
           )}
           {near.state.status === 'denied' && <p className="hint" role="status">{t('nearDenied')}</p>}
           {near.state.status === 'on' && <p className="hint" role="status">{t('nearHint')}</p>}
+          {/* Клиник нет совсем (бэклог 2026-12-14, п. 5): не пустота под «Вторым мнением», а что это значит и что делать */}
+          {!choices.length && !list.error && (
+            <EmptyState title={t('clinicsEmpty')}>{t('clinicsEmptyHint')}</EmptyState>
+          )}
           {choices.length > 0 && !rows.length && (
             <div className="empty-filter">
-              <p className="hint">{t('clinicsNone')}</p>
+              <p className="hint">{query.trim() ? t('clinicsNone') : t('clinicsNoneFilters')}</p>
               <button type="button" className="btn" onClick={resetAll}>{t('clinicsAll')}</button>
             </div>
           )}

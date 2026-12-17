@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 
-import { ALL_FDI, fdiToIndex, isUpper } from '../fdi'
+import { ALL_FDI, fdiToIndex, indexToFdi, isUpper } from '../fdi'
 import { anteriorShift, BITE_POSES, ease, HINGE, lerpPose, lowerMotion, lowerPoint, poseOf, upperSideShift, type BiteType, type JawPose } from '../geometry/bite'
-import { REAL_JAW_NERVE, REAL_JAW_SINUS, realTooth, type RealMesh } from '../geometry/realJaw'
+import { primaryMatrix, primaryShape, primaryTooth, REAL_JAW_NERVE, REAL_JAW_SINUS, realTooth, type RealMesh } from '../geometry/realJaw'
 import type { Materials } from './materials'
 import { cropBy, realGeometry, realToothGeometry, taperedTube } from './realParts'
 import { cloneSurface } from './surface'
@@ -18,6 +18,8 @@ export interface JawPaint {
   canals?: boolean
   /** Слой «3D-карты» (шаг 3, фишки «Пломбы и коронки», «Каналы»…): зуб не из слоя — бледное стекло, без цвета и каналов (и в «Корнях»). */
   faded?: boolean
+  /** На месте стоит молочный зуб (ребёнок, сменный или молочный прикус): меньше, на местах 4–5 — молочный моляр. */
+  primary?: boolean
 }
 
 /**
@@ -48,6 +50,9 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   const canalsOf: THREE.Mesh[][] = []
   /** Места зубов: группа (её двигают виды прикуса), шейка и верхний ли. */
   const places: { group: THREE.Group; neck: [number, number, number]; upper: boolean }[] = []
+  /** Тело зуба внутри места: у молочного — матрица молочного зуба (меньше, у моляров ещё и форма «шестёрки»). */
+  const bodies: THREE.Group[] = []
+  const tubeGeos: THREE.BufferGeometry[][] = []
   for (const fdi of ALL_FDI) {
     const t = realTooth(fdi)
     if (!t) continue
@@ -60,7 +65,11 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
     mesh.userData.fdi = fdi
     mesh.renderOrder = 3
     const group = new THREE.Group()
-    group.add(mesh)
+    const body = new THREE.Group()
+    body.matrixAutoUpdate = false
+    body.add(mesh)
+    group.add(body)
+    bodies[fdiToIndex(fdi)!] = body
     for (const line of t.canals) {
       if (line.length < 2) continue
       const curve = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(...p)), false, 'centripetal')
@@ -69,14 +78,45 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       tube.visible = false
       tube.raycast = () => {}
       tube.renderOrder = 5
-      group.add(tube)
+      body.add(tube)
       canals.push(tube)
       ;(canalsOf[fdiToIndex(fdi)!] ??= []).push(tube)
+      ;(tubeGeos[fdiToIndex(fdi)!] ??= []).push(tube.geometry)
     }
     teeth[fdiToIndex(fdi)!] = mesh
     places.push({ group, neck: t.neck, upper: isUpper(fdi) })
     ;(isUpper(fdi) ? upperJaw : lowerJaw).add(group)
   }
+
+  // ---------- молочные зубы ----------
+  // Своих моделей нет: на местах 1–3 — тот же зуб меньше (та же сетка, другая матрица тела); на местах 4–5 — сетка
+  // «шестёрки» той же четверти и её каналы (свои трубки, общие геометрии). Матрица — primaryMatrix (realJaw.ts).
+  const primary: { matrix: THREE.Matrix4; geo: THREE.BufferGeometry; canals: THREE.Mesh[] }[] = []
+  for (const fdi of ALL_FDI) {
+    const i = fdiToIndex(fdi)!
+    const shape = primaryShape(fdi)
+    const arr = primaryMatrix(fdi)
+    const own = teeth[i]
+    const src = shape && teeth[fdiToIndex(shape.from)!]
+    if (!shape || !arr || !own || !src) continue
+    let tubes = canalsOf[i] ?? []
+    if (shape.from !== fdi) {
+      tubes = (tubeGeos[fdiToIndex(shape.from)!] ?? []).map((g) => {
+        const tube = new THREE.Mesh(g, canalMat)
+        tube.visible = false
+        tube.raycast = () => {}
+        tube.renderOrder = 5
+        bodies[i]!.add(tube)
+        canals.push(tube)
+        return tube
+      })
+    }
+    primary[i] = { matrix: new THREE.Matrix4().fromArray(arr), geo: src.geometry, canals: tubes }
+  }
+  const ownGeo = teeth.map((t) => t?.geometry)
+  /** Молочный ли сейчас зуб на месте i (по карте) — тело, сетка и каналы этого места. */
+  const isPrimary = (i: number) => Boolean(primary[i] && chart?.get(indexToFdi(i)!)?.primary)
+  const canalsAt = (i: number) => (isPrimary(i) ? primary[i]!.canals : canalsOf[i] ?? [])
 
   // ---------- кости, нерв, пазухи ----------
   // Верхняя челюсть — до пазухи: лобные отростки к носу вытягивали кадр вверх, и зубы выходили мелкими
@@ -187,6 +227,13 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       const p = chart?.get(fdi)
       // Зуба нет — не рисуем, но место нажимается: «Зуб 36 — удалён»
       mesh.visible = !p?.hidden
+      const kid = isPrimary(i)
+      const body = bodies[i]!
+      if (kid) body.matrix.copy(primary[i]!.matrix)
+      else body.matrix.identity()
+      body.matrixWorldNeedsUpdate = true
+      mesh.geometry = kid ? primary[i]!.geo : ownGeo[i]!
+      for (const c of [...(canalsOf[i] ?? []), ...(primary[i]?.canals ?? [])]) c.visible = false
       let mat = matOf(fdi)
       if (i === selected) {
         selMat = cloneSurface(mat)
@@ -198,7 +245,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
         mat = selMat
       }
       mesh.material = mat
-      for (const c of canalsOf[i] ?? []) c.visible = !p?.hidden && !p?.faded && (roots || Boolean(p?.canals))
+      for (const c of canalsAt(i)) c.visible = !p?.hidden && !p?.faded && (roots || Boolean(p?.canals))
     }
   }
 
@@ -299,7 +346,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
     },
     /** Метка зуба: над коронкой; у сомкнутых — над шейкой (коронку закрывает другая челюсть). */
     labelPoint(fdi: number): [number, number, number] {
-      const t = realTooth(fdi)
+      const t = (chart?.get(fdi)?.primary ? primaryTooth(fdi) : null) ?? realTooth(fdi)
       if (!t) return [0, 0, 0]
       const upper = isUpper(fdi)
       const tip: [number, number, number] = [t.tip[0] + t.axis[0] * 0.1, t.tip[1] + t.axis[1] * 0.1, t.tip[2] + t.axis[2] * 0.1]
