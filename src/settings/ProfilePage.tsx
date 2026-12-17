@@ -16,6 +16,7 @@ import { telegram } from '../lib/telegram'
 import { PasswordSection } from './PasswordSection'
 import { DeleteAccountSection } from './DeleteAccountSection'
 import { TelegramSection } from './TelegramSection'
+import { PasskeySection } from './PasskeySection'
 import { showsPlatform } from '../platform/platformAccess'
 import { HelpHint } from '../help/HelpHint'
 import { RowMenu } from '../patients/CalmList'
@@ -63,6 +64,8 @@ export function ProfilePage({ me, onBack, footer }: { me: Me; onBack: () => void
             : <><MyPhone /><p className="hint">Профиль не найден — обновите страницу.</p></>}
       {/* Как вы входите: Telegram (сменить на другой аккаунт) или «Подключить Telegram» */}
       <TelegramSection />
+      {/* Вход по отпечатку / Face ID (passkey): добавочный способ, без пароля */}
+      <PasskeySection />
       {/* Внизу, не «надо сделать»: логин с паролем — для входа без Telegram */}
       <PasswordSection platform={showsPlatform(me)} />
       {/* Совсем внизу: удалить свой аккаунт, руководителю — попросить удалить клинику (Apple 5.1.1(v)) */}

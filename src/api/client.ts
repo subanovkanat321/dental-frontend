@@ -269,6 +269,24 @@ export async function setNewPassword(token: string, password: string): Promise<v
   await webPost('/web/login/phone/password/new', token ? { token, password } : { password })
 }
 
+/** Запрос passkey от сервера: номер запроса и JSON для navigator.credentials (ADR 0018 бэкенда). */
+export type PasskeyStarted = Schemas['PasskeyControllerStarted']
+
+/** «Войти по отпечатку / Face ID», шаг 1: запрос без логина — телефон сам предложит ключи Tish. 429 — слишком часто. */
+export async function passkeyLoginOptions(): Promise<PasskeyStarted> {
+  const started = await webPost<PasskeyStarted>('/web/login/passkey/options', {})
+  if (!started?.requestId) throw new ApiError(500, 'Вход не удался — попробуйте ещё раз')
+  return started
+}
+
+/**
+ * Шаг 2: ответ телефона (JSON-строкой) → вход (cookie-сессия, как у пароля). Любой отказ — 401 с одним текстом: ключ
+ * удалили, сотрудника убрали из клиники или ответ не тот.
+ */
+export async function passkeyLogin(requestId: string, credential: string): Promise<void> {
+  await webPost('/web/login/passkey', { requestId, credential })
+}
+
 /**
  * Незаконченный вход после перезагрузки страницы (iOS выгружает вкладку, пока человек копирует код в
  * Telegram). Сам шаг помнит сервер — в HttpOnly-cookie: номер там зашифрован, скрипту страницы недоступен.
