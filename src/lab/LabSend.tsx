@@ -1,19 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
 import type { Schemas } from '../api/client'
+import { canShareFile, save, usePdf } from '../print/sheetFiles'
 import { copyText } from '../lib/clipboard'
 import { inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
-import { draftOf, useLabLink, useSaveOrder, useVisits, type LabOrder } from './api'
+import { draftOf, labPdf, useLabLink, useSaveOrder, useVisits, type LabOrder } from './api'
 import { Sheet } from './LabOrderDialog'
-import { clinicName, fittingText, orderText, technicianPhone } from './text'
+import { clinicName, fittingText, orderText, technicianPhone, telegramShareUrl } from './text'
 
 type Me = Schemas['BookingViewsMe']
 
 /**
  * Заказ-наряд технику: текст на виду (видно, что уйдёт) и «Отправить технику в WhatsApp» — WhatsApp лаборатории с этим
- * текстом. У лаборатории нет номера — «Скопировать текст» (вставить в чат с техником самим). Текст собирает браузер
- * (lab/text.ts → orderText): пациент — только кодом наряда; в конце — ссылка лаборатории (url), если она есть.
+ * текстом. У лаборатории нет номера — «Скопировать текст» (вставить в чат с техником самим). «✈️ В Telegram» — окно
+ * Telegram «Переслать» с тем же текстом (лабораторию выбирают в списке чатов), «📄 PDF наряда» — лист для печати или
+ * вложения. Текст собирает браузер (lab/text.ts → orderText): пациент — только кодом наряда; в конце — ссылка лаборатории
+ * (url), если она есть.
  */
 export function SendToTechnician({ order, me, url: link }: { order: LabOrder; me: Me; url?: string | null }) {
   const text = orderText(order, clinicName(me), new Date(), link)
@@ -31,13 +34,33 @@ export function SendToTechnician({ order, me, url: link }: { order: LabOrder; me
         ) : (
           <p className="hint small">У «{order.labName}» нет номера WhatsApp — скопируйте текст и отправьте технику сами.</p>
         )}
+        <a className="btn" href={telegramShareUrl(text, link)} target="_blank" rel="noopener noreferrer"
+          onClick={inTelegram(telegramShareUrl(text, link))}>✈️ В Telegram</a>
         <button type="button" className={url ? 'btn' : 'btn primary'} onClick={() => void copyText(text).then(setCopied)}>
           {copied ? 'Скопировано' : 'Скопировать текст'}
         </button>
+        <OrderPdf order={order} />
       </div>
       {copied === false && <p className="error" role="alert">Не скопировалось — выделите текст выше и скопируйте вручную.</p>}
     </div>
   )
+}
+
+/**
+ * «📄 PDF наряда» (2026-12-17): лист A4 для лаборатории — тот же наряд, пациент только кодом, без цены. Грузим сразу при
+ * показе: «Поделиться» (телефон: WhatsApp, Telegram лаборатории) браузер разрешает только прямо по нажатию; на компьютере —
+ * «Скачать». Имя файла — номер наряда.
+ */
+function OrderPdf({ order }: { order: LabOrder }) {
+  const fileName = `naryad-${order.number}.pdf`
+  const pdf = usePdf({ fileName, load: () => labPdf(order.id) }, String(order.id))
+  if (pdf.error) return <p className="error small" role="alert">PDF не получился: {pdf.error}</p>
+  if (!pdf.ready) return <span className="hint small">Готовим PDF…</span>
+  const ready = pdf.ready
+  if (canShareFile(ready.file)) {
+    return <button type="button" className="btn" onClick={() => void navigator.share({ files: [ready.file], title: `Наряд № ${order.number}` }).catch(() => undefined)}>📄 PDF наряда</button>
+  }
+  return <button type="button" className="btn" onClick={() => save(ready.url, fileName)}>📄 PDF наряда</button>
 }
 
 /**
