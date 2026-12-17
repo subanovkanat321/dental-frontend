@@ -48,3 +48,11 @@ export function withNextStep(label: string, next: NextStep): string {
   if (next === 'WAITLIST') return `${label} · пациент в листе ожидания`
   return label
 }
+
+/**
+ * Галочка «Сообщить пациенту» в окне отмены (2026-12-17): отменяют подтверждённую запись, а не заявку (о ней бот
+ * пишет сам) и не неявку, и приём ещё впереди. Решает и сервер — эта проверка только прячет лишнюю галочку.
+ */
+export function notifiesPatient(a: { status: string; startAt: string }, kind: 'CANCELLED' | 'NO_SHOW', now = Date.now()): boolean {
+  return kind === 'CANCELLED' && a.status === 'SCHEDULED' && new Date(a.startAt).getTime() > now
+}

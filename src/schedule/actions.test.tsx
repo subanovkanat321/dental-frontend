@@ -107,7 +107,7 @@ test('отменить запись — только после подтверж
   await userEvent.click(within(sheet).getByRole('radio', { name: 'Передумал' }))
   await userEvent.click(within(sheet).getByRole('button', { name: 'Отменить запись' }))
   expect(await within(panel).findByText('Запись отменена')).toBeInTheDocument()
-  expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'CANCELLED', reason: 'CHANGED_MIND' } }])
+  expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'CANCELLED', reason: 'CHANGED_MIND', notifyPatient: true } }])
 })
 
 test('отмена с «Что дальше»: по умолчанию «Ничего», «Перезвонить через 7 дней» уходит вместе со статусом', async () => {
@@ -122,7 +122,35 @@ test('отмена с «Что дальше»: по умолчанию «Нич�
   await userEvent.click(within(next).getByRole('radio', { name: 'Перезвонить через 7 дней' }))
   await userEvent.click(within(sheet).getByRole('button', { name: 'Отменить запись' }))
   expect(await within(panel).findByText('Запись отменена · задача «Перезвонить» через 7 дней')).toBeInTheDocument()
-  expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'CANCELLED', next: 'CALL_BACK' } }])
+  expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'CANCELLED', next: 'CALL_BACK', notifyPatient: true } }])
+})
+
+test('«Сообщить пациенту»: включено по умолчанию, «Дубль» снимает галочку, снять можно руками', async () => {
+  const sent = backend([appointment(10, 1, '10:00', 'Бакыт М.')])
+  renderApp()
+  const panel = await open(/Бакыт М\./)
+
+  await pickStatus(panel, 'Отменён')
+  const sheet = screen.getByRole('dialog', { name: 'Причина отмены' })
+  const tell = within(sheet).getByRole('checkbox', { name: /Сообщить пациенту об отмене/ })
+  expect(tell).toBeChecked()
+  await userEvent.click(within(sheet).getByRole('radio', { name: 'Дубль записи' }))
+  expect(tell).not.toBeChecked()
+  await userEvent.click(tell)
+  expect(tell).toBeChecked()
+  await userEvent.click(tell)
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Отменить запись' }))
+  await within(panel).findByText('Запись отменена')
+  expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'CANCELLED', reason: 'DUPLICATE' } }])
+})
+
+test('неявка — без галочки «Сообщить пациенту»', async () => {
+  backend([appointment(10, 1, '06:00', 'Бакыт М.')])
+  renderApp()
+  const panel = await open(/Бакыт М\./)
+  await pickStatus(panel, 'Неявка')
+  const sheet = screen.getByRole('dialog', { name: 'Причина неявки' })
+  expect(within(sheet).queryByRole('checkbox', { name: /Сообщить пациенту/ })).toBeNull()
 })
 
 test('неявка «В лист ожидания» — шаг уходит на сервер', async () => {

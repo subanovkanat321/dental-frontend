@@ -10,18 +10,23 @@ import { CANCEL_CHOICES, NEXT_STEP_TEXT, NEXT_STEPS, NO_SHOW_CHOICES, REASON_TEX
  * телефон — лист снизу, свайп вниз — «Не отменять»), но с причинами (V235). Причину можно не выбирать — тогда
  * как раньше, просто отмена; «Другое» открывает поле «пара слов». Ниже — «Что дальше» (2026-12-07): «Ничего»
  * (по умолчанию), «Перезвонить через 7 дней» (задача) или «В лист ожидания».
+ * Отмена подтверждённой записи, что ещё впереди, — галочка «Сообщить пациенту» (2026-12-17): включена, кроме причины
+ * «Дубль»; сервер пишет пациенту в бот и push без причины.
  */
-export function ReasonSheet({ kind, question, ok, onPick, onClose }: {
+export function ReasonSheet({ kind, question, ok, notify = false, onPick, onClose }: {
   kind: 'CANCELLED' | 'NO_SHOW'
   question: string
   /** надпись кнопки: «Отменить запись», «Отметить неявку», «Отклонить заявку» */
   ok: string
-  onPick: (reason: CancelReason | null, note: string | null, next: NextStep) => void
+  /** показать галочку «Сообщить пациенту» (отмена записи, а не заявки и не неявка; приём впереди) */
+  notify?: boolean
+  onPick: (reason: CancelReason | null, note: string | null, next: NextStep, notifyPatient: boolean) => void
   onClose: () => void
 }) {
   const [reason, setReason] = useState<CancelReason | null>(null)
   const [note, setNote] = useState('')
   const [next, setNext] = useState<NextStep>('NONE')
+  const [tell, setTell] = useState(true)
   const nextId = useId()
   const box = useRef<HTMLDivElement>(null)
   const okRef = useRef<HTMLButtonElement>(null)
@@ -49,7 +54,12 @@ export function ReasonSheet({ kind, question, ok, onPick, onClose }: {
         <div className="reason-list" role="radiogroup" aria-label={label}>
           {choices.map((c) => (
             <button key={c} type="button" role="radio" aria-checked={reason === c} className="reason-chip"
-              onClick={() => setReason(reason === c ? null : c)}>{REASON_TEXT[c]}</button>
+              onClick={() => {
+                const picked = reason === c ? null : c
+                setReason(picked)
+                // Дубль — пациенту писать не о чем: его настоящая запись осталась
+                setTell(picked !== 'DUPLICATE')
+              }}>{REASON_TEXT[c]}</button>
           ))}
         </div>
         {reason === 'OTHER' && (
@@ -66,10 +76,16 @@ export function ReasonSheet({ kind, question, ok, onPick, onClose }: {
               onClick={() => setNext(n)}>{NEXT_STEP_TEXT[n]}</button>
           ))}
         </div>
+        {notify && (
+          <label className="check reason-notify">
+            <input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} />
+            <span>📩 Сообщить пациенту об отмене <small className="hint">— в Telegram-бот и уведомлением на телефон, без причины</small></span>
+          </label>
+        )}
         <div className="confirm-actions">
           <button type="button" className="btn" onClick={onClose}>{kind === 'CANCELLED' ? 'Не отменять' : 'Отмена'}</button>
           <button ref={okRef} type="button" className="btn danger"
-            onClick={() => onPick(reason, reason === 'OTHER' && note.trim() ? note.trim() : null, next)}>{ok}</button>
+            onClick={() => onPick(reason, reason === 'OTHER' && note.trim() ? note.trim() : null, next, notify && tell)}>{ok}</button>
         </div>
       </div>
     </div>,

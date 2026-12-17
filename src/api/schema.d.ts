@@ -19203,6 +19203,8 @@ export interface components {
             reasonNote?: string;
             /** @enum {string} */
             next?: "NONE" | "CALL_BACK" | "WAITLIST";
+            /** @description Отмена подтверждённой записи: сообщить пациенту в бот и push (2026-12-17). null — не сообщать */
+            notifyPatient?: boolean;
         };
         AppointmentRequestsAddLine: {
             /** Format: int64 */

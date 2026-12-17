@@ -8,6 +8,7 @@ import { contactActionItems } from './contactItems'
 import type { Slot } from './NewAppointmentPanel'
 import { askPlanDone } from './planDoneStore'
 import { ReasonSheet } from './ReasonSheet'
+import { notifiesPatient } from './cancelReasons'
 import { marksArrival, nextStep } from './statusOptions'
 import { useAppointmentAction } from './useAppointmentAction'
 import { useAppointmentContacts } from './useAppointmentContacts'
@@ -117,10 +118,11 @@ export function QuickMenu({ appointment: a, me, at, onClose, ...h }: QuickHandle
       {menu && <ActionPopup label={`Действия: ${a.patient.fullName}`} title={`${timeOf(a.startAt)} · ${a.patient.fullName}`} items={items} at={at} onClose={closeMenu} />}
       {reason && (
         <ReasonSheet kind={reason} question={sheet.question} ok={sheet.ok} onClose={() => setReason(null)}
-          onPick={(r, note, next) => {
+          notify={notifiesPatient(a, reason)}
+          onPick={(r, note, next, notifyPatient) => {
             const kind = reason
             setReason(null)
-            send({ kind: 'status', body: { version: a.version, status: kind, reason: r ?? undefined, reasonNote: note ?? undefined, next: next === 'NONE' ? undefined : next } })
+            send({ kind: 'status', body: { version: a.version, status: kind, reason: r ?? undefined, reasonNote: note ?? undefined, next: next === 'NONE' ? undefined : next, notifyPatient: notifyPatient || undefined } })
           }} />
       )}
       {action.error && (

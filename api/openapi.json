@@ -44946,6 +44946,10 @@
           "next" : {
             "type" : "string",
             "enum" : [ "NONE", "CALL_BACK", "WAITLIST" ]
+          },
+          "notifyPatient" : {
+            "type" : "boolean",
+            "description" : "Отмена подтверждённой записи: сообщить пациенту в бот и push (2026-12-17). null — не сообщать"
           }
         },
         "required" : [ "status", "version" ]

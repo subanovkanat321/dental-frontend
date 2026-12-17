@@ -141,7 +141,7 @@ describe('компьютер: сетка «Дня»', () => {
     await userEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Отменить запись' }))
     const dialog = await screen.findByRole('dialog', { name: 'Причина отмены' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Отменить запись' }))
-    await waitForSlow(() => expect(sent).toEqual([{ path: 'status', body: { version: 2, status: 'CANCELLED' } }]))
+    await waitForSlow(() => expect(sent).toEqual([{ path: 'status', body: { version: 2, status: 'CANCELLED', notifyPatient: true } }]))
   })
 
   test('приём коллеги (врач без прав на чужое расписание): только связаться и открыть', async () => {
