@@ -40,7 +40,7 @@ const PAGE: PricePage = {
   ],
   minSom: 3000, maxSom: 30000, faq: [], cities: [], related: [], articles: [{ slug: 'skolko-stoit-implant', title: 'Сколько стоит имплант в Бишкеке', url: '/articles/skolko-stoit-implant' }], updatedOn: '2026-12-01',
   fullPrice: { title: 'Имплант под ключ', stages: ['КТ или снимок', 'Имплант', 'Формирователь или абатмент', 'Коронка'], optional: ['Консультация'],
-    minSom: 63800, count: 1, note: 'Не входят наращивание кости.', disclaimer: 'Ориентир.' },
+    minSom: 63800, maxSom: 63800, count: 1, note: 'Не входят наращивание кости.', disclaimer: 'Ориентир.' },
 }
 
 test('страница цен: «Сколько стоит всё лечение» — этапы и ≈ от; у клиники ≈ сумма с раскрытием или «уточните у клиники»', async () => {
@@ -57,6 +57,15 @@ test('страница цен: «Сколько стоит всё лечение
   expect(full).toHaveTextContent(/от 39\s500 сом/)
   expect(partial).toHaveTextContent('уточните у клиники: формирователь или абатмент')
   expect(partial).not.toHaveTextContent('сом за всё')
+})
+
+test('полная цена диапазоном «≈ от … до …», когда суммы клиник разные', async () => {
+  window.history.replaceState(null, '', '/prices/implantaciya')
+  const range = { ...PAGE, fullPrice: { ...PAGE.fullPrice!, maxSom: 84000, count: 2 } } satisfies PricePage
+  server.use(http.get('*/web/prices/implantaciya', () => HttpResponse.json(range)))
+  render(<Prices />)
+  const box = await screen.findByRole('region', { name: 'Сколько стоит всё лечение' })
+  expect(box).toHaveTextContent(/≈ от 63\s800 до 84\s000 сом за всё — в 2 клиниках/)
 })
 
 test('страница клиники: прайс и «Сколько стоит всё лечение» из /web/prices/clinic/{code}', async () => {

@@ -419,7 +419,7 @@ function ClinicCard({ c, t, lang, inApp, hits = [], reasons, book }: {
   return (
     <article className="home-card">
       <div className="home-card-head">
-        <ClinicAvatar name={name} logo={c.logoUrl} />
+        <ClinicAvatar name={name} />
         <div className="home-card-title">
           <h3><a href={c.pageUrl}>{name}</a></h3>
           {address && (

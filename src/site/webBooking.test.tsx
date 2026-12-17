@@ -280,6 +280,29 @@ test('«Подберите мне время» — самостоятельны�
   expect(sent).toMatchObject({ serviceTypeId: 6, part: 'ANY' })
 }, 60000)
 
+test('«Подберите мне время» за ребёнка на сайте: галочка «Записываю ребёнка», имя и возраст уходят с заявкой', async () => {
+  backend(() => HttpResponse.json({}), { ...INFO, audience: 'MIXED' })
+  const { WebTimeRequest } = await import('./TimeRequest')
+  let sent: Record<string, unknown> | null = null
+  server.use(http.post('*/web/booking/time-request', async ({ request }) => {
+    sent = await request.json() as Record<string, unknown>
+    return HttpResponse.json({ serviceName: 'Чистка', part: 'ANY', phones: [] } satisfies Schemas['WebBookingServiceTimeRequested'], { status: 201 })
+  }))
+  const user = userEvent.setup()
+  render(<WebTimeRequest code="abc123" lang="ru" serviceId={6} />)
+  await user.click(await screen.findByRole('checkbox', { name: 'Записываю ребёнка' }))
+  await user.type(screen.getByRole('textbox', { name: 'Ваше имя (родителя)' }), 'Гульнара Тестова')
+  await user.type(screen.getByRole('textbox', { name: 'Ваш телефон' }), '700112233')
+  await user.click(screen.getByRole('checkbox', { name: /Согласен/ }))
+  await user.click(screen.getByRole('button', { name: 'Отправить заявку' }))
+  expect(screen.getByText('Укажите имя ребёнка')).toBeInTheDocument()
+  await user.type(screen.getByRole('textbox', { name: 'Имя ребёнка' }), 'Айсулуу')
+  await user.type(screen.getByRole('textbox', { name: 'Возраст, лет' }), '6')
+  await user.click(screen.getByRole('button', { name: 'Отправить заявку' }))
+  expect(await screen.findByRole('region', { name: 'Заявка отправлена' })).toBeInTheDocument()
+  expect(sent).toMatchObject({ serviceTypeId: 6, fullName: 'Гульнара Тестова', childName: 'Айсулуу', childAge: 6 })
+}, 60000)
+
 test('детская клиника: «Первый осмотр», имя и возраст ребёнка, имя и телефон родителя — уходят в заявке', async () => {
   window.history.replaceState(null, '', '/c/kids01#book')
   let sent: Record<string, unknown> = {}
