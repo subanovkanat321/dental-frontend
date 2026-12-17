@@ -5,7 +5,7 @@ import { ContactLinks } from '../lib/ContactLinks'
 import { PlanFormula } from '../medical/PlanFormula'
 import { usePatientTeethView } from '../medical/teethView'
 import { dateOf, somText } from '../lib/time'
-import type { T } from './i18n'
+import type { Lang, T } from './i18n'
 import { PlanProgress } from './care/PlanProgress'
 import { showsProgress } from './care/progress'
 import { PlanWorkLegend } from '../medical/PlanWorkLegend'
@@ -14,6 +14,7 @@ import { patientWork, planWorkTexts } from './planWork'
 import { hasWebGL } from '../atlas/webgl'
 import { planKind } from '../medical/planKinds'
 import { planStory } from '../medical/bigToothText'
+import { WhyTreat } from '../medical/WhyTreat'
 import './planView.css'
 
 type Plan = Schemas['PlanOffersPatientPlan']
@@ -39,9 +40,11 @@ const dayOf = (instant: string) => day(dateOf(instant))
  * @param fileUrl PDF планировщика к этапу (V389) обычной ссылкой — на странице по ссылке (секрет плана в адресе файла)
  * @param onFile PDF к этапу через вход Mini App (подпись Telegram в заголовке) — когда ссылкой не открыть
  */
-export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = false, error, fileUrl, onFile }: {
+export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookNext, busy = false, error, fileUrl, onFile }: {
   plan: Plan
   t: T
+  /** Язык «Зачем это нужно» у зуба (тексты — medical/whyText, ru/ky) */
+  lang?: Lang
   /** variantId — выбранный вариант, если врач прислал несколько (V254) */
   onAgree: (variantId?: number) => void
   onAsk: () => void
@@ -96,7 +99,7 @@ export function PlanView({ plan, t, onAgree, onAsk, onBook, onBookNext, busy = f
       )}
       {plan.chosenNumber != null && <p className="tone-ok plan-view-chosen">✅ {t('planChosen', { v: label(plan.chosenNumber, plan.chosenName) })}</p>}
       <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
-      {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} selected={tooth} onSelect={(n) => setTooth((cur) => (cur === n ? null : n))} />}
+      {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} lang={lang} selected={tooth} onSelect={(n) => setTooth((cur) => (cur === n ? null : n))} />}
       {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} />
         : <Stages stages={stages} t={t} tooth={tooth} />}
       {/* Группы срочности — не по этапам: памятки этапов отдельным блоком */}
@@ -317,8 +320,8 @@ type Chart = NonNullable<Plan['chart']>
  * остальные зубы здоровые. Нажал на зуб плана — под рисунком карточка: что по нему в плане (этап, процедура, цена), и его
  * строки подсвечены в списке. Сменный прикус: какие постоянные уже стоят вместо молочных — chart.permanent.
  */
-function PlanTeeth({ chart, stages, t, selected, onSelect }: {
-  chart: Chart; stages: NonNullable<Plan['stages']>; t: T; selected: number | null; onSelect: (n: number) => void
+function PlanTeeth({ chart, stages, t, lang, selected, onSelect }: {
+  chart: Chart; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; selected: number | null; onSelect: (n: number) => void
 }) {
   const [view] = usePatientTeethView()
   const teeth = chart.teeth ?? []
@@ -368,7 +371,7 @@ function PlanTeeth({ chart, stages, t, selected, onSelect }: {
             work: workTexts,
           }} />
       )}
-      {selected != null && planned.has(selected) ? <ToothSteps n={selected} now={teeth.find((x) => x.number === selected)} stages={stages} t={t} onClose={() => onSelect(selected)} />
+      {selected != null && planned.has(selected) ? <ToothSteps n={selected} now={teeth.find((x) => x.number === selected)} stages={stages} t={t} lang={lang} onClose={() => onSelect(selected)} />
         : <p className="hint small">{view === 'arch' ? t('planArchTap') : t('planChartHint')}</p>}
     </div>
   )
@@ -379,14 +382,14 @@ function PlanTeeth({ chart, stages, t, selected, onSelect }: {
  * «3D: как будем лечить» (2026-12-17): зуб сейчас → по шагам каким станет (пломба, каналы, коронка, имплант) — нужен WebGL и
  * понятное лечение (у «другого» шагов нет — кнопки нет).
  */
-function ToothSteps({ n, now, stages, t, onClose }: {
-  n: number; now?: NonNullable<Chart['teeth']>[number]; stages: NonNullable<Plan['stages']>; t: T; onClose: () => void
+function ToothSteps({ n, now, stages, t, lang, onClose }: {
+  n: number; now?: NonNullable<Chart['teeth']>[number]; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; onClose: () => void
 }) {
   const many = stages.length > 1
   const items = stages.flatMap((st) => (st.items ?? []).filter((i) => i.tooth === n).map((i) => ({ ...i, stage: st.stage })))
   const [open3d, setOpen3d] = useState(false)
-  const story = planStory({ state: now?.state ?? null, surfaces: now?.surfaces ?? null, endo: now?.endo ?? null },
-    items.map((i) => planKind({ title: i.title, canals: i.canals })))
+  const kinds = items.map((i) => planKind({ title: i.title, canals: i.canals }))
+  const story = planStory({ state: now?.state ?? null, surfaces: now?.surfaces ?? null, endo: now?.endo ?? null }, kinds)
   const can3d = story.steps.length > 0 && hasWebGL()
   return (
     <section className="plan-view-tooth" aria-label={t('planTooth', { n })} aria-live="polite">
@@ -402,6 +405,8 @@ function ToothSteps({ n, now, stages, t, onClose }: {
           </li>
         ))}
       </ul>
+      {/* «Зачем это нужно» (2026-12-17): удаление, каналы, коронка… — частые причины простыми словами, ru/ky */}
+      <WhyTreat number={n} kinds={kinds} lang={lang} />
       {can3d && (
         <button type="button" className="plan-view-3d-open" aria-expanded={open3d} onClick={() => setOpen3d((o) => !o)}>
           {open3d ? t('plan3dHide') : t('plan3dOpen')}

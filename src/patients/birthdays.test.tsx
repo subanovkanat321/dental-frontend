@@ -58,7 +58,7 @@ test('«Пациенты → Дни рождения · 2»: WhatsApp по-кы�
   // Не поздравили — красное число (сегодня или никогда)
   expect(within(link).getByText('2')).not.toHaveClass('quiet')
   await user.click(link)
-  const dialog = await screen.findByRole('region', { name: 'Дни рождения сегодня' })
+  const dialog = await screen.findByRole('region', { name: 'Дни рождения' })
   expect(dialog).toHaveTextContent('исполняется 30')
   expect(dialog).toHaveTextContent('TESTBDAY')
   await user.click(within(dialog).getByRole('button', { name: 'Кыргызча' }))

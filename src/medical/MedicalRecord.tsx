@@ -49,7 +49,7 @@ import { revealOnMount } from '../lib/reveal'
 import { MedicalExtractButton } from '../print/MedicalExtract'
 import { hasDiagnosis } from '../print/hasDiagnosis'
 import { VisitToothEditor } from '../schedule/VisitTeeth'
-import { useVisitMarks, VISIT_STATES } from '../schedule/visitMarks'
+import { useVisitMarks, visitWork, withVisitWork, VISIT_STATES } from '../schedule/visitMarks'
 import { TeethServiceAdd } from '../schedule/TeethServiceAdd'
 
 type Patient = Schemas['PatientView']
@@ -450,7 +450,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       {open != null && readOnly && (
         <div className="tooth-editor" role="group" aria-label={`Зуб ${open}`}>
           <div className="tooth-editor-head">
-            <BigToothPreview number={open} patientId={patientId} phone={contactPhone(patient)} plan={work.get(open)?.plan}
+            <BigToothPreview number={open} patientId={patientId} phone={contactPhone(patient)} plan={work.get(open)?.plan} note={byNumber.get(open)?.note}
               look={{ state: byNumber.get(open)?.state, surfaces: byNumber.get(open)?.surfaces, endo: byNumber.get(open)?.endo, canals: byNumber.get(open)?.canals }} />
             <h3>Зуб {open}</h3>
           </div>
@@ -462,7 +462,9 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         // Из приёма — карточка зуба приёма (как в карточке приёма): «Убрать» вернёт на карте то, что было до приёма
         <VisitToothEditor key={teeth ? open : `${open}-loading`} appointmentId={visit.appointment.id} number={open} marked={own.get(open)}
           patientId={patientId} phone={contactPhone(patient)} onChart={byNumber.get(open)?.state} onChartEndo={byNumber.get(open)?.endo}
-          onChartCanals={byNumber.get(open)?.canals} plan={work.get(open)?.plan} onSaved={(fresh) => { marks.store(fresh); setPicked([]) }} onCancel={clear} onMore={backToChart} />
+          onChartCanals={byNumber.get(open)?.canals}
+          // План по зубу и услуги приёма на него («Удаление зуба · 18»), пока зуб в приёме не отмечен
+          plan={own.has(open) ? work.get(open)?.plan : withVisitWork(work.get(open)?.plan, visitWork(visit.appointment, open))} onSaved={(fresh) => { marks.store(fresh); setPicked([]) }} onCancel={clear} onMore={backToChart} />
       )}
       {open != null && !readOnly && !visit && (
         // Нажали зуб, пока карта ещё грузится, — карточка начнётся заново с пришедшими данными, а не «Здоров»
@@ -614,7 +616,7 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], planWork, 
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (!canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <BigToothPreview number={number} patientId={patientId} phone={phone} plan={planWork}
+        <BigToothPreview number={number} patientId={patientId} phone={phone} plan={planWork} note={note.trim() || tooth?.note}
           look={{ state, surfaces, endo: sentEndo, canals: canalsError ? tooth?.canals : fromDrafts(canals) }} />
         <div>
           <h3>Зуб {number}{tooth?.updatedAt ? <span className="hint"> · {tooth.doctorName ? `${tooth.doctorName}, ` : ''}{shortDate(tooth.updatedAt)}</span> : null}</h3>

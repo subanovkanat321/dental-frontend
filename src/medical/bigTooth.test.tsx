@@ -42,7 +42,7 @@ test('подписи цветов — только то, что есть на з
   expect(legendOf(36, { state: 'CARIES', surfaces: ['O', 'M'] }).map((l) => l.text)).toEqual(['Кариес: мезиальная, окклюзионная', 'Живой нерв (пульпа)'])
   expect(legendOf(16, { state: 'CROWN', endo: 'CANALS_FILLED' }).map((l) => l.text)).toEqual(['Коронка', 'Каналы запломбированы'])
   expect(legendOf(46, { state: 'IMPLANT', endo: 'CANALS_FILLED' }).map((l) => l.text)).toEqual(['Имплант с коронкой'])
-  expect(legendOf(26, { state: 'MISSING' }).map((l) => l.text)).toEqual(['Зуба нет — контур для ориентира'])
+  expect(legendOf(26, { state: 'MISSING' }).map((l) => l.text)).toEqual(['Зуба нет — заштрихован только контур'])
   expect(legendOf(21, { state: 'HEALTHY', endo: 'PULP_REMOVED' }).map((l) => l.text)).toEqual(['Нерв удалён, каналы пустые'])
 })
 
@@ -94,7 +94,7 @@ test('«Как лечили»: шаги по карте в порядке леч
   expect(steps({ state: 'IMPLANT' })).toEqual(['socket', 'implant', 'implantCrown'])
   expect(steps({ state: 'CARIES' })).toEqual([])
   expect(steps({ state: 'HEALTHY' })).toEqual([])
-  expect(steps({ state: 'MISSING', endo: 'CANALS_FILLED' })).toEqual([])
+  expect(steps({ state: 'MISSING', endo: 'CANALS_FILLED' })).toEqual(['extract'])
   expect(treatmentStory({ state: 'CROWN' })[1]!.text).toMatch(/коронку/)
 })
 

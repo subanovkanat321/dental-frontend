@@ -541,6 +541,18 @@
 /* Зуба сейчас нет — бледный контур, «после» рядом — уже настоящий */
 .print-sheet .plan-tooth-pics .missing .tooth-glyph { opacity: 0.25; }
 .print-sheet .plan-tooth-arrow { color: #555; font-size: 1.1em; }
+/* Одинаковые зубы одной карточкой: под рисунком — номера всех, нарисованный выделен */
+.print-sheet .plan-tooth-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  margin: 6px 0 0;
+  font-size: 0.75em;
+  line-height: 1;
+}
+.print-sheet .plan-tooth-numbers span { padding: 2px 4px; border: 1px solid #c9c9c9; border-radius: 4px; color: #555; }
+.print-sheet .plan-tooth-numbers .on { border-color: #b3261e; color: #b3261e; font-weight: 600; }
 
 .print-sheet .plan-tooth-body h3 { margin: 0 0 2px; font-size: 1em; }
 .print-sheet .plan-tooth-body h3 small { font-weight: 400; color: #555; }
@@ -555,7 +567,9 @@
   gap: 12px;
   padding-top: 3px;
 }
-.print-sheet .plan-tooth-items b { white-space: nowrap; }
+/* Длинная цена («4 000 сом × 5 = 20 000 сом») на узком экране — своей строкой справа, а не за край */
+.print-sheet .plan-tooth-items li { flex-wrap: wrap; }
+.print-sheet .plan-tooth-items b { margin-left: auto; white-space: nowrap; }
 .print-sheet .plan-tooth-items small { color: #555; }
 .print-sheet .plan-tooth-total { margin: 3px 0 0; text-align: right; font-weight: 600; }
 

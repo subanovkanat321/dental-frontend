@@ -64,6 +64,104 @@ export function realToothTip(fdi: number): V3 {
   return add(t.tip, mul(t.axis, 0.1))
 }
 
+/**
+ * Молочный зуб на месте постоянного (3D-карта ребёнка, 2026-12-17). Своих моделей молочных зубов в базе нет, поэтому
+ * берём постоянный аналог и уменьшаем: резцы и клык — тот же зуб, меньше; молочные моляры (54/55, 64/65…) по форме —
+ * моляры, а не премоляры, поэтому их делаем из «шестёрки» той же четверти, повёрнутой вдоль дуги на месте 4 и 5.
+ * Масштаб — по ширине коронки молочного зуба к постоянному аналогу (резец ≈ 6,5 мм к 8,5 мм, второй молочный моляр ≈ 9 мм
+ * к 10,5 мм у «шестёрки»); корни уменьшаются тем же масштабом — схема, не анатомия ребёнка.
+ */
+const PRIMARY_SHAPE: Record<number, { from: number; scale: number }> = {
+  1: { from: 1, scale: 0.76 },
+  2: { from: 2, scale: 0.76 },
+  3: { from: 3, scale: 0.8 },
+  4: { from: 6, scale: 0.66 },
+  5: { from: 6, scale: 0.76 },
+}
+
+/** Как сделан молочный зуб на месте постоянного `slot` (11–45): из какого постоянного и с каким масштабом; места 6–8 — null. */
+export function primaryShape(slot: number): { from: number; scale: number } | null {
+  const q = Math.floor(slot / 10)
+  const s = q >= 1 && q <= 4 ? PRIMARY_SHAPE[slot % 10] : undefined
+  return s ? { from: Math.floor(slot / 10) * 10 + s.from, scale: s.scale } : null
+}
+
+/** Опорная точка зуба — середина коронки на оси: вокруг неё уменьшаем, чтобы коронка осталась на линии смыкания. */
+const pivotOf = (t: RealTooth): V3 => add(t.neck, mul(t.axis, t.crownH * 0.5))
+
+/** Рамка зуба: ось к коронке, направление вдоль дуги (от середины назад) и третья — к щеке или языку. */
+function frameOf(fdi: number): [V3, V3, V3] | null {
+  const t = realTooth(fdi)
+  const q = Math.floor(fdi / 10), pos = fdi % 10
+  // Соседи по дуге: у центрального резца «назад к середине» — резец другой стороны
+  const prev = realTooth(pos === 1 ? (q % 2 ? q + 1 : q - 1) * 10 + 1 : fdi - 1)
+  const next = realTooth(fdi + 1) ?? t
+  if (!t || !prev || !next) return null
+  const a = t.axis
+  const raw = sub(next.neck, prev.neck)
+  const d = raw[0] * a[0] + raw[1] * a[1] + raw[2] * a[2]
+  const along = sub(raw, mul(a, d))
+  const l = Math.hypot(...along) || 1
+  const m = mul(along, 1 / l)
+  const b: V3 = [a[1] * m[2] - a[2] * m[1], a[2] * m[0] - a[0] * m[2], a[0] * m[1] - a[1] * m[0]]
+  return [a, m, b]
+}
+
+/**
+ * Матрица молочного зуба (4×4 по столбцам, как Matrix4.fromArray): переносит сетку постоянного аналога на место
+ * `slot` — уменьшает вокруг середины коронки и поворачивает рамку аналога в рамку места. Резцы и клык — без поворота.
+ */
+export function primaryMatrix(slot: number): number[] | null {
+  const shape = primaryShape(slot)
+  const to = realTooth(slot)
+  const from = shape && realTooth(shape.from)
+  if (!shape || !to || !from) return null
+  // R = Fслот · Fаналог^T (у резцов аналог — тот же зуб, R = единичная)
+  let R: number[][] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+  if (shape.from !== slot) {
+    const fs = frameOf(slot), ff = frameOf(shape.from)
+    if (!fs || !ff) return null
+    R = [0, 1, 2].map((i) => [0, 1, 2].map((j) => fs[0][i]! * ff[0][j]! + fs[1][i]! * ff[1][j]! + fs[2][i]! * ff[2][j]!))
+  }
+  const s = shape.scale
+  const pf = pivotOf(from), pt = pivotOf(to)
+  // p' = pt + s·R·(p − pf)
+  const tr = [0, 1, 2].map((i) => pt[i]! - s * (R[i]![0]! * pf[0] + R[i]![1]! * pf[1] + R[i]![2]! * pf[2]))
+  return [
+    s * R[0]![0]!, s * R[1]![0]!, s * R[2]![0]!, 0,
+    s * R[0]![1]!, s * R[1]![1]!, s * R[2]![1]!, 0,
+    s * R[0]![2]!, s * R[1]![2]!, s * R[2]![2]!, 0,
+    tr[0]!, tr[1]!, tr[2]!, 1,
+  ]
+}
+
+const applyM = (m: readonly number[], p: readonly number[]): V3 => [
+  m[0]! * p[0]! + m[4]! * p[1]! + m[8]! * p[2]! + m[12]!,
+  m[1]! * p[0]! + m[5]! * p[1]! + m[9]! * p[2]! + m[13]!,
+  m[2]! * p[0]! + m[6]! * p[1]! + m[10]! * p[2]! + m[14]!,
+]
+
+const primaryCache = new Map<number, RealTooth>()
+
+/** Молочный зуб на месте `slot` в тех же точках, что постоянный (шейка, ось, кончик — для метки), или null. */
+export function primaryTooth(slot: number): RealTooth | null {
+  const hit = primaryCache.get(slot)
+  if (hit) return hit
+  const m = primaryMatrix(slot)
+  const shape = primaryShape(slot)
+  const from = shape && realTooth(shape.from)
+  if (!m || !shape || !from) return null
+  const neck = applyM(m, from.neck), tip = applyM(m, from.tip)
+  const ax = sub(applyM(m, add(from.neck, from.axis)), neck)
+  const l = Math.hypot(...ax) || 1
+  const t: RealTooth = {
+    neck, tip, apex: applyM(m, from.apex), axis: mul(ax, 1 / l), crownH: from.crownH * shape.scale,
+    rootLen: from.rootLen * shape.scale, canals: from.canals.map((c) => c.map((p) => applyM(m, p))),
+  }
+  primaryCache.set(slot, t)
+  return t
+}
+
 /** Точки меток кости, нерва и пазухи на «Челюсти» (нижние — в координатах нижней челюсти, y < 0). */
 export function realJawAnchors(): { nerve: V3; jawbone: V3; sinus: V3 } {
   const n = REAL_JAW_NERVE.left
