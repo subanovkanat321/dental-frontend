@@ -96,7 +96,7 @@ test('«＋ Поставка» отсюда: материал, сколько, �
   await userEvent.click(screen.getByRole('button', { name: '＋ Поставка' }))
   const sheet = within(screen.getByRole('complementary', { name: 'Новая поставка' }))
   // Один склад на всех — «Чей склад» не спрашиваем
-  expect(sheet.queryByLabelText('Чей склад')).not.toBeInTheDocument()
+  expect(sheet.queryByRole('button', { name: /^Чей склад:/ })).not.toBeInTheDocument()
   expect(sheet.getByRole('button', { name: 'Добавить поставку' })).toBeDisabled()
   await choose(sheet.getByLabelText('Что пришло'), 'Перчатки')
   await userEvent.clear(sheet.getByLabelText('Сколько, уп'))
@@ -138,7 +138,7 @@ test('свой склад у каждого врача: руководитель
   expect(table).toHaveTextContent('Айгерим Садыкова')
   await userEvent.click(screen.getByRole('button', { name: '＋ Поставка' }))
   const sheet = within(screen.getByRole('complementary', { name: 'Новая поставка' }))
-  await choose(sheet.getByLabelText('Чей склад'), 'Айгерим Садыкова')
+  await choose(sheet.getByRole('button', { name: /^Чей склад:/ }), 'Айгерим Садыкова')
   await choose(sheet.getByLabelText('Что пришло'), 'Бор алмазный')
   await userEvent.click(sheet.getByRole('button', { name: 'Добавить поставку' }))
   await waitForSlow(() => expect(moves).toEqual([{ delta: 1, reason: 'DELIVERY' }]))
@@ -154,7 +154,7 @@ test('права: врач в независимой клинике со сво�
   await userEvent.click(screen.getByRole('button', { name: '＋ Поставка' }))
   const sheet = within(screen.getByRole('complementary', { name: 'Новая поставка' }))
   // Свой склад — без выбора; общие материалы сюда не принимают
-  expect(sheet.queryByLabelText('Чей склад')).not.toBeInTheDocument()
+  expect(sheet.queryByRole('button', { name: /^Чей склад:/ })).not.toBeInTheDocument()
   await userEvent.click(sheet.getByLabelText('Что пришло'))
   expect(await screen.findByRole('option', { name: /Бор алмазный/ })).toBeInTheDocument()
   expect(screen.queryByRole('option', { name: /Перчатки/ })).not.toBeInTheDocument()

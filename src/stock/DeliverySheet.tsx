@@ -5,6 +5,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useClose } from '../lib/useClose'
 import { Select } from '../layout/Select'
 import { MoveFields } from './MoveFields'
+import { OwnerPick } from './OwnerPick'
 import { useStockRefresh, useSupplyMove } from './supplyMove'
 import { kindOf, type SupplyKind } from './kind'
 
@@ -94,12 +95,9 @@ export function DeliverySheet({ me, supplies, scope, onClose }: {
       </header>
       <form className="form" onSubmit={(e) => { e.preventDefault(); submit() }}>
         {scope === 'choose' && (
-          <label className="field"><span>Чей склад</span>
-            <Select value={owner} onChange={(e) => { setOwner(e.target.value); setPicked('') }}>
-              <option value="">Общий</option>
-              {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
-            </Select>
-          </label>
+          <div className="field"><span>Чей склад</span>
+            <OwnerPick me={me} doctors={doctors} value={owner} onChange={(v) => { setOwner(v); setPicked('') }} />
+          </div>
         )}
         {/* В одной поставке бывают и материалы, и товары: позиция каждой строки — из своей группы */}
         <label className="field"><span>Что пришло</span>

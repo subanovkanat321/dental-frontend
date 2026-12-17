@@ -324,10 +324,10 @@ test('«Нет удобного времени? Подберите мне»: з�
   let request: Schemas['BookingViewsTimeRequest'] | undefined
   let cancelled = false
   server.use(
-    http.get('*/api/patient/me', () => HttpResponse.json(me({ timeRequest: request }))),
+    http.get('*/api/patient/me', () => HttpResponse.json(me({ timeRequest: request, timeRequests: request ? [request] : [] }))),
     http.post('*/api/patient/time-request', async ({ request: r }) => {
       sent = await r.json() as Schemas['PatientBookingControllerTimeRequest']
-      request = { id: 3, serviceName: 'Удаление зуба', doctorName: 'Дастан Т.', date: sent.date, part: sent.part ?? 'ANY' }
+      request = { id: 3, serviceName: 'Удаление зуба', doctorName: 'Дастан Т.', date: sent.date, part: sent.part ?? 'ANY', patientId: 1 }
       return HttpResponse.json(request, { status: 201 })
     }),
     http.delete('*/api/patient/time-request', () => {
@@ -361,6 +361,44 @@ test('«Нет удобного времени? Подберите мне»: з�
   await waitForSlow(() => expect(cancelled).toBe(true))
   expect(await screen.findByText('Заявка отменена')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Ждёт подбора времени' })).toBeNull()
+})
+
+test('«Подберите мне время» за родственника: тот же выбор «Кого записываем?», карточка с его именем, отмена по patientId', async () => {
+  fakeTelegram()
+  const family = { hasCard: true, relatives: [{ id: 7, fullName: 'Аружан Тестова', relation: 'CHILD' as const }] }
+  backend(me(family), () => HttpResponse.json({}))
+  let sent: Schemas['PatientBookingControllerTimeRequest'] | null = null
+  let request: Schemas['BookingViewsTimeRequest'] | undefined
+  let cancelUrl = ''
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me({ ...family, timeRequests: request ? [request] : [] }))),
+    http.post('*/api/patient/time-request', async ({ request: r }) => {
+      sent = await r.json() as Schemas['PatientBookingControllerTimeRequest']
+      request = { id: 4, serviceName: 'Удаление зуба', part: sent.part ?? 'ANY', patientId: 7, patientName: 'Аружан Тестова' }
+      return HttpResponse.json(request, { status: 201 })
+    }),
+    http.delete('*/api/patient/time-request', ({ request: r }) => {
+      cancelUrl = r.url
+      request = undefined
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await pickService(user, 'Хирургия', /Удаление зуба/)
+  await user.click(await screen.findByRole('button', { name: /Дастан Т\./ }))
+  await user.click(await screen.findByRole('button', { name: dayLong('ru', tomorrow) }))
+  await user.click(await screen.findByRole('button', { name: /Нет удобного времени\? Подберите мне/ }))
+  const who = await screen.findByRole('group', { name: 'Кого записываем?' })
+  await user.click(within(who).getByRole('button', { name: 'Аружан Тестова' }))
+  await user.click(screen.getByRole('checkbox', { name: /Аружан Тестова/ }))
+  await user.click(screen.getByRole('button', { name: 'Отправить заявку' }))
+  await waitForSlow(() => expect(sent).toMatchObject({ serviceTypeId: 6, patientId: 7 }))
+  expect(sent!.relative).toBeUndefined()
+  const card = await screen.findByRole('region', { name: 'Ждёт подбора времени' })
+  expect(within(card).getByText(/Аружан Тестова/)).toBeInTheDocument()
+  await user.click(within(card).getByRole('button', { name: 'Отменить заявку' }))
+  await waitForSlow(() => expect(cancelUrl).toContain('patientId=7'))
 })
 
 test('«＋ Комментарий врачу» при записи: подсказка «например: болит зуб слева», до 300 символов, уходит с заявкой', async () => {

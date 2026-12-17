@@ -31,3 +31,6 @@
 /* Подарочный сертификат (аванс-подарок): та же рамка, сумма крупно */
 .gift-sheet .gift-sum { margin: 1mm 0 0; font-size: 28pt; font-weight: 800; color: #2F8F73; }
 @media (max-width: 640px) { .gift-sheet .gift-sum { font-size: 18pt; } }
+.gift-sheet .gift-code { margin: 1.5mm 0 0; font-size: 11pt; color: #3A1F17; }
+.gift-sheet .gift-code b { font-size: 14pt; letter-spacing: .12em; font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; }
+@media (max-width: 640px) { .gift-sheet .gift-code { font-size: 8.5pt; } .gift-sheet .gift-code b { font-size: 11pt; } }

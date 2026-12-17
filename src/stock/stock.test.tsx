@@ -197,7 +197,7 @@ test('новый материал: «свой склад у каждого вр�
   await userEvent.type(within(panel).getByLabelText('Сколько есть'), '4')
   await userEvent.clear(within(panel).getByLabelText('Минимум'))
   await userEvent.type(within(panel).getByLabelText('Минимум'), '2')
-  await choose(within(panel).getByLabelText('Чей склад'), 'Дастан Т.')
+  await choose(within(panel).getByRole('button', { name: /^Чей склад:/ }), 'Дастан Т.')
   await userEvent.click(within(panel).getByRole('button', { name: 'Добавить' }))
 
   await waitForSlow(() => expect(created).toEqual({ name: 'Композит', unit: 'шпр', quantity: 4, minQuantity: 2, doctorId: 2, kind: 'MATERIAL' }))
@@ -270,7 +270,7 @@ test('«Чей склад» в карточке: админ переносит �
   // «Чей склад» — в свёрнутых «Настройках» карточки
   await userEvent.click(within(screen.getByRole('complementary', { name: 'Материал' })).getByRole('button', { name: /^Настройки/ }))
   const owner = within(screen.getByRole('group', { name: 'Чей склад' }))
-  await choose(owner.getByLabelText('Чей склад'), 'Дастан Т.')
+  await choose(owner.getByRole('button', { name: /^Чей склад:/ }), 'Дастан Т.')
 
   expect(await owner.findByRole('status')).toHaveTextContent('Перенесено в склад врача «Дастан Т.». История осталась.')
   expect(owner.getByText(/«обычно уходит» услуг: Пломба/)).toBeInTheDocument()
@@ -292,7 +292,7 @@ test('«Чей склад»: дубль названия у врача — те�
   // «Чей склад» — в свёрнутых «Настройках» карточки
   await userEvent.click(within(screen.getByRole('complementary', { name: 'Материал' })).getByRole('button', { name: /^Настройки/ }))
   const owner = within(screen.getByRole('group', { name: 'Чей склад' }))
-  await choose(owner.getByLabelText('Чей склад'), 'Дастан Т.')
+  await choose(owner.getByRole('button', { name: /^Чей склад:/ }), 'Дастан Т.')
   expect(await owner.findByRole('alert')).toHaveTextContent('У врача Дастан Т. уже есть «Анестетик»')
 })
 
