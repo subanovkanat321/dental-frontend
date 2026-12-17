@@ -162,14 +162,14 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   // Зуб «рентгеном»: светлое стекло, края плотнее и светятся голубым (как кость атласа)
   const glass = own(new THREE.MeshPhysicalMaterial({
     color: missing ? '#8090a8' : '#dfe8ff', emissive: '#4f6fd8', emissiveIntensity: 0.35, roughness: 0.3, metalness: 0,
-    transparent: true, opacity: missing ? 0.1 : 0.34, depthWrite: false, side: THREE.DoubleSide,
+    transparent: true, opacity: missing ? 0.1 : implant ? 0 : 0.34, depthWrite: false, side: THREE.DoubleSide,
   }))
   xray(glass)
-  if (!implant) {
-    const body = new THREE.Mesh(tooth, glass)
-    body.renderOrder = 5
-    root.add(body)
-  }
+  // У импланта своего зуба нет: стекло прозрачно до нуля — нужно только рассказу плана «удалим зуб → имплант»
+  glass.visible = !implant
+  const body = new THREE.Mesh(tooth, glass)
+  body.renderOrder = 5
+  root.add(body)
 
   const solid = (color: string, opacity = 0.92, glow = 0.45) => own(new THREE.MeshStandardMaterial({
     color, emissive: color, emissiveIntensity: glow, roughness: 0.45, metalness: 0.05, transparent: opacity < 1, opacity,
@@ -227,7 +227,8 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   }
   const spotMat = spotColor ? spotMesh(spotColor, state === 'CARIES') : null
   // Рассказ о пломбе начинается с кариеса на тех же поверхностях
-  const oldCaries = state === 'FILLING' ? spotMesh(COLORS.caries, true) : null
+  // и в рассказе плана «кариес → коронка» (2026-12-17): кариес под будущей коронкой
+  const oldCaries = state === 'FILLING' || (state === 'CROWN' && look.surfaces?.length) ? spotMesh(COLORS.caries, true) : null
   if (oldCaries) oldCaries.visible = false
 
   let capMat: THREE.MeshStandardMaterial | null = null
@@ -306,16 +307,26 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     fillLevel = -1e6
     glass.emissiveIntensity = 0.35
   }
+  const ease = (p: number) => 1 - (1 - p) ** 3
+  // «Удалим зуб» (план): зуб сначала на месте, потом гаснет до контура — у отсутствующего и у импланта
+  const TOOTH_GLASS = new THREE.Color('#dfe8ff'), GONE_GLASS = new THREE.Color(missing ? '#8090a8' : '#dfe8ff')
+  const extract = (p: number) => {
+    const k = ease(p)
+    if (!missing && !implant) return
+    glass.opacity = 0.34 + ((missing ? 0.1 : 0) - 0.34) * k
+    glass.visible = glass.opacity > 0.001
+    glass.color.copy(TOOTH_GLASS).lerp(GONE_GLASS, k)
+  }
   const after = () => {
     for (const [m, o] of finalOpacity) { m.opacity = o; m.visible = true }
     if (oldCaries) oldCaries.visible = false
     if (livePulp) livePulp.visible = false
     if (capMesh) capMesh.position.y = capY
     if (screw) { screw.visible = true; screw.position.y = 0; screw.rotation.y = 0 }
+    extract(1)
     fillLevel = -1e6
     glass.emissiveIntensity = 0.35
   }
-  const ease = (p: number) => 1 - (1 - p) ** 3
   const show: Partial<Record<StoryStep, (p: number, time: number) => void>> = {
     caries: (p) => fade(oldCaries, ease(p)),
     clean: (p) => fade(oldCaries, 1 - ease(p)),
@@ -336,6 +347,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     fill: (p) => fade(spotMat, ease(p)),
     prep: (p, time) => { glass.emissiveIntensity = 0.35 + 0.4 * Math.sin(Math.PI * p) * (0.6 + 0.4 * Math.sin(time * 5)) },
     crown: (p) => { fade(capMat, ease(p)); if (capMesh) capMesh.position.y = capY + lift * (1 - ease(p)) },
+    extract,
     implant: (p) => {
       if (!screw) return
       screw.visible = true
@@ -399,6 +411,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       // Подготовка к первому шагу: всё, что «до» него, уже на месте (например, живой нерв до воспаления)
       if (steps.includes('pulpitis') && !steps.includes('caries')) fade(livePulp, 1)
       if (steps.includes('caries') && endo !== 'NONE') fade(livePulp, 1)
+      if (steps.includes('extract')) extract(0)
       story = { steps, start: performance.now(), at: -1, onStep, onEnd }
     },
     stop() {

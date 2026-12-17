@@ -97,3 +97,14 @@
 .plan-view-explain { padding: 12px; border-radius: var(--r-md); background: var(--accent-soft); }
 .plan-view-explain h2 { margin: 0 0 6px; font-size: 1rem; }
 .plan-view-explain p { margin: 0; white-space: pre-line; line-height: 1.45; }
+
+/* «3D: как будем лечить» (2026-12-17): кнопка в карточке зуба и тёмная сцена под ней */
+.plan-view-3d-open {
+  justify-self: start; min-height: 44px; margin-top: 4px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  color: #fff; font: inherit; font-weight: 600; background: linear-gradient(135deg, #2B3D8F, #4F6FD8);
+}
+.plan-view-3d-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.plan-view-3d { border-radius: var(--r-md); margin-top: 4px; padding-top: 12px; }
+.plan-view-3d::after { border-radius: var(--r-md); }
+.plan-view-3d .tooth3d { height: min(48vh, 380px); }
+@media print { .plan-view-3d, .plan-view-3d-open { display: none; } }

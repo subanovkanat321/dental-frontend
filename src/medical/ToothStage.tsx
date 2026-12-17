@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 
 import { hasWebGL } from '../atlas/webgl'
-import { legendOf, treatmentStory, type BigToothLook } from './bigToothText'
+import { legendOf, treatmentStory, type BigToothLook, type StoryStep } from './bigToothText'
 import { ToothPreview } from './ToothGlyph'
 import './bigTooth.css'
 
@@ -14,12 +14,18 @@ const ToothViewer = lazy(() => import('../tooth3d/ToothViewer'))
  * Нет WebGL или модель не загрузилась — тот же зуб плоской схемой (шаги лечения тогда показывают списком снаружи).
  *
  * @param invite подпись до запуска рассказа: врачу — «Покажите пациенту…», пациенту — «Посмотрите…»
+ * @param story свои шаги вместо «как лечили» по карте — «Как будем лечить» из плана (2026-12-17); `look` тогда — зуб после плана
+ * @param labels подписи (план пациента — на его языке, ru/ky); легенду с `labels` не показываем — она только по-русски
  */
-export function ToothStage({ number, look, invite }: { number: number; look: BigToothLook; invite: string }) {
+export function ToothStage({ number, look, invite, story: ownSteps, labels: own }: {
+  number: number; look: BigToothLook; invite: string
+  story?: { step: StoryStep; text: string }[]; labels?: Partial<StageLabels>
+}) {
+  const L = { ...RU_LABELS, ...own }
   const [flat, setFlat] = useState(() => !hasWebGL())
-  const legend = legendOf(number, look)
+  const legend = own ? [] : legendOf(number, look)
   // «Как лечили»: шаги по карте; token растёт с каждым запуском, 0 — рассказа нет
-  const steps = treatmentStory(look)
+  const steps = ownSteps ?? treatmentStory(look)
   const [story, setStory] = useState({ token: 0, at: -1 })
   const playing = story.token > 0
   const storySteps = steps.map((s) => s.step)
@@ -30,7 +36,7 @@ export function ToothStage({ number, look, invite }: { number: number; look: Big
           <ToothPreview number={number} state={look.state ?? undefined} surfaces={look.surfaces ?? undefined} endo={look.endo} canals={look.canals} />
         </div>
       ) : (
-        <Suspense fallback={<div className="tooth3d"><p className="tooth3d-loading">Загружаем зуб…</p></div>}>
+        <Suspense fallback={<div className="tooth3d"><p className="tooth3d-loading">{L.loading}</p></div>}>
           <ToothViewer number={number} look={look} onFail={() => setFlat(true)}
             story={{ token: story.token, steps: storySteps }}
             onStoryStep={(i) => setStory((s) => ({ ...s, at: i }))}
@@ -40,12 +46,12 @@ export function ToothStage({ number, look, invite }: { number: number; look: Big
       {!flat && steps.length > 0 && (
         <div className="big-tooth-story">
           <p className="big-tooth-step" aria-live="polite">
-            {playing && story.at >= 0 ? <><b>{story.at + 1} из {steps.length}</b> {steps[story.at]!.text}</>
-              : story.at >= steps.length ? 'Вот и всё — зуб сейчас такой' : invite}
+            {playing && story.at >= 0 ? <><b>{L.of(story.at + 1, steps.length)}</b> {steps[story.at]!.text}</>
+              : story.at >= steps.length ? L.done : invite}
           </p>
           <button type="button" className="big-tooth-play" aria-pressed={playing}
             onClick={() => setStory((s) => (s.token ? { token: 0, at: -1 } : { token: Date.now(), at: -1 }))}>
-            {playing ? '■ Стоп' : story.at >= steps.length ? '↻ Ещё раз' : '▶ Как лечили'}
+            {playing ? L.stop : story.at >= steps.length ? L.again : L.play}
           </button>
         </div>
       )}
@@ -54,9 +60,18 @@ export function ToothStage({ number, look, invite }: { number: number; look: Big
           {legend.map((l) => <li key={l.text}><i style={{ background: l.color }} aria-hidden="true" />{l.text}</li>)}
         </ul>
       )}
-      {!flat && <p className="big-tooth-hint">Поверните пальцем — зуб со всех сторон</p>}
+      {!flat && <p className="big-tooth-hint">{L.hint}</p>}
     </>
   )
+}
+
+export interface StageLabels {
+  play: string; stop: string; again: string; done: string; hint: string; loading: string
+  of: (n: number, total: number) => string
+}
+const RU_LABELS: StageLabels = {
+  play: '▶ Как лечили', stop: '■ Стоп', again: '↻ Ещё раз', done: 'Вот и всё — зуб сейчас такой',
+  hint: 'Поверните пальцем — зуб со всех сторон', loading: 'Загружаем зуб…', of: (n, total) => `${n} из ${total}`,
 }
 
 /** «Что делали» списком — те же шаги, что у рассказа: читается и без 3D. */

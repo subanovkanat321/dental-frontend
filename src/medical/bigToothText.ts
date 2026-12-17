@@ -1,4 +1,5 @@
 import { toothTitle } from '../atlas/fdi'
+import { afterPlan, type PlanKind } from './planKinds'
 import type { Canal } from './canals'
 import { hasCanals, hasSurfaces, surfaceName, SURFACES, type Surface, type ToothEndo, type ToothState } from './toothStates'
 
@@ -61,7 +62,7 @@ export function legendOf(n: number, look: BigToothLook): { color: string; text: 
 }
 
 /** Шаг рассказа «Как лечили»: сцена (tooth3d/scene.ts) знает, как показать каждый ключ. */
-export type StoryStep = 'caries' | 'clean' | 'pulpitis' | 'nerve' | 'canals' | 'fill' | 'prep' | 'crown' | 'socket' | 'implant' | 'implantCrown'
+export type StoryStep = 'caries' | 'clean' | 'pulpitis' | 'nerve' | 'canals' | 'fill' | 'prep' | 'crown' | 'socket' | 'extract' | 'implant' | 'implantCrown'
 
 const STORY_TEXT: Record<StoryStep, string> = {
   caries: 'Был кариес — бактерии разрушали эмаль',
@@ -75,6 +76,32 @@ const STORY_TEXT: Record<StoryStep, string> = {
   socket: 'На этом месте зуба не было',
   implant: 'Поставили имплант — искусственный корень из титана',
   implantCrown: 'На имплант надели коронку — как настоящий зуб',
+  extract: 'Зуб, который нельзя было спасти, удалили',
+}
+
+/**
+ * «Как будем лечить» (2026-12-17): по зубу сейчас и работам плана на нём — шаги и каким зуб станет (для 3D: сцена
+ * рисует итог, рассказ ведёт к нему от «сейчас»). Только «другое» лечение — шагов нет, кнопки не будет.
+ */
+export function planStory(now: BigToothLook, kinds: readonly PlanKind[]): { steps: StoryStep[]; look: BigToothLook } {
+  const state = now.state ?? 'HEALTHY'
+  const has = (k: PlanKind) => kinds.includes(k)
+  const after = afterPlan(state, now.endo, { plan: kinds, done: [] })
+  const steps: StoryStep[] = []
+  const gone = state === 'MISSING' || state === 'IMPLANT'
+  if (has('IMPLANT')) steps.push(gone ? 'socket' : 'extract', 'implant', 'implantCrown')
+  else if (has('EXTRACTION') && !gone) steps.push('extract')
+  else if (!gone) {
+    const decay = state === 'CARIES' || state === 'TREATING'
+    if (has('FILLING') || (decay && (has('ENDO') || has('CROWN') || has('BRIDGE')))) steps.push('caries', 'clean')
+    if (has('ENDO') && hasCanals(state)) steps.push('pulpitis', 'nerve', 'canals')
+    if (has('FILLING') && after.state === 'FILLING') steps.push('fill')
+    if (has('CROWN') || has('BRIDGE')) steps.push('prep', 'crown')
+  }
+  // Удаление без импланта: итог — «зуба нет», контур для ориентира
+  const state2 = has('EXTRACTION') && !has('IMPLANT') && !gone ? 'MISSING' : after.state
+  const surfaces = now.surfaces?.length ? now.surfaces : null
+  return { steps, look: { state: state2, surfaces, endo: state2 === 'MISSING' ? null : after.endo } }
 }
 
 /**

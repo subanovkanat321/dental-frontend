@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { ContactLinks } from '../lib/ContactLinks'
@@ -11,9 +11,15 @@ import { showsProgress } from './care/progress'
 import { PlanWorkLegend } from '../medical/PlanWorkLegend'
 import { PatientArch, PatientViewSwitch } from './PlanArch'
 import { patientWork, planWorkTexts } from './planWork'
+import { hasWebGL } from '../atlas/webgl'
+import { planKind } from '../medical/planKinds'
+import { planStory } from '../medical/bigToothText'
 import './planView.css'
 
 type Plan = Schemas['PlanOffersPatientPlan']
+
+// 3D-сцена зуба — своим чанком (three.js), только когда пациент открыл «3D: как будем лечить»
+const PlanTooth3d = lazy(() => import('./PlanTooth3d'))
 
 /** '2026-12-03' → «03.12.2026». */
 const day = (date: string) => date.split('-').reverse().join('.')
@@ -362,16 +368,26 @@ function PlanTeeth({ chart, stages, t, selected, onSelect }: {
             work: workTexts,
           }} />
       )}
-      {selected != null && planned.has(selected) ? <ToothSteps n={selected} stages={stages} t={t} onClose={() => onSelect(selected)} />
+      {selected != null && planned.has(selected) ? <ToothSteps n={selected} now={teeth.find((x) => x.number === selected)} stages={stages} t={t} onClose={() => onSelect(selected)} />
         : <p className="hint small">{view === 'arch' ? t('planArchTap') : t('planChartHint')}</p>}
     </div>
   )
 }
 
-/** Карточка зуба под рисунком: что по нему в плане — процедура, этап (если их несколько), цена. Только просмотр. */
-function ToothSteps({ n, stages, t, onClose }: { n: number; stages: NonNullable<Plan['stages']>; t: T; onClose: () => void }) {
+/**
+ * Карточка зуба под рисунком: что по нему в плане — процедура, этап (если их несколько), цена. Только просмотр.
+ * «3D: как будем лечить» (2026-12-17): зуб сейчас → по шагам каким станет (пломба, каналы, коронка, имплант) — нужен WebGL и
+ * понятное лечение (у «другого» шагов нет — кнопки нет).
+ */
+function ToothSteps({ n, now, stages, t, onClose }: {
+  n: number; now?: NonNullable<Chart['teeth']>[number]; stages: NonNullable<Plan['stages']>; t: T; onClose: () => void
+}) {
   const many = stages.length > 1
   const items = stages.flatMap((st) => (st.items ?? []).filter((i) => i.tooth === n).map((i) => ({ ...i, stage: st.stage })))
+  const [open3d, setOpen3d] = useState(false)
+  const story = planStory({ state: now?.state ?? null, surfaces: now?.surfaces ?? null, endo: now?.endo ?? null },
+    items.map((i) => planKind({ title: i.title, canals: i.canals })))
+  const can3d = story.steps.length > 0 && hasWebGL()
   return (
     <section className="plan-view-tooth" aria-label={t('planTooth', { n })} aria-live="polite">
       <div className="plan-view-tooth-head">
@@ -386,6 +402,16 @@ function ToothSteps({ n, stages, t, onClose }: { n: number; stages: NonNullable<
           </li>
         ))}
       </ul>
+      {can3d && (
+        <button type="button" className="plan-view-3d-open" aria-expanded={open3d} onClick={() => setOpen3d((o) => !o)}>
+          {open3d ? t('plan3dHide') : t('plan3dOpen')}
+        </button>
+      )}
+      {can3d && open3d && (
+        <Suspense fallback={<p className="hint small">{t('plan3dLoading')}</p>}>
+          <PlanTooth3d key={n} n={n} look={story.look} steps={story.steps} t={t} />
+        </Suspense>
+      )}
     </section>
   )
 }
