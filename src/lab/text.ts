@@ -199,3 +199,13 @@ export function hasFutureFitting(o: Pick<LabOrder, 'fittingAt' | 'fittingStatus'
 export function clinicName(me: Me): string | undefined {
   return me.clinic?.brandName || me.clinic?.name || undefined
 }
+
+/**
+ * «✈️ В Telegram» лаборатории (2026-12-17): окно Telegram «Переслать» с готовым нарядом — номер лаборатории Telegram не
+ * знает, чат выбирают сами. Ссылка наряда — отдельным параметром (Telegram покажет её первой строкой), без неё — весь текст.
+ */
+export function telegramShareUrl(text: string, link?: string | null): string {
+  if (!link) return `https://t.me/share/url?url=${encodeURIComponent(text)}`
+  const rest = text.split('\n').filter((l) => !l.includes(link)).join('\n').trim()
+  return `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(rest)}`
+}

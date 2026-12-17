@@ -4314,6 +4314,27 @@
         }
       }
     },
+    "/api/me/clinics/current" : {
+      "put" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "choose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoctorSeatControllerChoose"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/leads/{id}" : {
       "get" : {
         "tags" : [ "lead-controller" ],
@@ -10131,6 +10152,80 @@
         }
       }
     },
+    "/api/supplies/invoice" : {
+      "post" : {
+        "tags" : [ "invoice-controller" ],
+        "operationId" : "read",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "files" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "format" : "binary"
+                    }
+                  }
+                },
+                "required" : [ "files" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicePhotosDraft"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/supplies/invoice/save" : {
+      "post" : {
+        "tags" : [ "invoice-controller" ],
+        "operationId" : "save_6",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceControllerSave"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicePhotosReceived"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/suppliers" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
@@ -12923,7 +13018,7 @@
     "/api/patients/{patientId}/plan/variants/{variantId}/choose" : {
       "post" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "choose",
+        "operationId" : "choose_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -13888,7 +13983,7 @@
     "/api/patients/{patientId}/documents/save" : {
       "post" : {
         "tags" : [ "document-pack-controller" ],
-        "operationId" : "save_6",
+        "operationId" : "save_7",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -14976,7 +15071,7 @@
     "/api/patient/opinions/offers/{offerId}/choose" : {
       "post" : {
         "tags" : [ "opinion-patient-controller" ],
-        "operationId" : "choose_1",
+        "operationId" : "choose_2",
         "parameters" : [ {
           "name" : "offerId",
           "in" : "path",
@@ -16051,7 +16146,7 @@
     "/api/me/notifications/{id}/read" : {
       "post" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "read",
+        "operationId" : "read_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16125,10 +16220,66 @@
         }
       }
     },
+    "/api/me/clinics/preview" : {
+      "post" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "preview_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoctorSeatControllerLink"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorSeatControllerPreviewView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/clinics/join" : {
+      "post" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "join_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DoctorSeatControllerLink"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorSeatControllerPlaceView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/account-deletion" : {
       "get" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "preview_4",
+        "operationId" : "preview_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17229,7 +17380,7 @@
     "/api/community/channels/{id}/read" : {
       "post" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "read_1",
+        "operationId" : "read_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17668,7 +17819,7 @@
     "/api/clinic/starter" : {
       "get" : {
         "tags" : [ "starter-controller" ],
-        "operationId" : "preview_5",
+        "operationId" : "preview_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18090,7 +18241,7 @@
     "/api/clinic/import/workbook/preview" : {
       "post" : {
         "tags" : [ "workbook-controller" ],
-        "operationId" : "preview_6",
+        "operationId" : "preview_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18124,7 +18275,7 @@
     "/api/clinic/import/price-photo" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "read_2",
+        "operationId" : "read_3",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -18161,7 +18312,7 @@
     "/api/clinic/import/price-photo/save" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "save_7",
+        "operationId" : "save_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18189,7 +18340,7 @@
     "/api/clinic/import/preview" : {
       "post" : {
         "tags" : [ "import-controller" ],
-        "operationId" : "preview_7",
+        "operationId" : "preview_8",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -18571,7 +18722,7 @@
     "/api/cash/mkassa-statement/preview" : {
       "post" : {
         "tags" : [ "statement-controller" ],
-        "operationId" : "preview_8",
+        "operationId" : "preview_9",
         "parameters" : [ {
           "name" : "dateColumn",
           "in" : "query",
@@ -19351,7 +19502,7 @@
     "/api/appointments/{id}/visit-report/preview" : {
       "post" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "preview_9",
+        "operationId" : "preview_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19796,7 +19947,7 @@
     "/api/appointments/{id}/send-bundle/preview" : {
       "post" : {
         "tags" : [ "visit-bundle-controller" ],
-        "operationId" : "preview_10",
+        "operationId" : "preview_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26177,6 +26328,60 @@
         }
       }
     },
+    "/api/me/clinics" : {
+      "get" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "clinics_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DoctorSeatControllerClinicsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/clinics/agenda" : {
+      "get" : {
+        "tags" : [ "my-clinics-agenda-controller" ],
+        "operationId" : "agenda",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 7
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyClinicsAgendaView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/leads/summary" : {
       "get" : {
         "tags" : [ "lead-controller" ],
@@ -29248,6 +29453,26 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/me/clinics/{clinicId}" : {
+      "delete" : {
+        "tags" : [ "doctor-seat-controller" ],
+        "operationId" : "leave_1",
+        "parameters" : [ {
+          "name" : "clinicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -34516,6 +34741,15 @@
           }
         }
       },
+      "DoctorSeatControllerChoose" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clinicId" ]
+      },
       "NewLead" : {
         "properties" : {
           "phone" : {
@@ -39602,6 +39836,189 @@
         },
         "required" : [ "changed", "checked", "found", "lost" ]
       },
+      "InvoicePhotosDraft" : {
+        "properties" : {
+          "supplierName" : {
+            "type" : "string"
+          },
+          "supplier" : {
+            "$ref" : "#/components/schemas/InvoicePhotosSupplierMatch"
+          },
+          "deliveredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoicePhotosRow"
+            }
+          },
+          "files" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cut" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cut", "files", "pages" ]
+      },
+      "InvoicePhotosMatch" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "exact" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "exact", "id", "quantity" ]
+      },
+      "InvoicePhotosRow" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sumSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "match" : {
+            "$ref" : "#/components/schemas/InvoicePhotosMatch"
+          }
+        }
+      },
+      "InvoicePhotosSupplierMatch" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "InvoiceControllerItem" : {
+        "properties" : {
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "unit" : {
+            "type" : "string",
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MATERIAL", "GOODS" ]
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 1
+          },
+          "costSom" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "quantity" ]
+      },
+      "InvoiceControllerSave" : {
+        "properties" : {
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "deliveredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "supplierId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "supplierName" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceControllerItem"
+            },
+            "maxItems" : 200,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "InvoicePhotosReceived" : {
+        "properties" : {
+          "lines" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "costSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "costSom", "created", "lines" ]
+      },
       "StaffControllerAddRequest" : {
         "properties" : {
           "fullName" : {
@@ -42494,6 +42911,43 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "DoctorSeatControllerLink" : {
+        "properties" : {
+          "link" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "link" ]
+      },
+      "DoctorSeatControllerPreviewView" : {
+        "properties" : {
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicName", "doctorName" ]
+      },
+      "DoctorSeatControllerPlaceView" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "home" : {
+            "type" : "boolean"
+          },
+          "current" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "clinicId", "clinicName", "current", "home" ]
       },
       "AccountDeletionControllerRequest" : {
         "properties" : {
@@ -50610,7 +51064,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "PRICE_LIST", "VOICE_TEXT", "SUPPORT", "OTHER" ]
+            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "PRICE_LIST", "INVOICE", "VOICE_TEXT", "SUPPORT", "OTHER" ]
           },
           "label" : {
             "type" : "string"
@@ -53327,6 +53781,90 @@
           }
         },
         "required" : [ "clinicSom", "earnedSom", "expensesSom", "labSom", "lossesSom", "materialsSom", "rentSom", "rentTwice", "revenueSom", "selfEmployed", "sharedExpensesSom", "unpricedMaterials" ]
+      },
+      "DoctorSeatControllerClinicsView" : {
+        "properties" : {
+          "clinics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DoctorSeatControllerPlaceView"
+            }
+          },
+          "canJoin" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "canJoin", "clinics" ]
+      },
+      "MyClinicsAgendaClinic" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicId", "clinicName" ]
+      },
+      "MyClinicsAgendaItem" : {
+        "properties" : {
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "end" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "overlap" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "appointmentId", "clinicId", "clinicName", "end", "overlap", "patientName", "start", "status" ]
+      },
+      "MyClinicsAgendaView" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyClinicsAgendaClinic"
+            }
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyClinicsAgendaItem"
+            }
+          }
+        },
+        "required" : [ "clinics", "days", "from", "items" ]
       },
       "AccountDeletionPreview" : {
         "properties" : {

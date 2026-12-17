@@ -6,7 +6,8 @@ import { contactPhone } from '../lib/guardian'
 import { PatientHistory } from './PatientHistory'
 import { useEffect, useRef, useState } from 'react'
 import { TaskDialog } from '../tasks/TaskDialog'
-import { LabOrderDialog } from '../lab/LabOrderDialog'
+import { AppointmentLabOrder } from '../lab/AppointmentLabOrder'
+import { DocumentPack } from '../print/DocumentPack'
 import { AppointmentLab } from '../lab/AppointmentLab'
 import { VisitPrescriptions } from './VisitPrescriptions'
 
@@ -178,6 +179,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const [taskOpen, setTaskOpen] = useState(false)
   // «＋ Заказ в лабораторию» с пациентом и врачом этого приёма
   const [labOpen, setLabOpen] = useState(false)
+  // «⋯ → Документы пациенту»: договор, план, акт, квитанция, рекомендации этого приёма — одним PDF (2026-12-17)
+  const [docsOpen, setDocsOpen] = useState(false)
   const active = a.status === 'REQUESTED' || a.status === 'SCHEDULED'
   const rare = ([
     // Пришёл или в кресле — предоплату не просят, лист ожидания не нужен
@@ -647,7 +650,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const cardMenu = [
     a.patient.id ? { label: 'Новая задача', hint: 'позвонить, напомнить', icon: 'task' as const, onSelect: () => setTaskOpen(true) } : null,
     // Регистратуре на чужом приёме лаборатория не нужна (её заказывает врач)
-    a.patient.id && canEdit && !desk ? { label: 'Заказ в лабораторию', hint: 'работа технику', icon: 'lab' as const, onSelect: () => setLabOpen(true) } : null,
+    a.patient.id && canEdit && !desk ? { label: 'Заказ в лабораторию', hint: 'наряд по зубам приёма', icon: 'lab' as const, onSelect: () => setLabOpen(true) } : null,
+    a.patient.id ? { label: 'Документы пациенту', hint: 'договор, план, акт — одним PDF', icon: 'contract' as const, onSelect: () => setDocsOpen(true) } : null,
     a.patient && a.status !== 'CANCELLED' ? { label: 'Показать пациенту', hint: 'презентация по услуге', icon: 'show' as const, onSelect: () => setLesson(true) } : null,
     canEdit && a.status !== 'CANCELLED' && !a.comment && editing !== 'comment'
       ? { label: 'Комментарий к записи', hint: '«боится уколов», «придёт с мамой»', icon: 'memo' as const, group: more,
@@ -863,9 +867,12 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {taskOpen && a.patient.id ? (
         <TaskDialog patient={{ id: a.patient.id, fullName: a.patient.fullName }} appointmentId={a.id} onClose={() => setTaskOpen(false)} />
       ) : null}
+      {docsOpen && a.patient.id ? (
+        <DocumentPack patientId={a.patient.id} appointmentId={a.status === 'DONE' ? a.id : undefined} phone={contactPhone(a.patient)}
+          onClose={() => setDocsOpen(false)} />
+      ) : null}
       {labOpen && a.patient.id ? (
-        <LabOrderDialog me={me} preset={{ patient: { id: a.patient.id, fullName: a.patient.fullName }, doctorId: a.doctorId, appointment: { id: a.id, startAt: a.startAt, status: a.status } }}
-          onClose={() => setLabOpen(false)} />
+        <AppointmentLabOrder me={me} appointment={a} onClose={() => setLabOpen(false)} />
       ) : null}
       {/* Телефон: следующий шаг и «⋯» — внизу карточки, всегда под пальцем (над безопасной зоной iPhone) */}
       {/* Главной кнопки нет — нижней панели тоже нет (2026-11-23, владелец: «снизу пустота» — одна «⋯» на всю ширину):

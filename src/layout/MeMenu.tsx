@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 import { logout, type Schemas } from '../api/client'
@@ -13,6 +13,8 @@ import { useTipsOff, useTipsState } from '../tips/state'
 import { useSwipeDown } from './useSwipeDown'
 import { Icon } from './Icon'
 import { initials, roleAndClinic, useWhoAmI } from './me'
+import { switchClinic, useMyClinics } from './myClinics'
+import '../settings/clinics.css'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -115,6 +117,8 @@ const ME_ICON: Record<string, ReactNode> = {
   appearance: <MiniIcon d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.2-4-7.6-9-7.6zM7.5 12.5h.01M9.5 8h.01M14.5 8h.01" />,
   notifications: <MiniIcon d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
   calendar: <MiniIcon d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4" />,
+  // Здания — «Мои клиники»
+  clinics: <MiniIcon d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3" />,
   install: <MiniIcon d="M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2" />,
   logout: <MiniIcon d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10" />,
   chat: <Icon name="help" />,
@@ -145,6 +149,7 @@ function MiniIcon({ d }: { d: string }) {
 export function MeMenuItems({ me, onPick }: { me: Me; onPick: () => void }) {
   return (
     <>
+      <ClinicSwitch me={me} onPick={onPick} />
       {ME_ITEMS.filter((i) => !i.hidden && i.show(me)).map((i) => (
         <Item key={i.key} icon={ME_ICON[i.key]} tone={i.key} title={i.title} onClick={() => { onPick(); openMine('me', i.key) }} />
       ))}
@@ -155,6 +160,31 @@ export function MeMenuItems({ me, onPick }: { me: Me; onPick: () => void }) {
         </>
       )}
     </>
+  )
+}
+
+/**
+ * Переключатель клиник (ADR 0017 бэкенда) — первым в меню «Я», только у врача, который работает в нескольких клиниках
+ * Tish одним входом. Нажатие — переход и загрузка приложения заново в выбранной клинике.
+ */
+export function ClinicSwitch({ me, onPick }: { me: Me; onPick: () => void }) {
+  const clinics = useMyClinics(me).data?.clinics ?? []
+  const [error, setError] = useState('')
+  if (clinics.length < 2) return null
+  return (
+    <div className="clinic-switch" role="group" aria-label="Мои клиники">
+      {clinics.map((c, i) => (
+        <Item key={c.clinicId} icon={<span className="clinic-dot" data-tone={i % 4} />} tone="clinics" title={c.clinicName}
+          hint={c.current ? 'Вы здесь' : 'Перейти в эту клинику'}
+          onClick={() => {
+            if (c.current) return onPick()
+            setError('')
+            switchClinic(c.clinicId).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Не получилось перейти'))
+          }} />
+      ))}
+      {error && <p className="error" role="alert">{error}</p>}
+      <hr className="menu-sep" />
+    </div>
   )
 }
 
@@ -227,6 +257,7 @@ export function MineList({ me, page }: { me: Me; page: 'me' | 'help' }) {
         </span>
         <span className="menu-chev" aria-hidden="true">›</span>
       </button>
+      <ClinicSwitch me={me} onPick={noop} />
       <div className="mine-rows mine-card">
         {items.map((i) => (
           <Item key={i.key} icon={ME_ICON[i.key]} tone={i.key} title={i.title} hint={MINE_HINT[i.key] ?? i.hint} chevron
@@ -254,6 +285,7 @@ const MINE_HINT: Record<string, string> = {
   notifications: 'Telegram и уведомления приложения',
   calendar: 'Приёмы в Google или Apple Календаре',
   install: 'Значок Tish на экране телефона',
+  clinics: 'Несколько клиник одним входом',
 }
 
 function noop() {}

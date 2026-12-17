@@ -7,6 +7,7 @@ import { SpendingBlock } from './Spending'
 import { PurchaseTab } from './purchase/PurchaseTab'
 import { NewSupplyPanel, SupplyPanel } from './SupplyPanel'
 import { DeliverySheet, type StockScope } from './DeliverySheet'
+import { InvoicePanel } from './InvoicePanel'
 import { isAssistant, seesOwnPurchases } from '../lib/roles'
 import { HeadSlotProvider, PageHead } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
@@ -27,7 +28,7 @@ import { kindOf, markup, type SupplyKind } from './kind'
 type Me = Schemas['BookingViewsMe']
 type Supply = Schemas['SupplyView']
 
-type Side = { kind: 'supply'; id: number } | { kind: 'new' } | { kind: 'delivery' } | null
+type Side = { kind: 'supply'; id: number } | { kind: 'new' } | { kind: 'delivery' } | { kind: 'invoice' } | null
 
 /**
  * «Склад»: материалы таблицей — что заканчивается, сверху и красным; карточка справа: списать,
@@ -213,6 +214,11 @@ export function StockPage({ me, initialSupply }: {
             <button type="button" className="btn" aria-pressed={recount} onClick={() => setRecount(!recount)}
               title="Посчитать всё на полках и вписать — разница с учётом запишется поправкой «пересчёт»">Пересчитать склад</button>
           )}
+          {/* Приход по накладной — с суммами: ассистенту (денег склада не видит) не показываем, сервер тоже не пустит */}
+          {seesMoney && (
+            <button type="button" className="btn" onClick={() => setSide({ kind: 'invoice' })}
+              title="Сфотографируйте накладную — ИИ выпишет позиции, вы проверите и оформите приход">📷 Приход по накладной</button>
+          )}
           <button type="button" className="btn primary push" onClick={() => setSide({ kind: 'new' })}
             title={goodsTab ? 'Новый товар для продажи пациентам: щётка, паста, ирригатор. Пришла поставка — нажмите на товар → «＋ Пришла поставка»'
               : 'Новая позиция на складе: материал или инструмент, которого ещё нет в списке. Пришла поставка — нажмите на материал в списке → «＋ Пришла поставка»'}>
@@ -291,6 +297,7 @@ export function StockPage({ me, initialSupply }: {
         // Перенесли из склада, который сейчас выбран в фильтре, — показать весь, чтобы карточка осталась
         if ((doctorId != null && s.doctorId !== doctorId) || (owner === 'shared' && s.doctorId != null)) setOwner('')
       }} />}
+      {side?.kind === 'invoice' && <InvoicePanel me={me} supplies={all} doctorId={doctorId} onClose={close} />}
       {side?.kind === 'new' && (
         <NewSupplyPanel me={me} doctorId={doctorId} kind={tab} onClose={close} onCreated={(s) => setSide({ kind: 'supply', id: s.id })} />
       )}

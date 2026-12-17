@@ -19,6 +19,7 @@ import { ToothCorners, ToothFigure, ToothKeyItem, ToothLegendItem } from './Toot
 import { TeethHistory } from './TeethHistory'
 import { useTeethHistory } from './teethHistory'
 import { BigToothPreview } from './BigTooth'
+import { ToothLab } from '../lab/ToothLab'
 import { ToothHistoryButton } from './ToothHistory'
 import { ToothWatch, WatchLine } from './ToothWatch'
 import { useToothWatches } from './toothWatchModel'
@@ -452,6 +453,12 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
           planWork={work.get(open)?.plan}
           onSaved={(fresh) => { client.setQueryData(['teeth', patientId], fresh); setPicked([]) }} onCancel={clear}
           onPlan={() => { onPlan(open); setPicked([]) }} onMore={backToChart} />
+      )}
+      {/* Работа технику по этому зубу — тот же заказ-наряд, что в «Лаборатории» (2026-12-17) */}
+      {open != null && !readOnly && (
+        <p className="row tooth-lab-row">
+          <ToothLab patient={{ id: patientId, fullName: patientName }} number={open} plan={plan} appointment={visit?.appointment} />
+        </p>
       )}
       <p className="hint legend tooth-legend">
         {(Object.keys(TOOTH_STATES) as State[]).filter((k) => k !== 'HEALTHY').map((k) => (

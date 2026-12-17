@@ -164,6 +164,8 @@ export const server = setupServer(
   http.get('*/api/me/telegram', () => HttpResponse.json({ telegram: true, available: true } satisfies Schemas['TelegramChangeControllerMyTelegram'])),
   // Сведения о платформе: по умолчанию пусто
   http.get('*/api/platform-info', () => HttpResponse.json({ accessLog: false, accessNotify: false, accessRequiresGrant: false } satisfies Schemas['PlatformInfoInfo'])),
+  // «Мои клиники» (ADR 0017 бэкенда): по умолчанию врач одной клиники — переключателя нет
+  http.get('*/api/me/clinics', () => HttpResponse.json({ clinics: [{ clinicId: 1, clinicName: 'Улыбка', home: true, current: true }], canJoin: true } satisfies Schemas['DoctorSeatControllerClinicsView'])),
   // Тур при первом входе: по умолчанию уже пройден — не закрывает экраны остальных тестов (тесты тура — tour/tour.test.tsx)
   http.get('*/api/me/tour', () => HttpResponse.json({ seenAt: '2026-11-01T06:00:00Z' } satisfies Schemas['StaffTourTourView'])),
   http.put('*/api/me/tour', () => HttpResponse.json({ seenAt: '2026-11-01T06:00:00Z' } satisfies Schemas['StaffTourTourView'])),

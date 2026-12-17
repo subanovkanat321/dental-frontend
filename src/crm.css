@@ -662,6 +662,11 @@ input.price-photo-name { font: inherit; height: 36px; padding: 0 10px; border: 1
 .price-photo-fields { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .price-photo-fields .catalog-price { grid-column: auto; }
 .price-photo-row .error { grid-column: 1 / -1; }
+/* «Приход по накладной»: те же строки-карточки, что у прайса; пометки строки — во всю ширину, внизу дата и поставщик */
+.invoice-note { grid-column: 1 / -1; }
+input.invoice-unit { width: 72px; font: inherit; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
+.invoice-footer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; margin-top: 12px; }
+.invoice-footer .hint { flex-basis: 100%; margin: 0; }
 /* «Услуги и цены»: подсказка над прайсом и свёрнутое «Ещё в справочнике клиники» (скрытые услуги) */
 .price-lead { margin: 0; font-weight: 600; }
 .clinic-catalog { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--separator); }

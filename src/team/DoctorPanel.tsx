@@ -14,7 +14,7 @@ import { DoctorServices } from './DoctorServices'
 import { InviteLink } from './InviteLink'
 import { MyWhatsApp } from './MyWhatsApp'
 import { DoctorPhone, StaffPhone, type Doctor } from './PhoneParts'
-import { isPhoneLogin } from './texts'
+import { isPhoneLogin, isSeatLogin } from './texts'
 import { ChangeTelegram } from './TelegramChange'
 import { RolesEditor } from './RolesEditor'
 import { choiceOf, ROLE_CHOICES } from './staffRoles'
@@ -210,7 +210,7 @@ function OwnAccess({ doctor: d, linked, inline }: { doctor: Doctor; linked: bool
   return (
     <>
       {/* У не-руководителя DoctorView без telegramId — есть только признак «вошёл» */}
-      {linked && <p className="tone-ok">{d.telegramId == null ? '✓ Вход подключён' : byPhone ? '✓ Вы входите по номеру (без Telegram)' : '✓ Ваш Telegram подключён'}</p>}
+      {linked && <p className="tone-ok">{d.telegramId == null ? '✓ Вход подключён' : isSeatLogin(d.telegramId) ? '✓ Вы входите своим входом Tish — клиники: «Я» → «Мои клиники»' : byPhone ? '✓ Вы входите по номеру (без Telegram)' : '✓ Ваш Telegram подключён'}</p>}
       <p className="hint">{inline
         ? 'Номер — в разделе «Телефон», пароль (только для входа без Telegram) — в «Логин и пароль».'
         : 'Телефон и пароль — в «Моём профиле» (нажать на себя внизу меню).'}
@@ -230,6 +230,7 @@ function ActiveSwitch({ doctor: d, admin }: { doctor: Doctor; admin: boolean }) 
 function AccessAdmin({ doctor: d, inline, onDone }: { doctor: Doctor; inline: boolean; onDone: () => void }) {
   const [invite, setInvite] = useState<string | null>(null)
   const byPhone = isPhoneLogin(d.telegramId)
+  const seat = isSeatLogin(d.telegramId)
   const linked = d.telegramId != null
   const makeInvite = useMutation<Schemas['DoctorInvitesInvite'], ApiError>({
     mutationFn: () => unwrap(api.POST('/api/doctors/{id}/invite', { params: { path: { id: d.id } } })),
@@ -237,8 +238,11 @@ function AccessAdmin({ doctor: d, inline, onDone }: { doctor: Doctor; inline: bo
   })
   return (
     <>
-      <p className={linked ? 'tone-ok' : 'tone-wait'}>{byPhone ? '✓ Входит по номеру (без Telegram)' : linked ? '✓ Telegram подключён' : 'Ждём входа'}{' '}
-        <HelpHint title="Вход врача">{byPhone
+      <p className={linked ? 'tone-ok' : 'tone-wait'}>{seat ? '✓ Входит своим входом Tish (работает и в другой клинике)'
+        : byPhone ? '✓ Входит по номеру (без Telegram)' : linked ? '✓ Telegram подключён' : 'Ждём входа'}{' '}
+        <HelpHint title="Вход врача">{seat
+          ? 'Врач работает в нескольких клиниках Tish одним входом. Номер, пароль и Telegram он меняет сам. В вашей клинике он видит только ваших пациентов, как любой ваш врач. Убрать его — роль «Врач скрыт».'
+          : byPhone
           ? 'Появился Telegram — пришлите ссылку: после «Начать» в боте врач будет входить через Telegram.'
           : linked
             ? 'Врач завёл новый Telegram для работы — «Сменить Telegram» ниже: вход переедет со всеми пациентами и данными.'
@@ -248,9 +252,9 @@ function AccessAdmin({ doctor: d, inline, onDone }: { doctor: Doctor; inline: bo
         : <button type="button" className="btn" disabled={makeInvite.isPending} onClick={() => makeInvite.mutate()}>
           {linked ? 'Новая ссылка-приглашение' : 'Пригласить по ссылке'}</button>}
       {makeInvite.error && <p className="error">{makeInvite.error.message}</p>}
-      {linked && !byPhone && <ChangeTelegram telegramId={d.telegramId!} name={d.fullName ?? ''} phone={d.phone} />}
-      <DoctorPhone doctor={d} onDone={onDone} />
-      {linked && !inline && <StaffPhone telegramId={d.telegramId!} phone={d.phone} phoneOnly={d.phoneOnly} name={d.fullName} />}
+      {linked && !byPhone && !seat && <ChangeTelegram telegramId={d.telegramId!} name={d.fullName ?? ''} phone={d.phone} />}
+      {!seat && <DoctorPhone doctor={d} onDone={onDone} />}
+      {linked && !inline && !seat && <StaffPhone telegramId={d.telegramId!} phone={d.phone} phoneOnly={d.phoneOnly} name={d.fullName} />}
 
     </>
   )

@@ -1,0 +1,29 @@
+/* «Мои клиники» (ClinicsPage, ADR 0017 бэкенда): список клиник, сводка приёмов во всех клиниках, подключение по ссылке.
+   Цвет клиники — метка (точка и чип) из цветов статусов (DESIGN.md → Colors), не заливка строки. */
+.my-clinics { display: grid; gap: 16px; }
+.my-clinics h2 { margin: 0; font-size: 1rem; }
+.my-clinics-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.my-clinics-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); }
+.my-clinics-list li.current { box-shadow: inset 0 0 0 2px var(--accent); }
+.my-clinic-text { display: grid; flex: 1 1 160px; min-width: 0; }
+.my-clinic-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-clinic-now { font-size: 0.875rem; font-weight: 600; color: var(--accent-ink); }
+.danger-text { color: var(--bad-ink); }
+.clinic-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--clinic-tone); }
+.clinic-chip { font-size: 0.8125rem; padding: 2px 8px; border-radius: 999px; color: var(--text); background: color-mix(in srgb, var(--clinic-tone) 18%, var(--card)); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+:is(.clinic-dot, .clinic-chip)[data-tone="0"] { --clinic-tone: var(--series-1); }
+:is(.clinic-dot, .clinic-chip)[data-tone="1"] { --clinic-tone: var(--series-2); }
+:is(.clinic-dot, .clinic-chip)[data-tone="2"] { --clinic-tone: var(--series-3); }
+:is(.clinic-dot, .clinic-chip)[data-tone="3"] { --clinic-tone: var(--series-4); }
+.my-agenda-day { display: grid; gap: 6px; }
+.my-agenda-day h3 { margin: 6px 0 0; font-size: 0.9375rem; color: var(--hint); }
+.my-agenda-day ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.my-agenda-day li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border-radius: var(--r-md); background: var(--sunken); }
+.my-agenda-day li.overlap { box-shadow: inset 3px 0 0 var(--wait-ink); background: var(--wait-bg); }
+.my-agenda-time { font-variant-numeric: tabular-nums; font-weight: 600; }
+.my-agenda-who { flex: 1 1 140px; min-width: 0; }
+.my-agenda-overlap { flex-basis: 100%; font-size: 0.8125rem; color: var(--wait-ink); }
+.my-clinics-warn { margin: 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--text); }
+.my-clinics-offer { display: grid; gap: 8px; padding: 12px; border-radius: var(--r-md); background: var(--sunken); }
+.my-clinics-offer p { margin: 0; line-height: 1.5; }
+.my-clinics-link { flex: 1 1 220px; min-width: 0; }
