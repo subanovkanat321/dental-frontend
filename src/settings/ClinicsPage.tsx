@@ -116,7 +116,7 @@ function Agenda({ places }: { places: Place[] }) {
   )
 }
 
-const STATUS: Record<string, string> = { DONE: 'принят', NO_SHOW: 'не пришёл' }
+const STATUS: Record<string, string> = { DONE: 'принят', NO_SHOW: 'неявка' }
 
 function AgendaRow({ item: i, tone }: { item: Item; tone: number }) {
   return (

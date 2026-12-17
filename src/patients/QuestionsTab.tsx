@@ -46,25 +46,15 @@ function aiActionText(q: Question): string | null {
 }
 
 /**
- * Пометка ИИ-администратора бота: «🤖 Ответил ИИ» — ответил сам; «Передано сотрудникам» — ИИ передал
- * вопрос (или пациент попросил человека) и вопрос ждёт сотрудника. null — ИИ не участвовал.
+ * Кто ответил — коротко для строки «Отвеченных»: «ответил ИИ», «ИИ записал», «автоответ» или «ответил сотрудник»
+ * (в том числе после передачи от ИИ) — подробности в вопросе справа.
  */
-function aiMark(q: Question): string | null {
-  const action = aiActionText(q)
-  if (action) return action
-  if (q.aiOutcome === 'ANSWERED') return '🤖 Ответил ИИ'
-  if (q.aiOutcome === 'TEMPLATE') return '🤖 Автоответ по шаблону'
-  if (q.aiOutcome === 'ESCALATED' || q.aiOutcome === 'HANDOFF') return 'Передано сотрудникам'
-  return null
-}
-
-/** Коротко для строки списка: «ответил ИИ», «ИИ записал» — подробности в вопросе справа. */
-function aiShort(q: Question): string {
+function answeredBy(q: Question): string {
   if (q.aiAction === 'BOOKED') return 'ИИ записал'
   if (q.aiAction === 'RESCHEDULED') return 'ИИ перенёс'
   if (q.aiAction === 'CANCELLED') return 'ИИ отменил'
   if (q.aiOutcome === 'TEMPLATE') return 'автоответ'
-  return q.aiOutcome === 'ANSWERED' ? 'ответил ИИ' : 'передано сотрудникам'
+  return q.aiOutcome === 'ANSWERED' ? 'ответил ИИ' : 'ответил сотрудник'
 }
 
 /**
@@ -131,7 +121,7 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
       {list.isPending && <Loading />}
       {list.error && <p className="error">{list.error.message}</p>}
       {list.isSuccess && list.data.botAi && (
-        <SubHelp title="Вопросы">В боте пациентам сначала отвечает ИИ-помощник — его ответы в «Отвеченных» с пометкой «ответил ИИ».
+        <SubHelp title="Вопросы">В боте пациентам сначала отвечает ИИ-помощник — его ответы в «Отвеченных» с пометкой «ответил ИИ», ответы сотрудников — «ответил сотрудник».
           Медицинский вопрос, жалобу или просьбу позвать человека он передаёт сюда, в «Ждут ответа».</SubHelp>
       )}
       {list.isSuccess && !list.data.questions?.length && (
@@ -146,7 +136,7 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
               meta={<>
                 <span>{shortDate(q.createdAt!, true)}</span>
                 {q.channel === 'WHATSAPP' && <span className="chip calm-flag">{q.waDoctorName ? `WhatsApp · ${q.waDoctorName}` : 'WhatsApp'}</span>}
-                {q.status === 'CLOSED' ? <span>без ответа</span> : done && aiMark(q) ? <span>{aiShort(q)}</span> : null}
+                {q.status === 'CLOSED' ? <span>без ответа</span> : done ? <span>{answeredBy(q)}</span> : null}
               </>} />
           ))}
         </ul>
@@ -332,7 +322,7 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
           )}
           {q.status === 'ANSWERED' && q.aiOutcome !== 'ANSWERED' && q.aiOutcome !== 'TEMPLATE' && (
             <section aria-label="Ответ">
-              <h3>Ответ · {shortDate(q.answeredAt!, true)}</h3>
+              <h3>👤 Ответил сотрудник · {shortDate(q.answeredAt!, true)}</h3>
               <p className="question-text">{q.answer}</p>
             </section>
           )}

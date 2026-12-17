@@ -483,7 +483,7 @@ export function About() {
       </main>
 
       <footer className="about-footer">
-        <a href="/">tish.kg</a> · <a href="/tour">Тур по Tish</a> · <a href="/">Записаться к стоматологу</a> · <a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/terms">Условия</a> · © {year} Tish
+        <a href="/">tish.kg</a> · <a href="/tour">Тур по Tish</a> · <a href="/compare">Сравнение программ</a> · <a href="/">Записаться к стоматологу</a> · <a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/terms">Условия</a> · © {year} Tish
         <br /><span className="legal-entity">{legalLine()}</span>
       </footer>
 
