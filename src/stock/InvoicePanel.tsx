@@ -9,6 +9,7 @@ import { somText, todayIn } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { kindOf } from './kind'
 import { useRefreshPurchases, useSuppliers } from './purchase/api'
+import { OwnerPick } from './OwnerPick'
 import { useStockRefresh } from './supplyMove'
 
 type Me = Schemas['BookingViewsMe']
@@ -159,12 +160,9 @@ export function InvoicePanel({ me, supplies, doctorId, onClose }: {
       ) : rows == null ? (
         <section className="price-photo-pick">
           {choosesDoctor && doctors.length > 0 && (
-            <label className="field"><span>Чей склад</span>
-              <Select value={owner} disabled={read.isPending} onChange={(e) => setOwner(e.target.value)}>
-                <option value="">Общий</option>
-                {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
-              </Select>
-            </label>
+            <div className="field"><span>Чей склад</span>
+              <OwnerPick me={me} doctors={doctors} value={owner} onChange={setOwner} readOnly={read.isPending} />
+            </div>
           )}
           <label className="btn primary price-photo-file">
             {read.isPending ? 'ИИ читает накладную…' : '📷 Выбрать фото или PDF'}

@@ -9,4 +9,19 @@ export function giftFrom(comment?: string | null): string | null {
   return comment.slice(GIFT_PREFIX.length).replace(/^\s*от\s+/, '').trim()
 }
 
-export type Gift = { amountSom: number; to: string; from: string; date: string }
+/**
+ * Лист сертификата. code и until — у сертификата «на предъявителя» (V465, «Касса» → «Сертификаты»): код с листа вводят
+ * при погашении; у аванса-подарка (первый этап) их нет.
+ */
+export type Gift = { amountSom: number; to: string; from: string; date: string; code?: string; until?: string }
+
+/** «KM7P4XQA» → «KM7P-4XQA»: на листе и в списке — двумя четвёрками, читать вслух легче. */
+export function codeText(code: string): string {
+  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code
+}
+
+/** '2027-12-17' → «17.12.2027». */
+export function dateText(date: string): string {
+  const [y, m, d] = date.split('-')
+  return `${d}.${m}.${y}`
+}

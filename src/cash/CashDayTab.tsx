@@ -200,7 +200,7 @@ export function CashDayTab({ me }: { me: Me }) {
                 {d.refunds!.map((r) => (
                   <li key={`${r.kind}-${r.id}`}>
                     <span className="when num">{r.at ? timeOf(r.at) : ''}</span>
-                    <span className="what">{r.patient} · {r.kind === 'VISIT' ? 'за приём' : 'аванс'} · {r.reason}{r.method !== 'CASH' ? <span className="hint"> · {METHOD_TEXT[r.method ?? ''] ?? r.method}, не из ящика</span> : null}
+                    <span className="what">{r.patient} · {r.kind === 'VISIT' ? 'за приём' : r.kind === 'GIFT' ? 'отмена сертификата' : 'аванс'} · {r.reason}{r.method !== 'CASH' ? <span className="hint"> · {METHOD_TEXT[r.method ?? ''] ?? r.method}, не из ящика</span> : null}
                       {r.by ? <span className="hint"> · {r.by}</span> : null}</span>
                     <span className="sum num tone-bad">−{somText(r.amountSom)}</span>
                   </li>

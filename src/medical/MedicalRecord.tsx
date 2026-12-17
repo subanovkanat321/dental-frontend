@@ -262,8 +262,10 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   // Прайс пустой (новая клиника) — показываем: не знаем, что она делает
   const offers = (group: Schemas['ServiceTypeView']['group'], re: RegExp) => services.data != null
     && (services.data.length === 0 || services.data.some((x) => x.active && (x.group === group || re.test(x.name))))
-  const showArch = archHint != null || Boolean(prostheses.data?.length) || offers('IMPLANTS', ARCH_SERVICE)
-  const offersOrtho = offers('ORTHODONTICS', ORTHO_SERVICE)
+  // В приёме — только по делу (владелец 2026-12-17: «услуга удаление зуба, а показывает импланты и брекеты — зачем?»):
+  // услуга приёма про протез/брекеты или у пациента уже есть записи; «клиника это делает» — довод только в медкарте
+  const showArch = archHint != null || Boolean(prostheses.data?.length) || (!visit && offers('IMPLANTS', ARCH_SERVICE))
+  const offersOrtho = !visit && offers('ORTHODONTICS', ORTHO_SERVICE)
   // Отмеченные зубы списком — заметки видно сразу, без нажатия на каждый (на телефоне подсказки нет)
   const marked = (teeth ?? []).filter((t) => t.state !== 'HEALTHY' || t.note || (t.endo && t.endo !== 'NONE') || t.canals?.length).sort((x, y) => x.number - y.number)
   const counts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.state!]: (acc[t.state!] ?? 0) + 1 }), {})

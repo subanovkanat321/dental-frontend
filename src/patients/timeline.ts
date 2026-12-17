@@ -66,6 +66,7 @@ export const TIMELINE_ICON: Record<TimelineKind, string> = {
   ADVANCE_IN: '💰',
   ADVANCE_REFUND: '↩️',
   ADVANCE_TRANSFER: '🔁',
+  ADVANCE_GIFT: '🎁',
   OPENING_DEBT: '🧾',
   OPENING_DEBT_PAID: '🧾',
   DEBT_REMINDED: '🧾',
@@ -122,6 +123,7 @@ export function timelineText(i: TimelineItem): string {
     case 'DEPOSIT': return `Предоплата ${somText(i.amountSom ?? 0)}${i.detail && METHOD[i.detail] ? ` · ${METHOD[i.detail]}` : ''}`
     case 'ADVANCE_IN': return `Внесли аванс ${somText(i.amountSom ?? 0)}`
     case 'ADVANCE_REFUND': return `Вернули аванс ${somText(i.amountSom ?? 0)}`
+    case 'ADVANCE_GIFT': return `Погасили подарочный сертификат: +${somText(i.amountSom ?? 0)} в аванс`
     case 'ADVANCE_TRANSFER': return `Аванс в семье: ${(i.amountSom ?? 0) > 0 ? '+' : '−'}${somText(Math.abs(i.amountSom ?? 0))}`
     case 'OPENING_DEBT': return `Долг до Tish ${somText(i.amountSom ?? 0)}`
     case 'OPENING_DEBT_PAID': return `Оплатил долг до Tish ${somText(i.amountSom ?? 0)}`
