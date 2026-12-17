@@ -358,3 +358,36 @@ test('без ИИ кнопок перевода нет', async () => {
   await within(panel).findByText(/Сколько стоит чистка/)
   expect(within(panel).queryByRole('button', { name: /Перевести/ })).not.toBeInTheDocument()
 })
+
+test('«✍️ Мой стиль ответов» — у врача: описание сохраняется, видно, сколько черновиков отправлено без правок', async () => {
+  backend({ ai: true })
+  const saved: unknown[] = []
+  server.use(
+    http.get('*/api/patient-questions/style', () => HttpResponse.json({ about: '', examples: 3, drafts: 10, kept: 8 } satisfies Schemas['ReplyStylesView'])),
+    http.put('*/api/patient-questions/style', async ({ request }) => {
+      const body = (await request.json()) as Schemas['QuestionControllerStyleRequest']
+      saved.push(body)
+      return HttpResponse.json({ about: body.about ?? '', examples: 3, drafts: 10, kept: 8 } satisfies Schemas['ReplyStylesView'])
+    }),
+  )
+  window.location.hash = '/patients'
+  renderApp()
+  await userEvent.click(await findSub('Вопросы: 2 без ответа'))
+  const box = (await screen.findByText(/✍️ Мой стиль ответов/)).closest('details')!
+  await userEvent.click(within(box).getByText(/✍️ Мой стиль ответов/))
+  expect(box).toHaveTextContent('Из последних 10 черновиков в вашем стиле без правок отправлено 8.')
+  await userEvent.type(within(box).getByLabelText('Как вы общаетесь с пациентами'), 'Пишу на «вы», коротко')
+  await userEvent.click(within(box).getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(saved).toEqual([{ about: 'Пишу на «вы», коротко' }]))
+  expect(await within(box).findByRole('status')).toHaveTextContent('Сохранено')
+})
+
+test('не врачу (регистратура) «Мой стиль ответов» не показываем', async () => {
+  backend({ ai: true })
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, doctorId: undefined, reception: true, admin: false })))
+  window.location.hash = '/patients'
+  renderApp()
+  await userEvent.click(await findSub('Вопросы: 2 без ответа'))
+  await screen.findByRole('list', { name: 'Вопросы пациентов' })
+  expect(screen.queryByText(/Мой стиль ответов/)).not.toBeInTheDocument()
+})

@@ -3,6 +3,7 @@ import { ask } from '../lib/confirm'
 import { useEffect, useState } from 'react'
 
 import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
+import { useMe } from '../api/me'
 import { haptic, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { formatPhone, shortDate } from '../lib/time'
@@ -125,6 +126,7 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
         </div>
       </HeadTools>
       <WeekLine onOpen={onOpen} />
+      <ReplyStyleBox />
       {list.isPending && <Loading />}
       {list.error && <p className="error">{list.error.message}</p>}
       {list.isSuccess && list.data.botAi && (
@@ -152,6 +154,51 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
   )
 }
 
+/**
+ * «✍️ Мой стиль ответов» (V456) — только врачу: как он общается с пациентами. По этому и его прошлым ответам «✨ Черновик»
+ * пишется его словами; отправляет он сам. Внизу — сколько черновиков он отправил без правок: когда почти все, можно думать
+ * о том, чтобы ИИ отвечал сам (этап 2).
+ */
+function ReplyStyleBox() {
+  const me = useMe().data
+  const doctor = me?.doctorId != null
+  const qc = useQueryClient()
+  const style = useQuery({
+    queryKey: ['reply-style'],
+    queryFn: () => unwrap(api.GET('/api/patient-questions/style')),
+    enabled: doctor,
+  })
+  const [about, setAbout] = useState<string | null>(null)
+  const save = useMutation<Schemas['ReplyStylesView'], ApiError, string>({
+    mutationFn: (text) => unwrap(api.PUT('/api/patient-questions/style', { body: { about: text } })),
+    onSuccess: (v) => { qc.setQueryData(['reply-style'], v); setAbout(null) },
+  })
+  if (!doctor || !style.data) return null
+  const v = style.data
+  const value = about ?? v.about ?? ''
+  return (
+    <details className="card-block reply-style">
+      <summary>✍️ Мой стиль ответов{v.about ? '' : ' — расскажите, как вы общаетесь'}</summary>
+      <p className="hint small">«✨ Черновик ответа» пишется вашими словами: по этому описанию и вашим прошлым ответам
+        ({v.examples} из последних). Отправляете всегда вы; внизу ответа пациент увидит «🤖 Ответ подготовлен ИИ, проверил врач».
+        Диагнозы и лекарства ИИ не советует — даже вашим голосом.</p>
+      <textarea aria-label="Как вы общаетесь с пациентами" rows={3} maxLength={1000} value={value}
+        placeholder="Например: пишу на «вы», коротко и тепло, всегда говорю, что будет дальше, в конце — «Жду вас!»"
+        onChange={(e) => setAbout(e.target.value)} />
+      <div className="row">
+        <button type="button" className="btn" disabled={about == null || save.isPending} onClick={() => save.mutate(value)}>
+          {save.isPending ? <><Spinner />Сохраняем…</> : 'Сохранить'}</button>
+        {save.isSuccess && about == null && <span className="hint small" role="status">Сохранено</span>}
+      </div>
+      {save.error && <p className="error" role="alert">{errorText(save.error)}</p>}
+      {v.drafts > 0 && (
+        <p className="hint small">Из последних {v.drafts} {plural(v.drafts, 'черновика', 'черновиков', 'черновиков')} в вашем стиле
+          без правок отправлено {v.kept}.</p>
+      )}
+    </details>
+  )
+}
+
 /** Вопрос из WhatsApp, а окно 24 ч закрыто: из Tish не отправить — только вручную (wa.me). */
 function manualWhatsApp(q: Question): boolean {
   return q.channel === 'WHATSAPP' && !q.waWindowOpen
@@ -175,6 +222,7 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
   onOpenPatient: (patientId: number) => void
 }) {
   const close = useClose(onClose)
+  const me = useMe().data
   const client = useQueryClient()
   const question = useQuery({
     queryKey: ['patient-questions', 'one', questionId],
@@ -292,7 +340,8 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
                 {draft.isPending ? <><Spinner />Пишем черновик…</> : !ai ? '📝 Черновик по шаблону' : drafted ? '✨ Другой черновик' : '✨ Черновик ответа'}</button>
               {drafted && <p className="hint small">{drafted.template
                 ? '📝 Составлено по шаблону из данных клиники — проверьте и допишите перед отправкой.'
-                : '✨ Черновик написал ИИ — проверьте и поправьте перед отправкой.'}</p>}
+                : '✨ Черновик написал ИИ — проверьте и поправьте перед отправкой.'}{!drafted.template && me?.doctorId != null
+                  ? ' Он в вашем стиле, а строку «🤖 Ответ подготовлен ИИ…» пациент увидит.' : ''}</p>}
               {/* Поле и подсказка — своим блоком: в карточке на весь экран iPhone (сетка фиксированной высоты, клавиатура
                   открыта) поле сжималось в одну строку, а подсказка наезжала на него (2026-11-23) */}
               <div className="question-reply">

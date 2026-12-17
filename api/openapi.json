@@ -3801,6 +3801,50 @@
         }
       }
     },
+    "/api/patient-questions/style" : {
+      "get" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "style",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReplyStylesView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "saveStyle",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionControllerStyleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReplyStylesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-groups/{id}" : {
       "put" : {
         "tags" : [ "segment-controller" ],
@@ -33577,6 +33621,33 @@
           }
         },
         "required" : [ "active", "id", "patients", "position" ]
+      },
+      "QuestionControllerStyleRequest" : {
+        "properties" : {
+          "about" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ReplyStylesView" : {
+        "properties" : {
+          "about" : {
+            "type" : "string"
+          },
+          "examples" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "drafts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kept" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "drafts", "examples", "kept" ]
       },
       "SegmentFilter" : {
         "properties" : {
