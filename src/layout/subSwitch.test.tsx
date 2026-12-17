@@ -128,7 +128,7 @@ test('телефон: страница раздела — по правам ро
 
 // 2026-12-09: «Перезвонить» — в «Задачах», «Запросы» — в «Вопросах», «До и после» — в «Клинике»
 const ORDER = ['Все', 'Записаны', 'Позвать снова', 'Лист ожидания', 'Дни рождения', 'Без бота', 'Вопросы', 'Задачи', 'Оценки']
-const CASH = ['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц']
+const CASH = ['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Сертификаты', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц']
 
 test('телефон: нажатие на «Касса» внизу — сразу страница раздела; повторное её не закрывает; выбрали пункт — его экран', async () => {
   window.location.hash = '/schedule'
@@ -247,7 +247,7 @@ test('компьютер: Касса — все 10 вкладок; Платфо�
   window.location.hash = '/cash'
   const first = renderApp()
   const row = await tabs('Касса')
-  expect(names(row)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц'])
+  expect(names(row)).toEqual(['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Сертификаты', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц'])
   expect(within(row).getByRole('link', { name: 'Деньги' })).toHaveAttribute('aria-current', 'page')
   // «?» раздела — в конце строки вкладок; иконок во вкладках нет
   expect(within(row).getByRole('button', { name: /^Подсказка:/ })).toBeInTheDocument()
@@ -285,7 +285,7 @@ test('компьютер: вкладки над страницей; открыт
   renderApp()
   const row = await tabs('Касса')
   const order = names(row)
-  expect(order).toHaveLength(9)
+  expect(order).toHaveLength(10)
   expect(screen.queryByRole('note')).not.toBeInTheDocument()
   await userEvent.click(within(row).getByRole('link', { name: 'Приёмы за месяц' }))
   expect(window.location.hash).toBe('#/cash/report')
