@@ -15,11 +15,13 @@
 .t3d-ask { font-weight: 600; color: var(--cs-muted, inherit); }
 .t3d-stage.big-tooth-stage { border-radius: 28px; padding: 16px 16px 18px; min-height: 420px; align-content: start; }
 .t3d-stage.big-tooth-stage::after { border-radius: 28px; }
-.t3d-stage .tooth3d { height: min(48vh, 420px); }
+.t3d-stage :is(.tooth3d, .big-tooth-view) { height: min(48vh, 420px); }
+.t3d-stage .big-tooth-view > .tooth3d { height: auto; }
 @media (max-width: 860px) {
   .t3d-bento { grid-template-columns: 1fr; }
   .t3d-stage.big-tooth-stage { min-height: 360px; }
-  .t3d-stage .tooth3d { height: min(44vh, 360px); }
+  .t3d-stage :is(.tooth3d, .big-tooth-view) { height: min(44vh, 360px); }
+  .t3d-stage .big-tooth-view > .tooth3d { height: auto; }
 }
 @media (prefers-reduced-motion: no-preference) { .t3d-info { animation: t3d-in .35s cubic-bezier(.2, .8, .2, 1) both; } }
 @keyframes t3d-in { from { opacity: 0; transform: translateY(6px); } }

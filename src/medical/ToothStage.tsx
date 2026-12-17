@@ -50,7 +50,7 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
         </div>
       ) : (
         <div className="big-tooth-view">
-        {/* Подпись шага — пузырём прямо над зубом (2026-12-17, владелец: «снизу не видно сразу»); key — заново появляется на каждом шаге */}
+        {/* Подпись шага — пузырём над зубом, своей строкой: поверх сцены закрывала коронку (2026-12-17); key — заново появляется на каждом шаге */}
         {playing && story.at >= 0 && steps[story.at] && (
           <p key={story.at} className="big-tooth-callout" aria-live="polite"><b>{L.of(story.at + 1, steps.length)}</b>{steps[story.at]!.text}</p>
         )}
