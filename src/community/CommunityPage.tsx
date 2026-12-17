@@ -297,7 +297,7 @@ function Composer({ channel, reply, editing, draft, onSent, onCancel }: {
         </p>
       )}
       <div className="community-compose-row">
-        <textarea ref={area} aria-label="Сообщение" placeholder="Сообщение коллегам…" rows={1} maxLength={MAX} value={text}
+        <textarea ref={area} aria-label="Сообщение" placeholder={channel.teamOnly ? 'Новость для всех клиник…' : 'Сообщение коллегам…'} rows={1} maxLength={MAX} value={text}
           onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
         {/* Круглая кнопка со стрелкой, как в мессенджерах: без подписи (подпись — для скринридера) */}
         <button type="submit" className="community-send" disabled={busy || !text.trim()} aria-label={editing ? 'Сохранить' : 'Отправить'}>
@@ -307,7 +307,9 @@ function Composer({ channel, reply, editing, draft, onSent, onCancel }: {
         </button>
       </div>
       {error ? <p className="error" role="alert">{error}</p>
-        : <p className="hint community-rules">Видят все клиники Tish. Без имён, телефонов и снимков пациентов.</p>}
+        : <p className="hint community-rules">{channel.teamOnly
+          ? 'Пишет только команда Tish — увидят все клиники, ответить здесь они не могут.'
+          : 'Видят все клиники Tish. Без имён, телефонов и снимков пациентов.'}</p>}
     </form>
   )
 }

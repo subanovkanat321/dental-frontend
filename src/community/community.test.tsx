@@ -149,5 +149,6 @@ test('«Новости Tish»: команда Tish пишет', async () => {
   server.use(http.get('*/api/community/channels', () => HttpResponse.json([news, ...channels])))
   show()
   const chat = await screen.findByRole('region', { name: 'Канал «Новости Tish»' })
-  expect(await within(chat).findByRole('textbox', { name: 'Сообщение' })).toBeInTheDocument()
+  expect(await within(chat).findByRole('textbox', { name: 'Сообщение' })).toHaveAttribute('placeholder', 'Новость для всех клиник…')
+  expect(chat).toHaveTextContent('увидят все клиники, ответить здесь они не могут')
 })
