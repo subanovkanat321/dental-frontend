@@ -6980,6 +6980,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic/import/price-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic/import/price-photo/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/import/preview": {
         parameters: {
             query?: never;
@@ -18242,6 +18274,57 @@ export interface components {
             /** Format: int32 */
             errorCount: number;
         };
+        PricePhotosDraft: {
+            rows?: components["schemas"]["PricePhotosRow"][];
+            /** Format: int32 */
+            files: number;
+            /** Format: int32 */
+            pages: number;
+            cut: boolean;
+        };
+        PricePhotosMatch: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            /** Format: int32 */
+            priceSom?: number;
+            /** Format: int32 */
+            durationMinutes: number;
+            active: boolean;
+        };
+        PricePhotosRow: {
+            name?: string;
+            /** Format: int32 */
+            priceSom?: number;
+            /** Format: int32 */
+            durationMinutes?: number;
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            match?: components["schemas"]["PricePhotosMatch"];
+        };
+        PricePhotoControllerItem: {
+            name: string;
+            /** Format: int32 */
+            priceSom?: number;
+            /** Format: int32 */
+            durationMinutes?: number;
+            /** @enum {string} */
+            group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            /** Format: int64 */
+            updateId?: number;
+        };
+        PricePhotoControllerSave: {
+            items: components["schemas"]["PricePhotoControllerItem"][];
+        };
+        PricePhotosSaved: {
+            /** Format: int32 */
+            added: number;
+            /** Format: int32 */
+            updated: number;
+            /** Format: int32 */
+            unchanged: number;
+            summary?: string;
+        };
         CashbackScanRequest: {
             token?: string;
         };
@@ -21025,7 +21108,7 @@ export interface components {
         };
         AiUsageStoreKindRow: {
             /** @enum {string} */
-            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "VOICE_TEXT" | "SUPPORT" | "OTHER";
+            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "PRICE_LIST" | "VOICE_TEXT" | "SUPPORT" | "OTHER";
             label?: string;
             /** Format: int64 */
             actions: number;
@@ -37784,6 +37867,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkbookImportReport"];
+                };
+            };
+        };
+    };
+    read_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricePhotosDraft"];
+                };
+            };
+        };
+    };
+    save_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricePhotoControllerSave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricePhotosSaved"];
                 };
             };
         };

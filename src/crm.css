@@ -651,6 +651,17 @@ span.catalog-act { font-size: .85rem; font-weight: 600; white-space: nowrap; }
 .catalog-fields { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .catalog-fields .catalog-price .hint:first-child { min-width: 56px; }
 .catalog-price input[type=number] { width: 110px; font: inherit; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
+/* «Прайс из фото или PDF»: черновик от ИИ — строка карточкой: галочка, название, цена/время/раздел; снятая — бледнее */
+.price-photo-file { justify-self: start; cursor: pointer; }
+.price-photo-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.price-photo-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); }
+.price-photo-row:not(.is-on) { opacity: .6; }
+.price-photo-check { display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.price-photo-name { min-width: 0; overflow-wrap: anywhere; }
+input.price-photo-name { font: inherit; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
+.price-photo-fields { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.price-photo-fields .catalog-price { grid-column: auto; }
+.price-photo-row .error { grid-column: 1 / -1; }
 /* «Услуги и цены»: подсказка над прайсом и свёрнутое «Ещё в справочнике клиники» (скрытые услуги) */
 .price-lead { margin: 0; font-weight: 600; }
 .clinic-catalog { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--separator); }

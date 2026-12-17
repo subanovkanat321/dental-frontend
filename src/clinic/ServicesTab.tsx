@@ -11,6 +11,7 @@ import { somNumber, somText } from '../lib/time'
 import { ServiceMemo } from './MemosTab'
 import { ServiceSupplies } from './ServiceSupplies'
 import { StarterCard, StarterPanel } from './StarterPanel'
+import { PricePhotoPanel } from './PricePhotoPanel'
 import { durationError, groupLabel, groupServices, monthsText, nameMatches, PRICE_UNITS, priceText, recallChoices, SERVICE_GROUPS, type ServiceGroup } from './services'
 import { Select } from '../layout/Select'
 import { EmptyState } from '../layout/EmptyState'
@@ -81,9 +82,10 @@ function useEnableService() {
 /** header — шапка страницы «Клиника» (вкладки): карточка справа — соседняя колонка сетки. */
 export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode; onPanel: (open: boolean) => void }) {
   const list = useQuery({ queryKey: ['service-types'], queryFn: () => unwrap(api.GET('/api/service-types')) })
+  const refresh = useRefreshServices()
   // Пришли из карточки приёма «Настроить материалы услуги» — сразу открыта эта услуга
-  const [opened, setOpenedState] = useState<number | 'new' | 'catalog' | 'starter' | null>(serviceToOpen)
-  const setOpened = useCallback((next: number | 'new' | 'catalog' | 'starter' | null) => {
+  const [opened, setOpenedState] = useState<number | 'new' | 'catalog' | 'starter' | 'photo' | null>(serviceToOpen)
+  const setOpened = useCallback((next: number | 'new' | 'catalog' | 'starter' | 'photo' | null) => {
     setOpenedState(next)
     onPanel(next != null)
   }, [onPanel])
@@ -147,6 +149,7 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
             <span className="actions">
               <button type="button" className="btn primary" onClick={() => setOpened('catalog')}>＋ Добавить услугу из справочника</button>
               <button type="button" className="btn" onClick={() => setOpened('new')}>＋ Своя услуга</button>
+              <button type="button" className="btn" onClick={() => setOpened('photo')}>📷 Загрузить прайс (фото или PDF)</button>
             </span>
           )}
         </div>
@@ -218,6 +221,7 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
       {openedService && <ServicePanel key={openedService.id} me={me} service={openedService} onClose={close} />}
       {opened === 'catalog' && <CatalogPanel onClose={close} audience={me.audience} />}
       {opened === 'starter' && <StarterPanel admin={Boolean(me.admin)} onClose={close} />}
+      {opened === 'photo' && <PricePhotoPanel onClose={close} onSaved={refresh} />}
     </>
   )
 }
