@@ -2,6 +2,7 @@ import * as THREE from 'three'
 
 import { cropCrown, realToothFrame, realToothGeometry, taperedTube } from '../atlas/engine/realParts'
 import { xray } from '../atlas/engine/materials'
+import { whiteTooth } from '../atlas/engine/whiteTooth'
 import { loadRealJaw, realTooth, type RealMesh } from '../atlas/geometry/realJaw'
 import { TOOTH3D_COLORS, type StoryStep } from '../medical/bigToothText'
 import type { Surface, ToothEndo, ToothState } from '../medical/toothStates'
@@ -186,19 +187,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   else {
     // Белый зуб: над десной (y > 0) — плотная белая эмаль, ниже — светлый полупрозрачный корень; края плотнее, как у
     // «рентгена», — внутри видно нерв и каналы
-    glass.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vToothY;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvToothY = position.y;')
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vToothY;')
-        .replace('#include <opaque_fragment>', `
-          float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
-          float enamel = smoothstep(-0.06, 0.06, vToothY);
-          diffuseColor.a = clamp(diffuseColor.a * mix(0.7, 1.9, edge) * mix(0.6, 1.65, enamel), 0.0, 1.0);
-          outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.93, 0.95, 1.0), 1.0 - enamel);
-          outgoingLight += emissive * (0.4 + edge * 0.8) * mix(0.6, 1.0, enamel);
-          #include <opaque_fragment>`)
-    }
-    glass.customProgramCacheKey = () => 'tooth-white'
+    whiteTooth(glass)
   }
   // У импланта своего зуба нет: стекло прозрачно до нуля — нужно только рассказу плана «удалим зуб → имплант»
   glass.visible = !implant

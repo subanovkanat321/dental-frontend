@@ -8,8 +8,8 @@ import type { AtlasEngine, ScreenPoint } from './engine/engine'
 import type { BiteType } from './geometry/bite'
 import { isFdi } from './fdi'
 import type { ArchId } from './geometry/archModel'
-import type { OrthoId } from './geometry/orthoModel'
-import { ARCH_CHIPS, ARCH_INFO, ARCH_STEPS, BRACES_STEPS, ORTHO_CHIPS, ORTHO_INFO } from './procedures'
+import type { OrthoView } from './geometry/orthoModel'
+import { ARCH_CHIPS, ARCH_INFO, ARCH_STEPS, BRACES_STEPS, MOVE_KEY, ORTHO_CHIPS, ORTHO_INFO } from './procedures'
 import { atlasLabels, infoText } from './labels'
 import { AtlasMenu } from './AtlasMenu'
 import { Schematic } from './Schematic'
@@ -65,7 +65,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const [error, setError] = useState('')
   const [step, setStep] = useState(0)
   const [archId, setArchId] = useState<ArchId>('all4-lower')
-  const [orthoId, setOrthoId] = useState<OrthoId>('braces')
+  const [orthoId, setOrthoId] = useState<OrthoView>('braces')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [engine, setEngine] = useState<AtlasEngine | null>(null)
   const labelRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -158,7 +158,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
     if (v === 'arch' || v === 'braces') restartSteps()
   }
   const chooseArch = (id: ArchId) => { setArchId(id); setPart(null); restartSteps() }
-  const chooseOrtho = (id: OrthoId) => { setOrthoId(id); restartSteps() }
+  const chooseOrtho = (id: OrthoView) => { setOrthoId(id); restartSteps() }
   /** «Назад/Дальше»: шаг сразу в подписи, движок играет его переход и ждёт. */
   const goStep = (i: number) => {
     stepRef.current = i
@@ -277,6 +277,11 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
         {phoneInfo && narrow && <InfoCard info={phoneInfo} more={t.more} less={t.less} clamp />}
         {view === 'jaw' && !narrow && status !== 'nogl' && (
           <p className="atlas-bite-note" aria-live="polite"><strong>{biteInfo[lang].name}.</strong> {biteInfo[lang].text}</p>
+        )}
+        {view === 'braces' && orthoId === 'movement' && status !== 'nogl' && (
+          <ul className="atlas-key" aria-label={t.kind}>
+            {MOVE_KEY[lang].map((text, i) => <li key={text}><i className={`atlas-key-${i}`} aria-hidden="true" />{text}</li>)}
+          </ul>
         )}
         {steps && status !== 'nogl' && (
           <div className="atlas-steps">

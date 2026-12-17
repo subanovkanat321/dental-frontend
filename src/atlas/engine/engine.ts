@@ -11,10 +11,11 @@ import { CUT_X, type ToothGroup } from '../geometry/toothModel'
 import type { MeshData } from '../geometry/mesher'
 import type { GeometryRequest, GeometryResponse } from '../geometry/worker'
 import type { ArchId } from '../geometry/archModel'
-import type { OrthoId } from '../geometry/orthoModel'
+import type { OrthoView } from '../geometry/orthoModel'
 import { createArchScene, type ArchScene } from './archScene'
 import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } from './jawScene'
 import { createBracesScene, type BracesScene } from './bracesScene'
+import { createMovementScene, type MovementScene } from './movementScene'
 import { createRealBracesScene, type RealBracesScene } from './realBracesScene'
 import { createRealJawScene, type RealJawScene } from './realJawScene'
 import { createRealWisdomScene, type RealWisdomScene } from './realWisdomScene'
@@ -57,8 +58,8 @@ export interface AtlasEngine {
   setAnchors(points: readonly (readonly [number, number, number])[]): void
   /** «Импланты»: сценарий (All-on-4 снизу…) — ролик с первого шага. */
   setArch(id: ArchId): void
-  /** «Брекеты»: брекеты или элайнеры — ролик с первого шага. */
-  setOrtho(id: OrthoId): void
+  /** «Брекеты»: брекеты, элайнеры или «как двигается зуб» — ролик с первого шага. */
+  setOrtho(id: OrthoView): void
   /** Шаг ролика (кнопки «назад/дальше»): сыграть только его и ждать. */
   stepTo(step: number): void
   /** «Импланты», только кадры слайдов (tools/learn-art): насквозь жёстко; в атласе — сам по шагам. */
@@ -236,10 +237,14 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   let wisdom: RealWisdomScene | WisdomScene | null = null
   let arch: ArchScene | null = null
   let braces: RealBracesScene | BracesScene | null = null
+  /** «Брекеты → Как двигается зуб»: один зуб в кости (всегда настоящая анатомия). */
+  let movement: MovementScene | null = null
   /** Настоящая анатомия (BodyParts3D) или прежняя схема — выбор в атласе («Модель»). */
   let anatomy = true
   let archId: ArchId = 'all4-lower'
-  let orthoId: OrthoId = 'braces'
+  let orthoId: OrthoView = 'braces'
+  /** Сцена вида «Брекеты» сейчас: ролик брекетов/элайнеров или «как двигается зуб». */
+  const ortho = () => (orthoId === 'movement' ? movement : braces)
   let jawShapes: Promise<Map<string, THREE.BufferGeometry>> | null = null
   const jawGeometry: THREE.BufferGeometry[] = []
   const shapes = () => (jawShapes ??= load('jaw').then((g) => { jawGeometry.push(...g.values()); return g }))
@@ -351,7 +356,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       }
       return out
     }
-    const root = v === 'jaw' ? jaw?.root : v === 'wisdom' ? wisdom?.root : v === 'arch' ? arch?.root : braces?.root
+    const root = v === 'jaw' ? jaw?.root : v === 'wisdom' ? wisdom?.root : v === 'arch' ? arch?.root : ortho()?.root
     if (!root) return out
     root.updateMatrixWorld()
     root.traverseVisible((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && !mesh.userData.noFit) add(mesh.geometry, mesh.matrixWorld) })
@@ -380,7 +385,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const yaw = v === 'jaw' && !front ? (SIDE_BITES.includes(bite) ? SIDE_YAW : roots ? ROOTS_YAW : 0) : 0
     if (yaw) dir.applyAxisAngle(UP, yaw)
     if (v === 'arch' && arch) dir.copy(arch.viewDir())
-    if (v === 'braces' && braces) dir.copy(braces.viewDir())
+    const o = ortho()
+    if (v === 'braces' && o) dir.copy(o.viewDir())
     const fallback = { target: new THREE.Vector3(...c.target), dir, distance: startDistance(c) }
     // Челюсть — всегда по раскрытому положению: смыкание и вид прикуса камеру не двигают
     const model = custom ? [] : v === 'jaw' && jaw ? jaw.withFitPose(() => modelPoints(v)) : modelPoints(v)
@@ -496,7 +502,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       if (jaw) jaw.root.visible = view === 'jaw'
       if (wisdom) wisdom.root.visible = view === 'wisdom'
       if (arch) arch.root.visible = view === 'arch'
-      if (braces) braces.root.visible = view === 'braces'
+      if (braces) braces.root.visible = view === 'braces' && orthoId !== 'movement'
+      if (movement) movement.root.visible = view === 'braces' && orthoId === 'movement'
     }
     showRoots()
     placeCamera(v)
@@ -510,12 +517,13 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       void run(tooth.prefetch())
       return
     }
-    if ((v === 'jaw' && !jaw) || (v === 'wisdom' && !wisdom) || (v === 'arch' && !arch) || (v === 'braces' && !braces)) {
+    if ((v === 'jaw' && !jaw) || (v === 'wisdom' && !wisdom) || (v === 'arch' && !arch) || (v === 'braces' && !ortho())) {
       cb.onLoading(true)
       // «Анатомия»: настоящие кости и зубы (jaw.glb); «Импланты» берут из модели кость, коронки протеза — из воркера
       const realView = anatomy
-      const real = realView ? await loadRealJaw() : null
-      const g = realView && v !== 'arch' ? null : await shapes()
+      const wantMovement = v === 'braces' && orthoId === 'movement'
+      const real = realView || wantMovement ? await loadRealJaw() : null
+      const g = (realView && v !== 'arch') || wantMovement ? null : await shapes()
       if (disposed) return
       if (v === 'jaw' && !jaw && (real || g)) {
         jaw = real ? createRealJawScene(materials, real) : createJawScene(materials, g!)
@@ -536,14 +544,19 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
         arch.setXray(xrayForced)
         scene.add(arch.root)
       }
-      if (v === 'braces' && !braces && (real || g)) {
-        braces = real ? createRealBracesScene(materials, real) : createBracesScene(materials, g!)
-        braces.setPlan(orthoId, now())
+      if (v === 'braces' && wantMovement && !movement && real) {
+        movement = createMovementScene(materials, real)
+        movement.replay(now())
+        scene.add(movement.root)
+      }
+      if (v === 'braces' && !wantMovement && !braces && (real || g)) {
+        braces = realView && real ? createRealBracesScene(materials, real) : createBracesScene(materials, g!)
+        if (orthoId !== 'movement') braces.setPlan(orthoId, now())
         scene.add(braces.root)
       }
       cb.onLoading(false)
     } else if (v === 'arch' && arch) arch.replay(now())
-    else if (v === 'braces' && braces) braces.replay(now())
+    else if (v === 'braces') ortho()?.replay(now())
     busy(v === 'arch' || v === 'braces' ? 30 : 1.2)
     showRoots()
     // Модель догрузилась — теперь её коробка известна
@@ -656,13 +669,14 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       if (wisdom) wisdom.root.visible = false
       if (arch) arch.root.visible = false
       if (braces) braces.root.visible = false
+      if (movement) movement.root.visible = false
       custom.update(t - customStart)
     } else if (view === 'tooth') step = tooth.update(t)
     else if (view === 'jaw' && jaw) {
       jaw.update(t)
       if (jaw.moving(t)) busy(0.1)
     } else if (view === 'arch' && arch) step = arch.update(t)
-    else if (view === 'braces' && braces) step = braces.update(t)
+    else if (view === 'braces' && ortho()) step = ortho()!.update(t)
     else wisdom?.update(t)
     if (t < busyUntil) renderer.shadowMap.needsUpdate = true
     post.render()
@@ -760,9 +774,15 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       else if (view === 'arch') refit()
     },
     setOrtho(id) {
+      const was = orthoId
       orthoId = id
-      braces?.setPlan(id, now())
+      if (id !== 'movement') braces?.setPlan(id, now())
       busy(20)
+      // Другая сцена (ролик брекетов ↔ один зуб в кости) — показать её: построить, если ещё нет, и подогнать камеру
+      if (view === 'braces' && (was === 'movement') !== (id === 'movement')) {
+        userMoved = false
+        void run(showView('braces'))
+      }
     },
     setXray(on) {
       xrayForced = on
@@ -772,13 +792,14 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     stepTo(step) {
       if (view === 'tooth') { tooth.seek(step, now()); busy(4) }
       else if (view === 'arch') { arch?.stepTo(step, now()); busy(6) }
-      else if (view === 'braces') { braces?.stepTo(step, now()); busy(6) }
+      else if (view === 'braces') { ortho()?.stepTo(step, now()); busy(6) }
     },
     replay() {
       customStart = now()
       tooth.replay(now())
       arch?.replay(now())
       braces?.replay(now())
+      movement?.replay(now())
       busy(Math.max(TIMELINE[mode]?.total ?? 0, view === 'arch' || view === 'braces' ? 30 : 0) + 0.5)
     },
     resetView: () => placeCamera(view),
@@ -822,6 +843,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       wisdom?.dispose()
       arch?.dispose()
       braces?.dispose()
+      movement?.dispose()
       for (const g of jawGeometry) g.dispose()
       materials.dispose()
       floor.geometry.dispose()

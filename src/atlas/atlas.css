@@ -104,6 +104,15 @@
 .atlas-loading.error { color: #ffd2d2; max-width: 80%; display: grid; gap: 8px; }
 .atlas-error-detail { font-size: 11px; opacity: .6; overflow-wrap: anywhere; }
 
+/* «Как двигается зуб»: что значат цвета (те же, что у крупинок в movementScene.ts) */
+.atlas-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: .95rem; color: var(--a-text); }
+.atlas-key li { display: inline-flex; align-items: center; gap: 7px; }
+.atlas-key i { width: 12px; height: 12px; border-radius: 50%; }
+.atlas-key .atlas-key-0 { background: #8fb3f5; }
+.atlas-key .atlas-key-1 { background: #ff8a4c; }
+.atlas-key .atlas-key-2 { background: #5eead4; }
+.atlas-key .atlas-key-3 { width: 18px; height: 3px; border-radius: 2px; background: #f4d9a6; }
+
 /* Низ: ширина постоянная (кнопки не прыгают от длины подписи шага), сверху вниз — шаг ролика и один ряд управления */
 .atlas-bottom { display: grid; justify-items: center; gap: 10px; padding: 8px 20px 18px; }
 .atlas-steps {

@@ -304,9 +304,26 @@ describe('<Atlas />', () => {
     const api = engine.api!
     expect(api.setView).toHaveBeenLastCalledWith('braces')
     expect(screen.getByRole('heading', { name: 'Брекеты' })).toBeInTheDocument()
-    choose('Что ставим', 'Элайнеры (каппы)')
+    choose('Что показать', 'Элайнеры (каппы)')
     expect(api.setOrtho).toHaveBeenLastCalledWith('aligners')
     expect(document.querySelector('.atlas-step')).toHaveTextContent(BRACES_STEPS.aligners[0]!.ru)
+  })
+
+  it('«Брекеты → Как двигается зуб»: свой ролик, подписи цветов; у брекетов подписей нет', async () => {
+    render(<Atlas initialView="braces" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const api = engine.api!
+    expect(screen.queryByRole('list', { name: 'Что показать' })).toBeNull()
+    choose('Что показать', 'Как двигается зуб')
+    expect(api.setOrtho).toHaveBeenLastCalledWith('movement')
+    expect(screen.getByRole('heading', { name: 'Как двигается зуб' })).toBeInTheDocument()
+    expect(document.querySelector('.atlas-step')).toHaveTextContent('Брекет и дуга мягко давят на зуб')
+    const key = screen.getByRole('list', { name: 'Что показать' })
+    expect(key).toHaveTextContent('Рассасывается')
+    expect(key).toHaveTextContent('Новая кость')
+    fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
+    expect(api.stepTo).toHaveBeenLastCalledWith(1)
+    expect(document.querySelector('.atlas-step')).toHaveTextContent('кость понемногу рассасывается')
   })
 
   it('«Модель»: анатомия по умолчанию, «Схема» — прежние модели; выбор запоминается', async () => {

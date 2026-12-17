@@ -3,7 +3,7 @@ import {
   ARCH_IDS, ARCH_PLANS, archSinus, archZygoma, implantAxis, implantSamples, insideEllipsoid, muTop, nerveClearance, stepOf,
 } from './geometry/archModel'
 import { ARCH_INFO, ARCH_STEPS, BRACES_STEPS, ORTHO_INFO } from './procedures'
-import { ORTHO_IDS, crowdedPose, normalPose, alignAt, BRACKET_TEETH, labialZ } from './geometry/orthoModel'
+import { ORTHO_VIEWS, crowdedPose, normalPose, alignAt, BRACKET_TEETH, labialZ } from './geometry/orthoModel'
 
 /** Длина дуги s (мм) точки на дуге — ищем ближайшую. */
 function sOf(p: readonly [number, number, number], upper: boolean): number {
@@ -83,7 +83,7 @@ describe('«Импланты»: типовые схемы', () => {
 
 describe('брекеты и элайнеры', () => {
   it('шаги и описание на двух языках', () => {
-    for (const id of ORTHO_IDS) {
+    for (const id of ORTHO_VIEWS) {
       expect(BRACES_STEPS[id].length).toBeGreaterThanOrEqual(4)
       for (const s of BRACES_STEPS[id]) expect(s.ky.length).toBeGreaterThan(8)
       expect(ORTHO_INFO[id].ru.text.length).toBeGreaterThan(40)
