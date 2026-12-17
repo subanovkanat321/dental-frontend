@@ -1,3 +1,6 @@
+import { DoctorFilter } from '../layout/DoctorFilter'
+import { doctorOptions } from '../layout/doctorOptions'
+import { SHARED_OPTION } from './ownerOption'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -16,7 +19,6 @@ import { StockStart } from './StockStart'
 import { StockSettings } from './StockSettings'
 import { StockRecount } from './StockRecount'
 import { takeSupplyToOpen } from '../lib/openSupply'
-import { Select } from '../layout/Select'
 import { Loading } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
 import { SectionTitle } from '../layout/section'
@@ -185,14 +187,8 @@ export function StockPage({ me, initialSupply }: {
           <input type="search" className="search" aria-label={goodsTab ? 'Поиск товара' : 'Поиск материала'} placeholder="Название" value={query}
             onChange={(e) => setQuery(e.target.value)} />
           {choosesDoctor && doctors.length > 0 && (
-            <Select aria-label="Чей склад" value={owner} onChange={(e) => {
-              const v = e.target.value
-              setOwner(v === '' || v === 'shared' ? v : Number(v))
-            }}>
-              <option value="">Весь склад</option>
-              <option value="shared">Общий</option>
-              {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
-            </Select>
+            <DoctorFilter label="Чей склад" value={owner === '' ? null : owner} onChange={(v) => setOwner(v ?? '')}
+              options={[SHARED_OPTION, ...doctorOptions(doctors, { me })]} all={{ label: 'Весь склад', icon: '🏥' }} />
           )}
           <label className="check">
             <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />

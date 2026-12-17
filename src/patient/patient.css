@@ -361,6 +361,19 @@
 .patient-logout { min-height: 36px; padding: 4px 14px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
   color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; }
 .patient-logout:hover { border-color: var(--line-strong, var(--separator)); }
+/* «👤 Профиль» в шапке: на телефоне — только значок (подпись в aria-label), рядом с языком и «Выйти» помещается и на 360 px */
+.patient-profile { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; min-width: 36px; padding: 4px 12px;
+  border: 1px solid var(--separator); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; }
+.patient-profile:hover { border-color: var(--line-strong, var(--separator)); }
+@media (max-width: 480px) { .patient-profile { padding: 4px 9px; } .patient-profile-label { display: none; } }
+.patient .profile-card { display: grid; gap: 10px; }
+.patient .profile-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.patient .profile-row .lang-switch { margin: 0; }
+.patient .profile-family { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.patient .profile-family li { display: flex; align-items: center; gap: 10px; }
+.patient .profile-family .doctor-initials { width: 40px; height: 40px; font-size: .95rem; }
+.patient .profile-exit { display: grid; gap: 8px; margin-top: 8px; }
+.patient .smile-again { justify-self: start; margin-top: 4px; }
 
 /*
  * Ноутбук (от 900px): не узкая «телефонная» колонка, а страница — шире контейнер, вкладки сверху (как у сайта),
@@ -375,7 +388,9 @@
     box-shadow: 0 1px 2px rgba(15, 42, 48, .05); }
   /* Сверху вкладки главной кнопке не мешают — не прячем */
   .patient.with-tabs:has(.main-button-bar) > .tab-bar { display: flex; }
-  .patient.with-tabs > .tab-bar .tab { flex: 0 1 auto; max-width: none; height: 44px; flex-direction: row; gap: 8px; padding: 0 18px; border-radius: 10px; }
+  /* v3 — «таблетка» до 560px внизу телефона; сверху на ноутбуке подписи вкладок не режем (было «Глав…») */
+  .ui-v3 .patient.with-tabs > .tab-bar { max-width: none; margin-inline: 0; align-self: flex-start; }
+  .patient.with-tabs > .tab-bar .tab { flex: 0 0 auto; max-width: none; height: 44px; flex-direction: row; gap: 8px; padding: 0 18px; border-radius: 10px; }
   .patient.with-tabs > .tab-bar .tab:hover { background: var(--sunken); }
   .patient .tab-bar .tab .tab-label { font-size: .95rem; }
   .patient.with-tabs > .tab-bar .tab-icon { font-size: 1.1rem; }
@@ -383,6 +398,9 @@
   .patient.with-tabs > .tab-bar .tab[aria-current=page]::before { display: none; }
   .patient .my-bookings, .patient .find-list, .patient .smile-list, .patient .news-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .patient .my-bookings > li > .doctor-card { height: 100%; }
+  .patient .my-bookings > li:has(.booking-links) > .doctor-card { height: auto; }
+  /* Главная: ближайшая запись и быстрые действия слева, «Для вас» справа (бэклог 2026-12-14, п. 10) */
+  .patient .screen.home .home-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
   .patient .free-today-list { grid-auto-columns: minmax(240px, 32%); }
   /* Экраны одного дела (запись, перенос, план, новости) — колонкой; обзорные (главная, поиск, улыбка, список записей) — во всю ширину */
   .patient.with-tabs > .screen:not(.home, .find, .smile, .bonuses, .my-bookings-screen) { width: 100%; max-width: 720px; margin-inline: auto; }
@@ -395,3 +413,18 @@
 .patient .push-card.on { padding: 12px 18px; grid-template-columns: 1fr auto; align-items: center; }
 .patient .push-card.on .link { min-height: 44px; }
 @media (max-width: 400px) { .patient .push-card.on { grid-template-columns: 1fr; } }
+
+/* «📅 В календарь» и «🗺 Как добраться» на карточке записи (BookingLinks, бэклог 2026-12-14, п. 9): вторичные, в строку, переносятся на 360 px */
+.patient .booking-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.patient .booking-links .btn { min-height: 44px; padding: 8px 14px; font-size: .92rem; flex: 0 1 auto; }
+.patient .booking-links .error { flex-basis: 100%; margin: 0; }
+.patient .my-bookings > li { display: grid; align-content: start; }
+.patient .my-bookings > li > .booking-links { margin: 6px 0 0; padding-left: 4px; }
+
+/* «🕘 Прошедшие визиты ›» под списком записей (бэклог 2026-12-14, п. 6): строка-переход в «Мою улыбку» */
+.patient .past-visits { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--separator);
+  border-radius: 16px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.patient .past-visits > [aria-hidden] { font-size: 1.3rem; }
+.patient .past-visits-text { flex: 1; display: grid; gap: 2px; }
+.patient .past-visits-text .hint { font-size: .88rem; }
+.patient .home-columns, .patient .home-main, .patient .home-side { display: grid; gap: 12px; align-content: start; min-width: 0; }

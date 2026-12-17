@@ -1963,6 +1963,36 @@
         }
       }
     },
+    "/api/platform/before-after/works/{publicId}/hidden" : {
+      "put" : {
+        "tags" : [ "before-after-moderation-controller" ],
+        "operationId" : "hide_2",
+        "parameters" : [ {
+          "name" : "publicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BeforeAfterModerationControllerHide"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/platform/ai-usage/settings" : {
       "put" : {
         "tags" : [ "ai-usage-controller" ],
@@ -24688,6 +24718,70 @@
         }
       }
     },
+    "/api/platform/before-after/works" : {
+      "get" : {
+        "tags" : [ "before-after-moderation-controller" ],
+        "operationId" : "list_21",
+        "parameters" : [ {
+          "name" : "hidden",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BeforeAfterModerationPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/before-after/works/{publicId}/thumb" : {
+      "get" : {
+        "tags" : [ "before-after-moderation-controller" ],
+        "operationId" : "thumb",
+        "parameters" : [ {
+          "name" : "publicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/attention" : {
       "get" : {
         "tags" : [ "platform-attention-controller" ],
@@ -26404,6 +26498,33 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/BookingViewsSlots"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/booking/calendar" : {
+      "get" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "calendar",
+        "parameters" : [ {
+          "name" : "appointmentId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
                 }
               }
             }
@@ -33593,6 +33714,16 @@
         },
         "required" : [ "acceptances", "forAll", "id", "version" ]
       },
+      "BeforeAfterModerationControllerHide" : {
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
       "AiUsageControllerSettingsRequest" : {
         "properties" : {
           "perDoctor" : {
@@ -34529,6 +34660,13 @@
           },
           "onSite" : {
             "type" : "boolean"
+          },
+          "hiddenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hiddenReason" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctorId", "onSite", "withdrawnByPatient" ]
@@ -51468,6 +51606,53 @@
         },
         "required" : [ "autoInvited", "invited", "patients", "revenueSom" ]
       },
+      "BeforeAfterModerationPage" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BeforeAfterModerationRow"
+            }
+          },
+          "more" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "items", "more" ]
+      },
+      "BeforeAfterModerationRow" : {
+        "properties" : {
+          "publicId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "thumbUrl" : {
+            "type" : "string"
+          },
+          "hiddenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hiddenReason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicId", "clinicName", "doctorName", "publicId", "publishedAt", "thumbUrl" ]
+      },
       "PlatformAttentionCounts" : {
         "properties" : {
           "tickets" : {
@@ -53619,6 +53804,14 @@
           },
           "canRate" : {
             "type" : "boolean"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "canRate", "id", "self" ]
