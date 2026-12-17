@@ -68,3 +68,17 @@
 /* «🔔 Свободные окна» вверху «Листа ожидания» (patients/WaitlistTab.tsx) */
 .waitlist-windows { display: grid; gap: 10px; margin-bottom: 12px; }
 .waitlist-windows-title { margin: 0; font-size: 1rem; }
+/* «Дни рождения»: «Сегодня · Неделя · Месяц» + месяц; по датам; бейдж «скоро» (2026-12-17) */
+.bd-page { display: grid; gap: 12px; }
+.bd-period { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bd-month { min-width: 160px; }
+.bd-date { margin: 14px 0 2px; font-size: .9rem; font-weight: 600; color: var(--hint); }
+.bd-day:first-of-type .bd-date { margin-top: 4px; }
+.bd-when { flex-shrink: 0; white-space: nowrap; }
+.bd-next .bd-date { margin-top: 0; }
+@media (max-width: 640px) {
+  .bd-period .segments { flex: 1 1 100%; }
+  .bd-month { flex: 1 1 100%; }
+  /* Не сегодня — кнопок нет: бейдж справа в той же строке, а не отдельной строкой */
+  .bd-list li.bd-other { flex-direction: row; align-items: flex-start; }
+}
