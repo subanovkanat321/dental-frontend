@@ -114,3 +114,12 @@
 /* Слоган: поле растёт под текст, чтобы длинный слоган было видно целиком, а не обрезанным в одну строку */
 .cs-slogan { resize: none; field-sizing: content; min-height: 0; }
 .cs-audience-color { margin-top: 4px; }
+
+/* «Сертификаты и награды» (V471): скан целиком, не обрезаем; скрытый — бледнее и с пометкой */
+.cs-award-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.cs-award-item { position: relative; }
+.cs-award-item img, .cs-award-ph { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--r-md); background: var(--surface, #fff); border: 1px solid var(--line); }
+.cs-award-ph { display: grid; place-items: center; font-size: 2rem; background: var(--sunken); }
+.cs-award-item.is-hidden img { opacity: .5; }
+.cs-award-hidden { position: absolute; top: 8px; left: 8px; }
+.cs-award-year { max-width: 140px; }

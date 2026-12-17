@@ -335,6 +335,13 @@ export function SampleBadge({ lang }: { lang: Lang }) {
   return <span className="cs-sample-badge" aria-hidden="true">{SAMPLE_TEXTS[lang].badge}</span>
 }
 
+/** Полноэкранный просмотр с листанием (стрелки, пальцем, Esc) — и для сертификатов и наград (ClinicAwards). */
+export function PhotoLightbox({ photos, index, onIndex, onClose, lang }: {
+  photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; lang: Lang
+}) {
+  return <Lightbox photos={photos} index={index} onIndex={onIndex} onClose={onClose} t={TEXTS[lang]} lang={lang} />
+}
+
 function Lightbox({ photos, index, onIndex, onClose, t, lang }: {
   photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; t: (typeof TEXTS)['ru']; lang: Lang
 }) {

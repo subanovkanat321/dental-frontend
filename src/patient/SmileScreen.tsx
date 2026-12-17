@@ -28,6 +28,8 @@ export type SmileActions = {
   find?: () => void
   /** Записаться в эту клинику (current — она уже выбрана) */
   book: (clinicId: number, current: boolean) => Promise<void>
+  /** «🔁 Записаться снова» с прошлого визита: та же клиника, врач и услуга — мастер записи сразу с выбора дня */
+  again?: (clinicId: number, current: boolean, doctorId?: number, serviceId?: number) => Promise<void>
   /** Открыть запись впереди */
   openBooking: (clinicId: number, id: number, current: boolean) => Promise<void>
   openPlan: (id: number) => void
@@ -145,7 +147,9 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
         <>
           <h2>{t('smileClinics')}</h2>
           {d.clinics!.map((c) => <ClinicBlock key={c.clinicId} c={c} t={t} lang={lang} busy={go.isPending}
-            onOpen={(id) => go.mutate(() => actions.openBooking(c.clinicId, id, c.current))} />)}
+            onOpen={(id) => go.mutate(() => actions.openBooking(c.clinicId, id, c.current))}
+            onAgain={c.canBook && actions.again ? (v) => go.mutate(() => actions.again!(c.clinicId, c.current, v.doctorId ?? undefined,
+              v.serviceTypeId ?? undefined)) : undefined} />)}
         </>
       )}
       {d && !empty && <p className="hint smile-only">🔒 {t('smileOnly')}</p>}
@@ -182,8 +186,13 @@ function CheckupCard({ c, t, lang, busy, onBook }: { c: Checkup; t: T; lang: Lan
   )
 }
 
-/** Клиника: записи впереди (нажать — открыть) и прошлые визиты с сообщением врача, если он его отправлял. */
-function ClinicBlock({ c, t, lang, busy, onOpen }: { c: Clinic; t: T; lang: Lang; busy: boolean; onOpen: (id: number) => void }) {
+/**
+ * Клиника: записи впереди (нажать — открыть) и прошлые визиты с сообщением врача, если он его отправлял; у визита —
+ * «🔁 Записаться снова» к тому же врачу на ту же услугу (бэклог 2026-12-14, п. 8), если в клинику можно записаться отсюда.
+ */
+function ClinicBlock({ c, t, lang, busy, onOpen, onAgain }: {
+  c: Clinic; t: T; lang: Lang; busy: boolean; onOpen: (id: number) => void; onAgain?: (v: Schemas['MySmileVisit']) => void
+}) {
   return (
     <div className="booking-card smile-clinic">
       <p className="big">🏥 {c.name}{c.current && <small className="hint"> · {t('smileCurrent')}</small>}</p>
@@ -216,6 +225,12 @@ function ClinicBlock({ c, t, lang, busy, onOpen }: { c: Clinic; t: T; lang: Lang
                     <summary>{t('smileReport')}</summary>
                     <p className="smile-report">{v.report}</p>
                   </details>
+                )}
+                {onAgain && v.doctorId != null && (
+                  <button type="button" className="btn small smile-again" disabled={busy} onClick={() => onAgain(v)}
+                    aria-label={t('smileAgainTo', { name: v.doctorName ?? '' })}>
+                    <span aria-hidden="true">🔁 </span>{t('smileAgain')}
+                  </button>
                 )}
               </li>
             ))}

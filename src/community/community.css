@@ -122,7 +122,7 @@
 
 .community-msg {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 8px;
   margin: 8px 0 0;
   padding-left: 0;
@@ -134,13 +134,23 @@
   place-items: center;
   width: 32px;
   height: 32px;
+  margin-top: 1px;
   border-radius: 50%;
+  background: hsl(var(--who, 175) 50% 42%);
   color: #fff;
   font-size: .78em;
   font-weight: 600;
   flex: none;
 }
-.community-msg.team .community-avatar { background: var(--v3-grad, var(--accent)) !important; }
+/* Фото и логотип — круг без растяжения; тонкая рамка, чтобы светлое фото не сливалось с фоном */
+img.community-avatar { object-fit: cover; background: var(--sunken); box-shadow: 0 0 0 1px var(--v3-line, var(--separator)); }
+img.community-avatar.logo { background: transparent; box-shadow: none; }
+/* Имя — цветом человека (как в WhatsApp); в тёмной теме светлее, чтобы читалось на тёмном пузыре */
+.community-name { color: hsl(var(--who, 175) 62% 34%); font-weight: 600; }
+:root[data-theme=dark] .community-name { color: hsl(var(--who, 175) 70% 72%); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .community-name { color: hsl(var(--who, 175) 70% 72%); }
+}
 .community-bubble {
   max-width: min(560px, 78%);
   padding: 7px 11px 5px;

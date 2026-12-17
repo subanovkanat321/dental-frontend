@@ -35,6 +35,7 @@ import { OpinionScreen } from './OpinionScreen'
 import { PatientPushCard } from './PatientPushCard'
 import { disablePush } from './patientPush'
 import { DoctorsScreen, HomeScreen } from './HomeScreen'
+import { BookingLinks } from './BookingLinks'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
 import '../ui-v3-tokens.css'
@@ -77,6 +78,8 @@ type Screen =
   | { name: 'teeth'; back: Screen | null }
   /** «🪥 Чистка зубов» (2026-12-02): таймер на 2 минуты, серия дней и вечернее напоминание по согласию — ?screen=brush из бота */
   | { name: 'brush'; back: Screen | null }
+  /** «👤 Профиль» (бэклог 2026-12-14, п. 2): имя, телефон, язык, семья, выход — кнопкой в шапке */
+  | { name: 'profile'; back: Screen }
   /** «🎁 Карта бонусов» (V307): остаток, история, QR для кассы — из «Моей улыбки» и кнопкой бота «🎁 Мои бонусы» (?screen=bonuses) */
   | { name: 'bonuses'; back: Screen | null; cardId?: number }
 
@@ -244,7 +247,8 @@ export default function PatientApp({ me }: { me: Me }) {
     <div className="patient with-tabs">
       {/* Новогоднее оформление с 1.12 по 10.01 (lib/Festive); клиника может выключить в «О клинике» */}
       <Festive clinicOff={me.clinic?.festiveOff} />
-      {current.name !== 'privacy' && <PatientTop me={me} t={t} lang={lang} onLang={setLang} />}
+      {current.name !== 'privacy' && <PatientTop me={me} t={t} lang={lang} onLang={setLang}
+        onProfile={current.name === 'profile' ? undefined : () => ctx.go({ name: 'profile', back: current })} />}
       <OfflineNotice text={t('offline')} updatingText={t('updatingNotice')} />
       {notice && <p className="notice tone-ok" role="status">{notice}</p>}
       {me.elsewhere?.booking?.startAt && current.name !== 'privacy' && current.name !== 'find' && <Elsewhere ctx={ctx} />}
@@ -260,6 +264,7 @@ export default function PatientApp({ me }: { me: Me }) {
       {current.name === 'reschedule' && opened && <RescheduleScreen ctx={ctx} b={opened} />}
       {current.name === 'news' && <NewsScreen ctx={ctx} back={current.back} />}
       {current.name === 'privacy' && <PrivacyScreen ctx={ctx} back={current.back} />}
+      {current.name === 'profile' && <ProfileScreen ctx={ctx} back={current.back} onLang={setLang} />}
       {current.name === 'plan' && <PlanScreen ctx={ctx} back={current.back} id={current.id} />}
       {current.name === 'smile' && <SmileView ctx={ctx} back={current.back} />}
       {current.name === 'opinion' && <OpinionView ctx={ctx} back={current.back} />}
@@ -276,9 +281,15 @@ export default function PatientApp({ me }: { me: Me }) {
 
 type Tab = 'home' | 'find' | 'bookings' | 'smile'
 
-/** Какая вкладка подсвечена: главная (и её «Врачи», «Клиника»), поиск, «Моя улыбка» или всё про записи (запись, перенос, план, новости). */
+/**
+ * Какая вкладка подсвечена: главная (и её «Врачи», «Клиника»), поиск, «Моя улыбка» или записи (запись, перенос).
+ * Новая запись (мастер) — не «Мои записи» (путало, где ты; бэклог 2026-12-14, п. 4): вкладка того экрана, откуда
+ * пришли, а без него (первый экран нового пациента, «Записаться» с главной) — «Главная». План, новости и политика — тоже
+ * по экрану, откуда открыли.
+ */
 function tabOf(s: Screen): Tab {
   if (s.name === 'home' || s.name === 'doctors' || s.name === 'clinic') return 'home'
+  if (s.name === 'book' || s.name === 'plan' || s.name === 'news' || s.name === 'privacy' || s.name === 'profile') return s.back ? tabOf(s.back) : 'home'
   return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' || s.name === 'teeth' || s.name === 'brush' || s.name === 'bonuses' ? 'smile' : 'bookings'
 }
 
@@ -288,14 +299,14 @@ function tabOf(s: Screen): Tab {
  * «Перенести») — вкладки прячутся (patient.css, :has): две полосы внизу путают. «Назад» Telegram — у каждого экрана свой.
  */
 function TabBar({ ctx }: { ctx: Ctx }) {
-  const { me, t } = ctx
+  const { t } = ctx
   const active = tabOf(ctx.screen)
   const go = (tab: Tab) => {
     if (tab === 'home') ctx.go({ name: 'home' })
     else if (tab === 'find') ctx.go({ name: 'find', back: null })
     else if (tab === 'smile') ctx.go({ name: 'smile', back: null })
-    // Записей нет: клиника выбрана — запись в ней; не выбрана — «Записей пока нет» и «Найти врача»
-    else ctx.go(bookingsOf(me).length || me.clinicChoices?.length ? { name: 'booking' } : bookStart())
+    // Записей нет — «Записей пока нет» с «Записаться» (клиника выбрана) или «Найти врача», а не сразу мастер записи
+    else ctx.go({ name: 'booking' })
   }
   const tabs: [Tab, string, string][] = [['home', '🏠', t('tabHome')], ['find', '🔎', t('tabFind')], ['bookings', '📅', t('tabBookings')], ['smile', '😁', t('tabSmile')]]
   return (
@@ -319,7 +330,7 @@ function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
       bottom={<ForYouView ctx={ctx} />} actions={{
       open: (id) => ctx.go({ name: 'booking', id }),
       move: (id) => ctx.go({ name: 'reschedule', id }),
-      all: () => ctx.go(bookings.length || me.clinicChoices?.length ? { name: 'booking' } : bookStart()),
+      all: () => ctx.go({ name: 'booking' }),
       book: () => ctx.go({ name: 'book', back: { name: 'home' } }),
       doctors: () => ctx.go({ name: 'doctors' }),
       clinic: () => ctx.go({ name: 'clinic' }),
@@ -384,17 +395,35 @@ function ClinicScreen({ ctx }: { ctx: Ctx }) {
   )
 }
 
-/** Вкладка «Мои записи», а записей нет и клиника не выбрана: позвать в поиск. */
+/**
+ * Вкладка «Мои записи», а записей нет: клиника выбрана — «Записаться» в ней, не выбрана — в поиск. Ниже — «Прошедшие
+ * визиты» («Моя улыбка»): история там, а ищут её здесь.
+ */
 function NoBookingsScreen({ ctx }: { ctx: Ctx }) {
-  const { t } = ctx
+  const { me, t } = ctx
+  const here: Screen = { name: 'booking' }
+  const action = me.clinicChoices?.length
+    ? <button type="button" className="btn primary" onClick={() => ctx.go({ name: 'find', back: null })}><span aria-hidden="true">🔎 </span>{t('findTitle')}</button>
+    : <button type="button" className="btn primary" onClick={() => ctx.go({ name: 'book', back: here })}><span aria-hidden="true">📅 </span>{t('qBook')}</button>
   return (
     <section className="screen">
       <BackButton onBack={null} />
       <h1>{t('myBookings')}</h1>
       <TimeRequestCard ctx={ctx} />
-      <EmptyState title={t('noBookings')} action={<button type="button" className="btn primary" onClick={() => ctx.go({ name: 'find', back: null })}>
-        <span aria-hidden="true">🔎 </span>{t('findTitle')}</button>}>{t('noBookingsHint')}</EmptyState>
+      <EmptyState title={t('noBookings')} action={action}>{me.clinicChoices?.length ? t('noBookingsHint') : t('homeNoneHint')}</EmptyState>
+      <PastVisitsLink ctx={ctx} />
     </section>
+  )
+}
+
+/** «🕘 Прошедшие визиты ›» под списком записей (бэклог 2026-12-14, п. 6): история — в «Моей улыбке», с «Назад» сюда. */
+function PastVisitsLink({ ctx }: { ctx: Ctx }) {
+  return (
+    <button type="button" className="past-visits" onClick={() => ctx.go({ name: 'smile', back: ctx.screen })}>
+      <span aria-hidden="true">🕘</span>
+      <span className="past-visits-text"><strong>{ctx.t('pastVisits')}</strong><span className="hint">{ctx.t('pastVisitsHint')}</span></span>
+      <span className="chevron" aria-hidden="true">›</span>
+    </button>
   )
 }
 
@@ -426,17 +455,85 @@ function Elsewhere({ ctx }: { ctx: Ctx }) {
  * «Выйти» с подтверждением. В Telegram Mini App вход — сам Telegram, выходить некуда: кнопки нет.
  * После выхода — /my: там экран входа пациента и ссылка «Вход для клиник» (сотрудник вернётся в CRM).
  */
-function PatientTop({ me, t, lang, onLang }: { me: Me; t: T; lang: Lang; onLang: (l: Lang) => void }) {
-  const leave = () => void ask(t('logoutAsk'), { ok: t('logout'), cancel: t('stay'), danger: true })
-    .then((ok) => {
-      // Сначала — уведомления этого устройства: следующий человек на нём не получит чужих (не вышло — всё равно выходим)
-      if (ok) void disablePush().catch(() => null).then(() => logout()).finally(() => window.location.assign('/my'))
-    })
+function PatientTop({ me, t, lang, onLang, onProfile }: {
+  me: Me; t: T; lang: Lang; onLang: (l: Lang) => void
+  /** «👤 Профиль» (бэклог 2026-12-14, п. 2); нет — уже на нём */
+  onProfile?: () => void
+}) {
   return (
     <div className="patient-top">
       <LangSwitch lang={lang} onChange={onLang} />
-      {me.patientLogin && <button type="button" className="patient-logout" onClick={leave}>{t('logout')}</button>}
+      {onProfile && (
+        <button type="button" className="patient-profile" onClick={onProfile} aria-label={t('profileTitle')}>
+          <span aria-hidden="true">👤</span><span className="patient-profile-label">{t('profileTitle')}</span>
+        </button>
+      )}
+      {me.patientLogin && <button type="button" className="patient-logout" onClick={() => leave(t)}>{t('logout')}</button>}
     </div>
+  )
+}
+
+/** «Выйти» на этом устройстве — с подтверждением. Сначала гасим уведомления устройства: следующий человек на нём не получит чужих. */
+function leave(t: T) {
+  void ask(t('logoutAsk'), { ok: t('logout'), cancel: t('stay'), danger: true })
+    .then((ok) => {
+      if (ok) void disablePush().catch(() => null).then(() => logout()).finally(() => window.location.assign('/my'))
+    })
+}
+
+/**
+ * «👤 Профиль» (бэклог 2026-12-14, п. 2): своё в одном месте — имя и телефон, язык, семья (кого записывали), «Выйти» и
+ * «Выйти на всех устройствах» (вход на сайте или в приложении: в Telegram выход — сам Telegram). Имя и телефон здесь не
+ * меняются: телефон подтверждает Telegram, а карточку ведёт клиника — подсказка, как попросить её. «Удалить мои данные» —
+ * после шага 8 (согласие, закон о ПДн): решение владельца.
+ */
+function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: (l: Lang) => void }) {
+  const { me, t, lang } = ctx
+  const relatives = me.relatives ?? []
+  const everywhere = useMutation<unknown, ApiError>({
+    mutationFn: async () => {
+      await unwrap(api.POST('/api/patient/logout-all'))
+      await disablePush().catch(() => null)
+    },
+    onSuccess: () => window.location.assign('/my'),
+    onError: () => haptic('error'),
+  })
+  const leaveAll = () => void ask(t('logoutAllAsk'), { ok: t('logoutAll'), cancel: t('stay'), danger: true })
+    .then((ok) => { if (ok) everywhere.mutate() })
+  return (
+    <section className="screen profile">
+      <BackButton onBack={() => ctx.go(back)} />
+      <h1>{t('profileTitle')}</h1>
+      <div className="booking-card profile-card">
+        <div className="profile-row"><span className="hint">{t('profileName')}</span><strong>{me.fullName || '—'}</strong></div>
+        <div className="profile-row"><span className="hint">{t('phone')}</span>
+          <strong className="num">{me.phone ? formatPhone(me.phone) : '—'}</strong></div>
+        {me.phone && <p className="hint">{t('phoneFromTelegram')}</p>}
+        <div className="profile-row"><span className="hint">{t('profileLang')}</span><LangSwitch lang={lang} onChange={onLang} /></div>
+      </div>
+      <h2>{t('profileFamily')}</h2>
+      {relatives.length ? (
+        <ul className="profile-family">
+          {relatives.map((r) => (
+            <li key={r.id}>
+              <span className="doctor-initials" aria-hidden="true">{initials(r.fullName)}</span>
+              <span><strong>{r.fullName}</strong>{r.relation && <span className="hint"> · {t(`rel${r.relation}`)}</span>}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="hint">{t('profileFamilyNone')}</p>}
+      <p className="hint">{t('profileChange')}</p>
+      <ClinicContacts ctx={ctx} />
+      {me.patientLogin && (
+        <div className="profile-exit">
+          <button type="button" className="btn" onClick={() => leave(t)}>{t('logout')}</button>
+          <button type="button" className="btn danger" disabled={everywhere.isPending} onClick={leaveAll}>{t('logoutAll')}</button>
+          <p className="hint">{t('logoutAllHint')}</p>
+          {everywhere.error && <p className="error" role="alert">{errorText(t, everywhere.error, me.clinicContact)}</p>}
+        </div>
+      )}
+      <button type="button" className="link privacy-link" onClick={() => ctx.go({ name: 'privacy', back: ctx.screen })}>{t('privacy')}</button>
+    </section>
   )
 }
 
@@ -1086,10 +1183,12 @@ function MyBookingsScreen({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) 
               </span>
               <span className="chevron" aria-hidden="true">›</span>
             </button>
+            <BookingLinks t={t} b={b} clinic={ctx.me.clinic} doctorName={b.doctorName} />
           </li>
         ))}
       </ul>
-      <button type="button" className="btn" onClick={() => ctx.go(bookStart())}>{t('bookAnother')}</button>
+      <PastVisitsLink ctx={ctx} />
+      <button type="button" className="btn" onClick={() => ctx.go({ name: 'book', back: ctx.screen })}>{t('bookAnother')}</button>
       <ClinicCard ctx={ctx} />
       <ClinicContacts ctx={ctx} />
       <Footer ctx={ctx} />
@@ -1149,6 +1248,7 @@ function BookingScreen({ ctx, b }: { ctx: Ctx; b: Booking }) {
         {b.comment && <p className="hint booking-comment">💬 {b.comment}</p>}
         {b.promoCode && <p className="hint">🎟 {t('promoBooking', { code: b.promoCode })}</p>}
         <p><span className={b.status === 'SCHEDULED' ? 'status tone-ok' : 'status tone-wait'}>{STATUS[b.status ?? ''] ? t(STATUS[b.status!]!) : b.status}</span></p>
+        <BookingLinks t={t} b={b} clinic={me.clinic} doctorName={doctor?.fullName ?? b.doctorName} full />
       </div>
       {b.depositStatus && <PatientDeposit ctx={ctx} b={b} />}
       <button type="button" className="btn" onClick={() => ctx.go({ name: 'reschedule', id: b.id })}><span aria-hidden="true">🗓️ </span>{t('moveOther')}</button>
@@ -1158,7 +1258,7 @@ function BookingScreen({ ctx, b }: { ctx: Ctx; b: Booking }) {
           <button type="button" className="link" disabled={waitlist.isPending} onClick={() => waitlist.mutate(false)}>{t('waitlistLeave')}</button>
         </div>
       ) : <button type="button" className="btn" disabled={waitlist.isPending} onClick={() => waitlist.mutate(true)}><span aria-hidden="true">🔔 </span>{t('waitlistJoin')}</button>}
-      <button type="button" className="btn" onClick={() => ctx.go(bookStart())}>{t('bookAnother')}</button>
+      <button type="button" className="btn" onClick={() => ctx.go({ name: 'book', back: ctx.screen })}>{t('bookAnother')}</button>
       <ClinicCard ctx={ctx} />
       <ClinicContacts ctx={ctx} />
       {error && <p className="error" role="alert">{errorText(t, error, ctx.me.clinicContact)}</p>}
@@ -1293,7 +1393,7 @@ function PlanScreen({ ctx, back, id }: { ctx: Ctx; back: Screen; id?: number }) 
       {plans.isSuccess && !plan && <><h1>{t('planTitle')}</h1><p className="hint">{t('planNone')}</p></>}
       {plan && (
         <PlanView plan={plan} t={t} lang={ctx.lang} busy={answer.isPending} onAgree={(variant) => answer.mutate({ kind: 'agree', variant })} onAsk={() => answer.mutate({ kind: 'question' })}
-          onBook={() => ctx.go(bookStart())} onBookNext={() => next.mutate(plan)}
+          onBook={() => ctx.go({ name: 'book', back: ctx.screen })} onBookNext={() => next.mutate(plan)}
           onFile={(f) => download(`/api/patient/plans/${plan.id}/files/${f.id}`, `plan-etap-${f.stage}.pdf`)}
           error={next.error ? errorText(t, next.error, ctx.me.clinicContact)
             : answer.error ? (answer.error.status === 404 ? t('planGone') : errorText(t, answer.error, ctx.me.clinicContact)) : null} />
@@ -1342,7 +1442,11 @@ function SmileView({ ctx, back }: { ctx: Ctx; back: Screen | null }) {
       find: () => ctx.go({ name: 'find', back: ctx.screen }),
       book: async (clinicId, current) => {
         await switchTo(clinicId, current)
-        ctx.go(bookStart())
+        ctx.go({ name: 'book', back: ctx.screen })
+      },
+      again: async (clinicId, current, doctorId, serviceId) => {
+        await switchTo(clinicId, current)
+        ctx.go({ name: 'book', doctorId, serviceId, back: ctx.screen })
       },
       openBooking: async (clinicId, id, current) => {
         await switchTo(clinicId, current)

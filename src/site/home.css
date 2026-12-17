@@ -206,6 +206,7 @@
 .home-card-head { display: flex; gap: 14px; align-items: flex-start; }
 .home-avatar { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
   background: var(--accent-soft); color: var(--accent-ink); font: 700 1.4rem/1 var(--display); }
+.home-avatar.is-logo { padding: 6px; object-fit: contain; background: #fff; box-shadow: inset 0 0 0 1px var(--separator); }
 .home-avatar.small { width: 44px; height: 44px; border-radius: 14px; font-size: 1.15rem; }
 .home-card-title { display: grid; gap: 4px; min-width: 0; }
 .home h3 { font: 600 1.2rem/1.25 var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
@@ -441,3 +442,10 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   .home-banner img { right: 8px; width: 92px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-hero-tooth, .home-progress, .home-banner img { animation: none !important; } }
+
+/* Строка «Вы стоматология? Всё о Tish для клиник — подробно →» над первым экраном: тонкая, на всю ширину, переливом бренда */
+.home-clinics-strip { display: block; padding: 9px 16px; text-align: center; font-size: .92rem; line-height: 1.35; color: #fff; text-decoration: none;
+  background: linear-gradient(90deg, var(--accent, #1f7a70), #4F46D8); }
+.home-clinics-strip b { font-weight: 700; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .5); }
+.home-clinics-strip:hover b, .home-clinics-strip:focus-visible b { text-decoration-color: #fff; }
+.home-clinics-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }

@@ -17,6 +17,7 @@ import type { FreeWindow } from './FreeToday'
 import { childrenBadge, openState, openText, siteColorSuffix } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
 import './clinicSite.css'
+import { DoctorAwards } from './ClinicAwards'
 import './doctorSite.css'
 import { channelSlug, getJson, referralCode, useSiteLang, withChannel, type ClinicPage } from './web'
 import { doctorAbout } from '../lib/doctorAbout'
@@ -258,6 +259,8 @@ export function DoctorSite() {
               </ul>
             </section>
           )}
+          {/* Сертификаты и награды врача (V471 бэкенда): клиника выложила и привязала к нему; нет — раздела нет */}
+          <DoctorAwards awards={d.awards ?? []} lang={lang} />
           {/* Работы «до / после» (V441 бэкенда): только с письменного согласия на каждую, без имён; снятая пропадает сразу */}
           {(d.works ?? []).length > 0 && (
             <section className="ds-card cs-glass" aria-labelledby="ds-works">
