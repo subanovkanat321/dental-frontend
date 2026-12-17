@@ -388,3 +388,10 @@
   .patient.with-tabs > .screen:not(.home, .find, .smile, .bonuses, .my-bookings-screen) { width: 100%; max-width: 720px; margin-inline: auto; }
   .main-button-bar .btn { max-width: 640px; }
 }
+
+/* «🔔 Включить уведомления» (PatientPushCard): заметно, но не громче ближайшей записи — обычная кнопка, не главная */
+.patient .push-card { gap: 8px; }
+.patient .push-card .btn { justify-self: start; min-height: 44px; }
+.patient .push-card.on { padding: 12px 18px; grid-template-columns: 1fr auto; align-items: center; }
+.patient .push-card.on .link { min-height: 44px; }
+@media (max-width: 400px) { .patient .push-card.on { grid-template-columns: 1fr; } }

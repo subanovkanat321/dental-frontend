@@ -32,6 +32,8 @@ import { ForYou } from './care/ForYou'
 import { lessonUrl, type TopicSlug } from '../learn/catalog'
 import { FindScreen, type FindPreset } from './FindScreen'
 import { OpinionScreen } from './OpinionScreen'
+import { PatientPushCard } from './PatientPushCard'
+import { disablePush } from './patientPush'
 import { DoctorsScreen, HomeScreen } from './HomeScreen'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
@@ -313,7 +315,7 @@ function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
   const { me, t, lang } = ctx
   const client = useQueryClient()
   return (
-    <HomeScreen t={t} lang={lang} me={me} bookings={bookings} top={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /></>}
+    <HomeScreen t={t} lang={lang} me={me} bookings={bookings} top={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /><PatientPushCard t={t} patientLogin={me.patientLogin} /></>}
       bottom={<ForYouView ctx={ctx} />} actions={{
       open: (id) => ctx.go({ name: 'booking', id }),
       move: (id) => ctx.go({ name: 'reschedule', id }),
@@ -427,7 +429,8 @@ function Elsewhere({ ctx }: { ctx: Ctx }) {
 function PatientTop({ me, t, lang, onLang }: { me: Me; t: T; lang: Lang; onLang: (l: Lang) => void }) {
   const leave = () => void ask(t('logoutAsk'), { ok: t('logout'), cancel: t('stay'), danger: true })
     .then((ok) => {
-      if (ok) void logout().finally(() => window.location.assign('/my'))
+      // Сначала — уведомления этого устройства: следующий человек на нём не получит чужих (не вышло — всё равно выходим)
+      if (ok) void disablePush().catch(() => null).then(() => logout()).finally(() => window.location.assign('/my'))
     })
   return (
     <div className="patient-top">

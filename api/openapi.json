@@ -14903,6 +14903,126 @@
         }
       }
     },
+    "/api/patient/push/unsubscribe" : {
+      "post" : {
+        "tags" : [ "patient-push-controller" ],
+        "operationId" : "unsubscribe_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientPushControllerDeviceForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientPushControllerPatientPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/push/subscribe" : {
+      "post" : {
+        "tags" : [ "patient-push-controller" ],
+        "operationId" : "subscribe_2",
+        "parameters" : [ {
+          "name" : "User-Agent",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushControllerSubscriptionForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientPushControllerPatientPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/push/status" : {
+      "post" : {
+        "tags" : [ "patient-push-controller" ],
+        "operationId" : "status_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientPushControllerDeviceForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientPushControllerPatientPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/push/app-token" : {
+      "post" : {
+        "tags" : [ "patient-push-controller" ],
+        "operationId" : "appToken_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushControllerAppTokenForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientPushControllerPatientPushView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/plans/{id}/question" : {
       "post" : {
         "tags" : [ "plan-offer-controller" ],
@@ -16363,7 +16483,7 @@
     "/api/leads/{id}/status" : {
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16571,7 +16691,7 @@
     "/api/lab-orders/{id}/status" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "status_2",
+        "operationId" : "status_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21429,7 +21549,7 @@
     "/web/telegram-connect/status" : {
       "get" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "status_3",
+        "operationId" : "status_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21447,7 +21567,7 @@
     "/web/telegram-change/status" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "status_4",
+        "operationId" : "status_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21888,7 +22008,7 @@
     "/web/login/telegram/status" : {
       "get" : {
         "tags" : [ "telegram-login-controller" ],
-        "operationId" : "status_5",
+        "operationId" : "status_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21940,7 +22060,7 @@
     "/web/login/patient/status" : {
       "get" : {
         "tags" : [ "patient-login-controller" ],
-        "operationId" : "status_6",
+        "operationId" : "status_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -42132,6 +42252,33 @@
           }
         },
         "required" : [ "id", "part" ]
+      },
+      "PatientPushControllerDeviceForm" : {
+        "properties" : {
+          "endpoint" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PatientPushControllerPatientPushView" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "publicKey" : {
+            "type" : "string"
+          },
+          "nativePush" : {
+            "type" : "boolean"
+          },
+          "here" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled", "here", "nativePush" ]
       },
       "OpinionsMyRequest" : {
         "properties" : {
