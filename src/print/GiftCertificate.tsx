@@ -4,14 +4,15 @@ import { createPortal } from 'react-dom'
 import { useBack } from '../lib/back'
 import { CloseButton } from '../layout/SheetHead'
 import { somText } from '../lib/time'
-import type { Gift } from './gift'
+import { codeText, dateText, type Gift } from './gift'
 import { canPrint } from './paper'
 import './brave.css'
 
 
 /**
- * Подарочный сертификат (GROWTH-IDEAS, идея 8, первый этап): лист A5 поверх CRM, как «Смелый пациент». Деньги — обычный аванс
- * получателя (V243): касса — в день покупки, выручка — когда им оплатят приём «С аванса»; сертификат — красивая бумага к нему.
+ * Подарочный сертификат (GROWTH-IDEAS, идея 8): лист A5 поверх CRM, как «Смелый пациент». Первый этап — аванс-подарок
+ * пациенту (V243); второй (V465, «Касса» → «Сертификаты») — «на предъявителя»: на листе код и срок, при погашении сумма
+ * переходит в аванс получателя. Касса — в день покупки, выручка — когда аванс потратят на приём.
  * Имена можно поправить прямо на листе. В адресе ни имени, ни id; открылся — окно печати.
  */
 export function GiftSheet({ gift, clinic, onClose }: { gift: Gift; clinic: string; onClose: () => void }) {
@@ -59,10 +60,13 @@ export function GiftSheet({ gift, clinic, onClose }: { gift: Gift; clinic: strin
           <p className="brave-for">для</p>
           <p className="brave-child">{to.trim() || ' '}</p>
           {from.trim() && <p className="brave-why">с любовью от {from.trim()}</p>}
+          {gift.code && (
+            <p className="gift-code">Код <b className="num">{codeText(gift.code)}</b>{gift.until ? ` · действует до ${dateText(gift.until)}` : ''}</p>
+          )}
           <div className="brave-foot">
             <span>{gift.date}</span>
             <span className="brave-stars" aria-hidden="true">★ ★ ★</span>
-            <span>Сумма зачтётся в оплату лечения</span>
+            <span>{gift.code ? 'Покажите код в клинике — сумма зачтётся в оплату лечения' : 'Сумма зачтётся в оплату лечения'}</span>
           </div>
         </div>
       </article>

@@ -17,6 +17,8 @@ import { channelSlug, getJson, postJson, referralCode, waTokenFromUrl, withChann
 import { Loading } from '../layout/Loading'
 import { TimeRequestSent, WebTimeRequest, type TimeRequested } from './TimeRequest'
 import { TelegramPerks } from './TelegramPerks'
+import { useWebChild } from './useWebChild'
+import { WebChildFields } from './WebChild'
 import { TISH_BOT } from '../lib/brand'
 
 type Slots = Schemas['BookingViewsSlots']
@@ -233,12 +235,8 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
   const websiteRef = useRef<HTMLInputElement>(null)
   const holder = info.legalName || t('holderDefault')
   // Ребёнок (V310 бэкенда): детская клиника записывает только детей; смешанная — по галочке «Записываю ребёнка»
-  const kidsOnly = info.audience === 'KIDS'
-  const [childOn, setChildOn] = useState(false)
-  const child = kidsOnly || childOn
-  const childNameRef = useRef<HTMLInputElement>(null)
-  const childAgeRef = useRef<HTMLInputElement>(null)
-  const childBirthRef = useRef<HTMLInputElement>(null)
+  const kid = useWebChild(info.audience)
+  const child = kid.child
 
   const fail = (status: number, problem: SiteProblem | null) => {
     if (status === 0 || !problem) {
@@ -276,12 +274,8 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
   const submit = async () => {
     if (!chosen) return
     const name = nameRef.current?.value.trim() ?? ''
-    const childName = childNameRef.current?.value.trim() ?? ''
-    const ageText = childAgeRef.current?.value.trim() ?? ''
-    const birth = childBirthRef.current?.value ?? ''
-    if (child && !childName) return setErrors({ childName: t('childNameRequired') })
-    if (child && !ageText && !birth) return setErrors({ childAge: t('childAgeRequired') })
-    if (child && !birth && !(Number(ageText) >= 0 && Number(ageText) <= 17)) return setErrors({ childAge: t('childAgeInvalid') })
+    const kidFields = kid.read()
+    if ('error' in kidFields) return setErrors({ [kidFields.error[0]]: t(kidFields.error[1]) })
     if (!name) return setErrors({ name: t('nameRequired') })
     if (!wa && !phone.trim()) return setErrors({ phone: t('webPhoneRequired') })
     if (!consent) return setErrors({ consent: t('consentRequired') })
@@ -291,8 +285,8 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
       ...(chosen.doctorId == null ? {} : { doctorId: chosen.doctorId }), serviceTypeId: chosen.service.id, startAt: chosen.startAt, fullName: name,
       // Ссылка из WhatsApp: номер возьмёт сервер из неё (подтверждён WhatsApp), свой не шлём
       ...(wa ? { waToken: wa.token } : { phone: phoneFromInput(phone) }), comment: commentRef.current?.value.trim() ?? '', consent: true, sourceId, website: websiteRef.current?.value ?? '',
-      // Ребёнок: дата рождения главнее возраста; имя и телефон выше — родителя
-      ...(child ? { childName, ...(birth ? { childBirthDate: birth } : { childAge: Number(ageText) }) } : {}),
+      // Ребёнок: имя и телефон выше — родителя
+      ...kidFields.body,
       // Метка канала из ссылки (?from=instagram): заявка попадёт в «Пациенты от Tish» с этим каналом (V232)
       ...(channelSlug() ? { from: channelSlug() } : {}),
       // «Приведи друга»: код ссылки друга (?ref=…) — сервер запишет, кто пригласил (только нового пациента)
@@ -307,26 +301,7 @@ function WebContacts({ chosen, active, onTaken, t, lang, code, info, onBooked, o
 
   return (
     <form className="contacts-step" aria-label={t('wizStepContacts')} noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
-      {info.audience === 'MIXED' && (
-        <label className="check web-child-toggle"><input type="checkbox" checked={childOn} onChange={(e) => { setChildOn(e.target.checked); setErrors({}) }} />
-          {' '}{t('bookingChild')}</label>
-      )}
-      {child && (
-        <fieldset className="web-child">
-          <legend>{t('childTitle')}</legend>
-          <label className="field"><span>{t('childName')}</span>
-            <input ref={childNameRef} name="childName" maxLength={200} autoComplete="off" /></label>
-          {err('childName')}
-          <div className="web-child-age">
-            <label className="field"><span>{t('childAge')}</span>
-              <input ref={childAgeRef} name="childAge" inputMode="numeric" maxLength={2} autoComplete="off" /></label>
-            <label className="field"><span>{t('childBirth')}</span>
-              <input ref={childBirthRef} name="childBirthDate" type="date" /></label>
-          </div>
-          {err('childAge')}
-          {err('childBirth')}
-        </fieldset>
-      )}
+      <WebChildFields t={t} {...kid} err={err} onChange={() => setErrors({})} />
       <label className="field"><span>{child ? t('parentName') : t('patientName')}</span>
         <input ref={nameRef} name="fullName" maxLength={200} autoComplete="off" /></label>
       {err('name')}

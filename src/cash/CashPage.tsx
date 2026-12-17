@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
-import { canShareExpenses, seesToPay, seesAllMoney } from '../lib/roles'
+import { canShareExpenses, seesToPay, seesAllMoney, takesAdvance } from '../lib/roles'
 import { ExpenseDialog } from './ExpenseDialog'
 import { EarningsTab } from '../earnings/EarningsTab'
 import { api, unwrap, type Schemas } from '../api/client'
@@ -18,6 +18,7 @@ import { CashDayTab } from './CashDayTab'
 import { MkassaStatement } from './MkassaStatement'
 import { useClinicBank } from '../lib/bank'
 import { CashToday } from './CashToday'
+import { GiftCertificatesTab } from './GiftCertificates'
 import { SortTh } from '../layout/SortTh'
 import { useSort } from '../lib/useSort'
 import { HeadSlotProvider, HeadTools, PageHead } from '../layout/PageHead'
@@ -52,7 +53,7 @@ function monthsOf(from: string, to: string): string[] {
 const METHODS: Record<string, string> = { CASH: 'Наличные', TRANSFER: 'Перевод', CARD: 'Карта', ADVANCE: 'С аванса' }
 
 type Period = 'day' | 'week' | 'month' | 'custom'
-type Tab = 'money' | 'day' | 'earnings' | 'analytics' | 'expenses' | 'debtors' | 'salary' | 'report' | 'month'
+type Tab = 'money' | 'day' | 'earnings' | 'analytics' | 'expenses' | 'debtors' | 'gifts' | 'salary' | 'report' | 'month'
 
 
 /**
@@ -189,6 +190,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
         {tab === 'debtors' && seesAll && <InstallmentsDue me={me} enabled onOpenPatient={onOpenPatient} />}
         {tab === 'debtors' && <DebtorsTab rows={debts.data} pending={debts.isPending} error={debts.error?.message} onOpen={setOpened}
           onOpenPatient={onOpenPatient} />}
+        {tab === 'gifts' && takesAdvance(me) && <GiftCertificatesTab me={me} />}
         {tab === 'salary' && <SalaryTab seesAll={seesAll} independent={Boolean(me.clinic?.independentDoctors)} me={me} />}
         {tab === 'month' && seesAll && <MonthReportTab initialMonth={initialMonth} />}
         {tab === 'report' && <ReportTab doctorId={doctorId} doctors={me.doctors} onOpen={setOpened} active={opened} />}
@@ -252,6 +254,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
                       {Object.entries(r.cash?.byMethod ?? {}).filter(([, v]) => v).map(([k, v]) => ` · ${METHODS[k] ?? k}: ${somText(v)}`).join('')}
                       {r.cash?.depositsSom ? ` · из них предоплаты: ${somText(r.cash.depositsSom)}` : ''}
                       {r.cash?.advancesSom ? ` · из них авансы: ${somText(r.cash.advancesSom)}` : ''}
+                      {r.cash?.giftsSom ? ` · из них сертификаты: ${somText(r.cash.giftsSom)}` : ''}
                     </p>
                     <CashEntries from={range.from} to={range.to} doctorId={doctorId} count={r.cash?.paymentsCount ?? 0}
                       onOpen={setOpened} onOpenPatient={onOpenPatient} active={opened} />
@@ -352,6 +355,9 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
 
         {/* Регистратуре — на её экране «Кассы»: кто просрочил платёж по графику и у кого он на этой неделе */}
         {!money && me.reception && <InstallmentsDue me={me} enabled onOpenPatient={onOpenPatient} />}
+
+        {/* Подарочные сертификаты (V465): у регистратуры без своего кресла подразделов нет — блок на её экране «Кассы» */}
+        {!money && me.reception && <GiftCertificatesTab me={me} />}
 
         {!money && !toPayShown && (
           <p className="hint">{me.clinic?.independentDoctors
