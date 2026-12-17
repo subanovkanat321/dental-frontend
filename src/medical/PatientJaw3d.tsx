@@ -1,0 +1,61 @@
+import { useMemo } from 'react'
+
+import type { Schemas } from '../api/client'
+import { Jaw3dDialog } from '../jaw3d/Jaw3dDialog'
+import { JAW_LOOK_TEXT, JAW_PAINT, jawSlots } from '../jaw3d/model'
+import { shortDate } from '../lib/time'
+import type { Task } from '../tasks/api'
+import { toothName } from './bigToothText'
+import { canalsText } from './canals'
+import type { Dentition } from './dentition'
+import { hasCanals, stateText } from './toothStates'
+import { watchReason } from './toothWatchModel'
+
+type Tooth = Schemas['ToothView']
+
+/**
+ * «3D» у карты зубов врача (2026-12-17, шаг 2 «3D как у Diagnocat»): вся челюсть, зубы цветом по карте пациента и
+ * «под наблюдением». Нажал зуб — что на нём, кто и когда отметил, заметка; «Открыть на карте» закрывает 3D и открывает
+ * карточку этого зуба (правка — там). Данные — те же, что у карты (`/teeth`, задачи), новых запросов нет.
+ */
+export function PatientJaw3d({ teeth, dentition, watches, onTooth, onClose }: {
+  teeth: readonly Tooth[]
+  dentition: Dentition
+  watches: ReadonlyMap<number, Task>
+  /** Открыть карточку зуба на карте (окно 3D закрывается). */
+  onTooth: (n: number) => void
+  onClose: () => void
+}) {
+  const byNumber = new Map(teeth.map((t) => [t.number, t]))
+  const slots = useMemo(() => jawSlots(teeth, dentition, new Set(watches.keys())), [teeth, dentition, watches])
+  const list = teeth.filter((t) => t.state !== 'HEALTHY' || (t.endo && t.endo !== 'NONE')).sort((a, b) => a.number - b.number)
+  return (
+    <Jaw3dDialog title="Зубы в 3D" sub="Цветом по карте пациента · модель общая, не снимок" slots={slots} onClose={onClose}
+      list={list.length ? (
+        <ul className="jaw3d-list">{list.map((t) => <li key={t.number}><b>{t.number}</b> — {stateText(t.number, t.state ?? 'HEALTHY', t.surfaces, t.endo)}</li>)}</ul>
+      ) : <p className="hint">На карте всё здорово — отметок нет.</p>}
+      info={(_slot, s) => {
+        if (s.number == null) return <p className="hint">На этом месте в молочном прикусе зуба нет.</p>
+        const n = s.number
+        const t = byNumber.get(n)
+        const state = t?.state ?? 'HEALTHY'
+        const canals = hasCanals(state) ? canalsText(t?.canals) : ''
+        const watch = watches.get(n)
+        const why = watch ? watchReason(watch) : ''
+        return (
+          <section className="card-block jaw3d-card" aria-label={`Зуб ${n}`}>
+            <div className="jaw3d-card-head">
+              <i style={{ background: JAW_PAINT[s.look].color }} aria-hidden="true" />
+              <h3>Зуб {n} · {toothName(n)}</h3>
+            </div>
+            <p>{stateText(n, state, t?.surfaces, t?.endo)}</p>
+            {canals && <p className="hint small">Каналы: {canals}</p>}
+            {watch && <p>🔍 {JAW_LOOK_TEXT.ru.watch}{why ? ` — ${why}` : ''}{watch.dueAt ? `, пересмотреть ${shortDate(watch.dueAt)}` : ''}</p>}
+            {t?.note && <p className="hint">Заметка: {t.note}</p>}
+            {t?.updatedAt && <p className="hint small">Отметил{t.doctorName ? ` ${t.doctorName},` : ''} {shortDate(t.updatedAt)}</p>}
+            <div><button type="button" className="btn" onClick={() => onTooth(n)}>Открыть на карте</button></div>
+          </section>
+        )
+      }} />
+  )
+}

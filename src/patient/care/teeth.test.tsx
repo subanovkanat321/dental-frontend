@@ -10,6 +10,10 @@ import { mouthsOf } from './mouths'
 // В jsdom нет WebGL — включаем вручную; сама 3D-сцена — заглушка: проверяем кнопку и шаги «Как это было»
 const gl = vi.hoisted(() => ({ on: false }))
 vi.mock('../../atlas/webgl', () => ({ hasWebGL: () => gl.on }))
+// «Все зубы в 3D»: холст челюсти — кнопка «нажать место 36 на модели»
+vi.mock('../../jaw3d/JawViewer', () => ({
+  default: ({ onPick }: { onPick: (slot: number) => void }) => <button type="button" onClick={() => onPick(36)}>модель: место 36</button>,
+}))
 vi.mock('../../tooth3d/ToothViewer', () => ({
   default: ({ number, look, story }: { number: number; look: { state?: string | null }; story?: { steps: string[] } }) => (
     <div data-testid="viewer" data-number={number} data-state={look.state} data-steps={story?.steps.join(' ')} />
@@ -143,4 +147,31 @@ test('«Как это было»: у вылеченного зуба — 3D по
   // Кариес (в плане, ещё не лечили) — показывать «как было» нечего
   await user.click(screen.getByRole('button', { name: /^46 · кариес/ }))
   expect(within(screen.getByRole('region', { name: /^46 —/ })).queryByRole('button', { name: '3D: как это было' })).toBeNull()
+})
+
+test('«🦷 Все зубы в 3D»: челюсть цветом по записям, нажал зуб — когда и кто, «История зуба»', async () => {
+  fakeTelegram()
+  gl.on = true
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile)),
+    http.get('*/api/patient/plans', () => HttpResponse.json([plan])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
+  await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
+  await user.click(await screen.findByRole('button', { name: '🦷 Все зубы в 3D' }))
+  const dialog = screen.getByRole('dialog', { name: 'Мои зубы в 3D' })
+  // У пациента белый зуб — «Без отметок»: врачи могли его не отмечать
+  const legend = within(dialog).getByRole('list', { name: 'Цвета зубов' })
+  expect(legend).toHaveTextContent('Пломба, каналы · 2')
+  expect(legend).toHaveTextContent('Кариес · 1')
+  expect(legend).toHaveTextContent('Без отметок · 29')
+  await user.click(await within(dialog).findByRole('button', { name: 'модель: место 36' }))
+  const card = within(dialog).getByRole('region', { name: /^36 —/ })
+  expect(card).toHaveTextContent('Айгерим Тестова')
+  await user.click(within(card).getByRole('button', { name: 'История зуба' }))
+  expect(screen.queryByRole('dialog', { name: 'Мои зубы в 3D' })).toBeNull()
+  expect(screen.getByRole('region', { name: /^36 —/ })).toBeInTheDocument()
 })

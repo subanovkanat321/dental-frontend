@@ -32,6 +32,8 @@ import { canalsDetail, draftError, fromDrafts, sameCanals, toDrafts } from './ca
 import type { Step } from './planMarks'
 import { toothWork, type PlanKind } from './planKinds'
 import { ToothFullscreen } from './ToothFullscreen'
+import { PatientJaw3d } from './PatientJaw3d'
+import { hasWebGL } from '../atlas/webgl'
 import { TeethViewSwitch, ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 import { useTeethView } from './teethView'
 import { ImplantFields, ProsthesesList, ProsthesisForm } from './FullArch'
@@ -231,6 +233,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   const archHint = presetFromServices([...(visit?.appointment.services ?? []).map((l) => l.name), visit?.appointment.serviceName ?? ''])
   const cardRef = useRef<HTMLElement>(null)
   const [full, setFull] = useState(false)
+  // «Зубы в 3D» (2026-12-17): вся челюсть цветом по карте — кнопка «3D» в шапке карты, только при WebGL
+  const [jaw3d, setJaw3d] = useState(false)
   const [view] = useTeethView()
   const byNumber = new Map((teeth ?? []).map((t) => [t.number, t]))
   // Протезы на дугу (V442): полоса над зубами, понтики и список под картой
@@ -371,6 +375,10 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       <div className="chart-head">
         <h2>Карта зубов</h2>
         <TeethViewSwitch />
+        {hasWebGL() && (
+          <button type="button" className="btn chart-3d" onClick={() => setJaw3d(true)} disabled={!teeth}
+            aria-label="Зубы в 3D" title="Зубы в 3D — вся челюсть цветом по карте, показать пациенту">3D</button>
+        )}
         <button type="button" className="btn chart-full" onClick={() => setFull(true)} disabled={!teeth}
           aria-label="На весь экран" title="На весь экран — показать пациенту">⛶</button>
       </div>
@@ -514,6 +522,10 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       {teeth != null && (
         <OrthoBlock patientId={patientId} readOnly={readOnly} appointmentId={visit?.appointment.id} offered={offersOrtho}
           hint={orthoFromServices([...(visit?.appointment.services ?? []).map((l) => l.name), visit?.appointment.serviceName ?? ''])} />
+      )}
+      {jaw3d && teeth && (
+        <PatientJaw3d teeth={teeth} dentition={dentition} watches={watches} onClose={() => setJaw3d(false)}
+          onTooth={(n) => { setJaw3d(false); batch.reset(); setPicked([n]) }} />
       )}
       {full && teeth && <ToothFullscreen teeth={teeth} dentition={dentition} patientName={patientName} onClose={() => setFull(false)} />}
     </section>

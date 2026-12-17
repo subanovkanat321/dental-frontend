@@ -1,0 +1,130 @@
+import { ALL_FDI } from '../atlas/fdi'
+import type { JawPaint } from '../atlas/engine/realJawScene'
+import { toothAt, type Dentition } from '../medical/dentition'
+import type { ToothEndo, ToothState } from '../medical/toothStates'
+
+/**
+ * «3D-карта зубов» (2026-12-17, шаг 2 «3D как у Diagnocat»): та же челюсть атласа (общая модель BodyParts3D, не снимок
+ * пациента), но каждый зуб — цветом по зубной карте. Здесь только данные: что на каком месте челюсти и каким цветом;
+ * без three.js — модуль идёт и в чанк CRM, и в приложение пациента, и в тесты.
+ */
+
+/** Как выглядит зуб на 3D-карте. Кариес и «лечится» — проблемные, пломба и каналы — леченые. */
+export type JawLook = 'caries' | 'treating' | 'treated' | 'crown' | 'implant' | 'watch' | 'healthy' | 'missing'
+
+/** Цвета — свои (не Diagnocat): яркие на тёмной сцене, отличаются и при дальтонизме по светлоте (кариес тёмнее «лечится»). */
+export const JAW_PAINT: Record<JawLook, JawPaint> = {
+  caries: { color: '#ff3b4e' },
+  treating: { color: '#ff9a3c' },
+  treated: { color: '#a98bff' },
+  crown: { color: '#f2d38a', metal: true },
+  implant: { color: '#b9c3cd', metal: true },
+  watch: { color: '#ffe14d' },
+  healthy: { color: '#ffffff' },
+  missing: { color: '#ffffff', hidden: true },
+}
+
+/** Порядок легенды: сначала то, что требует внимания. */
+export const JAW_LOOKS: readonly JawLook[] = ['caries', 'treating', 'watch', 'treated', 'crown', 'implant', 'missing', 'healthy']
+
+export type JawLang = 'ru' | 'ky'
+
+/** Подписи легенды. Кыргызские — черновик (проверить владельцу). */
+export const JAW_LOOK_TEXT: Record<JawLang, Record<JawLook, string>> = {
+  ru: {
+    caries: 'Кариес', treating: 'Лечится', watch: 'Под наблюдением', treated: 'Пломба, каналы', crown: 'Коронка', implant: 'Имплант',
+    missing: 'Нет зуба', healthy: 'Здоров',
+  },
+  ky: {
+    caries: 'Кариес', treating: 'Дарыланууда', watch: 'Байкоодо', treated: 'Пломба, каналдар', crown: 'Коронка', implant: 'Имплант',
+    missing: 'Тиш жок', healthy: 'Дени сак',
+  },
+}
+
+export interface Jaw3dTexts {
+  close: string
+  colors: string
+  roots: string
+  view: string
+  hint: string
+  pick: string
+  loading: string
+  noGl: string
+  legend: string
+}
+
+/** Тексты окна. Кыргызские — черновик (проверить владельцу). */
+export const JAW3D_TEXTS: Record<JawLang, Jaw3dTexts> = {
+  ru: {
+    close: 'Закрыть', colors: 'По карте', roots: 'Корни и каналы', view: 'Как показать челюсть',
+    hint: 'Поверните пальцем, нажмите зуб', pick: 'Нажмите зуб на модели — здесь появится, что на нём',
+    loading: 'Строим 3D-модель…', noGl: '3D на этом устройстве не открывается — ниже те же зубы списком.', legend: 'Цвета зубов',
+  },
+  ky: {
+    close: 'Жабуу', colors: 'Түстөр', roots: 'Тамыр, каналдар', view: 'Жаакты кантип көрсөтүү',
+    hint: 'Манжаңыз менен буруңуз, тишти басыңыз', pick: 'Моделдеги тишти басыңыз — бул жерде анда эмне бар экени чыгат',
+    loading: '3D-модель түзүлүүдө…', noGl: 'Бул түзмөктө 3D ачылбайт — төмөндө ошол эле тиштер тизме менен.', legend: 'Тиштердин түстөрү',
+  },
+}
+
+/** Зуб карты — как его отдаёт API (ToothView у врача, зубы плана и визитов у пациента). */
+export interface JawChartTooth {
+  number: number
+  state?: ToothState | null
+  endo?: ToothEndo | null
+}
+
+/** Место в челюсти (номер постоянного зуба, 11–48) → какой зуб там сейчас и как он выглядит. */
+export interface JawSlot {
+  /** Номер зуба на этом месте: постоянный или молочный (55 на месте 15); null — на месте зуба нет (молочный прикус, моляры 6–8). */
+  number: number | null
+  look: JawLook
+  /** Каналы лечили — видно красные каналы этого зуба и без режима «Корни». */
+  canals: boolean
+}
+
+/** Вид зуба по состоянию карты; «под наблюдением» — только у здорового (у кариеса важнее кариес). */
+export function lookOf(state: ToothState | null | undefined, endo: ToothEndo | null | undefined, watched = false): JawLook {
+  switch (state) {
+    case 'CARIES': return 'caries'
+    case 'TREATING': return 'treating'
+    case 'FILLING': return 'treated'
+    case 'CROWN': return 'crown'
+    case 'IMPLANT': return 'implant'
+    case 'MISSING': return 'missing'
+    default:
+      if (watched) return 'watch'
+      return endo && endo !== 'NONE' ? 'treated' : 'healthy'
+  }
+}
+
+/**
+ * 32 места челюсти → зуб и вид. Сменный и молочный прикус — как на карте (`toothAt`): молочный зуб стоит на месте
+ * постоянного (модель одна, постоянных размеров — на 3D это видно только по цвету).
+ */
+export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, watched: ReadonlySet<number> = new Set()): Map<number, JawSlot> {
+  const byNumber = new Map(teeth.map((t) => [t.number, t]))
+  const charted = teeth.map((t) => ({ number: t.number, state: t.state ?? undefined }))
+  const out = new Map<number, JawSlot>()
+  for (const slot of ALL_FDI) {
+    const number = toothAt(slot, dentition, charted)
+    if (number == null) { out.set(slot, { number: null, look: 'missing', canals: false }); continue }
+    const t = byNumber.get(number)
+    const look = lookOf(t?.state, t?.endo, watched.has(number))
+    const canals = Boolean(t?.endo && t.endo !== 'NONE') && look !== 'missing' && look !== 'implant'
+    out.set(slot, { number, look, canals })
+  }
+  return out
+}
+
+/** Покраска для движка 3D: место челюсти → цвет, металл, спрятан ли зуб и видны ли каналы. */
+export function jawPaint(slots: ReadonlyMap<number, JawSlot>): Map<number, JawPaint> {
+  return new Map([...slots].map(([slot, s]) => [slot, { ...JAW_PAINT[s.look], canals: s.canals }]))
+}
+
+/** Легенда: виды, которые есть у этого пациента, с числом зубов — «Кариес · 2». Пустые места молочного прикуса не считаем. */
+export function jawLegend(slots: ReadonlyMap<number, JawSlot>): { look: JawLook; count: number }[] {
+  const counts = new Map<JawLook, number>()
+  for (const s of slots.values()) if (s.number != null) counts.set(s.look, (counts.get(s.look) ?? 0) + 1)
+  return JAW_LOOKS.filter((l) => counts.has(l)).map((look) => ({ look, count: counts.get(look)! }))
+}

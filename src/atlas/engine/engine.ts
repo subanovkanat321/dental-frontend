@@ -17,7 +17,7 @@ import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } fr
 import { createBracesScene, type BracesScene } from './bracesScene'
 import { createMovementScene, type MovementScene } from './movementScene'
 import { createRealBracesScene, type RealBracesScene } from './realBracesScene'
-import { createRealJawScene, type RealJawScene } from './realJawScene'
+import { createRealJawScene, type JawPaint, type RealJawScene } from './realJawScene'
 import { createRealWisdomScene, type RealWisdomScene } from './realWisdomScene'
 import { createMaterials, type Materials } from './materials'
 import { createPost } from './post'
@@ -76,6 +76,11 @@ export interface AtlasEngine {
    * tools/learn-art). null — обратно к виду атласа. В CRM не вызывается.
    */
   setCustom(make: ((m: Materials) => CustomScene) | null): void
+  /**
+   * «3D-карта пациента» (medical/Jaw3d.tsx): зубы «Челюсти» цветом по зубной карте (номер FDI → покраска); null — белые.
+   * Только на настоящей анатомии; на схеме челюсть остаётся белой.
+   */
+  setChart(chart: ReadonlyMap<number, JawPaint> | null): void
   /** Остановить или продолжить отрисовку (витрина на сайте: блок ушёл с экрана — не тратим батарею). */
   setRunning(on: boolean): void
   dispose(): void
@@ -131,6 +136,8 @@ export interface EngineOptions {
   studio?: boolean
   /** Витрина на сайте: модель медленно вращается сама (до первого касания), без приближения и сдвига — колесо мыши листает страницу. */
   showcase?: boolean
+  /** С какого вида начать (по умолчанию — зуб в разрезе). 3D-карта пациента начинает сразу с челюсти: зуб не строим зря. */
+  view?: AtlasView
 }
 
 export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks, opts: EngineOptions = {}): AtlasEngine {
@@ -258,6 +265,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   let closed = false
   let anchors: readonly (readonly [number, number, number])[] = []
   let custom: CustomScene | null = null
+  let chart: ReadonlyMap<number, JawPaint> | null = null
   let customStart = 0
   const t0 = performance.now()
   const now = () => (performance.now() - t0) / 1000
@@ -526,7 +534,11 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       const g = (realView && v !== 'arch') || wantMovement ? null : await shapes()
       if (disposed) return
       if (v === 'jaw' && !jaw && (real || g)) {
-        jaw = real ? createRealJawScene(materials, real) : createJawScene(materials, g!)
+        if (real) {
+          const rj = createRealJawScene(materials, real)
+          rj.setChart(chart)
+          jaw = rj
+        } else jaw = createJawScene(materials, g!)
         jaw.select(tooth_fdi)
         jaw.setRoots(roots)
         jaw.setBite(bite, now(), false)
@@ -700,8 +712,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     cb.onFrame(points, step)
   }
 
-  placeCamera('tooth')
-  void run(showView('tooth'))
+  placeCamera(opts.view ?? 'tooth')
+  void run(showView(opts.view ?? 'tooth'))
   renderer.setAnimationLoop(frame)
 
   return {
@@ -824,6 +836,12 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
         customStart = now()
       } else void run(showView(view))
       busy(0.5)
+    },
+    setChart(next) {
+      chart = next
+      // Схема (не анатомия) остаётся белой
+      if (jaw && anatomy) (jaw as RealJawScene).setChart(next)
+      busy(0.3)
     },
     setRunning(on) {
       if (!disposed) renderer.setAnimationLoop(on ? frame : null)
