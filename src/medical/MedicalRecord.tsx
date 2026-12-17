@@ -33,6 +33,7 @@ import type { Step } from './planMarks'
 import { toothWork, type PlanKind } from './planKinds'
 import { ToothFullscreen } from './ToothFullscreen'
 import { PatientJaw3d } from './PatientJaw3d'
+import { ToothReport } from './ToothReport'
 import { hasWebGL } from '../atlas/webgl'
 import { TeethViewSwitch, ToothArch, type ArchInfo, type ArchTexts } from './ToothArch'
 import { useTeethView } from './teethView'
@@ -48,7 +49,7 @@ import { revealOnMount } from '../lib/reveal'
 import { MedicalExtractButton } from '../print/MedicalExtract'
 import { hasDiagnosis } from '../print/hasDiagnosis'
 import { VisitToothEditor } from '../schedule/VisitTeeth'
-import { useVisitMarks, VISIT_STATES } from '../schedule/visitMarks'
+import { useVisitMarks, visitWork, withVisitWork, VISIT_STATES } from '../schedule/visitMarks'
 import { TeethServiceAdd } from '../schedule/TeethServiceAdd'
 
 type Patient = Schemas['PatientView']
@@ -235,6 +236,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   const [full, setFull] = useState(false)
   // «Зубы в 3D» (2026-12-17): вся челюсть цветом по карте — кнопка «3D» в шапке карты, только при WebGL
   const [jaw3d, setJaw3d] = useState(false)
+  // «📄 Отчёт о зубах» (2026-12-17): PDF пациенту — формула цветом, зубы, снимки, план
+  const [report, setReport] = useState(false)
   const [view] = useTeethView()
   const byNumber = new Map((teeth ?? []).map((t) => [t.number, t]))
   // Протезы на дугу (V442): полоса над зубами, понтики и список под картой
@@ -259,8 +262,10 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   // Прайс пустой (новая клиника) — показываем: не знаем, что она делает
   const offers = (group: Schemas['ServiceTypeView']['group'], re: RegExp) => services.data != null
     && (services.data.length === 0 || services.data.some((x) => x.active && (x.group === group || re.test(x.name))))
-  const showArch = archHint != null || Boolean(prostheses.data?.length) || offers('IMPLANTS', ARCH_SERVICE)
-  const offersOrtho = offers('ORTHODONTICS', ORTHO_SERVICE)
+  // В приёме — только по делу (владелец 2026-12-17: «услуга удаление зуба, а показывает импланты и брекеты — зачем?»):
+  // услуга приёма про протез/брекеты или у пациента уже есть записи; «клиника это делает» — довод только в медкарте
+  const showArch = archHint != null || Boolean(prostheses.data?.length) || (!visit && offers('IMPLANTS', ARCH_SERVICE))
+  const offersOrtho = !visit && offers('ORTHODONTICS', ORTHO_SERVICE)
   // Отмеченные зубы списком — заметки видно сразу, без нажатия на каждый (на телефоне подсказки нет)
   const marked = (teeth ?? []).filter((t) => t.state !== 'HEALTHY' || t.note || (t.endo && t.endo !== 'NONE') || t.canals?.length).sort((x, y) => x.number - y.number)
   const counts = (teeth ?? []).reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.state!]: (acc[t.state!] ?? 0) + 1 }), {})
@@ -415,6 +420,11 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
           🦷 {archHint ? `Отметить ${PRESETS.find((p) => p.key === archHint.preset)?.title ?? 'протез'}: импланты и протез` : 'Протез на имплантах: All-on-4, All-on-6…'}
         </button>
       )}
+      {/* «📄 Отчёт о зубах» — под картой, а не в шапке: в шапке на телефоне не помещается рядом с «3D» и ⛶ */}
+      {!anyPicked && !archForm && (
+        <button type="button" className="btn tooth-report-open" onClick={() => setReport(true)} disabled={!teeth}
+          title="PDF пациенту: формула зубов цветом, что с каждым зубом, снимки, план лечения">📄 Отчёт о зубах пациенту</button>
+      )}
       {!readOnly && !anyPicked && archForm && (
         <ProsthesisForm patientId={patientId} picked={[]} teeth={teeth} initialPreset={archHint?.preset} initialJaw={archHint?.jaw}
           onCancel={() => setArchForm(false)} onDone={() => setArchForm(false)} />
@@ -440,7 +450,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       {open != null && readOnly && (
         <div className="tooth-editor" role="group" aria-label={`Зуб ${open}`}>
           <div className="tooth-editor-head">
-            <BigToothPreview number={open} patientId={patientId} phone={contactPhone(patient)} plan={work.get(open)?.plan}
+            <BigToothPreview number={open} patientId={patientId} phone={contactPhone(patient)} plan={work.get(open)?.plan} note={byNumber.get(open)?.note}
               look={{ state: byNumber.get(open)?.state, surfaces: byNumber.get(open)?.surfaces, endo: byNumber.get(open)?.endo, canals: byNumber.get(open)?.canals }} />
             <h3>Зуб {open}</h3>
           </div>
@@ -452,7 +462,9 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         // Из приёма — карточка зуба приёма (как в карточке приёма): «Убрать» вернёт на карте то, что было до приёма
         <VisitToothEditor key={teeth ? open : `${open}-loading`} appointmentId={visit.appointment.id} number={open} marked={own.get(open)}
           patientId={patientId} phone={contactPhone(patient)} onChart={byNumber.get(open)?.state} onChartEndo={byNumber.get(open)?.endo}
-          onChartCanals={byNumber.get(open)?.canals} plan={work.get(open)?.plan} onSaved={(fresh) => { marks.store(fresh); setPicked([]) }} onCancel={clear} onMore={backToChart} />
+          onChartCanals={byNumber.get(open)?.canals}
+          // План по зубу и услуги приёма на него («Удаление зуба · 18»), пока зуб в приёме не отмечен
+          plan={own.has(open) ? work.get(open)?.plan : withVisitWork(work.get(open)?.plan, visitWork(visit.appointment, open))} onSaved={(fresh) => { marks.store(fresh); setPicked([]) }} onCancel={clear} onMore={backToChart} />
       )}
       {open != null && !readOnly && !visit && (
         // Нажали зуб, пока карта ещё грузится, — карточка начнётся заново с пришедшими данными, а не «Здоров»
@@ -523,6 +535,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         <OrthoBlock patientId={patientId} readOnly={readOnly} appointmentId={visit?.appointment.id} offered={offersOrtho}
           hint={orthoFromServices([...(visit?.appointment.services ?? []).map((l) => l.name), visit?.appointment.serviceName ?? ''])} />
       )}
+      {report && <ToothReport patientId={patientId} phone={contactPhone(patient)} onClose={() => setReport(false)} />}
       {jaw3d && teeth && (
         <PatientJaw3d teeth={teeth} dentition={dentition} watches={watches} onClose={() => setJaw3d(false)}
           onTooth={(n) => { setJaw3d(false); batch.reset(); setPicked([n]) }} />
@@ -603,7 +616,7 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], planWork, 
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (!canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <BigToothPreview number={number} patientId={patientId} phone={phone} plan={planWork}
+        <BigToothPreview number={number} patientId={patientId} phone={phone} plan={planWork} note={note.trim() || tooth?.note}
           look={{ state, surfaces, endo: sentEndo, canals: canalsError ? tooth?.canals : fromDrafts(canals) }} />
         <div>
           <h3>Зуб {number}{tooth?.updatedAt ? <span className="hint"> · {tooth.doctorName ? `${tooth.doctorName}, ` : ''}{shortDate(tooth.updatedAt)}</span> : null}</h3>

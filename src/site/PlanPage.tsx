@@ -50,7 +50,7 @@ export function PlanPage() {
       {state === 'loading' && <p className="hint">…</p>}
       {state === 'gone' && <p role="alert">{t('planGone')}</p>}
       {state === 'offline' && <p role="alert">{t('noConnection')}</p>}
-      {plan && <PlanView plan={plan} t={t} busy={busy} error={error}
+      {plan && <PlanView plan={plan} t={t} lang={lang} busy={busy} error={error}
         onAgree={(variant) => void answer('agree', variant)} onAsk={() => void answer('question')}
         fileUrl={(id) => `/web/plan/${token}/files/${id}`} />}
     </main>

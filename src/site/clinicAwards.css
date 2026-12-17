@@ -1,0 +1,19 @@
+/* «Сертификаты и награды» (сайт клиники и страница врача): скан целиком на белом, под ним подпись; телефон — лента пальцем */
+.cs-awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.cs-award { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.cs-award > p { margin: 0; }
+.cs-award-img { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 10px; border: 1px solid var(--cs-glass-line, var(--line)); border-radius: var(--cs-r, 14px);
+  background: #fff; cursor: zoom-in; box-shadow: var(--cs-glass-shadow, none); overflow: hidden; }
+.cs-award-img img { display: block; width: 100%; height: 100%; object-fit: contain; transition: transform .4s ease-out; }
+.cs-award-img:hover img { transform: scale(1.03); }
+.cs-award-img:focus-visible { outline: 3px solid var(--accent, var(--primary)); outline-offset: 2px; }
+.cs-award-title { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.cs-award-meta { font-size: .88rem; color: var(--cs-muted, var(--muted)); }
+@media (max-width: 640px) {
+  .cs-awards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 6px;
+    scrollbar-width: none; }
+  .cs-awards::-webkit-scrollbar { display: none; }
+  .cs-award { flex: 0 0 72%; scroll-snap-align: start; }
+  .cs-awards:has(> li:only-child) .cs-award { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .cs-award-img img { transition: none; } }

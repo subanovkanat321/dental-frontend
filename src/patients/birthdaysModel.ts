@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
+import { plural } from '../lib/plural'
 
 type Row = Schemas['BirthdaysRow']
 
@@ -21,3 +22,37 @@ export function notGreeted(rows: Row[] | undefined): number {
   return (rows ?? []).filter((r) => !r.greetedAt).length
 }
 
+/** Именинники за период (по Бишкеку): «Неделя», «Месяц», «Скоро» (limit — ближайшие). В URL — только даты. */
+export function useBirthdayRange(from: string, to: string, limit?: number) {
+  return useQuery({
+    queryKey: [...BIRTHDAYS_KEY, 'range', from, to, limit ?? null],
+    queryFn: () => unwrap(api.GET('/api/birthdays', { params: { query: { from, to, limit } } })),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** «Скоро» — бейдж у дней рождения в ближайшие столько дней (как на сервере, Birthdays.SOON_DAYS). */
+export const SOON_DAYS = 7
+/**
+ * Когда: «сегодня», «завтра», «скоро · через 3 дня» (до {@link SOON_DAYS} дней), «через 12 дней»; прошедшие в этом месяце —
+ * «вчера», «было 5 дней назад».
+ */
+export function whenText(days: number): { text: string; tone: 'today' | 'soon' | 'later' | 'past' } {
+  const n = Math.abs(days)
+  const dn = `${n} ${plural(n, 'день', 'дня', 'дней')}`
+  if (days === 0) return { text: 'сегодня', tone: 'today' }
+  if (days === 1) return { text: 'скоро · завтра', tone: 'soon' }
+  if (days > 1 && days <= SOON_DAYS) return { text: `скоро · через ${dn}`, tone: 'soon' }
+  if (days > SOON_DAYS) return { text: `через ${dn}`, tone: 'later' }
+  if (days === -1) return { text: 'было вчера', tone: 'past' }
+  return { text: `было ${dn} назад`, tone: 'past' }
+}
+
+/** Текущий месяц и 11 следующих: 'YYYY-MM'. Прошедшие месяцы этого года — уже следующего года (ближайший день рождения). */
+export function monthsAhead(today: string): string[] {
+  const [y, m] = today.split('-').map(Number) as [number, number]
+  return Array.from({ length: 12 }, (_, i) => {
+    const total = y * 12 + (m - 1) + i
+    return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`
+  })
+}

@@ -9,14 +9,18 @@ import { ToothPreview } from './ToothGlyph'
 import { ToothHistoryPanel } from './ToothHistory'
 import { hasCanals, stateText } from './toothStates'
 import { ToothStage, TreatmentSteps } from './ToothStage'
+import { WhyTreat } from './WhyTreat'
+import { whyKinds } from './whyText'
 import './bigTooth.css'
 
 /**
  * Рисунок зуба в окне зуба — кнопка: открывает зуб крупно ({@link BigTooth}). Правка зуба остаётся в одно нажатие на
  * карте, крупный вид — по желанию (3D грузится только тогда).
  */
-export function BigToothPreview({ number, look, patientId, phone, plan }: {
+export function BigToothPreview({ number, look, patientId, phone, plan, note }: {
   number: number; look: BigToothLook; patientId?: number | null; phone?: string | null; plan?: readonly PlanKind[]
+  /** Заметка врача по зубу — первой в «Почему удаляют…» / «Зачем…» */
+  note?: string | null
 }) {
   const [open, setOpen] = useState(false)
   return (
@@ -25,7 +29,7 @@ export function BigToothPreview({ number, look, patientId, phone, plan }: {
         <ToothPreview number={number} state={look.state ?? undefined} surfaces={look.surfaces ?? undefined} endo={look.endo} canals={look.canals} />
         <span className="big-tooth-badge" aria-hidden="true">3D</span>
       </button>
-      {open && <BigTooth number={number} look={look} patientId={patientId} phone={phone} plan={plan} onClose={() => setOpen(false)} />}
+      {open && <BigTooth number={number} look={look} patientId={patientId} phone={phone} plan={plan} note={note} onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -38,14 +42,20 @@ export function BigToothPreview({ number, look, patientId, phone, plan }: {
  * «Как будем лечить» (2026-12-17): есть несделанный план по зубу — переключатель над сценой: «Сейчас» (зуб сейчас, «Как лечили») и
  * «Как будем лечить» (зуб каким станет, шаги плана) — врач показывает пациенту план в кресле.
  *
+ * «Почему удаляют этот зуб» / «Зачем …» (2026-12-17, владелец): под «Сейчас» — частые причины простыми словами для каждой
+ * работы плана и для удалённого зуба; заметка врача — первой.
+ *
  * @param plan виды работ несделанных этапов плана по зубу (planKinds)
+ * @param note заметка врача по зубу (приём или карта)
  */
-export function BigTooth({ number, look, patientId, phone, plan, onClose }: {
-  number: number; look: BigToothLook; patientId?: number | null; phone?: string | null; plan?: readonly PlanKind[]; onClose: () => void
+export function BigTooth({ number, look, patientId, phone, plan, note, onClose }: {
+  number: number; look: BigToothLook; patientId?: number | null; phone?: string | null; plan?: readonly PlanKind[]; note?: string | null
+  onClose: () => void
 }) {
   const future = plan?.length ? planStory(look, plan) : null
   const hasFuture = Boolean(future?.steps.length)
-  const [mode, setMode] = useState<'now' | 'plan'>('now')
+  // Зуб удаляют (план или услуга приёма) — сразу «Как будем лечить»: «сейчас» он целый, и врачу казалось, что 3D врёт
+  const [mode, setMode] = useState<'now' | 'plan'>(() => (hasFuture && plan?.includes('EXTRACTION') ? 'plan' : 'now'))
   const showPlan = hasFuture && mode === 'plan'
   const closeBtn = useRef<HTMLButtonElement>(null)
   const close = useRef(onClose)
@@ -70,6 +80,7 @@ export function BigTooth({ number, look, patientId, phone, plan, onClose }: {
   }, [])
   const state = look.state ?? 'HEALTHY'
   const canals = hasCanals(state) ? canalsText(look.canals) : ''
+  const why = whyKinds(state, plan)
   return createPortal(
     <div className="big-tooth" role="dialog" aria-modal="true" aria-label={`Зуб ${number} крупно`}>
       <div className="big-tooth-stage">
@@ -107,6 +118,11 @@ export function BigTooth({ number, look, patientId, phone, plan, onClose }: {
             </>
           )}
         </section>
+        {why.length > 0 && (
+          <div className="card-block">
+            <WhyTreat number={number} kinds={why} note={note} />
+          </div>
+        )}
         {patientId != null && <ToothHistoryPanel patientId={patientId} number={number} phone={phone} />}
       </div>
     </div>,

@@ -100,3 +100,25 @@ test('/plan кыргызча: кнопка и подписи 3D на кыргы�
   expect(within(card).getByRole('button', { name: '▶ Кантип дарылайбыз' })).toBeInTheDocument()
   expect(card).toHaveTextContent('Манжаңыз менен буруңуз')
 })
+
+test('/plan: у зуба плана — «Зачем лечить каналы» и «Зачем коронка»; у чистки (отбеливание) — ничего', async () => {
+  await openTooth(/^Зуб 36 ·/)
+  const card = screen.getByRole('region', { name: 'Зуб 36' })
+  expect(within(card).getByRole('heading', { name: 'Зачем лечить каналы' })).toBeInTheDocument()
+  expect(within(card).getByRole('heading', { name: 'Зачем коронка' })).toBeInTheDocument()
+  expect(card).toHaveTextContent('точно о вашем зубе скажет врач')
+  await userEvent.click(screen.getByRole('button', { name: /^Зуб 11 ·/ }))
+  expect(within(screen.getByRole('region', { name: 'Зуб 11' })).queryByText(/Зачем/)).not.toBeInTheDocument()
+})
+
+test('/plan кыргызча: «Зачем имплант» — на кыргызском (черновик перевода)', async () => {
+  window.history.replaceState(null, '', `/plan#${TOKEN}`)
+  server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json(PLAN)))
+  render(<PlanPage />)
+  await screen.findByRole('region', { name: 'Зубы в плане' })
+  await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  await userEvent.click(screen.getByRole('button', { name: /^46-тиш ·/ }))
+  const card = screen.getByRole('region', { name: '46-тиш' })
+  expect(within(card).getByRole('heading', { name: 'Имплант эмне үчүн керек' })).toBeInTheDocument()
+  expect(card).toHaveTextContent('тишиңиз тууралуу так врач айтат')
+})

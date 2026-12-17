@@ -26,7 +26,7 @@ import { useLongPress } from '../medical/longPress'
 import { ProsthesesList } from '../medical/FullArch'
 import { PROSTHESIS_KINDS, prosthesisByTooth } from '../medical/implants'
 import { TeethServiceAdd } from './TeethServiceAdd'
-import { useVisitMarks, VISIT_STATES } from './visitMarks'
+import { useVisitMarks, visitWork, VISIT_STATES } from './visitMarks'
 
 type Appointment = Schemas['AppointmentView']
 type VisitTooth = Schemas['VisitToothView']
@@ -232,6 +232,8 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
               onChart={chart.data?.find((t) => t.number === open)?.state}
               onChartEndo={chart.data?.find((t) => t.number === open)?.endo}
               onChartCanals={chart.data?.find((t) => t.number === open)?.canals}
+              // Услуга приёма на этот зуб («Удаление зуба · 18»), а зуб ещё не отмечен — в 3D «Как будем лечить»
+              plan={byNumber.has(open) ? undefined : visitWork(a, open)}
               onSaved={saved} onCancel={cancelPicking} onMore={backToChart} />
           )}
           {/* У карточки одного зуба своя «Отмена» */}
@@ -291,7 +293,7 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
   return (
     <form ref={revealOnMount} className="form tooth-editor" aria-label={`Зуб ${number}`} onSubmit={(e) => { e.preventDefault(); if (state && !canalsError) save.mutate() }}>
       <div className="tooth-editor-head">
-        <BigToothPreview number={number} patientId={patientId} phone={phone} plan={plan}
+        <BigToothPreview number={number} patientId={patientId} phone={phone} plan={plan} note={note.trim() || marked?.note}
           look={{ state: state ?? onChart, surfaces: state ? surfaces : undefined, endo: state ? sentEndo : onChartEndo, canals: canalsError ? onChartCanals : fromDrafts(canals) }} />
         <div>
           <h3>Зуб {number}{onChart && onChart !== 'HEALTHY' && !marked ? <span className="hint"> · на карте: {TOOTH_STATES[onChart][0].toLowerCase()}</span> : null}</h3>

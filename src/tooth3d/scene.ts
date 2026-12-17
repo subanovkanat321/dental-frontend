@@ -3,7 +3,6 @@ import * as THREE from 'three'
 import { cropCrown, realToothFrame, realToothGeometry, taperedTube } from '../atlas/engine/realParts'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
-import { xray } from '../atlas/engine/materials'
 import { bakeMatrix, cutCap, insetSurface, porcelain, smoothSurface } from '../atlas/engine/porcelain'
 import { loadRealJaw, realTooth, type RealMesh } from '../atlas/geometry/realJaw'
 import { TOOTH3D_COLORS, type StoryStep } from '../medical/bigToothText'
@@ -33,6 +32,24 @@ const COLORS = TOOTH3D_COLORS
 const ENAMEL = '#f4f0e7', ROOT = '#eadcc2', ENAMEL_CUT = '#fbf9f4', DENTIN = '#f3c890', TOOTH_OPACITY = 1
 /** Срез пульпы — тот же цвет, что у живого нерва в легенде, но сплошной, без свечения */
 const PULP_CUT = '#ec7d86'
+/** Удалённый зуб — тёмный сине-серый контур (на светлом фоне студии; прежний светлый «рентген» сливался в белый зуб) */
+const GONE = '#3f5866'
+
+/**
+ * Удалённый зуб: кромка силуэта и косая штриховка (по краю — плотнее, в середине — почти пусто), без свечения. opacity материала
+ * ведёт «таяние» в рассказе «удалили»: 1 — зуб ещё целый, 0.1 и ниже — один контур.
+ */
+function ghost(mat: THREE.MeshPhysicalMaterial) {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float ghostEdge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.4);
+      // Косая штриховка — как «нет зуба» на чертеже: пустой контур на светлом фоне читался как белый зуб
+      float ghostHatch = step(0.55, fract((gl_FragCoord.x + gl_FragCoord.y) / 9.0));
+      diffuseColor.a = clamp(max(diffuseColor.a - 0.1, 0.0) / 0.9 + 0.04 + ghostHatch * 0.1 + ghostEdge * 0.45, 0.0, 1.0);
+      #include <opaque_fragment>`)
+  }
+  mat.customProgramCacheKey = () => 'tooth-ghost'
+}
 
 /** Молочный зуб (51–85) рисуем формой постоянного того же места, поменьше: отдельных моделей молочных нет. */
 export function modelOf(n: number): { fdi: number; scale: number } | null {
@@ -211,15 +228,16 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   const cutWorld = new THREE.Plane()
   const cut = [cutWorld]
 
-  // Нет зуба — бледный контур «рентгеном», как раньше; есть — фарфор (изнанка в разрезе — эмаль сверху, дентин ниже)
+  // Нет зуба — только тёмный пунктир-силуэт по краю, середина прозрачная (2026-12-17: «рентген» на светлом фоне читался как
+  // целый белый зуб — владелец: «в 3D здоровый зуб стоит»); есть — фарфор (изнанка в разрезе — эмаль сверху, дентин ниже)
   const glass = missing
     ? own(new THREE.MeshPhysicalMaterial({
-      color: '#8090a8', emissive: '#4f6fd8', emissiveIntensity: 0.3, roughness: 0.28, metalness: 0,
+      color: GONE, roughness: 0.9, metalness: 0,
       transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide,
     }))
     : own(new THREE.MeshStandardMaterial({ color: ENAMEL, roughness: 0.5, transparent: true, opacity: implant ? 0 : TOOTH_OPACITY, side: THREE.DoubleSide }))
   const toothLook = missing ? null : porcelain(glass as THREE.MeshStandardMaterial, { root: ROOT, capTop: ENAMEL_CUT, capRoot: DENTIN })
-  if (missing) xray(glass as THREE.MeshPhysicalMaterial)
+  if (missing) ghost(glass as THREE.MeshPhysicalMaterial)
   glass.clippingPlanes = cut
   // У импланта своего зуба нет: стекло прозрачно до нуля — нужно только рассказу плана «удалим зуб → имплант»
   glass.visible = !implant
@@ -392,6 +410,26 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   gum.position.set(box.cx, -0.02, box.cz)
   gum.renderOrder = 1
   root.add(gum)
+  // Нет зуба — тёмная «лунка» в десне на месте шейки: сразу видно, что зуба здесь нет
+  let socketMat: THREE.MeshBasicMaterial | null = null
+  if (missing) {
+    const socketGeo = keep(new THREE.CircleGeometry(gumR * 0.62, 48, 0))
+    const pos = socketGeo.getAttribute('position') as THREE.BufferAttribute
+    const rgba = new Float32Array(pos.count * 4)
+    const c = new THREE.Color('#7a3341')
+    for (let i = 0; i < pos.count; i++) {
+      const d = Math.hypot(pos.getX(i), pos.getY(i)) / (gumR * 0.62)
+      rgba.set([c.r, c.g, c.b, 0.75 * (1 - THREE.MathUtils.smoothstep(d, 0.55, 1))], i * 4)
+    }
+    socketGeo.setAttribute('color', new THREE.BufferAttribute(rgba, 4))
+    socketMat = own(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+    const socket = new THREE.Mesh(socketGeo, socketMat)
+    socket.rotation.x = -Math.PI / 2
+    socket.scale.set(box.hw / gumR * 1.3, box.hd / gumR * 1.3, 1)
+    socket.position.set(box.cx, 0, box.cz)
+    socket.renderOrder = 2
+    root.add(socket)
+  }
 
   // ---------- «Как лечили» ----------
   // Итог (как на карте) запоминаем: рассказ начинает «до лечения» и шаг за шагом возвращает к нему
@@ -420,7 +458,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   // Плавно, как в видео: медленный разгон и мягкая остановка (раньше — рывок в начале шага)
   const ease = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2)
   // «Удалим зуб» (план): зуб сначала на месте, потом гаснет до контура — у отсутствующего и у импланта
-  const TOOTH_GLASS = new THREE.Color(ENAMEL), GONE_GLASS = new THREE.Color(missing ? '#8090a8' : ENAMEL)
+  const TOOTH_GLASS = new THREE.Color(ENAMEL), GONE_GLASS = new THREE.Color(missing ? GONE : ENAMEL)
   const extract = (p: number) => {
     const k = ease(p)
     if (!missing && !implant) return
@@ -429,6 +467,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     // Полупрозрачный фарфор не пишет глубину — иначе сквозь тающий зуб не видно имплант
     glass.depthWrite = glass.opacity > 0.99
     if (!toothLook) glass.color.copy(TOOTH_GLASS).lerp(GONE_GLASS, k)
+    if (socketMat) socketMat.opacity = k
   }
   // «Обточим зуб» под коронку: свой зуб желтеет до «культи» (открытый дентин) — видно, что его подготовили,
   // и белая коронка потом заметно отличается (2026-12-17, владелец: «бежевый и хоп стал белым»)

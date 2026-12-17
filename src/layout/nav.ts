@@ -1,6 +1,6 @@
 import type { Schemas } from '../api/client'
 import type { Page } from '../lib/route'
-import { isAssistant, seesAllMoney, seesOwnEarnings, seesOwnPurchases, seesRatings } from '../lib/roles'
+import { isAssistant, seesAllMoney, seesOwnEarnings, seesOwnPurchases, seesRatings, takesAdvance } from '../lib/roles'
 import { COMEBACK_CARDS, slugOf } from '../patients/comebackCards'
 import { CLINIC_ITEMS, SETTINGS_GROUPS, type SettingsItem, type SettingsTab } from '../settings/items'
 import { WORK_VIEWS, workViewInHash } from '../settings/workViews'
@@ -35,7 +35,7 @@ const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
   },
   cash: {
     money: 'Касса, выручка, долги', day: 'Наличные за день', earnings: 'Заработок, чистыми, мои расходы', analytics: 'Выручка и средний чек',
-    expenses: 'Аренда, закупки, прочее', debtors: 'Кто должен клинике', salary: 'Расчёт врачам и персоналу',
+    expenses: 'Аренда, закупки, прочее', debtors: 'Кто должен клинике', gifts: 'Подарочные сертификаты с кодом', salary: 'Расчёт врачам и персоналу',
     // «Приёмы за месяц» (до 2026-12-06 — «Отчёт»): ключ прежний, адрес #/cash/report работает
     report: 'Все приёмы с оплатой, в бот', month: 'Итоги месяца и выводы',
   },
@@ -132,13 +132,15 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       if (!seesAllMoney(me) && me.doctorId == null) return []
       // «Касса дня» (шаг 3Б) — наличные в ящике за день: деньги всей клиники, как выручка клиники (сервер: seesAllDoctors)
       const subs: Sub[] = [{ key: 'money', title: 'Деньги' }, { key: 'day', title: 'Касса дня' }, { key: 'earnings', title: 'Мой заработок' }, { key: 'analytics', title: 'Аналитика' },
-        { key: 'expenses', title: 'Расходы' }, { key: 'debtors', title: 'Должники' }, { key: 'salary', title: 'Зарплата' },
+        { key: 'expenses', title: 'Расходы' }, { key: 'debtors', title: 'Должники' }, { key: 'gifts', title: 'Сертификаты' }, { key: 'salary', title: 'Зарплата' },
         { key: 'report', title: 'Приёмы за месяц' }, { key: 'month', title: 'Отчёт за месяц' }]
       // «Мой заработок» — у врача со своим креслом (заработок других врачей руководитель смотрит из «Зарплаты» —
       // «Как видит врач»). «Касса дня» и «Отчёт за месяц» (2026-12-05) —
       // деньги всей клиники, руководителю и платформе (сервер: Staff.seesAllDoctors)
       return subs
-        .filter((s) => (s.key !== 'earnings' || seesOwnEarnings(me)) && ((s.key !== 'day' && s.key !== 'month') || seesAllMoney(me)))
+        .filter((s) => (s.key !== 'earnings' || seesOwnEarnings(me)) && ((s.key !== 'day' && s.key !== 'month') || seesAllMoney(me))
+          // «Сертификаты» (V465) — продают регистратура и руководитель (сервер: как «Внести аванс»)
+          && (s.key !== 'gifts' || takesAdvance(me)))
     }
     case 'stock':
       // «Расходы на склад» (покупки по месяцам) — тому, кто видит деньги всех врачей (сервер: seesAllDoctors):
@@ -152,10 +154,10 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
     case 'platform':
       // 14 вкладок в строку не влезали — с 2026-11-14 их 9 (с 2026-11-27 — 8, «Маркетинг» убран): «Обратная связь»
       // (обращения + опросы), «Рассылка клиникам» (по одной в WhatsApp + всем сразу в бот); «Договор» и «Тарифы» — в
-      // «Настройках». Старые адреса — lib/route (PLATFORM_MOVED). Менеджеру — «Клиники» и опросы (сервер: остальное 403)
+      // «Настройках». Старые адреса — lib/route (PLATFORM_MOVED). Менеджеру — «Клиники» и «Обратная связь» (опросы и «До и после», V468; сервер: остальное 403)
       // Вошёл по короткому паролю (me.platformPasswordShort, ADR 0009 бэкенда): раздел — одна подсказка, без подразделов
       if (!me.platform) return []
-      if (!me.owner) return [{ key: 'clinics', title: 'Клиники' }, { key: 'feedback', title: 'Опросы' }]
+      if (!me.owner) return [{ key: 'clinics', title: 'Клиники' }, { key: 'feedback', title: 'Обратная связь' }]
       return [['clinics', 'Клиники'], ['analytics', 'Аналитика'], ['goals', 'Цели врачей'], ['finance', 'Финансы'], ['feedback', 'Обратная связь'],
         ['mailing', 'Рассылка клиникам'], ['health', 'Здоровье'], ['ai', 'Расход ИИ'], ['settings', 'Настройки']]
         .map(([key, title]) => ({ key: key!, title: title! }))

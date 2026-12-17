@@ -4,6 +4,8 @@ import type { Schemas } from '../api/client'
 import { toothName } from '../medical/bigToothText'
 import { PatientHistory } from '../medical/PatientHistory'
 import { ToothStage, TreatmentSteps } from '../medical/ToothStage'
+import { WhyTreat } from '../medical/WhyTreat'
+import { whyKinds } from '../medical/whyText'
 import { dmy } from '../medical/toothHistoryText'
 import { getJson } from './web'
 import { xrayToken } from './xrayToken'
@@ -48,6 +50,8 @@ export function ToothPage() {
             </section>
           )}
           {page.now && <div className="tooth-page-steps"><TreatmentSteps look={page.now} /></div>}
+          {/* Зуб удалён — «Почему удаляют этот зуб» (2026-12-17): частые причины, точную скажет врач */}
+          {page.now?.state === 'MISSING' && <div className="tooth-page-steps"><WhyTreat number={page.number} kinds={whyKinds(page.now.state)} /></div>}
           <PatientHistory view={page} />
           <p className="hint tooth-page-note">Номера зубов — международные (FDI): первая цифра — сторона челюсти, вторая — какой по счёту от центра.</p>
           {page.expiresAt && <p className="hint tooth-page-note">Ссылка действует до {dmy(page.expiresAt)}.</p>}

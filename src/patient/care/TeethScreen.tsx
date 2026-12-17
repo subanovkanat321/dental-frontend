@@ -13,6 +13,9 @@ import type { ToothState } from '../../medical/toothStates'
 import { toothTitle } from '../../atlas/fdi'
 import { hasWebGL } from '../../atlas/webgl'
 import { treatmentStory } from '../../medical/bigToothText'
+import { planKind } from '../../medical/planKinds'
+import { WhyTreat } from '../../medical/WhyTreat'
+import { whyKinds } from '../../medical/whyText'
 import { dateYear, serviceEmoji, type Lang, type T } from '../i18n'
 import { PlanWorkLegend } from '../../medical/PlanWorkLegend'
 import { PatientArch, PatientProstheses, PatientViewSwitch } from '../PlanArch'
@@ -178,7 +181,7 @@ function ToothCard({ n, m, t, lang, planTooth, prosthesis, onClose, onPlan }: {
   const items = (m.plan?.stages ?? []).flatMap((st) => (st.items ?? []).filter((i) => i.tooth === n).map((i) => ({ ...i, stage: st.stage })))
   const many = (m.plan?.stages?.length ?? 0) > 1
   // «Как это было» (2026-12-17): что делали с зубом — по шагам в 3D, как у врача («Как лечили»), с подписями на языке
-  // пациента. Шаги — по зубу сейчас (пломба → кариес убрали, пломба; коронка; имплант); здоровому и удалённому — нет
+  // пациента. Шаги — по зубу сейчас (пломба → кариес убрали, пломба; коронка; имплант; удалён — «зуб удалили»); здоровому — нет
   const look = { state, surfaces: asSurfaces(planTooth?.surfaces), endo: planTooth?.endo ?? null }
   const steps = treatmentStory(look).map((x) => x.step)
   const can3d = steps.length > 0 && hasWebGL()
@@ -206,6 +209,8 @@ function ToothCard({ n, m, t, lang, planTooth, prosthesis, onClose, onPlan }: {
           <PlanTooth3d key={n} n={n} look={look} steps={steps} t={t} past />
         </Suspense>
       )}
+      {/* «Почему удаляют» у удалённого и «Зачем…» у работ плана по зубу (2026-12-17) — ru/ky */}
+      <WhyTreat number={n} kinds={whyKinds(state, items.map((i) => planKind({ title: i.title, canals: i.canals })))} lang={lang} />
       {items.length > 0 && (
         <>
           <h3>{t('teethInPlan')}</h3>

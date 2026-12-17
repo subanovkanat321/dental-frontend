@@ -19,9 +19,12 @@ export type DoctorOption<K extends number | string = number> = {
   sub?: string
   /** Справа от имени: чип «🆕 2» */
   badge?: ReactNode
+  /** Не врач (например «Общий» склад): значок вместо кружка с инициалами */
+  icon?: string
 }
 
-function Avatar({ option }: { option: Pick<DoctorOption<number | string>, 'name' | 'photoUrl' | 'color' | 'art'> }) {
+function Avatar({ option }: { option: Pick<DoctorOption<number | string>, 'name' | 'photoUrl' | 'color' | 'art' | 'icon'> }) {
+  if (option.icon) return <span className="pick-avatar all" aria-hidden="true">{option.icon}</span>
   if (option.photoUrl) return <img className="pick-avatar" src={option.photoUrl} alt="" />
   if (option.art) return <span className="pick-avatar art" style={{ boxShadow: `0 0 0 2px ${option.color}` }} aria-hidden="true"><DoctorArt doc={option.art} /></span>
   return <span className="pick-avatar" style={{ background: option.color }} aria-hidden="true">{initials(option.name.replace(/ \(я\)$/, ''))}</span>

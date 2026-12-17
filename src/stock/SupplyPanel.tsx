@@ -6,11 +6,11 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useClose } from '../lib/useClose'
 import { shortDate, somText } from '../lib/time'
 import { isAssistant } from '../lib/roles'
-import { Select } from '../layout/Select'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
 import { Fold } from '../layout/Fold'
 import { MoveFields } from './MoveFields'
+import { OwnerPick } from './OwnerPick'
 import { useStockRefresh as useRefresh, useSupplyMove } from './supplyMove'
 import { OrderFold } from './purchase/OrderFold'
 import { DateInput } from '../layout/DateInput'
@@ -227,16 +227,13 @@ function OwnerField({ supply: s, me, onMoved }: { supply: Supply; me: Me; onMove
 
   return (
     <div className="form" role="group" aria-label="Чей склад">
-      <label className="field"><span>Чей склад</span>
-        <Select value={change.isPending ? change.variables : current} disabled={change.isPending} onChange={(e) => {
+      <div className="field"><span>Чей склад</span>
+        <OwnerPick me={me} doctors={doctors} value={change.isPending ? change.variables : current} readOnly={change.isPending} onChange={(v) => {
           setDone(null)
           change.reset()
-          if (e.target.value !== current) change.mutate(e.target.value)
-        }}>
-          <option value="">Общий</option>
-          {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
-        </Select>
-      </label>
+          if (v !== current) change.mutate(v)
+        }} />
+      </div>
       {!done && !change.error && <p className="hint small">Перенос — сразу; остаток и история остаются у материала. Склад врача видят он и его ассистент.</p>}
       {change.error && <p className="error" role="alert">{change.error.message}</p>}
       {done && <p className="tone-ok" role="status">{done.text}</p>}
@@ -317,12 +314,10 @@ export function NewSupplyPanel({ me, doctorId, kind = 'MATERIAL', onClose, onCre
           )}
         </div>
         {choosesDoctor && (
-          <label className="field"><span>Чей склад</span>
-            <Select value={form.doctorId} onChange={set('doctorId')}>
-              <option value="">Общий</option>
-              {(me.doctors ?? []).filter((d) => d.active !== false && (!isAssistant(me) || me.assistantOf!.includes(d.id))).map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
-            </Select>
-          </label>
+          <div className="field"><span>Чей склад</span>
+            <OwnerPick me={me} value={form.doctorId} onChange={(v) => setForm((f) => ({ ...f, doctorId: v }))}
+              doctors={(me.doctors ?? []).filter((d) => d.active !== false && (!isAssistant(me) || me.assistantOf!.includes(d.id)))} />
+          </div>
         )}
         {create.error && !Object.keys(create.error.fieldErrors).includes('name') && (
           <p className="error" role="alert">{Object.values(create.error.fieldErrors)[0] ?? create.error.message}</p>

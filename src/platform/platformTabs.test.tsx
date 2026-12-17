@@ -88,7 +88,7 @@ test('«Рассылка → Всем сразу»: предпросмотр к�
   expect(within(history).getByText(/дошло руководителям: 8 из 11/)).toBeInTheDocument()
 })
 
-test('«Обратная связь»: обращения и опросы — режимами; менеджеру — только «Опросы», без переключателя', async () => {
+test('«Обратная связь»: обращения и опросы — режимами; менеджеру — «Опросы» и «До и после»', async () => {
   backend()
   window.location.hash = '/platform'
   const user = userEvent.setup()
@@ -102,8 +102,11 @@ test('«Обратная связь»: обращения и опросы — р
   backend({ ...me, doctor: false, admin: false, platform: true, owner: false })
   window.location.hash = '/platform/surveys'
   renderApp()
-  expect(await findSub('Опросы')).toHaveAttribute('aria-current', 'page')
-  expect(document.querySelector('.platform-modes')).toBeNull()
+  expect(await findSub('Обратная связь')).toHaveAttribute('aria-current', 'page')
+  // Менеджеру Tish — опросы и модерация «до / после» (V468 бэкенда); обращений и отзывов нет
+  expect(modes().getByRole('button', { name: 'До и после' })).toBeInTheDocument()
+  expect(modes().queryByRole('button', { name: 'Обращения' })).not.toBeInTheDocument()
+  expect(modes().queryByRole('button', { name: 'Отзывы пациентов' })).not.toBeInTheDocument()
 })
 
 test('кнопка бота «Обращения клиник» (?screen=support-tickets) — «Обратная связь → Обращения»', () => {

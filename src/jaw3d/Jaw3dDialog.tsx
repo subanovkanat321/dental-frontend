@@ -61,6 +61,10 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
     }
   }, [])
   const picked = selected == null ? null : slots.get(selected) ?? null
+  // Табличка у зуба на модели: номер и что на нём («36 · Кариес»), цветом карты — глазами не нужно спускаться к карточке
+  const tag = picked?.number != null
+    ? { number: String(picked.number), text: looks?.[picked.look] ?? JAW_LOOK_TEXT[lang][picked.look], color: JAW_PAINT[picked.look].color }
+    : null
   return createPortal(
     <div className="jaw3d" role="dialog" aria-modal="true" aria-label={title}>
       <div className="jaw3d-stage">
@@ -74,7 +78,7 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
         {flat ? <p className="jaw3d-nogl">{L.noGl}</p> : (
           <>
             <Suspense fallback={<div className="jaw3d-view"><p className="jaw3d-loading">{L.loading}</p></div>}>
-              <JawViewer paint={paint} selected={selected} label={picked?.number != null ? String(picked.number) : null} roots={roots}
+              <JawViewer paint={paint} selected={selected} label={tag} roots={roots}
                 onPick={(slot) => setSelected((s) => (s === slot ? null : slot))} onFail={() => setFlat(true)} loadingText={L.loading} />
             </Suspense>
             {layers.length > 0 && (
