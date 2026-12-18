@@ -200,8 +200,9 @@ function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit
   const remove = useDelete()
   const report = useReport()
   const ban = useBan()
-  // Своё в обычном канале — справа, без фото и имени (как в WhatsApp)
-  const right = m.mine && !announcements
+  // Своё в обычном канале — справа, без фото и имени (как в WhatsApp). Сообщение команды Tish — всегда слева, с логотипом:
+  // правила канала от владельца платформы выглядят так же, как в «Новостях Tish»
+  const right = m.mine && !announcements && !m.platform
   if (m.deleted) {
     return <p className={right ? 'community-msg mine deleted' : 'community-msg deleted'}>Сообщение удалено</p>
   }
