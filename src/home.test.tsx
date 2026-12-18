@@ -234,7 +234,8 @@ test('первый экран не прыгает: пока цены грузя�
   server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(CLINICS)),
     http.get('*/web/prices', () => new Promise<Response>((resolve) => {
       answer = () => resolve(HttpResponse.json([{ slug: 'udalenie-zuba', title: 'Удаление зуба', genitive: 'удаления зуба', url: '/prices/udalenie-zuba',
-        count: 2, minSom: 1200, cities: [], words: [] }] satisfies Schemas['PricePagesTopic'][]))
+        count: 2, minSom: 1200, cities: [], words: [],
+        spread: { count: 2, minSom: 1200, medianSom: 2100, maxSom: 3000, cheapestName: 'Улыбка', cheapestUrl: '/c/smile' } }] satisfies Schemas['PricePagesTopic'][]))
     })))
   renderApp()
   await screen.findByRole('heading', { level: 1, name: 'Запишитесь к стоматологу без звонков' })
