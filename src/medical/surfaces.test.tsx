@@ -77,7 +77,7 @@ test('поверхности: выбрать в кружке → «МО» в т�
   open()
   // Отмеченные поверхности — в подписи зуба и в списке
   expect(await screen.findByRole('button', { name: 'Зуб 16: Пломба (ОД)' })).toBeInTheDocument()
-  expect(screen.getByRole('list', { name: 'Отмеченные зубы' })).toHaveTextContent('16 🔵 Пломба (ОД)')
+  expect(screen.getByRole('list', { name: 'Отмеченные зубы' })).toHaveTextContent(/Пломба.*16 ОД/)
 
   await userEvent.click(screen.getByRole('button', { name: 'Зуб 36: Здоров' }))
   const editor = screen.getByRole('form', { name: 'Зуб 36' })

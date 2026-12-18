@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { me, renderApp, medTab, openMedicalTab } from '../test/fixtures'
+import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { boxFrom, clampCrop, FIT, fitSmiles, frames, placement } from './beforeAfterDraw'
 import { buildPost, durationBetween, hashtags } from './postText'
@@ -24,6 +24,7 @@ function backend(consent: Schemas['PublicationConsentsView'] = {}, files = FILES
       clinic: { ...me.clinic, code: 'test', address: 'Бишкек, ул. Вымышленная, 1', phones: ['996555000000'] },
     })),
     http.get('*/api/appointments', () => HttpResponse.json([])),
+    http.post('*/api/patients/search', () => HttpResponse.json([{ id: 2, fullName: 'Вымышленная П.', telegram: false }])),
     http.get('*/api/patients/recent', () => HttpResponse.json([{ id: 2, fullName: 'Вымышленная П.', phone: '996700333444' }])),
     http.get('*/api/appointments/by-patient/2', () => HttpResponse.json({
       patient: { id: 2, fullName: 'Вымышленная П.', phone: '996700333444' }, done: 1, noShow: 0, cancelled: 0, upcoming: [], past: [],
@@ -83,7 +84,7 @@ function fakeCanvas() {
 }
 
 beforeEach(() => {
-  window.location.hash = '/patients'
+  window.location.hash = '/clinic/beforeafter'
 })
 afterEach(() => {
   window.location.hash = ''
@@ -91,12 +92,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** «Клиника → До и после» → «Новая работа» → пациент из поиска: здесь собирают картинки (не в медкарте — 2026-12-18). */
 async function openMedical() {
+  window.location.hash = '/clinic/beforeafter'
   renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Новая работа' }))
+  await userEvent.type(screen.getByLabelText('Пациент'), 'Вы')
   await userEvent.click(await screen.findByRole('button', { name: 'Вымышленная П.' }))
-  await openMedicalTab()
-  expect(await screen.findByRole('heading', { name: 'Медкарта · Вымышленная П.' })).toBeInTheDocument()
-  await medTab('Снимки')
 }
 
 test('без согласия «До / после» выключена с объяснением; галочка ставит согласие «без лица», снимается обратно', async () => {
@@ -369,18 +371,12 @@ test('подгонка: улыбки разного размера — одно�
   expect(whole.zoom).toBe(1)
 })
 
-test('готовая «до / после» в «Снимках и фото»: шаг 3 отмечен, исходными фото она не считается', async () => {
+test('готовая «до / после»: шаг 3 отмечен, исходными фото она не считается', async () => {
   const made: Schemas['PatientFilesView'] = { id: 9, kind: 'OTHER', caption: 'До / после · Instagram', takenOn: '2026-11-04', canDelete: true,
     postText: 'Отбеливание — до и после. #бишкек', sizeBytes: 0 }
   backend({ scope: 'WITH_FACE', givenAt: '2026-11-03T05:00:00Z' }, [FILES[0]!, made])
   await openMedical()
   // Одно настоящее фото + готовая картинка — для новой картинки фото всё ещё мало
   expect(await screen.findByRole('button', { name: 'Собрать картинку «до / после»' })).toHaveAccessibleDescription('Нужно хотя бы два фото: «до» и «после».')
-  expect(screen.getByText(/готово: 1 — в «Снимках и фото»/)).toBeInTheDocument()
-  // Текст поста сохранён вместе с картинкой — скопировать одной кнопкой
-  const writeText = vi.fn(async () => {})
-  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-  await userEvent.click(screen.getByRole('button', { name: '📋 Текст поста' }))
-  expect(writeText).toHaveBeenCalledWith('Отбеливание — до и после. #бишкек')
-  expect(await screen.findByText('скопирован')).toBeInTheDocument()
+  expect(screen.getByText(/готово: 1 — смотрите во вкладке «Работы»/)).toBeInTheDocument()
 })

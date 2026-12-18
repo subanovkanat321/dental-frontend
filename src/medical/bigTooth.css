@@ -1,13 +1,18 @@
 /* «Зуб крупно» (BigTooth.tsx): сверху светлая «фотостудия» (2026-12-17, было — тёмный «снимок») в обеих темах:
    фарфоровый зуб на мягком светло-шалфейном фоне с тенью на «полу»; снизу — обычная страница с историей зуба */
 
-.big-tooth-open { position: relative; display: inline-grid; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; cursor: zoom-in; }
+.big-tooth-open { position: relative; display: inline-grid; gap: 8px; justify-items: stretch; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; cursor: pointer; }
 .big-tooth-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-/* «3D» — в правом верхнем углу рисунка (2026-12-18: снизу справа наезжал на подпись «Схема зуба») */
-.big-tooth-badge {
-  position: absolute; top: -6px; right: -6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .04em;
-  color: #fff; background: linear-gradient(120deg, var(--accent, #0E8A80), #4F46D8); box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+.big-tooth-open .tooth-preview { transition: box-shadow .15s, border-color .15s; }
+.big-tooth-open:hover .tooth-preview { border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+/* Кнопка под рисунком: «3D» + слова + стрелка — видно, что нажимается (2026-12-18) */
+.big-tooth-cta {
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 999px; font-size: .82rem; font-weight: 700; line-height: 1.15; text-align: center;
+  color: #fff; background: linear-gradient(120deg, var(--accent, #0E8A80), #4F46D8); box-shadow: 0 2px 8px rgba(0, 0, 0, .2); transition: filter .15s, transform .15s;
 }
+.big-tooth-cta-3d { padding: 0 6px; border-radius: 6px; font-size: .7rem; font-weight: 800; letter-spacing: .05em; background: rgba(255, 255, 255, .25); }
+.big-tooth-cta-go { font-size: 1.1em; }
+.big-tooth-open:hover .big-tooth-cta { filter: brightness(1.1); transform: translateY(-1px); }
 
 .big-tooth { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; background: var(--bg, #F2F5F5); color: var(--text, #0F2A30); }
 /* iPhone (Telegram, приложение на экране «Домой»): окно на весь экран кончалось чуть выше низа, и там просвечивала

@@ -10,7 +10,7 @@ import { shortDate } from '../lib/time'
 import { AnamnesisBlock, MedAlerts } from './Anamnesis'
 import { useAnamnesis } from '../api/anamnesis'
 import { TreatmentPlan } from './TreatmentPlan'
-import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
+import { TOOTH_STATES, endoText, hasCanals, hasSurfaces, stateText, surfacesText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import { PatientFiles } from './PatientFiles'
 import { ToothFormula } from './ToothFormula'
 import { DentitionSwitch } from './DentitionSwitch'
@@ -42,7 +42,6 @@ import { OrthoBlock } from './Ortho'
 import { orthoFromServices } from './ortho'
 import { hasImplantInfo, implantText, PRESETS, presetFromServices, PROSTHESIS_KINDS, prosthesisByTooth, type Implant, type ProsthesisKind } from './implants'
 import './toothChart.css'
-import { rowOpen } from '../lib/rowClick'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
 import { revealOnMount } from '../lib/reveal'
@@ -513,20 +512,28 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
         </p>
       )}
       {marked.length > 0 && (
-        <ul className="marked-teeth" aria-label="Отмеченные зубы">
-          {marked.map((t) => {
-            const text = <><b className="num">{t.number}</b> {TOOTH_STATES[t.state ?? 'HEALTHY'][1]} {stateText(t.number, t.state ?? 'HEALTHY', t.surfaces, t.endo)}</>
-            return (
-              <li key={t.number} {...rowOpen(!readOnly && (() => only(t.number)))}>
-                {readOnly ? <span>{text}</span> : (
-                  <button type="button" className="row-link" onClick={() => only(t.number)}>{text}</button>
-                )}
-                {t.canals?.length ? <span className="hint canals-line"> · {canalsDetail(t.canals)}</span> : null}
-                {t.state === 'IMPLANT' && hasImplantInfo(t.implant) ? <span className="hint"> · {implantText(t.number, t.implant)}</span> : null}
-                {t.note && <span className="hint"> — {t.note}</span>}
-              </li>
-            )
-          })}
+        // Зубы с одним состоянием — одной группой: «Пломба · 7: 17 МО, 21 ДН…», а не тринадцать строк подряд
+        <ul className="marked-teeth marked-groups" aria-label="Отмеченные зубы">
+          {groupByState(marked).map(([state, list]) => (
+            <li key={state} className="marked-group" data-state={state}>
+              <span className="marked-group-head">
+                <span aria-hidden="true">{TOOTH_STATES[state][1]}</span> <b>{TOOTH_STATES[state][0]}</b> <span className="hint num">· {list.length}</span>
+              </span>
+              <span className="marked-group-teeth">
+                {list.map((t) => {
+                  const surf = hasSurfaces(state) ? surfacesText(t.number, t.surfaces) : ''
+                  const chip = <><b className="num">{t.number}</b>{surf && <span className="marked-surf"> {surf}</span>}</>
+                  return readOnly
+                    ? <span key={t.number} className="marked-chip">{chip}</span>
+                    : <button key={t.number} type="button" className="marked-chip" onClick={() => only(t.number)}>{chip}</button>
+                })}
+              </span>
+              {list.map((t) => {
+                const detail = markedDetail(t, state)
+                return detail ? <span key={t.number} className="hint marked-detail"><b className="num">{t.number}</b> — {detail}</span> : null
+              })}
+            </li>
+          ))}
         </ul>
       )}
       <ProsthesesList patientId={patientId} list={prostheses.data} readOnly={readOnly} />
@@ -543,6 +550,24 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       {full && teeth && <ToothFullscreen teeth={teeth} dentition={dentition} patientName={patientName} onClose={() => setFull(false)} />}
     </section>
   )
+}
+
+/** Зубы по состояниям — в порядке TOOTH_STATES (кариес и «лечится» раньше сделанного); внутри — по номеру. */
+function groupByState(list: Schemas['ToothView'][]): [ToothState, Schemas['ToothView'][]][] {
+  return (Object.keys(TOOTH_STATES) as ToothState[])
+    .map((state): [ToothState, Schemas['ToothView'][]] => [state, list.filter((t) => (t.state ?? 'HEALTHY') === state)])
+    .filter(([, group]) => group.length > 0)
+}
+
+/** Что у зуба кроме состояния и поверхностей: каналы, имплант, заметка — одной строкой под группой; нет — ''. */
+function markedDetail(t: Schemas['ToothView'], state: ToothState): string {
+  const parts = [
+    hasCanals(state) ? endoText(t.endo) : '',
+    t.canals?.length ? canalsDetail(t.canals) : '',
+    state === 'IMPLANT' && hasImplantInfo(t.implant) ? implantText(t.number, t.implant) : '',
+    t.note ?? '',
+  ].filter(Boolean)
+  return parts.join(' · ')
 }
 
 /**

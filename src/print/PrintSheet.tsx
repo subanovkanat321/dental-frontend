@@ -66,16 +66,19 @@ export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a
       {/* Размер бумаги: @page нельзя поставить классом — свой <style> под выбранный формат */}
       <style>{narrow ? '@media print { @page { size: 80mm auto; margin: 3mm } }' : '@media print { @page { size: A4; margin: 12mm } }'}</style>
       <div className="print-toolbar">
-        <h2>{title}</h2>
-        {formats && (
-          <div className="segments" role="group" aria-label="Формат">
-            <button type="button" aria-pressed={narrow} onClick={() => setFormat('receipt')}>Чек 80 мм</button>
-            <button type="button" aria-pressed={!narrow} onClick={() => setFormat('a4')}>A4</button>
-          </div>
-        )}
-        {canPrint() && <button type="button" className="btn primary" onClick={() => window.print()}>🖨 Печать</button>}
-        <CloseButton className="print-x" onClick={onClose} />
-        {host && <PortalHost.Provider value={host}>{tools}</PortalHost.Provider>}
+        {/* Верхний ряд — заголовок и главное: «Печать» и закрытие (✕ всегда справа); настройки листа — отдельным рядом ниже */}
+        <div className="print-head">
+          <h2>{title}</h2>
+          {formats && (
+            <div className="segments" role="group" aria-label="Формат">
+              <button type="button" aria-pressed={narrow} onClick={() => setFormat('receipt')}>Чек 80 мм</button>
+              <button type="button" aria-pressed={!narrow} onClick={() => setFormat('a4')}>A4</button>
+            </div>
+          )}
+          {canPrint() && <button type="button" className="btn primary" onClick={() => window.print()}>🖨 Печать</button>}
+          <CloseButton className="print-x" onClick={onClose} />
+        </div>
+        <div className="print-tools">{host && <PortalHost.Provider value={host}>{tools}</PortalHost.Provider>}</div>
       </div>
       <PaperSheet format={format} sheetRef={sheetRef}>{children(format)}</PaperSheet>
     </div>,

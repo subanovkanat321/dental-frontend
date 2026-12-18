@@ -449,8 +449,10 @@ export function ToothCorners({ plan, records }: { plan?: 'planned' | 'progress' 
  * «Схема зуба» в редакторе зуба: тот же рисунок крупно — сразу видно, что отмечено (состояние и поверхности меняются
  * вместе с кнопками, до сохранения).
  */
-export function ToothPreview({ number, state, surfaces, endo, canals }: {
+export function ToothPreview({ number, state, surfaces, endo, canals, caption = 'Схема зуба' }: {
   number: number; state?: ToothState; surfaces?: readonly Surface[]; endo?: ToothEndo | null
+  /** Подпись под рисунком; null — без неё (под рисунком своя кнопка «Открыть зуб крупно») */
+  caption?: string | null
   /** Каналы с РДЗ (V332) — крупно, с подписями «МВ 20,5» */
   canals?: readonly Canal[] | null
 }) {
@@ -459,7 +461,7 @@ export function ToothPreview({ number, state, surfaces, endo, canals }: {
     // Для диктора — лишнее: состояние и поверхности он уже слышит на кнопках редактора
     <figure className={`tooth-preview${named ? ' with-canals' : ''}`} aria-hidden="true">
       <ToothGlyph number={number} state={state} surfaces={hasSurfaces(state) ? surfaces : undefined} endo={endo} canals={named} labels />
-      <figcaption>Схема зуба</figcaption>
+      {caption && <figcaption>{caption}</figcaption>}
     </figure>
   )
 }

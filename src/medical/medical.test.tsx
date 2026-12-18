@@ -140,7 +140,7 @@ test('отмеченные зубы списком; зуб → «В план л�
   const sent = backend()
   await openMedical()
   const marked = await screen.findByRole('list', { name: 'Отмеченные зубы' })
-  expect(marked).toHaveTextContent(/16.*Кариес.*глубокий/)
+  expect(marked).toHaveTextContent(/Кариес.*16.*глубокий/)
 
   await userEvent.click(screen.getByRole('button', { name: 'Зуб 16: Кариес, по плану, есть заметка' }))
   await userEvent.click(within(screen.getByRole('form', { name: 'Зуб 16' })).getByRole('button', { name: 'В план лечения' }))

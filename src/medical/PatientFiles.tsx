@@ -8,7 +8,6 @@ import { DateInput } from '../layout/DateInput'
 import { EmptyState } from '../layout/EmptyState'
 import { shortDate, todayIn } from '../lib/time'
 import { PhotoPick } from '../layout/PhotoPick'
-import { PublicationBlock } from './BeforeAfter'
 import { FileSend, FilesSendAll } from './FileSend'
 import { isComposite } from './composite'
 import { uploadPatientPdf, uploadPatientPhoto } from './uploadPhoto'
@@ -42,11 +41,12 @@ const kindName = (k?: Kind) => KINDS.find(([x]) => x === k)?.[1].replace(/^\S+ /
  * «Выбрать файлы» или перетащить на блок) и
  * «до / после» для Instagram. В медкарте — целиком; в карточке приёма — свёрнуто под одной кнопкой.
  */
-export function PatientFiles({ patientId, readOnly, compact = false, defaultKind = 'XRAY', takenOn: day, phone }: {
+export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY', takenOn: day, phone }: {
   patientId: number
   /** Телефон пациента или представителя — для «📤 Отправить пациенту» ссылкой в WhatsApp; нет — бот и QR */
   phone?: string | null
-  readOnly: boolean
+  /** Права на публикацию «до / после» больше не здесь (раздел «До и после»); поле оставлено, чтобы не менять вызовы */
+  readOnly?: boolean
   /** В карточке приёма: свёрнуто под одной кнопкой, видны последние 4 — остальное в медкарте */
   compact?: boolean
   defaultKind?: Kind
@@ -121,15 +121,14 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
     window.open(URL.createObjectURL(blob), '_blank', 'noopener')
   }
 
-  // Медкарта — снимки, фото, документы; готовые «до / после» для Instagram — отдельно, внизу
+  // Медкарта — снимки, фото, документы. Готовые «до / после» и публикация в соцсети — личное дело врача: «Клиника → До и после»
   const medical = (files.data ?? []).filter((f) => !isComposite(f))
-  const insta = (files.data ?? []).filter(isComposite)
   const count = medical.length
   // В карточке приёма — строка-раскрывашка «Снимки · 3», как «Зубы» и «Материалы»
   const head = compact && (
     <button type="button" className="fold-head" aria-expanded={open} onClick={() => setOpen(!open)}>
       <span className="fold-title">Снимки и фото</span>
-      <span className="fold-meta">{count ? count : 'нет'}{insta.length ? ` · Instagram: ${insta.length}` : ''}</span>
+      <span className="fold-meta">{count ? count : 'нет'}</span>
       <span className="fold-chev" aria-hidden="true">›</span>
     </button>
   )
@@ -140,7 +139,7 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
       onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       {compact ? head : <h2>Снимки и фото{count ? <span className="hint"> · {count}</span> : null}</h2>}
       {compact && count > 4 && <p className="hint small">Последние 4 — все в медкарте.</p>}
-      {!compact && <p className="hint small">Для лечения — видит только клиника. В соцсети отсюда ничего не уходит.</p>}
+      {!compact && <p className="hint small">Для лечения — видит только клиника. В соцсети отсюда ничего не уходит: картинки «до / после» собирают в «Клиника → До и после».</p>}
       {/* Все снимки разом — то же окно «Куда / Как», снимки галочками (2026-12-10: врачу с 5–10 рентгенами) */}
       <FilesSendAll patientId={patientId} files={medical} phone={phone} />
       {medical.length ? (
@@ -174,28 +173,6 @@ export function PatientFiles({ patientId, readOnly, compact = false, defaultKind
       </div>
       {status && <p role="status" className={status.startsWith('Загружено') ? 'tone-ok' : 'hint'}>{status}</p>}
       {remove.error && <p className="error">{remove.error.message}</p>}
-      {files.data && (
-        <section className="insta-block" aria-label="Для Instagram">
-          <h3>📣 Для Instagram</h3>
-          <p className="hint small">Только с согласием пациента. Готовые картинки «до / после» — здесь, отдельно от медкарты.</p>
-          {insta.length > 0 && (
-            <ul className="files">
-              {insta.map((f) => (
-                <li key={f.id}>
-                  <button type="button" className="file" onClick={() => void view(f)} aria-label="Открыть: до / после">
-                    <Thumb path={`/api/patients/${patientId}/files/${f.id}?thumb=true`} alt="" />
-                  </button>
-                  <FileHead name="До / после" what="картинку"
-                    onDelete={f.canDelete ? () => void ask('Удалить картинку «до / после»?').then((ok) => ok && remove.mutate(f.id)) : undefined} />
-                  <span className="hint">{f.takenOn ? shortDate(`${f.takenOn}T12:00:00Z`) : ''}{f.createdBy ? ` · ${f.createdBy}` : ''}</span>
-                  {f.postText && <PostTextCopy text={f.postText} />}
-                </li>
-              ))}
-            </ul>
-          )}
-          <PublicationBlock patientId={patientId} files={files.data} readOnly={readOnly} />
-        </section>
-      )}
     </section>
   )
 }

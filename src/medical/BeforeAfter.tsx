@@ -43,7 +43,7 @@ function usePostAi() {
  */
 export function PublicationBlock({ patientId, files: all, readOnly }: { patientId: number; files: FileView[]; readOnly: boolean }) {
   const client = useQueryClient()
-  // Готовые «до / после» — сами в «Снимках и фото»: исходными фото для новой картинки они не считаются
+  // Готовые «до / после» — сами в «Работах»: исходными фото для новой картинки они не считаются
   const files = all.filter((f) => !isComposite(f))
   const made = all.length - files.length
   const consent = useQuery({
@@ -72,9 +72,9 @@ export function PublicationBlock({ patientId, files: all, readOnly }: { patientI
       <h4>Собрать картинку «до / после»</h4>
       {/* Как это работает — по шагам, с отметкой сделанного: без ИИ, из ваших же фото */}
       <ol className="ba-steps">
-        <li className={files.length >= 2 ? 'done' : undefined}>Загрузите выше фото «до» (перед лечением) и «после» (в конце){files.length >= 2 ? ' ✓' : ''}</li>
+        <li className={files.length >= 2 ? 'done' : undefined}>Загрузите фото «до» (перед лечением) и «после» (в конце) — в медкарте или в «Разложить фото»{files.length >= 2 ? ' ✓' : ''}</li>
         <li className={scope ? 'done' : undefined}>Отметьте согласие пациента на публикацию{scope ? ' ✓' : ''}</li>
-        <li className={made ? 'done' : undefined}>«Собрать картинку»: выберите фото, пост или сторис, при необходимости закройте глаза — скачайте картинку и скопируйте готовый текст поста{made ? ` ✓ готово: ${made} — в «Снимках и фото» с подписью «${COMPOSITE}»` : ''}</li>
+        <li className={made ? 'done' : undefined}>«Собрать картинку»: выберите фото, пост или сторис, при необходимости закройте глаза — скачайте картинку и скопируйте готовый текст поста{made ? ` ✓ готово: ${made} — смотрите во вкладке «Работы» (подпись «${COMPOSITE}»)` : ''}</li>
       </ol>
       <p className="hint small">ИИ не меняет фото — только подбирает кадр и пишет текст. Картинка собирается из ваших фото прямо на телефоне.</p>
       <label className="check">

@@ -28,6 +28,12 @@
   font-size: 1rem;
 }
 
+/* Верхний ряд: заголовок слева, «Печать» и ✕ справа; под ним — настройки листа (вид, цены, язык, примечание) */
+.print-head { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px; }
+.print-tools { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.print-tools:empty { display: none; }
+.print-toolbar .segments button { white-space: nowrap; }
+
 .print-toolbar textarea {
   flex-basis: 100%;
 }

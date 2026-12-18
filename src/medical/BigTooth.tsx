@@ -26,8 +26,9 @@ export function BigToothPreview({ number, look, patientId, phone, plan, note }: 
   return (
     <>
       <button type="button" className="big-tooth-open" aria-label={`Открыть зуб ${number} крупно`} title="Открыть зуб крупно" onClick={() => setOpen(true)}>
-        <ToothPreview number={number} state={look.state ?? undefined} surfaces={look.surfaces ?? undefined} endo={look.endo} canals={look.canals} />
-        <span className="big-tooth-badge" aria-hidden="true">3D</span>
+        <ToothPreview number={number} state={look.state ?? undefined} surfaces={look.surfaces ?? undefined} endo={look.endo} canals={look.canals} caption={null} />
+        {/* Явная кнопка под рисунком: просто «3D» в уголке читалось как картинка, а не как «нажмите» (2026-12-18) */}
+        <span className="big-tooth-cta" aria-hidden="true"><span className="big-tooth-cta-3d">3D</span> Открыть зуб крупно <span className="big-tooth-cta-go">›</span></span>
       </button>
       {open && <BigTooth number={number} look={look} patientId={patientId} phone={phone} plan={plan} note={note} onClose={() => setOpen(false)} />}
     </>
