@@ -41,6 +41,9 @@
   --ico-support: #2F6FB0; --ico-instagram: #B8466E;
   /* Подразделы «Настроек» и «Платформы» (2026-11-14): памятки — зелёный лист, импорт и журнал — фиолетово-серый, ИИ — фиолетовый «искры» (≥4,5:1 на белом) */
   --ico-memo: #4E7F1E; --ico-data: #6F6283; --ico-ai: #8248C2; --ico-finance: #1F6B45;
+  /* Плитка канала «Клинические случаи» в «Сообществе» (2026-12-18): белый 🦷 на бледно-сиреневой (15 % --ico-clinic) не
+     виден — заливка насыщеннее, белый на ней 4,6:1. Тёмная пара — глубокий сиреневый: белый 9:1, от карточки отличается */
+  --ico-tile-cases: #7A6BAE;
   --status-ok: #11683A;
   --status-wait: #8A5200;
   --now: #E8573F;
@@ -88,7 +91,7 @@
   --accent-ink: #3CC6B9; --crm-page: #0D1A1D; --crm-sunken: #0F1F23;
   --ico-schedule: #2BB5A8; --ico-patients: #8FB0F5; --ico-cash: #7FD9A3; --ico-stock: #F2C46D; --ico-clinic: #B9AEE0;
   --ico-learn: #7CC7E6; --ico-settings: #A9B8CB; --ico-platform: #A3A8F0; --ico-help: #F0A577; --ico-appearance: #E0A3CF; --ico-logout: #E89A9A;
-  --ico-support: #86B6EA; --ico-instagram: #EE9AB8; --ico-memo: #A9D67C; --ico-data: #BDB0D2; --ico-ai: #C9A3F5; --ico-finance: #5CC48E;
+  --ico-support: #86B6EA; --ico-instagram: #EE9AB8; --ico-memo: #A9D67C; --ico-data: #BDB0D2; --ico-ai: #C9A3F5; --ico-finance: #5CC48E; --ico-tile-cases: #4A3F7A;
   --status-ok: #7FD9A3; --status-wait: #F2C46D; --rail: #13252A; --rail-text: #93AAB0;
   --req-bg: #25407A; --req-ink: #A5C1FF; --ok-bg: #185240; --ok-ink: #86E0AA;
   --wait-bg: #58420F; --wait-ink: #F5CB74; --bad-bg: #64252D; --bad-ink: #FFA8A8;
@@ -106,7 +109,7 @@
     --accent-ink: #3CC6B9; --crm-page: #0D1A1D; --crm-sunken: #0F1F23;
     --ico-schedule: #2BB5A8; --ico-patients: #8FB0F5; --ico-cash: #7FD9A3; --ico-stock: #F2C46D; --ico-clinic: #B9AEE0;
   --ico-learn: #7CC7E6; --ico-settings: #A9B8CB; --ico-platform: #A3A8F0; --ico-help: #F0A577; --ico-appearance: #E0A3CF; --ico-logout: #E89A9A;
-  --ico-support: #86B6EA; --ico-instagram: #EE9AB8; --ico-memo: #A9D67C; --ico-data: #BDB0D2; --ico-ai: #C9A3F5; --ico-finance: #5CC48E;
+  --ico-support: #86B6EA; --ico-instagram: #EE9AB8; --ico-memo: #A9D67C; --ico-data: #BDB0D2; --ico-ai: #C9A3F5; --ico-finance: #5CC48E; --ico-tile-cases: #4A3F7A;
     --status-ok: #7FD9A3; --status-wait: #F2C46D; --rail: #13252A; --rail-text: #93AAB0;
     --req-bg: #25407A; --req-ink: #A5C1FF; --ok-bg: #185240; --ok-ink: #86E0AA;
     --wait-bg: #58420F; --wait-ink: #F5CB74; --bad-bg: #64252D; --bad-ink: #FFA8A8;

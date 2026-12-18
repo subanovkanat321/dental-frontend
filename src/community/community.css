@@ -298,7 +298,8 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 .community-emoji { border-radius: 12px; --tone: var(--accent); background: color-mix(in srgb, var(--tone) 15%, var(--card)); }
 .community-emoji.tone-news { --tone: var(--ico-schedule); background: linear-gradient(135deg, color-mix(in srgb, var(--ico-schedule) 22%, var(--card)), color-mix(in srgb, var(--accent-deep, var(--ico-platform)) 18%, var(--card))); }
 .community-emoji.tone-general { --tone: var(--ico-patients); }
-.community-emoji.tone-cases { --tone: var(--ico-clinic); }
+/* «Клинические случаи»: 🦷 белый — на бледной плитке пропадал; своя насыщенная заливка с тёмной парой (tokens.css) */
+.community-emoji.tone-cases { --tone: var(--ico-clinic); background: var(--ico-tile-cases); }
 /* Вопросы по Tish — тёплый «Помощи», не коралловый `now`: он только для «сейчас» (DESIGN.md) */
 .community-emoji.tone-tish { --tone: var(--ico-help); }
 .community-emoji.tone-jobs { --tone: var(--ico-stock); }

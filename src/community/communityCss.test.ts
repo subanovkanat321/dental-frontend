@@ -29,3 +29,15 @@ test('«Позвать коллегу» в узкой колонке перен�
   expect(rule('.community-invite-actions')).toMatch(/flex-wrap: wrap/)
   expect(rule('.community-bubble')).toMatch(/min-width: 0/)
 })
+
+test('«Клинические случаи»: белый 🦷 на плитке виден — своя заливка, белый на ней ≥ 3:1 в светлой и тёмной теме', () => {
+  expect(rule('.community-emoji.tone-cases')).toMatch(/background: var\(--ico-tile-cases\)/)
+  const tokens = readFileSync('src/tokens.css', 'utf8')
+  const values = [...tokens.matchAll(/--ico-tile-cases: (#[0-9A-Fa-f]{6})/g)].map((m) => m[1]!)
+  expect(values).toHaveLength(3) // светлая, тёмная по выбору и тёмная системная
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  for (const v of values) expect((1.05 / (lum(v) + 0.05)), v).toBeGreaterThanOrEqual(3)
+})
