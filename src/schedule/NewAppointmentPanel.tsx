@@ -402,6 +402,12 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
             + ' Добавьте его из карточки приёма — «В лист ожидания».')
         })
       }
+      // «⚡ Сейчас» → «Начать приём»: пациент уже в кресле — сразу «В кресле» (сервер отметит и «Пришёл»). Раньше запись
+      // оставалась «Записан» с «Опаздывает +5 мин» и «Неявкой» — для того, кто сидит в кресле, нелогично (владелец, 2026-12-18)
+      if (walkIn) {
+        return unwrap(api.POST('/api/appointments/{id}/in-chair', { params: { path: { id: created.id } }, body: { version: created.version, inChair: true } }))
+          .catch(() => created)
+      }
       return created
     },
     onSuccess: (a) => {

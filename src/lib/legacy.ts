@@ -20,3 +20,19 @@ export function installAt(targets: { prototype: object }[]): void {
 
 installAt([Array, String, Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array,
   Int32Array, Uint32Array, Float32Array, Float64Array])
+
+/**
+ * CSS для старого браузера (Chrome < 105): `:has()` — полифил ставит атрибуты, по которым срабатывают копии правил
+ * (плагин css-has-pseudo в vite.config.ts); контейнерные запросы `@container` — свой полифил. Грузятся отдельными
+ * чанками и только там, где их нет: новый браузер ничего не скачивает.
+ */
+export function needsHasPolyfill(css: { supports?: (q: string) => boolean } | undefined = globalThis.CSS): boolean {
+  try { return !css?.supports?.('selector(:has(a))') } catch { return true }
+}
+
+if (typeof document !== 'undefined' && needsHasPolyfill()) {
+  void import('css-has-pseudo/browser').then((m) => m.default(document)).catch(() => {})
+}
+if (typeof document !== 'undefined' && !('container' in document.documentElement.style)) {
+  void import('container-query-polyfill').catch(() => {})
+}

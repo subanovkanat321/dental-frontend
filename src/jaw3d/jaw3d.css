@@ -29,7 +29,7 @@
 .jaw3d-pin {
   position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 4px;
   white-space: nowrap; border-radius: 999px; font-size: .85rem; font-weight: 600; color: #0f2a30; background: #fff;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .45); translate: -50% calc(-100% - 8px); isolation: isolate;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45); isolation: isolate;
 }
 .jaw3d-pin b { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 5px; border-radius: 999px; font-weight: 800; color: #fff; background: #0f2a30; }
 .jaw3d-pin i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(15, 42, 48, .35); }
@@ -38,7 +38,6 @@
   background: #fff; z-index: -1;
 }
 /* Верхний зуб: точка — под коронкой, табличка ниже неё, хвостик вверх (иначе закрывает сам зуб) */
-.jaw3d-pin[data-below] { translate: -50% 8px; }
 .jaw3d-pin[data-below]::after { bottom: auto; top: -6px; }
 
 .jaw3d-modes { display: flex; gap: 4px; justify-self: center; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .08); }

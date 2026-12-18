@@ -182,6 +182,8 @@ export function ActionMenu({ label, title, items, className = 'btn', disabled, c
   const [sheet, setSheet] = useState(false)
   // Внизу экрана (кнопка в конце карточки приёма) список открывается вверх — иначе его обрезал бы край панели
   const [up, setUp] = useState(false)
+  // Сколько места до края окна в сторону списка: длиннее — прокрутка внутри списка, а не обрезка краем
+  const [room, setRoom] = useState<number | null>(null)
   const wrap = useRef<HTMLSpanElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -221,7 +223,8 @@ export function ActionMenu({ label, title, items, className = 'btn', disabled, c
   const onMenuKey = (e: KeyboardEvent) => moveFocus(e, menu.current)
 
   const list = (
-    <div ref={menu} id={id} role="menu" aria-label={label} className={['pop-menu action-menu', sheet && 'sheet', !sheet && up && 'up', !sheet && align === 'right' && 'right'].filter(Boolean).join(' ')} onKeyDown={onMenuKey}>
+    <div ref={menu} id={id} role="menu" aria-label={label} className={['pop-menu action-menu', sheet && 'sheet', !sheet && up && 'up', !sheet && align === 'right' && 'right'].filter(Boolean).join(' ')} onKeyDown={onMenuKey}
+      style={!sheet && room != null ? { maxHeight: room, overflowY: 'auto' } : undefined}>
       {title && <div className="menu-title" role="presentation">{title}</div>}
       <MenuItems items={items} onPick={() => close(false)} />
     </div>
@@ -232,8 +235,14 @@ export function ActionMenu({ label, title, items, className = 'btn', disabled, c
       <button ref={button} type="button" className={className} disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-label={buttonLabel}
         aria-controls={open ? id : undefined} onClick={() => {
           setSheet(isPhone())
-          const below = window.innerHeight - (button.current?.getBoundingClientRect().bottom ?? 0)
-          setUp(below < items.length * 52 + 24)
+          const rect = button.current?.getBoundingClientRect()
+          const below = window.innerHeight - (rect?.bottom ?? 0)
+          const above = rect?.top ?? 0
+          // Вверх — только если снизу не влезает и сверху места больше: у «⋯» в шапке карточки (вверху экрана) список
+          // уходил за верх окна, виден был один «Удалить запись» (владелец, 2026-12-18). Не влезает нигде — прокрутка
+          const goUp = below < items.length * 52 + 24 && above > below
+          setUp(goUp)
+          setRoom(Math.max(160, (goUp ? above : below) - 16))
           setOpen((v) => !v)
         }}>
         {content ?? label}{caret && <> <span aria-hidden="true" className="action-menu-caret">▾</span></>}

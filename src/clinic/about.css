@@ -117,7 +117,9 @@
 .about-ch.open .about-ch-chev { margin-bottom: -4px; transform: rotate(-135deg); }
 
 .about-ch-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; padding: 4px 16px 18px; }
-.about-ch-body[hidden] { display: none; }
+/* !important: общее правило раскладки карточек (crm.css, «две карточки подряд — сеткой») сильнее и делало свёрнутую главу
+   снова видимой — «Логотип и фото» не закрывалась (владелец, 2026-12-18) */
+.about-ch-body[hidden] { display: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   .about-ch-body:not([hidden]) { animation: about-ch-in .22s ease-out; }
 }

@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
+import cssHasPseudo from 'css-has-pseudo'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -239,6 +240,30 @@ const colorMixPostcss = {
 }
 
 /**
+ * Запас для единиц экрана dvh/svh/lvh (Chrome 108+): у клиник есть компьютеры с Chrome 90 (2026-12-18).
+ * Без запаса `height: 100dvh` старый браузер выбрасывает — панели и окна схлопывались. Перед правилом ставим
+ * то же с vh; новый браузер берёт второе (dvh), старый — первое.
+ */
+export function viewportFallback(value: string): string | null {
+  return /\d(?:d|s|l)v(?:h|w|min|max)\b/.test(value) ? value.replace(/(\d)(?:d|s|l)v(h|w|min|max)\b/g, '$1v$2') : null
+}
+const viewportPostcss = {
+  postcssPlugin: 'tish-viewport-fallback',
+  Declaration(decl: Declaration) {
+    if (decl.prop.startsWith('--')) return
+    const fallback = viewportFallback(decl.value)
+    const prev = decl.prev()
+    if (fallback != null && !(prev?.type === 'decl' && prev.prop === decl.prop)) decl.cloneBefore({ value: fallback })
+  },
+}
+
+/**
+ * Старые браузеры (Chrome 87+; у клиник — Windows 7/8.1 и старые ноутбуки, 2026-12-18): сборка переводит новый синтаксис
+ * JS и CSS под них (`static {}` в three.js — с Chrome 94: без перевода 3D-атлас в Chrome 90 не грузился вовсе).
+ */
+const BROWSERS = ['chrome87', 'edge88', 'firefox78', 'safari14']
+
+/**
  * Короткие адреса страниц сайта → их HTML — как nginx на проде (deploy/nginx/default.conf.template бэкенда): /clinics,
  * /c/<код>, /c/<код>/u/<раздел>, /c/<код>/d/<id>, /c/<код>/embed, /prices[/<услуга>[/<город>]], /articles[/<статья>], /join, /go, /ig, /guide, /tour, /crm, /compare, /learn…, /plan, /x, /s, /doc, /o, /l, /t, /privacy, /terms, /account-delete, /r/<секрет>, /pay/<токен>, /about, /call.html. Без этого в
  * `npm run dev` /clinics открывал index.html (Mini App) — а страница клиники при 404 уводит на /clinics, и
@@ -284,8 +309,11 @@ export default defineConfig({
   // сайта — site/*.html; nginx раскладывает адреса (deploy/nginx/default.conf.template бэкенда)
   base: '/',
   plugins: [react(), serviceWorker(), versionFile(), sharePages(), sitePages()],
-  css: { postcss: { plugins: [colorMixPostcss] } },
+  // :has() — с Chrome 105: правило копируется в вариант с атрибутом, его ставит полифил (src/lib/legacy.ts) только в старом
+  // браузере. Без этого в Chrome 90 разваливались сетка расписания, меню и формы (около 400 правил)
+  css: { postcss: { plugins: [colorMixPostcss, viewportPostcss, cssHasPseudo()] } },
   build: {
+    target: BROWSERS,
     // Самый большой чанк — three.js 3D-атласа (engine, около 615 КБ, 160 КБ gzip): грузится только
     // при открытии атласа и дробить его незачем. Порог выше него, чтобы предупреждение ловило новые
     // разросшиеся чанки, а не этот

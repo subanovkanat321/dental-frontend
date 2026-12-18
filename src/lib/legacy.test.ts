@@ -1,4 +1,4 @@
-import { at, installAt } from './legacy'
+import { at, installAt, needsHasPolyfill } from './legacy'
 
 /** Запас .at() для Chrome < 92 — сам по себе и как его ставит installAt (встроенный в тестах не трогаем: на нём держится Vitest). */
 test('at(): с начала, с конца, мимо — undefined; у строки и типизированного массива так же', () => {
@@ -21,4 +21,11 @@ test('installAt: ставит .at() только где его нет, непе�
   expect((new Old() as unknown as { at: (i: number) => string }).at(-1)).toBe('b')
   expect(Object.keys(Old.prototype)).not.toContain('at')
   expect(Object.getOwnPropertyDescriptor(New.prototype, 'at')?.value).toBe(own)
+})
+
+test('needsHasPolyfill: полифил :has() — только где браузер его не знает (Chrome < 105)', () => {
+  expect(needsHasPolyfill({ supports: () => true })).toBe(false)
+  expect(needsHasPolyfill({ supports: () => false })).toBe(true)
+  expect(needsHasPolyfill({})).toBe(true)
+  expect(needsHasPolyfill({ supports: () => { throw new Error('старый') } })).toBe(true)
 })

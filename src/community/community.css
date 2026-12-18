@@ -391,3 +391,11 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 .community-ready-list li { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--v3-line, var(--separator)); }
 .community-ready-list li.sent { opacity: .7; }
 .community-ready-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
+
+/* Компьютер (владелец, 2026-12-18: «почему не в полную страницу и зачем скролл?»): у левой колонки своей прокрутки нет —
+   она обычная часть страницы; переписка — во всю высоту окна и стоит на месте (sticky), пока листают колонку */
+@media (min-width: 761px) {
+  .community { height: auto; min-height: calc(100dvh - 120px); align-items: start; }
+  .community-side { overflow: visible; }
+  .community-chat { position: sticky; top: 12px; height: calc(100dvh - 120px); min-height: 420px; }
+}

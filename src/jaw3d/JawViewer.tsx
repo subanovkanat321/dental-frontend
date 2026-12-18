@@ -46,7 +46,9 @@ export default function JawViewer({ paint, selected, label, roots, onPick, onFai
           if (!tag) return
           if (!p) { tag.hidden = true; return }
           tag.hidden = !p.visible
-          tag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`
+          // Сдвиг таблички от точки — тут же, в transform: свойство translate: — с Chrome 104, у клиник есть Chrome 90
+          const shift = tag.hasAttribute('data-below') ? 'translate(-50%, 8px)' : 'translate(-50%, calc(-100% - 8px))'
+          tag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) ${shift}`
         },
         onLoading: (on) => { if (!dead) setLoading(on) },
         onPickTooth: (fdi) => cb.current.onPick(fdi),

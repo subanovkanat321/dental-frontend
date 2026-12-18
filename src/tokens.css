@@ -653,3 +653,7 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 :root[data-accent=blue] { --accent-deep: #1450B8; }
 :root[data-accent=blue][data-theme=dark] { --accent-deep: #4485E0; }
 @media (prefers-color-scheme: dark) { :root[data-accent=blue]:not([data-theme]) { --accent-deep: #4485E0; } }
+
+/* Скрытое атрибутом hidden — всегда скрыто: общие правила раскладки (display: grid/flex) сильнее встроенного [hidden] и
+   показывали свёрнутое — глава «Логотип и фото» не закрывалась (владелец, 2026-12-18). Окно тура прячет себя иначе (tour.css) */
+[hidden]:not(.tour-pop) { display: none !important; }

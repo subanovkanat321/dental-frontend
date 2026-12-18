@@ -71,8 +71,10 @@ function ToothCard({ group, prices, many, lang }: { group: CardGroup; prices: bo
   const { teeth, now, items, all } = group
   const tooth = teeth[0] ?? null
   const n = teeth.length
-  const state = now?.state ?? 'HEALTHY'
   const story = tooth != null ? storyOf(now, items) : null
+  // На карте зуб не отмечен, а рассказ начинается с «Сейчас кариес» / «зуба нет» (по услуге плана) — рисунок «сейчас»
+  // такой же, иначе слева здоровый зуб и разница видна только по пломбе (владелец, 2026-12-18)
+  const state = now?.state ?? (story?.steps[0] === 'caries' ? 'CARIES' : story?.steps[0] === 'socket' ? 'MISSING' : 'HEALTHY')
   const total = totalsOf(items).pay
   // Рассказ сам начинается с «Сейчас …» (кариес, зуба нет) — строку «Сейчас:» не повторяем
   const saysNow = story?.steps[0] === 'caries' || story?.steps[0] === 'socket'
@@ -95,9 +97,13 @@ function ToothCard({ group, prices, many, lang }: { group: CardGroup; prices: bo
             </figure>
           </div>
           {n > 1 && (
-            <p className="plan-tooth-numbers" aria-hidden="true" title={x.pictured(tooth)}>
-              {teeth.map((t) => <span key={t} className={t === tooth ? 'on' : undefined}>{t}</span>)}
-            </p>
+            <>
+              <p className="plan-tooth-numbers" aria-hidden="true">
+                {teeth.map((t) => <span key={t} className={t === tooth ? 'on' : undefined}>{t}</span>)}
+              </p>
+              {/* Подпись, а не подсказка при наведении: в PDF и на бумаге наведения нет — без неё непонятно, чем выделен номер */}
+              <p className="plan-tooth-pictured">{x.pictured(tooth)}</p>
+            </>
           )}
         </div>
       )}

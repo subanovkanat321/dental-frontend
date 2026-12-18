@@ -50,9 +50,17 @@ test('пришёл без записи: «⚡ Сейчас» в 10:47 — вре
   expect(within(panel).getByRole('button', { name: 'Подсказка: Сейчас' })).toBeInTheDocument()
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
+  // «Начать приём» — пациент уже в кресле: сразу «В кресле», без «Опаздывает» и «Неявки» (владелец, 2026-12-18)
+  const seated: unknown[] = []
+  server.use(http.post('*/api/appointments/:id/in-chair', async ({ request, params }) => {
+    seated.push({ id: params.id, ...(await request.json() as object) })
+    return HttpResponse.json({ ...appointment(99, 1, '10:45', 'Нурлан К.'), arrivedAt: '2026-01-01T04:45:00Z', inChairAt: '2026-01-01T04:45:00Z' })
+  }))
   await userEvent.click(within(panel).getByRole('button', { name: 'Начать приём' }))
-  expect(await screen.findByRole('complementary', { name: 'Карточка приёма' })).toBeInTheDocument()
+  const card = await screen.findByRole('complementary', { name: 'Карточка приёма' })
   expect(created).toEqual([expect.objectContaining({ startAt: slotInstant(DAY, 10 * 60 + 45), doctorId: 1 })])
+  expect(seated).toEqual([expect.objectContaining({ id: '99', inChair: true })])
+  expect(within(card).queryByText(/Опаздывает/)).not.toBeInTheDocument()
 })
 
 test('«⚡ Сейчас» подставляет сегодня и время, выбранного врача не меняет; ещё раз — обратно к выбору времени', async () => {

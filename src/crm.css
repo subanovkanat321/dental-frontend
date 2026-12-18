@@ -4323,8 +4323,9 @@ button.history-link:hover .history-text { color: var(--link); }
    2026-11-25: «не разделяй экран на два… просто сверху вниз на всю страницу»). Отменяет сетку «две карточки рядом»
    выше (и .page-grid внутри пункта). «Помощь» — как была */
 @media (min-width: 761px) {
-  .settings-item:not([data-host=help]) :is(section, div, form):has(> :is(.card-block, .settings-group) + :is(.card-block, .settings-group)),
-  .settings-item:not([data-host=help]) .page-grid {
+  /* :not([hidden]) — свёрнутая глава «О клинике» с двумя карточками внутри иначе снова показывалась (2026-12-18) */
+  .settings-item:not([data-host=help]) :is(section, div, form):not([hidden]):has(> :is(.card-block, .settings-group) + :is(.card-block, .settings-group)),
+  .settings-item:not([data-host=help]) .page-grid:not([hidden]) {
     display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 16px; }
   .settings-item:not([data-host=help]) :is(section, div, form):has(> :is(.card-block, .settings-group) + :is(.card-block, .settings-group)) > *,
   .settings-item:not([data-host=help]) .page-grid > * { grid-column: 1 / -1 !important; }

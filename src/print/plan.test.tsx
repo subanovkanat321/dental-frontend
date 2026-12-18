@@ -247,6 +247,8 @@ test('одинаковые зубы — одной карточкой: «Зуб�
   const [group, t24, t46] = all as [HTMLElement, HTMLElement, HTMLElement]
   expect(group).toHaveTextContent(/Лечение кариеса · этап 14\s000 сом × 5 = 20\s000 сом/)
   expect(within(group).getAllByRole('listitem').filter((li) => li.textContent === 'Уберём кариес и очистим зуб')).toHaveLength(1)
+  // Выделенный номер — подписью (в PDF наведения нет): какой зуб на рисунке
+  expect(group).toHaveTextContent('На рисунке — зуб 11')
   expect(group).not.toHaveTextContent('центральный резец')
   expect(t24).toHaveTextContent('Зуб 24 — первый премоляр')
   expect(t24).toHaveTextContent(/По зубу: 13\s000 сом/)
@@ -256,4 +258,21 @@ test('одинаковые зубы — одной карточкой: «Зуб�
   await userEvent.click(within(sheet).getByRole('button', { name: 'Кыргызча' }))
   const ky = within(sheet).getByRole('region', { name: 'Ар бир тиш менен эмне кылабыз' })
   expect(ky).toHaveTextContent('11, 15, 16, 26, 36-тиштер — 5 тиш, бирдей дарылоо')
+})
+
+test('зуб на карте не отмечен, а в плане «Лечение кариеса» — на рисунке «сейчас» кариес, как в тексте (владелец, 2026-12-18)', async () => {
+  backend(me, true)
+  server.use(
+    http.get('*/api/patients/2/teeth', () => HttpResponse.json([] satisfies Schemas['ToothView'][])),
+    http.get('*/api/patients/2/plan', () => HttpResponse.json([
+      { id: 10, tooth: 36, title: 'Лечение кариеса', priceSom: 4000, stage: 1 },
+    ] satisfies Schemas['TreatmentStepView'][])),
+  )
+  await openMedical()
+  await userEvent.click(await screen.findByRole('button', { name: 'Печать: план лечения' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: План лечения' })
+  const cards = within(sheet).getByRole('region', { name: 'Что сделаем с каждым зубом' })
+  await waitForSlow(() => expect(cards).toHaveTextContent('Сейчас кариес'))
+  const [now] = within(cards).getAllByRole('figure', { hidden: true })
+  expect(now!.querySelector('[data-part="caries"]')).not.toBeNull()
 })

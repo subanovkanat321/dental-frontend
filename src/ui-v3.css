@@ -217,23 +217,20 @@
    В тёмной теме — едва заметный силуэт */
 .ui-v3 .shell .empty-state:not(.compact) { position: relative; isolation: isolate; overflow: clip; min-height: 260px; justify-content: center; }
 .ui-v3 .shell .empty-state:not(.compact)::before {
-  content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(860px, 130%); aspect-ratio: 640 / 560;
-  translate: -50% -52%; background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .6;
-  filter: drop-shadow(0 30px 40px color-mix(in srgb, var(--v3-b) 14%, transparent)); pointer-events: none;
+  /* Зуб вписан в блок целиком (contain): виден силуэт, а не обрезанная размытая середина («че эт такое?», владелец,
+     2026-12-18, скриншот с Chrome 90). Без translate:/aspect-ratio — одинаково и в старом браузере */
+  content: ''; position: absolute; z-index: -1; inset: 4% 2%; background: url('/about/hero-tooth.svg') center / contain no-repeat;
+  opacity: .6; filter: drop-shadow(0 30px 40px color-mix(in srgb, var(--v3-b) 14%, transparent)); pointer-events: none;
   animation: v3-empty-float 9s ease-in-out infinite alternate;
 }
-/* Небольшой блок (не на весь раздел) — зуб по высоте блока, чтобы был виден целиком силуэтом, а не одной белой гладью */
 .ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: 340px; }
-.ui-v3 .shell .empty-state:not(.compact):not(.fill)::before { width: auto; height: 100%; max-width: 100%; translate: -50% -50%; }
-/* На компьютере пустой день — до низа экрана, зуб во всю ширину, как в «Лаборатории» (владелец, 2026-12-18) */
+/* На компьютере пустой день — до низа экрана, зуб крупно (владелец, 2026-12-18) */
 @media (min-width: 761px) {
   .ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: max(340px, calc(100dvh - 270px)); }
-  .ui-v3 .shell .empty-state:not(.compact):not(.fill)::before { width: min(860px, 130%); height: auto; max-width: none; translate: -50% -52%; }
 }
 /* Тишка не нужен: зуб за фразой и так говорит «здесь пока пусто» (владелец, 2026-12-16) */
 .ui-v3 .shell .empty-state:not(.compact) .empty-mark { display: none; }
 @keyframes v3-empty-float { to { transform: translateY(-10px) rotate(-1.5deg); } }
-@media (max-width: 760px) { .ui-v3 .shell .empty-state.fill::before { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .ui-v3 .shell .empty-state:not(.compact)::before { animation: none; } }
 :root.ui-v3[data-theme=dark] .shell .empty-state:not(.compact)::before { opacity: .07; filter: none; }
 @media (prefers-color-scheme: dark) { :root.ui-v3:not([data-theme]) .shell .empty-state:not(.compact)::before { opacity: .07; filter: none; } }

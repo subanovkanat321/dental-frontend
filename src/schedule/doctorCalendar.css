@@ -38,4 +38,3 @@
 .doc-cal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .doc-cal-foot .hint { font-size: .85rem; }
 @media (prefers-reduced-motion: reduce) { .doc-cal.sheet { animation: none; } }
-.aside-news { min-width: 0; }

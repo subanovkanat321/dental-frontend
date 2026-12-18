@@ -39,8 +39,8 @@
   border-radius: var(--r-md); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 @media (hover: hover) { .book-chapters button:hover { background: var(--sunken); } }
 .book-chapters li.open > .book-chapter { font-weight: 600; }
-.book-chapter .book-chev { margin-left: auto; color: var(--hint); transition: rotate .15s ease; }
-.book-chapter[aria-expanded=true] .book-chev { rotate: 90deg; }
+.book-chapter .book-chev { margin-left: auto; color: var(--hint); transition: transform .15s ease; }
+.book-chapter[aria-expanded=true] .book-chev { transform: rotate(90deg); }
 .book-sections { margin: 2px 0 6px 18px; padding-left: 8px; border-left: 2px solid var(--separator); }
 .book-sections button { min-height: 32px; padding: 5px 10px; font-size: .9rem; color: var(--hint); }
 .book-chapters [aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }

@@ -301,8 +301,8 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   // Пятна на поверхностях: кариес — поменьше, пломба/лечение — шире
   const spotColor = state === 'CARIES' ? COLORS.caries : state === 'FILLING' ? COLORS.filling : state === 'TREATING' ? COLORS.treating : null
   const surfaces = look.surfaces?.length ? look.surfaces : (['O'] as const)
-  const spotMesh = (color: string, caries: boolean) => {
-    const g = keep(spots(tooth, surfaces.map((x) => spotCentre(x, box)), Math.max(box.hw, box.hd) * (caries ? 0.8 : 0.9), color))
+  const spotMesh = (color: string, caries: boolean, size = caries ? 0.8 : 0.9) => {
+    const g = keep(spots(tooth, surfaces.map((x) => spotCentre(x, box)), Math.max(box.hw, box.hd) * size, color))
     const mat = own(new THREE.MeshStandardMaterial({
       vertexColors: true, transparent: true, depthWrite: false, roughness: caries ? 0.85 : 0.4, emissive: color, emissiveIntensity: caries ? 0 : 0.12,
       polygonOffset: true, polygonOffsetFactor: -2, clippingPlanes: cut,
@@ -318,7 +318,8 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   const oldCaries = state === 'FILLING' || (state === 'CROWN' && look.surfaces?.length) ? spotMesh(COLORS.caries, true) : null
   if (oldCaries) oldCaries.visible = false
   // После «Кариес убрали» — очищенная полость (матовый дентин) до пломбы или коронки, чтобы не выглядело здоровым зубом
-  const cavity = oldCaries ? spotMesh(COLORS.cavity, true) : null
+  // Меньше пятна кариеса и тёмная матовая: ямка, а не жёлтая подсветка во всю жевательную поверхность (владелец, 2026-12-18)
+  const cavity = oldCaries ? spotMesh(COLORS.cavity, true, 0.55) : null
   if (cavity) cavity.visible = false
 
   let capMat: THREE.MeshStandardMaterial | null = null
@@ -617,6 +618,14 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
   const still = opts.still ?? window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  // Рассказ «Как лечили» — зуб поворачивается к месту лечения и стоит, а не крутится (владелец, 2026-12-18: «показать
+  // именно то, что лечили»). Направление — сумма сторон пятна: сверху (O) — смотрим на жевательную поверхность
+  const focus = (() => {
+    const v = new THREE.Vector3()
+    for (const x of surfaces) v.add(x === 'O' ? new THREE.Vector3(0, 1, 0) : spotCentre(x, box).sub(new THREE.Vector3(box.cx, box.top * 0.55, box.cz)).setY(0).normalize())
+    const flat = Math.hypot(v.x, v.z)
+    return { yaw: flat < 0.1 ? -0.5 : Math.atan2(-v.x, v.z), pitch: flat < 0.1 ? 0.85 : v.y > 0 ? 0.5 : 0.2 }
+  })()
   // Чуть сверху: видно жевательную поверхность и бока
   let yaw = -0.5, pitch = 0.32, lastDrag = -Infinity, raf = 0, last = performance.now()
   let dead = false
@@ -661,6 +670,13 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
         const d = Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw))
         yaw += d * Math.min(1, dt * 1.5)
         pitch += (0.14 - pitch) * Math.min(1, dt * 1.5)
+      }
+    } else if (story != null && !implant && !missing) {
+      // Рассказ: к месту лечения кратчайшим путём и замереть; потянули пальцем — смотрит сам, пока не отпустит на 3 с
+      if (idle) {
+        const d = Math.atan2(Math.sin(focus.yaw - yaw), Math.cos(focus.yaw - yaw))
+        yaw += d * Math.min(1, dt * 2.5)
+        pitch += (focus.pitch - pitch) * Math.min(1, dt * 2.5)
       }
     } else if (idle) yaw += dt * 0.35 // Само вращается, пока не трогают (3 с после касания — ждёт)
     pivot.rotation.set(pitch, yaw, 0)
