@@ -48,7 +48,7 @@ export function ProfileNotice({ me }: { me: Me }) {
   const name = useQuery({
     queryKey: ['me-name'],
     queryFn: () => unwrap(api.GET('/api/me/name')),
-    enabled: me.doctorId == null && !hidden,
+    enabled: Boolean(me.doctor) && me.doctorId == null && !hidden,
     staleTime: 10 * 60_000,
   })
   // Сначала тур при первом входе, плашка — после него: пока тур не пройден (или ответ ещё не пришёл), её нет.
