@@ -2259,6 +2259,10 @@ button.grid-head, .grid-head { border-top: 3px solid var(--doc, transparent); }
   font: inherit; font-size: 1.15rem; box-shadow: var(--panel-shadow); cursor: pointer; }
 .help-fab:hover { border-color: var(--accent); color: var(--link); }
 @media (min-width: 761px) { .help-fab { right: 24px; bottom: 24px; width: 52px; height: 52px; font-size: 1.35rem; } }
+/* Кнопка ассистента висит над страницей: в конце страницы — запас на её высоту (24 + 52 + 16 px), чтобы последнюю
+   строку («＋ Без зуба» в плане, «Врач» у сертификата) можно было докрутить из-под кнопки (2026-12-18). Телефон: запас под
+   кружок «Tish AI» над нижним меню уже есть (.workspace у .center-tab, ui-v2.css) */
+@media (min-width: 761px) { .shell:has(.help-fab) .workspace { padding-bottom: 92px; } }
 .help-float { position: fixed; right: 16px; bottom: 16px; z-index: 50; width: min(420px, calc(100vw - 32px)); }
 .help-float .panel { position: static; max-height: min(80vh, 720px); overflow: auto; }
 @media (max-width: 760px) {

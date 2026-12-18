@@ -3,8 +3,9 @@
 
 .big-tooth-open { position: relative; display: inline-grid; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; cursor: zoom-in; }
 .big-tooth-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* «3D» — в правом верхнем углу рисунка (2026-12-18: снизу справа наезжал на подпись «Схема зуба») */
 .big-tooth-badge {
-  position: absolute; right: -4px; bottom: -4px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .04em;
+  position: absolute; top: -6px; right: -6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .04em;
   color: #fff; background: linear-gradient(120deg, var(--accent, #0E8A80), #4F46D8); box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
 }
 
