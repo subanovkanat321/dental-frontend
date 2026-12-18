@@ -153,6 +153,7 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 }
 .community-bubble {
   max-width: min(560px, 78%);
+  min-width: 0; /* цитата в одну строку (nowrap) не раздувает пузырь: «⋯» рядом остаётся на экране */
   padding: 7px 11px 5px;
   border-radius: 14px 14px 14px 4px;
   background: var(--card);
@@ -221,7 +222,8 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 .community-msg:hover .community-more,
 .community-more:focus-visible,
 .community-more[aria-expanded="true"] { opacity: 1; }
-@media (hover: none) { .community-more { opacity: .7; } }
+/* Телефон: знак тот же, а нажимать — по зоне 44×44 (DESIGN.md: цели нажатия на телефоне ≥ 44px) */
+@media (hover: none) { .community-more { opacity: .7; min-width: 44px; min-height: 44px; padding: 0; } }
 
 .community-compose { padding: 8px 12px 10px; border-top: 1px solid var(--separator); background: var(--card); }
 .community-compose-row { display: flex; gap: 8px; align-items: flex-end; }
@@ -280,8 +282,8 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
   .community-bubble { max-width: 82%; }
 }
 .community-chat-head .mini-back {
-  flex: none; justify-content: center; width: 40px; padding: 0;
-  font-size: 30px; line-height: 1; min-width: 40px; min-height: 40px;
+  flex: none; justify-content: center; width: 44px; padding: 0;
+  font-size: 30px; line-height: 1; min-width: 44px; min-height: 44px;
   border: 0; background: transparent; color: var(--accent); cursor: pointer;
 }
 .community-chat-head > span:last-child { min-width: 0; display: flex; flex-direction: column; }
@@ -294,11 +296,12 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 
 /* Свой цвет у канала — цвета разделов из DESIGN.md; квадрат со скруглением вместо серого круга */
 .community-emoji { border-radius: 12px; --tone: var(--accent); background: color-mix(in srgb, var(--tone) 15%, var(--card)); }
-.community-emoji.tone-news { --tone: #0E8A80; background: linear-gradient(135deg, color-mix(in srgb, #0E8A80 22%, var(--card)), color-mix(in srgb, #4F46D8 18%, var(--card))); }
-.community-emoji.tone-general { --tone: #3A66C4; }
-.community-emoji.tone-cases { --tone: #6E5F9E; }
-.community-emoji.tone-tish { --tone: #E8573F; }
-.community-emoji.tone-jobs { --tone: #B7791F; }
+.community-emoji.tone-news { --tone: var(--ico-schedule); background: linear-gradient(135deg, color-mix(in srgb, var(--ico-schedule) 22%, var(--card)), color-mix(in srgb, var(--accent-deep, var(--ico-platform)) 18%, var(--card))); }
+.community-emoji.tone-general { --tone: var(--ico-patients); }
+.community-emoji.tone-cases { --tone: var(--ico-clinic); }
+/* Вопросы по Tish — тёплый «Помощи», не коралловый `now`: он только для «сейчас» (DESIGN.md) */
+.community-emoji.tone-tish { --tone: var(--ico-help); }
+.community-emoji.tone-jobs { --tone: var(--ico-stock); }
 .community-channel.has-unread .community-channel-last { color: var(--text); font-weight: 600; }
 
 /* «Кто здесь»: кружки инициалов внахлёст и строка с числами */
@@ -353,14 +356,17 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 .community-pin-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .community-pin-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .community-pin-go { flex: none; font-weight: 600; color: var(--accent-ink, var(--accent)); }
+/* Телефон: та же высота полосы, но нажимается вся — 44px, а не 32 */
+@media (hover: none) { .community-pin { padding-block: 0; } .community-pin-line { min-height: 44px; } }
 
 /* «Позвать коллегу» — внизу колонки, компактно (владелец 2026-12-17: «поменьше»): заголовок и две кнопки одной строкой */
 .community-invite { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--card);
   border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--separator)); }
 .community-invite p { margin: 0; }
 .community-invite-title { font-size: .92em; }
-.community-invite-actions { display: flex; gap: 8px; }
-.community-invite-actions .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+.community-invite-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Узкая колонка компьютера (290px): «Скопировать» переносится второй строкой, а не вылезает за карточку */
+.community-invite-actions .btn { flex: 1 1 auto; white-space: nowrap; }
 
 /* Живое движение: новое сообщение и карточки мягко появляются; свежий канал — точка пульсирует. «Уменьшить движение» — без этого */
 @media (prefers-reduced-motion: no-preference) {
