@@ -163,6 +163,12 @@ export const MOVE_KEY: Record<Lang, readonly string[]> = {
   ky: ['Сөөк', 'Сорулуп жатат', 'Жаңы сөөк', 'Байламталар'],
 }
 
+/** «Как двигается зуб»: выноски на модели (порядок — calloutsAt в movementModel.ts). ky — черновик. */
+export const MOVE_CALLOUTS: Record<Lang, readonly string[]> = {
+  ru: ['Давление', 'Кость тает', 'Новая кость', 'Связки тянут', 'Ретейнер'],
+  ky: ['Басым', 'Сөөк сорулат', 'Жаңы сөөк', 'Байламталар тартат', 'Ретейнер'],
+}
+
 export const BRACES_STEPS: Record<OrthoView, readonly Step[]> = {
   braces: [
     { ru: '1. Зубы стоят тесно и неровно', ky: '1. Тиштер тыгыз жана кыйшык турат' },

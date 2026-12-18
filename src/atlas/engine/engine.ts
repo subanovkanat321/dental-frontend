@@ -208,7 +208,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   rim.position.set(-5, 3, -4)
   const hemi = new THREE.HemisphereLight('#e4edff', '#3a3330', 0.4)
   scene.add(key, fill, rim, hemi)
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.28 }))
+  // Тень на «полу» — лёгкая: сверху под углом она расползалась тёмным пятном на пол-экрана (2026-12-18)
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.18 }))
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   scene.add(floor)
@@ -437,7 +438,13 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   function applyLimits(v: AtlasView, distance: number) {
     fitted = distance
     controls.minDistance = distance * MIN_ZOOM
-    controls.maxDistance = Math.max(CAMERAS[v].max, distance * 1.6)
+    // Разрез: не дальше чем на треть от «вида целиком» — иначе зуб мельчал до пятнышка посреди экрана (2026-12-18)
+    controls.maxDistance = v === 'tooth' ? distance * 1.35 : Math.max(CAMERAS[v].max, distance * 1.6)
+    const orbit = ORBIT[v]
+    controls.minPolarAngle = orbit?.polar[0] ?? 0
+    controls.maxPolarAngle = orbit?.polar[1] ?? Math.PI
+    controls.minAzimuthAngle = orbit?.azimuth[0] ?? -Infinity
+    controls.maxAzimuthAngle = orbit?.azimuth[1] ?? Infinity
   }
 
   /** Плавный облёт камеры к новому «виду целиком» (смена прикуса); null — нет облёта. */
@@ -697,10 +704,15 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     // Челюсть: метка выбранного зуба едет вместе с нижней челюстью (смыкание, вид прикуса)
     // Метки кости и нерва на нижней челюсти — тоже с ней
     const tip = view === 'jaw' && tooth_fdi != null ? (anatomy ? realToothTip : toothTip)(tooth_fdi) : null
-    const live = view === 'jaw' && jaw && !custom
+    const live: readonly (readonly [number, number, number] | null)[] = view === 'jaw' && jaw && !custom
       ? anchors.map((a) => (tip && a[0] === tip[0] && a[1] === tip[1] && a[2] === tip[2] ? jaw!.labelPoint(tooth_fdi!) : jaw!.livePoint(a)))
+      // «Как двигается зуб»: выноски ставит сама сцена — зуб едет, кость тает и нарастает, точки едут с ними
+      : view === 'braces' && orthoId === 'movement' && movement && !custom ? movement.anchors()
       : anchors
-    const points = live.map(([x, y, z]) => {
+    const points = live.map((a) => {
+      // null — выноска не этого шага: скрыта
+      if (!a) return { x: 0, y: 0, visible: false }
+      const [x, y, z] = a
       v3.set(x, y, z).project(camera)
       let visible = v3.z < 1
       if (view === 'tooth' && !custom) {
@@ -878,6 +890,13 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
 }
 
 const UP = new THREE.Vector3(0, 1, 0)
+/**
+ * Разрез: докуда можно повернуть (радианы; угол от вертикали и поворот вокруг оси зуба). Срез смотрит на +x и +z —
+ * за этими пределами слоёв уже не видно, а сверху метки сбивались в кучу над коронкой (2026-12-18, скриншот владельца).
+ */
+const ORBIT: Partial<Record<AtlasView, { polar: [number, number]; azimuth: [number, number] }>> = {
+  tooth: { polar: [0.7, 1.85], azimuth: [-0.15, 1.05] },
+}
 /** Прикусы, которые показываем вполоборота (сдвиг челюсти вперёд-назад спереди не виден), и угол поворота. */
 const SIDE_BITES: readonly BiteType[] = ['distal', 'mesial']
 const SIDE_YAW = 1.2
