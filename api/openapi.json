@@ -28087,6 +28087,52 @@
         }
       }
     },
+    "/api/comebacks/auto" : {
+      "get" : {
+        "tags" : [ "auto-comeback-controller" ],
+        "operationId" : "invited",
+        "parameters" : [ {
+          "name" : "booked",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ANY",
+            "enum" : [ "ANY", "BOOKED", "NOT_BOOKED" ]
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutoComebacksInvitedList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/whatsapp/mine" : {
       "get" : {
         "tags" : [ "whats-app-controller" ],
@@ -56675,6 +56721,75 @@
           }
         },
         "required" : [ "doctorId", "patients", "som" ]
+      },
+      "AutoComebacksInvited" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "PLAN", "CANCELLED", "NO_SHOW", "RECALL" ]
+          },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "TELEGRAM", "WHATSAPP" ]
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "bookedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visitAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "channel", "fullName", "id", "patientId", "reason", "sentAt" ]
+      },
+      "AutoComebacksInvitedList" : {
+        "properties" : {
+          "invites" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AutoComebacksInvited"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "all" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "booked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "week" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "lastRun" : {
+            "$ref" : "#/components/schemas/AutoComebacksRun"
+          }
+        },
+        "required" : [ "all", "booked", "enabled", "invites", "total", "week" ]
       },
       "ClinicStarterPreview" : {
         "properties" : {

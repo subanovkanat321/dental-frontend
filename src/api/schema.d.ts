@@ -12100,6 +12100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comebacks/auto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["invited"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/whatsapp/mine": {
         parameters: {
             query?: never;
@@ -23792,6 +23808,36 @@ export interface components {
             patients: number;
             /** Format: int64 */
             som: number;
+        };
+        AutoComebacksInvited: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            patientId: number;
+            fullName: string;
+            /** @enum {string} */
+            reason: "PLAN" | "CANCELLED" | "NO_SHOW" | "RECALL";
+            /** @enum {string} */
+            channel: "TELEGRAM" | "WHATSAPP";
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            bookedAt?: string;
+            /** Format: date-time */
+            visitAt?: string;
+        };
+        AutoComebacksInvitedList: {
+            invites: components["schemas"]["AutoComebacksInvited"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            all: number;
+            /** Format: int32 */
+            booked: number;
+            /** Format: int32 */
+            week: number;
+            enabled: boolean;
+            lastRun?: components["schemas"]["AutoComebacksRun"];
         };
         ClinicStarterPreview: {
             services?: components["schemas"]["ServiceTypeServiceStarterService"][];
@@ -46951,6 +46997,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComebacksPlanBoard"];
+                };
+            };
+        };
+    };
+    invited: {
+        parameters: {
+            query?: {
+                booked?: "ANY" | "BOOKED" | "NOT_BOOKED";
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoComebacksInvitedList"];
                 };
             };
         };
