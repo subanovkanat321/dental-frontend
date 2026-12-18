@@ -266,6 +266,10 @@ test('«Чей склад» в карточке: админ переносит �
     }),
   )
   renderApp()
+  // Колонка — «Склад» (на телефоне подпись слева у ячейки: «Склад  общий», а не «Чей  общий», 2026-12-18)
+  expect(await screen.findByRole('columnheader', { name: 'Склад' })).toBeInTheDocument()
+  expect(screen.queryByRole('columnheader', { name: 'Чей' })).not.toBeInTheDocument()
+  expect(within(screen.getByRole('table', { name: 'Материалы' })).getByText('общий')).toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: 'Анестетик' }))
   // «Чей склад» — в свёрнутых «Настройках» карточки
   await userEvent.click(within(screen.getByRole('complementary', { name: 'Материал' })).getByRole('button', { name: /^Настройки/ }))
@@ -275,7 +279,7 @@ test('«Чей склад» в карточке: админ переносит �
   expect(await owner.findByRole('status')).toHaveTextContent('Перенесено в склад врача «Дастан Т.». История осталась.')
   expect(owner.getByText(/«обычно уходит» услуг: Пломба/)).toBeInTheDocument()
   expect(sent).toEqual([{ doctorId: 2 }])
-  // Список перечитан: в колонке «Чей» — врач, в карточке — «Склад врача»
+  // Список перечитан: в колонке «Склад» — врач, в карточке — «Склад врача»
   const table = screen.getByRole('table', { name: 'Материалы' })
   expect(await within(table).findByText('Дастан Т.')).toBeInTheDocument()
   expect(screen.getByRole('complementary', { name: 'Материал' })).toHaveTextContent('Склад врача: Дастан Т.')

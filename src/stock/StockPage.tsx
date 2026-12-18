@@ -253,7 +253,7 @@ export function StockPage({ me, initialSupply }: {
                 {goodsTab && <th>Цена</th>}
                 {goodsTab && seesMoney && <th>Наценка</th>}
                 {!goodsTab && <th>Минимум</th>}
-                {separate && <th>Чей</th>}
+                {separate && <th>Склад</th>}
                 <th>Заказ</th>
                 <th><span className="sr-only">Списать</span></th>
               </tr>
