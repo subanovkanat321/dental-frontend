@@ -355,12 +355,14 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 .community-pin-go { flex: none; font-weight: 600; color: var(--accent-ink, var(--accent)); }
 
 /* «Позвать коллегу» — внизу колонки, компактно (владелец 2026-12-17: «поменьше»): заголовок и две кнопки одной строкой */
-.community-invite { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--card);
+.community-invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--card);
   border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--separator)); }
 .community-invite p { margin: 0; }
 .community-invite-title { font-size: .92em; }
-.community-invite-actions { display: flex; gap: 8px; }
-.community-invite-actions .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+/* Колонка каналов на компьютере узкая (~290 px): две кнопки не влезали и «Скопировать» вылезала за рамку карточки
+   (QA 2026-12-18). Трек сетки — не шире карточки; не влезают в строку — вторая переносится, а не торчит наружу */
+.community-invite-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.community-invite-actions .btn { flex: 1 1 auto; white-space: nowrap; padding-inline: 12px; }
 
 /* Живое движение: новое сообщение и карточки мягко появляются; свежий канал — точка пульсирует. «Уменьшить движение» — без этого */
 @media (prefers-reduced-motion: no-preference) {
