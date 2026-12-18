@@ -64,7 +64,7 @@ test('компьютер: блок «Я» — инициалы, имя и рол
   expect(screen.queryByRole('dialog', { name: 'Я: мои настройки' })).not.toBeInTheDocument()
 })
 
-test('без своего кресла (регистратура) — без «Календаря в телефоне»; старые адреса «Настроек» ведут в «Я»', async () => {
+test('регистратура без своего кресла — «Календарь в телефоне» (вся клиника, V490 бэкенда); старые адреса «Настроек» ведут в «Я»', async () => {
   const reception: Schemas['BookingViewsMe'] = { ...me, admin: false, reception: true, doctorId: undefined, fullName: 'Жанара Т.' }
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(reception)))
   window.location.hash = '/settings/notifications'
@@ -73,7 +73,7 @@ test('без своего кресла (регистратура) — без «�
   expect(window.location.hash).toBe('#/me/notifications')
   await userEvent.click(screen.getByRole('button', { name: /^Жанара Т\., регистратура/ }))
   const menu = screen.getByRole('dialog', { name: 'Я: мои настройки' })
-  expect(within(menu).queryByRole('button', { name: 'Календарь в телефоне' })).not.toBeInTheDocument()
+  expect(within(menu).getByRole('button', { name: 'Календарь в телефоне' })).toBeInTheDocument()
   expect(within(menu).getByRole('button', { name: 'Мой профиль' })).toBeInTheDocument()
 })
 

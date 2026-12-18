@@ -36,6 +36,7 @@
 .card-block h2 { font-size: 1.05rem; }
 .card-block .table { box-shadow: none; }
 .card-block > p { margin: 0; }
+.total { margin: 0; font: 600 2rem var(--display); letter-spacing: -.01em; }
 .strong { font-weight: 700; }
 .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
 .bar span { width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
@@ -48,6 +49,7 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .search { min-width: 0; flex: 1; }
 .grid { grid-template-columns: 44px repeat(var(--cols, 1), minmax(150px, 1fr)) !important; }
 .card-block { padding: 12px; }
+.total { font-size: 1.6rem; }
 }
 .medical { display: grid; gap: 16px; align-content: start; }
 .jaw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
@@ -309,6 +311,7 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .segments button:disabled { opacity: .45; cursor: not-allowed; }
 :root:has(.shell) { --page: var(--crm-page); --sunken: var(--crm-sunken); }
 :root:has(.shell) .segments button[aria-pressed=true] { color: var(--accent-ink); }
+.total[aria-label="Расходы за месяц"] { color: var(--status-wait); }
 dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 @media (min-width: 1280px) {
 :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) {
@@ -401,12 +404,14 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .empty-state:not(.compact) .empty-title { color: var(--v2-ink); font-size: 1.35rem; font-weight: 700; }
 .ui-v2 .empty-state:not(.compact) .empty-body .hint { font-size: 1rem; }
 .ui-v2 .empty-state:not(.compact) .empty-action .btn { min-height: 48px; padding: 0 24px; border-radius: var(--v2-r-pill); font-size: 1rem; }
+.ui-v2 .total { font-weight: 700; letter-spacing: -.02em; }
 @media (min-width: 761px) {
 :root.ui-v2 { font-size: calc(15px * var(--text-scale, 1)); }
 .ui-v2 .card-block { padding: 22px 24px; }
 .ui-v2 .btn { min-height: 40px; padding: 0 16px; }
 .ui-v2 .segments button { min-height: 34px; padding: 4px 14px; }
 .ui-v2 .search, .ui-v2 .page-head .ui-select { min-height: 42px; }
+.ui-v2 .total { font-size: 2.5rem; line-height: 1.1; }
 }
 @media (max-width: 760px) {
 :root.ui-v2 { font-size: calc(15px * var(--text-scale, 1));
@@ -416,6 +421,7 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .card-block { padding: var(--v2-pad); }
 .ui-v2 .btn { min-height: var(--v2-control); }
 .ui-v2 .segments button { min-height: 40px; }
+.ui-v2 .total { font-size: 2.6rem; line-height: 1.1; }
 .ui-v2 .cash .segments { width: 100%; }
 }
 

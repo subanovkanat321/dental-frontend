@@ -72,7 +72,7 @@ test('tish.kg без входа — главная для пациентов: п
   // По-кыргызски — тексты и заголовок вкладки
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByRole('heading', { level: 1, name: 'Тиш дарыгерине чалбай эле жазылыңыз' })).toBeInTheDocument()
-  await waitFor(() => expect(document.title).toBe('Tish — Бишкекте тиш дарыгерине онлайн жазылуу'))
+  await waitFor(() => expect(document.title).toBe('Tish (Тиш) — Бишкекте тиш дарыгерине онлайн жазылуу'))
 })
 
 test('регистрация клиники видна сразу: «Регистрация клиники» в шапке (from=header) и «Вы клиника?» под поиском', async () => {
