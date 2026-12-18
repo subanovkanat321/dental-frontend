@@ -172,6 +172,18 @@ test('«Профиль»: имя, телефон, язык и семья; вне
   expect(calls).toEqual(['all'])
 })
 
+test('«Профиль»: ребёнок, которого клиника завела с мамой-представителем, — в «Семье» с пометкой «записывает клиника», не «Пока никого»', async () => {
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(patient({ patientLogin: true, relatives: [], wards: [{ id: 7, fullName: 'Бекзат Вымышленный' }] }))))
+  window.history.replaceState(null, '', '/my')
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Профиль' }))
+  expect(await screen.findByText('Бекзат Вымышленный')).toBeInTheDocument()
+  expect(screen.getByText('· вы — представитель, записывает клиника')).toBeInTheDocument()
+  expect(screen.getByText(/Клиника указала вас представителем/)).toBeInTheDocument()
+  expect(screen.queryByText(/Пока никого/)).not.toBeInTheDocument()
+})
+
 test('в Telegram в профиле выхода нет; «Записаться снова» с прошлого визита — запись к тому же врачу на ту же услугу', async () => {
   fakeTelegram()
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(patient())), http.get('*/api/patient/plans', () => HttpResponse.json([])),

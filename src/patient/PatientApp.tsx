@@ -490,6 +490,7 @@ function leave(t: T) {
 function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: (l: Lang) => void }) {
   const { me, t, lang } = ctx
   const relatives = me.relatives ?? []
+  const wards = me.wards ?? []
   const everywhere = useMutation<unknown, ApiError>({
     mutationFn: async () => {
       await unwrap(api.POST('/api/patient/logout-all'))
@@ -512,7 +513,9 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
         <div className="profile-row"><span className="hint">{t('profileLang')}</span><LangSwitch lang={lang} onChange={onLang} /></div>
       </div>
       <h2>{t('profileFamily')}</h2>
-      {relatives.length ? (
+      {/* Семья — кого записываете из приложения (relatives) и, ниже, кому клиника указала вас представителем (wards, 2026-12-18:
+          мама ребёнка, заведённого в клинике, видела «Пока никого») — их записывает клиника */}
+      {relatives.length || wards.length ? (
         <ul className="profile-family">
           {relatives.map((r) => (
             <li key={r.id}>
@@ -520,8 +523,15 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
               <span><strong>{r.fullName}</strong>{r.relation && <span className="hint"> · {t(`rel${r.relation}`)}</span>}</span>
             </li>
           ))}
+          {wards.map((w) => (
+            <li key={`w${w.id}`}>
+              <span className="doctor-initials" aria-hidden="true">{initials(w.fullName)}</span>
+              <span><strong>{w.fullName}</strong><span className="hint"> · {t('profileWard')}</span></span>
+            </li>
+          ))}
         </ul>
       ) : <p className="hint">{t('profileFamilyNone')}</p>}
+      {wards.length > 0 && <p className="hint">{t('profileWardsNote')}</p>}
       <p className="hint">{t('profileChange')}</p>
       <ClinicContacts ctx={ctx} />
       {me.patientLogin && (

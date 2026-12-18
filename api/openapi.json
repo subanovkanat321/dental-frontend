@@ -54198,6 +54198,12 @@
             "items" : {
               "$ref" : "#/components/schemas/BookingViewsTimeRequest"
             }
+          },
+          "wards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RelativesWard"
+            }
           }
         },
         "required" : [ "admin", "bookingEnabled", "canChangeClinic", "daysAhead", "doctor", "hasCard", "hasReception", "maxRelatives", "owner", "platform", "platformPasswordShort", "reception", "waiting" ]
@@ -54239,6 +54245,18 @@
           "relation" : {
             "type" : "string",
             "enum" : [ "CHILD", "SPOUSE", "PARENT", "SIBLING", "OTHER" ]
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "RelativesWard" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
           }
         },
         "required" : [ "id" ]

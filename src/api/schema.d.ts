@@ -22791,6 +22791,7 @@ export interface components {
             /** @enum {string} */
             audience?: "MIXED" | "KIDS" | "ADULTS";
             timeRequests?: components["schemas"]["BookingViewsTimeRequest"][];
+            wards?: components["schemas"]["RelativesWard"][];
         };
         ClinicLinksChoice: {
             /** Format: int64 */
@@ -22808,6 +22809,11 @@ export interface components {
             birthDate?: string;
             /** @enum {string} */
             relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
+        };
+        RelativesWard: {
+            /** Format: int64 */
+            id: number;
+            fullName?: string;
         };
         PatientDocumentsContract: {
             /** Format: int64 */
