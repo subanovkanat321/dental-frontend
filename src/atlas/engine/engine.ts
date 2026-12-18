@@ -83,6 +83,8 @@ export interface AtlasEngine {
   setChart(chart: ReadonlyMap<number, JawPaint> | null): void
   /** Остановить или продолжить отрисовку (витрина на сайте: блок ушёл с экрана — не тратим батарею). */
   setRunning(on: boolean): void
+  /** Витрина на сайте: медленное вращение модели (кнопка «▶ Автопоказ» снова включает его после касания). */
+  setAutoRotate?(on: boolean): void
   dispose(): void
 }
 
@@ -180,7 +182,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   // Колесо и тачпад приближают плавнее (по умолчанию 1 — один жест тачпада и модель во весь экран)
   controls.zoomSpeed = 0.4
   if (opts.showcase) {
-    controls.autoRotate = true
+    // «Уменьшить движение» в системе — модель стоит, пока посетитель не включит автопоказ сам
+    controls.autoRotate = !reducedMotion()
     controls.autoRotateSpeed = 1.1
     controls.enableZoom = false
     controls.enablePan = false
@@ -842,6 +845,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       // Схема (не анатомия) остаётся белой
       if (jaw && anatomy) (jaw as RealJawScene).setChart(next)
       busy(0.3)
+    },
+    setAutoRotate(on) {
+      if (opts.showcase) controls.autoRotate = on
     },
     setRunning(on) {
       if (!disposed) renderer.setAnimationLoop(on ? frame : null)

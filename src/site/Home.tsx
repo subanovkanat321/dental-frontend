@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 
 import { Festive } from '../lib/Festive'
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
@@ -50,7 +50,10 @@ const TEXTS = {
     patients: 'Пациентам', allClinics: 'Все клиники', clinics: 'Клиникам', about: 'О Tish', tour: 'Тур по Tish', guide: 'Руководство',
     made: 'Сделано в Кыргызстане', footerAbout: 'Онлайн-запись к стоматологу для пациентов и бесплатная программа для стоматологий.', faq: 'Частые вопросы', articles: 'Статьи о зубах', contact: 'Связаться с нами', waText: 'Здравствуйте! Вопрос про Tish', call: 'Позвонить', tgSupport: 'Telegram — поддержка', tgWrite: 'написать',
     preview: { doctor: 'Врач-стоматолог', days: ['Пн', 'Вт', 'Ср', 'Чт'], free: 'Свободно сегодня', example: 'Пример',
-      label: 'Пример записи: выберите день и время', hint: 'Выберите клинику — и запишитесь к её врачу' },
+      label: 'Пример записи: выберите день и время', hint: 'Выберите клинику — и запишитесь к её врачу',
+      floats: ['🔔 Напомним накануне вечером', '✅ Клиника подтвердила запись', '📄 Отчёт о зубах — PDF от врача'] },
+    ticker: ['🔔 Напомним о приёме', '🔁 Перенос в один тап', '⏰ Время раньше — сразу вам', '🦷 Зубы в 3D', '📋 План лечения с ценами',
+      '📄 Отчёт о зубах от врача', '🎁 Бонусы клиник', '⭐ Оценки после приёма'],
   },
   ky: {
     docTitle: 'Tish — Бишкекте тиш дарыгерине онлайн жазылуу',
@@ -78,7 +81,10 @@ const TEXTS = {
     patients: 'Бейтаптарга', allClinics: 'Бардык клиникалар', clinics: 'Клиникаларга', about: 'Tish жөнүндө', tour: 'Tish боюнча тур', guide: 'Колдонмо',
     made: 'Кыргызстанда жасалган', footerAbout: 'Бейтаптар үчүн тиш дарыгерине онлайн жазылуу жана стоматологиялар үчүн акысыз программа.', faq: 'Көп берилүүчү суроолор', articles: 'Тиштер жөнүндө макалалар', contact: 'Биз менен байланышуу', waText: 'Саламатсызбы! Tish боюнча суроо бар', call: 'Чалуу', tgSupport: 'Telegram — колдоо', tgWrite: 'жазуу',
     preview: { doctor: 'Тиш дарыгери', days: ['Дш', 'Шш', 'Шр', 'Бш'], free: 'Бүгүн бош', example: 'Үлгү',
-      label: 'Жазылуу үлгүсү: күндү жана убакытты тандаңыз', hint: 'Клиниканы тандаңыз — анан анын дарыгерине жазылыңыз' },
+      label: 'Жазылуу үлгүсү: күндү жана убакытты тандаңыз', hint: 'Клиниканы тандаңыз — анан анын дарыгерине жазылыңыз',
+      floats: ['🔔 Бир күн мурун кечинде эскертебиз', '✅ Клиника жазылууну ырастады', '📄 Тиштер боюнча отчёт — дарыгерден PDF'] },
+    ticker: ['🔔 Кабыл алууну эскертебиз', '🔁 Бир басуу менен жылдыруу', '⏰ Эртерээк убакыт — сизге', '🦷 Тиштер 3D-де', '📋 Баалары менен дарылоо планы',
+      '📄 Дарыгерден тиштер боюнча отчёт', '🎁 Клиникалардын бонустары', '⭐ Кабыл алуудан кийинки баалар'],
   },
   en: {
     docTitle: 'Tish — book a dentist online in Bishkek',
@@ -107,7 +113,10 @@ const TEXTS = {
     patients: 'For patients', allClinics: 'All clinics', clinics: 'For clinics', about: 'About Tish', tour: 'Tish tour', guide: 'Guide',
     made: 'Made in Kyrgyzstan', footerAbout: 'Online dentist booking for patients and a free program for dental clinics.', faq: 'FAQ', articles: 'Articles about teeth (in Russian)', contact: 'Contact us', waText: 'Здравствуйте! Вопрос про Tish', call: 'Call', tgSupport: 'Telegram — support', tgWrite: 'message',
     preview: { doctor: 'Dentist', days: ['Mon', 'Tue', 'Wed', 'Thu'], free: 'Free today', example: 'Example',
-      label: 'Booking example: choose a day and time', hint: 'Choose a clinic — and book with its dentist' },
+      label: 'Booking example: choose a day and time', hint: 'Choose a clinic — and book with its dentist',
+      floats: ['🔔 Reminder the evening before', '✅ The clinic confirmed your visit', '📄 Teeth report — a PDF from the dentist'] },
+    ticker: ['🔔 Appointment reminders', '🔁 Reschedule in one tap', '⏰ Earlier time — offered to you', '🦷 Your teeth in 3D', '📋 Treatment plan with prices',
+      '📄 Teeth report from the dentist', '🎁 Clinic bonuses', '⭐ Ratings after visits'],
   },
 }
 
@@ -264,6 +273,7 @@ export function Home() {
                 </nav>
               )}
               <HomeStats lang={lang} />
+              <HomeTicker items={t.ticker} />
               <p className="home-clinic-cta">{t.clinicAsk} <a href="#for-clinics">{t.whatTish}</a></p>
             </div>
             <BookingPreview t={t.preview} book={t.book} onBook={showClinics} />
@@ -486,6 +496,21 @@ const PREVIEW_TIMES = [
 ]
 
 /**
+ * Бегущая строка первого экрана: что даёт запись через Tish (те же пункты, что в TelegramPerks и «Что видит пациент»).
+ * Список дважды — лента бесшовная; второй — только для глаз. «Уменьшить движение» — стоит и переносится (home.css).
+ */
+function HomeTicker({ items }: { items: readonly string[] }) {
+  return (
+    <div className="home-ticker">
+      <ul className="home-ticker-track">
+        {items.map((x) => <li key={x}>{x}</li>)}
+        {items.map((x) => <li key={`2-${x}`} aria-hidden="true">{x}</li>)}
+      </ul>
+    </div>
+  )
+}
+
+/**
  * Пример записи справа в шапке (компьютер): день и время можно выбрать, как в настоящей записи, а «Записаться» — плавно
  * к списку клиник с подсказкой «Выберите клинику…»: врач тут вымышленный, поэтому в углу метка «Пример».
  */
@@ -514,6 +539,10 @@ function BookingPreview({ t, book, onBook }: { t: Texts['preview']; book: string
         <button type="button" className="home-preview-btn" onClick={onBook}>{book}</button>
       </div>
       <img className="home-preview-tishka" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={132} height={125} />
+      {/* Плашки того, что пациент получит после записи — всплывают и мягко парят вокруг примера */}
+      <ul className="home-floats" aria-hidden="true">
+        {t.floats.map((f, i) => <li key={f} style={{ '--i': i } as CSSProperties}>{f}</li>)}
+      </ul>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ApiError, forgetPatientLogin, patientLoginStatus, startPatientLogin, type PatientLoginStatus } from '../api/client'
 import { POLL_MS } from '../layout/TelegramLogin'
 import { LangSwitch } from '../site/LangSwitch'
+import { PatientShowcase } from '../site/PatientShowcase'
 import { SiteHeader } from '../site/SiteHeader'
 import { TelegramPerks } from '../site/TelegramPerks'
 import { useSiteLang } from '../site/web'
@@ -48,7 +49,8 @@ type View = { kind: 'idle'; note?: string } | { kind: 'waiting'; link: string }
  * Tish «Это вы входите?» → «✅ Подтвердить» → опрос раз в 2 секунды получает сессию пациента → страница перезагружается в
  * экраны пациента. Ожидание переживает перезагрузку (сервер помнит вход по cookie). Ни номера, ни ссылки не храним.
  * Вид — как страницы сайта (шапка сайта, стиль /about); на ноутбуке (от 1000px) — две колонки: вход слева, «что даст
- * Telegram» справа (2026-12-17, владелец: «на ноуте открывается в режиме телефона»).
+ * Telegram» справа (2026-12-17, владелец: «на ноуте открывается в режиме телефона»). Под входом — «Что видит пациент»
+ * (PatientShowcase, 2026-12-18): зубы в 3D, план с ценами, отчёт PDF и бонусы — макетами с вымышленными данными.
  */
 export function PatientLogin() {
   const [lang, setLang] = useSiteLang()
@@ -131,7 +133,14 @@ export function PatientLogin() {
 
   return (
     <main className="site-page wide tish-look patient-login">
-      <SiteHeader back={lang === 'ky' ? 'Артка' : 'Назад'}><LangSwitch lang={lang} onChange={setLang} compact /></SiteHeader>
+      <SiteHeader back={lang === 'ky' ? 'Артка' : 'Назад'}>
+        {/* Знак Tish — на главную tish.kg (владелец 2026-12-18: «как из этой страницы попасть на главную?») */}
+        <span className="site-top-right">
+          <LangSwitch lang={lang} onChange={setLang} compact />
+          <a className="site-brand" href="/" aria-label={lang === 'ky' ? 'Tish — башкы бет' : 'Tish — главная'}>
+            <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={16} height={24} /><span className="site-brand-name"> Tish</span></a>
+        </span>
+      </SiteHeader>
       <div className="patient-login-grid">
       <div className="patient-login-main">
       <header className="site-hero">
@@ -156,6 +165,8 @@ export function PatientLogin() {
         </section>
       )}
       <p className="hint">{t.noTelegram} <a href="/clinics">{t.catalog}</a></p>
+      {/* Что будет после входа (владелец 2026-12-18: «показать, что есть в кабинете: 3D, отчёты…»); кнопка входа — выше, на первом экране */}
+      <PatientShowcase lang={lang} className="patient-login-show" />
       </div>
       {/* Что даст вход через Telegram; кнопка своя — «Войти через Telegram» слева */}
       <TelegramPerks lang={lang} href={null} />
