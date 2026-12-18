@@ -127,7 +127,8 @@ export function DoctorSite() {
     document.querySelector('meta[name="description"]')?.setAttribute('content', TEXTS.ru.descr(d.fullName, tidyRole(d.specialty) ?? 'стоматолог', d.clinicName, where))
   }, [d, where])
   const header = <SiteHeader back={t.back} home={code ? `/c/${code}` : undefined}><LangSwitch lang={lang} onChange={setLang} compact en /></SiteHeader>
-  if (!state || (state.page && clinic === undefined)) return <main className="site-page">{header}<Loading className="site-message" text={t.loading} /></main>
+  // Раскладка готовой страницы (clinic-site doctor-site): иначе шапка прыгала из узкой колонки к краям (CLS 0,3)
+  if (!state || (state.page && clinic === undefined)) return <main className="site-page clinic-site doctor-site"><header className="cs-header"><div className="cs-wrap cs-header-row">{header}</div></header><Loading className="site-message" text={t.loading} /></main>
   if (!d) {
     return (
       <main className="site-page">
