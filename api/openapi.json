@@ -36644,6 +36644,9 @@
           },
           "artGender" : {
             "type" : "string"
+          },
+          "patientPhone" : {
+            "type" : "string"
           }
         },
         "required" : [ "active", "id", "phoneOnly" ]

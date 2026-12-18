@@ -95,3 +95,21 @@ test('«Поиск сотрудника» от 7 человек: по имени
   await user.type(search, 'нет такого')
   expect(screen.getByText('Никого не нашли')).toBeInTheDocument()
 })
+
+test('колонка «Телефон»: врач без номера входа (Telegram) — его «Телефон для пациентов» с подписью; есть оба — двумя строками', async () => {
+  const doctors: Schemas['DoctorAdminView'][] = [
+    { id: 1, fullName: 'Азамат Тестов', active: true, telegramId: 111, phoneOnly: false, patientPhone: '996703000538' },
+    { id: 2, fullName: 'Айпери Примерова', active: true, telegramId: 222, phoneOnly: false, phone: '996503000103', patientPhone: '996555000222' },
+  ]
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/doctors/admin', () => HttpResponse.json(doctors)),
+  )
+  renderApp()
+  const table = await screen.findByRole('table', { name: 'Персонал' })
+  const [, first, second] = within(table).getAllByRole('row')
+  expect(first).toHaveTextContent('Азамат Тестов')
+  expect(first).toHaveTextContent(/703 000 538\s*для пациентов/)
+  expect(second).toHaveTextContent('503 000 103')
+  expect(second).toHaveTextContent(/555 000 222\s*для пациентов/)
+})
