@@ -30,6 +30,19 @@ export function Sheet({ label, title, onClose, children, wide }: {
     box.current?.focus({ preventScroll: true })
     return () => back?.focus?.({ preventScroll: true })
   }, [])
+  // Кнопка, на которой был фокус, сменилась другой («Собрать PDF» → «Скачать PDF» в «Отчёте о зубах») — фокус уходит на
+  // body, и Esc мимо окна не закрывал его (QA 2026-12-18). Esc без фокуса — верхнему открытому окну
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.activeElement !== document.body) return
+      const top = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].at(-1)
+      if (top !== box.current) return
+      e.preventDefault()
+      onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
   return createPortal(
     <div className="ui-select-backdrop confirm-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
