@@ -238,18 +238,70 @@ describe('«Настройки → Пациенты и скидки → Метк
 
     await userEvent.click(within(tags).getByRole('button', { name: 'Изменить метку Боится' }))
     const edit = within(tags).getByRole('form', { name: 'Изменить метку Боится' })
-    await userEvent.type(within(edit).getByLabelText('Скидка по метке, %'), '7')
+    await userEvent.click(within(edit).getByRole('button', { name: 'Скидка' }))
+    await userEvent.type(within(edit).getByLabelText('Скидка, %'), '7')
     await userEvent.click(within(edit).getByRole('button', { name: 'Сохранить' }))
     await waitForSlow(() => expect(within(tags).getAllByRole('listitem')[3]).toHaveTextContent('скидка 7 %'))
 
-    // Убрать скидку — пустое поле
+    // Убрать скидку — «Нет»
     await userEvent.click(within(tags).getByRole('button', { name: 'Изменить метку Друг' }))
     const editFriend = within(tags).getByRole('form', { name: 'Изменить метку Друг' })
-    expect(within(editFriend).getByLabelText('Скидка по метке, %')).toHaveValue(10)
-    await userEvent.clear(within(editFriend).getByLabelText('Скидка по метке, %'))
+    expect(within(editFriend).getByRole('button', { name: 'Скидка' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(editFriend).getByLabelText('Скидка, %')).toHaveValue(10)
+    await userEvent.click(within(editFriend).getByRole('button', { name: 'Нет' }))
     await userEvent.click(within(editFriend).getByRole('button', { name: 'Сохранить' }))
     await waitForSlow(() => expect(within(tags).getAllByRole('listitem')[1]).not.toHaveTextContent('скидка'))
     expect(sent).toEqual(['defaults', { id: 4, name: 'Боится', color: 'violet', discountPercent: 7 }, { id: 2, name: 'Друг', color: 'green' }])
+  })
+
+  test('привилегия метки «Бонусы»: повышенный процент вместо скидки', async () => {
+    let list = TAGS.map((t) => ({ ...t }))
+    const cashback: Schemas['CashbackSettings'] = { enabled: true, earnPercent: 5, spendPercent: 30 }
+    const sent: unknown[] = []
+    server.use(
+      http.get('*/api/patient/me', () => HttpResponse.json(me)),
+      http.get('*/api/patient-tags', () => HttpResponse.json(list)),
+      http.get('*/api/clinic/cashback', () => HttpResponse.json(cashback)),
+      http.put('*/api/patient-tags/:id', async ({ request, params }) => {
+        const body = (await request.json()) as Schemas['PatientTagsRequest']
+        sent.push({ id: Number(params.id), ...body })
+        if (body.bonusPercent != null && body.bonusPercent <= 5) {
+          return HttpResponse.json({ status: 422, detail: 'Ошибка', errors: [{ field: 'bonusPercent', message: 'Повышенный процент — больше обычного (5 %)' }] },
+            { status: 422, headers: { 'Content-Type': 'application/problem+json' } })
+        }
+        list = list.map((t) => (t.id === Number(params.id) ? { ...t, ...body, discountPercent: body.discountPercent, discountReason: body.discountPercent ? 'OTHER' : undefined } : t))
+        return HttpResponse.json(list)
+      }),
+    )
+    renderApp()
+    const tags = await screen.findByRole('list', { name: 'Метки клиники' })
+    // У «Друга» скидка 10 % → «Бонусы» 10 %: скидка уходит, в запросе только бонусы
+    await userEvent.click(within(tags).getByRole('button', { name: 'Изменить метку Друг' }))
+    const edit = within(tags).getByRole('form', { name: 'Изменить метку Друг' })
+    await userEvent.click(within(edit).getByRole('button', { name: 'Бонусы' }))
+    expect(edit).toHaveTextContent(/вместо обычных 5\s%/)
+    // Не больше обычного — поле не пропустит (min 6), сервер ответит 422 под полем
+    expect(within(edit).getByLabelText('Бонусы, % оплаты')).toHaveAttribute('min', '6')
+    await userEvent.clear(within(edit).getByLabelText('Бонусы, % оплаты'))
+    await userEvent.type(within(edit).getByLabelText('Бонусы, % оплаты'), '10')
+    await userEvent.click(within(edit).getByRole('button', { name: 'Сохранить' }))
+    await waitForSlow(() => expect(within(tags).getAllByRole('listitem')[1]).toHaveTextContent(/бонусы 10\s%/))
+    expect(within(tags).getAllByRole('listitem')[1]).not.toHaveTextContent('скидка')
+    expect(sent.at(-1)).toEqual({ id: 2, name: 'Друг', color: 'green', bonusPercent: 10 })
+  })
+
+  test('«Бонусы пациентам» выключены — вариант «Бонусы» у метки неактивен', async () => {
+    server.use(
+      http.get('*/api/patient/me', () => HttpResponse.json(me)),
+      http.get('*/api/patient-tags', () => HttpResponse.json(TAGS)),
+      http.get('*/api/clinic/cashback', () => HttpResponse.json({ enabled: false, earnPercent: 5, spendPercent: 30 } satisfies Schemas['CashbackSettings'])),
+    )
+    renderApp()
+    const tags = await screen.findByRole('list', { name: 'Метки клиники' })
+    await userEvent.click(within(tags).getByRole('button', { name: 'Изменить метку Боится' }))
+    const edit = within(tags).getByRole('form', { name: 'Изменить метку Боится' })
+    await waitForSlow(() => expect(edit).toHaveTextContent('Бонусы по метке — когда включены «Бонусы пациентам»'))
+    expect(within(edit).getByRole('button', { name: 'Бонусы' })).toBeDisabled()
   })
 })
 

@@ -140,6 +140,59 @@ export function sharePageHtml(indexHtml: string, page: SharePage): string {
     .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(page.title)}</title>\n    ${shareTags(page)}`)
     // canonical index.html — «/»: у копии свой адрес, иначе поисковик счёл бы её дублем главной
     .replace(/<link rel="canonical" href="[^"]*" \/>/, () => `<link rel="canonical" href="${escapeHtml(page.url)}" />`)
+    // Языки главной (hreflang) — только у главной и её языковых копий: /start, /login, /app — не её переводы
+    .replace(HREFLANG, '')
+}
+
+/** Ссылки на языковые версии главной в index.html (hreflang). */
+const HREFLANG = /[ \t]*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>[ \t]*\n?/g
+
+/** Главная на другом языке: /ky и /en — свой title, описание, превью и язык страницы; hreflang — общие, как у «/». */
+export interface LangPage {
+  lang: 'ky' | 'en'
+  title: string
+  ogTitle: string
+  description: string
+  ogDescription: string
+  locale: string
+}
+
+export const LANG_PAGES: LangPage[] = [
+  {
+    lang: 'ky',
+    title: 'Tish (Тиш) — Бишкекте тиш дарыгерине онлайн жазылуу',
+    ogTitle: 'Tish — тиш дарыгерине онлайн жазылуу',
+    description: 'Tish (Тиш) — тиш дарыгерине онлайн жазылуу: Бишкектеги жана Кыргызстандын башка шаарларындагы стоматологияны жана дарыгерди тандап, бош убакытты көрүп, бир мүнөттө жазылыңыз — чалбай эле.',
+    ogDescription: 'Клиникалар жана тиш дарыгерлери: бош убакытты тандап, бир мүнөттө жазылыңыз — сайтта же Telegramда.',
+    locale: 'ky_KG',
+  },
+  {
+    lang: 'en',
+    title: 'Tish — book a dentist online in Bishkek',
+    ogTitle: 'Tish — book a dentist online',
+    description: 'Tish — online booking with dentists in Bishkek and other cities of Kyrgyzstan: choose a dental clinic and a doctor, see free times and book in a minute, no phone calls.',
+    ogDescription: 'Dental clinics and dentists: pick a free time and book in a minute — on the website or in Telegram.',
+    locale: 'en_US',
+  },
+]
+
+/** Готовый index.html → главная на языке page.lang (dist/ky.html, en.html). Адрес — tish.kg/<lang>. */
+export function langPageHtml(indexHtml: string, page: LangPage): string {
+  const url = `https://tish.kg/${page.lang}`
+  const swap = (html: string, re: RegExp, value: string, what: string) => {
+    if (!re.test(html)) throw new Error(`tish-lang-pages: в index.html нет ${what}`)
+    return html.replace(re, (_m, head: string) => `${head}${escapeHtml(value)}"`)
+  }
+  let html = indexHtml
+    .replace(/<html lang="ru">/, `<html lang="${page.lang}">`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(page.title)}</title>`)
+  html = swap(html, /(<meta name="description" content=")[^"]*"/, page.description, 'description')
+  html = swap(html, /(<link rel="canonical" href=")[^"]*"/, url, 'canonical')
+  html = swap(html, /(<meta property="og:title" content=")[^"]*"/, page.ogTitle, 'og:title')
+  html = swap(html, /(<meta property="og:description" content=")[^"]*"/, page.ogDescription, 'og:description')
+  html = swap(html, /(<meta property="og:url" content=")[^"]*"/, url, 'og:url')
+  html = swap(html, /(<meta property="og:locale" content=")[^"]*"/, page.locale, 'og:locale')
+  return html
 }
 
 /**
@@ -157,6 +210,7 @@ function sharePages(): Plugin {
       if (index?.type !== 'asset' || typeof index.source !== 'string') this.error('tish-share-pages: нет index.html')
       const html = index.source as string
       for (const page of SHARE_PAGES) this.emitFile({ type: 'asset', fileName: `${page.file}.html`, source: sharePageHtml(html, page) })
+      for (const page of LANG_PAGES) this.emitFile({ type: 'asset', fileName: `${page.lang}.html`, source: langPageHtml(html, page) })
     },
   }
 }

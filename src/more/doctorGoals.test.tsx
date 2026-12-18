@@ -22,7 +22,7 @@ function row(id: number, name: string, goal: number, extra: Partial<Row> = {}): 
     patientsGoal: 25, visitsPercent: goal, newPatientsPercent: goal, patientsPercent: 80, goalPercent: goal, ...extra }
 }
 
-const CLINIC: Row[] = [row(1, 'Айгерим Садыкова', 72, { revenueSom: 120000, rating: 4.8, reviews: 12, photoUrl: '/doctors/1/photo?v=2' }), row(2, 'Дастан Т.', 40), row(3, 'Бакыт Примеров', 100)]
+const CLINIC: Row[] = [row(1, 'Айгерим Садыкова', 72, { revenueSom: 120000, rating: 4.8, reviews: 12, photoUrl: '/doctors/1/photo?v=2' }), row(2, 'Дастан Т.', 40, { revenueSom: 0 }), row(3, 'Бакыт Примеров', 100)]
 const PLATFORM: Row[] = [
   row(1, 'Айгерим Садыкова', 72, { clinicId: 1, clinicName: 'Улыбка' }),
   row(2, 'Дастан Т.', 40, { clinicId: 1, clinicName: 'Улыбка' }),
@@ -85,13 +85,28 @@ test('руководитель: строка «Цели врачей ›» в «
   expect(within(first).getByRole('progressbar', { name: 'Новые пациенты: 1 из 5' })).toBeInTheDocument()
   expect(within(first).getByRole('progressbar', { name: 'Пациентов всего: 20 из 25' })).toBeInTheDocument()
   expect(first).toHaveTextContent('Выручка 120 000 сом')
+  // Ноль выручки — не «0 сом», а приглушённо «Выручки пока нет»
+  const zero = within(list).getAllByRole('listitem')[2]!
+  expect(zero).toHaveTextContent('Выручки пока нет')
+  expect(zero).not.toHaveTextContent('Выручка 0')
   // Дизайн 2026-12-15: «ещё N» до цели и статус по темпу месяца у каждой карточки
   expect(first).toHaveTextContent('10 из 40 · ещё 30')
   // Тестовое «сейчас» — ноябрь, месяц данных — декабрь: темпа ещё нет, все «в темпе», метки и подписи нет
   expect(first.querySelector('.dgoals-state')).toHaveTextContent('Идёт в темпе')
   expect(within(page).queryByText(/где надо быть сегодня/)).not.toBeInTheDocument()
-  await choose(within(page).getByRole('combobox', { name: 'Порядок врачей' }), 'По приёмам')
+  expect(within(page).queryByLabelText('Темп месяца')).not.toBeInTheDocument()
+  // Порядок — компактный переключатель справа от заголовка списка, а не выпадающий список (2026-12-18)
+  expect(within(page).queryByRole('combobox', { name: 'Порядок врачей' })).not.toBeInTheDocument()
+  const sort = within(page).getByRole('group', { name: 'Порядок врачей' })
+  expect(within(sort).getAllByRole('button').map((b) => b.textContent)).toEqual(['По % цели', 'По приёмам', 'По новым'])
+  expect(within(sort).getByRole('button', { name: 'По % цели' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(sort).getByRole('button', { name: 'По приёмам' }))
   expect(names(list)).toEqual(['Бакыт Примеров', 'Дастан Т.', 'Айгерим Садыкова'])
+  expect(within(sort).getByRole('button', { name: 'По приёмам' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(sort).getByRole('button', { name: 'По новым' }))
+  expect(names(list)).toEqual(['Бакыт Примеров', 'Дастан Т.', 'Айгерим Садыкова'])
+  await userEvent.click(within(sort).getByRole('button', { name: 'По % цели' }))
+  expect(names(list)).toEqual(['Бакыт Примеров', 'Айгерим Садыкова', 'Дастан Т.'])
 })
 
 test('15 декабря: метка темпа на полосах, отстающий — «Ниже темпа месяца», выполнивший — «Цель выполнена»', async () => {
@@ -100,12 +115,16 @@ test('15 декабря: метка темпа на полосах, отстаю
   window.location.hash = '/me/goals'
   renderApp()
   const page = await screen.findByRole('region', { name: 'Цели врачей' })
-  expect(await within(page).findByText(/где надо быть сегодня: прошло 48% месяца/)).toBeInTheDocument()
+  // Сводка: «Месяц прошёл на 48%» и понятная подпись к отметке на полосах (вместо «| — где надо быть…»)
+  expect(await within(page).findByLabelText('Темп месяца')).toHaveTextContent('Месяц прошёл на 48%')
+  expect(within(page).getByText(/Отметка на полосах — где надо быть сегодня/)).toBeInTheDocument()
   const cards = within(within(page).getByRole('list', { name: 'Врачи клиники' })).getAllByRole('listitem')
   expect(cards.map((c) => c.querySelector('.dgoals-state')?.textContent)).toEqual(['Цель выполнена', 'Идёт в темпе', 'Идёт в темпе'])
   // Метка — на «Приёмах» и «Новых»; у «Пациентов всего» (итог к концу месяца) и у выполненной полосы — нет
   expect(cards[1]!.querySelectorAll('.dgoals-pace')).toHaveLength(2)
   expect(cards[0]!.querySelectorAll('.dgoals-pace')).toHaveLength(0)
+  // Подсказка при наведении на полосу: сколько надо сегодня (40 приёмов × 48% ≈ 19)
+  expect(cards[1]!.querySelector('.dgoals-track')).toHaveAttribute('title', 'Где надо быть сегодня: 19 из 40')
 })
 
 test('врач без руководства не видит строки «Цели врачей»', async () => {

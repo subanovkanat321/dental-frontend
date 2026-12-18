@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -42,8 +42,10 @@ export function TagsPage({ me, onBack }: { me: Me; onBack: () => void }) {
         <SubHelp title="Метки пациентов">Цветные метки — то, что важно знать о пациенте с одного взгляда: «Друг», «Родственник»,
           «По рекомендации», «Опаздывает», «Боится». Видны в шапке карточки пациента и точками у имени в расписании (наведите — название).
           Ставят и снимают руководитель и регистратура: в «Новой записи» (строка «Метки:») или в карточке пациента → строка меток под именем.
-          Пациент меток не видит. «ВИП» — встроенная метка, она же ⭐ на записи. Скидка по метке (✎ → «Скидка, %») — Tish подставит её
-          в оплату такому пациенту; сотрудник может поменять или убрать, правила «Настройки → Пациенты и скидки → Скидки» те же.</SubHelp>
+          Пациент меток не видит. «ВИП» — встроенная метка, она же ⭐ на записи. У метки может быть одна привилегия (✎ → «Скидка» или
+          «Бонусы»): скидку Tish подставит в оплату такому пациенту (сотрудник может поменять или убрать, правила «Настройки → Пациенты
+          и скидки → Скидки» те же), бонусы — повышенный процент «Бонусов пациентам», например ВИП — 10 % вместо обычных 5 %. Скидки и
+          бонусы не суммируются: со скидкой бонусы за оплату не начисляются.</SubHelp>
       </SubHeader>
       {tags.isPending ? <Loading />
         : tags.error ? <p className="error" role="alert">{tags.error.message}</p>
@@ -96,17 +98,54 @@ function AddDefaults({ list }: { list: Tag[] }) {
   )
 }
 
-/** «Скидка, %» у метки: пусто — без скидки; 1–100 (проверит и сервер). */
-function DiscountInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** Привилегия метки (V484 бэкенда) — одна: нет, скидка N % или бонусы N %. Скидки и бонусы не суммируются. */
+type Privilege = 'none' | 'discount' | 'bonus'
+
+const PRIVILEGES: [Privilege, string][] = [['none', 'Нет'], ['discount', 'Скидка'], ['bonus', 'Бонусы']]
+
+function privilegeOf(tag: Tag): Privilege {
+  return tag.discountPercent != null ? 'discount' : tag.bonusPercent != null ? 'bonus' : 'none'
+}
+
+function percentText(tag: Tag): string {
+  const p = tag.discountPercent ?? tag.bonusPercent
+  return p != null ? String(p) : ''
+}
+
+/**
+ * «Привилегия» метки: «Нет / Скидка / Бонусы» и одно поле %. Скидку Tish подставит в оплату; бонусы — повышенный процент
+ * «Бонусов пациентам» (больше обычного; проверит сервер). Бонусы в клинике выключены — «Бонусы» неактивна.
+ */
+function PrivilegeInput({ kind, value, onKind, onChange, id }: {
+  kind: Privilege; value: string; onKind: (k: Privilege) => void; onChange: (v: string) => void; id: number
+}) {
+  const cashback = useQuery({ queryKey: ['cashback-settings'], queryFn: () => unwrap(api.GET('/api/clinic/cashback')), staleTime: 60_000 })
+  const bonusOn = Boolean(cashback.data?.enabled)
+  const base = cashback.data?.earnPercent ?? 5
+  const hint = kind === 'discount' ? 'Скидка подставится в оплату — сотрудник может поменять. Со скидкой бонусы за оплату не начисляются.'
+    : kind === 'bonus' ? `Повышенный процент бонусов вместо обычных ${base}\u00a0% — больше обычного, до 10\u00a0%. Несколько меток — больший.`
+      : !bonusOn ? 'Бонусы по метке — когда включены «Бонусы пациентам».' : null
   return (
-    <label className="tag-discount-field">Скидка по метке, %
-      <input type="number" min={1} max={100} inputMode="numeric" placeholder="нет" value={value}
-        onChange={(e) => onChange(e.target.value)} />
-    </label>
+    <div className="tag-privilege">
+      <div className="segments" role="group" aria-label="Привилегия метки">
+        {PRIVILEGES.map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={kind === k} disabled={k === 'bonus' && !bonusOn && kind !== 'bonus'}
+            title={k === 'bonus' && !bonusOn ? 'Сначала включите «Бонусы пациентам» в Настройках' : undefined}
+            onClick={() => onKind(k)}>{label}</button>
+        ))}
+      </div>
+      {kind !== 'none' && (
+        <label className="tag-discount-field" htmlFor={`tag-percent-${id}`}>{kind === 'discount' ? 'Скидка, %' : 'Бонусы, % оплаты'}
+          <input id={`tag-percent-${id}`} type="number" min={kind === 'bonus' ? base + 1 : 1} max={kind === 'bonus' ? 10 : 100} inputMode="numeric"
+            placeholder={kind === 'bonus' ? String(Math.min(base + 5, 10)) : '10'} value={value} onChange={(e) => onChange(e.target.value)} />
+        </label>
+      )}
+      {hint && <p className="hint small tag-privilege-hint">{hint}</p>}
+    </div>
   )
 }
 
-/** Строка «Скидка, %» → число для запроса; пусто — без скидки. */
+/** Строка «%» → число для запроса; пусто — нет. */
 function percentOf(value: string): number | undefined {
   return value.trim() === '' ? undefined : Number(value)
 }
@@ -144,10 +183,12 @@ function TagRow({ tag, admin }: { tag: Tag; admin: boolean }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(tag.name ?? '')
   const [color, setColor] = useState(tag.color ?? 'gray')
-  const [percent, setPercent] = useState(tag.discountPercent ? String(tag.discountPercent) : '')
+  const [kind, setKind] = useState<Privilege>(privilegeOf(tag))
+  const [percent, setPercent] = useState(percentText(tag))
   const update = useMutation<Tag[], ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/patient-tags/{id}', {
-      params: { path: { id: tag.id } }, body: { name, color, discountPercent: percentOf(percent) },
+      params: { path: { id: tag.id } },
+      body: { name, color, discountPercent: kind === 'discount' ? percentOf(percent) : undefined, bonusPercent: kind === 'bonus' ? percentOf(percent) : undefined },
     })),
     onSuccess: (list) => {
       save(list)
@@ -166,11 +207,12 @@ function TagRow({ tag, admin }: { tag: Tag; admin: boolean }) {
         <form className="tag-edit-form" aria-label={`Изменить метку ${tag.name}`} onSubmit={(e) => { e.preventDefault(); update.mutate() }}>
           <input aria-label="Название" value={name} maxLength={MAX_NAME} onChange={(e) => { update.reset(); setName(e.target.value) }} />
           <ColorPick name={`tag-color-${tag.id}`} value={color} onChange={setColor} />
-          <DiscountInput value={percent} onChange={(v) => { update.reset(); setPercent(v) }} />
+          <PrivilegeInput id={tag.id} kind={kind} value={percent} onKind={(k) => { update.reset(); setKind(k) }}
+            onChange={(v) => { update.reset(); setPercent(v) }} />
           <span className="tag-edit-actions">
             <button type="submit" className="btn primary small" disabled={update.isPending || !name.trim()}>Сохранить</button>
             <button type="button" className="btn small" onClick={() => {
-              setEditing(false); setName(tag.name ?? ''); setColor(tag.color ?? 'gray'); setPercent(tag.discountPercent ? String(tag.discountPercent) : '')
+              setEditing(false); setName(tag.name ?? ''); setColor(tag.color ?? 'gray'); setKind(privilegeOf(tag)); setPercent(percentText(tag))
             }}>Отмена</button>
           </span>
           {update.error && <p className="error" role="alert">{errorText(update.error)}</p>}
@@ -183,6 +225,7 @@ function TagRow({ tag, admin }: { tag: Tag; admin: boolean }) {
       <span className={`tag-dot tag-${tag.color ?? 'gray'}`} aria-hidden="true" />
       <span className="tag-name">{tag.name}{vip && <span className="hint"> · ⭐ встроенная</span>}</span>
       {tag.discountPercent != null && <span className="tag-discount num" title="Скидка по метке — подставится в оплату">скидка {tag.discountPercent} %</span>}
+      {tag.bonusPercent != null && <span className="tag-discount num" title="Повышенный процент «Бонусов пациентам»">бонусы {tag.bonusPercent}{'\u00a0'}%</span>}
       <span className="hint num">{count}</span>
       {admin && (
         <span className="tag-actions">

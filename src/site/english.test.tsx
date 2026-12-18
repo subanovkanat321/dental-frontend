@@ -9,7 +9,7 @@ import { ClinicSite } from './ClinicSite'
 import { Directory } from './Directory'
 import { EmbedBooking } from './EmbedBooking'
 import { Home } from './Home'
-import { initialSiteLang, type ClinicPage, type DirectoryClinic, type WebBookingInfo } from './web'
+import { homeLangOf, initialSiteLang, type ClinicPage, type DirectoryClinic, type WebBookingInfo } from './web'
 
 /** English на публичных страницах (?lang=en, кнопка «English»/«Eng»). Клиники и врачи — вымышленные. */
 afterEach(() => {
@@ -128,4 +128,42 @@ test('главная: Instagram Tish — значком в шапке', async ()
   const insta = within(banner).getByRole('link', { name: 'Tish в Instagram @tish.app.kg' })
   expect(insta).toHaveAttribute('href', 'https://www.instagram.com/tish.app.kg/')
   expect(insta).toHaveAttribute('target', '_blank')
+})
+
+test('главная на языке по адресу: /ky и /en (их находит поисковик), адрес важнее ?lang= и сохранённого выбора', () => {
+  expect(initialSiteLang('', ['ru-RU'], '/en')).toBe('en')
+  expect(initialSiteLang('', ['ru-RU'], '/KY/')).toBe('ky')
+  localStorage.setItem('clinic.lang', 'ky')
+  expect(initialSiteLang('?lang=ru', ['ru-RU'], '/en')).toBe('en')
+  expect(initialSiteLang('', ['ru-RU'], '/')).toBe('ky')
+  expect(homeLangOf('/en/x')).toBeNull()
+  expect(homeLangOf('/clinics')).toBeNull()
+})
+
+test('главная: смена языка меняет адрес («/», «/ky», «/en»); на английской — без русских ссылок на цены', async () => {
+  const TOPIC = { slug: 'udalenie-zuba', title: 'Удаление зуба', genitive: 'удаление зуба', url: '/prices/udalenie-zuba', count: 3, minSom: 1000,
+    words: [], spread: { count: 3, minSom: 1000, medianSom: 1500, maxSom: 2000, cheapestName: 'Тест', cheapestUrl: '/c/test' }, cities: [] } as unknown as Schemas['PricePagesTopic']
+  const asked: string[] = []
+  server.use(
+    http.get('*/web/clinics', () => HttpResponse.json(DIRECTORY)), http.get('*/web/stats', () => HttpResponse.json({})),
+    http.get('*/web/prices', ({ request }) => {
+      asked.push(new URL(request.url).search)
+      return HttpResponse.json([{ ...TOPIC, title: new URL(request.url).searchParams.get('lang') === 'ky' ? 'Тиш жулдуруу' : 'Удаление зуба' }])
+    }),
+  )
+  window.history.replaceState(null, '', '/en')
+  const user = userEvent.setup()
+  render(<Home />)
+  expect(await screen.findByRole('heading', { level: 1, name: 'Book a dentist without calling' })).toBeInTheDocument()
+  await waitFor(() => expect(asked.length).toBeGreaterThan(0))
+  expect(screen.queryByRole('link', { name: 'Удаление зуба' })).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  expect(window.location.pathname).toBe('/ky')
+  const ky = await screen.findByRole('link', { name: 'Тиш жулдуруу' })
+  expect(ky).toHaveAttribute('href', '/prices/udalenie-zuba?lang=ky')
+
+  await user.click(screen.getByRole('button', { name: 'Русский' }))
+  expect(window.location.pathname).toBe('/')
+  expect(await screen.findByRole('link', { name: 'Удаление зуба' })).toHaveAttribute('href', '/prices/udalenie-zuba')
 })

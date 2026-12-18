@@ -155,8 +155,8 @@ export function MoreLinks({ me }: { me: Me }) {
         shareTitle={me.clinic?.brandName ?? me.clinic?.name ?? 'Сайт клиники'} shareText="Запись онлайн, врачи и цены"
         setupLabel="Настроить сайт клиники"
         onSetup={me.admin ? () => {
-          openClinic('about')
-          setTimeout(() => document.getElementById('my-site')?.scrollIntoView({ block: 'start' }), 400)
+          // Глава «Сайт клиники» «О клинике» (#/clinic/about/site): раскроется и прокрутится сама
+          openClinic('about/site')
         } : undefined} />
       {doctor && (
         <LinkRow icon="🩺" title="Мой профиль врача" short={`${host}/c/${code}/d/${doctor.id}`} url={doctorLink(origin, code, doctor.id)}

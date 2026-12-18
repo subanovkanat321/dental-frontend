@@ -66,3 +66,36 @@ test('сменили подраздел (адрес #/…) — упавший э
   expect(screen.getByText('Соседняя вкладка')).toBeInTheDocument()
   quiet.mockRestore()
 })
+
+test('упал раздел CRM — кроме «Обновить»: «Открыть расписание» и «Написать в Tish» (WhatsApp с текстом ошибки)', () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+  window.location.hash = '#/cash'
+  render(<ErrorBoundary place="section"><Broken /></ErrorBoundary>)
+  const write = screen.getByRole('link', { name: 'Написать в Tish' })
+  expect(decodeURIComponent(write.getAttribute('href') ?? '')).toContain('«сломалось»')
+  expect(screen.queryByRole('link', { name: 'Открыть вход заново' })).not.toBeInTheDocument()
+  act(() => screen.getByRole('button', { name: 'Открыть расписание' }).click())
+  expect(window.location.hash).toBe('#/schedule')
+  quiet.mockRestore()
+})
+
+test('упало всё приложение — «Открыть вход заново»; страницы пациента — без ссылок на Tish', () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { unmount } = render(<ErrorBoundary place="root"><Broken /></ErrorBoundary>)
+  expect(screen.getByRole('link', { name: 'Открыть вход заново' })).toHaveAttribute('href', '/login')
+  expect(screen.queryByRole('button', { name: 'Открыть расписание' })).not.toBeInTheDocument()
+  unmount()
+  render(<ErrorBoundary><Broken /></ErrorBoundary>)
+  expect(screen.queryByRole('link', { name: 'Написать в Tish' })).not.toBeInTheDocument()
+  quiet.mockRestore()
+})
+
+test('старый Chrome — причина и как обновить браузер', () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.212 Safari/537.36')
+  render(<ErrorBoundary place="section"><Broken /></ErrorBoundary>)
+  expect(screen.getByRole('alert')).toHaveTextContent('Chrome 90 устарел')
+  expect(screen.getByRole('alert')).toHaveTextContent('О браузере Google Chrome')
+  vi.restoreAllMocks()
+  quiet.mockRestore()
+})

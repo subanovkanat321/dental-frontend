@@ -4595,3 +4595,8 @@ button.history-link:hover .history-text { color: var(--link); }
 .bot-trial .bot-trial-question { justify-self: end; border-radius: 12px 4px 12px 12px; background: var(--accent-soft); border-color: transparent; }
 .bot-trial-form { display: flex; gap: 8px; }
 .bot-trial-form input { flex: 1; min-width: 0; }
+/* Привилегия метки (V484 бэкенда): «Нет / Скидка / Бонусы» и одно поле % — строкой во всю ширину формы правки */
+.tag-privilege { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; }
+.tag-privilege .segments { flex: none; }
+.tag-privilege-hint { flex-basis: 100%; margin: 0; }
+.tag-edit-form .tag-privilege input { width: 5.5em; }

@@ -15,7 +15,7 @@ type Appointment = Schemas['AppointmentView']
  * внимания» (те же плашки, что в строке над списком: заявки, ждём ответа, к оплате — роли решает SchedulePage, как для
  * плашек) и месяц врача — нажать на день, он откроется. Открыли карточку приёма — она встаёт на это место.
  */
-export function ListAside({ date, today, all, doctor, requests, waiting, toPay, low, onOpen, onNavigate, onDate, extra }: {
+export function ListAside({ date, today, all, doctor, requests, waiting, toPay, low, onOpen, onNavigate, onDate, extra, news }: {
   date: string
   today: string
   /** Приёмы дня врача без отменённых */
@@ -30,6 +30,8 @@ export function ListAside({ date, today, all, doctor, requests, waiting, toPay, 
   onDate: (date: string) => void
   /** Ещё плашки: просроченные задачи, выручка, «мой заработок» — как в строке над списком */
   extra?: ReactNode
+  /** «Новости и советы» Tish — под календарём (компьютер; владелец 2026-12-18: не в меню «Помощь») */
+  news?: ReactNode
 }) {
   const calm = !requests.length && !waiting.length && !toPay && !low
   // Приёмы были, но впереди никого — «Открыть завтра»; пустой день — эти действия в самом списке (DayList, emptyActions)
@@ -46,6 +48,7 @@ export function ListAside({ date, today, all, doctor, requests, waiting, toPay, 
       </section>
       {/* key: перешли стрелками в другой месяц — календарь показывает его, а не тот, что листали */}
       <AsideMonth key={date.slice(0, 7)} doctor={doctor} date={date} today={today} onDate={onDate} />
+      {news && <div className="aside-news">{news}</div>}
     </aside>
   )
 }
