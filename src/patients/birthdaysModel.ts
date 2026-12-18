@@ -56,3 +56,8 @@ export function monthsAhead(today: string): string[] {
     return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`
   })
 }
+
+/** «исполняется 30» сегодня, «исполнится 30» впереди, «исполнилось 30» — уже было. Число не отрывается от слова (неразрывный пробел). */
+export function ageText(age: number, days = 0): string {
+  return `${days > 0 ? 'исполнится' : days < 0 ? 'исполнилось' : 'исполняется'}\u00a0${age}`
+}
