@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import { server } from '../test/server'
 import { ClinicSite } from './ClinicSite'
+import { DoctorSite } from './DoctorSite'
 import type { ClinicPage } from './web'
 
 /**
@@ -157,4 +158,19 @@ test('новая клиника (1 врач, 3 услуги, без фото и 
   expect(stats).not.toHaveTextContent('оценка')
   expect(screen.getByRole('region', { name: 'Какой бывает хорошая стоматология' })).toBeInTheDocument()
   expect(screen.getAllByRole('article')).toHaveLength(1)
+})
+
+test('пока страница клиники или врача грузится — та же раскладка, что у готовой: шапка не прыгает из узкой колонки к краям (CLS)', async () => {
+  window.history.replaceState(null, '', '/c/test1')
+  server.use(http.get('*/web/clinic', () => new Promise<Response>(() => {})), http.get('*/web/doctor', () => new Promise<Response>(() => {})))
+  const { unmount } = render(<ClinicSite />)
+  const loading = await screen.findByText('Загрузка…')
+  expect(loading.closest('main')).toHaveClass('site-page', 'clinic-site')
+  expect(screen.getByRole('link', { name: /Клиники Tish/ }).closest('.cs-header .cs-wrap')).not.toBeNull()
+  unmount()
+  window.history.replaceState(null, '', '/c/test1/d/7')
+  render(<DoctorSite />)
+  const doctorLoading = await screen.findByText('Загрузка…')
+  expect(doctorLoading.closest('main')).toHaveClass('site-page', 'clinic-site', 'doctor-site')
+  expect(screen.getByRole('link', { name: /Назад/ }).closest('.cs-header .cs-wrap')).not.toBeNull()
 })

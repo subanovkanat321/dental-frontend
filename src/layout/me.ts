@@ -27,7 +27,8 @@ export function useWhoAmI(me: Me): { name: string; photo?: string } {
   const member = useQuery({
     queryKey: ['me-name'],
     queryFn: () => unwrap(api.GET('/api/me/name')),
-    enabled: !own && !me.fullName,
+    // Имя из «Персонала» есть только у сотрудника клиники; команде Tish без клиники сервер ответил бы 403
+    enabled: Boolean(me.doctor) && !own && !me.fullName,
     staleTime: 10 * 60_000,
   })
   return whoAmI(me, member.data?.fullName)

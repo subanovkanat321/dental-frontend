@@ -276,3 +276,18 @@ test('«Врач в цифрах»: опыт, «30+ приёмов в Tish», «
   expect(await screen.findByText('Опыт 14 лет')).toBeInTheDocument()
   expect(screen.queryByRole('list', { name: 'Врач в цифрах' })).not.toBeInTheDocument()
 })
+
+test('адрес врача: город уже в адресе — «Бишкек, пр. Чуй 100», без «Бишкек, Бишкек, …» (и в описании для поиска)', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  const meta = document.createElement('meta')
+  meta.name = 'description'
+  document.head.append(meta)
+  server.use(http.get('*/web/doctor', () => HttpResponse.json({ ...DOCTOR, address: 'Бишкек, пр. Чуй 100' } satisfies DoctorPage)),
+    http.get('*/web/clinic', () => new HttpResponse(null, { status: 500 })))
+  render(<DoctorSite />)
+  await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })
+  expect(screen.getAllByText('📍 Бишкек, пр. Чуй 100').length).toBeGreaterThan(0)
+  expect(screen.queryByText(/Бишкек, Бишкек/)).not.toBeInTheDocument()
+  await waitFor(() => expect(meta.content).toContain('«Улыбка», Бишкек, пр. Чуй 100.'))
+  meta.remove()
+})

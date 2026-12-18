@@ -225,9 +225,10 @@ function NewPollForm({ channels, replaces, draft, onDone }: { channels: Channel[
 /**
  * «🤝 Позвать коллегу в Tish»: руководителю — ссылка его клиники (/join?ref=…, приглашённые засчитываются клинике),
  * остальным — регистрация с меткой «из сообщества». «Отправить» — меню телефона, на компьютере — WhatsApp; «Скопировать».
+ * Код клиники спрашиваем только у руководителя: остальным сервер отвечает 403 (лишняя ошибка в консоли у каждого врача).
  */
-export function InviteColleague() {
-  const ref = useQuery({ queryKey: ['clinic-referral'], queryFn: () => unwrap(api.GET('/api/clinic/referral')), retry: false })
+export function InviteColleague({ admin }: { admin: boolean }) {
+  const ref = useQuery({ queryKey: ['clinic-referral'], queryFn: () => unwrap(api.GET('/api/clinic/referral')), retry: false, enabled: admin })
   const [note, setNote] = useState('')
   const link = ref.data ? `${window.location.origin}/join?ref=${ref.data.code}` : `${window.location.origin}/start?from=community`
   const text = `Здравствуйте! Мы работаем в Tish: запись пациентов, карта зубов, касса и склад, а ещё сообщество врачей. Попробуйте — подключение за пару минут: ${link}`

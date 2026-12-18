@@ -25,7 +25,7 @@ const MAX = 2000
  * канал на весь экран со своим «назад». Данных пациентов здесь быть не должно: напоминание над полем и вопрос перед
  * отправкой номера телефона.
  */
-export function CommunityPage() {
+export function CommunityPage({ admin = false }: { admin?: boolean }) {
   const [slot, setSlot] = useHeadSlot()
   const phone = useMedia('(max-width: 760px)')
   const channels = useChannels()
@@ -48,7 +48,7 @@ export function CommunityPage() {
                 <nav className="community-channels" aria-label="Каналы">
                   {list.map((c) => <ChannelRow key={c.id} channel={c} active={c.id === current?.id} onOpen={() => setOpenId(c.id)} />)}
                 </nav>
-                {list.length > 0 && <InviteColleague />}
+                {list.length > 0 && <InviteColleague admin={admin} />}
               </div>
             )}
             {current && <ChannelChat key={current.id} channel={current} channels={list} onDiscuss={setOpenId} onBack={phone ? () => setOpenId(null) : undefined} />}

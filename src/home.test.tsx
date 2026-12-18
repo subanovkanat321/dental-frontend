@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -225,4 +227,46 @@ test('главная: «Подключите Telegram» одной строко�
   expect(perks).toHaveTextContent('В боте нажмите «📱 Поделиться номером» — запись появится в Telegram.')
   expect(screen.getByRole('heading', { level: 2, name: 'Как записаться' }).closest('section')).toContainElement(perks)
   expect(screen.getByRole('heading', { level: 1 }).compareDocumentPosition(perks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('первый экран не прыгает: пока цены грузятся — пустое место строки «Цены», потом сама строка', async () => {
+  let answer: (() => void) | null = null
+  server.use(unauthorized(), http.get('*/web/clinics', () => HttpResponse.json(CLINICS)),
+    http.get('*/web/prices', () => new Promise<Response>((resolve) => {
+      answer = () => resolve(HttpResponse.json([{ slug: 'udalenie-zuba', title: 'Удаление зуба', genitive: 'удаления зуба', url: '/prices/udalenie-zuba',
+        count: 2, minSom: 1200, cities: [], words: [],
+        spread: { count: 2, minSom: 1200, medianSom: 2100, maxSom: 3000, cheapestName: 'Улыбка', cheapestUrl: '/c/smile' } }] satisfies Schemas['PricePagesTopic'][]))
+    })))
+  renderApp()
+  await screen.findByRole('heading', { level: 1, name: 'Запишитесь к стоматологу без звонков' })
+  await waitFor(() => expect(answer).not.toBeNull())
+  expect(document.querySelector('.home-prices-wait')).toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Цены' })).not.toBeInTheDocument()
+  answer!()
+  expect(await screen.findByRole('navigation', { name: 'Цены' })).toContainElement(screen.getByRole('link', { name: 'Удаление зуба' }))
+  expect(document.querySelector('.home-prices-wait')).not.toBeInTheDocument()
+  // Место — по высоте строки: на телефоне ссылки в 3 строки, на компьютере в 2
+  const css = readFileSync('src/site/home.css', 'utf8')
+  expect(css).toMatch(/\.home-prices-wait \{ min-height: 5\.2rem; \}/)
+  expect(css).toMatch(/@media \(min-width: 760px\) \{ \.home-prices-wait \{ min-height: 3rem; \} \}/)
+})
+
+test('строка «Вы стоматология? Всё о Tish для клиник» — белым по переливу: общее «.home a» (цвет ссылок) её не перекрашивает', () => {
+  const css = readFileSync('src/site/home.css', 'utf8')
+  const style = document.createElement('style')
+  style.textContent = css.replace(/@import[^;]+;/g, '')
+  document.head.append(style)
+  document.body.insertAdjacentHTML('beforeend', '<div class="home"><a class="home-clinics-strip" href="/about">Вы стоматология? <b>Всё о Tish</b></a><a href="/x">ссылка</a></div>')
+  const strip = document.querySelector<HTMLElement>('.home-clinics-strip')!
+  expect(getComputedStyle(strip).color).toBe('rgb(255, 255, 255)')
+  expect(getComputedStyle(document.querySelector<HTMLElement>('.home a[href="/x"]')!).color).not.toBe('rgb(255, 255, 255)')
+  style.remove()
+  document.querySelector('.home')!.remove()
+})
+
+test('зуб первого экрана свисает ниже героя — «Свободно сегодня» и список клиник рисуются поверх него, а не под белой дымкой', () => {
+  const css = readFileSync('src/site/home.css', 'utf8')
+  // .home-hero — position: relative (рисуется после обычных блоков); следующие блоки тоже позиционированы — и они позже в DOM
+  expect(css).toMatch(/\.home-main \.home-hero \{ position: relative;/)
+  expect(css).toMatch(/\.home-free-today, \.home-main \.home-list \{ position: relative; \}/)
 })

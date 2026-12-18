@@ -168,11 +168,12 @@ export function Home() {
       || (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER) || a.index - b.index)
   }
   // Популярные страницы цен (/prices) — строкой ссылок под поиском: где больше клиник, те и показываем
-  const [topics, setTopics] = useState<PriceTopic[]>([])
+  // null — ещё грузятся: на месте строки — пустое место её высоты, иначе строка приезжала позже и сдвигала первый экран (CLS)
+  const [topics, setTopics] = useState<PriceTopic[] | null>(null)
   useEffect(() => {
     void getJson<PriceTopic[]>('/web/prices').then(({ data }) => setTopics(data ?? []))
   }, [])
-  const popular = [...topics].filter((p) => p.count > 0).sort((a, b) => b.count - a.count).slice(0, 4)
+  const popular = [...(topics ?? [])].filter((p) => p.count > 0).sort((a, b) => b.count - a.count).slice(0, 4)
   const results = useRef<HTMLElement>(null)
   const listTitle = useRef<HTMLHeadingElement>(null)
   /** К списку клиник: плавно (без анимации, если её выключили в системе) и фокус на заголовок — читалка прочтёт «Клиники N». */
@@ -255,6 +256,7 @@ export function Home() {
                 </label>
                 <button type="submit" className="home-btn home-btn-primary home-search-go">{t.find}</button>
               </form>
+              {topics === null && <div className="home-prices home-prices-wait" aria-hidden="true" />}
               {popular.length > 0 && (
                 <nav className="home-prices" aria-label={t.prices}>
                   <span>{t.prices}:</span>
@@ -273,7 +275,7 @@ export function Home() {
         {/* «Подобрать клинику» (2026-12-02): город крупно, «опишите, что беспокоит», «дешевле всего», «лучшая оценка»… с «почему здесь» */}
         {Array.isArray(clinics) && clinics.length > 1 && (
           <div className="home-wrap">
-            <ClinicPicker clinics={clinics} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
+            <ClinicPicker clinics={clinics} topics={topics ?? []} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
               host={{ onPick: setPick, onShow: toList }} />
           </div>
         )}

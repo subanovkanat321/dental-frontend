@@ -246,3 +246,21 @@ test('время работы и размеры — коротко', () => {
   expect(mbText(300)).toBe('300 МБ')
   expect(mbText(1536)).toBe('1,5 ГБ')
 })
+
+test('задачи: две с одинаковым кодом и расписанием (общее время напоминаний и «свой час» 19) — обе строки, без предупреждения React', async () => {
+  const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString()
+  const twin = { name: 'Напоминания пациентам о завтрашнем приёме', code: 'AutoReminders', schedule: '0 0 19 * * *', status: 'SUCCESS',
+    lastRunAt: at(-5), nextRunAt: at(600) }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(owner)),
+    http.get('*/api/platform/health', () => HttpResponse.json({ ...health, checkedAt: at(0), jobs: [twin, twin] })),
+  )
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Здоровье'))
+  const reminders = await screen.findByRole('table', { name: 'Напоминания и сводки', hidden: true })
+  expect(within(reminders).getAllByRole('row', { hidden: true }).slice(1)).toHaveLength(2)
+  expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/)
+  errors.mockRestore()
+})

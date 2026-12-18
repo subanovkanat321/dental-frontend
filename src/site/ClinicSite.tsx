@@ -237,7 +237,15 @@ export function ClinicSite() {
   const active = useActiveSection(sections.map(([id]) => id), ready)
   const langSwitch = <LangSwitch lang={lang} onChange={setLang} compact en />
   if (state.failed) return <main className="site-page"><SiteHeader back={t.toCatalog} home="/clinics">{langSwitch}</SiteHeader><p className="site-message">{t.error}</p></main>
-  if (!d) return <main className="site-page"><SiteHeader back={t.toCatalog} home="/clinics">{langSwitch}</SiteHeader><Loading className="site-message" text={t.loading} /></main>
+  // Та же раскладка, что у готовой страницы (clinic-site — во всю ширину): иначе шапка прыгала из колонки 560px к краям (CLS 0,3)
+  if (!d) {
+    return (
+      <main className="site-page clinic-site">
+        <header className="cs-header"><div className="cs-wrap cs-header-row"><SiteHeader back={t.toCatalog} home="/clinics">{langSwitch}</SiteHeader></div></header>
+        <Loading className="site-message" text={t.loading} />
+      </main>
+    )
+  }
   const name = d.name || t.title
   // Ссылка из рекламы с ?promo=КОД — бот получит код вместе с клиникой и подставит его в форму записи
   const promo = promoCode()

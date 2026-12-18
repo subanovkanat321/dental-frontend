@@ -112,3 +112,16 @@ test('«Обратная связь»: обращения и опросы — р
 test('кнопка бота «Обращения клиник» (?screen=support-tickets) — «Обратная связь → Обращения»', () => {
   expect(linkHash(readDeepLink('?screen=support-tickets')!)).toBe('platform/feedback/tickets')
 })
+
+test('владелец платформы без клиники: не спрашивает «Персонал» и рассрочки клиники (сервер ответил бы 403)', async () => {
+  backend({ ...me, doctor: false, admin: false, reception: false, doctorId: undefined, fullName: undefined, platform: true, owner: true })
+  const asked: string[] = []
+  server.use(
+    http.get('*/api/me/name', () => { asked.push('name'); return HttpResponse.json({ title: 'Нет доступа', status: 403 }, { status: 403 }) }),
+    http.get('*/api/plans/installments/due', () => { asked.push('installments'); return HttpResponse.json({ title: 'Нет доступа', status: 403 }, { status: 403 }) }),
+  )
+  renderApp()
+  expect(await findSub('Клиники')).toBeInTheDocument()
+  await new Promise((r) => setTimeout(r, 300))
+  expect(asked).toEqual([])
+})

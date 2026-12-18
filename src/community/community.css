@@ -361,7 +361,7 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 @media (hover: none) { .community-pin { padding-block: 0; } .community-pin-line { min-height: 44px; } }
 
 /* «Позвать коллегу» — внизу колонки, компактно (владелец 2026-12-17: «поменьше»): заголовок и две кнопки одной строкой */
-.community-invite { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--card);
+.community-invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--card);
   border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--separator)); }
 .community-invite p { margin: 0; }
 .community-invite-title { font-size: .92em; }

@@ -167,7 +167,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // вкладки и тостом, когда приходит новая (NewRequestToast); то же число — у «Пациенты → Записаны» (patientsCounts.ts)
   const requests = useRequestCount(Boolean(me.doctor)).data?.count
   // Просрочили платёж по графику рассрочки — красным: регистратуре у «Кассы» (у неё один экран), руководителю у «Должников»
-  const installmentsLate = useInstallmentsDue(seesAllMoney(me) || Boolean(me.reception)).data?.overdueCount ?? 0
+  // Только сотруднику клиники: команда Tish без клиники (me.doctor = false) — запрос клиники ответил бы 403
+  const installmentsLate = useInstallmentsDue(Boolean(me.doctor) && (seesAllMoney(me) || Boolean(me.reception))).data?.overdueCount ?? 0
   useRequestsTitle(requests ?? 0)
   // Без команды «Задачи» видны, только когда есть что делать: свои задачи или кому перезвонить (nav.ts hiddenLean)
   const hasTasks = openTasks > 0 || callbacks > 0

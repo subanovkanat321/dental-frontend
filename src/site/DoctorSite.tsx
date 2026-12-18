@@ -16,6 +16,7 @@ import { BeforeAfterSlider } from './BeforeAfterSlider'
 import type { FreeWindow } from './FreeToday'
 import { childrenBadge, openState, openText, quoted, siteColorSuffix } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
+import { withCity } from '../lib/clinicSearch'
 import './clinicSite.css'
 import { DoctorAwards } from './ClinicAwards'
 import './doctorSite.css'
@@ -117,7 +118,8 @@ export function DoctorSite() {
   const d = state?.page
   const bookRef = useRef<HTMLElement>(null)
   const dockShown = useDockShown(bookRef, Boolean(d))
-  const where = d ? [d.city, d.address].filter(Boolean).join(', ') : ''
+  // «Бишкек, пр. Чуй 100» уже с городом — без «Бишкек, Бишкек, …»
+  const where = d ? withCity(d.address, d.city) : ''
   useEffect(() => {
     if (!d) return
     // Как <title> от nginx (SeoController): поисковик видит одно и то же до и после JS
@@ -125,7 +127,8 @@ export function DoctorSite() {
     document.querySelector('meta[name="description"]')?.setAttribute('content', TEXTS.ru.descr(d.fullName, tidyRole(d.specialty) ?? 'стоматолог', d.clinicName, where))
   }, [d, where])
   const header = <SiteHeader back={t.back} home={code ? `/c/${code}` : undefined}><LangSwitch lang={lang} onChange={setLang} compact en /></SiteHeader>
-  if (!state || (state.page && clinic === undefined)) return <main className="site-page">{header}<Loading className="site-message" text={t.loading} /></main>
+  // Раскладка готовой страницы (clinic-site doctor-site): иначе шапка прыгала из узкой колонки к краям (CLS 0,3)
+  if (!state || (state.page && clinic === undefined)) return <main className="site-page clinic-site doctor-site"><header className="cs-header"><div className="cs-wrap cs-header-row">{header}</div></header><Loading className="site-message" text={t.loading} /></main>
   if (!d) {
     return (
       <main className="site-page">

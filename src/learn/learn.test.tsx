@@ -455,3 +455,13 @@ test('/learn — список тем; ссылки сохраняют код к�
   expect(screen.getAllByRole('link', { name: /Брекеты и элайнеры/ })[0]).toHaveAttribute('href', '/learn/braces?c=abc123')
   expect(screen.getAllByRole('link')).toHaveLength(11)
 })
+
+test('/learn и урок: заголовок вкладки понятен поисковику — «Имплант — коротко о лечении зубов | Tish», а не «Имплант»', () => {
+  window.history.replaceState(null, '', '/learn')
+  const { unmount } = render(<LearnSite />)
+  expect(document.title).toBe('Коротко о лечении зубов | Tish')
+  unmount()
+  window.history.replaceState(null, '', '/learn/implant?lang=ky')
+  render(<LearnSite />)
+  expect(document.title).toMatch(/ — тиш дарылоо тууралуу кыскача \| Tish$/)
+})
