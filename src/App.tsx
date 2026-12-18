@@ -207,7 +207,7 @@ function Screens() {
       case 'lab': return <LabPage me={me.data} initialOrder={l?.labOrderId} onOpenPatient={openPatient}
         onBook={(patientId, doctorId) => linkTo({ page: 'schedule', bookPatientId: patientId, bookDoctorId: doctorId })} />
       case 'learn': return <LearnPage />
-      case 'community': return <CommunityPage />
+      case 'community': return <CommunityPage admin={Boolean(me.data.admin)} />
       case 'settings': return <SettingsPage me={me.data} />
       case 'clinic': return <ClinicSection me={me.data} />
       case 'me': return <MineSection me={me.data} page="me" />
