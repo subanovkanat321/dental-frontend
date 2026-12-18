@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { plural } from '../lib/plural'
 import { somNumber } from '../lib/time'
+import { Segments } from '../layout/Segments'
 import { Select } from '../layout/Select'
 import './myStats.css'
 import './doctorGoals.css'
@@ -16,18 +17,21 @@ type Row = Schemas['DoctorStatsRow']
 /** Полоса цели: сделано из цели, метка темпа месяца (где надо быть сегодня; pace 0 — без метки) и «ещё N» до цели. */
 function Bar({ title, done, target, percent, pace }: { title: string; done: number; target: number; percent: number; pace: number }) {
   const left = Math.max(0, target - done)
+  const marked = pace > 0 && pace < 100 && percent < 100
+  // Подсказка при наведении на всю полосу (метка узкая, в неё трудно попасть мышью)
+  const tip = marked ? `Где надо быть сегодня: ${Math.round((target * pace) / 100)} из ${target}` : undefined
   return (
     <div className="dgoals-bar">
       <span className="dgoals-bar-head">
         <span>{title}</span>
         <span className="num"><b>{done}</b> из {target}{left > 0 ? <span className="dgoals-left"> · ещё {left}</span> : <span className="dgoals-left ok"> ✓</span>}</span>
       </span>
-      <span className="dgoals-track">
+      <span className="dgoals-track" title={tip}>
         <span className="mystats-bar" role="progressbar" aria-label={`${title}: ${done} из ${target}`}
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} data-done={percent >= 100 || undefined}>
           <span style={{ width: `${Math.min(percent, 100)}%` }} />
         </span>
-        {pace > 0 && pace < 100 && percent < 100 && <i className="dgoals-pace" style={{ left: `${pace}%` }} aria-hidden="true" />}
+        {marked && <i className="dgoals-pace" style={{ left: `${pace}%` }} aria-hidden="true" />}
       </span>
     </div>
   )
@@ -35,7 +39,7 @@ function Bar({ title, done, target, percent, pace }: { title: string; done: numb
 
 /** Кольцо % цели месяца: заполняется по кругу, число — в центре. */
 function Ring({ percent, state }: { percent: number; state: GoalState }) {
-  const r = 22
+  const r = 21
   const length = 2 * Math.PI * r
   const filled = (Math.min(percent, 100) / 100) * length
   return (
@@ -77,8 +81,11 @@ function GoalCards({ rows, label, pace }: { rows: Row[]; label: string; pace: nu
             <Bar title="Пациентов всего" done={r.patients} target={r.patientsGoal} percent={r.patientsPercent} pace={0} />
             {(r.rating != null || r.revenueSom != null) && (
               <p className="dgoals-foot">
-                {r.rating != null && <span className="dgoals-chip">⭐ {String(r.rating).replace('.', ',')} · {r.reviews} {plural(r.reviews, 'оценка', 'оценки', 'оценок')}</span>}
-                {r.revenueSom != null && <span className="dgoals-chip">Выручка {somNumber(r.revenueSom)} сом</span>}
+                {r.rating != null && <span className="dgoals-chip">★ <b className="num">{String(r.rating).replace('.', ',')}</b> · {r.reviews} {plural(r.reviews, 'оценка', 'оценки', 'оценок')}</span>}
+                {/* Ноль выручки — обычно оплаты не отмечены в «Кассе»: не кричим «0 сом», а приглушаем */}
+                {r.revenueSom != null && (r.revenueSom > 0
+                  ? <span className="dgoals-chip">Выручка <b className="num">{somNumber(r.revenueSom)}</b> сом</span>
+                  : <span className="dgoals-chip quiet">Выручки пока нет</span>)}
               </p>
             )}
           </li>
@@ -88,20 +95,33 @@ function GoalCards({ rows, label, pace }: { rows: Row[]; label: string; pace: nu
   )
 }
 
+/**
+ * Сводка одной карточкой-полосой (2026-12-18, владелец: «сделай красивее»): три крупных числа и справа «месяц прошёл
+ * на N%» мини-полосой с понятной подписью, что значит отметка на полосах врачей (вместо загадочной «|»-легенды).
+ */
 function Summary({ rows, pace }: { rows: Row[]; pace: number }) {
   const s = goalsSummary(rows)
   return (
-    <>
+    <div className="card-block dgoals-summary-card">
       <div className="dgoals-summary" aria-label="Итог по целям">
         <span className="dgoals-tile"><b className="num">{s.count}</b> {plural(s.count, 'врач', 'врача', 'врачей')}</span>
         <span className="dgoals-tile"><b className="num">{s.average}%</b> в среднем</span>
         <span className="dgoals-tile ok"><b className="num">{s.reached}</b> {plural(s.reached, 'выполнил', 'выполнили', 'выполнили')} цель</span>
       </div>
       {pace > 0 && pace < 100 && (
-        <p className="hint small dgoals-legend"><i className="dgoals-pace-sample" aria-hidden="true" /> — где надо быть сегодня: прошло {pace}% месяца</p>
+        <div className="dgoals-month" aria-label="Темп месяца">
+          <span className="dgoals-month-head"><span>Месяц прошёл на</span> <b className="num">{pace}%</b></span>
+          <span className="dgoals-month-bar" aria-hidden="true"><span style={{ width: `${pace}%` }} /></span>
+          <span className="hint small dgoals-legend"><i className="dgoals-pace-sample" aria-hidden="true" />Отметка на полосах — где надо быть сегодня, чтобы успеть к концу месяца</span>
+        </div>
       )}
-    </>
+    </div>
   )
+}
+
+/** Порядок карточек — компактным переключателем справа от заголовка списка (был большой выпадающий список). */
+function SortSwitch({ sort, onChange }: { sort: GoalSort; onChange: (s: GoalSort) => void }) {
+  return <Segments label="Порядок врачей" className="dgoals-sort" value={sort} onChange={onChange} options={GOAL_SORTS.map(([value, label]) => ({ value, label }))} />
 }
 
 /** «Я → Цели врачей» (#/me/goals) руководителю: все врачи клиники с целями месяца от Tish. */
@@ -115,11 +135,10 @@ export function ClinicGoalsPage() {
   return (
     <section className="dgoals-page" aria-label="Цели врачей">
       <Summary rows={q.data.rows} pace={pace} />
-      <label className="field dgoals-sort"><span>Порядок</span>
-        <Select value={sort} onChange={(e) => setSort(e.target.value as GoalSort)} aria-label="Порядок врачей">
-          {GOAL_SORTS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-        </Select>
-      </label>
+      <div className="dgoals-toolbar">
+        <h2>Врачи клиники</h2>
+        <SortSwitch sort={sort} onChange={setSort} />
+      </div>
       <GoalCards rows={sortGoals(q.data.rows, sort)} label="Врачи клиники" pace={pace} />
       <p className="hint small">Цели ставит Tish — на 20% больше среднего врача за три месяца; % цели — среднее по приёмам и новым пациентам. Врач видит только свои цифры.</p>
     </section>
@@ -157,12 +176,11 @@ export function PlatformGoalsTab() {
         <label className="field"><span>Врач</span>
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Имя врача" aria-label="Поиск врача" />
         </label>
-        <label className="field"><span>Порядок</span>
-          <Select value={sort} onChange={(e) => setSort(e.target.value as GoalSort)} aria-label="Порядок врачей">
-            {GOAL_SORTS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-          </Select>
-        </label>
         <label className="check dgoals-behind"><input type="checkbox" checked={behind} onChange={(e) => setBehind(e.target.checked)} /> Только отстающие (меньше 50%)</label>
+      </div>
+      <div className="dgoals-toolbar">
+        <h2>Врачи</h2>
+        <SortSwitch sort={sort} onChange={setSort} />
       </div>
       {rows.length ? <GoalCards rows={rows} label="Врачи" pace={pace} /> : <p className="hint">Никого не нашли — измените фильтры.</p>}
       <p className="hint small">Месяц {q.data.month}. Цели — те же, что видят врач и руководитель: на 20% больше среднего врача за три месяца.</p>

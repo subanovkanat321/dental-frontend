@@ -17,6 +17,7 @@ import { agoText, recentlyInvited, whatsappUrl } from '../lib/texts'
 import { comebackCardInHash, setComebackCardInHash } from '../lib/route'
 import { myDoctorDefault } from '../lib/roles'
 import { useMedia } from '../lib/useMedia'
+import { useSectionActive } from '../lib/section'
 import { addDays, shortDate, somText, todayIn } from '../lib/time'
 import { dueText, monthsText } from '../clinic/services'
 import { ContactMenu } from '../schedule/ContactMenu'
@@ -25,6 +26,8 @@ import { TaskDialog } from '../tasks/TaskDialog'
 import { usePatientTags } from '../tags/tags'
 import { CalmRow, RowMenu } from './CalmList'
 import { doctorPreset } from './doctorPreset'
+import { AutoInvitesLine, AutoInvitesSheet } from './AutoInvites'
+import { useAutoInvites } from './autoInvitesQuery'
 import { DroppedList } from './DroppedList'
 import { GroupCall, MessageProgress } from './GroupCall'
 import { GroupEditor } from './GroupEditor'
@@ -91,6 +94,9 @@ const PAGE = 50
 /** Телефон — как у `Segments`: карточки — одной строкой с листом снизу. */
 const PHONE = '(max-width: 640px)'
 
+/** Адрес листа «Кого позвал Tish»: #/patients/comeback/tish (ссылка из «Настройки → Позвать снова»). */
+const TISH = 'tish'
+
 /** Последняя карточка — не отбор, а действие: «＋ Своя группа». */
 const NEW_GROUP = 'NEW'
 
@@ -130,6 +136,20 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const [editing, setEditing] = useState<GroupItem | 'new' | null>(null)
   const [calling, setCalling] = useState(false)
   const [message, setMessage] = useState<number | null>(null)
+  // «Кого позвал Tish» — лист поверх; из «Настроек» — адресом #/patients/comeback/tish (карточка при этом прежняя)
+  const [tishList, setTishList] = useState(() => comebackCardInHash() === TISH)
+  const autoInvites = useAutoInvites()
+  // Вкладка жила скрытой (открыты «Настройки»), и по ссылке «Кого позвал Tish ›» раздел просто стал видимым — открыть лист
+  const active = useSectionActive()
+  const [wasActive, setWasActive] = useState(active)
+  if (active !== wasActive) {
+    setWasActive(active)
+    if (active && comebackCardInHash() === TISH) setTishList(true)
+  }
+  const closeTish = () => {
+    setTishList(false)
+    whenHistorySettled(() => { if (comebackCardInHash() === TISH) setComebackCardInHash(picked ? slugOf(picked) : null) })
+  }
   const setFilter = (f: CardKey) => {
     choose(f)
     setLimit(PAGE)
@@ -144,6 +164,10 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     const onHash = () => {
       const [name, item] = window.location.hash.replace(/^#\/?/, '').split('/')
       if (name !== 'patients' || item !== 'comeback') return
+      if (comebackCardInHash() === TISH) {
+        setTishList(true)
+        return
+      }
       const next = keyOfSlug(comebackCardInHash())
       if (next === picked) return
       choose(next)
@@ -264,6 +288,8 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
             <span className="cb-card-icon" aria-hidden="true">＋</span><span className="cb-card-name">Своя группа</span></button>
         </div>
       )}
+
+      <AutoInvitesLine data={autoInvites.data} onShow={() => setTishList(true)} />
 
       {source === 'board' && (
         <>
@@ -389,6 +415,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
       {calling && m && ref && (
         <GroupCall group={{ ...ref, doctorId: (source === 'group' ? doctorId : source === 'plans' ? planDoctor : null) ?? undefined }} members={m} onClose={() => setCalling(false)} />
       )}
+      {tishList && <AutoInvitesSheet onClose={closeTish} onOpen={onOpen} />}
       {message != null && (
         <Sheet label="Сообщение группе" title="Сообщение группе" onClose={() => setMessage(null)} wide>
           <MessageProgress id={message} />

@@ -47,3 +47,12 @@
 .cb-sent-chip .num { margin-left: 4px; color: var(--hint); font-weight: 600; }
 .cb-sent-chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 .cb-sent-chip[aria-pressed=true] .num { color: inherit; }
+
+/* «📨 Tish позвал сам: N за 7 дней ›» — строка-кнопка к листу «Кого позвал Tish» (AutoInvites.tsx) */
+.cb-auto-line { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.cb-auto-line:hover { border-color: var(--line-strong); }
+.cb-auto-line .cb-auto-text { flex: 1; min-width: 0; }
+.cb-auto-line b { font-weight: 600; }
+.cb-auto-line .cb-auto-arrow { color: var(--hint); font-size: 1.2rem; line-height: 1; }
+.cb-auto-warn { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--wait-bg); color: var(--wait-ink); font-size: .85rem; }
+.cb-auto-booked { color: var(--ok-ink); }

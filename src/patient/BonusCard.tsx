@@ -49,6 +49,7 @@ export function BonusCard({ cardId, lang }: { cardId: number; lang: Lang }) {
           ? t('bonusHowEarnRule', { rule: bonusRuleText(c.earnPercent, c.groupRules, lang) })
           : t('bonusHowEarn', { p: c.earnPercent })}</li>
         <li>{t('bonusHowSpend', { p: c.spendPercent })}</li>
+        <li>{t('bonusHowNoStack')}</li>
         {c.expireMonths > 0 && <li>{t('bonusHowExpire', { n: c.expireMonths })}</li>}
         <li>{t('bonusHowOnly')}</li>
       </ul>
