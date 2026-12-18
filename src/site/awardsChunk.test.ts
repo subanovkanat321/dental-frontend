@@ -8,3 +8,8 @@ const imports = (file: string) => [...readFileSync(`src/site/${file}`, 'utf8').m
 test('сертификаты, просмотр фото и заголовок раздела не импортируют ClinicSections', () => {
   for (const file of ['ClinicAwards.tsx', 'PhotoLightbox.tsx', 'SiteBand.tsx']) expect(imports(file), file).not.toContain('./ClinicSections')
 })
+
+test('страница врача сама не импортирует ClinicSections (сборка 2026-12-18: в doctor.html нет чанка разделов клиники)', () => {
+  expect(imports('DoctorSite.tsx')).not.toContain('./ClinicSections')
+  expect(imports('DoctorSite.tsx')).toContain('./ClinicAwards')
+})
