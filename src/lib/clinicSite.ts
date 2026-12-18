@@ -120,7 +120,10 @@ export function yearsWord(n: number): string {
  * Title страницы клиники — как у сайта клиники и как в &lt;title&gt; от nginx (SeoController.clinicTitle бэкенда):
  * «Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись».
  */
-export function clinicTitle(name: string, city?: string | null): string {
+export function clinicTitle(name: string, city?: string | null, lang: 'ru' | 'ky' | 'en' = 'ru'): string {
+  // Выбрали «Кыр» или «Eng» — заголовок вкладки на том же языке (2026-12-18); поисковик видит русский от nginx
+  if (lang === 'ky') return `${name}${city ? `, ${city}` : ''} — дарыгерлер, баалар, онлайн жазылуу`
+  if (lang === 'en') return `${name}${city ? `, ${city}` : ''} — doctors, prices, online booking`
   const lower = name.toLowerCase()
   const who = lower.includes('стоматолог') || lower.includes('клиник') || lower.includes('дент') ? name : `Стоматология «${name}»`
   const where = !city ? '' : CITY_IN[city] ? ` ${CITY_IN[city]}` : `, ${city}`

@@ -215,3 +215,17 @@ test('«До и после»: работы врачей ползунком и с
   await screen.findByRole('heading', { level: 1 })
   expect(screen.queryByRole('region', { name: 'До и после' })).not.toBeInTheDocument()
 })
+
+test('сайт клиники на кыргызском: заголовок вкладки — по-кыргызски; «‹ Tish клиникалары» на телефоне переносится, а не обрезается', async () => {
+  window.history.replaceState(null, '', '/c/abc123?lang=ky')
+  server.use(
+    http.get('*/web/clinic', () => HttpResponse.json(page)),
+    http.get('*/web/prices/clinic/*', () => HttpResponse.json([])),
+  )
+  render(<ClinicSite />)
+  await waitFor(() => expect(document.title).toBe('Улыбка, Бишкек — дарыгерлер, баалар, онлайн жазылуу'))
+  expect(screen.getAllByRole('link', { name: 'Tish клиникалары' })[0]).toHaveClass('site-back')
+  const { readFileSync } = await import('node:fs')
+  const css = readFileSync('src/site/clinicSite.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
+  expect(css).toMatch(/@media \(max-width: 420px\) \{ \.cs-header \.site-top > \.site-back \{ white-space: normal;/)
+})

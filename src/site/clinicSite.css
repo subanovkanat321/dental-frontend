@@ -122,6 +122,13 @@ body.site:has(.clinic-site) { background: var(--page); }
 /* 360px (2026-12-08): «‹ Клиники Tish», Рус/Кыр/Eng, Instagram и WhatsApp не помещались — круглая кнопка WhatsApp обрезалась справа.
    Узко: поуже поля шапки и промежутки; «Назад» в крайнем случае сокращается многоточием, кнопки — всегда целиком */
 .cs-header .site-top > .site-back { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Телефон (2026-12-18): «‹ Tish клиникалары» рядом с Рус/Кыр/Eng и кнопками не помещалось и обрезалось многоточием —
+   подпись мельче (1rem вместо 1,5rem у стрелки) и переносится на две строки («Tish / клиникалары») */
+@media (max-width: 420px) {
+  .cs-header .site-top > .site-back { white-space: normal; line-height: 1.1; }
+  .cs-header .site-back-text { min-width: 0; font-size: 1rem; overflow-wrap: normal; word-break: normal; }
+}
+@media (max-width: 380px) { .cs-header .site-back-text { font-size: .84rem; } }
 @media (max-width: 380px) {
   .cs-header-row { padding-inline: 12px; }
   .cs-header .site-top { gap: 4px; }

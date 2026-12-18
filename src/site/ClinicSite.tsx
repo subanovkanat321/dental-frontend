@@ -212,8 +212,8 @@ export function ClinicSite() {
   useReveal(pageRef, ready)
   useEffect(() => {
     // Как в <title> от nginx (SeoController бэкенда): поисковик видит одно и то же до и после JS
-    if (d) document.title = d.name ? clinicTitle(d.name, d.city) : TEXTS.ru.title
-  }, [d])
+    if (d) document.title = d.name ? clinicTitle(d.name, d.city, lang) : TEXTS[lang].title
+  }, [d, lang])
   const p = d?.profile
   const texts = d ? siteTexts(d, lang, t.tagline) : { slogan: null, faq: [] }
   const hasAmenities = Boolean(p?.implantBrands) || (p?.amenities ?? []).some((a) => !PAYMENT_AMENITIES.includes(a))
