@@ -47702,8 +47702,8 @@ export interface operations {
     };
     giftUse: {
         parameters: {
-            query: {
-                date: string;
+            query?: {
+                date?: string;
                 except?: number;
             };
             header?: never;
