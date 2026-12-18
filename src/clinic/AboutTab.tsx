@@ -14,6 +14,7 @@ import { useBlobUrl } from '../lib/useBlobUrl'
 import { canEditPrices } from '../lib/roles'
 import { BankQrField } from './BankQrField'
 import { BookingLinks } from './BookingLinks'
+import { ClinicDocumentsEditor } from './ClinicDocumentsEditor'
 import { ClinicSiteSettings } from './ClinicSiteSettings'
 import { Chapter, ChaptersProvider } from './Chapters'
 import { revealChapterOf, useChapters } from './chaptersContext'
@@ -58,6 +59,7 @@ const DEPOSIT_SHORT: Record<NonNullable<Deposit['mode']>, string> = { OFF: 'не
 function AboutChapters({ me, clinic: c }: { me: Me; clinic: Clinic }) {
   const deposit = useQuery({ queryKey: ['deposit-settings'], queryFn: () => unwrap(api.GET('/api/clinic/deposit')), enabled: me.admin })
   const links = LINK_CHANNELS.length
+  const docs = useQuery({ queryKey: ['clinic-documents'], queryFn: () => unwrap(api.GET('/api/clinic/documents')) })
   return (
     <ChaptersProvider>
       <div className="about-tab">
@@ -65,6 +67,9 @@ function AboutChapters({ me, clinic: c }: { me: Me; clinic: Clinic }) {
         <AboutForm me={me} clinic={c} />
         {/* Страница клиники как её сайт (V291): «Мой сайт», тексты, вопросы, фото, награды — своё «Сохранить» */}
         <ClinicSiteSettings canEdit={canEditPrices(me)} code={c.code ?? null} page={c.code ? `${window.location.origin}/c/${c.code}` : null} />
+        <Chapter id="documents" single summary={docs.isSuccess && (docs.data.length ? `${docs.data.length} ${plural(docs.data.length, 'документ', 'документа', 'документов')}` : 'не заполнено')}>
+          <ClinicDocumentsEditor canEdit={me.admin} />
+        </Chapter>
         {c.code && <Chapter id="links" single summary={`${links} ${plural(links, 'ссылка', 'ссылки', 'ссылок')} и QR`}><BookingLinks clinicCode={c.code} /></Chapter>}
         {me.admin && (
           <Chapter id="payment" single summary={deposit.data && (DEPOSIT_SHORT[deposit.data.mode ?? 'OFF'] + (deposit.data.hasQr ? ' · QR есть' : ''))}>

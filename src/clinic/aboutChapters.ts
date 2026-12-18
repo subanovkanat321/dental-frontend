@@ -3,7 +3,7 @@
  * Список — отдельно от экрана: его читает и поиск по приложению (search/searchIndex) — найти «Предоплату» или
  * «Сертификаты» и открыть сразу нужную главу (адрес #/clinic/about/<глава>), не скачивая код экрана.
  */
-export type AboutChapterKey = 'main' | 'catalog' | 'doctors' | 'site' | 'faq' | 'photos' | 'awards' | 'links' | 'payment' | 'festive' | 'web'
+export type AboutChapterKey = 'main' | 'catalog' | 'doctors' | 'site' | 'faq' | 'photos' | 'awards' | 'documents' | 'links' | 'payment' | 'festive' | 'web'
 
 export type AboutChapter = {
   key: AboutChapterKey
@@ -23,6 +23,7 @@ export const ABOUT_CHAPTERS: readonly AboutChapter[] = [
   { key: 'faq', icon: '❓', title: 'Частые вопросы', hint: 'Вопросы и ответы внизу страницы клиники' },
   { key: 'photos', icon: '📷', title: 'Логотип и фото', hint: 'Логотип в документах и на сайте, фото холла и кабинетов' },
   { key: 'awards', icon: '📜', title: 'Сертификаты и награды', hint: 'Лицензия, дипломы и сертификаты на сайте клиники' },
+  { key: 'documents', icon: '🗂', title: 'Документы клиники', hint: 'Лицензии, договоры (в том числе на вывоз медицинских отходов), санитарные и пожарные акты — показать при проверке' },
   { key: 'links', icon: '🔗', title: 'Ссылки для записи', hint: 'Своя ссылка для Instagram, 2ГИС, WhatsApp и QR на ресепшн' },
   { key: 'payment', icon: '💳', title: 'Предоплата и QR', hint: 'Предоплата за запись, реквизиты и QR для оплаты', adminOnly: true },
   { key: 'festive', icon: '🎄', title: 'Новогоднее оформление', hint: 'Новогодний узор в программе и на сайте' },
