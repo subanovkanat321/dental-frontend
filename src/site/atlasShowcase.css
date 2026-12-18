@@ -52,6 +52,11 @@
   background: rgba(255, 255, 255, .85); transform-origin: left; animation: vis3d-hold var(--hold) linear both; }
 .vis-3d.paused .vis-3d-chips button.timed::after { animation-play-state: paused; }
 @keyframes vis3d-hold { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* «▶ / ❚❚» — автопоказ: круглая кнопка перед сценами */
+.vis-3d-chips .vis-3d-play { flex: none; width: 38px; padding: 8px 0; display: grid; place-items: center; font-size: .8rem; letter-spacing: -.1em;
+  color: #5145E8; border-color: rgba(81, 69, 232, .3); }
+.vis-3d-chips .vis-3d-play[aria-pressed=false] { color: #fff; border-color: transparent; background: linear-gradient(120deg, #0A8278, #5145E8);
+  box-shadow: 0 0 0 0 rgba(81, 69, 232, .45); animation: vis3d-ping 2.4s ease-out 3; }
 .vis-3d-credit { margin: 0; font-size: .75rem; color: var(--about-muted, #6b7385); }
 .vis-3d-credit a { color: inherit; }
 @media (max-width: 759px) {
