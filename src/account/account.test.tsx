@@ -128,7 +128,7 @@ test('«Данные» (владелец Tish): под выгрузкой — «
   window.location.hash = '/settings/data'
   const user = userEvent.setup()
   renderApp()
-  expect(await screen.findByRole('button', { name: 'Прислать архив в бот' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Прислать архив через бот' })).toBeInTheDocument()
   expect(screen.getByRole('note')).toHaveTextContent('Только пока клиника не начала работать')
   await user.type(screen.getByRole('textbox', { name: 'Впишите УДАЛИТЬ' }), 'УДАЛИТЬ')
   await user.click(screen.getByRole('button', { name: 'Удалить все записи' }))

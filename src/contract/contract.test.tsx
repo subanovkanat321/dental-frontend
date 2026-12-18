@@ -310,7 +310,7 @@ test('«Настройки → Документы для пациента → Д
   expect(sent).toEqual([{ patientContracts: true }])
 })
 
-test('«📲 Подписать дома»: «В бот» — ссылку шлёт сервер; нет бота — сразу ссылка для WhatsApp', async () => {
+test('«📲 Подписать дома»: «Пациенту через бот» — ссылку шлёт сервер; нет бота — сразу ссылка для WhatsApp', async () => {
   backend()
   const bodies: unknown[] = []
   server.use(http.post('*/api/patients/:id/home-sign', async ({ request }) => {
@@ -322,7 +322,7 @@ test('«📲 Подписать дома»: «В бот» — ссылку шл�
   }))
   const { user, box } = await openContract()
   await user.click(within(box).getByRole('button', { name: '📲 Подписать дома' }))
-  await user.click(within(box).getByRole('button', { name: 'В бот пациенту' }))
+  await user.click(within(box).getByRole('button', { name: 'Пациенту через бот' }))
   // Второго нажатия не нужно: Tish сам сделал ссылку для WhatsApp
   expect(await within(box).findByRole('status')).toHaveTextContent(/^Пациента нет в боте\. /)
   expect(within(box).queryByRole('alert')).toBeNull()

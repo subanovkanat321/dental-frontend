@@ -43,7 +43,7 @@ test('анкеты нет — «Анкеты нет · 📲 Отправить �
   expect(await within(panel).findByText('Анкеты нет')).toBeInTheDocument()
   await userEvent.click(within(panel).getByRole('button', { name: '📲 Отправить анкету' }))
   const sheet = within(panel).getByRole('group', { name: 'Отправить анкету пациенту' })
-  await userEvent.click(within(sheet).getByRole('button', { name: 'В бот пациенту' }))
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Пациенту через бот' }))
   expect(await within(sheet).findByRole('status')).toHaveTextContent('Ссылка ушла пациенту в бот')
   expect(sent).toEqual([expect.objectContaining({ kind: 'ANAMNESIS', bot: true })])
 })

@@ -262,7 +262,7 @@ function PayRequest({ r }: { r: Schemas['PayRequestsRequest'] }) {
   })
   const error = confirm.error ?? reject.error ?? receipt.error
   const items: MenuItem[] = [
-    ...(r.hasReceipt ? [{ label: 'Чек — в бот', disabled: receipt.isPending, onSelect: () => receipt.mutate() }] : []),
+    ...(r.hasReceipt ? [{ label: 'Чек — через бот', disabled: receipt.isPending, onSelect: () => receipt.mutate() }] : []),
     { label: 'Денег нет — отклонить', tone: 'bad', onSelect: () => setRejecting(true) },
   ]
   return (

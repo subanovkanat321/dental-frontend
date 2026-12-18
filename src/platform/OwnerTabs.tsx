@@ -309,7 +309,7 @@ function VersionPanel({ v, onClose }: { v: Version; onClose: () => void }) {
         </div>
       )}
       <button type="button" className="btn" disabled={pdf.isPending} onClick={() => pdf.mutate()}>
-        {v.publishedAt ? 'Пустой экземпляр — PDF в бот' : 'Как будет выглядеть — PDF в бот'}</button>
+        {v.publishedAt ? 'Пустой экземпляр — PDF через бот' : 'Как будет выглядеть — PDF через бот'}</button>
       {error && <p className="error" role="alert">{error.message}</p>}
       {done && <p className="tone-ok" role="status">{done}</p>}
       <div className="danger-zone">

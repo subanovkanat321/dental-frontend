@@ -45,7 +45,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-test('«Лист ожидания» → «🔔 Свободные окна»: «Предложить в бот» — у пациента в боте, WhatsApp — готовый текст', async () => {
+test('«Лист ожидания» → «🔔 Свободные окна»: «Предложить через бот» — у пациента в боте, WhatsApp — готовый текст', async () => {
   const offers = backend()
   const user = userEvent.setup()
   // Окна — вверху «Пациенты → Лист ожидания» (плашки «🔔 Окна» в «Расписании» с 2026-11-25 нет)
@@ -55,10 +55,10 @@ test('«Лист ожидания» → «🔔 Свободные окна»: «
   const card = within(section).getByRole('region', { name: 'Освободилось 15:00–16:00' })
   expect(card).toHaveTextContent('подходят 2 пациента из листа ожидания')
   // Без бота — только WhatsApp
-  expect(within(card).queryByRole('button', { name: 'Предложить в бот: Тест Айгуль' })).toBeNull()
+  expect(within(card).queryByRole('button', { name: 'Предложить через бот: Тест Айгуль' })).toBeNull()
 
-  await user.click(within(card).getByRole('button', { name: 'Предложить в бот: Тест Бакыт' }))
-  expect(await within(card).findByText('✓ отправили в бот')).toBeInTheDocument()
+  await user.click(within(card).getByRole('button', { name: 'Предложить через бот: Тест Бакыт' }))
+  expect(await within(card).findByText('✓ отправили через бот')).toBeInTheDocument()
   expect(offers[0]).toEqual({ id: 7, body: { doctorId: 1, startAt: at('15:00'), channel: 'TELEGRAM' } })
 
   await user.click(within(card).getByRole('button', { name: 'Предложить в WhatsApp: Тест Айгуль' }))
@@ -101,12 +101,12 @@ test('больше двух окон — каждое свёрнуто стро�
   renderApp()
   const dialog = await screen.findByRole('region', { name: 'Свободные окна для листа ожидания' })
   const first = within(dialog).getByRole('region', { name: 'Свободно 10:00–10:30' })
-  expect(within(first).queryByRole('button', { name: /Предложить в бот/ })).toBeNull()
+  expect(within(first).queryByRole('button', { name: /Предложить через бот/ })).toBeNull()
   const fold = within(first).getByRole('button', { expanded: false })
   expect(fold).toHaveTextContent('подходят 2')
   await user.click(fold)
   const opened = within(dialog).getByRole('region', { name: 'Свободно 10:00–10:30' })
-  expect(within(opened).getByRole('button', { name: 'Предложить в бот: Тест Бакыт' })).toBeInTheDocument()
+  expect(within(opened).getByRole('button', { name: 'Предложить через бот: Тест Бакыт' })).toBeInTheDocument()
   // Остальные — свёрнуты
-  expect(within(within(dialog).getByRole('region', { name: 'Свободно 11:00–11:30' })).queryByRole('button', { name: /Предложить в бот/ })).toBeNull()
+  expect(within(within(dialog).getByRole('region', { name: 'Свободно 11:00–11:30' })).queryByRole('button', { name: /Предложить через бот/ })).toBeNull()
 })

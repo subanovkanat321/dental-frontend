@@ -287,10 +287,10 @@ function AgreementBox({ id, owner }: { id: number; owner: boolean }) {
             <button type="button" className="btn small" disabled={remind.isPending} onClick={() => { setDone(''); remind.mutate() }}>Напомнить подписать</button>
           )}
           {owner && d.current && <button type="button" className="btn small" disabled={pdf.isPending} onClick={() => pdf.mutate()}>
-            {accepted ? 'Подписанный договор — PDF в бот' : 'PDF для подписи — в бот'}</button>}
+            {accepted ? 'Подписанный договор — PDF через бот' : 'PDF для подписи — через бот'}</button>}
           {owner ? (d.scans?.length ? (
             <ul className="visits">{d.scans.map((x) => (
-              <li key={x.id}>{x.fileName} <button type="button" className="btn small ghost" disabled={scan.isPending} onClick={() => scan.mutate(x.id)}>В бот</button></li>
+              <li key={x.id}>{x.fileName} <button type="button" className="btn small ghost" disabled={scan.isPending} onClick={() => scan.mutate(x.id)}>Через бот</button></li>
             ))}</ul>
           ) : <EmptyState compact title="Сканов нет" />) : <p className="hint">Сканов: {d.scans?.length ?? 0}</p>}
           {(pdf.error ?? scan.error ?? assign.error ?? remind.error) && <p className="error" role="alert">{(pdf.error ?? scan.error ?? assign.error ?? remind.error)!.message}</p>}
@@ -429,7 +429,7 @@ function ExportBox({ id }: { id: number }) {
             onClick={() => void ask('Аварийная выгрузка: клиника получит сообщение. Выгрузить?').then((ok) => ok && run.mutate({ emergency: true }))}>Аварийная выгрузка — клиника узнает</button>
         </div>
       ) : run.error && <p className="error" role="alert">{run.error.message}</p>}
-      <button type="button" className="btn" disabled={run.isPending} onClick={() => run.mutate({})}>Выгрузить данные клиники — в бот</button>
+      <button type="button" className="btn" disabled={run.isPending} onClick={() => run.mutate({})}>Выгрузить данные клиники — через бот</button>
     </section>
   )
 }

@@ -235,7 +235,7 @@ export function ExpensesTab({ me, doctorId, seesAll }: { me: Me; doctorId: numbe
 
 /**
  * «Приёмы за месяц» (до 2026-12-06 вкладка называлась «Отчёт» и путалась с «Отчётом за месяц»; адрес прежний —
- * #/cash/report): все приёмы с оплатой и долгами — таблицей; «Отправить в бот» — файл придёт в Telegram (как в
+ * #/cash/report): все приёмы с оплатой и долгами — таблицей; «Отправить через бот» — файл придёт в Telegram (как в
  * приложении), удобно переслать бухгалтеру.
  */
 export function ReportTab({ doctorId, doctors, onOpen, active }: {
@@ -262,7 +262,7 @@ export function ReportTab({ doctorId, doctors, onOpen, active }: {
     <>
       <HeadTools>
         <MonthPicker label="Месяц" value={month} max={todayIn().slice(0, 7)} onChange={setMonth} />
-        <button type="button" className="btn" disabled={send.isPending} onClick={() => send.mutate()}>Отправить в бот</button>
+        <button type="button" className="btn" disabled={send.isPending} onClick={() => send.mutate()}>Отправить через бот</button>
       </HeadTools>
       {sums.data && (
         <div className="card-block money-pair" aria-label="Итоги месяца">

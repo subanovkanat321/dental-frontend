@@ -262,7 +262,7 @@ test('выгрузка клиники: доступ поддержке не от
   const table = await screen.findByRole('table')
   await user.click(within(table).getAllByRole('row')[1]!.querySelectorAll('td')[4]!)
   const panel = await screen.findByRole('complementary', { name: 'Клиника на платформе' })
-  await user.click(within(panel).getByRole('button', { name: 'Выгрузить данные клиники — в бот' }))
+  await user.click(within(panel).getByRole('button', { name: 'Выгрузить данные клиники — через бот' }))
   expect(await within(panel).findByText('Клиника не открыла доступ поддержке')).toBeInTheDocument()
   await user.click(within(panel).getByRole('button', { name: 'Аварийная выгрузка — клиника узнает' }))
   expect(confirm).toHaveBeenCalledWith('Аварийная выгрузка: клиника получит сообщение. Выгрузить?')

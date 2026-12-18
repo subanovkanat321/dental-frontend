@@ -80,9 +80,9 @@ function MatchRow({ m, doctorId }: { m: Match; doctorId: number }) {
     // Вручную — не ждём ответа: WhatsApp открывается сразу (иначе браузер может не дать открыть окно)
     if (!itself) openLink(whatsappUrl(contactPhone(m.patient) ?? '', manualText()))
   }
-  const state = m.declined ? 'отказался' : done ? (done === 'TELEGRAM' ? '✓ отправили в бот'
+  const state = m.declined ? 'отказался' : done ? (done === 'TELEGRAM' ? '✓ отправили через бот'
     : done === 'WHATSAPP_AUTO' ? '✓ Отправлено в WhatsApp с номера клиники' : '✓ WhatsApp открыт')
-    : m.offeredAt ? `предложили ${timeOf(m.offeredAt)}${m.offeredVia === 'WHATSAPP' ? ' · WhatsApp' : ' · в бот'}` : null
+    : m.offeredAt ? `предложили ${timeOf(m.offeredAt)}${m.offeredVia === 'WHATSAPP' ? ' · WhatsApp' : ' · через бот'}` : null
   return (
     <li>
       <span className="fw-who">
@@ -95,7 +95,7 @@ function MatchRow({ m, doctorId }: { m: Match; doctorId: number }) {
         <span className="fw-actions">
           {m.patient.telegram && (
             <button type="button" className="btn small primary" disabled={offer.isPending}
-              aria-label={`Предложить в бот: ${m.patient.fullName}`} onClick={() => offer.mutate('TELEGRAM')}>В бот</button>
+              aria-label={`Предложить через бот: ${m.patient.fullName}`} onClick={() => offer.mutate('TELEGRAM')}>Через бот</button>
           )}
           {contactPhone(m.patient) && (
             <button type="button" className={m.patient.telegram ? 'btn small' : 'btn small primary'} disabled={offer.isPending || !settings.data}

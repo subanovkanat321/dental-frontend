@@ -48,7 +48,7 @@ export function HomeSignButton({ patientId, kind, doctorId, label, className = '
         <div className="home-sign" role="group" aria-label={`Отправить ${what} пациенту`}>
           <p className="hint small">Пациент откроет ссылку на телефоне и {kind === 'CONTRACT' ? 'подпишет договор пальцем' : 'заполнит анкету'}. Ссылка одноразовая, 7 дней.</p>
           <div className="actions">
-            <button type="button" className="btn primary" disabled={make.isPending} onClick={() => make.mutate(true)}>В бот пациенту</button>
+            <button type="button" className="btn primary" disabled={make.isPending} onClick={() => make.mutate(true)}>Пациенту через бот</button>
             <button type="button" className="btn" disabled={make.isPending} onClick={() => make.mutate(false)}>📋 Скопировать ссылку</button>
           </div>
           {done && <p className="tone-ok small" role="status">{noBot ? `Пациента нет в боте. ${done}` : done}</p>}

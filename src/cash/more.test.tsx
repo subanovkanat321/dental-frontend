@@ -157,7 +157,7 @@ test('«Приёмы за месяц» (бывший «Отчёт»): строк
   await choose(screen.getByLabelText('Статус'), 'Неявка')
   expect(screen.queryByRole('cell', { name: 'Бакыт М.' })).not.toBeInTheDocument()
   await choose(screen.getByLabelText('Статус'), '')
-  await user.click(screen.getByRole('button', { name: 'Отправить в бот' }))
+  await user.click(screen.getByRole('button', { name: 'Отправить через бот' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Приёмы за месяц отправлены в Telegram')
   expect(sent).toEqual({ month: todayIn().slice(0, 7) })
 })

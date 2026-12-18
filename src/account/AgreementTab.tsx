@@ -65,12 +65,12 @@ function AgreementView({ a }: { a: Agreement }) {
             <AgreementText body={a.accepted.filledText || fillAgreement(c.body ?? '', {})} />
             <p className="hint">Отпечаток текста: {(a.accepted.filledSha256 || c.sha256 || '').slice(0, 16)}…</p>
           </details>
-          <PdfActions onSend={() => sendPdf.mutate()} pending={sendPdf.isPending} label="Подписанный договор — PDF в бот" />
+          <PdfActions onSend={() => sendPdf.mutate()} pending={sendPdf.isPending} label="Подписанный договор — PDF через бот" />
           {sent && <p className="tone-ok" role="status">{sent}</p>}
           {sendPdf.error && <p className="error">{sendPdf.error.message}</p>}
         </section>
       ) : (
-        <SignForm a={a} pdf={<PdfActions onSend={() => sendPdf.mutate()} pending={sendPdf.isPending} label="PDF для подписи на бумаге — в бот" />}
+        <SignForm a={a} pdf={<PdfActions onSend={() => sendPdf.mutate()} pending={sendPdf.isPending} label="PDF для подписи на бумаге — через бот" />}
           sent={sent || sendPdf.error?.message || ''} />
       ))}
       <Scans scans={a.scans ?? []} />
@@ -194,7 +194,7 @@ function Scans({ scans }: { scans: Schemas['AgreementsScan'][] }) {
                 <td className="strong">{x.fileName}</td>
                 <td className="hint nowrap">{Math.max(1, Math.round(x.sizeBytes / 1024))} КБ · {x.createdAt ? shortDate(x.createdAt) : ''}</td>
                 <td className="r nowrap">
-                  <button type="button" className="btn small" disabled={send.isPending} onClick={() => send.mutate(x.id)}>В бот</button>{' '}
+                  <button type="button" className="btn small" disabled={send.isPending} onClick={() => send.mutate(x.id)}>Через бот</button>{' '}
                   <button type="button" className="btn small ghost" disabled={remove.isPending}
                     onClick={() => void ask(`Удалить скан «${x.fileName}»?`).then((ok) => ok && remove.mutate(x.id))}>Удалить</button>
                 </td>

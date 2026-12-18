@@ -113,7 +113,7 @@ test('ошибка файла — текст сервера; прайс — св
 test('не админ (видит всех врачей) — выгрузка есть, «Загрузить из Excel» нет', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}><DataTab me={{ ...me, admin: false }} seesAll /></QueryClientProvider>)
-  expect(await screen.findByRole('button', { name: 'Прислать архив в бот' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Прислать архив через бот' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Загрузить из Excel' })).not.toBeInTheDocument()
 })
 

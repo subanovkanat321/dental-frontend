@@ -8,8 +8,8 @@ export type TimelineKind = TimelineItem['kind']
 
 /** Как ушло сообщение — коротко, после «·». Неизвестный канал — без подписи. */
 const CHANNEL: Record<string, string> = {
-  BOT: 'в бот',
-  TELEGRAM: 'в бот',
+  BOT: 'через бот',
+  TELEGRAM: 'через бот',
   WHATSAPP: 'в WhatsApp',
   SMS: 'по SMS',
   MINI_APP: 'в Mini App',

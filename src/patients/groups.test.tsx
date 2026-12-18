@@ -223,13 +223,13 @@ test('«Сообщение»: подстановка, предпросмотр, 
   expect(text).toHaveValue('Здравствуйте, {имя}! Запишитесь на осмотр.{врач}')
   expect(await within(dialog).findByText(/Здравствуйте, Тест Бермет! Запишитесь/)).toBeInTheDocument()
   expect(within(dialog).getByText(/Так увидит Тест Бермет/)).toBeInTheDocument()
-  expect(dialog).toHaveTextContent('В бот: 1')
+  expect(dialog).toHaveTextContent('Через бот: 1')
   await user.click(within(dialog).getByRole('button', { name: 'Отправить' }))
 
   const progress = await screen.findByRole('dialog', { name: 'Сообщение группе' })
   expect(sent).toMatchObject({ group: { ready: 'LAPSED_6' }, text: 'Здравствуйте, {имя}! Запишитесь на осмотр.{врач}' })
-  expect(within(progress).getByLabelText('В бот')).toHaveTextContent('В бот и WhatsApp: отправлено 0 из 2')
-  expect(within(progress).getByLabelText('В бот')).toHaveTextContent('из них через WhatsApp с номера клиники: 1')
+  expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('Через бот и WhatsApp: отправлено 0 из 2')
+  expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('из них через WhatsApp с номера клиники: 1')
   expect(within(progress).getByText('Пропущено: 1')).toBeInTheDocument()
   const queue = within(progress).getByLabelText('WhatsApp по очереди')
   expect(queue).toHaveTextContent('Тест Бермет')
@@ -240,7 +240,7 @@ test('«Сообщение»: подстановка, предпросмотр, 
   await user.click(within(queue).getByRole('button', { name: '✓ Написали' }))
   expect(await within(progress).findByText('Всем написали ✓')).toBeInTheDocument()
   expect(within(progress).getByLabelText('WhatsApp по очереди')).toHaveTextContent('написали 1 из 1')
-  expect(within(progress).getByLabelText('В бот')).toHaveTextContent('отправлено 2 из 2')
+  expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('отправлено 2 из 2')
 })
 
 test('ошибка сервера под текстом — неизвестная подстановка', async () => {

@@ -57,7 +57,7 @@ export function GroupCall({ group, members, onClose }: {
         <>
           <ChoiceCards label="Как позвать" value={how} onChange={setHow} choices={[
             { value: 'tasks', icon: '📋', title: 'Задачи на обзвон', text: 'Задача каждому пациенту: позвонить и записать. Повторов не будет.' },
-            { value: 'message', icon: '💬', title: 'Сообщение', text: 'В бот — само, без бота — WhatsApp по очереди.' },
+            { value: 'message', icon: '💬', title: 'Сообщение', text: 'Через бот — само, без бота — WhatsApp по очереди.' },
           ]} />
           {how === 'tasks'
             ? <TasksForm group={group} members={members} onDone={setTasksDone} />
@@ -169,7 +169,7 @@ function MessageForm({ group, members, onSent }: { group: GroupRef; members: Mem
         {preview.error ? <p className="error">{preview.error.message}</p> : <p className="group-preview-text">{preview.data?.text ?? '…'}</p>}
       </div>
       <p className="calm-note">
-        В бот: <b className="num">{members.inBot}</b> — уйдёт само, с кнопкой «Записаться». Без бота: <b className="num">{noBot}</b> — WhatsApp по очереди.
+        Через бот: <b className="num">{members.inBot}</b> — уйдёт само, с кнопкой «Записаться». Без бота: <b className="num">{noBot}</b> — WhatsApp по очереди.
         {' '}Кто получал сообщение группы за последние 7 дней или отказался, — пропустим.
       </p>
       {send.error && <p className="error" role="alert">{send.error.fieldErrors.text ?? send.error.fieldErrors.group ?? send.error.message}</p>}
@@ -206,8 +206,8 @@ export function MessageProgress({ id }: { id: number }) {
     <div className="group-progress">
       <p className="hint group-call-sub">{m.name}</p>
       {m.bot > 0 && (
-        <section className="group-progress-block" aria-label="В бот">
-          <p><b>{m.whatsappAuto > 0 ? 'В бот и WhatsApp' : 'В бот'}: отправлено <span className="num">{m.sent}</span> из <span className="num">{m.bot}</span></b>
+        <section className="group-progress-block" aria-label="Через бот">
+          <p><b>{m.whatsappAuto > 0 ? 'Через бот и WhatsApp' : 'Через бот'}: отправлено <span className="num">{m.sent}</span> из <span className="num">{m.bot}</span></b>
             {m.running && <span className="hint"> · отправляем понемногу, окно можно закрыть</span>}</p>
           <div className="bot-tile-bar" role="progressbar" aria-valuemin={0} aria-valuemax={m.bot} aria-valuenow={done}>
             <span style={{ width: `${Math.round((done / m.bot) * 100)}%` }} /></div>
