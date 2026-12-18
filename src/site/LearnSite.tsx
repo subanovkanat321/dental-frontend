@@ -39,7 +39,9 @@ export function LearnSite() {
   }, [code])
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title = topic ? topic.title[lang] : UI.topics[lang]
+    // Заголовок вкладки и поисковика: «Имплант» и «Все темы» одни ничего не говорили (страницы уроков — в sitemap)
+    const section = lang === 'ky' ? 'Тиш дарылоо тууралуу кыскача' : 'Коротко о лечении зубов'
+    document.title = topic ? `${topic.title[lang]} — ${section.toLowerCase()} | Tish` : `${section} | Tish`
   }, [lang, topic])
 
   if (!topic) {
