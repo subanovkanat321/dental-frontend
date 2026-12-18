@@ -17,33 +17,55 @@ type Me = Schemas['BookingViewsMe']
 type Settings = Schemas['SettingsControllerSettings']
 type Lang = 'ru' | 'ky'
 
-/**
- * Стандартный текст в виде шаблона — с него начинается редактор. Совпадает с ним — сохраняем пусто
- * (null), и бот шлёт свой стандартный текст из messages.properties (с «Нажмите кнопку ниже…»).
- */
-const STANDARD_RU = 'Здравствуйте, {имя}! 👋 Напоминаем: {когда} приём у стоматолога 🦷'
+/** Первая строка стандартного напоминания — reminder.text бэкенда (messages*.properties), «Нажмите кнопку ниже…» — {кнопки}. */
+const STANDARD_TEXT: Record<Lang, string> = {
+  ru: 'Здравствуйте, {имя}! 👋 Напоминаем: {когда} приём у стоматолога 🦷 {кнопки}',
+  ky: 'Саламатсызбы, {имя}! 👋 Эскертебиз: {когда} тиш дарыгеринин кабыл алуусу 🦷 {кнопки}',
+}
 
-const STANDARD_KY = 'Саламатсызбы, {имя}! 👋 Эскертебиз: {когда} тиш дарыгеринин кабыл алуусу 🦷'
-
-/** Стандартное напоминание бота целиком — reminder.text бэкенда (messages*.properties). */
-const STANDARD_BOT: Record<Lang, string> = {
-  ru: `${STANDARD_RU} Нажмите кнопку ниже: «Приду» или «Нужно перенести».`,
-  ky: `${STANDARD_KY} Төмөндөгү баскычты басыңыз: «Келем» же «Жылдыруу керек».`,
+/** {кнопки} в боте — reminder.buttons бэкенда: кнопки под сообщением. В WhatsApp — пусто (там «Ответьте 1 — приду…»). */
+const BUTTONS_HINT: Record<Lang, string> = {
+  ru: 'Нажмите кнопку ниже: «Приду» или «Нужно перенести».',
+  ky: 'Төмөндөгү баскычты басыңыз: «Келем» же «Жылдыруу керек».',
 }
 
 const BUTTONS: Record<Lang, [string, string]> = { ru: ['👍 Приду', '🔄 Нужно перенести'], ky: ['👍 Келем', '🔄 Жылдыруу керек'] }
 
 const ADDRESS: Record<Lang, string> = { ru: '📍 Адрес: ', ky: '📍 Дарек: ' }
 
+/**
+ * Полное стандартное напоминание бота, записанное переменными (2026-12-18, владелец: «дайте полное сообщение — чуть
+ * поправят, а не дописывать»): с него начинается редактор. Бот собирает стандартный так (PatientReminders.reminderText):
+ * reminder.text, строка «📍 Адрес», подпись клиники (ClinicLinks.signature). Подпись — {клиника}, только если она и есть
+ * название клиники; иначе (подписи нет или у клиники №1 своя CLINIC_SIGNATURE) строку не пишем — бот допишет подпись сам,
+ * раз в тексте нет {клиника}. Без адреса строка «📍 Адрес: {адрес}» пропадает целиком (ReminderTemplate.apply).
+ * Совпадает с ним — сохраняем пусто (null): бот шлёт свой стандартный (с памяткой первого визита и строкой для
+ * представителя ребёнка), а смена адреса и подписи в «О клинике» сразу видна в тексте.
+ */
+function standardTemplate(lang: Lang, s: ReminderSettings): string {
+  const signature = s.clinicSignature?.trim()
+  const named = Boolean(signature) && signature === s.clinicName?.trim()
+  return [STANDARD_TEXT[lang], `${ADDRESS[lang]}{адрес}`, ...(named ? ['{клиника}'] : [])].join('\n')
+}
+
+/** Для сравнения со стандартным: без лишних пробелов по краям строк и пустых строк. */
+function normalize(text: string): string {
+  return text.replace(/\r\n/g, '\n').split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n')
+}
+
 const NAMES = VARIABLES.map(([name]) => name)
 
 /** Вымышленный пациент предпросмотра: завтра в 10:00. */
 const SAMPLE = { name: 'Айгуль', service: 'Осмотр и консультация', when: { ru: 'завтра в 10:00', ky: 'эртең саат 10:00' } }
 
-/** Свой шаблон из поля: пусто или стандартный — null (стандартный текст). */
-function own(lang: Lang, text: string): string | null {
+/**
+ * Свой шаблон из поля: пусто или полный стандартный — null (стандартный текст). Кыргызский стандартный при своём русском
+ * сохраняем как есть: иначе (null) кыргызоязычным ушёл бы русский текст клиники, а в поле — кыргызский.
+ */
+function own(lang: Lang, text: string, standard: string, ownRu: string | null = null): string | null {
   const t = text.trim()
-  return !t || (lang === 'ru' && t === STANDARD_RU) ? null : t
+  if (!t) return null
+  return normalize(t) === normalize(standard) && (lang === 'ru' || ownRu == null) ? null : t
 }
 
 /**
@@ -53,15 +75,17 @@ function own(lang: Lang, text: string): string | null {
  */
 function botPreview(lang: Lang, ru: string | null, ky: string | null, s: ReminderSettings, doctor: string): string {
   const useKy = lang === 'ky' && ky != null
-  const template = useKy ? ky : ru
-  const textLang: Lang = template != null && !useKy ? 'ru' : lang
+  const own = useKy ? ky : ru
+  const textLang: Lang = own != null && !useKy ? 'ru' : lang
+  // Стандартный — тот же полный шаблон, что в поле: адрес и подпись в нём уже есть, второй раз не дописываются
+  const template = own ?? standardTemplate(lang, s)
   const values: Partial<Record<Variable, string | null | undefined>> = {
     имя: SAMPLE.name, когда: SAMPLE.when[textLang], врач: doctor, услуга: SAMPLE.service,
-    клиника: s.clinicName, адрес: s.clinicAddress, телефон: s.clinicPhone, бот: '',
+    клиника: s.clinicName, адрес: s.clinicAddress, телефон: s.clinicPhone, кнопки: BUTTONS_HINT[textLang], бот: '',
   }
-  let text = applyTemplate(template ?? STANDARD_BOT[lang], values)
-  if (s.clinicAddress && (template == null || !usesVariable(template, 'адрес'))) text += `\n${ADDRESS[textLang]}${s.clinicAddress}`
-  if (s.clinicSignature && (template == null || !usesVariable(template, 'клиника'))) text += `\n${s.clinicSignature}`
+  let text = applyTemplate(template, values)
+  if (s.clinicAddress && !usesVariable(template, 'адрес')) text += `\n${ADDRESS[textLang]}${s.clinicAddress}`
+  if (s.clinicSignature && !usesVariable(template, 'клиника')) text += `\n${s.clinicSignature}`
   return text
 }
 
@@ -85,12 +109,15 @@ export function ReminderTextPage({ me, onBack }: { me: Me; onBack: () => void })
 function Editor({ me, settings }: { me: Me; settings: Settings }) {
   const client = useQueryClient()
   const [lang, setLang] = useState<Lang>('ru')
+  const standard: Record<Lang, string> = { ru: standardTemplate('ru', settings), ky: standardTemplate('ky', settings) }
+  // Поле сразу с полным стандартным текстом. Кыргызский пустой, если у клиники свой русский без кыргызского: так
+  // кыргызоязычным и уходит её русский текст
   const [texts, setTexts] = useState<Record<Lang, string>>({
-    ru: settings.reminderTemplate ?? STANDARD_RU,
-    ky: settings.reminderTemplateKy ?? '',
+    ru: settings.reminderTemplate ?? standard.ru,
+    ky: settings.reminderTemplateKy ?? (settings.reminderTemplate ? '' : standard.ky),
   })
-  const ru = own('ru', texts.ru)
-  const ky = own('ky', texts.ky)
+  const ru = own('ru', texts.ru, standard.ru)
+  const ky = own('ky', texts.ky, standard.ky, ru)
   const { dirty, commit } = useDirty({ ru, ky })
   const save = useMutation<Schemas['ClinicServiceReminderTemplates'], ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/clinic/reminder-template', { body: { reminderTemplate: ru ?? undefined, reminderTemplateKy: ky ?? undefined } })),
@@ -117,7 +144,7 @@ function Editor({ me, settings }: { me: Me; settings: Settings }) {
     { ...preview, reminderTemplate: ru ?? undefined }, doctor)
   const values: Record<string, string | null | undefined> = {
     имя: SAMPLE.name, когда: SAMPLE.when[lang], врач: doctor, услуга: SAMPLE.service,
-    клиника: preview.clinicName, адрес: preview.clinicAddress, телефон: preview.clinicPhone, бот: 't.me/…',
+    клиника: preview.clinicName, адрес: preview.clinicAddress, телефон: preview.clinicPhone, кнопки: BUTTONS_HINT[lang], бот: 't.me/…',
   }
 
   return (
@@ -125,15 +152,17 @@ function Editor({ me, settings }: { me: Me; settings: Settings }) {
       <section className="card-block">
         <p className="hint">
           Пациент получает его накануне приёма от бота клиники (когда — «Настройки → Главное → Напоминания пациентам») и по кнопке
-          «Напомнить» в карточке приёма — в Telegram или WhatsApp. Кнопки «Приду» и «Нужно перенести», адрес и телефон Tish добавит сам.
+          «Напомнить» в карточке приёма — в Telegram или WhatsApp. В поле — полный текст, который уходит сейчас: поправьте, что
+          нужно. Кнопки «Приду» и «Нужно перенести» бот покажет под сообщением; {'{кнопки}'} — подсказка про них, в WhatsApp
+          вместо неё строка «Ответьте 1 — приду, 2 — перенести» и телефон.
         </p>
         <div className="segments" role="group" aria-label="Язык текста">
           <button type="button" aria-pressed={lang === 'ru'} onClick={() => setLang('ru')}>Русский</button>
           <button type="button" aria-pressed={lang === 'ky'} onClick={() => setLang('ky')}>Кыргызский</button>
         </div>
         <TemplateEditor key={lang} label={lang === 'ru' ? 'Текст по-русски' : 'Текст по-кыргызски'} value={text} onChange={change}
-          standard={lang === 'ru' ? STANDARD_RU : STANDARD_KY} resetTo={lang === 'ru' ? STANDARD_RU : ''}
-          placeholder={lang === 'ky' ? (ru ? 'Пусто — уйдёт русский текст клиники' : STANDARD_KY) : STANDARD_RU}
+          standard={standard[lang]}
+          placeholder={lang === 'ky' && ru ? 'Пусто — уйдёт русский текст клиники' : standard[lang]}
           variables={VARIABLES} sample={values}
           required={[{ name: 'когда', warning: 'Нет «＋ когда» — пациент не узнает, когда приём.' }]}
           preview={(

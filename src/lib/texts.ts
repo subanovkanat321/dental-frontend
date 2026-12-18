@@ -311,6 +311,8 @@ export function reminderText(a: ReminderAppointment, settings?: ReminderSettings
   const filled = applyTemplate(template, {
     имя: greet, когда: whenAt(a.startAt, now), врач: doctor, услуга: a.serviceName,
     клиника: settings?.clinicName, адрес: settings?.clinicAddress, телефон: settings?.clinicPhone, бот: botUrl,
+    // {кнопки} — подсказка про кнопки бота; в WhatsApp кнопок нет, вместо неё строка «Ответьте 1 — приду…» ниже
+    кнопки: '',
   })
   const body = guardian ? `👶 Запись ребёнка ${a.patient.fullName}\n${filled}` : filled
   const lines = [body, REPLY_LINE]
