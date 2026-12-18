@@ -4,7 +4,6 @@ import { api, unwrap, type Schemas } from '../../api/client'
 import { addDays, dateOf, todayIn } from '../../lib/time'
 import { topicForService, topicInfo } from '../../learn/catalog'
 import { dateYear, type Lang, type T } from '../i18n'
-import { BrushEntry } from './BrushEntry'
 import { CareEntry } from './CareEntry'
 import { hasTeeth, mouthsOf } from './mouths'
 import { PlanProgress } from './PlanProgress'
@@ -17,7 +16,6 @@ type Smile = Schemas['MySmileView']
 
 export type ForYouActions = {
   teeth: () => void
-  brush: () => void
   openPlan: (id: number) => void
   bookNext: (plan: Plan) => void
   /** Записаться на профосмотр — в клинику осмотра (другую сначала выбираем) */
@@ -68,7 +66,6 @@ export function ForYou({ t, lang, actions }: { t: T; lang: Lang; actions: ForYou
         </div>
       ))}
       {topic && <CareEntry icon={topic.emoji} title={t('fyLearn', { topic: topic.title[lang] })} hint={t('fyLearnHint')} onClick={() => actions.learn(topic.slug)} />}
-      <BrushEntry t={t} onClick={actions.brush} />
       {teeth && <CareEntry icon="🦷" title={t('teethOpen')} hint={t('teethOpenHint')} onClick={actions.teeth} />}
     </section>
   )

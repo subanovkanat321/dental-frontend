@@ -57,22 +57,24 @@ test('главная: «Для вас» — прогресс плана, осм�
   const block = await screen.findByRole('region', { name: 'Для вас' })
   expect(await within(block).findByText('Пройдено 1 из 2')).toBeInTheDocument()
   expect(within(block).getByText('🦷 Айсулуу Тестова: пора на профосмотр')).toBeInTheDocument()
-  expect(within(block).getByRole('button', { name: /Чистка зубов — 2 минуты/ })).toBeInTheDocument()
+  // Чистка зубов — отдельная карточка на главной (BrushHome), не в «Для вас»
+  expect(within(block).queryByRole('button', { name: /Чистка зубов/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Чистка зубов' })).toBeInTheDocument()
   expect(within(block).getByRole('button', { name: /Мои зубы/ })).toBeInTheDocument()
 
   await user.click(within(block).getByRole('button', { name: /После лечения: Пульпит и лечение каналов/ }))
   expect(openLink).toHaveBeenCalledWith(`${window.location.origin}/learn/canals?c=abc123`)
 
-  await user.click(within(block).getByRole('button', { name: /Чистка зубов/ }))
+  await user.click(within(screen.getByRole('region', { name: 'Чистка зубов' })).getByRole('button', { name: 'Начать' }))
   expect(await screen.findByRole('heading', { name: 'Чистка зубов' })).toBeInTheDocument()
 })
 
-test('визитов и плана нет — в «Для вас» только таймер', async () => {
+test('визитов и плана нет — «Для вас» пустой, чистка зубов — карточкой на главной', async () => {
   fakeTelegram()
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
   renderApp()
   const block = await screen.findByRole('region', { name: 'Для вас' })
-  expect(within(block).getByRole('button', { name: /Чистка зубов/ })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Чистка зубов' })).toBeInTheDocument()
   expect(within(block).queryByRole('button', { name: /Мои зубы/ })).not.toBeInTheDocument()
   expect(within(block).queryByText(/профосмотр/)).not.toBeInTheDocument()
 })

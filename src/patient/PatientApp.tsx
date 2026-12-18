@@ -332,6 +332,7 @@ function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
       move: (id) => ctx.go({ name: 'reschedule', id }),
       all: () => ctx.go({ name: 'booking' }),
       book: () => ctx.go({ name: 'book', back: { name: 'home' } }),
+      brush: () => ctx.go({ name: 'brush', back: { name: 'home' } }),
       doctors: () => ctx.go({ name: 'doctors' }),
       clinic: () => ctx.go({ name: 'clinic' }),
       cancelled: (id) => {
@@ -367,7 +368,6 @@ function ForYouView({ ctx }: { ctx: Ctx }) {
     <>
       <ForYou t={t} lang={lang} actions={{
         teeth: () => ctx.go({ name: 'teeth', back: ctx.screen }),
-        brush: () => ctx.go({ name: 'brush', back: ctx.screen }),
         openPlan: (id) => ctx.go({ name: 'plan', back: ctx.screen, id }),
         bookNext: (plan) => next.mutate(plan),
         bookCheckup: (c) => checkup.mutate(c),

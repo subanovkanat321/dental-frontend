@@ -66,3 +66,13 @@
 .care-for-you > h2 { margin: 6px 0 0; }
 .care-due { gap: 6px; }
 .care-due .btn { justify-self: start; min-height: 44px; }
+
+/* «Чистка зубов» на главной: карточка с серией, точками недели и «Начать» */
+.brush-home { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--separator); border-radius: 16px;
+  background: var(--card, #fff); }
+.brush-home-text { display: grid; gap: 4px; min-width: 0; }
+.brush-home-text strong { font-size: 1rem; }
+.brush-home-week { display: flex; gap: 5px; margin-top: 2px; }
+.brush-home-week i { width: 10px; height: 10px; border-radius: 50%; background: var(--sunken, #E6ECEE); }
+.brush-home-week i.on { background: var(--accent, #0E7C86); }
+.brush-home .btn { flex: none; }

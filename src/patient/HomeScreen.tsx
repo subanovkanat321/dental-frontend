@@ -8,6 +8,7 @@ import { doctorAbout } from '../lib/doctorAbout'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { initials, serviceEmoji, whenAt, type Lang, type T } from './i18n'
 import { BookingLinks } from './BookingLinks'
+import { BrushHome } from './care/BrushHome'
 
 type Me = Schemas['BookingViewsMe']
 type Booking = Schemas['BookingViewsBooking']
@@ -19,6 +20,8 @@ export type HomeActions = {
   /** «Мои записи» — список */
   all: () => void
   book: () => void
+  /** «Чистка зубов» — таймер (BrushScreen) */
+  brush?: () => void
   doctors: () => void
   clinic: () => void
   /** Запись отменили — свежий me и подтверждение */
@@ -63,6 +66,7 @@ export function HomeScreen({ t, lang, me, bookings, top, bottom, actions }: {
                 <button type="button" className="btn primary" onClick={actions.book}>{t('qBook')}</button>
               </section>
             )}
+          {actions.brush && <BrushHome t={t} onClick={actions.brush} />}
           <nav className="quick-actions" aria-label={t('quick')}>
             {quick.map(([icon, label, go, hint]) => (
               <button key={label} type="button" className="quick-action" onClick={go} title={hint}>
