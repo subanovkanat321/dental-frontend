@@ -12,6 +12,9 @@ import { openClinic } from '../lib/route'
 import { channelLink } from '../lib/channels'
 import { QrBlock } from './BookingLinks'
 import { ClinicAwardsEditor } from './ClinicAwardsEditor'
+import { Chapter } from './Chapters'
+import { revealChapterOf, useChapters } from './chaptersContext'
+import { plural } from '../lib/plural'
 import './clinicSite.css'
 
 type Profile = Schemas['ClinicProfile']
@@ -45,14 +48,27 @@ export function ClinicSiteSettings({ canEdit, page, code }: { canEdit: boolean; 
     slogan: std.ru.slogan, about: std.ru.about || autoAbout(d, 'ru'), faq: std.ru.faq,
     slogans: std.ru.slogans ?? [], abouts: std.ru.abouts ?? [],
   } : null
+  // Сводки в заголовках глав — из тех же запросов, что и сами блоки (кэш общий)
+  const photos = useQuery({ queryKey: ['clinic-photos'], queryFn: () => unwrap(api.GET('/api/clinic/photos')) })
+  const awards = useQuery({ queryKey: ['clinic-awards'], queryFn: () => unwrap(api.GET('/api/clinic/awards')) })
+  const logo = Boolean(useMe().data?.clinic?.logoUrl)
+  const percent = d ? sitePercent(siteSteps(d)) : null
+  const nPhotos = photos.data?.length ?? 0
+  const nAwards = awards.data?.length ?? 0
+  const mySite = code ? <MySite code={code} /> : null
   return (
     <>
-      {profile.isPending || (code && site.isPending) ? <Loading /> : profile.error ? <p className="error">{profile.error.message}</p>
+      {profile.isPending || (code && site.isPending) ? <Chapter id="site"><Loading /></Chapter> : profile.error ? <Chapter id="site"><p className="error">{profile.error.message}</p></Chapter>
         // Профиль или стандартные тексты сменились (сохранили «Только детская») — форма заново, с новыми стандартными текстами
-        : <ProfileForm key={`${profile.data.audience ?? 'MIXED'}:${standard?.slogan ?? ''}`} saved={profile.data} standard={standard} canEdit={canEdit} page={page} />}
-      <ClinicLogo canEdit={canEdit} />
-      <ClinicPhotos canEdit={canEdit} />
-      <ClinicAwardsEditor canEdit={canEdit} doctors={d?.doctors ?? []} />
+        : <ProfileForm key={`${profile.data.audience ?? 'MIXED'}:${standard?.slogan ?? ''}`} saved={profile.data} standard={standard} canEdit={canEdit} page={page}
+            mySite={mySite} percent={percent} />}
+      <Chapter id="photos" summary={photos.isSuccess && `${nPhotos ? `${nPhotos} фото` : 'нет фото'} · ${logo ? 'логотип есть' : 'без логотипа'}`}>
+        <ClinicLogo canEdit={canEdit} />
+        <ClinicPhotos canEdit={canEdit} />
+      </Chapter>
+      <Chapter id="awards" single summary={awards.isSuccess && (nAwards ? `${nAwards} ${plural(nAwards, 'документ', 'документа', 'документов')}` : 'не заполнено')}>
+        <ClinicAwardsEditor canEdit={canEdit} doctors={d?.doctors ?? []} />
+      </Chapter>
     </>
   )
 }
@@ -62,7 +78,7 @@ function Group({ id: anchor, title, hint, children }: { id?: string; title: stri
   return (
     <section id={anchor} className="card-block about-card" aria-labelledby={id}>
       <header className="about-card-head">
-        <h2 id={id}>{title}</h2>
+        <h3 id={id}>{title}</h3>
         <p className="hint">{hint}</p>
       </header>
       {children}
@@ -178,8 +194,15 @@ function SiteColorPicker({ value, onChange }: { value: SiteColor; onChange: (c: 
   )
 }
 
-function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; standard: Standard | null; canEdit: boolean; page: string | null }) {
+function ProfileForm({ saved, standard, canEdit, page, mySite, percent }: {
+  saved: Profile; standard: Standard | null; canEdit: boolean; page: string | null
+  /** «Мой сайт» — сверху главы «Сайт клиники» */
+  mySite: ReactNode
+  /** «Сайт заполнен на N%» — в заголовок главы */
+  percent: number | null
+}) {
   const client = useQueryClient()
+  const chapters = useChapters()
   // Своё не написано (null) и не убрано нарочно — в поле стандартный текст, его можно поправить (V294 бэкенда)
   const sloganStd = Boolean(standard) && !saved.slogan && !saved.sloganHidden
   const aboutStd = Boolean(standard?.about) && !saved.about
@@ -214,6 +237,8 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
         ownBookingUrl: f.ownBookingUrl.trim(),
       },
     })),
+    // Ошибка в свёрнутой главе — раскрыть её, чтобы было видно поле
+    onError: (e) => chapters.reveal(e.fieldErrors.faq ? 'faq' : 'site'),
     onSuccess: (p) => {
       commit()
       client.setQueryData(['clinic-profile'], p)
@@ -239,6 +264,8 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
   }
   return (
     <form className="about-page clinic-site-form" aria-label="Страница клиники для пациентов" onSubmit={submit}>
+      <Chapter id="site" summary={percent != null && `заполнен на ${percent}%`} tone={percent === 100 ? 'done' : undefined}>
+      {mySite}
       <fieldset className="about-cards" disabled={!canEdit}>
         <Group title="Страница клиники — как свой сайт" hint={<>Первый экран и «О клинике» на странице для пациентов{page && <> — <a href={page} target="_blank" rel="noopener noreferrer">открыть страницу ›</a></>}.</>}>
           <AudiencePicker value={f.audience} onChange={(audience) => set({ audience })} color={f.siteColor}
@@ -301,6 +328,24 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
           </div>
         </Group>
 
+        {/* Клиника со своей CRM и онлайн-записью на своём сайте (V439): в каталоге Tish — «Записаться» туда */}
+        <Group title="Запись на вашем сайте" hint="Только если у клиники своя программа и онлайн-запись на своём сайте. Обычно поле пустое — пациенты записываются в Tish.">
+          <div className="about-row">
+            <label className="field"><span>Ссылка на запись</span>
+              <input id="cs-field-ownBookingUrl" type="url" inputMode="url" value={f.ownBookingUrl} maxLength={300} placeholder="https://ваша-клиника.kg/zapis"
+                onChange={(e) => set({ ownBookingUrl: e.target.value })} /></label>
+            {f.ownBookingUrl.trim()
+              ? <p className="hint">«Записаться» в каталоге Tish, на вашей странице и у врачей откроет ваш сайт. Запись в Tish и бот для пациентов
+                  скроются. В ссылку добавим метку utm_source=tish.kg — в вашей аналитике будет видно пациентов от Tish.</p>
+              : <p className="hint">Пусто — пациенты записываются в Tish: на странице клиники, в каталоге и в Telegram.</p>}
+            {errors.ownBookingUrl && <p className="error">{errors.ownBookingUrl}</p>}
+          </div>
+        </Group>
+      </fieldset>
+      </Chapter>
+
+      <Chapter id="faq" single summary={f.faqStd ? `${f.faq.length} стандартных` : f.faq.length ? `${f.faq.length} ${plural(f.faq.length, 'вопрос', 'вопроса', 'вопросов')}` : 'нет вопросов'}>
+      <fieldset className="about-cards" disabled={!canEdit}>
         <Group id="cs-field-faq" title="Частые вопросы" hint={`До ${MAX_FAQ} вопросов с ответами — внизу страницы клиники и в поиске Google.`}>
           {standard && <StdNote std={f.faqStd} can={canEdit} text="Стандартные вопросы — можно изменить, убрать или добавить свои. После сохранения правок список станет вашим"
             reset="Вернуть стандартные вопросы" onReset={() => set({ faq: standard.faq, faqStd: true })}>
@@ -325,21 +370,8 @@ function ProfileForm({ saved, standard, canEdit, page }: { saved: Profile; stand
           )}
           {errors.faq && <p className="error">{errors.faq}</p>}
         </Group>
-
-        {/* Клиника со своей CRM и онлайн-записью на своём сайте (V439): в каталоге Tish — «Записаться» туда */}
-        <Group title="Запись на вашем сайте" hint="Только если у клиники своя программа и онлайн-запись на своём сайте. Обычно поле пустое — пациенты записываются в Tish.">
-          <div className="about-row">
-            <label className="field"><span>Ссылка на запись</span>
-              <input id="cs-field-ownBookingUrl" type="url" inputMode="url" value={f.ownBookingUrl} maxLength={300} placeholder="https://ваша-клиника.kg/zapis"
-                onChange={(e) => set({ ownBookingUrl: e.target.value })} /></label>
-            {f.ownBookingUrl.trim()
-              ? <p className="hint">«Записаться» в каталоге Tish, на вашей странице и у врачей откроет ваш сайт. Запись в Tish и бот для пациентов
-                  скроются. В ссылку добавим метку utm_source=tish.kg — в вашей аналитике будет видно пациентов от Tish.</p>
-              : <p className="hint">Пусто — пациенты записываются в Tish: на странице клиники, в каталоге и в Telegram.</p>}
-            {errors.ownBookingUrl && <p className="error">{errors.ownBookingUrl}</p>}
-          </div>
-        </Group>
       </fieldset>
+      </Chapter>
       {canEdit && <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Страница клиники сохранена" label="Сохранить страницу"
         error={save.error && (Object.values(errors)[0] ?? save.error.message)} />}
     </form>
@@ -493,9 +525,51 @@ type Step = { title: string; done: boolean; go: () => void; count?: string; soft
 /** Перейти к полю на этой странице: прокрутить и поставить курсор. */
 function focusField(id: string) {
   const el = document.getElementById(id)
+  // Поле в свёрнутой главе — сначала раскрыть её
+  revealChapterOf(el)
   el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   const target = el?.matches('input, textarea') ? el : el?.querySelector<HTMLElement>('input, textarea, button')
   target?.focus({ preventScroll: true })
+}
+
+/** Пункты «Сайт заполнен на N%» — по тому, что видят пациенты (GET /web/clinic); их же процент — в заголовке главы «Сайт клиники». */
+function siteSteps(d: Schemas['ClinicPageControllerPage']): Step[] {
+  const steps: Step[] = []
+  const p = d.profile
+  const photos = d.photos?.length ?? 0
+  const doctors = d.doctors.length
+  const withPhoto = d.doctors.filter((x) => x.photoUrl).length
+  const withSpecialty = d.doctors.filter((x) => x.specialty).length
+  const noPrice = d.services.filter((x) => x.priceSom == null).length
+  const std = d.defaults
+  const about = Boolean(p?.about) || Boolean(std?.about && siteAbout(d, 'ru'))
+  steps.push(
+    { title: 'Слоган', done: Boolean(p?.slogan), go: () => focusField('cs-field-slogan'),
+      soft: std?.slogan ? 'Напишите свой слоган (сейчас стандартный)' : undefined },
+    { title: 'Текст «О клинике»', done: about, go: () => focusField('cs-field-about'),
+      soft: std?.about && about ? 'Расскажите о клинике своими словами (сейчас стандартный текст)' : undefined },
+    { title: 'Что есть в клинике', done: Boolean(p?.amenities.length), go: () => focusField('cs-field-amenities') },
+    { title: 'Фото клиники', count: `${photos} из 8`, done: photos >= 3, go: () => focusField('cs-field-photos') },
+    { title: 'Частые вопросы', count: `${p?.faq.length ?? 0}`, done: (p?.faq.length ?? 0) >= 3, go: () => focusField('cs-field-faq'),
+      soft: std?.faq ? 'Добавьте свои вопросы — о ценах, рассрочке, детях (сейчас стандартные)' : undefined },
+    { title: 'Работаем с года', done: Boolean(p?.foundedYear), go: () => focusField('cs-field-foundedYear') },
+    { title: 'Ориентир «Как нас найти»', done: Boolean(p?.landmark), go: () => focusField('cs-field-landmark') },
+    { title: 'Точка на карте', done: d.lat != null, go: () => focusField('about-mapPoint') },
+  )
+  if (doctors) {
+    steps.push(
+      { title: 'Фото врачей', count: `${withPhoto} из ${doctors}`, done: withPhoto === doctors, go: () => openClinic('staff') },
+      { title: 'Профиль врачей на сайте', count: `${withSpecialty} из ${doctors}`, done: withSpecialty === doctors, go: () => openClinic('staff') },
+    )
+  }
+  if (d.services.length) {
+    steps.push({ title: noPrice ? `Цены у ${noPrice} ${noPrice === 1 ? 'услуги' : 'услуг'}` : 'Цены у услуг', done: noPrice === 0, go: () => openClinic('services') })
+  }
+  return steps
+}
+
+function sitePercent(steps: Step[]): number {
+  return steps.length ? Math.round((steps.filter((x) => x.done).length / steps.length) * 100) : 0
 }
 
 /**
@@ -521,47 +595,14 @@ export function MySite({ code }: { code: string }) {
     }
   }
   const d = site.data
-  const steps: Step[] = []
-  if (d) {
-    const p = d.profile
-    const photos = d.photos?.length ?? 0
-    const doctors = d.doctors.length
-    const withPhoto = d.doctors.filter((x) => x.photoUrl).length
-    const withSpecialty = d.doctors.filter((x) => x.specialty).length
-    const noPrice = d.services.filter((x) => x.priceSom == null).length
-    const std = d.defaults
-    const about = Boolean(p?.about) || Boolean(std?.about && siteAbout(d, 'ru'))
-    steps.push(
-      { title: 'Слоган', done: Boolean(p?.slogan), go: () => focusField('cs-field-slogan'),
-        soft: std?.slogan ? 'Напишите свой слоган (сейчас стандартный)' : undefined },
-      { title: 'Текст «О клинике»', done: about, go: () => focusField('cs-field-about'),
-        soft: std?.about && about ? 'Расскажите о клинике своими словами (сейчас стандартный текст)' : undefined },
-      { title: 'Что есть в клинике', done: Boolean(p?.amenities.length), go: () => focusField('cs-field-amenities') },
-      { title: 'Фото клиники', count: `${photos} из 8`, done: photos >= 3, go: () => focusField('cs-field-photos') },
-      { title: 'Частые вопросы', count: `${p?.faq.length ?? 0}`, done: (p?.faq.length ?? 0) >= 3, go: () => focusField('cs-field-faq'),
-        soft: std?.faq ? 'Добавьте свои вопросы — о ценах, рассрочке, детях (сейчас стандартные)' : undefined },
-      { title: 'Работаем с года', done: Boolean(p?.foundedYear), go: () => focusField('cs-field-foundedYear') },
-      { title: 'Ориентир «Как нас найти»', done: Boolean(p?.landmark), go: () => focusField('cs-field-landmark') },
-      { title: 'Точка на карте', done: d.lat != null, go: () => focusField('about-mapPoint') },
-    )
-    if (doctors) {
-      steps.push(
-        { title: 'Фото врачей', count: `${withPhoto} из ${doctors}`, done: withPhoto === doctors, go: () => openClinic('staff') },
-        { title: 'Профиль врачей на сайте', count: `${withSpecialty} из ${doctors}`, done: withSpecialty === doctors, go: () => openClinic('staff') },
-      )
-    }
-    if (d.services.length) {
-      steps.push({ title: noPrice ? `Цены у ${noPrice} ${noPrice === 1 ? 'услуги' : 'услуг'}` : 'Цены у услуг', done: noPrice === 0, go: () => openClinic('services') })
-    }
-  }
-  const done = steps.filter((x) => x.done).length
-  const percent = steps.length ? Math.round((done / steps.length) * 100) : 0
+  const steps = d ? siteSteps(d) : []
+  const percent = sitePercent(steps)
   const todo = steps.filter((x) => !x.done)
   const better = steps.filter((x) => x.done && x.soft)
   return (
     <section id="my-site" className="card-block about-card my-site" aria-labelledby="my-site-title">
       <header className="about-card-head">
-        <h2 id="my-site-title">Мой сайт</h2>
+        <h3 id="my-site-title">Мой сайт</h3>
         <p className="hint">Страница клиники в Tish — ваш сайт: пациенты смотрят врачей, цены, фото и записываются онлайн. Дайте ссылку в Instagram,
           2ГИС и WhatsApp, QR — на ресепшн.</p>
       </header>

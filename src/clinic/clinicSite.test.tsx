@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { me, renderApp } from '../test/fixtures'
+import { me, openChapter, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 
 const clinic: Schemas['ClinicView'] = {
@@ -39,6 +39,8 @@ test('руководитель: галочки «Что есть в клиник
   )
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Сайт клиники')
+  await openChapter('Частые вопросы')
   const form = await screen.findByRole('form', { name: 'Страница клиники для пациентов' })
   await user.click(within(form).getByRole('checkbox', { name: /Свой рентген/ }))
   await user.click(within(form).getByRole('checkbox', { name: /Лечение под наркозом/ }))
@@ -69,6 +71,7 @@ test('фото клиники: подсказка «без пациентов»,
   )
   const user = userEvent.setup()
   const app = renderApp()
+  await openChapter('Логотип и фото')
   expect(await screen.findByText(/Только помещения: без пациентов и их лиц/)).toBeInTheDocument()
   expect(await screen.findByRole('img', { name: 'Холл' })).toHaveAttribute('src', '/web/clinic-photos/1')
   await user.click(screen.getByRole('button', { name: 'Фото 1 позже' }))
@@ -80,6 +83,7 @@ test('фото клиники: подсказка «без пациентов»,
 
   server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined })))
   renderApp()
+  await openChapter('Логотип и фото')
   expect(await screen.findByRole('img', { name: 'Кабинет 1' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Удалить фото/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Сохранить страницу' })).toBeNull()
@@ -98,6 +102,7 @@ test('«Мой сайт»: ссылка tish.kg/<код>, «Сайт запол�
   )
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Сайт клиники')
   const card = await screen.findByRole('region', { name: 'Мой сайт' })
   expect(within(card).getByRole('link', { name: `${window.location.host}/test1` })).toHaveAttribute('href', `${window.location.origin}/c/test1`)
   // 2 из 11: слоган и «Что есть в клинике»
@@ -147,6 +152,8 @@ test('стандартные тексты в форме: пометка, без 
   )
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Сайт клиники')
+  await openChapter('Частые вопросы')
   const form = await screen.findByRole('form', { name: 'Страница клиники для пациентов' })
   const slogan = within(form).getByRole('textbox', { name: 'Слоган' })
   expect(slogan).toHaveValue('Стоматология в Бишкеке — запись онлайн за минуту')
@@ -189,6 +196,7 @@ test('«Мой сайт»: стандартные тексты — «запол�
     http.get('*/web/clinic', () => HttpResponse.json(site)),
   )
   renderApp()
+  await openChapter('Сайт клиники')
   const card = await screen.findByRole('region', { name: 'Мой сайт' })
   // 3 из 10: слоган, «О клинике», вопросы — стандартные, но на сайте есть
   expect(await within(card).findByText('Сайт заполнен на 30%')).toBeInTheDocument()
@@ -215,6 +223,7 @@ test('«Другой вариант» листает 4 готовых текст
   )
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Сайт клиники')
   const form = await screen.findByRole('form', { name: 'Страница клиники для пациентов' })
   const slogan = within(form).getByRole('textbox', { name: 'Слоган' })
   const box = within(form).getByRole('group', { name: 'Варианты слогана' })
@@ -261,6 +270,7 @@ test('«Цвет сайта»: бирюзовый по умолчанию, вы�
   )
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Сайт клиники')
   const form = await screen.findByRole('form', { name: 'Страница клиники для пациентов' })
   const colors = within(form).getByRole('group', { name: 'Цвет сайта' })
   expect(within(colors).getByRole('radio', { name: /Бирюзовый/ })).toBeChecked()
@@ -286,6 +296,7 @@ test('«Профиль клиники»: по умолчанию «Взросл�
   )
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Сайт клиники')
   const form = await screen.findByRole('form', { name: 'Страница клиники для пациентов' })
   const profile = within(form).getByRole('group', { name: 'Профиль клиники' })
   expect(within(profile).getByRole('radio', { name: 'Взрослая и детская' })).toBeChecked()
@@ -318,6 +329,7 @@ test('логотип: загрузить (картинка уходит как �
   )
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Логотип и фото')
   expect(await screen.findByText(/Логотипа нет/)).toBeInTheDocument()
   // Подсказка: логотип не только в документах, но и на сайте клиники
   expect(screen.getByText(/На сайте клиники — рядом с названием вместо буквы/)).toBeInTheDocument()
