@@ -57,6 +57,19 @@ test('страница врача: специализация, опыт, язы�
   expect(screen.getByRole('link', { name: /Дарыгерге жазылуу/ })).toBeInTheDocument()
 })
 
+test('название клиники уже в кавычках — не оборачиваем ещё раз: «в Стоматология «Демо»», а не «в «Стоматология «Демо»»»', async () => {
+  window.history.replaceState(null, '', '/c/abc123/d/7')
+  server.use(http.get('*/web/doctor', () => HttpResponse.json({ ...DOCTOR, clinicName: 'Стоматология «Демо»' })),
+    http.get('*/web/clinic', () => new HttpResponse(null, { status: 500 })))
+  render(<DoctorSite />)
+  await waitFor(() => expect(document.title).toBe('Бермет Касымова — Ортодонт в Стоматология «Демо» | Tish'))
+  expect(document.querySelector('meta[name="description"]')?.getAttribute('content') ?? 'нет meta').not.toContain('««')
+  const { quoted } = await import('../lib/clinicSite')
+  expect(quoted('Улыбка')).toBe('«Улыбка»')
+  expect(quoted('Стоматология «Демо»')).toBe('Стоматология «Демо»')
+  expect(quoted('"Dent"')).toBe('"Dent"')
+})
+
 const CLINIC: ClinicPage = {
   name: 'Улыбка', settingUp: false, whatsapp: '996555000111', phones: ['996555000111'], doctors: [],
   services: [{ name: 'Лечение кариеса', durationMinutes: 60, priceSom: 2500, group: 'THERAPY' }],

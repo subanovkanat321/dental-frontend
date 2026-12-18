@@ -117,6 +117,14 @@ export function yearsWord(n: number): string {
 }
 
 /**
+ * Название в кавычках: «Улыбка» → «Улыбка»; уже с кавычками — как есть (2026-12-18: было «в «Стоматология «Демо»»»).
+ * Так же делает SeoController.quoted бэкенда — для &lt;title&gt; и описания от nginx.
+ */
+export function quoted(name: string): string {
+  return /[«»"“”]/.test(name) ? name : `«${name}»`
+}
+
+/**
  * Title страницы клиники — как у сайта клиники и как в &lt;title&gt; от nginx (SeoController.clinicTitle бэкенда):
  * «Стоматология «Улыбка» в Бишкеке — врачи, цены, онлайн-запись».
  */

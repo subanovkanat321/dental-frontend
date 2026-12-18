@@ -14,7 +14,7 @@ import { servicePrice } from './doctorPrice'
 import { UnitNote } from './PriceHonesty'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import type { FreeWindow } from './FreeToday'
-import { childrenBadge, openState, openText, siteColorSuffix } from '../lib/clinicSite'
+import { childrenBadge, openState, openText, quoted, siteColorSuffix } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
 import './clinicSite.css'
 import { DoctorAwards } from './ClinicAwards'
@@ -41,7 +41,7 @@ const TEXTS = {
     servicesHint: 'Нажмите на услугу — откроется запись к этому врачу.', works: 'Работы врача: до и после',
     worksNote: 'Фото опубликованы с письменного согласия пациентов, без имён.',
     proofYears: (n: number) => `${n} ${years(n)} опыта`, proofVisits: 'приёмов в Tish', proofPatients: 'пациентов', proofLabel: 'Врач в цифрах', workAlt: (n: number) => `Работа ${n}: до и после лечения`, descr: (n: string, s: string, c: string, where: string) =>
-      `${n} — ${s.toLowerCase()} в клинике «${c}»${where ? `, ${where}` : ''}. Опыт, образование, услуги и цены, отзывы пациентов, онлайн-запись.`,
+      `${n} — ${s.toLowerCase()} в клинике ${quoted(c)}${where ? `, ${where}` : ''}. Опыт, образование, услуги и цены, отзывы пациентов, онлайн-запись.`,
   },
   ky: {
     back: 'Артка', loading: 'Жүктөлүүдө…', error: 'Барак жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.',
@@ -55,7 +55,7 @@ const TEXTS = {
     servicesHint: 'Кызматты басыңыз — ушул дарыгерге жазылуу ачылат.', works: 'Дарыгердин иштери: чейин жана кийин',
     worksNote: 'Сүрөттөр бейтаптардын жазуу жүзүндөгү макулдугу менен, аттарысыз жарыяланган.',
     proofYears: (n: number) => `${n} жыл тажрыйба`, proofVisits: 'Tish’теги кабыл алуу', proofPatients: 'бейтап', proofLabel: 'Дарыгер сандарда', workAlt: (n: number) => `${n}-иш: дарылоого чейин жана кийин`, descr: (n: string, s: string, c: string, where: string) =>
-      `${n} — «${c}» клиникасында ${s.toLowerCase()}${where ? `, ${where}` : ''}. Тажрыйба, билим, кызматтар жана баалар, пикирлер, онлайн жазылуу.`,
+      `${n} — ${quoted(c)} клиникасында ${s.toLowerCase()}${where ? `, ${where}` : ''}. Тажрыйба, билим, кызматтар жана баалар, пикирлер, онлайн жазылуу.`,
   },
   en: {
     back: 'Back', loading: 'Loading…', error: 'Couldn’t load the page — please refresh in a minute.',
@@ -121,7 +121,7 @@ export function DoctorSite() {
   useEffect(() => {
     if (!d) return
     // Как <title> от nginx (SeoController): поисковик видит одно и то же до и после JS
-    document.title = `${d.fullName} — ${tidyRole(d.specialty) ?? 'стоматолог'} в «${d.clinicName}» | Tish`
+    document.title = `${d.fullName} — ${tidyRole(d.specialty) ?? 'стоматолог'} в ${quoted(d.clinicName)} | Tish`
     document.querySelector('meta[name="description"]')?.setAttribute('content', TEXTS.ru.descr(d.fullName, tidyRole(d.specialty) ?? 'стоматолог', d.clinicName, where))
   }, [d, where])
   const header = <SiteHeader back={t.back} home={code ? `/c/${code}` : undefined}><LangSwitch lang={lang} onChange={setLang} compact en /></SiteHeader>
