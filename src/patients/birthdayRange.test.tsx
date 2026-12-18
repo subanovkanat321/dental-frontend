@@ -39,11 +39,13 @@ async function openBirthdays() {
   return screen.findByRole('region', { name: 'Дни рождения' })
 }
 
-test('когда: сегодня, «скоро · завтра», «скоро · через 3 дня» до недели, дальше — «через 12 дней», прошедшие — «было … назад»', () => {
+test('когда: сегодня, «скоро · завтра», «скоро · через 3 дня» до 6 дней (как «Неделя»), дальше — «через 12 дней», прошедшие — «было … назад»', () => {
   expect(whenText(0)).toEqual({ text: 'сегодня', tone: 'today' })
   expect(whenText(1)).toEqual({ text: 'скоро · завтра', tone: 'soon' })
   expect(whenText(3).text).toBe('скоро · через 3 дня')
-  expect(whenText(7)).toEqual({ text: 'скоро · через 7 дней', tone: 'soon' })
+  // «Скоро» — до 6 дней, как «Неделя» (сегодня + 6): через 7 дней — уже не «скоро»
+  expect(whenText(6)).toEqual({ text: 'скоро · через 6 дней', tone: 'soon' })
+  expect(whenText(7)).toEqual({ text: 'через 7 дней', tone: 'later' })
   expect(whenText(8)).toEqual({ text: 'через 8 дней', tone: 'later' })
   expect(whenText(21).text).toBe('через 21 день')
   expect(whenText(-1).text).toBe('было вчера')
