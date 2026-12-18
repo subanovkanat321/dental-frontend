@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { DateInput } from '../layout/DateInput'
@@ -81,21 +81,26 @@ export function GiftCertificatesTab({ me }: { me: Me }) {
             </thead>
             <tbody>
               {items.map((c) => (
-                <tr key={c.id}>
+                <Fragment key={c.id}>
+                <tr>
                   <td className="nowrap num gift-code-cell">{c.code ? codeText(c.code) : ''}{c.from ? <span className="hint small"> · от {c.from}</span> : null}</td>
                   <td className="nowrap strong num r">{somText(c.amountSom)}</td>
                   <td className="nowrap">{c.createdAt ? shortDate(c.createdAt) : ''}{c.soldBy ? <span className="hint small"> · {c.soldBy}</span> : null}</td>
                   <td className="nowrap">{c.expiresOn ? dateText(c.expiresOn) : ''}</td>
                   <td className={TONE[c.status ?? ''] ?? ''}>{statusText(c)}</td>
                   <td className="nowrap">
-                    {c.status === 'ACTIVE' && <button type="button" className="link" aria-label={`Печать: сертификат ${c.code ?? ''}`}
+                    {c.status === 'ACTIVE' && <button type="button" className="link" aria-label={`Печать: сертификат ${c.code ? codeText(c.code) : ''}`}
                       onClick={() => setSheet(sheetOf(c))}>🖨</button>}
                     {me.admin && (c.status === 'ACTIVE' || c.status === 'EXPIRED') && cancelling !== c.id && (
                       <> <button type="button" className="link danger-link" onClick={() => setCancelling(c.id)}>Отменить</button></>
                     )}
-                    {cancelling === c.id && <CancelForm certificate={c} onDone={() => setCancelling(null)} />}
                   </td>
                 </tr>
+                {/* Форма отмены — своей строкой на всю ширину: в ячейке «Действия» (nowrap) она раздвигала таблицу за край экрана */}
+                {cancelling === c.id && (
+                  <tr className="gift-cancel-row"><td colSpan={6}><CancelForm certificate={c} onDone={() => setCancelling(null)} /></td></tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
