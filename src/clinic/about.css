@@ -8,6 +8,14 @@
 
 /* Карточка-группа: заголовок и строка «зачем это пациентам» */
 .about-card { gap: 14px; }
+.about-card-body { display: grid; gap: 14px; min-width: 0; }
+.about-card-body[hidden] { display: none; }
+/* Заголовок группы — кнопка: нажали — группа сворачивается */
+.about-card-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.about-card-toggle h3 { margin: 0; }
+.about-card-toggle .about-ch-chev { transition: transform .2s ease-in-out, margin .2s ease-in-out; }
+.about-card-toggle[aria-expanded=true] .about-ch-chev { margin-bottom: -4px; transform: rotate(-135deg); }
 .about-card-head { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--separator); }
 .about-card-head h2 { margin: 0; }
 .about-card-head p { margin: 0; }
@@ -23,7 +31,7 @@
   .about-row > .field > span { grid-column: 1; padding-top: 13px; color: var(--text); font-size: .95rem; font-weight: 500; }
   .about-row > :not(.field) { grid-column: 2; }
   /* Все переключатели карточки — по правому краю полей (200 + 24 + 640), а не один у поля, другой у края карточки */
-  .about-card > .check { max-width: 864px; }
+  .about-card-body > .check { max-width: 864px; }
 }
 
 /* ── «Так клиника видна пациентам» ─────────────────────────────────────────────────────────── */
@@ -139,8 +147,8 @@
 .ui-v2 .about-ch-body .about-preview { background: var(--v2-field, var(--sunken)); box-shadow: none; }
 /* В главе одна карточка — её заголовок повторил бы название главы: прячем (подпись для диктора — по aria-labelledby остаётся) */
 .about-ch.single .about-ch-body > .card-block > h2:first-child,
-.about-ch.single .about-ch-body > .card-block > .about-card-head > :is(h2, h3),
-.about-ch.single .about-ch-body > .about-cards > .card-block > .about-card-head > :is(h2, h3) { display: none; }
+.about-ch.single .about-ch-body > .card-block > .about-card-head > .about-card-toggle,
+.about-ch.single .about-ch-body > .about-cards > .card-block > .about-card-head > .about-card-toggle { display: none; }
 
 @media (max-width: 760px) {
   .about-ch-head { gap: 10px; padding: 10px 12px; }
@@ -153,3 +161,6 @@
   .about-ch-sum.todo, .about-ch-sum.done { padding: 1px 8px; }
   .about-ch-chev { grid-column: 3; grid-row: 1 / span 2; }
 }
+
+/* Внутри главы группы — без своей рамки и тени (новый дизайн рисовал рамку при нулевом отступе: текст прилипал к линии, 2026-12-18) */
+.ui-v3 .shell .about-ch-body .card-block.about-card:not(.about-preview) { box-shadow: none; background: none; }

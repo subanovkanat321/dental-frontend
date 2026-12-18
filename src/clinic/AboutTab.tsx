@@ -104,16 +104,21 @@ function Row({ hint, error, children }: { hint?: ReactNode; error?: string; chil
   )
 }
 
-/** Карточка-группа полей: заголовок и одна строка, зачем это пациентам. */
+/** Карточка-группа полей: заголовок и одна строка, зачем это пациентам. Заголовок сворачивает группу (владелец, 2026-12-18). */
 function Group({ title, hint, children }: { title: string; hint: ReactNode; children: ReactNode }) {
   const id = useId()
+  const bodyId = useId()
+  const [open, setOpen] = useState(true)
   return (
     <section className="card-block about-card" aria-labelledby={id}>
       <header className="about-card-head">
-        <h3 id={id}>{title}</h3>
+        <button type="button" className="about-card-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
+          <h3 id={id}>{title}</h3>
+          <span className="about-ch-chev" aria-hidden="true" />
+        </button>
         <p className="hint">{hint}</p>
       </header>
-      {children}
+      <div id={bodyId} className="about-card-body" hidden={!open}>{children}</div>
     </section>
   )
 }
