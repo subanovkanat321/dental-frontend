@@ -33,6 +33,7 @@ import { colorOf as doctorColor, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, NoteToast } from './BookedToast'
 import { RequestsBanner } from './RequestsBanner'
+import { useRequestCount } from '../patients/requestCount'
 import { QuickMenu } from './QuickMenu'
 import { DoctorCalendar } from './DoctorCalendar'
 import { PaintSwitch } from './PaintSwitch'
@@ -370,6 +371,10 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   const earnings = useEarnings(me)
   const openEarnings = onOpenEarnings ?? (() => onNavigate?.('cash'))
   const requests = all.filter((a) => a.status === 'REQUESTED')
+  // Плашка «🆕 N заявок на запись» видна (число с сервера > 0) — на телефоне чип «N заявка» под ней не повторяем (2026-12-18):
+  // одна заявка показывалась дважды. Тот же запрос и кэш, что у RequestsBanner, — второго запроса нет
+  const bannerShown = (useRequestCount(Boolean(me.doctor)).data?.count ?? 0) > 0
+  const phoneRequests = bannerShown ? 0 : requests.length
   const waiting = all.filter((a) => a.status === 'SCHEDULED' && statusOf(a).kind === 'wait')
   const low = (supplies.data ?? []).filter((x) => x.low).length
   // Мои просроченные задачи — «Пациенты → Задачи»
@@ -611,10 +616,10 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
             {/* Телефон: только то, что нужно сделать сейчас, — заявки и оплата на кассе. «Ждём ответа» видно в строках
                 дня, «склад: мало» — в «Складе» и сообщением бота: на главной это было лишнее. Деньги — одной суммой «За день» в
                 шапке дня (2026-11-30: чип «… сом мой день» убрали, он — в «Касса → Мой заработок») */}
-            {(requests.length > 0 || atDesk > 0 || overdueTasks > 0) && (
+            {(phoneRequests > 0 || atDesk > 0 || overdueTasks > 0) && (
               <div className="today-strip compact" role="group" aria-label="Требует внимания">
                 {tasksChip(true)}
-                {requests.length > 0 && (
+                {phoneRequests > 0 && (
                   <button type="button" className="stat s-request" onClick={firstOf(requests)}>
                     <b>{requests.length}</b> {requests.length === 1 ? 'заявка' : 'заявки'}
                   </button>

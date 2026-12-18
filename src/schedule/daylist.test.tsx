@@ -213,6 +213,22 @@ test('телефон: короткая полоса «Сегодня» над д
   expect(await screen.findByRole('complementary', { name: 'Карточка приёма' })).toHaveTextContent('Бакыт М.')
 })
 
+test('телефон: плашка «🆕 1 заявка на запись» видна — чип «1 заявка» под ней не повторяется, «просрочено» — на месте', async () => {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('doctorId') === '1'
+      ? [appointment(10, 1, '23:30', 'Бакыт М.', { status: 'REQUESTED' })] : [])),
+    http.get('*/api/appointments/counts', () => HttpResponse.json([])),
+    http.get('*/api/appointments/requests/count', () => HttpResponse.json({ count: 1 })),
+    http.get('*/api/tasks/summary', () => HttpResponse.json({ overdue: 2 })),
+  )
+  renderApp()
+  expect(await screen.findByRole('region', { name: 'Заявки на запись' })).toHaveTextContent('1 заявка на запись')
+  const strip = await screen.findByRole('group', { name: 'Требует внимания' })
+  expect(await within(strip).findByRole('button', { name: 'Просроченные задачи: 2' })).toBeInTheDocument()
+  expect(within(strip).queryByRole('button', { name: /заявк/ })).not.toBeInTheDocument()
+})
+
 test('телефон: день врача запрашивается один раз — сетка и список берут один ответ', async () => {
   backend()
   const days: string[] = []
